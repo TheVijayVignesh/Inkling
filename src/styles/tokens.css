@@ -1,4 +1,4 @@
-/* Aesthetic C: Sunday Comics. Values from artboard C; see docs/DESIGN.md for contrast checks. */
+/* Aesthetic C: Sunday Comics. --bg, --halftone, --reward and --info are overridden by the active color theme (src/lib/theme). Values from artboard C; see docs/DESIGN.md for contrast checks. */
 :root {
   --bg: #ffd84a; /* page; halftone dots only on the page background */
   --halftone: #f2b705;
@@ -15,7 +15,7 @@
   --keyword: #1d4e89; /* code keywords */
   --highlight: rgba(230, 57, 70, 0.2); /* pinned/selected code line */
   --locked: #ece7dd; /* dimmed fill for locked cards; ink and --muted text still pass */
-  --muted: #665e53; /* captions, line numbers. Artboard #6B6358 darkened to pass 4.5:1 on --bg and --highlight */
+  --muted: #665e53; /* captions, line numbers; inside panels only (not on the themed page background). Artboard #6B6358 darkened for 4.5:1 on panel, --locked and --highlight */
 
   --font-display: 'Bangers', Impact, sans-serif;
   --font-ui: 'Comic Neue', 'Comic Sans MS', sans-serif;

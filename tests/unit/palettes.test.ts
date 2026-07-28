@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_PALETTE_ID, PALETTES, paletteById } from '../../src/lib/theme/palettes';
+import { loadPaletteId, savePaletteId } from '../../src/lib/theme/theme.svelte';
+
+const INK = '#111111';
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+
+describe('palettes', () => {
+  it('offers the eight agreed themes with Sunday Comics as default', () => {
+    expect(PALETTES.map((p) => p.name)).toEqual([
+      'Sunday Comics',
+      'Pastel Green',
+      'Lavender',
+      'Sky Blue',
+      'Peach',
+      'Pink',
+      'Mint',
+      'Cream',
+    ]);
+    expect(DEFAULT_PALETTE_ID).toBe('sunday');
+    expect(paletteById('sunday')).toMatchObject({ bg: '#ffd84a', halftone: '#f2b705', reward: '#ffd84a', info: '#9cc5e8' });
+    expect(new Set(PALETTES.map((p) => p.id)).size).toBe(PALETTES.length);
+  });
+
+  // Ink text sits on every themed fill: page, dots, primary buttons/XP/active file, secondary buttons/gear.
+  for (const p of PALETTES) {
+    it(`${p.name}: ink text passes 4.5:1 on every themed fill`, () => {
+      for (const fill of [p.bg, p.halftone, p.reward, p.info]) {
+        expect(contrast(INK, fill)).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+
+  it('unknown ids fall back to the default', () => {
+    expect(paletteById('nope').id).toBe('sunday');
+    expect(paletteById(null).id).toBe('sunday');
+  });
+});
+
+describe('palette persistence', () => {
+  const mem = () => {
+    const m = new Map<string, string>();
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+  };
+  it('round-trips and ignores unknown stored ids', () => {
+    const s = mem();
+    expect(loadPaletteId(s)).toBe('sunday');
+    savePaletteId('mint', s);
+    expect(loadPaletteId(s)).toBe('mint');
+    s.setItem('inkling.palette.v1', 'deleted-theme');
+    expect(loadPaletteId(s)).toBe('sunday');
+  });
+  it('survives storage that throws', () => {
+    const bad = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('quota');
+      },
+    };
+    expect(loadPaletteId(bad)).toBe('sunday');
+    expect(() => savePaletteId('mint', bad)).not.toThrow();
+  });
+});

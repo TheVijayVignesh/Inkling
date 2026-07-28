@@ -78,10 +78,10 @@
       <pre class="code">const total = items.reduce((a, b) => a + b, 0);</pre>
     </PaperPanel>
 
-    <PaperPanel title="Mascot poses (draft, needs approval)">
+    <PaperPanel title="Mascot poses (draft v2, needs approval)">
       <ul class="poses">
         {#each ['idle', 'cheering', 'thinking', 'sleeping'] as const as pose}
-          <li><Mascot {pose} size={88} /><span class="caption">{pose}</span></li>
+          <li><Mascot {pose} size={120} /><span class="caption">{pose}</span></li>
         {/each}
       </ul>
     </PaperPanel>
