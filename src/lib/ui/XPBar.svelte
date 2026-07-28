@@ -9,9 +9,11 @@
     xpForLevel: number;
     totalXp?: number;
     width?: string;
+    /** No progress engine yet: empty bar, value text says so. */
+    placeholder?: boolean;
   }
 
-  let { level, xp, xpForLevel, totalXp, width = '170px' }: Props = $props();
+  let { level, xp, xpForLevel, totalXp, width = '170px', placeholder = false }: Props = $props();
   const fmt = (n: number) => n.toLocaleString('en-US');
 </script>
 
@@ -23,7 +25,7 @@
     value={xp}
     max={xpForLevel}
     label="Level {level} progress"
-    valueText="{fmt(xp)} of {fmt(xpForLevel)} XP"
+    valueText={placeholder ? 'No XP data yet' : `${fmt(xp)} of ${fmt(xpForLevel)} XP`}
     fill="var(--reward)"
     durationVar="--xp-ms"
     {width}

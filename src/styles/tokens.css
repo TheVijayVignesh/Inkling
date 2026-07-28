@@ -14,6 +14,7 @@
   --info: #9cc5e8; /* secondary buttons */
   --keyword: #1d4e89; /* code keywords */
   --highlight: rgba(230, 57, 70, 0.2); /* pinned/selected code line */
+  --locked: #ece7dd; /* dimmed fill for locked cards; ink and --muted text still pass */
   --muted: #665e53; /* captions, line numbers. Artboard #6B6358 darkened to pass 4.5:1 on --bg and --highlight */
 
   --font-display: 'Bangers', Impact, sans-serif;

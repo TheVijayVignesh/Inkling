@@ -11,11 +11,13 @@
     fill?: boolean;
     /** Small offset shadow for tightly packed panes (IDE). */
     compact?: boolean;
+    /** Dimmed look for locked content. Text stays ink so contrast holds. */
+    locked?: boolean;
     actions?: Snippet;
     children: Snippet;
   }
 
-  let { title, level = 2, as = 'section', fill = false, compact = false, actions, children, class: cls = '', ...rest }: Props = $props();
+  let { title, level = 2, as = 'section', fill = false, compact = false, locked = false, actions, children, class: cls = '', ...rest }: Props = $props();
   const headingId = $props.id();
 </script>
 
@@ -24,6 +26,7 @@
   class="paper-panel {cls}"
   class:fill
   class:compact
+  class:locked
   aria-labelledby={title ? headingId : undefined}
   {...rest}
 >
@@ -53,6 +56,11 @@
   .compact {
     box-shadow: var(--shadow-small);
     padding: 10px;
+  }
+  .locked {
+    background: var(--locked);
+    border-style: dashed;
+    box-shadow: var(--shadow-small);
   }
   .fill {
     height: 100%;

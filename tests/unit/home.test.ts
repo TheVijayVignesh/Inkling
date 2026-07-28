@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { continueTarget, mascotPose, stageCards } from '../../src/lib/home/model';
+import type { ContentPack } from '../../src/lib/types';
+
+const pack = {
+  language: 'js',
+  concepts: [
+    { id: 'c-scope', language: 'js', title: 'Scope', prerequisites: [], stage: 1 },
+    { id: 'c-clos', language: 'js', title: 'Closures', prerequisites: ['c-scope'], stage: 1 },
+  ],
+  lessons: [
+    { id: 'l-scope', conceptId: 'c-scope', mentalModel: '', snippet: '', gotcha: '', questionIds: ['q1'] },
+    { id: 'l-clos', conceptId: 'c-clos', mentalModel: '', snippet: '', gotcha: '', questionIds: ['q2', 'q3'] },
+  ],
+  questions: [],
+  issues: [],
+  repoIds: [],
+} as unknown as ContentPack;
+
+describe('continueTarget', () => {
+  it('starts the first lesson when there is no history', () => {
+    expect(continueTarget(pack, [])).toEqual({ kind: 'start', lessonId: 'l-scope', title: 'Scope', stage: 1 });
+  });
+  it("resumes the most recent attempt's lesson, skipping unknown questions", () => {
+    expect(continueTarget(pack, [{ questionId: 'gone' }, { questionId: 'q3' }, { questionId: 'q1' }])).toMatchObject({
+      kind: 'resume',
+      lessonId: 'l-clos',
+      title: 'Closures',
+    });
+  });
+  it('returns null for a pack with no lessons', () => {
+    expect(continueTarget({ ...pack, lessons: [] }, [])).toBeNull();
+  });
+});
+
+describe('stageCards', () => {
+  it('opens only Stage 1 and names the unlock requirement on the others', () => {
+    const cards = stageCards();
+    expect(cards.map((c) => c.locked)).toEqual([false, true, true, true]);
+    expect(cards[1].requirement).toBe('Master Stage 1 at 80%');
+    expect(cards.every((c) => c.mastery === null)).toBe(true);
+  });
+});
+
+describe('mascotPose', () => {
+  const now = new Date(2026, 9, 12, 15, 0).getTime();
+  const base = { totalAttempts: 0, reviewsDue: 0, celebrate: false, now };
+  it('is idle on a first visit', () => expect(mascotPose(base)).toBe('idle'));
+  it('is idle after activity today', () =>
+    expect(mascotPose({ ...base, totalAttempts: 3, lastAttemptTs: new Date(2026, 9, 12, 8).getTime() })).toBe('idle'));
+  it('sleeps when there is history but nothing today', () =>
+    expect(mascotPose({ ...base, totalAttempts: 3, lastAttemptTs: new Date(2026, 9, 11, 23).getTime() })).toBe('sleeping'));
+  it('thinks when reviews are due', () => expect(mascotPose({ ...base, reviewsDue: 2 })).toBe('thinking'));
+  it('cheering wins over everything', () =>
+    expect(mascotPose({ ...base, reviewsDue: 2, totalAttempts: 1, lastAttemptTs: 0, celebrate: true })).toBe('cheering'));
+});

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { InkButton, PaperPanel, ComicBadge, XPBar, BossHPBar } from '../lib/ui';
+  import { InkButton, PaperPanel, ComicBadge, XPBar, BossHPBar, Mascot, LockNote } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
 
   // Demo values only; real XP and HP come from the progress and boss engines (M5, M6).
@@ -17,6 +17,7 @@
     ['--info', 'Secondary'],
     ['--keyword', 'Code keyword'],
     ['--muted', 'Captions'],
+    ['--locked', 'Locked fill'],
   ] as const;
 </script>
 
@@ -77,6 +78,19 @@
       <pre class="code">const total = items.reduce((a, b) => a + b, 0);</pre>
     </PaperPanel>
 
+    <PaperPanel title="Mascot poses (draft, needs approval)">
+      <ul class="poses">
+        {#each ['idle', 'cheering', 'thinking', 'sleeping'] as const as pose}
+          <li><Mascot {pose} size={88} /><span class="caption">{pose}</span></li>
+        {/each}
+      </ul>
+    </PaperPanel>
+
+    <PaperPanel title="Locked card" locked>
+      <p class="prose">Locked content stays visible and dimmed; text stays ink for contrast.</p>
+      <LockNote requirement="Master Stage 1 at 80%" />
+    </PaperPanel>
+
     <PaperPanel title="Tokens">
       <ul class="swatches">
         {#each swatches as [token, use]}
@@ -132,6 +146,20 @@
     padding: 8px;
     margin: 0;
     overflow-x: auto;
+  }
+  .poses {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .poses li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
   }
   .swatches {
     list-style: none;

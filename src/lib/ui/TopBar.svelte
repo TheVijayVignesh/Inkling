@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import SettingsDialog from './SettingsDialog.svelte';
+  import { settingsDialog } from '../settings.svelte';
 
   interface Props {
     /** Extra content between the nav and the gear (e.g. XP, task title). */
@@ -8,17 +8,16 @@
   }
 
   let { children }: Props = $props();
-  let settingsOpen = $state(false);
 </script>
 
 <header class="top-bar">
-  <a class="title display" href="#/">Learning</a>
+  <a class="title display" href="#/">Inkling</a>
   <nav aria-label="Main">
-    <a href="#/ide">IDE</a>
-    <a href="#/gallery">Gallery</a>
+    <a href="#/ide">The Study</a>
+    {#if import.meta.env.DEV}<a href="#/gallery">Gallery</a>{/if}
   </nav>
   <div class="slot">{@render children?.()}</div>
-  <button type="button" class="gear" aria-label="Settings" onclick={() => (settingsOpen = true)}>
+  <button type="button" class="gear" aria-label="Settings" onclick={() => (settingsDialog.open = true)}>
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
       <path
         fill="currentColor"
@@ -29,13 +28,12 @@
   </button>
 </header>
 
-<SettingsDialog bind:open={settingsOpen} />
-
 <style>
   .top-bar {
     display: flex;
     align-items: center;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 8px 16px;
     padding: 6px 12px;
     background: var(--panel);
     border-bottom: var(--border) solid var(--ink);

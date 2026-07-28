@@ -1,5 +1,7 @@
 <script lang="ts">
   import { router } from './lib/router.svelte';
+  import { settingsDialog } from './lib/settings.svelte';
+  import SettingsDialog from './lib/ui/SettingsDialog.svelte';
   import HomePage from './routes/HomePage.svelte';
   import IdePage from './routes/IdePage.svelte';
   import GalleryPage from './routes/GalleryPage.svelte';
@@ -18,3 +20,5 @@
 {:else}
   <NotFound path={router.path} />
 {/if}
+
+<SettingsDialog bind:open={settingsDialog.open} />

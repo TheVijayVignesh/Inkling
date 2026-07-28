@@ -1,30 +1,322 @@
 <script lang="ts">
-  import { PaperPanel } from '../lib/ui';
+  import { InkButton, PaperPanel, ComicBadge, XPBar, Mascot, LockNote } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
+  import { createContentLoader } from '../lib/content/loader';
+  import { createProgressStore, type StoredAttempt } from '../lib/store/db';
+  import { continueTarget, mascotPose, stageCards, STAGE_TITLES } from '../lib/home/model';
+  import { settingsDialog } from '../lib/settings.svelte';
+  import type { ContentPack } from '../lib/types';
+
+  // Real data today: the content pack and stored attempts. Everything marked "placeholder" waits on M5–M8.
+  let pack = $state<ContentPack | null>(null);
+  let recent = $state<StoredAttempt[]>([]);
+  let total = $state(0);
+  let error = $state<string | null>(null);
+
+  async function init() {
+    try {
+      const store = createProgressStore();
+      [pack, recent, total] = await Promise.all([
+        createContentLoader().loadPack('js'),
+        store.recentAttempts(20),
+        store.countAttempts(),
+      ]);
+      await store.close();
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
+  }
+  init();
+
+  const target = $derived(pack ? continueTarget(pack, recent) : null);
+  const stages = stageCards();
+  const reviewsDue = 0; // placeholder until FSRS (M5)
+  const pose = $derived(
+    mascotPose({ totalAttempts: total, lastAttemptTs: recent[0]?.ts, reviewsDue, celebrate: false, now: Date.now() }),
+  );
+  const poseText = {
+    idle: 'Ready when you are.',
+    cheering: 'Nice work!',
+    thinking: 'Some reviews are waiting.',
+    sleeping: 'Nothing done today yet.',
+  } as const;
 </script>
 
-<TopBar />
+{#snippet soon(when: string)}
+  <ComicBadge tone="plain">Placeholder · {when}</ComicBadge>
+{/snippet}
+
+<TopBar>
+  <div class="stats" data-testid="header-stats">
+    <XPBar level={1} xp={0} xpForLevel={1} placeholder width="120px" />
+    <span class="streak">Streak 0</span>
+    {@render soon('M5')}
+  </div>
+</TopBar>
+
 <main>
-  <PaperPanel title="Learning" level={1}>
-    <p class="prose">Temporary index until the homepage dashboard is built (next, after M2).</p>
-    <ul>
-      <li><a href="#/ide">IDE shell</a></li>
-      <li><a href="#/gallery">Component gallery</a></li>
-      <li><a href="#/dev/m1">M1 harness (dev)</a></li>
-    </ul>
+  <h1 class="visually-hidden">Inkling home</h1>
+
+  {#if error}
+    <p role="alert" class="error">Could not load content: {error}</p>
+  {/if}
+
+  <PaperPanel title="Continue" class="hero" data-testid="continue">
+    <div class="hero-body">
+      <Mascot {pose} size={112} />
+      <div class="hero-text">
+        {#if target}
+          <p class="kicker">Stage {target.stage} · {STAGE_TITLES[target.stage]}</p>
+          <p class="hero-title display" data-testid="continue-title">
+            {target.kind === 'resume' ? 'Pick up' : 'Start'}: {target.title}
+          </p>
+          <p class="prose mascot-line">{poseText[pose]}</p>
+          <InkButton disabled class="hero-button">
+            {target.kind === 'resume' ? 'Continue lesson' : 'Start lesson'}
+          </InkButton>
+          <p class="note">Lesson player not built yet.</p>
+        {:else if !error}
+          <p class="prose">Loading…</p>
+        {/if}
+      </div>
+    </div>
   </PaperPanel>
+
+  <PaperPanel title="Language">
+    <div class="langs">
+      <button type="button" class="lang active" aria-pressed="true">JavaScript</button>
+      <div class="lang locked" data-testid="lang-svelte">
+        <span>Svelte</span>
+        <LockNote requirement="Content pack coming (M9)" />
+      </div>
+    </div>
+  </PaperPanel>
+
+  <section aria-labelledby="stages-h" class="section">
+    <div class="section-head">
+      <h2 id="stages-h" class="display">Stage path</h2>
+      {@render soon('mastery in M5')}
+    </div>
+    <ol class="stages">
+      {#each stages as s (s.stage)}
+        <li>
+          <PaperPanel title="Stage {s.stage}: {s.title}" level={3} locked={s.locked} data-testid="stage-{s.stage}">
+            <p class="mastery">Mastery {s.mastery === null ? '—' : `${s.mastery}%`}</p>
+            {#if s.locked && s.requirement}
+              <LockNote requirement={s.requirement} />
+            {:else}
+              <ComicBadge>Open</ComicBadge>
+            {/if}
+          </PaperPanel>
+        </li>
+      {/each}
+    </ol>
+  </section>
+
+  <div class="cards">
+    <PaperPanel title="Reviews due" level={2} data-testid="reviews">
+      <div>{@render soon('M5')}</div>
+      <p class="big display">{reviewsDue}</p>
+      <InkButton variant="secondary" disabled>Start review</InkButton>
+    </PaperPanel>
+
+    <PaperPanel title="Daily challenge" level={2}>
+      <div>{@render soon('M8')}</div>
+      <p class="prose">One small bug hunt or explain-a-function card, once seed content exists.</p>
+    </PaperPanel>
+
+    <PaperPanel title="Boss gallery" level={2} locked>
+      <div>{@render soon('M6')}</div>
+      <p class="boss-row">Boss 1 · Best rank —</p>
+      <LockNote requirement="Master Stage 3 at 80%" />
+    </PaperPanel>
+
+    <PaperPanel title="Skill map" level={2} locked>
+      <div>{@render soon('M5')}</div>
+      <p class="prose">The concept graph and what each concept unlocks.</p>
+      <LockNote requirement="Skill tree arrives in M5" />
+    </PaperPanel>
+  </div>
+
+  <footer>
+    <PaperPanel title="Provider quotas" level={2} compact>
+      <div>{@render soon('M7')}</div>
+      <p class="note">Per-provider usage for Groq, Gemini and OpenRouter shows here once the proxy exists.</p>
+    </PaperPanel>
+    <div class="footer-links">
+      <InkButton variant="secondary" onclick={() => (settingsDialog.open = true)}>Settings</InkButton>
+      {#if import.meta.env.DEV}
+        <nav aria-label="Developer">
+          <span class="note">Dev:</span>
+          <a href="#/gallery">Component gallery</a>
+          <a href="#/dev/m1">M1 harness</a>
+        </nav>
+      {/if}
+    </div>
+  </footer>
 </main>
 
 <style>
   main {
-    max-width: 640px;
-    margin: 32px auto;
-    padding: 0 16px;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
   }
-  a {
+  .stats {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .streak {
+    font-size: 14px;
+  }
+  .error {
+    background: var(--panel);
+    border: var(--border-thin) solid var(--ink);
+    padding: 8px 12px;
+    margin: 0;
+  }
+  .hero-body {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .hero-text {
+    flex: 1;
+    min-width: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .kicker {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .hero-title {
+    margin: 0;
+    font-size: 40px;
+    line-height: 1.05;
+  }
+  .mascot-line {
+    margin: 0 0 6px;
+  }
+  :global(.hero-button) {
+    font-size: 20px;
+    padding: 10px 24px;
+  }
+  .note {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .langs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .lang {
+    font: inherit;
+    color: var(--ink);
+    min-height: 44px;
+    padding: 8px 14px;
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+  }
+  .lang.active {
+    background: var(--reward);
+    box-shadow: var(--shadow-small);
+    font-size: 18px;
+  }
+  .lang.locked {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: var(--locked);
+    border-style: dashed;
+  }
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .section-head h2 {
+    margin: 0;
+    font-size: 28px;
+  }
+  .stages {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: 20px;
+  }
+  .stages li {
+    display: flex;
+  }
+  .stages li > :global(*) {
+    flex: 1;
+  }
+  .mastery {
+    margin: 0;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 20px;
+  }
+  .cards :global(.prose) {
+    margin: 0;
+  }
+  .big {
+    font-size: 44px;
+    margin: 0;
+    line-height: 1;
+  }
+  .boss-row {
+    margin: 0;
+  }
+  footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 20px;
+    align-items: start;
+  }
+  .footer-links {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .footer-links nav {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: var(--panel);
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    padding: 4px 10px;
+  }
+  .footer-links a {
     color: var(--ink);
   }
-  li {
-    margin: 6px 0;
+  @media (max-width: 640px) {
+    footer {
+      grid-template-columns: 1fr;
+    }
+    .footer-links {
+      align-items: flex-start;
+    }
+    .hero-title {
+      font-size: 32px;
+    }
   }
 </style>

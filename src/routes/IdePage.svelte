@@ -1,6 +1,6 @@
 <script lang="ts">
   import IdeShell from '../lib/ide/IdeShell.svelte';
-  import { PaperPanel, ComicBadge } from '../lib/ui';
+  import { PaperPanel } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
   import { createContentLoader } from '../lib/content/loader';
   import type { Repo } from '../lib/types';
@@ -20,10 +20,9 @@
 
 <div class="page">
   <TopBar>
-    <ComicBadge tone="plain">M2 shell preview</ComicBadge>
+    <h1 class="screen-title display">The Study</h1>
   </TopBar>
   <main class="main">
-    <h1 class="visually-hidden">IDE</h1>
     <IdeShell>
       {#snippet left()}
         <PaperPanel title="Files" level={2} as="nav" fill compact>
@@ -73,6 +72,11 @@
     height: 100dvh;
     display: flex;
     flex-direction: column;
+  }
+  .screen-title {
+    margin: 0 auto 0 0;
+    font-size: 24px;
+    line-height: 1;
   }
   .main {
     flex: 1;

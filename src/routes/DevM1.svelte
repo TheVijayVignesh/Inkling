@@ -48,7 +48,7 @@
 </script>
 
 <main>
-  <h1>Learning — M1 harness (dev)</h1>
+  <h1>Inkling — M1 harness (dev)</h1>
 
   {#if error}
     <p role="alert">Content error: {error}</p>

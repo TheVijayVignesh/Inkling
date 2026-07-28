@@ -14,7 +14,7 @@ test('gallery renders the five core components', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Component gallery' })).toBeVisible();
 
   // InkButton
-  await page.getByRole('button', { name: 'Primary' }).click();
+  await page.getByRole('button', { name: 'Primary', exact: true }).click();
   await page.getByRole('button', { name: 'Secondary', exact: true }).click();
   await expect(page.getByTestId('press-count')).toHaveText('Pressed 2 times');
   await expect(page.getByRole('button', { name: 'Disabled' })).toBeDisabled();
@@ -97,7 +97,7 @@ test('IDE panes resize by keyboard and pointer, and sizes survive reload', async
 test('settings gear opens a dialog from every screen and returns focus', async ({ page }) => {
   for (const route of ['/#/', '/#/ide', '/#/gallery']) {
     await page.goto(route);
-    const gear = page.getByRole('button', { name: 'Settings' });
+    const gear = page.getByRole('banner').getByRole('button', { name: 'Settings' });
     await gear.click();
     const dialog = page.getByRole('dialog', { name: 'Settings' });
     await expect(dialog).toBeVisible();

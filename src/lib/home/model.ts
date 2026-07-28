@@ -1,0 +1,79 @@
+// Homepage view model. Pure, so it can be unit-tested without the DOM.
+// Mastery, XP, reviews and bosses are placeholders until M5/M6 supply real data.
+import type { Attempt, ContentPack, Stage } from '../types';
+
+export type MascotPose = 'idle' | 'cheering' | 'thinking' | 'sleeping';
+
+export interface StageCard {
+  stage: Stage;
+  title: string;
+  locked: boolean;
+  /** Shown on locked stages. */
+  requirement?: string;
+  /** 0-100, or null until the mastery engine exists (M5). */
+  mastery: number | null;
+}
+
+export interface ContinueTarget {
+  kind: 'start' | 'resume';
+  lessonId: string;
+  title: string;
+  stage: Stage;
+}
+
+export const STAGE_TITLES: Record<Stage, string> = {
+  1: 'Concepts',
+  2: 'Read a file',
+  3: 'Small codebase',
+  4: 'Boss fight',
+};
+
+/** Until M5, only Stage 1 is open. Threshold text uses the spec default (80%) until Batch 3 confirms or changes it. */
+export function stageCards(): StageCard[] {
+  return ([1, 2, 3, 4] as Stage[]).map((stage) => ({
+    stage,
+    title: STAGE_TITLES[stage],
+    locked: stage > 1,
+    requirement: stage > 1 ? `Master Stage ${stage - 1} at 80%` : undefined,
+    mastery: null,
+  }));
+}
+
+/** Resume the lesson of the most recent attempt; otherwise start the first lesson. */
+export function continueTarget(pack: ContentPack, recent: Pick<Attempt, 'questionId'>[]): ContinueTarget | null {
+  const titleOf = (conceptId: string) => pack.concepts.find((c) => c.id === conceptId);
+  for (const a of recent) {
+    const lesson = pack.lessons.find((l) => l.questionIds.includes(a.questionId));
+    const concept = lesson && titleOf(lesson.conceptId);
+    if (lesson && concept) return { kind: 'resume', lessonId: lesson.id, title: concept.title, stage: concept.stage };
+  }
+  const first = pack.lessons[0];
+  const concept = first && titleOf(first.conceptId);
+  return first && concept ? { kind: 'start', lessonId: first.id, title: concept.title, stage: concept.stage } : null;
+}
+
+export function sameLocalDay(a: number, b: number): boolean {
+  const x = new Date(a);
+  const y = new Date(b);
+  return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
+}
+
+export interface PoseInput {
+  totalAttempts: number;
+  lastAttemptTs?: number;
+  reviewsDue: number;
+  /** A level-up or streak milestone just happened (M5). */
+  celebrate: boolean;
+  now: number;
+}
+
+/**
+ * cheering: something to celebrate; thinking: reviews are due;
+ * sleeping: has history but nothing done today; idle: otherwise (including a first visit).
+ */
+export function mascotPose(p: PoseInput): MascotPose {
+  if (p.celebrate) return 'cheering';
+  if (p.reviewsDue > 0) return 'thinking';
+  if (p.totalAttempts > 0 && (p.lastAttemptTs === undefined || !sameLocalDay(p.lastAttemptTs, p.now))) return 'sleeping';
+  return 'idle';
+}
