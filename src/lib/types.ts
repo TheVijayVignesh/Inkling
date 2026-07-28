@@ -1,0 +1,131 @@
+// Content and progress schema. Source: Spec v1 §4, plus SymbolIndex (agreed 2026-10-12).
+
+export type Language = 'js' | 'svelte';
+export type Stage = 1 | 2 | 3 | 4;
+export type LineRange = [start: number, end: number]; // 1-based, inclusive
+
+export interface Concept {
+  id: string;
+  language: Language;
+  title: string;
+  prerequisites: string[]; // concept ids
+  stage: Stage;
+}
+
+export interface Lesson {
+  id: string;
+  conceptId: string;
+  mentalModel: string;
+  snippet: string;
+  gotcha: string;
+  questionIds: string[];
+}
+
+export type QuestionType =
+  | 'mcq'
+  | 'predict_output'
+  | 'fill_blank'
+  | 'spot_error'
+  | 'click_line'
+  | 'click_function'
+  | 'ordered_trace'
+  | 'free_text';
+
+export const QUESTION_TYPES: readonly QuestionType[] = [
+  'mcq',
+  'predict_output',
+  'fill_blank',
+  'spot_error',
+  'click_line',
+  'click_function',
+  'ordered_trace',
+  'free_text',
+];
+
+export interface RubricItem {
+  id: string;
+  point: string;
+  weight: number;
+}
+export type Rubric = RubricItem[];
+
+export interface CodeRef {
+  repoId: string;
+  file: string;
+  range?: LineRange;
+}
+
+export interface Question {
+  id: string;
+  conceptIds: string[];
+  stage: Stage;
+  type: QuestionType;
+  prompt: string;
+  codeRef?: CodeRef;
+  choices?: string[];
+  answerKey: unknown; // shape depends on type; defined per grader in M4
+  rubric?: Rubric;
+  hints: string[]; // pre-written, progressively revealing
+  difficulty: 1 | 2 | 3 | 4 | 5;
+}
+
+export type SymbolKind = 'function' | 'class' | 'method' | 'variable' | 'component';
+
+export interface FileSymbols {
+  symbols: {
+    name: string;
+    kind: SymbolKind;
+    range: LineRange;
+    exported: boolean;
+    parent?: string;
+  }[];
+  imports: { source: string; names: string[]; resolvedFile?: string }[];
+  refs: { name: string; line: number; col: number }[];
+}
+
+export interface SymbolIndex {
+  files: Record<string, FileSymbols>;
+  defs: Record<string, { file: string; range: LineRange }[]>;
+}
+
+export interface Repo {
+  id: string;
+  language: Language;
+  sizeTier: 'file' | 'small' | 'medium';
+  files: Record<string, string>;
+  symbolIndex: SymbolIndex; // precomputed at ingestion
+  summaryRubric?: Rubric;
+}
+
+export interface Issue {
+  id: string;
+  repoId: string;
+  text: string;
+  goldFiles: string[];
+  goldFunctions: { file: string; name: string }[];
+  goldRanges: { file: string; range: LineRange }[];
+  rootCauseRubric: Rubric;
+  fixRubric: Rubric;
+  referenceDiff: string; // from the merged PR
+}
+
+export interface Attempt {
+  questionId: string;
+  answer: unknown;
+  score: number; // 0..1
+  hintsUsed: number;
+  timeMs: number;
+  gradedBy: 'deterministic' | 'llm';
+  feedback?: string;
+  ts: number; // epoch ms
+}
+
+/** A content pack for one language: everything the app loads for it. */
+export interface ContentPack {
+  language: Language;
+  concepts: Concept[];
+  lessons: Lesson[];
+  questions: Question[];
+  issues: Issue[];
+  repoIds: string[]; // repos are loaded lazily via loadRepo()
+}

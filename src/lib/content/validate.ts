@@ -1,0 +1,176 @@
+import {
+  QUESTION_TYPES,
+  type Concept,
+  type ContentPack,
+  type Issue,
+  type Lesson,
+  type Question,
+  type Repo,
+} from '../types';
+
+type Obj = Record<string, unknown>;
+
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isStr = (v: unknown): v is string => typeof v === 'string';
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isStrArr = (v: unknown): v is string[] => Array.isArray(v) && v.every(isStr);
+const isRange = (v: unknown): boolean =>
+  Array.isArray(v) && v.length === 2 && v.every((n) => Number.isInteger(n) && n >= 1) && v[0] <= v[1];
+const isLang = (v: unknown) => v === 'js' || v === 'svelte';
+const isStage = (v: unknown) => v === 1 || v === 2 || v === 3 || v === 4;
+
+export class ContentError extends Error {
+  constructor(public readonly problems: string[]) {
+    super(`Invalid content:\n- ${problems.join('\n- ')}`);
+    this.name = 'ContentError';
+  }
+}
+
+function checkRubric(v: unknown, at: string, out: string[]) {
+  if (!Array.isArray(v)) return out.push(`${at}: rubric must be an array`);
+  v.forEach((item, i) => {
+    if (!isObj(item) || !isStr(item.id) || !isStr(item.point) || !isNum(item.weight))
+      out.push(`${at}[${i}]: rubric item needs id, point, weight`);
+  });
+}
+
+function checkConcept(c: unknown, at: string, out: string[]): c is Concept {
+  const n = out.length;
+  if (!isObj(c)) return out.push(`${at}: not an object`), false;
+  if (!isStr(c.id)) out.push(`${at}.id: string required`);
+  if (!isLang(c.language)) out.push(`${at}.language: 'js' | 'svelte'`);
+  if (!isStr(c.title)) out.push(`${at}.title: string required`);
+  if (!isStrArr(c.prerequisites)) out.push(`${at}.prerequisites: string[] required`);
+  if (!isStage(c.stage)) out.push(`${at}.stage: 1-4`);
+  return out.length === n;
+}
+
+function checkLesson(l: unknown, at: string, out: string[]): l is Lesson {
+  const n = out.length;
+  if (!isObj(l)) return out.push(`${at}: not an object`), false;
+  for (const k of ['id', 'conceptId', 'mentalModel', 'snippet', 'gotcha'])
+    if (!isStr(l[k])) out.push(`${at}.${k}: string required`);
+  if (!isStrArr(l.questionIds)) out.push(`${at}.questionIds: string[] required`);
+  return out.length === n;
+}
+
+function checkQuestion(q: unknown, at: string, out: string[]): q is Question {
+  const n = out.length;
+  if (!isObj(q)) return out.push(`${at}: not an object`), false;
+  if (!isStr(q.id)) out.push(`${at}.id: string required`);
+  if (!isStrArr(q.conceptIds) || q.conceptIds.length === 0)
+    out.push(`${at}.conceptIds: non-empty string[] required`);
+  if (!isStage(q.stage)) out.push(`${at}.stage: 1-4`);
+  if (!QUESTION_TYPES.includes(q.type as never)) out.push(`${at}.type: unknown question type`);
+  if (!isStr(q.prompt)) out.push(`${at}.prompt: string required`);
+  if (q.codeRef !== undefined) {
+    const r = q.codeRef;
+    if (!isObj(r) || !isStr(r.repoId) || !isStr(r.file) || (r.range !== undefined && !isRange(r.range)))
+      out.push(`${at}.codeRef: { repoId, file, range? } required`);
+  }
+  if (q.choices !== undefined && !isStrArr(q.choices)) out.push(`${at}.choices: string[]`);
+  if (!('answerKey' in q)) out.push(`${at}.answerKey: required`);
+  if (q.rubric !== undefined) checkRubric(q.rubric, `${at}.rubric`, out);
+  if (!isStrArr(q.hints)) out.push(`${at}.hints: string[] required`);
+  if (!(Number.isInteger(q.difficulty) && (q.difficulty as number) >= 1 && (q.difficulty as number) <= 5))
+    out.push(`${at}.difficulty: 1-5`);
+  return out.length === n;
+}
+
+function checkIssue(i: unknown, at: string, out: string[]): i is Issue {
+  const n = out.length;
+  if (!isObj(i)) return out.push(`${at}: not an object`), false;
+  for (const k of ['id', 'repoId', 'text', 'referenceDiff'])
+    if (!isStr(i[k])) out.push(`${at}.${k}: string required`);
+  if (!isStrArr(i.goldFiles)) out.push(`${at}.goldFiles: string[] required`);
+  if (!Array.isArray(i.goldFunctions) || !i.goldFunctions.every((g) => isObj(g) && isStr(g.file) && isStr(g.name)))
+    out.push(`${at}.goldFunctions: { file, name }[] required`);
+  if (!Array.isArray(i.goldRanges) || !i.goldRanges.every((g) => isObj(g) && isStr(g.file) && isRange(g.range)))
+    out.push(`${at}.goldRanges: { file, range }[] required`);
+  checkRubric(i.rootCauseRubric, `${at}.rootCauseRubric`, out);
+  checkRubric(i.fixRubric, `${at}.fixRubric`, out);
+  return out.length === n;
+}
+
+function dupes(ids: string[], what: string, out: string[]) {
+  const seen = new Set<string>();
+  for (const id of ids) {
+    if (seen.has(id)) out.push(`duplicate ${what} id: ${id}`);
+    seen.add(id);
+  }
+}
+
+/** Validates shape and cross-references of a content pack. Throws ContentError listing every problem. */
+export function validatePack(raw: unknown): ContentPack {
+  const out: string[] = [];
+  if (!isObj(raw)) throw new ContentError(['pack: not an object']);
+  if (!isLang(raw.language)) out.push(`pack.language: 'js' | 'svelte'`);
+  for (const k of ['concepts', 'lessons', 'questions', 'issues', 'repoIds'])
+    if (!Array.isArray(raw[k])) out.push(`pack.${k}: array required`);
+  if (out.length) throw new ContentError(out);
+
+  const concepts = (raw.concepts as unknown[]).filter((c, i) => checkConcept(c, `concepts[${i}]`, out));
+  const lessons = (raw.lessons as unknown[]).filter((l, i) => checkLesson(l, `lessons[${i}]`, out));
+  const questions = (raw.questions as unknown[]).filter((q, i) => checkQuestion(q, `questions[${i}]`, out));
+  const issues = (raw.issues as unknown[]).filter((x, i) => checkIssue(x, `issues[${i}]`, out));
+  if (!isStrArr(raw.repoIds)) out.push('pack.repoIds: string[] required');
+  const repoIds = isStrArr(raw.repoIds) ? raw.repoIds : [];
+
+  dupes(concepts.map((c) => c.id), 'concept', out);
+  dupes(lessons.map((l) => l.id), 'lesson', out);
+  dupes(questions.map((q) => q.id), 'question', out);
+  dupes(issues.map((x) => x.id), 'issue', out);
+  dupes(repoIds, 'repo', out);
+
+  const conceptIds = new Set(concepts.map((c) => c.id));
+  const questionIds = new Set(questions.map((q) => q.id));
+  const repoSet = new Set(repoIds);
+
+  for (const c of concepts) {
+    if (c.language !== raw.language) out.push(`concept ${c.id}: language differs from pack`);
+    for (const p of c.prerequisites) if (!conceptIds.has(p)) out.push(`concept ${c.id}: unknown prerequisite ${p}`);
+  }
+  for (const l of lessons) {
+    if (!conceptIds.has(l.conceptId)) out.push(`lesson ${l.id}: unknown concept ${l.conceptId}`);
+    for (const q of l.questionIds) if (!questionIds.has(q)) out.push(`lesson ${l.id}: unknown question ${q}`);
+  }
+  for (const q of questions) {
+    for (const c of q.conceptIds) if (!conceptIds.has(c)) out.push(`question ${q.id}: unknown concept ${c}`);
+    if (q.codeRef && !repoSet.has(q.codeRef.repoId)) out.push(`question ${q.id}: unknown repo ${q.codeRef.repoId}`);
+    if (q.type === 'mcq' && !(q.choices && q.choices.length >= 2)) out.push(`question ${q.id}: mcq needs 2+ choices`);
+    if (q.type === 'free_text' && !q.rubric) out.push(`question ${q.id}: free_text needs a rubric`);
+  }
+  for (const i of issues) if (!repoSet.has(i.repoId)) out.push(`issue ${i.id}: unknown repo ${i.repoId}`);
+
+  if (out.length) throw new ContentError(out);
+  return { language: raw.language as ContentPack['language'], concepts, lessons, questions, issues, repoIds };
+}
+
+/** Validates a repo bundle, including that every symbol-index file exists in `files`. */
+export function validateRepo(raw: unknown, expectedId?: string): Repo {
+  const out: string[] = [];
+  if (!isObj(raw)) throw new ContentError(['repo: not an object']);
+  if (!isStr(raw.id)) out.push('repo.id: string required');
+  else if (expectedId && raw.id !== expectedId) out.push(`repo.id: expected ${expectedId}, got ${raw.id}`);
+  if (!isLang(raw.language)) out.push(`repo.language: 'js' | 'svelte'`);
+  if (!['file', 'small', 'medium'].includes(raw.sizeTier as string)) out.push('repo.sizeTier: file | small | medium');
+  const files = raw.files;
+  if (!isObj(files) || !Object.values(files).every(isStr)) out.push('repo.files: Record<path, string> required');
+  const idx = raw.symbolIndex;
+  if (!isObj(idx) || !isObj(idx.files) || !isObj(idx.defs)) out.push('repo.symbolIndex: { files, defs } required');
+  else if (isObj(files)) {
+    for (const f of Object.keys(idx.files)) if (!(f in files)) out.push(`repo.symbolIndex.files: ${f} not in repo.files`);
+    for (const [name, locs] of Object.entries(idx.defs)) {
+      if (!Array.isArray(locs)) {
+        out.push(`repo.symbolIndex.defs.${name}: array required`);
+        continue;
+      }
+      for (const l of locs)
+        if (!isObj(l) || !isStr(l.file) || !(l.file in files) || !isRange(l.range))
+          out.push(`repo.symbolIndex.defs.${name}: bad location`);
+    }
+  }
+  if (raw.summaryRubric !== undefined) checkRubric(raw.summaryRubric, 'repo.summaryRubric', out);
+  if (out.length) throw new ContentError(out);
+  return raw as unknown as Repo;
+}

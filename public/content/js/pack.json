@@ -1,0 +1,58 @@
+{
+  "language": "js",
+  "concepts": [
+    { "id": "js-scope", "language": "js", "title": "Scope and hoisting", "prerequisites": [], "stage": 1 },
+    { "id": "js-closures", "language": "js", "title": "Closures", "prerequisites": ["js-scope"], "stage": 1 }
+  ],
+  "lessons": [
+    {
+      "id": "lesson-js-closures",
+      "conceptId": "js-closures",
+      "mentalModel": "A function keeps access to the variables of the scope it was created in, even after that outer function has returned. Each call to the outer function creates a fresh set of those variables.",
+      "snippet": "function makeCounter() {\n  let count = 0;\n  return function () {\n    count += 1;\n    return count;\n  };\n}\n\nconst a = makeCounter();\nconst b = makeCounter();\na();\na();\nconsole.log(a(), b());\n",
+      "gotcha": "Two counters made by separate calls do not share state; two references to the same counter do.",
+      "questionIds": ["q-closures-predict", "q-closures-mcq"]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q-closures-predict",
+      "conceptIds": ["js-closures"],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "What does the snippet print?",
+      "answerKey": null,
+      "hints": ["How many times has a() been called by the time console.log runs?", "b has its own count."],
+      "difficulty": 1
+    },
+    {
+      "id": "q-closures-mcq",
+      "conceptIds": ["js-closures"],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Why does b() return 1?",
+      "choices": [
+        "Each call to makeCounter creates a new count variable",
+        "b shares count with a, but count resets when b is created",
+        "count is reset to 0 on every call of the returned function",
+        "b() runs before any call to a()"
+      ],
+      "answerKey": 0,
+      "hints": ["Where is `let count = 0` executed, and how often?"],
+      "difficulty": 1
+    },
+    {
+      "id": "q-counter-click-increment",
+      "conceptIds": ["js-closures"],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Click the line where increment() updates count.",
+      "codeRef": { "repoId": "sample-counter", "file": "counter.js" },
+      "answerKey": { "file": "counter.js", "range": [5, 5] },
+      "hints": ["Look inside the increment method."],
+      "difficulty": 1
+    }
+  ],
+  "issues": [],
+  "repoIds": ["sample-counter"]
+}

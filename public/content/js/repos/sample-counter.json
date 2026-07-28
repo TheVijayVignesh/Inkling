@@ -1,0 +1,94 @@
+{
+  "id": "sample-counter",
+  "language": "js",
+  "sizeTier": "file",
+  "files": {
+    "counter.js": "export function makeCounter(start = 0) {\n  let count = start;\n  return {\n    increment() {\n      count += 1;\n      return count;\n    },\n    reset() {\n      count = start;\n    },\n  };\n}\n"
+  },
+  "symbolIndex": {
+    "files": {
+      "counter.js": {
+        "symbols": [
+          {
+            "name": "makeCounter",
+            "kind": "function",
+            "range": [
+              1,
+              12
+            ],
+            "exported": true
+          },
+          {
+            "name": "count",
+            "kind": "variable",
+            "range": [
+              2,
+              2
+            ],
+            "exported": false,
+            "parent": "makeCounter"
+          },
+          {
+            "name": "increment",
+            "kind": "method",
+            "range": [
+              4,
+              7
+            ],
+            "exported": false,
+            "parent": "makeCounter"
+          },
+          {
+            "name": "reset",
+            "kind": "method",
+            "range": [
+              8,
+              10
+            ],
+            "exported": false,
+            "parent": "makeCounter"
+          }
+        ],
+        "imports": [],
+        "refs": [
+          {
+            "name": "start",
+            "line": 2,
+            "col": 15
+          },
+          {
+            "name": "count",
+            "line": 5,
+            "col": 7
+          },
+          {
+            "name": "count",
+            "line": 6,
+            "col": 14
+          },
+          {
+            "name": "count",
+            "line": 9,
+            "col": 7
+          },
+          {
+            "name": "start",
+            "line": 9,
+            "col": 15
+          }
+        ]
+      }
+    },
+    "defs": {
+      "makeCounter": [
+        {
+          "file": "counter.js",
+          "range": [
+            1,
+            12
+          ]
+        }
+      ]
+    }
+  }
+}
