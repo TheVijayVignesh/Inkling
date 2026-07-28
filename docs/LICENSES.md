@@ -16,4 +16,17 @@ Verified from each installed package's `package.json` on 2026-10-12. Update when
 | @playwright/test | 1.64.0 | Apache-2.0 | dev (e2e) |
 | @types/node | 22.x | MIT | dev |
 
-Fonts and assets: none bundled yet (M2).
+## Fonts (bundled, latin subsets)
+
+Checked against each package's `LICENSE` file on 2026-10-12.
+
+| Package | Version | License | Copyright |
+|---|---|---|---|
+| @fontsource/bangers | 5.3.0 | SIL OFL 1.1 | 2010 The Bangers Project Authors |
+| @fontsource/comic-neue | 5.3.0 | SIL OFL 1.1 | 2014 The Comic Neue Project Authors |
+| @fontsource/atkinson-hyperlegible-next | 5.3.0 | SIL OFL 1.1 | 2020-2024 The Atkinson Hyperlegible Next Project Authors |
+| @fontsource/ibm-plex-mono | 5.3.0 | SIL OFL 1.1 | 2017 IBM Corp. |
+
+OFL permits bundling with the app; the fonts are not sold on their own and keep their names.
+
+Other assets: the settings gear icon is an inline SVG path drawn for this project. No third-party images or icons yet.

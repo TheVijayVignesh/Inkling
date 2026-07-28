@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('content loads and an attempt survives a page reload', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/dev/m1');
   await expect(page.getByTestId('pack-summary')).toContainText('2 concepts · 1 lessons · 3 questions · 1 repos');
   await expect(page.getByTestId('repo-summary')).toContainText('sample-counter: 1 file(s)');
   await expect(page.getByTestId('attempt-count')).toHaveText('0');

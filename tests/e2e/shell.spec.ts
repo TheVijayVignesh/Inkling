@@ -1,0 +1,113 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const SHOTS = 'docs/screenshots';
+
+test.use({ viewport: { width: 1280, height: 800 } });
+
+async function sep(page: Page, name: string) {
+  const el = page.getByRole('separator', { name });
+  return { el, now: async () => Number(await el.getAttribute('aria-valuenow')) };
+}
+
+test('gallery renders the five core components', async ({ page }) => {
+  await page.goto('/#/gallery');
+  await expect(page.getByRole('heading', { name: 'Component gallery' })).toBeVisible();
+
+  // InkButton
+  await page.getByRole('button', { name: 'Primary' }).click();
+  await page.getByRole('button', { name: 'Secondary', exact: true }).click();
+  await expect(page.getByTestId('press-count')).toHaveText('Pressed 2 times');
+  await expect(page.getByRole('button', { name: 'Disabled' })).toBeDisabled();
+
+  // ComicBadge, PaperPanel
+  await expect(page.getByText('Reward', { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'PaperPanel' })).toBeVisible();
+
+  // XPBar
+  const xp = page.getByRole('progressbar', { name: 'Level 3 progress' });
+  await expect(xp).toHaveAttribute('aria-valuenow', '70');
+  await page.getByRole('button', { name: '+40 XP' }).click();
+  await expect(xp).toHaveAttribute('aria-valuenow', '110');
+
+  // BossHPBar
+  const hp = page.getByRole('progressbar', { name: 'Demo boss HP' });
+  await page.getByRole('button', { name: 'Hit −30' }).click();
+  await expect(hp).toHaveAttribute('aria-valuetext', '70 of 100 HP');
+
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await page.getByRole('button', { name: 'Heal' }).click();
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: `${SHOTS}/m2-gallery.png`, fullPage: true });
+});
+
+test('IDE panes resize by keyboard and pointer, and sizes survive reload', async ({ page }) => {
+  await page.goto('/#/ide');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.getByTestId('editor-box')).toContainText('export function makeCounter');
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: `${SHOTS}/m2-ide-default.png` });
+
+  const left = await sep(page, 'Resize file tree');
+  const right = await sep(page, 'Resize task panel');
+  const bottom = await sep(page, 'Resize bottom panel');
+  expect([await left.now(), await right.now(), await bottom.now()]).toEqual([240, 320, 180]);
+
+  // Keyboard: arrows step 16px, Shift x4, Home/End jump to limits.
+  await left.el.focus();
+  await page.keyboard.press('ArrowRight');
+  expect(await left.now()).toBe(256);
+  await page.keyboard.press('Shift+ArrowLeft');
+  expect(await left.now()).toBe(192);
+  await page.keyboard.press('Home');
+  expect(await left.now()).toBe(160);
+
+  await right.el.focus();
+  await page.keyboard.press('ArrowLeft'); // right pane grows when its splitter moves left
+  expect(await right.now()).toBe(336);
+
+  await bottom.el.focus();
+  await page.keyboard.press('ArrowUp'); // bottom pane grows when its splitter moves up
+  expect(await bottom.now()).toBe(196);
+
+  // End never squeezes the center below its minimum.
+  await right.el.focus();
+  await page.keyboard.press('End');
+  const center = await page.getByTestId('pane-center').boundingBox();
+  expect(center!.width).toBeGreaterThanOrEqual(280);
+  await page.keyboard.press('Home');
+
+  // Pointer drag.
+  const box = (await left.el.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y, { steps: 5 });
+  await page.mouse.up();
+  expect(await left.now()).toBe(220);
+  expect((await page.getByTestId('pane-left').boundingBox())!.width).toBe(220);
+
+  await page.reload();
+  expect([await left.now(), await right.now(), await bottom.now()]).toEqual([220, 220, 196]);
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: `${SHOTS}/m2-ide-resized.png` });
+});
+
+test('settings gear opens a dialog from every screen and returns focus', async ({ page }) => {
+  for (const route of ['/#/', '/#/ide', '/#/gallery']) {
+    await page.goto(route);
+    const gear = page.getByRole('button', { name: 'Settings' });
+    await gear.click();
+    const dialog = page.getByRole('dialog', { name: 'Settings' });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(gear).toBeFocused();
+  }
+});
+
+test('unknown routes show a not-found page', async ({ page }) => {
+  await page.goto('/#/nope');
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+});

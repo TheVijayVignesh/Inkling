@@ -1,0 +1,96 @@
+/* Aesthetic C: Sunday Comics. Values from artboard C; see docs/DESIGN.md for contrast checks. */
+:root {
+  --bg: #ffd84a; /* page; halftone dots only on the page background */
+  --halftone: #f2b705;
+  --panel: #ffffff;
+  --ink: #111111;
+  --border: 4px;
+  --border-thin: 2px;
+  --radius: 4px;
+  --shadow: 6px 6px 0 var(--ink);
+  --shadow-small: 4px 4px 0 var(--ink);
+  --reward: #ffd84a; /* XP fill, primary buttons, active file */
+  --boss: #e63946; /* boss HP fill; never as text */
+  --info: #9cc5e8; /* secondary buttons */
+  --keyword: #1d4e89; /* code keywords */
+  --highlight: rgba(230, 57, 70, 0.2); /* pinned/selected code line */
+  --muted: #665e53; /* captions, line numbers. Artboard #6B6358 darkened to pass 4.5:1 on --bg and --highlight */
+
+  --font-display: 'Bangers', Impact, sans-serif;
+  --font-ui: 'Comic Neue', 'Comic Sans MS', sans-serif;
+  --font-text: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-code: 'IBM Plex Mono', ui-monospace, monospace;
+  --code-size: 15px;
+
+  --gap: 14px;
+  --press-ms: 120ms;
+  --xp-ms: 500ms;
+  --damage-ms: 240ms;
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(var(--halftone) 20%, transparent 21%) 0 0 / 14px 14px,
+    var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+#app {
+  min-height: 100%;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 1px;
+}
+
+.prose {
+  font-family: var(--font-text);
+  font-weight: 400;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
