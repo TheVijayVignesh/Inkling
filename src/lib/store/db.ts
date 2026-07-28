@@ -1,17 +1,23 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Attempt } from '../types';
+import type { Attempt, Pin } from '../types';
 
 export const DB_NAME = 'learning';
 // Bump when adding stores (mastery, XP, achievements, review state, boss state arrive in M5/M6).
-export const DB_VERSION = 1;
+export const DB_VERSION = 2; // v2: pins
 
 export type StoredAttempt = Attempt & { id: number };
+export type StoredPin = Pin & { id: number };
 
 interface LearningDB extends DBSchema {
   attempts: {
     key: number;
     value: StoredAttempt;
     indexes: { byQuestion: string; byTs: number };
+  };
+  pins: {
+    key: number;
+    value: StoredPin;
+    indexes: { byRepo: string };
   };
 }
 
@@ -25,8 +31,23 @@ export function openProgressDB(name = DB_NAME): Promise<ProgressDB> {
         attempts.createIndex('byQuestion', 'questionId');
         attempts.createIndex('byTs', 'ts');
       }
+      if (oldVersion < 2) {
+        const pins = db.createObjectStore('pins', { keyPath: 'id', autoIncrement: true });
+        pins.createIndex('byRepo', 'repoId');
+      }
+    },
+    // Another tab wants a newer schema: let it upgrade instead of being blocked by this connection.
+    blocking(_current, _blocked, event) {
+      (event.target as IDBDatabase).close();
     },
   });
+}
+
+function assertPin(p: Pin) {
+  if (!p.repoId || !p.file) throw new Error('pin.repoId and pin.file required');
+  const [a, b] = p.range ?? [];
+  if (!(Number.isInteger(a) && Number.isInteger(b) && a >= 1 && b >= a)) throw new Error('pin.range must be [start, end], 1-based, start <= end');
+  if (typeof p.note !== 'string' || p.note.includes('\n')) throw new Error('pin.note must be a single line');
 }
 
 function assertAttempt(a: Attempt) {
@@ -66,6 +87,32 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
     },
     async countAttempts(): Promise<number> {
       return (await dbPromise).count('attempts');
+    },
+    async addPin(pin: Pin): Promise<StoredPin> {
+      assertPin(pin);
+      const db = await dbPromise;
+      const value = structuredClone(pin) as StoredPin;
+      const id = await db.add('pins', value);
+      return { ...value, id };
+    },
+    async updatePinNote(id: number, note: string): Promise<StoredPin> {
+      const db = await dbPromise;
+      const tx = db.transaction('pins', 'readwrite');
+      const pin = await tx.store.get(id);
+      if (!pin) throw new Error(`pin ${id} not found`);
+      const next = { ...pin, note };
+      assertPin(next);
+      await tx.store.put(next);
+      await tx.done;
+      return next;
+    },
+    async removePin(id: number): Promise<void> {
+      await (await dbPromise).delete('pins', id);
+    },
+    /** Pins for one repo, oldest first. */
+    async pinsFor(repoId: string): Promise<StoredPin[]> {
+      const rows = await (await dbPromise).getAllFromIndex('pins', 'byRepo', repoId);
+      return rows.sort((a, b) => a.ts - b.ts || a.id - b.id);
     },
     async close() {
       (await dbPromise).close();

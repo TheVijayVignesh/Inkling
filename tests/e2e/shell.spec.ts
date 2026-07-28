@@ -44,7 +44,7 @@ test('IDE panes resize by keyboard and pointer, and sizes survive reload', async
   await page.goto('/#/ide');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await expect(page.getByTestId('editor-box')).toContainText('export function makeCounter');
+  await expect(page.getByTestId('editor-box')).toContainText('export function main()');
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: `${SHOTS}/m2-ide-default.png` });
 

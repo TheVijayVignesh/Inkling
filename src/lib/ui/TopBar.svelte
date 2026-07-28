@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { settingsDialog } from '../settings.svelte';
+  import { router } from '../router.svelte';
 
   interface Props {
     /** Extra content between the nav and the gear (e.g. XP, task title). */
@@ -13,7 +14,8 @@
 <header class="top-bar">
   <a class="title display" href="#/">Inkling</a>
   <nav aria-label="Main">
-    <a href="#/ide">The Study</a>
+    <!-- On The Study itself, its large heading replaces this link. -->
+    {#if router.path !== '/ide'}<a href="#/ide">The Study</a>{/if}
     {#if import.meta.env.DEV}<a href="#/gallery">Gallery</a>{/if}
   </nav>
   <div class="slot">{@render children?.()}</div>

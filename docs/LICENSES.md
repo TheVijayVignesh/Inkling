@@ -1,10 +1,17 @@
 # Third-party licenses
 
-Verified from each installed package's `package.json` on 2026-10-12. Update when adding dependencies, fonts, or assets.
+Verified from each installed package's `package.json` on 2026-10-12 (CodeMirror family added in M3, cross-checked with `pnpm licenses list --prod`). Update when adding dependencies, fonts, or assets.
 
 | Package | Version | License | Use |
 |---|---|---|---|
 | idb | 8.0.4 | ISC | runtime: IndexedDB wrapper |
+| @codemirror/state | 6.7.6 | MIT | runtime: editor (M3) |
+| @codemirror/view | 6.43.14 | MIT | runtime: editor |
+| @codemirror/language | 6.13.1 | MIT | runtime: editor |
+| @codemirror/lang-javascript | 6.2.5 | MIT | runtime: JS syntax |
+| @codemirror/commands | 6.11.1 | MIT | runtime: cursor/selection keymap |
+| @lezer/highlight | 1.2.5 | MIT | runtime: highlight tags |
+| transitive: @codemirror/autocomplete, lint, streamparser; @lezer/common, lr, javascript; @marijn/find-cluster-break; crelt; style-mod; w3c-keyname | — | MIT | runtime (via `pnpm licenses list --prod`) |
 | svelte | 5.57.2 | MIT | runtime/build |
 | vite | 8.3.4 | MIT | build |
 | @sveltejs/vite-plugin-svelte | 7.3.1 | MIT | build |

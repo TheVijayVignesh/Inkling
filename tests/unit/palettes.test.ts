@@ -74,3 +74,11 @@ describe('palette persistence', () => {
     expect(() => savePaletteId('mint', bad)).not.toThrow();
   });
 });
+
+describe('editor colors', () => {
+  it('every code color passes 4.5:1 on white, on a pinned line and on the selection', async () => {
+    const { CODE_COLORS: C } = await import('../../src/lib/ide/codeColors');
+    for (const fg of [C.text, C.keyword, C.string, C.number, C.comment, C.function])
+      for (const bg of [C.background, C.pinned, C.selection]) expect(contrast(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+  });
+});

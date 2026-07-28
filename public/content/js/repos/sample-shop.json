@@ -1,0 +1,717 @@
+{
+  "id": "sample-shop",
+  "language": "js",
+  "sizeTier": "small",
+  "files": {
+    "src/cart.js": "import { findItem } from './catalog.js';\nimport { applyDiscount } from './pricing.js';\n\nexport function createCart(catalog) {\n  const lines = new Map();\n\n  function add(id, quantity = 1) {\n    const item = findItem(catalog, id);\n    const current = lines.get(id)?.quantity ?? 0;\n    lines.set(id, { item, quantity: current + quantity });\n  }\n\n  function remove(id) {\n    lines.delete(id);\n  }\n\n  function subtotal() {\n    let sum = 0;\n    for (const { item, quantity } of lines.values()) {\n      sum += item.priceCents * quantity;\n    }\n    return sum;\n  }\n\n  function total() {\n    return applyDiscount(subtotal(), lines.size);\n  }\n\n  return { add, remove, subtotal, total };\n}\n",
+    "src/catalog.js": "const ITEMS = [\n  { id: 'pen', name: 'Gel pen', priceCents: 199 },\n  { id: 'notebook', name: 'Notebook', priceCents: 549 },\n  { id: 'ink', name: 'Ink bottle', priceCents: 899 },\n];\n\nexport function loadCatalog() {\n  return new Map(ITEMS.map((item) => [item.id, item]));\n}\n\nexport function findItem(catalog, id) {\n  const item = catalog.get(id);\n  if (!item) throw new Error(`Unknown item: ${id}`);\n  return item;\n}\n",
+    "src/format.js": "export function formatPrice(cents) {\n  const dollars = Math.floor(cents / 100);\n  const rest = String(cents % 100).padStart(2, '0');\n  return `$${dollars}.${rest}`;\n}\n",
+    "src/index.js": "import { createCart } from './cart.js';\nimport { formatPrice } from './format.js';\nimport { loadCatalog } from './catalog.js';\n\nexport function main() {\n  const catalog = loadCatalog();\n  const cart = createCart(catalog);\n  cart.add('pen', 3);\n  cart.add('notebook', 1);\n  console.log(`Total: ${formatPrice(cart.total())}`);\n  return cart;\n}\n",
+    "src/pricing.js": "export const BULK_THRESHOLD = 3;\nexport const BULK_RATE = 0.1;\n\nexport function applyDiscount(cents, lineCount) {\n  if (lineCount > BULK_THRESHOLD) {\n    return Math.round(cents * (1 - BULK_RATE));\n  }\n  return cents;\n}\n"
+  },
+  "symbolIndex": {
+    "files": {
+      "src/cart.js": {
+        "symbols": [
+          {
+            "name": "createCart",
+            "kind": "function",
+            "range": [
+              4,
+              30
+            ],
+            "exported": true
+          },
+          {
+            "name": "lines",
+            "kind": "variable",
+            "range": [
+              5,
+              5
+            ],
+            "exported": false,
+            "parent": "createCart"
+          },
+          {
+            "name": "add",
+            "kind": "function",
+            "range": [
+              7,
+              11
+            ],
+            "exported": false,
+            "parent": "createCart"
+          },
+          {
+            "name": "remove",
+            "kind": "function",
+            "range": [
+              13,
+              15
+            ],
+            "exported": false,
+            "parent": "createCart"
+          },
+          {
+            "name": "subtotal",
+            "kind": "function",
+            "range": [
+              17,
+              23
+            ],
+            "exported": false,
+            "parent": "createCart"
+          },
+          {
+            "name": "total",
+            "kind": "function",
+            "range": [
+              25,
+              27
+            ],
+            "exported": false,
+            "parent": "createCart"
+          }
+        ],
+        "imports": [
+          {
+            "source": "./catalog.js",
+            "names": [
+              "findItem"
+            ],
+            "resolvedFile": "src/catalog.js"
+          },
+          {
+            "source": "./pricing.js",
+            "names": [
+              "applyDiscount"
+            ],
+            "resolvedFile": "src/pricing.js"
+          }
+        ],
+        "refs": [
+          {
+            "name": "Map",
+            "line": 5,
+            "col": 21
+          },
+          {
+            "name": "findItem",
+            "line": 8,
+            "col": 18
+          },
+          {
+            "name": "catalog",
+            "line": 8,
+            "col": 27
+          },
+          {
+            "name": "id",
+            "line": 8,
+            "col": 36
+          },
+          {
+            "name": "lines",
+            "line": 9,
+            "col": 21
+          },
+          {
+            "name": "get",
+            "line": 9,
+            "col": 27
+          },
+          {
+            "name": "id",
+            "line": 9,
+            "col": 31
+          },
+          {
+            "name": "quantity",
+            "line": 9,
+            "col": 36
+          },
+          {
+            "name": "lines",
+            "line": 10,
+            "col": 5
+          },
+          {
+            "name": "set",
+            "line": 10,
+            "col": 11
+          },
+          {
+            "name": "id",
+            "line": 10,
+            "col": 15
+          },
+          {
+            "name": "item",
+            "line": 10,
+            "col": 21
+          },
+          {
+            "name": "current",
+            "line": 10,
+            "col": 37
+          },
+          {
+            "name": "quantity",
+            "line": 10,
+            "col": 47
+          },
+          {
+            "name": "lines",
+            "line": 14,
+            "col": 5
+          },
+          {
+            "name": "delete",
+            "line": 14,
+            "col": 11
+          },
+          {
+            "name": "id",
+            "line": 14,
+            "col": 18
+          },
+          {
+            "name": "lines",
+            "line": 19,
+            "col": 38
+          },
+          {
+            "name": "values",
+            "line": 19,
+            "col": 44
+          },
+          {
+            "name": "sum",
+            "line": 20,
+            "col": 7
+          },
+          {
+            "name": "item",
+            "line": 20,
+            "col": 14
+          },
+          {
+            "name": "priceCents",
+            "line": 20,
+            "col": 19
+          },
+          {
+            "name": "quantity",
+            "line": 20,
+            "col": 32
+          },
+          {
+            "name": "sum",
+            "line": 22,
+            "col": 12
+          },
+          {
+            "name": "applyDiscount",
+            "line": 26,
+            "col": 12
+          },
+          {
+            "name": "subtotal",
+            "line": 26,
+            "col": 26
+          },
+          {
+            "name": "lines",
+            "line": 26,
+            "col": 38
+          },
+          {
+            "name": "size",
+            "line": 26,
+            "col": 44
+          },
+          {
+            "name": "add",
+            "line": 29,
+            "col": 12
+          },
+          {
+            "name": "remove",
+            "line": 29,
+            "col": 17
+          },
+          {
+            "name": "subtotal",
+            "line": 29,
+            "col": 25
+          },
+          {
+            "name": "total",
+            "line": 29,
+            "col": 35
+          }
+        ]
+      },
+      "src/catalog.js": {
+        "symbols": [
+          {
+            "name": "ITEMS",
+            "kind": "variable",
+            "range": [
+              1,
+              5
+            ],
+            "exported": false
+          },
+          {
+            "name": "loadCatalog",
+            "kind": "function",
+            "range": [
+              7,
+              9
+            ],
+            "exported": true
+          },
+          {
+            "name": "findItem",
+            "kind": "function",
+            "range": [
+              11,
+              15
+            ],
+            "exported": true
+          },
+          {
+            "name": "item",
+            "kind": "variable",
+            "range": [
+              12,
+              12
+            ],
+            "exported": false,
+            "parent": "findItem"
+          }
+        ],
+        "imports": [],
+        "refs": [
+          {
+            "name": "Map",
+            "line": 8,
+            "col": 14
+          },
+          {
+            "name": "ITEMS",
+            "line": 8,
+            "col": 18
+          },
+          {
+            "name": "map",
+            "line": 8,
+            "col": 24
+          },
+          {
+            "name": "item",
+            "line": 8,
+            "col": 39
+          },
+          {
+            "name": "id",
+            "line": 8,
+            "col": 44
+          },
+          {
+            "name": "item",
+            "line": 8,
+            "col": 48
+          },
+          {
+            "name": "catalog",
+            "line": 12,
+            "col": 16
+          },
+          {
+            "name": "get",
+            "line": 12,
+            "col": 24
+          },
+          {
+            "name": "id",
+            "line": 12,
+            "col": 28
+          },
+          {
+            "name": "item",
+            "line": 13,
+            "col": 8
+          },
+          {
+            "name": "Error",
+            "line": 13,
+            "col": 24
+          },
+          {
+            "name": "id",
+            "line": 13,
+            "col": 47
+          },
+          {
+            "name": "item",
+            "line": 14,
+            "col": 10
+          }
+        ]
+      },
+      "src/format.js": {
+        "symbols": [
+          {
+            "name": "formatPrice",
+            "kind": "function",
+            "range": [
+              1,
+              5
+            ],
+            "exported": true
+          },
+          {
+            "name": "dollars",
+            "kind": "variable",
+            "range": [
+              2,
+              2
+            ],
+            "exported": false,
+            "parent": "formatPrice"
+          },
+          {
+            "name": "rest",
+            "kind": "variable",
+            "range": [
+              3,
+              3
+            ],
+            "exported": false,
+            "parent": "formatPrice"
+          }
+        ],
+        "imports": [],
+        "refs": [
+          {
+            "name": "Math",
+            "line": 2,
+            "col": 19
+          },
+          {
+            "name": "floor",
+            "line": 2,
+            "col": 24
+          },
+          {
+            "name": "cents",
+            "line": 2,
+            "col": 30
+          },
+          {
+            "name": "String",
+            "line": 3,
+            "col": 16
+          },
+          {
+            "name": "cents",
+            "line": 3,
+            "col": 23
+          },
+          {
+            "name": "padStart",
+            "line": 3,
+            "col": 36
+          },
+          {
+            "name": "dollars",
+            "line": 4,
+            "col": 14
+          },
+          {
+            "name": "rest",
+            "line": 4,
+            "col": 25
+          }
+        ]
+      },
+      "src/index.js": {
+        "symbols": [
+          {
+            "name": "main",
+            "kind": "function",
+            "range": [
+              5,
+              12
+            ],
+            "exported": true
+          },
+          {
+            "name": "catalog",
+            "kind": "variable",
+            "range": [
+              6,
+              6
+            ],
+            "exported": false,
+            "parent": "main"
+          },
+          {
+            "name": "cart",
+            "kind": "variable",
+            "range": [
+              7,
+              7
+            ],
+            "exported": false,
+            "parent": "main"
+          }
+        ],
+        "imports": [
+          {
+            "source": "./cart.js",
+            "names": [
+              "createCart"
+            ],
+            "resolvedFile": "src/cart.js"
+          },
+          {
+            "source": "./format.js",
+            "names": [
+              "formatPrice"
+            ],
+            "resolvedFile": "src/format.js"
+          },
+          {
+            "source": "./catalog.js",
+            "names": [
+              "loadCatalog"
+            ],
+            "resolvedFile": "src/catalog.js"
+          }
+        ],
+        "refs": [
+          {
+            "name": "loadCatalog",
+            "line": 6,
+            "col": 19
+          },
+          {
+            "name": "createCart",
+            "line": 7,
+            "col": 16
+          },
+          {
+            "name": "catalog",
+            "line": 7,
+            "col": 27
+          },
+          {
+            "name": "cart",
+            "line": 8,
+            "col": 3
+          },
+          {
+            "name": "add",
+            "line": 8,
+            "col": 8
+          },
+          {
+            "name": "cart",
+            "line": 9,
+            "col": 3
+          },
+          {
+            "name": "add",
+            "line": 9,
+            "col": 8
+          },
+          {
+            "name": "console",
+            "line": 10,
+            "col": 3
+          },
+          {
+            "name": "log",
+            "line": 10,
+            "col": 11
+          },
+          {
+            "name": "formatPrice",
+            "line": 10,
+            "col": 25
+          },
+          {
+            "name": "cart",
+            "line": 10,
+            "col": 37
+          },
+          {
+            "name": "total",
+            "line": 10,
+            "col": 42
+          },
+          {
+            "name": "cart",
+            "line": 11,
+            "col": 10
+          }
+        ]
+      },
+      "src/pricing.js": {
+        "symbols": [
+          {
+            "name": "BULK_THRESHOLD",
+            "kind": "variable",
+            "range": [
+              1,
+              1
+            ],
+            "exported": true
+          },
+          {
+            "name": "BULK_RATE",
+            "kind": "variable",
+            "range": [
+              2,
+              2
+            ],
+            "exported": true
+          },
+          {
+            "name": "applyDiscount",
+            "kind": "function",
+            "range": [
+              4,
+              9
+            ],
+            "exported": true
+          }
+        ],
+        "imports": [],
+        "refs": [
+          {
+            "name": "lineCount",
+            "line": 5,
+            "col": 7
+          },
+          {
+            "name": "BULK_THRESHOLD",
+            "line": 5,
+            "col": 19
+          },
+          {
+            "name": "Math",
+            "line": 6,
+            "col": 12
+          },
+          {
+            "name": "round",
+            "line": 6,
+            "col": 17
+          },
+          {
+            "name": "cents",
+            "line": 6,
+            "col": 23
+          },
+          {
+            "name": "BULK_RATE",
+            "line": 6,
+            "col": 36
+          },
+          {
+            "name": "cents",
+            "line": 8,
+            "col": 10
+          }
+        ]
+      }
+    },
+    "defs": {
+      "createCart": [
+        {
+          "file": "src/cart.js",
+          "range": [
+            4,
+            30
+          ]
+        }
+      ],
+      "ITEMS": [
+        {
+          "file": "src/catalog.js",
+          "range": [
+            1,
+            5
+          ]
+        }
+      ],
+      "loadCatalog": [
+        {
+          "file": "src/catalog.js",
+          "range": [
+            7,
+            9
+          ]
+        }
+      ],
+      "findItem": [
+        {
+          "file": "src/catalog.js",
+          "range": [
+            11,
+            15
+          ]
+        }
+      ],
+      "formatPrice": [
+        {
+          "file": "src/format.js",
+          "range": [
+            1,
+            5
+          ]
+        }
+      ],
+      "main": [
+        {
+          "file": "src/index.js",
+          "range": [
+            5,
+            12
+          ]
+        }
+      ],
+      "BULK_THRESHOLD": [
+        {
+          "file": "src/pricing.js",
+          "range": [
+            1,
+            1
+          ]
+        }
+      ],
+      "BULK_RATE": [
+        {
+          "file": "src/pricing.js",
+          "range": [
+            2,
+            2
+          ]
+        }
+      ],
+      "applyDiscount": [
+        {
+          "file": "src/pricing.js",
+          "range": [
+            4,
+            9
+          ]
+        }
+      ]
+    }
+  }
+}

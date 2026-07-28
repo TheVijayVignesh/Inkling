@@ -1,8 +1,9 @@
-// Minimal hash router: '#/ide' -> '/ide'. No params needed yet.
+// Minimal hash router: '#/ide?repo=x' -> path '/ide', query { repo: 'x' }.
 
-function read(): string {
-  const path = location.hash.replace(/^#/, '');
-  return path.startsWith('/') ? path : '/';
+function read(): { path: string; query: Record<string, string> } {
+  const raw = location.hash.replace(/^#/, '');
+  const [p, q = ''] = raw.split('?');
+  return { path: p.startsWith('/') ? p : '/', query: Object.fromEntries(new URLSearchParams(q)) };
 }
 
 let current = $state(read());
@@ -15,6 +16,9 @@ if (typeof window !== 'undefined') {
 
 export const router = {
   get path() {
-    return current;
+    return current.path;
+  },
+  get query() {
+    return current.query;
   },
 };

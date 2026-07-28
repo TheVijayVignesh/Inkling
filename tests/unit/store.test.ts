@@ -49,3 +49,54 @@ describe('progress store', () => {
     expect(await store.countAttempts()).toBe(0);
   });
 });
+
+describe('pins', () => {
+  const pin = (over: Partial<import('../../src/lib/types').Pin> = {}) => ({
+    repoId: 'r1',
+    file: 'src/a.js',
+    range: [3, 5] as [number, number],
+    note: 'looks off',
+    ts: 1000,
+    ...over,
+  });
+
+  it('adds, lists per repo in order, edits notes and removes', async () => {
+    const store = createProgressStore(openProgressDB(freshName()));
+    const b = await store.addPin(pin({ ts: 2000, file: 'src/b.js' }));
+    const a = await store.addPin(pin({ ts: 1000 }));
+    await store.addPin(pin({ repoId: 'other' }));
+    expect((await store.pinsFor('r1')).map((p) => p.id)).toEqual([a.id, b.id]);
+    await store.updatePinNote(a.id, 'off by one');
+    expect((await store.pinsFor('r1'))[0].note).toBe('off by one');
+    await store.removePin(b.id);
+    expect(await store.pinsFor('r1')).toHaveLength(1);
+    expect(await store.pinsFor('other')).toHaveLength(1);
+  });
+
+  it('rejects bad ranges and multi-line notes', async () => {
+    const store = createProgressStore(openProgressDB(freshName()));
+    await expect(store.addPin(pin({ range: [5, 3] }))).rejects.toThrow(/range/);
+    await expect(store.addPin(pin({ range: [0, 1] }))).rejects.toThrow(/range/);
+    await expect(store.addPin(pin({ note: 'a\nb' }))).rejects.toThrow(/single line/);
+    const ok = await store.addPin(pin());
+    await expect(store.updatePinNote(ok.id, 'x\ny')).rejects.toThrow(/single line/);
+  });
+
+  it('upgrading a v1 database keeps attempts and adds pins', async () => {
+    const { openDB } = await import('idb');
+    const name = freshName();
+    const v1 = await openDB(name, 1, {
+      upgrade(db) {
+        const s = db.createObjectStore('attempts', { keyPath: 'id', autoIncrement: true });
+        s.createIndex('byQuestion', 'questionId');
+        s.createIndex('byTs', 'ts');
+      },
+    });
+    await v1.add('attempts', attempt());
+    v1.close();
+    const store = createProgressStore(openProgressDB(name));
+    expect(await store.countAttempts()).toBe(1);
+    await store.addPin(pin());
+    expect(await store.pinsFor('r1')).toHaveLength(1);
+  });
+});

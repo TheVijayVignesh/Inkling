@@ -120,6 +120,15 @@ export interface Attempt {
   ts: number; // epoch ms
 }
 
+/** Spec §8.4: file + line range marked as suspect, with a one-line note. Also the boss location submission (M6). */
+export interface Pin {
+  repoId: string;
+  file: string;
+  range: LineRange;
+  note: string;
+  ts: number; // epoch ms, creation time
+}
+
 /** A content pack for one language: everything the app loads for it. */
 export interface ContentPack {
   language: Language;
