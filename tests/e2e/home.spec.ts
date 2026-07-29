@@ -10,7 +10,7 @@ test('homepage shows the dashboard with Continue as the hero', async ({ page }) 
 
   const hero = page.getByTestId('continue');
   await expect(page.getByTestId('continue-title')).toHaveText('Start: Closures');
-  await expect(hero.getByRole('button', { name: 'Start lesson' })).toBeDisabled();
+  await expect(hero.getByRole('button', { name: 'Start lesson' })).toBeEnabled();
   await expect(hero.locator('svg[data-pose="idle"]')).toHaveCount(1);
 
   // Locked items: visible, dimmed, with lock + requirement.
@@ -49,7 +49,7 @@ test('Continue resumes the lesson of the latest attempt; mascot sleeps after a p
   await expect(page.getByTestId('attempt-count')).toHaveText('1');
   await page.goto('/#/');
   await expect(page.getByTestId('continue-title')).toHaveText('Pick up: Closures');
-  await expect(page.getByRole('button', { name: 'Continue lesson' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Continue lesson' })).toBeEnabled();
   await expect(page.getByTestId('continue').locator('svg[data-pose="idle"]')).toHaveCount(1);
 
   // Same attempt seen from two days later: nothing done "today".

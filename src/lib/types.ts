@@ -55,6 +55,45 @@ export interface CodeRef {
   range?: LineRange;
 }
 
+// Answer keys per question type (agreed in M4; docs/DECISIONS.md).
+export interface McqKey {
+  correct: number; // index into choices
+}
+export interface FillBlankKey {
+  blanks: string[][]; // accepted strings per blank; the prompt marks blanks with ___ (3+ underscores)
+}
+export interface SpotErrorKey {
+  lines: number[]; // 1-based lines in the question's code (codeRef, else the lesson snippet)
+}
+export type PredictOutputKey = null; // the real sandbox run is the key
+export interface ClickLineKey {
+  file: string;
+  range: LineRange;
+}
+export interface ClickFunctionKey {
+  file: string;
+  name: string;
+}
+export interface TraceStep {
+  file: string;
+  name?: string; // omitted: any location in the file matches
+}
+export interface OrderedTraceKey {
+  steps: TraceStep[];
+}
+
+/** What a learner submits, per question type. */
+export type AnswerFor = {
+  mcq: number;
+  fill_blank: string[];
+  spot_error: number;
+  predict_output: string;
+  click_line: { file: string; line: number };
+  click_function: { file: string; name: string };
+  ordered_trace: TraceStep[];
+  free_text: string;
+};
+
 export interface Question {
   id: string;
   conceptIds: string[];

@@ -71,10 +71,9 @@
             {target.kind === 'resume' ? 'Pick up' : 'Start'}: {target.title}
           </p>
           <p class="prose mascot-line">{poseText[pose]}</p>
-          <InkButton disabled class="hero-button">
+          <InkButton class="hero-button" onclick={() => (location.hash = `#/lesson?id=${target!.lessonId}`)}>
             {target.kind === 'resume' ? 'Continue lesson' : 'Start lesson'}
           </InkButton>
-          <p class="note">Lesson player not built yet.</p>
         {:else if !error}
           <p class="prose">Loading…</p>
         {/if}

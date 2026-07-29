@@ -7,8 +7,9 @@
   import DevM1 from './routes/DevM1.svelte';
   import NotFound from './routes/NotFound.svelte';
 
-  // The Study pulls in CodeMirror (~145 kB gzip); load it only when visited.
+  // The Study and lessons pull in CodeMirror (~145 kB gzip); load them only when visited.
   const loadStudy = () => import('./routes/IdePage.svelte');
+  const loadLesson = () => import('./routes/LessonPage.svelte');
 </script>
 
 {#if router.path === '/'}
@@ -20,6 +21,14 @@
     <IdePage />
   {:catch e}
     <p class="route-loading" role="alert">Could not load The Study: {e.message}</p>
+  {/await}
+{:else if router.path === '/lesson'}
+  {#await loadLesson()}
+    <p class="route-loading">Loading the lesson…</p>
+  {:then { default: LessonPage }}
+    {#key router.query.id}<LessonPage />{/key}
+  {:catch e}
+    <p class="route-loading" role="alert">Could not load the lesson: {e.message}</p>
   {/await}
 {:else if router.path === '/gallery'}
   <GalleryPage />

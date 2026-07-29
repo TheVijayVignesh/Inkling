@@ -5,7 +5,6 @@
   import {
     EditorView,
     GutterMarker,
-    drawSelection,
     gutter,
     highlightActiveLineGutter,
     keymap,
@@ -13,14 +12,10 @@
     lineNumbers,
     RectangleMarker,
   } from '@codemirror/view';
-  import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
-  import { javascript } from '@codemirror/lang-javascript';
-  import { standardKeymap } from '@codemirror/commands';
   import { openSearchPanel, search, searchKeymap } from '@codemirror/search';
-  import { tags as t } from '@lezer/highlight';
   import type { Study } from './study.svelte';
   import { identifierAt } from './symbols';
-  import { CODE_COLORS as C } from './codeColors';
+  import { readOnlyCode } from './editorSetup';
 
   let { study }: { study: Study } = $props();
 
@@ -30,45 +25,6 @@
   /** Files whose state was just created (possibly with a restored cursor) and still need scrolling to it. */
   const fresh = new Set<string>();
   let shownFile: string | null = null;
-
-  const highlight = HighlightStyle.define([
-    { tag: [t.keyword, t.controlKeyword, t.moduleKeyword, t.operatorKeyword, t.definitionKeyword, t.bool, t.null], color: C.keyword },
-    { tag: [t.string, t.special(t.string), t.regexp], color: C.string },
-    { tag: [t.number], color: C.number },
-    { tag: [t.comment, t.lineComment, t.blockComment], color: C.comment },
-    { tag: [t.function(t.variableName), t.function(t.definition(t.variableName)), t.function(t.propertyName)], color: C.function },
-  ]);
-
-  const editorTheme = EditorView.theme({
-    '&': { height: '100%', fontSize: 'var(--code-size)', backgroundColor: C.background, color: C.text },
-    '.cm-scroller': { fontFamily: 'var(--font-code)', lineHeight: '1.5' },
-    '.cm-content': { caretColor: C.text, padding: '6px 0' },
-    '.cm-gutters': { backgroundColor: C.background, color: C.comment, borderRight: `2px solid ${C.text}` },
-    '.cm-lineNumbers .cm-gutterElement': { padding: '0 10px 0 8px', cursor: 'pointer', minWidth: '3ch' },
-    '.cm-activeLineGutter': { backgroundColor: C.background, color: C.text, fontWeight: '700' },
-    '&.cm-focused': { outline: 'none' },
-    '.cm-cursor': { borderLeftWidth: '2px', borderLeftColor: C.text },
-    '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': { backgroundColor: C.selection },
-    '.cm-pin-layer .cm-pinned': { backgroundColor: 'var(--highlight)' },
-    // Find in file (Mod+F). Matches: light yellow + outline, so they don't rely on color alone.
-    '.cm-searchMatch': { backgroundColor: C.match, outline: `1px solid ${C.text}` },
-    '.cm-searchMatch-selected': { backgroundColor: C.selection, outline: `2px solid ${C.text}` },
-    '.cm-panels': { backgroundColor: C.background, color: C.text },
-    '.cm-panels.cm-panels-top': { borderBottom: `2px solid ${C.text}` },
-    '.cm-search': { fontFamily: 'var(--font-ui)', fontWeight: '700', fontSize: '14px', padding: '6px 8px' },
-    '.cm-search input, .cm-search button': { fontFamily: 'inherit', fontWeight: 'inherit', fontSize: '14px', color: C.text },
-    '.cm-search .cm-textfield': { border: `2px solid ${C.text}`, borderRadius: '4px', padding: '2px 6px', backgroundColor: C.background },
-    '.cm-search .cm-button': {
-      backgroundImage: 'none',
-      backgroundColor: 'var(--info)',
-      border: `2px solid ${C.text}`,
-      borderRadius: '4px',
-      padding: '2px 8px',
-    },
-    '.cm-search label': { fontSize: '14px' },
-    '.cm-search button[name=close]': { fontSize: '20px', color: C.text, padding: '0 6px' },
-    '.cm-pin-gutter .cm-gutterElement': { width: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  });
 
   // Pinned line ranges for the current file, pushed in from study.pins.
   const setPins = StateEffect.define<[number, number][]>();
@@ -161,11 +117,7 @@
     lineClick,
     pinGutter,
     highlightActiveLineGutter(),
-    drawSelection({ cursorBlinkRate: 0 }),
-    EditorState.readOnly.of(true),
-    javascript(),
-    syntaxHighlighting(highlight),
-    editorTheme,
+    readOnlyCode(),
     pinField,
     pinLayer,
     EditorView.contentAttributes.of({ 'aria-label': 'Code', 'aria-readonly': 'true' }),
@@ -173,8 +125,6 @@
       { key: 'F12', run: () => (study.goToDefinition(), true) },
       { key: 'Shift-F12', run: () => (study.findReferences(), true) },
     ]),
-    // Cursor motion and selection (arrows, Home/End, Page keys, Mod-Home/End, select all). Edits are blocked by readOnly.
-    keymap.of(standardKeymap),
     // Find in the current file (Mod+F, Enter/F3 next, Shift+Enter previous, Escape closes). No replace: the view is read-only.
     search({ top: true }),
     keymap.of(searchKeymap),

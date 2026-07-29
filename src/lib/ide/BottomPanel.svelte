@@ -1,8 +1,9 @@
 <script lang="ts">
-  // Bottom pane: global search, references/definitions, pins (spec §8.1). The JS console arrives with the runner (M4).
+  // Bottom pane: global search, references/definitions, pins and the JS console (spec §8.1).
   import { tick } from 'svelte';
   import type { Study, BottomTab } from './study.svelte';
   import { searchFiles } from './search';
+  import ConsolePanel from './ConsolePanel.svelte';
 
   let { study, searchInput = $bindable() }: { study: Study; searchInput?: HTMLInputElement } = $props();
 
@@ -15,11 +16,13 @@
     { id: 'search', label: () => 'Search' },
     { id: 'refs', label: () => 'References' },
     { id: 'pins', label: () => `Pins (${study.pins.length})` },
+    { id: 'console', label: () => 'Console' },
   ];
   let tabEls: HTMLButtonElement[] = [];
 
   function onTabKey(e: KeyboardEvent, i: number) {
-    const to = e.key === 'ArrowRight' ? (i + 1) % 3 : e.key === 'ArrowLeft' ? (i + 2) % 3 : -1;
+    const n = tabs.length;
+    const to = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i + n - 1) % n : -1;
     if (to === -1) return;
     e.preventDefault();
     study.bottomTab = tabs[to].id;
@@ -146,6 +149,9 @@
         {/each}
       </ul>
     {/if}
+  </div>
+  <div class="panel" role="tabpanel" id="bpanel-console" aria-labelledby="btab-console" hidden={study.bottomTab !== 'console'}>
+    <ConsolePanel />
   </div>
 </div>
 

@@ -54,6 +54,45 @@ function checkLesson(l: unknown, at: string, out: string[]): l is Lesson {
   return out.length === n;
 }
 
+const isLine = (v: unknown) => Number.isInteger(v) && (v as number) >= 1;
+export const BLANK = /_{3,}/g;
+const codeOf = (prompt: string) => /```[a-z]*\n([\s\S]*?)```/.exec(prompt)?.[1];
+
+/** Per-type answerKey shape (docs/DECISIONS.md, M4). */
+function checkAnswerKey(q: Obj, at: string, out: string[]) {
+  const k = q.answerKey;
+  const bad = (shape: string) => out.push(`${at}.answerKey: ${q.type} needs ${shape}`);
+  switch (q.type) {
+    case 'mcq':
+      if (!isObj(k) || !Number.isInteger(k.correct) || (k.correct as number) < 0) bad('{ correct: index }');
+      else if (isStrArr(q.choices) && (k.correct as number) >= q.choices.length) out.push(`${at}.answerKey.correct: out of range of choices`);
+      break;
+    case 'fill_blank':
+      if (!isObj(k) || !Array.isArray(k.blanks) || k.blanks.length === 0 || !k.blanks.every((b) => isStrArr(b) && b.length > 0))
+        bad('{ blanks: string[][] } with at least one accepted string per blank');
+      else if (isStr(q.prompt) && (q.prompt.match(BLANK)?.length ?? 0) !== k.blanks.length)
+        out.push(`${at}: prompt has ${q.prompt.match(BLANK)?.length ?? 0} blank(s) (___) but answerKey has ${k.blanks.length}`);
+      break;
+    case 'spot_error':
+      if (!isObj(k) || !Array.isArray(k.lines) || k.lines.length === 0 || !k.lines.every(isLine)) bad('{ lines: number[] }');
+      break;
+    case 'predict_output':
+    case 'free_text':
+      if (k !== null) bad('null');
+      break;
+    case 'click_line':
+      if (!isObj(k) || !isStr(k.file) || !isRange(k.range)) bad('{ file, range: [start, end] }');
+      break;
+    case 'click_function':
+      if (!isObj(k) || !isStr(k.file) || !isStr(k.name)) bad('{ file, name }');
+      break;
+    case 'ordered_trace':
+      if (!isObj(k) || !Array.isArray(k.steps) || k.steps.length === 0 || !k.steps.every((s) => isObj(s) && isStr(s.file) && (s.name === undefined || isStr(s.name))))
+        bad('{ steps: { file, name? }[] }');
+      break;
+  }
+}
+
 function checkQuestion(q: unknown, at: string, out: string[]): q is Question {
   const n = out.length;
   if (!isObj(q)) return out.push(`${at}: not an object`), false;
@@ -70,6 +109,7 @@ function checkQuestion(q: unknown, at: string, out: string[]): q is Question {
   }
   if (q.choices !== undefined && !isStrArr(q.choices)) out.push(`${at}.choices: string[]`);
   if (!('answerKey' in q)) out.push(`${at}.answerKey: required`);
+  else checkAnswerKey(q, at, out);
   if (q.rubric !== undefined) checkRubric(q.rubric, `${at}.rubric`, out);
   if (!isStrArr(q.hints)) out.push(`${at}.hints: string[] required`);
   if (!(Number.isInteger(q.difficulty) && (q.difficulty as number) >= 1 && (q.difficulty as number) <= 5))
@@ -138,6 +178,18 @@ export function validatePack(raw: unknown): ContentPack {
     for (const c of q.conceptIds) if (!conceptIds.has(c)) out.push(`question ${q.id}: unknown concept ${c}`);
     if (q.codeRef && !repoSet.has(q.codeRef.repoId)) out.push(`question ${q.id}: unknown repo ${q.codeRef.repoId}`);
     if (q.type === 'mcq' && !(q.choices && q.choices.length >= 2)) out.push(`question ${q.id}: mcq needs 2+ choices`);
+    if (['click_line', 'click_function', 'ordered_trace'].includes(q.type) && !q.codeRef)
+      out.push(`question ${q.id}: ${q.type} needs a codeRef (the repo it is answered in)`);
+    if (q.type === 'predict_output' || q.type === 'spot_error') {
+      const lesson = lessons.find((l) => l.questionIds.includes(q.id));
+      const code = codeOf(q.prompt) ?? lesson?.snippet;
+      if (code === undefined) out.push(`question ${q.id}: ${q.type} needs a fenced code block in the prompt or a lesson snippet`);
+      else if (q.type === 'spot_error') {
+        const n = code.replace(/\n$/, '').split('\n').length;
+        const key = q.answerKey as { lines?: number[] };
+        if (key.lines?.some((l) => l > n)) out.push(`question ${q.id}: spot_error line beyond the code (${n} lines)`);
+      }
+    }
     if (q.type === 'free_text' && !q.rubric) out.push(`question ${q.id}: free_text needs a rubric`);
   }
   for (const i of issues) if (!repoSet.has(i.repoId)) out.push(`issue ${i.id}: unknown repo ${i.repoId}`);

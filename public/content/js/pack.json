@@ -1,8 +1,22 @@
 {
   "language": "js",
   "concepts": [
-    { "id": "js-scope", "language": "js", "title": "Scope and hoisting", "prerequisites": [], "stage": 1 },
-    { "id": "js-closures", "language": "js", "title": "Closures", "prerequisites": ["js-scope"], "stage": 1 }
+    {
+      "id": "js-scope",
+      "language": "js",
+      "title": "Scope and hoisting",
+      "prerequisites": [],
+      "stage": 1
+    },
+    {
+      "id": "js-closures",
+      "language": "js",
+      "title": "Closures",
+      "prerequisites": [
+        "js-scope"
+      ],
+      "stage": 1
+    }
   ],
   "lessons": [
     {
@@ -11,23 +25,35 @@
       "mentalModel": "A function keeps access to the variables of the scope it was created in, even after that outer function has returned. Each call to the outer function creates a fresh set of those variables.",
       "snippet": "function makeCounter() {\n  let count = 0;\n  return function () {\n    count += 1;\n    return count;\n  };\n}\n\nconst a = makeCounter();\nconst b = makeCounter();\na();\na();\nconsole.log(a(), b());\n",
       "gotcha": "Two counters made by separate calls do not share state; two references to the same counter do.",
-      "questionIds": ["q-closures-predict", "q-closures-mcq"]
+      "questionIds": [
+        "q-closures-predict",
+        "q-closures-mcq",
+        "q-closures-fill",
+        "q-closures-spot"
+      ]
     }
   ],
   "questions": [
     {
       "id": "q-closures-predict",
-      "conceptIds": ["js-closures"],
+      "conceptIds": [
+        "js-closures"
+      ],
       "stage": 1,
       "type": "predict_output",
       "prompt": "What does the snippet print?",
       "answerKey": null,
-      "hints": ["How many times has a() been called by the time console.log runs?", "b has its own count."],
+      "hints": [
+        "How many times has a() been called by the time console.log runs?",
+        "b has its own count."
+      ],
       "difficulty": 1
     },
     {
       "id": "q-closures-mcq",
-      "conceptIds": ["js-closures"],
+      "conceptIds": [
+        "js-closures"
+      ],
       "stage": 1,
       "type": "mcq",
       "prompt": "Why does b() return 1?",
@@ -37,22 +63,172 @@
         "count is reset to 0 on every call of the returned function",
         "b() runs before any call to a()"
       ],
-      "answerKey": 0,
-      "hints": ["Where is `let count = 0` executed, and how often?"],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Where is `let count = 0` executed, and how often?"
+      ],
       "difficulty": 1
     },
     {
       "id": "q-counter-click-increment",
-      "conceptIds": ["js-closures"],
+      "conceptIds": [
+        "js-closures"
+      ],
       "stage": 2,
       "type": "click_line",
       "prompt": "Click the line where increment() updates count.",
-      "codeRef": { "repoId": "sample-counter", "file": "counter.js" },
-      "answerKey": { "file": "counter.js", "range": [5, 5] },
-      "hints": ["Look inside the increment method."],
+      "codeRef": {
+        "repoId": "sample-counter",
+        "file": "counter.js"
+      },
+      "answerKey": {
+        "file": "counter.js",
+        "range": [
+          5,
+          5
+        ]
+      },
+      "hints": [
+        "Look inside the increment method."
+      ],
       "difficulty": 1
+    },
+    {
+      "id": "q-closures-fill",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill in the blanks so each call to next() returns 1, then 2, then 3.\n\n```js\nfunction makeCounter() {\n  ___ count = 0;\n  return function next() {\n    return ___count;\n  };\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "let",
+            "var"
+          ],
+          [
+            "++"
+          ]
+        ]
+      },
+      "hints": [
+        "count has to change, so const will not work.",
+        "Increment before returning, not after."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "q-closures-spot",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "a and b should count independently, but b() prints 3. Click the line that causes it.\n\n```js\nlet count = 0;\nfunction makeCounter() {\n  return function () {\n    count += 1;\n    return count;\n  };\n}\nconst a = makeCounter();\nconst b = makeCounter();\na();\na();\nconsole.log(b());\n```",
+      "answerKey": {
+        "lines": [
+          1
+        ]
+      },
+      "hints": [
+        "Where does count live: inside makeCounter, or outside it?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "q-shop-click-discount",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Click the line that decides whether the bulk discount applies.",
+      "codeRef": {
+        "repoId": "sample-shop",
+        "file": "src/pricing.js"
+      },
+      "answerKey": {
+        "file": "src/pricing.js",
+        "range": [
+          5,
+          5
+        ]
+      },
+      "hints": [
+        "Look for the condition inside applyDiscount."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "q-shop-click-subtotal",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 2,
+      "type": "click_function",
+      "prompt": "Which function adds up the cart before any discount? Put the cursor inside it and submit.",
+      "codeRef": {
+        "repoId": "sample-shop",
+        "file": "src/cart.js"
+      },
+      "answerKey": {
+        "file": "src/cart.js",
+        "name": "subtotal"
+      },
+      "hints": [
+        "It loops over every line in the cart."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "q-shop-trace-total",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace how main() produces the printed total. Add each function in the order it runs.",
+      "codeRef": {
+        "repoId": "sample-shop",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/index.js",
+            "name": "main"
+          },
+          {
+            "file": "src/cart.js",
+            "name": "total"
+          },
+          {
+            "file": "src/cart.js",
+            "name": "subtotal"
+          },
+          {
+            "file": "src/pricing.js",
+            "name": "applyDiscount"
+          },
+          {
+            "file": "src/format.js",
+            "name": "formatPrice"
+          }
+        ]
+      },
+      "hints": [
+        "The template literal evaluates cart.total() before formatPrice runs.",
+        "total() calls subtotal() first, then applyDiscount()."
+      ],
+      "difficulty": 3
     }
   ],
   "issues": [],
-  "repoIds": ["sample-counter", "sample-shop"]
+  "repoIds": [
+    "sample-counter",
+    "sample-shop"
+  ]
 }

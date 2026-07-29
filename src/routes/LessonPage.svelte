@@ -1,0 +1,189 @@
+<script lang="ts">
+  // Stage-1 lesson (spec §3): mental model, snippet, predict then run, gotcha, checks.
+  import { InkButton, PaperPanel, ComicBadge } from '../lib/ui';
+  import TopBar from '../lib/ui/TopBar.svelte';
+  import SnippetView from '../lib/lesson/SnippetView.svelte';
+  import QuestionCard from '../lib/lesson/QuestionCard.svelte';
+  import RunOutput from '../lib/lesson/RunOutput.svelte';
+  import { createContentLoader } from '../lib/content/loader';
+  import { createProgressStore } from '../lib/store/db';
+  import { runCode, type RunResult } from '../lib/runner/sandbox';
+  import { router } from '../lib/router.svelte';
+  import { STAGE_TITLES } from '../lib/home/model';
+  import type { Concept, ContentPack, Lesson, Question } from '../lib/types';
+
+  const LESSON_TYPES = new Set(['mcq', 'fill_blank', 'spot_error', 'predict_output']);
+  const store = createProgressStore();
+
+  let pack = $state<ContentPack | null>(null);
+  let error = $state<string | null>(null);
+  let ran = $state(false);
+  let plainRun = $state<RunResult | null>(null);
+  let correct = $state<Record<string, boolean>>({});
+
+  createContentLoader()
+    .loadPack('js')
+    .then((p) => (pack = p))
+    .catch((e) => (error = e instanceof Error ? e.message : String(e)));
+
+  const lesson = $derived<Lesson | undefined>(pack?.lessons.find((l) => l.id === router.query.id));
+  const concept = $derived<Concept | undefined>(lesson && pack?.concepts.find((c) => c.id === lesson.conceptId));
+  const questions = $derived<Question[]>(
+    lesson && pack ? lesson.questionIds.map((id) => pack!.questions.find((q) => q.id === id)).filter((q): q is Question => !!q) : [],
+  );
+  const predict = $derived(questions.find((q) => q.type === 'predict_output' && !/```/.test(q.prompt)));
+  const checks = $derived(questions.filter((q) => q !== predict));
+  const doneCount = $derived(Object.values(correct).filter(Boolean).length);
+
+  async function runPlain() {
+    plainRun = await runCode(lesson!.snippet);
+    ran = true;
+  }
+</script>
+
+<TopBar />
+<main>
+  {#if error}
+    <p role="alert" class="box">Could not load the lesson: {error}</p>
+  {:else if !pack}
+    <p class="box">Loading…</p>
+  {:else if !lesson || !concept}
+    <PaperPanel title="Lesson not found" level={1}>
+      <p class="prose">There is no lesson with this id. <a href="#/">Back to the start page</a>.</p>
+    </PaperPanel>
+  {:else}
+    <header class="lesson-head">
+      <p class="kicker">Stage {concept.stage} · {STAGE_TITLES[concept.stage]} · Lesson</p>
+      <h1 class="display">{concept.title}</h1>
+    </header>
+
+    <PaperPanel title="Mental model" level={2}>
+      <p class="prose big">{lesson.mentalModel}</p>
+    </PaperPanel>
+
+    <PaperPanel title="The snippet" level={2}>
+      <SnippetView code={lesson.snippet} label="Lesson snippet" />
+    </PaperPanel>
+
+    {#if predict}
+      {#key predict.id}
+        <QuestionCard
+          question={predict}
+          {store}
+          lessonSnippet={lesson.snippet}
+          index={0}
+          title="Predict, then run"
+          ongraded={(ok) => {
+            ran = true;
+            correct = { ...correct, [predict!.id]: ok };
+          }}
+        />
+      {/key}
+    {:else}
+      <PaperPanel title="Run it" level={2}>
+        <div><InkButton onclick={runPlain}>Run the snippet</InkButton></div>
+        {#if plainRun}<RunOutput result={plainRun} />{/if}
+      </PaperPanel>
+    {/if}
+
+    <PaperPanel title="Gotcha" level={2} locked={!ran}>
+      {#if ran}
+        <p class="prose big" data-testid="gotcha">{lesson.gotcha}</p>
+      {:else}
+        <p class="prose">Run the snippet first; the gotcha appears after you see the real output.</p>
+      {/if}
+    </PaperPanel>
+
+    <section class="checks" aria-labelledby="checks-h">
+      <h2 id="checks-h" class="display section-title">Checks</h2>
+      {#each checks as q, i (q.id)}
+        {#if LESSON_TYPES.has(q.type)}
+          <QuestionCard
+            question={q}
+            {store}
+            lessonSnippet={lesson.snippet}
+            index={i + 1}
+            ongraded={(ok) => (correct = { ...correct, [q.id]: ok })}
+          />
+        {:else if q.codeRef}
+          <PaperPanel title="Check {i + 1}" level={2}>
+            <p class="prose">{q.prompt}</p>
+            <a class="study-link" href="#/ide?repo={q.codeRef.repoId}&q={q.id}">Answer in The Study</a>
+          </PaperPanel>
+        {/if}
+      {/each}
+    </section>
+
+    <PaperPanel title="Progress" level={2} compact>
+      <p class="progress" aria-live="polite" data-testid="lesson-progress">
+        <ComicBadge tone={doneCount === questions.length ? 'reward' : 'plain'}>{doneCount} of {questions.length} correct</ComicBadge>
+        <a href="#/">Back to the start page</a>
+      </p>
+    </PaperPanel>
+  {/if}
+</main>
+
+<style>
+  main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 20px 16px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .box {
+    background: var(--panel);
+    border: var(--border-thin) solid var(--ink);
+    padding: 8px 12px;
+    margin: 0;
+  }
+  .lesson-head {
+    background: var(--panel);
+    border: var(--border) solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-small);
+    padding: 10px 14px;
+  }
+  .kicker {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  h1 {
+    margin: 2px 0 0;
+    font-size: 44px;
+    line-height: 1.05;
+  }
+  .big {
+    font-size: 18px;
+    line-height: 1.55;
+    margin: 0;
+  }
+  .checks {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .section-title {
+    margin: 0;
+    font-size: 30px;
+    background: var(--panel);
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    padding: 2px 10px;
+    align-self: flex-start;
+  }
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 0;
+  }
+  a {
+    color: var(--ink);
+  }
+  .study-link {
+    font-weight: 700;
+  }
+</style>

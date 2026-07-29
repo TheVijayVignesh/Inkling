@@ -247,3 +247,59 @@ test('open tabs, active tab and cursor positions are restored after reload', asy
   await expect(tabs).toHaveText(['pricing.js', 'cart.js']);
   await expect(activeTab(page)).toHaveText('pricing.js');
 });
+
+test('repo questions in the task panel: click a line, a function, trace a path', async ({ page }) => {
+  await openStudy(page);
+  const task = page.locator('#ide-right');
+  const gutterLine = (n: number) => page.locator('.cm-lineNumbers .cm-gutterElement').filter({ hasText: new RegExp(`^${n}$`) });
+  const tree = page.getByRole('tree', { name: 'Files' });
+
+  // click_line: opens pricing.js; a near miss is partial credit, then the right line.
+  await task.getByRole('button', { name: /Find the line/ }).click();
+  await expect(activeTab(page)).toHaveText('pricing.js');
+  await gutterLine(7).click();
+  await expect(task).toContainText('Your answer: src/pricing.js, line 7');
+  await task.getByRole('button', { name: 'Submit answer' }).click();
+  await expect(task.getByTestId('verdict')).toContainText('Partly right · 50%');
+  await task.getByRole('button', { name: 'Try again' }).click();
+  await gutterLine(5).click();
+  await task.getByRole('button', { name: 'Submit answer' }).click();
+  await expect(task.getByTestId('verdict')).toContainText('Correct!');
+
+  // click_function: parent function first (0.5), then the right one.
+  await task.getByRole('button', { name: '← All questions' }).click();
+  await task.getByRole('button', { name: /Find the function/ }).click();
+  await expect(activeTab(page)).toHaveText('cart.js');
+  await gutterLine(5).click(); // inside createCart, outside subtotal
+  await expect(task).toContainText('Your answer: createCart (src/cart.js)');
+  await task.getByRole('button', { name: 'Submit answer' }).click();
+  await expect(task.getByTestId('verdict')).toContainText('Partly right · 50%');
+  await task.getByRole('button', { name: 'Show answer' }).click();
+  await expect(page.locator('.cm-lineNumbers .cm-activeLineGutter')).toHaveText('17');
+  await task.getByRole('button', { name: 'Try again' }).click();
+  await task.getByRole('button', { name: 'Submit answer' }).click();
+  await expect(task.getByTestId('verdict')).toContainText('Correct!');
+
+  // ordered_trace: visit each function in order and add it.
+  await task.getByRole('button', { name: '← All questions' }).click();
+  await task.getByRole('button', { name: /Trace the path/ }).click();
+  const add = async (file: string, line: number) => {
+    await tree.getByRole('treeitem', { name: file }).click();
+    await gutterLine(line).click();
+    await task.getByRole('button', { name: /^Add step/ }).click();
+  };
+  await add('index.js', 6);
+  await add('cart.js', 18); // subtotal: out of order on purpose
+  await add('cart.js', 26); // total
+  await add('pricing.js', 5);
+  await add('format.js', 2);
+  await expect(task.getByRole('list', { name: 'Your path' }).getByRole('listitem')).toHaveCount(5);
+  await task.getByRole('button', { name: 'Move total (src/cart.js) up' }).click();
+  await expect(task.getByRole('list', { name: 'Your path' }).getByRole('listitem').nth(1)).toContainText('total (src/cart.js)');
+  await task.getByRole('button', { name: 'Submit answer' }).click();
+  await expect(task.getByTestId('verdict')).toContainText('Correct!');
+  await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/study-task.png' });
+
+  // The selected question lives in the URL.
+  expect(page.url()).toContain('q=q-shop-trace-total');
+});

@@ -3,7 +3,8 @@
   // Unstyled on purpose; the Sunday Comics kit arrives in M2.
   import { createContentLoader } from '../lib/content/loader';
   import { createProgressStore, type StoredAttempt } from '../lib/store/db';
-  import type { ContentPack, Question, Repo } from '../lib/types';
+  import type { ContentPack, McqKey, Question, Repo } from '../lib/types';
+  import { gradeMcq } from '../lib/grading/graders';
 
   const loader = createContentLoader();
   const store = createProgressStore();
@@ -32,8 +33,7 @@
   init();
 
   async function answer(q: Question, choice: number) {
-    // Temporary exact-match check; real graders land in M4.
-    const correct = q.answerKey === choice;
+    const correct = gradeMcq(q.answerKey as McqKey, choice).correct;
     await store.recordAttempt({
       questionId: q.id,
       answer: choice,

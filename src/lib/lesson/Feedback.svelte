@@ -1,0 +1,76 @@
+<script lang="ts">
+  // Result of a graded attempt: verdict (words, not just color), feedback, then Try again / Show answer.
+  import type { Snippet } from 'svelte';
+  import type { QuestionAttempt } from '../grading/attempt.svelte';
+  import { ComicBadge } from '../ui';
+
+  let { attempt, answer, onretry }: { attempt: QuestionAttempt; answer?: Snippet; onretry?: () => void } = $props();
+  const r = $derived(attempt.result);
+</script>
+
+<div class="feedback" aria-live="polite">
+  {#if attempt.error}<p class="error" role="alert">{attempt.error}</p>{/if}
+  {#if r}
+    <p class="verdict" data-testid="verdict">
+      {#if r.correct}
+        <ComicBadge tone="reward" tilt>Correct!</ComicBadge>
+      {:else if r.score > 0}
+        <ComicBadge tone="info">Partly right · {Math.round(r.score * 100)}%</ComicBadge>
+      {:else}
+        <ComicBadge tone="plain">Not quite</ComicBadge>
+      {/if}
+      <span class="prose">{r.feedback}</span>
+    </p>
+    {#if !r.correct}
+      <div class="actions">
+        <button type="button" onclick={() => (onretry ? onretry() : attempt.retry())}>Try again</button>
+        {#if answer && !attempt.revealed}
+          <button type="button" onclick={() => attempt.reveal()}>Show answer</button>
+        {/if}
+      </div>
+    {/if}
+    {#if answer && attempt.revealed}
+      <div class="answer">{@render answer()}</div>
+    {/if}
+  {/if}
+</div>
+
+<style>
+  .error {
+    margin: 0;
+    padding: 6px 8px;
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    background: #fad7da;
+  }
+  .verdict {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+  }
+  .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .actions button {
+    font: inherit;
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--info);
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    padding: 4px 12px;
+    min-height: 36px;
+    cursor: pointer;
+  }
+  .answer {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border: var(--border-thin) dashed var(--ink);
+    border-radius: var(--radius);
+    background: var(--panel);
+  }
+</style>

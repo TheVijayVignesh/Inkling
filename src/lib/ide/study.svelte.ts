@@ -5,7 +5,7 @@ import { NavHistory, type Location } from './nav';
 import { findDefinition, findReferences, type RefHit, type SymbolHit } from './symbols';
 import { saveSession, type Cursor, type StudySession } from './session';
 
-export type BottomTab = 'search' | 'refs' | 'pins';
+export type BottomTab = 'search' | 'refs' | 'pins' | 'console';
 
 export interface Reveal {
   file: string;

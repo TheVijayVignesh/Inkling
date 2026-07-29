@@ -6,6 +6,7 @@
   import EditorTabs from '../lib/ide/EditorTabs.svelte';
   import BottomPanel from '../lib/ide/BottomPanel.svelte';
   import QuickOpen from '../lib/ide/QuickOpen.svelte';
+  import TaskPanel from '../lib/ide/TaskPanel.svelte';
   import { Study } from '../lib/ide/study.svelte';
   import { loadSession } from '../lib/ide/session';
   import { PaperPanel } from '../lib/ui';
@@ -13,6 +14,7 @@
   import { createContentLoader } from '../lib/content/loader';
   import { createProgressStore } from '../lib/store/db';
   import { router } from '../lib/router.svelte';
+  import type { Question } from '../lib/types';
 
   // Until tasks choose the repo (M4+), The Study opens ?repo=<id>, defaulting to the multi-file fixture.
   const DEFAULT_REPO = 'sample-shop';
@@ -21,12 +23,18 @@
   const store = createProgressStore();
 
   let repoIds = $state<string[]>([]);
+  let questions = $state<Question[]>([]);
   let study = $state<Study | null>(null);
   let error = $state<string | null>(null);
   let quickOpen = $state(false);
   let searchInput = $state<HTMLInputElement>();
 
   const repoId = $derived(router.query.repo ?? DEFAULT_REPO);
+
+  function selectQuestion(id: string | null) {
+    const params = new URLSearchParams({ repo: repoId, ...(id ? { q: id } : {}) });
+    location.hash = `#/ide?${params}`;
+  }
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
   const mod = isMac ? '⌘' : 'Ctrl+';
 
@@ -36,6 +44,8 @@
     try {
       const pack = await loader.loadPack('js');
       repoIds = pack.repoIds;
+      const TASK_TYPES = ['click_line', 'click_function', 'ordered_trace'];
+      questions = pack.questions.filter((q) => q.codeRef?.repoId === id && TASK_TYPES.includes(q.type));
       if (!pack.repoIds.includes(id)) throw new Error(`Unknown repo "${id}"`);
       const s = new Study(await loader.loadRepo('js', id), store);
       await s.loadPins();
@@ -172,12 +182,12 @@
 
         {#snippet right()}
           <PaperPanel title="Task" level={2} as="aside" fill compact>
-            <p class="prose">Placeholder. Issue, question, notes, hints and the answer form go here (M4+).</p>
+            <TaskPanel study={s} {store} {questions} selectedId={router.query.q ?? null} onselect={selectQuestion} />
           </PaperPanel>
         {/snippet}
 
         {#snippet bottom()}
-          <PaperPanel title="Search · References · Pins" level={2} fill compact>
+          <PaperPanel title="Search · References · Pins · Console" level={2} fill compact>
             <BottomPanel study={s} bind:searchInput />
           </PaperPanel>
         {/snippet}

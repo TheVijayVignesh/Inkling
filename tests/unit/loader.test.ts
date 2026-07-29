@@ -22,7 +22,7 @@ describe('content loader', () => {
     const loader = createContentLoader({ base: '/', fetch: fsFetch });
     const pack = await loader.loadPack('js');
     expect(pack.language).toBe('js');
-    expect(pack.lessons[0].questionIds).toEqual(['q-closures-predict', 'q-closures-mcq']);
+    expect(pack.lessons[0].questionIds).toEqual(['q-closures-predict', 'q-closures-mcq', 'q-closures-fill', 'q-closures-spot']);
     const repo = await loader.loadRepo('js', 'sample-counter');
     expect(Object.keys(repo.files)).toEqual(['counter.js']);
   });
