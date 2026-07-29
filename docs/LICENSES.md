@@ -10,6 +10,7 @@ Verified from each installed package's `package.json` on 2026-10-12 (CodeMirror 
 | @codemirror/language | 6.13.1 | MIT | runtime: editor |
 | @codemirror/lang-javascript | 6.2.5 | MIT | runtime: JS syntax |
 | @codemirror/commands | 6.11.1 | MIT | runtime: cursor/selection keymap |
+| @codemirror/search | 6.7.2 | MIT | runtime: find in file |
 | @lezer/highlight | 1.2.5 | MIT | runtime: highlight tags |
 | transitive: @codemirror/autocomplete, lint, streamparser; @lezer/common, lr, javascript; @marijn/find-cluster-break; crelt; style-mod; w3c-keyname | — | MIT | runtime (via `pnpm licenses list --prod`) |
 | svelte | 5.57.2 | MIT | runtime/build |

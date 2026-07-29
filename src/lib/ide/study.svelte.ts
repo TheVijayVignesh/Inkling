@@ -1,8 +1,9 @@
 // State for The Study (IDE screen): open tabs, cursor, history, pins, search and reference results.
 import type { Repo } from '../types';
-import type { ProgressStore, StoredPin } from '../store/db';
+import { DuplicatePinError, type ProgressStore, type StoredPin } from '../store/db';
 import { NavHistory, type Location } from './nav';
 import { findDefinition, findReferences, type RefHit, type SymbolHit } from './symbols';
+import { saveSession, type Cursor, type StudySession } from './session';
 
 export type BottomTab = 'search' | 'refs' | 'pins';
 
@@ -33,8 +34,13 @@ export class Study {
   defChoices = $state<{ name: string; hits: SymbolHit[] } | null>(null);
   pins = $state<StoredPin[]>([]);
   status = $state('');
-  /** Pin whose note field should take focus (just created). */
+  /** Pin whose note field should take focus (just created, or an existing duplicate). */
   focusPinId = $state<number | null>(null);
+  /** Bumped to ask the editor to open its find-in-file panel. */
+  findRequest = $state(0);
+  /** Saved cursor/selection per file, restored when a file's editor state is first created. */
+  cursors: Record<string, Cursor> = {};
+  private saveTimer: ReturnType<typeof setTimeout> | undefined;
   private nav = new NavHistory();
   private navVersion = $state(0);
   private nonce = 0;
@@ -44,6 +50,30 @@ export class Study {
     private store: ProgressStore,
   ) {
     this.repo = repo;
+  }
+
+  /** Reopen tabs and cursors from a saved session. */
+  restore(session: StudySession) {
+    this.cursors = { ...session.cursors };
+    this.tabs = [...session.tabs];
+    this.active = session.active;
+  }
+
+  rememberCursor(file: string, cursor: Cursor) {
+    this.cursors[file] = cursor;
+    this.scheduleSave();
+  }
+
+  /** Debounced write of tabs, active tab and cursors. */
+  scheduleSave() {
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => this.saveNow(), 250);
+  }
+
+  saveNow() {
+    clearTimeout(this.saveTimer);
+    const cursors = Object.fromEntries(Object.entries(this.cursors).filter(([f]) => this.tabs.includes(f)));
+    saveSession(this.repo.id, { tabs: [...this.tabs], active: this.active, cursors });
   }
 
   get canBack() {
@@ -63,6 +93,7 @@ export class Study {
     if (!this.tabs.includes(r.file)) this.tabs.push(r.file);
     this.active = r.file;
     this.reveal = { ...r, nonce: ++this.nonce };
+    this.scheduleSave();
   }
 
   /** Jump to a location, recording where we came from. */
@@ -84,6 +115,7 @@ export class Study {
   /** Switch tabs without treating it as a jump. */
   activate(file: string) {
     this.active = file;
+    this.scheduleSave();
   }
 
   closeTab(file: string) {
@@ -91,6 +123,8 @@ export class Study {
     if (i === -1) return;
     this.tabs.splice(i, 1);
     if (this.active === file) this.active = this.tabs[Math.min(i, this.tabs.length - 1)] ?? null;
+    delete this.cursors[file];
+    this.scheduleSave();
   }
 
   back() {
@@ -141,11 +175,28 @@ export class Study {
   async pinSelection(note = '') {
     if (!this.active) return;
     const [a, b] = this.selectedLines;
-    const pin = await this.store.addPin({ repoId: this.repo.id, file: this.active, range: [a, b], note, ts: Date.now() });
-    this.pins.push(pin);
+    const where = `${this.active}:${a === b ? a : `${a}-${b}`}`;
+    // Exact same file and range: edit the existing pin instead of adding a duplicate. Overlaps are fine.
+    const existing = this.pins.find((p) => p.file === this.active && p.range[0] === a && p.range[1] === b);
+    if (existing) return this.editExisting(existing.id, where);
+    try {
+      const pin = await this.store.addPin({ repoId: this.repo.id, file: this.active, range: [a, b], note, ts: Date.now() });
+      this.pins.push(pin);
+      this.bottomTab = 'pins';
+      this.focusPinId = pin.id;
+      this.status = `Pinned ${where}`;
+    } catch (e) {
+      // Pinned meanwhile (e.g. in another tab): pick up the stored pin and edit it.
+      if (!(e instanceof DuplicatePinError)) throw e;
+      await this.loadPins();
+      this.editExisting(e.existing.id, where);
+    }
+  }
+
+  private editExisting(id: number, where: string) {
     this.bottomTab = 'pins';
-    this.focusPinId = pin.id;
-    this.status = `Pinned ${this.active}:${a === b ? a : `${a}-${b}`}`;
+    this.focusPinId = id;
+    this.status = `Already pinned ${where}; editing that pin`;
   }
 
   async setPinNote(id: number, note: string) {

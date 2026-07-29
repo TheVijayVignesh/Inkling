@@ -7,6 +7,7 @@
   import BottomPanel from '../lib/ide/BottomPanel.svelte';
   import QuickOpen from '../lib/ide/QuickOpen.svelte';
   import { Study } from '../lib/ide/study.svelte';
+  import { loadSession } from '../lib/ide/session';
   import { PaperPanel } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
   import { createContentLoader } from '../lib/content/loader';
@@ -38,9 +39,13 @@
       if (!pack.repoIds.includes(id)) throw new Error(`Unknown repo "${id}"`);
       const s = new Study(await loader.loadRepo('js', id), store);
       await s.loadPins();
-      const files = Object.keys(s.repo.files).sort();
-      const entry = files.find((f) => /(^|\/)(index|main)\.[jt]s$/.test(f)) ?? files[0];
-      if (entry) s.goTo({ file: entry, line: 1 }, false);
+      const saved = loadSession(s.repo.id, s.repo.files);
+      if (saved) s.restore(saved);
+      else {
+        const files = Object.keys(s.repo.files).sort();
+        const entry = files.find((f) => /(^|\/)(index|main)\.[jt]s$/.test(f)) ?? files[0];
+        if (entry) s.goTo({ file: entry, line: 1 }, false);
+      }
       study = s;
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
@@ -74,6 +79,12 @@
           searchInput.select();
         }
       });
+    } else if (modKey && !e.shiftKey && !e.altKey && e.code === 'KeyF') {
+      // Find in the current file. Inside the editor its own keymap opens the panel.
+      if (e.target instanceof HTMLElement && e.target.closest('.cm-editor')) return;
+      if (!study.active) return;
+      e.preventDefault();
+      study.findRequest++;
     } else if (inField(e.target)) {
       return;
     } else if (e.ctrlKey && !e.metaKey && !e.altKey && e.code === 'Minus') {
@@ -92,7 +103,7 @@
   }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} onpagehide={() => study?.saveNow()} />
 
 <div class="page">
   <TopBar>
@@ -135,6 +146,9 @@
                   >Forward ▶</button
                 >
                 <button type="button" onclick={() => (quickOpen = true)} title="Quick open ({mod}P)">Open… <kbd>{mod}P</kbd></button>
+                <button type="button" onclick={() => s.findRequest++} disabled={!s.active} title="Find in this file ({mod}F)"
+                  >Find <kbd>{mod}F</kbd></button
+                >
                 <button type="button" onclick={() => s.goToDefinition()} disabled={!s.word} title="Go to definition (F12, {mod}click)"
                   >Definition <kbd>F12</kbd></button
                 >

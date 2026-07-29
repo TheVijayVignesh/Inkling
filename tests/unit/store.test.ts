@@ -73,6 +73,17 @@ describe('pins', () => {
     expect(await store.pinsFor('other')).toHaveLength(1);
   });
 
+  it('rejects an exact duplicate but allows overlapping ranges and other files', async () => {
+    const store = createProgressStore(openProgressDB(freshName()));
+    const first = await store.addPin(pin());
+    await expect(store.addPin(pin({ note: 'again' }))).rejects.toMatchObject({ name: 'DuplicatePinError', existing: { id: first.id } });
+    await store.addPin(pin({ range: [3, 6] }));
+    await store.addPin(pin({ range: [4, 5] }));
+    await store.addPin(pin({ file: 'src/b.js' }));
+    await store.addPin(pin({ repoId: 'r2' }));
+    expect(await store.pinsFor('r1')).toHaveLength(4);
+  });
+
   it('rejects bad ranges and multi-line notes', async () => {
     const store = createProgressStore(openProgressDB(freshName()));
     await expect(store.addPin(pin({ range: [5, 3] }))).rejects.toThrow(/range/);

@@ -16,6 +16,7 @@
   import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
   import { javascript } from '@codemirror/lang-javascript';
   import { standardKeymap } from '@codemirror/commands';
+  import { openSearchPanel, search, searchKeymap } from '@codemirror/search';
   import { tags as t } from '@lezer/highlight';
   import type { Study } from './study.svelte';
   import { identifierAt } from './symbols';
@@ -26,6 +27,8 @@
   let host: HTMLDivElement;
   let view: EditorView | undefined;
   const states = new Map<string, EditorState>();
+  /** Files whose state was just created (possibly with a restored cursor) and still need scrolling to it. */
+  const fresh = new Set<string>();
   let shownFile: string | null = null;
 
   const highlight = HighlightStyle.define([
@@ -47,6 +50,23 @@
     '.cm-cursor': { borderLeftWidth: '2px', borderLeftColor: C.text },
     '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': { backgroundColor: C.selection },
     '.cm-pin-layer .cm-pinned': { backgroundColor: 'var(--highlight)' },
+    // Find in file (Mod+F). Matches: light yellow + outline, so they don't rely on color alone.
+    '.cm-searchMatch': { backgroundColor: C.match, outline: `1px solid ${C.text}` },
+    '.cm-searchMatch-selected': { backgroundColor: C.selection, outline: `2px solid ${C.text}` },
+    '.cm-panels': { backgroundColor: C.background, color: C.text },
+    '.cm-panels.cm-panels-top': { borderBottom: `2px solid ${C.text}` },
+    '.cm-search': { fontFamily: 'var(--font-ui)', fontWeight: '700', fontSize: '14px', padding: '6px 8px' },
+    '.cm-search input, .cm-search button': { fontFamily: 'inherit', fontWeight: 'inherit', fontSize: '14px', color: C.text },
+    '.cm-search .cm-textfield': { border: `2px solid ${C.text}`, borderRadius: '4px', padding: '2px 6px', backgroundColor: C.background },
+    '.cm-search .cm-button': {
+      backgroundImage: 'none',
+      backgroundColor: 'var(--info)',
+      border: `2px solid ${C.text}`,
+      borderRadius: '4px',
+      padding: '2px 8px',
+    },
+    '.cm-search label': { fontSize: '14px' },
+    '.cm-search button[name=close]': { fontSize: '20px', color: C.text, padding: '0 6px' },
     '.cm-pin-gutter .cm-gutterElement': { width: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   });
 
@@ -127,8 +147,10 @@
     const sel = state.selection.main;
     const a = state.doc.lineAt(sel.from).number;
     let b = state.doc.lineAt(sel.to).number;
-    // A selection ending at the very start of a line does not include that line.
-    if (b > a && state.doc.line(b).from === sel.to) b--;
+    // A selection ending at the very start of a non-empty line does not include that line.
+    // (An empty line's start is also its end, so selecting down to it includes it.)
+    const last = state.doc.line(b);
+    if (b > a && last.from === sel.to && last.length > 0) b--;
     study.cursorLine = state.doc.lineAt(sel.head).number;
     study.selectedLines = [a, b];
     const line = state.doc.lineAt(sel.head);
@@ -153,6 +175,9 @@
     ]),
     // Cursor motion and selection (arrows, Home/End, Page keys, Mod-Home/End, select all). Edits are blocked by readOnly.
     keymap.of(standardKeymap),
+    // Find in the current file (Mod+F, Enter/F3 next, Shift+Enter previous, Escape closes). No replace: the view is read-only.
+    search({ top: true }),
+    keymap.of(searchKeymap),
     EditorView.domEventHandlers({
       mousedown(event, v) {
         if (!(event.metaKey || event.ctrlKey) || event.button !== 0) return false;
@@ -167,15 +192,22 @@
       },
     }),
     EditorView.updateListener.of((u) => {
-      if (u.selectionSet || u.docChanged) syncSelection(u.state);
+      if (!(u.selectionSet || u.docChanged)) return;
+      syncSelection(u.state);
+      const { anchor, head } = u.state.selection.main;
+      if (shownFile) study.rememberCursor(shownFile, { anchor, head });
     }),
   ];
 
   function stateFor(file: string): EditorState {
     let s = states.get(file);
     if (!s) {
-      s = EditorState.create({ doc: study.repo.files[file] ?? '', extensions: extensions() });
+      const doc = study.repo.files[file] ?? '';
+      const saved = study.cursors[file];
+      const selection = saved ? { anchor: Math.min(saved.anchor, doc.length), head: Math.min(saved.head, doc.length) } : undefined;
+      s = EditorState.create({ doc, selection, extensions: extensions() });
       states.set(file, s);
+      fresh.add(file);
     }
     return s;
   }
@@ -186,7 +218,13 @@
     shownFile = file;
     if (file) {
       view.setState(stateFor(file));
-      view.dispatch({ effects: setPins.of(study.pinsIn(file)) });
+      const restore = fresh.delete(file) && !!study.cursors[file];
+      view.dispatch({
+        effects: [
+          setPins.of(study.pinsIn(file)),
+          ...(restore ? [EditorView.scrollIntoView(view.state.selection.main.head, { y: 'center' })] : []),
+        ],
+      });
       syncSelection(view.state);
     }
   }
@@ -208,6 +246,11 @@
     untrack(() => {
       if (view && file === shownFile) view.dispatch({ effects: setPins.of(ranges) });
     });
+  });
+
+  $effect(() => {
+    if (study.findRequest === 0) return;
+    untrack(() => view && openSearchPanel(view));
   });
 
   $effect(() => {

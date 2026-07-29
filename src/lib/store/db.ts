@@ -43,6 +43,13 @@ export function openProgressDB(name = DB_NAME): Promise<ProgressDB> {
   });
 }
 
+export class DuplicatePinError extends Error {
+  constructor(readonly existing: StoredPin) {
+    super(`already pinned: ${existing.file}:${existing.range.join('-')}`);
+    this.name = 'DuplicatePinError';
+  }
+}
+
 function assertPin(p: Pin) {
   if (!p.repoId || !p.file) throw new Error('pin.repoId and pin.file required');
   const [a, b] = p.range ?? [];
@@ -88,11 +95,18 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
     async countAttempts(): Promise<number> {
       return (await dbPromise).count('attempts');
     },
+    /** Rejects an exact duplicate (same repo, file and range); overlapping ranges are allowed. */
     async addPin(pin: Pin): Promise<StoredPin> {
       assertPin(pin);
       const db = await dbPromise;
+      const tx = db.transaction('pins', 'readwrite');
+      const same = (await tx.store.index('byRepo').getAll(pin.repoId)).find(
+        (p) => p.file === pin.file && p.range[0] === pin.range[0] && p.range[1] === pin.range[1],
+      );
+      if (same) throw new DuplicatePinError(same);
       const value = structuredClone(pin) as StoredPin;
-      const id = await db.add('pins', value);
+      const id = await tx.store.add(value);
+      await tx.done;
       return { ...value, id };
     },
     async updatePinNote(id: number, note: string): Promise<StoredPin> {

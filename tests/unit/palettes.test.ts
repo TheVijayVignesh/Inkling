@@ -76,9 +76,9 @@ describe('palette persistence', () => {
 });
 
 describe('editor colors', () => {
-  it('every code color passes 4.5:1 on white, on a pinned line and on the selection', async () => {
+  it('every code color passes 4.5:1 on white, a pinned line, the selection and a find match', async () => {
     const { CODE_COLORS: C } = await import('../../src/lib/ide/codeColors');
     for (const fg of [C.text, C.keyword, C.string, C.number, C.comment, C.function])
-      for (const bg of [C.background, C.pinned, C.selection]) expect(contrast(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+      for (const bg of [C.background, C.pinned, C.selection, C.match]) expect(contrast(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
   });
 });

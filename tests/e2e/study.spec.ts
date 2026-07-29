@@ -161,3 +161,89 @@ test('the editor has no decorative effects', async ({ page }) => {
   expect(report.editorFont).not.toMatch(/Bangers|Comic/);
   await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/study-default.png' });
 });
+
+test('pinning the exact same range opens the existing pin; overlapping ranges are allowed', async ({ page }) => {
+  await openStudy(page);
+  await page.getByRole('tree', { name: 'Files' }).getByRole('treeitem', { name: 'cart.js' }).click();
+  const gutter = page.locator('.cm-lineNumbers .cm-gutterElement');
+  const select = async (a: number, b: number) => {
+    await gutter.filter({ hasText: new RegExp(`^${a}$`) }).click();
+    if (b !== a) await gutter.filter({ hasText: new RegExp(`^${b}$`) }).click({ modifiers: ['Shift'] });
+  };
+
+  await select(7, 11);
+  await page.keyboard.press('Alt+KeyP');
+  await page.getByLabel('Note for src/cart.js, lines 7–11').fill('add() merges quantities');
+  await page.keyboard.press('Enter');
+
+  // Same range again: no new pin, the existing note is focused for editing.
+  await select(7, 11);
+  await page.keyboard.press('Alt+KeyP');
+  await expect(page.getByRole('tab', { name: 'Pins (1)' })).toBeVisible();
+  await expect(page.getByLabel('Note for src/cart.js, lines 7–11')).toBeFocused();
+  await expect(page.getByLabel('Note for src/cart.js, lines 7–11')).toHaveValue('add() merges quantities');
+  await expect(page.getByTestId('study-status')).toHaveText('Already pinned src/cart.js:7-11; editing that pin');
+
+  // Overlapping but different ranges are separate pins.
+  await select(8, 9);
+  await page.getByRole('button', { name: 'Pin Alt+P', exact: true }).click();
+  await select(7, 12);
+  await page.getByRole('button', { name: 'Pin Alt+P', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Pins (3)' })).toBeVisible();
+
+  await page.reload();
+  await select(8, 9);
+  await page.keyboard.press('Alt+KeyP');
+  await expect(page.getByRole('tab', { name: 'Pins (3)' })).toBeVisible();
+  await expect(page.getByLabel('Note for src/cart.js, lines 8–9')).toBeFocused();
+});
+
+test('Mod+F finds within the current file', async ({ page }) => {
+  await openStudy(page);
+  await page.getByRole('tree', { name: 'Files' }).getByRole('treeitem', { name: 'cart.js' }).click();
+  await page.keyboard.press('ControlOrMeta+f');
+  const field = page.getByRole('textbox', { name: 'Find' });
+  await expect(field).toBeFocused();
+  await expect(page.locator('.cm-search [name=replace]')).toHaveCount(0); // read-only: no replace
+  await page.keyboard.type('quantity');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cm-searchMatch')).toHaveCount(6);
+  await expect(page.locator('.cm-searchMatch-selected')).toHaveCount(1);
+  await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/study-find.png' });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.cm-search')).toHaveCount(0);
+
+  // From outside the editor (file tree) Mod+F opens it too.
+  await page.getByRole('tree', { name: 'Files' }).getByRole('treeitem', { name: 'cart.js' }).focus();
+  await page.keyboard.press('ControlOrMeta+f');
+  await expect(page.getByRole('textbox', { name: 'Find' })).toBeFocused();
+});
+
+test('open tabs, active tab and cursor positions are restored after reload', async ({ page }) => {
+  await openStudy(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  await tree.getByRole('treeitem', { name: 'pricing.js' }).click();
+  await page.locator('.cm-lineNumbers .cm-gutterElement').filter({ hasText: /^5$/ }).click();
+  await tree.getByRole('treeitem', { name: 'cart.js' }).click();
+  await page.locator('.cm-lineNumbers .cm-gutterElement').filter({ hasText: /^26$/ }).click();
+  await page.waitForTimeout(400); // debounced save
+
+  await page.reload();
+  const tabs = page.getByRole('tablist', { name: 'Open files' }).getByRole('tab');
+  await expect(tabs).toHaveText(['index.js', 'pricing.js', 'cart.js']);
+  await expect(activeTab(page)).toHaveText('cart.js');
+  await expect(page.locator('.cm-lineNumbers .cm-activeLineGutter')).toHaveText('26');
+  await expect(page.getByRole('navigation', { name: 'Breadcrumbs' })).toContainText('total');
+
+  await activeTab(page).focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(activeTab(page)).toHaveText('pricing.js');
+  await expect(page.locator('.cm-lineNumbers .cm-activeLineGutter')).toHaveText('5');
+
+  // Closing a tab is remembered too.
+  await page.getByRole('button', { name: 'Close index.js' }).click();
+  await page.waitForTimeout(400);
+  await page.reload();
+  await expect(tabs).toHaveText(['pricing.js', 'cart.js']);
+  await expect(activeTab(page)).toHaveText('pricing.js');
+});
