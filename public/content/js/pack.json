@@ -29,7 +29,11 @@
         "q-closures-predict",
         "q-closures-mcq",
         "q-closures-fill",
-        "q-closures-spot"
+        "q-closures-spot",
+        "q-closures-loop",
+        "q-closures-snapshot",
+        "q-closures-share",
+        "q-closures-handlers"
       ]
     }
   ],
@@ -68,30 +72,6 @@
       },
       "hints": [
         "Where is `let count = 0` executed, and how often?"
-      ],
-      "difficulty": 1
-    },
-    {
-      "id": "q-counter-click-increment",
-      "conceptIds": [
-        "js-closures"
-      ],
-      "stage": 2,
-      "type": "click_line",
-      "prompt": "Click the line where increment() updates count.",
-      "codeRef": {
-        "repoId": "sample-counter",
-        "file": "counter.js"
-      },
-      "answerKey": {
-        "file": "counter.js",
-        "range": [
-          5,
-          5
-        ]
-      },
-      "hints": [
-        "Look inside the increment method."
       ],
       "difficulty": 1
     },
@@ -139,26 +119,106 @@
       "difficulty": 2
     },
     {
-      "id": "q-shop-click-discount",
+      "id": "q-closures-loop",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "difficulty": 3,
+      "prompt": "Both loops build an array of functions. What does the last line print?\n\n```js\nconst fns = [];\nfor (var i = 0; i < 3; i++) fns.push(() => i);\n\nconst gs = [];\nfor (let j = 0; j < 3; j++) gs.push(() => j);\n\nconsole.log(fns.map((f) => f()), gs.map((g) => g()));\n```",
+      "answerKey": null,
+      "hints": [
+        "How many i variables does the var loop create? How many j variables does the let loop create?",
+        "The functions run after the loops finish. What is i at that point?"
+      ]
+    },
+    {
+      "id": "q-closures-snapshot",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "difficulty": 3,
+      "prompt": "After the two inc() calls, what is c.value + c.get()?\n\n```js\nfunction makeCounter() {\n  let count = 0;\n  return {\n    inc() { count += 1; },\n    get() { return count; },\n    value: count,\n  };\n}\n\nconst c = makeCounter();\nc.inc();\nc.inc();\n```",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "get() reads count when it is called. When is value read?",
+        "value is a plain property, set once when the object literal is built."
+      ]
+    },
+    {
+      "id": "q-closures-share",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "difficulty": 3,
+      "prompt": "Which calls change the same count that a() changes?\n\n```js\nfunction makeCounter() {\n  let count = 0;\n  return () => ++count;\n}\n\nconst a = makeCounter();\nconst b = a;\nconst c = makeCounter();\nconst d = makeCounter;\n```",
+      "choices": [
+        "b()",
+        "c()",
+        "d()()",
+        "a.call(null)",
+        "makeCounter()()"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [
+        "A new count exists for every call to makeCounter. Which of these call it?"
+      ]
+    },
+    {
+      "id": "q-closures-handlers",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "difficulty": 4,
+      "prompt": "handlers.save() should return 'clicked save' but returns 'clicked undefined'. Click the line that causes it.\n\n```js\nconst buttons = ['save', 'load', 'quit'];\nconst handlers = {};\nfor (var i = 0; i < buttons.length; i++) {\n  handlers[buttons[i]] = function () {\n    return 'clicked ' + buttons[i];\n  };\n}\nconsole.log(handlers.save());\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "By the time save() runs, what is the value of i?",
+        "buttons[3] does not exist. Which declaration makes every handler share one i?"
+      ]
+    },
+    {
+      "id": "q-counter-click-increment",
       "conceptIds": [
         "js-closures"
       ],
       "stage": 2,
       "type": "click_line",
-      "prompt": "Click the line that decides whether the bulk discount applies.",
+      "prompt": "Click the line where increment() updates count.",
       "codeRef": {
-        "repoId": "sample-shop",
-        "file": "src/pricing.js"
+        "repoId": "sample-counter",
+        "file": "counter.js"
       },
       "answerKey": {
-        "file": "src/pricing.js",
+        "file": "counter.js",
         "range": [
           5,
           5
         ]
       },
       "hints": [
-        "Look for the condition inside applyDiscount."
+        "Look inside the increment method."
       ],
       "difficulty": 1
     },
@@ -182,6 +242,54 @@
         "It loops over every line in the cart."
       ],
       "difficulty": 1
+    },
+    {
+      "id": "q-shop-click-discount",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Find the line that decides whether an order is large enough for the bulk discount.",
+      "codeRef": {
+        "repoId": "sample-shop",
+        "file": "src/pricing.js"
+      },
+      "answerKey": {
+        "file": "src/pricing.js",
+        "range": [
+          5,
+          5
+        ]
+      },
+      "hints": [
+        "Look for the condition inside applyDiscount."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "q-shop-current",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "difficulty": 2,
+      "codeRef": {
+        "repoId": "sample-shop",
+        "file": "src/index.js"
+      },
+      "prompt": "A cart runs cart.add('pen', 2) and then cart.add('pen', 3). During the second call, what value does the variable current hold?",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Read add() in cart.js line by line for the second call.",
+        "What did the first call store in lines for 'pen'?"
+      ]
     },
     {
       "id": "q-shop-trace-total",
@@ -224,6 +332,151 @@
         "total() calls subtotal() first, then applyDiscount()."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "q-shop-predict-mixed",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "predict_output",
+      "difficulty": 3,
+      "codeRef": {
+        "repoId": "sample-shop",
+        "file": "src/index.js"
+      },
+      "prompt": "This script runs against the shop's real files. What does it print?\n\n```js\nimport { createCart } from './src/cart.js';\nimport { loadCatalog } from './src/catalog.js';\nimport { formatPrice } from './src/format.js';\n\nconst cart = createCart(loadCatalog());\ncart.add('pen', 2);\ncart.add('ink');\ncart.add('pen');\ncart.remove('notebook');\nconsole.log(cart.subtotal(), formatPrice(cart.total()));\n```",
+      "answerKey": null,
+      "hints": [
+        "What happens when add() is called for an id that is already in the cart?",
+        "What quantity does add('ink') use? Prices are in cents: see catalog.js."
+      ]
+    },
+    {
+      "id": "q-shop-predict-error",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "predict_output",
+      "difficulty": 4,
+      "codeRef": {
+        "repoId": "sample-shop",
+        "file": "src/index.js"
+      },
+      "prompt": "What does this print? Think about exactly when the error is thrown.\n\n```js\nimport { createCart } from './src/cart.js';\nimport { loadCatalog } from './src/catalog.js';\nimport { formatPrice } from './src/format.js';\n\nconst cart = createCart(loadCatalog());\ncart.add('pen');\ntry {\n  cart.add('eraser', 2);\n} catch (e) {\n  console.log(e.message);\n}\nconsole.log(formatPrice(cart.total()));\n```",
+      "answerKey": null,
+      "hints": [
+        "Follow add() into findItem(). Does anything get stored before it throws?"
+      ]
+    },
+    {
+      "id": "q-shop-throws",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "difficulty": 4,
+      "codeRef": {
+        "repoId": "sample-shop",
+        "file": "src/index.js"
+      },
+      "prompt": "Given a cart made with createCart(loadCatalog()), which of these calls throw an error?",
+      "choices": [
+        "cart.add('pen', 0)",
+        "cart.add('Pen')",
+        "cart.remove('eraser')",
+        "findItem(loadCatalog(), 'ink ')",
+        "cart.add()"
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "Only one function in the repo throws. What exactly does it compare?",
+        "Map keys are compared exactly: case and spaces count. What id does add() get when called with no arguments?"
+      ]
+    },
+    {
+      "id": "q-shop-discount-never",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "difficulty": 4,
+      "codeRef": {
+        "repoId": "sample-shop",
+        "file": "src/index.js"
+      },
+      "prompt": "With the catalog that ships in this repo, when does the bulk discount apply?",
+      "choices": [
+        "When a cart holds more than 3 items in total, e.g. 4 pens",
+        "When a cart holds 3 or more different items",
+        "Never: no cart built from this catalog can pass the check",
+        "Only when quantities are added in a single add() call"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "What number does total() pass to applyDiscount()?",
+        "What is the largest that number can be, given how lines is keyed and what the catalog contains?"
+      ]
+    },
+    {
+      "id": "q-shop-bug-bulk",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "difficulty": 4,
+      "codeRef": {
+        "repoId": "sample-shop",
+        "file": "src/index.js"
+      },
+      "prompt": "Bug report: \"I bought 5 pens and got no bulk discount.\" The discount was meant for orders of more than 3 items in total. Find the line that passes the wrong number.",
+      "answerKey": {
+        "file": "src/cart.js",
+        "range": [
+          26,
+          26
+        ]
+      },
+      "hints": [
+        "Start from applyDiscount(): who calls it, and with what?",
+        "lines.size counts something different from what the bug report means by items."
+      ]
+    },
+    {
+      "id": "q-shop-format-negative",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "difficulty": 5,
+      "codeRef": {
+        "repoId": "sample-shop",
+        "file": "src/index.js"
+      },
+      "prompt": "A refund makes a total of -5 cents, and it is passed to formatPrice(). Exactly what string does formatPrice return?",
+      "answerKey": {
+        "accept": [
+          "$-1.-5"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Math.floor rounds toward minus infinity, not toward zero.",
+        "What is -5 % 100 in JavaScript, and does padStart change it?"
+      ]
     }
   ],
   "issues": [],

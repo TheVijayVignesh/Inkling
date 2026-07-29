@@ -1,48 +1,71 @@
 <script lang="ts">
-  // Right pane: repo questions answered by navigating (click_line, click_function, ordered_trace).
-  // The answer comes from where you are: cursor line, the function around the cursor, or a list of visited functions.
+  // Right pane: questions about the open repo. Opening a question never moves the editor, selects or highlights
+  // anything: finding the code is the exercise. (Only an explicit "Show answer" after a wrong attempt navigates.)
+  // Navigation types take the answer from where you are; every other type uses the shared question form.
   import { untrack } from 'svelte';
   import type { ClickFunctionKey, ClickLineKey, OrderedTraceKey, Question, TraceStep } from '../types';
-  import type { ProgressStore } from '../store/db';
+  import type { ProgressStore, QuestionStatus } from '../store/db';
   import type { Study } from './study.svelte';
   import { QuestionAttempt } from '../grading/attempt.svelte';
+  import { promptText } from '../grading/graders';
   import { enclosingSymbols } from './symbols';
   import Hints from '../lesson/Hints.svelte';
   import Feedback from '../lesson/Feedback.svelte';
-  import { InkButton } from '../ui';
+  import QuestionBody from '../lesson/QuestionBody.svelte';
+  import { ComicBadge, InkButton } from '../ui';
 
   interface Props {
     study: Study;
     store: ProgressStore;
-    questions: Question[]; // already filtered to this repo
+    questions: Question[]; // this repo's questions
     selectedId: string | null;
     onselect: (id: string | null) => void;
   }
   let { study, store, questions, selectedId, onselect }: Props = $props();
 
+  const NAV_TYPES = new Set(['click_line', 'click_function', 'ordered_trace']);
   const TYPE_LABEL: Record<string, string> = {
     click_line: 'Find the line',
     click_function: 'Find the function',
     ordered_trace: 'Trace the path',
+    predict_output: 'Predict the output',
+    short_answer: 'Work out the value',
+    multi_select: 'Select all that apply',
+    mcq: 'Choose one',
+    spot_error: 'Spot the error',
+    fill_blank: 'Fill the blanks',
   };
 
+  // Easiest first: stage, then difficulty.
+  const ordered = $derived([...questions].sort((x, y) => x.stage - y.stage || x.difficulty - y.difficulty));
   const question = $derived(questions.find((q) => q.id === selectedId) ?? null);
+
+  let status = $state<Record<string, QuestionStatus>>({});
   let attempt = $state<QuestionAttempt | null>(null);
   let steps = $state<TraceStep[]>([]);
+  let loadedFor = $state<string | null>(null);
 
-  // New attempt whenever the selected question changes (only then); open its file.
+  // Saved status for the picker (refreshed when coming back to the list).
   $effect(() => {
-    const q = question;
-    untrack(() => {
-      attempt = q ? new QuestionAttempt(q, store) : null;
-      steps = [];
-      if (q?.codeRef && study.active !== q.codeRef.file) study.goTo({ file: q.codeRef.file, line: q.codeRef.range?.[0] ?? 1 });
-    });
+    if (selectedId) return;
+    const ids = questions.map((q) => q.id);
+    store.questionStatus(ids).then((s) => (status = s));
   });
 
-  // "Show answer" on a click question jumps the editor to it.
+  // Build the attempt for the selected question from its saved status. Deliberately no navigation.
   $effect(() => {
-    if (attempt?.revealed) untrack(showAnswer);
+    const q = question;
+    untrack(async () => {
+      attempt = null;
+      loadedFor = null;
+      steps = [];
+      if (!q) return;
+      const st = (await store.questionStatus([q.id]))[q.id];
+      if (question?.id !== q.id) return; // selection changed meanwhile
+      attempt = new QuestionAttempt(q, store, st);
+      if (q.type === 'ordered_trace' && Array.isArray(st?.last.answer)) steps = [...(st.last.answer as TraceStep[])];
+      loadedFor = q.id;
+    });
   });
 
   const fnHere = $derived.by(() => {
@@ -52,6 +75,21 @@
   });
   const stepHere = $derived<TraceStep | null>(study.active ? { file: study.active, ...(fnHere ? { name: fnHere.name } : {}) } : null);
   const fmt = (s: TraceStep) => (s.name ? `${s.name} (${s.file})` : s.file);
+
+  /** What a locked (answered) navigation question shows as "your answer". */
+  const submitted = $derived.by(() => {
+    const ans = attempt?.result ? (attempt.lastAnswer as unknown) : undefined;
+    if (!ans || !question) return null;
+    if (question.type === 'click_line') {
+      const a = ans as { file: string; line: number };
+      return `${a.file}, line ${a.line}`;
+    }
+    if (question.type === 'click_function') {
+      const a = ans as { file: string; name: string };
+      return `${a.name} (${a.file})`;
+    }
+    return null;
+  });
 
   function move(i: number, d: -1 | 1) {
     const j = i + d;
@@ -68,6 +106,11 @@
     else if (question.type === 'ordered_trace' && steps.length) await attempt.submit(steps);
   }
 
+  // "Show answer" (only offered after a wrong attempt) is the one place that navigates.
+  $effect(() => {
+    if (attempt?.revealed) untrack(showAnswer);
+  });
+
   function showAnswer() {
     if (!question) return;
     if (question.type === 'click_line') {
@@ -83,14 +126,19 @@
 
 <div class="task">
   {#if !question}
-    {#if questions.length}
-      <p class="prose intro">Questions about this repo. Pick one; you answer by moving around the code.</p>
+    {#if ordered.length}
+      <p class="prose intro">Questions about this repo, easiest first. Explore the code to answer them.</p>
       <ul class="picker" aria-label="Questions">
-        {#each questions as q (q.id)}
+        {#each ordered as q (q.id)}
           <li>
             <button type="button" onclick={() => onselect(q.id)}>
-              <span class="kind">{TYPE_LABEL[q.type] ?? q.type}</span>
-              <span class="prose">{q.prompt}</span>
+              <span class="meta">
+                <span class="kind">{TYPE_LABEL[q.type] ?? q.type}</span>
+                <span class="level">Difficulty {q.difficulty}/5</span>
+                {#if status[q.id]?.solved}<ComicBadge tone="reward">Solved</ComicBadge>
+                {:else if status[q.id]}<span class="tried">Tried</span>{/if}
+              </span>
+              <span class="prose">{promptText(q)}</span>
             </button>
           </li>
         {/each}
@@ -98,71 +146,95 @@
     {:else}
       <p class="prose">No questions for this repo yet.</p>
     {/if}
-  {:else if attempt}
+  {:else}
     <button type="button" class="back" onclick={() => onselect(null)}>← All questions</button>
-    <p class="kind">{TYPE_LABEL[question.type] ?? question.type}</p>
-    <p class="prose prompt" data-testid="task-prompt">{question.prompt}</p>
+    <p class="meta">
+      <span class="kind">{TYPE_LABEL[question.type] ?? question.type}</span>
+      <span class="level">Difficulty {question.difficulty}/5</span>
+      {#if attempt?.solved}<ComicBadge tone="reward">Solved</ComicBadge>{/if}
+    </p>
 
-    {#if question.type === 'click_line'}
-      <p class="answer-now" aria-live="polite">
-        Your answer: <strong>{study.active ? `${study.active}, line ${study.cursorLine}` : 'open a file'}</strong>
-      </p>
-      <p class="how">Click the line (or move the cursor to it), then submit.</p>
-    {:else if question.type === 'click_function'}
-      <p class="answer-now" aria-live="polite">
-        Your answer: <strong>{fnHere ? `${fnHere.name} (${fnHere.file})` : 'put the cursor inside a function'}</strong>
-      </p>
-      <p class="how">Put the cursor inside the function, then submit.</p>
-    {:else if question.type === 'ordered_trace'}
-      <p class="how">Go to each function in the order it runs and press “Add step”.</p>
-      <div>
-        <button type="button" class="small" disabled={!stepHere || !!attempt.result} onclick={() => stepHere && (steps = [...steps, stepHere])}>
-          Add step: {stepHere ? fmt(stepHere) : '—'}
-        </button>
-      </div>
-      {#if steps.length}
-        <ol class="steps" aria-label="Your path">
-          {#each steps as s, i (i)}
-            <li>
-              <span>{fmt(s)}</span>
-              {#if !attempt.result}
-                <button type="button" class="icon" aria-label="Move {fmt(s)} up" disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
-                <button type="button" class="icon" aria-label="Move {fmt(s)} down" disabled={i === steps.length - 1} onclick={() => move(i, 1)}>↓</button>
-                <button type="button" class="icon" aria-label="Remove {fmt(s)}" onclick={() => (steps = steps.filter((_, j) => j !== i))}>×</button>
-              {/if}
-            </li>
-          {/each}
-        </ol>
-      {:else}
-        <p class="how">No steps yet.</p>
-      {/if}
-    {/if}
+    {#if !attempt || loadedFor !== question.id}
+      <p class="prose">Loading…</p>
+    {:else if !NAV_TYPES.has(question.type)}
+      {#key attempt}
+        <QuestionBody {attempt} repo={study.repo} />
+      {/key}
+    {:else}
+      <p class="prose prompt" data-testid="task-prompt">{promptText(question)}</p>
 
-    <Hints {attempt} />
-
-    {#if !attempt.result}
-      <div>
-        <InkButton
-          onclick={submit}
-          disabled={attempt.submitting ||
-            (question.type === 'click_function' && !fnHere) ||
-            (question.type === 'ordered_trace' && !steps.length) ||
-            !study.active}>Submit answer</InkButton
-        >
-      </div>
-    {/if}
-
-    <Feedback {attempt}>
-      {#snippet answer()}
-        {#if question.type === 'ordered_trace'}
-          <ol class="steps">
-            {#each (question.answerKey as OrderedTraceKey).steps as s}<li><span>{fmt(s)}</span></li>{/each}
+      {#if question.type === 'click_line' || question.type === 'click_function'}
+        <p class="answer-now" aria-live="polite">
+          {#if submitted}
+            Answered: <strong>{submitted}</strong>
+          {:else if question.type === 'click_line'}
+            Your answer: <strong>{study.active ? `${study.active}, line ${study.cursorLine}` : 'open a file'}</strong>
+          {:else}
+            Your answer: <strong>{fnHere ? `${fnHere.name} (${fnHere.file})` : 'put the cursor inside a function'}</strong>
+          {/if}
+        </p>
+        {#if !attempt.result}
+          <p class="how">
+            {question.type === 'click_line'
+              ? 'Find the line in the code, click it (or move the cursor to it), then submit.'
+              : 'Find the function, put the cursor inside it, then submit.'}
+          </p>
+        {/if}
+      {:else if question.type === 'ordered_trace'}
+        {#if !attempt.result}
+          <p class="how">Go to each function in the order it runs and press “Add step”.</p>
+          <div>
+            <button type="button" class="small" disabled={!stepHere} onclick={() => stepHere && (steps = [...steps, stepHere])}>
+              Add step: {stepHere ? fmt(stepHere) : '—'}
+            </button>
+          </div>
+        {/if}
+        {#if steps.length}
+          <ol class="steps" aria-label="Your path">
+            {#each steps as s, i (i)}
+              <li>
+                <span>{fmt(s)}</span>
+                {#if !attempt.result}
+                  <button type="button" class="icon" aria-label="Move {fmt(s)} up" disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
+                  <button type="button" class="icon" aria-label="Move {fmt(s)} down" disabled={i === steps.length - 1} onclick={() => move(i, 1)}
+                    >↓</button
+                  >
+                  <button type="button" class="icon" aria-label="Remove {fmt(s)}" onclick={() => (steps = steps.filter((_, j) => j !== i))}>×</button>
+                {/if}
+              </li>
+            {/each}
           </ol>
         {:else}
-          <p class="prose">Shown in the editor (selected).</p>
+          <p class="how">No steps yet.</p>
         {/if}
-      {/snippet}
-    </Feedback>
+      {/if}
+
+      <Hints {attempt} />
+
+      {#if !attempt.result}
+        <div>
+          <InkButton
+            onclick={submit}
+            disabled={attempt.submitting ||
+              (question.type === 'click_function' && !fnHere) ||
+              (question.type === 'ordered_trace' && !steps.length) ||
+              !study.active}>Submit answer</InkButton
+          >
+        </div>
+      {/if}
+
+      <Feedback {attempt}>
+        {#snippet answer()}
+          {#if question.type === 'ordered_trace'}
+            <ol class="steps">
+              {#each (question.answerKey as OrderedTraceKey).steps as s}<li><span>{fmt(s)}</span></li>{/each}
+            </ol>
+          {:else}
+            <p class="prose">Shown in the editor (selected).</p>
+          {/if}
+        {/snippet}
+      </Feedback>
+    {/if}
   {/if}
 </div>
 
@@ -190,7 +262,7 @@
   .picker button {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
     width: 100%;
     text-align: left;
     font: inherit;
@@ -202,12 +274,29 @@
     cursor: pointer;
   }
   .picker button:hover {
-    background: var(--reward);
+    border-width: var(--border);
+    padding: 4px 6px;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
   }
   .kind {
     font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
+  }
+  .level,
+  .tried {
+    font-size: 12px;
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    padding: 0 5px;
+  }
+  .tried {
+    border-style: dashed;
   }
   .prompt {
     font-size: 16px;

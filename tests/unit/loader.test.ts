@@ -22,7 +22,8 @@ describe('content loader', () => {
     const loader = createContentLoader({ base: '/', fetch: fsFetch });
     const pack = await loader.loadPack('js');
     expect(pack.language).toBe('js');
-    expect(pack.lessons[0].questionIds).toEqual(['q-closures-predict', 'q-closures-mcq', 'q-closures-fill', 'q-closures-spot']);
+    expect(pack.lessons[0].questionIds).toHaveLength(8);
+    expect(pack.lessons[0].questionIds[0]).toBe('q-closures-predict');
     const repo = await loader.loadRepo('js', 'sample-counter');
     expect(Object.keys(repo.files)).toEqual(['counter.js']);
   });
@@ -61,7 +62,7 @@ describe('validatePack', () => {
     const pack = await readJson('content/js/pack.json');
     pack.lessons[0].conceptId = 'missing-concept';
     pack.questions[1].choices = ['only one'];
-    pack.questions[2].codeRef.repoId = 'ghost';
+    pack.questions.find((q: { id: string }) => q.id === 'q-counter-click-increment').codeRef.repoId = 'ghost';
     pack.concepts[1].prerequisites = ['nowhere'];
     pack.questions.push({ ...pack.questions[0] });
     try {

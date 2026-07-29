@@ -111,3 +111,16 @@ describe('pins', () => {
     expect(await store.pinsFor('r1')).toHaveLength(1);
   });
 });
+
+describe('question status', () => {
+  it('reports the latest attempt, whether it was ever solved, and the count, per question', async () => {
+    const store = createProgressStore(openProgressDB(freshName()));
+    await store.recordAttempt(attempt({ questionId: 'q1', score: 1, ts: 1000, answer: 0 }));
+    await store.recordAttempt(attempt({ questionId: 'q1', score: 0, ts: 2000, answer: 3 }));
+    await store.recordAttempt(attempt({ questionId: 'q2', score: 0.5, ts: 1500 }));
+    const st = await store.questionStatus(['q1', 'q2', 'q3', 'q1']);
+    expect(Object.keys(st).sort()).toEqual(['q1', 'q2']);
+    expect(st.q1).toMatchObject({ solved: true, count: 2, last: { answer: 3, score: 0 } });
+    expect(st.q2).toMatchObject({ solved: false, count: 1 });
+  });
+});

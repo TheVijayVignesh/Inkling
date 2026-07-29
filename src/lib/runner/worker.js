@@ -111,9 +111,55 @@
     uncaught(ev.reason, 'Uncaught (in promise) ');
   });
 
+  // Repo mode: every file becomes a blob module; relative import specifiers are rewritten to those blobs.
+  // The driver is a module at the repo root, so it imports e.g. './src/cart.js'.
+  const SPEC = /(\b(?:import|export)\b[^'"`;]*?\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"]+)\2/g;
+
+  function resolvePath(from, spec) {
+    const parts = from.split('/').slice(0, -1);
+    for (const seg of spec.split('/')) {
+      if (seg === '..') parts.pop();
+      else if (seg !== '.' && seg !== '') parts.push(seg);
+    }
+    return parts.join('/');
+  }
+
+  function linker(files) {
+    const urls = {};
+    const visiting = new Set();
+    const blob = (src) => URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    function rewrite(src, from) {
+      return src.replace(SPEC, (m, pre, q, spec) => pre + q + urlFor(resolvePath(from, spec)) + q);
+    }
+    function urlFor(path) {
+      if (urls[path]) return urls[path];
+      if (!Object.prototype.hasOwnProperty.call(files, path)) throw new Error("Cannot find module './" + path + "'");
+      if (visiting.has(path)) throw new Error('Circular imports are not supported: ' + path);
+      visiting.add(path);
+      const url = blob(rewrite(files[path], path));
+      visiting.delete(path);
+      return (urls[path] = url);
+    }
+    return (driver) => blob(rewrite(driver, '__driver__.js'));
+  }
+
   self.onmessage = async (ev) => {
     self.onmessage = null;
     maxLines = ev.data.maxLines;
+    if (ev.data.modules) {
+      let entry;
+      try {
+        entry = linker(ev.data.modules)(ev.data.code);
+      } catch (e) {
+        return uncaught(e, 'Uncaught ');
+      }
+      try {
+        await import(entry);
+      } catch (e) {
+        return uncaught(e, e instanceof SyntaxError ? '' : 'Uncaught ');
+      }
+      return settleSoon();
+    }
     const AsyncFunction = (async () => {}).constructor;
     let fn;
     try {

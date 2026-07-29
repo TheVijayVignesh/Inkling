@@ -1,6 +1,6 @@
 // One learner's go at one question: tracks time and hints, grades deterministically, records the Attempt.
 import type { AnswerFor, Question } from '../types';
-import type { ProgressStore } from '../store/db';
+import type { ProgressStore, QuestionStatus } from '../store/db';
 import { gradeAnswer, type Grade, type GradeContext } from './graders';
 
 export class QuestionAttempt<T extends Question['type'] = Question['type']> {
@@ -10,12 +10,30 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
   submitting = $state(false);
   /** Set when grading or saving failed, so the UI can say so instead of silently doing nothing. */
   error = $state<string | null>(null);
+  /** Solved (score 1) on any attempt, now or in an earlier session. */
+  solved = $state(false);
+  /** Total attempts, including earlier sessions. */
+  count = $state(0);
+  /** The shown result came from an earlier session (restored on load), with when it was answered. */
+  restoredAt = $state<number | null>(null);
+  /** The answer of the latest attempt (restored or just submitted), to put back into the form or show. */
+  lastAnswer = $state<AnswerFor[T] | undefined>(undefined);
   private startedAt = Date.now();
 
   constructor(
     readonly question: Question & { type: T },
     private store: ProgressStore,
-  ) {}
+    prior?: QuestionStatus,
+  ) {
+    if (prior) {
+      this.solved = prior.solved;
+      this.count = prior.count;
+      this.lastAnswer = prior.last.answer as AnswerFor[T];
+      this.result = { score: prior.last.score, correct: prior.last.score === 1, feedback: prior.last.feedback ?? '' };
+      this.restoredAt = prior.last.ts;
+      this.hintsShown = Math.min(prior.last.hintsUsed, question.hints.length);
+    }
+  }
 
   get hintsLeft() {
     return this.question.hints.length - this.hintsShown;
@@ -43,6 +61,10 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
         ts: Date.now(),
       });
       this.result = g;
+      this.lastAnswer = answer;
+      this.restoredAt = null;
+      this.count++;
+      if (g.correct) this.solved = true;
       return g;
     } catch (e) {
       this.error = `Could not grade or save this answer: ${e instanceof Error ? e.message : String(e)}`;
@@ -56,6 +78,7 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
   retry() {
     this.result = null;
     this.revealed = false;
+    this.restoredAt = null;
     this.startedAt = Date.now();
   }
 

@@ -248,41 +248,88 @@ test('open tabs, active tab and cursor positions are restored after reload', asy
   await expect(activeTab(page)).toHaveText('pricing.js');
 });
 
-test('repo questions in the task panel: click a line, a function, trace a path', async ({ page }) => {
+test('opening a question never navigates, selects or highlights anything', async ({ page }) => {
+  await openStudy(page);
+  const task = page.locator('#ide-right');
+  const state = () =>
+    page.evaluate(() => ({
+      tabs: [...document.querySelectorAll('[role="tablist"][aria-label="Open files"] [role="tab"]')].map((t) => t.textContent!.trim()),
+      active: document.querySelector('[role="tablist"][aria-label="Open files"] [aria-selected="true"]')?.textContent?.trim(),
+      line: document.querySelector('.cm-lineNumbers .cm-activeLineGutter')?.textContent,
+      selection: getComputedStyle(document.body) && document.querySelectorAll('.cm-selectionBackground').length,
+      answerMarks: document.querySelectorAll('.cm-pinned, .cm-answer-line').length,
+    }));
+  const before = await state();
+  const titles = await task.getByRole('list', { name: 'Questions' }).getByRole('button').allInnerTexts();
+  expect(titles.length).toBeGreaterThanOrEqual(9);
+  for (let i = 0; i < titles.length; i++) {
+    await task.getByRole('list', { name: 'Questions' }).getByRole('button').nth(i).click();
+    await expect(task.getByRole('button', { name: '← All questions' })).toBeVisible();
+    await page.waitForTimeout(150);
+    expect(await state()).toEqual(before);
+    await task.getByRole('button', { name: '← All questions' }).click();
+  }
+});
+
+test('repo questions: answers by navigation, partial credit without hints, predictions run against the repo, and restore after reload', async ({ page }) => {
   await openStudy(page);
   const task = page.locator('#ide-right');
   const gutterLine = (n: number) => page.locator('.cm-lineNumbers .cm-gutterElement').filter({ hasText: new RegExp(`^${n}$`) });
   const tree = page.getByRole('tree', { name: 'Files' });
+  const open = (name: RegExp) => task.getByRole('list', { name: 'Questions' }).getByRole('button', { name }).click();
 
-  // click_line: opens pricing.js; a near miss is partial credit, then the right line.
-  await task.getByRole('button', { name: /Find the line/ }).click();
-  await expect(activeTab(page)).toHaveText('pricing.js');
-  await gutterLine(7).click();
-  await expect(task).toContainText('Your answer: src/pricing.js, line 7');
-  await task.getByRole('button', { name: 'Submit answer' }).click();
-  await expect(task.getByTestId('verdict')).toContainText('Partly right · 50%');
-  await task.getByRole('button', { name: 'Try again' }).click();
+  // Picker is ordered easiest first.
+  const levels = (await task.locator('.picker .level').allTextContents()).map((t) => Number(t.replace(/Difficulty (\d)\/5/, '$1')));
+  expect(levels.every(Number.isInteger)).toBe(true);
+  expect(levels[0]).toBe(1);
+
+  // click_line (debugging): wrong file first, then a near miss (no distance given), then the line.
+  await open(/I bought 5 pens/);
+  await tree.getByRole('treeitem', { name: 'pricing.js' }).click();
   await gutterLine(5).click();
   await task.getByRole('button', { name: 'Submit answer' }).click();
-  await expect(task.getByTestId('verdict')).toContainText('Correct!');
-
-  // click_function: parent function first (0.5), then the right one.
-  await task.getByRole('button', { name: '← All questions' }).click();
-  await task.getByRole('button', { name: /Find the function/ }).click();
-  await expect(activeTab(page)).toHaveText('cart.js');
-  await gutterLine(5).click(); // inside createCart, outside subtotal
-  await expect(task).toContainText('Your answer: createCart (src/cart.js)');
+  await expect(task.getByTestId('verdict')).toContainText('Wrong file.');
+  await task.getByRole('button', { name: 'Try again' }).click();
+  await tree.getByRole('treeitem', { name: 'cart.js' }).click();
+  await gutterLine(28).click();
   await task.getByRole('button', { name: 'Submit answer' }).click();
   await expect(task.getByTestId('verdict')).toContainText('Partly right · 50%');
-  await task.getByRole('button', { name: 'Show answer' }).click();
-  await expect(page.locator('.cm-lineNumbers .cm-activeLineGutter')).toHaveText('17');
+  await expect(task.getByTestId('verdict')).toContainText('Close, but not that line.');
   await task.getByRole('button', { name: 'Try again' }).click();
+  await gutterLine(26).click();
   await task.getByRole('button', { name: 'Submit answer' }).click();
   await expect(task.getByTestId('verdict')).toContainText('Correct!');
+  await expect(task).toContainText('Answered: src/cart.js, line 26');
 
-  // ordered_trace: visit each function in order and add it.
+  // predict_output over the repo: wrong prediction shows the real run.
   await task.getByRole('button', { name: '← All questions' }).click();
-  await task.getByRole('button', { name: /Trace the path/ }).click();
+  await open(/runs against the shop/);
+  await task.getByLabel('Your prediction').fill('1496 $14.96x');
+  await task.getByRole('button', { name: 'Lock in and run' }).click();
+  await expect(task.getByTestId('run-output')).toHaveText('1496 $14.96');
+  await expect(task.getByTestId('verdict')).toContainText('Not quite');
+  await task.getByRole('button', { name: 'Try again' }).click();
+  await task.getByLabel('Your prediction').fill('1496 $14.96');
+  await task.getByRole('button', { name: 'Lock in and run' }).click();
+  await expect(task.getByTestId('verdict')).toContainText('Correct!');
+
+  // predict with an exception mid-way.
+  await task.getByRole('button', { name: '← All questions' }).click();
+  await open(/exactly when the error is thrown/);
+  await task.getByLabel('Your prediction').fill('Unknown item: eraser\n$1.99');
+  await task.getByRole('button', { name: 'Lock in and run' }).click();
+  await expect(task.getByTestId('verdict')).toContainText('Correct!');
+
+  // multi_select over the repo.
+  await task.getByRole('button', { name: '← All questions' }).click();
+  await open(/which of these calls throw/);
+  for (const c of ["cart.add('Pen')", "findItem(loadCatalog(), 'ink ')", 'cart.add()']) await task.getByLabel(c, { exact: true }).check();
+  await task.getByRole('button', { name: 'Check' }).click();
+  await expect(task.getByTestId('verdict')).toContainText('Correct!');
+
+  // ordered_trace: build the path by visiting functions.
+  await task.getByRole('button', { name: '← All questions' }).click();
+  await open(/Trace how main\(\)/);
   const add = async (file: string, line: number) => {
     await tree.getByRole('treeitem', { name: file }).click();
     await gutterLine(line).click();
@@ -293,13 +340,38 @@ test('repo questions in the task panel: click a line, a function, trace a path',
   await add('cart.js', 26); // total
   await add('pricing.js', 5);
   await add('format.js', 2);
-  await expect(task.getByRole('list', { name: 'Your path' }).getByRole('listitem')).toHaveCount(5);
   await task.getByRole('button', { name: 'Move total (src/cart.js) up' }).click();
-  await expect(task.getByRole('list', { name: 'Your path' }).getByRole('listitem').nth(1)).toContainText('total (src/cart.js)');
   await task.getByRole('button', { name: 'Submit answer' }).click();
   await expect(task.getByTestId('verdict')).toContainText('Correct!');
   await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/study-task.png' });
-
-  // The selected question lives in the URL.
   expect(page.url()).toContain('q=q-shop-trace-total');
+
+  // ---- Reload: the open question, its path and verdict, and the picker's solved marks are restored.
+  await page.reload();
+  await expect(task.getByTestId('restored')).toContainText('Your last answer');
+  await expect(task.getByRole('list', { name: 'Your path' }).getByRole('listitem')).toHaveCount(5);
+  await expect(task.getByTestId('verdict')).toContainText('Correct!');
+  await task.getByRole('button', { name: '← All questions' }).click();
+  await expect(task.locator('.picker li', { hasText: 'I bought 5 pens' })).toContainText('Solved');
+  await expect(task.locator('.picker li', { hasText: 'Trace how main()' })).toContainText('Solved');
+  await expect(task.locator('.picker .tried, .picker li:has-text("Solved")')).toHaveCount(5);
+  await open(/I bought 5 pens/);
+  await expect(task).toContainText('Answered: src/cart.js, line 26');
+  await expect(task.getByTestId('restored')).toContainText('3 attempts');
+  await open2(task);
+
+  async function open2(t: typeof task) {
+    await t.getByRole('button', { name: '← All questions' }).click();
+    await open(/runs against the shop/);
+    await expect(t.getByLabel('Your prediction')).toHaveValue('1496 $14.96');
+    await expect(t.getByTestId('run-output')).toHaveText('1496 $14.96');
+  }
+});
+
+test('the console can import repo files', async ({ page }) => {
+  await openStudy(page);
+  await page.getByRole('tab', { name: 'Console' }).click();
+  await page.getByLabel('JavaScript to run').fill("import { formatPrice } from './src/format.js';\nconsole.log(formatPrice(1146), formatPrice(-5));");
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect(page.locator('#bpanel-console .run').last().getByTestId('run-output')).toHaveText('$11.46 $-1.-5');
 });

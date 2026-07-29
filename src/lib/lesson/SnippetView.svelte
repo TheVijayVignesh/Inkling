@@ -13,12 +13,15 @@
     pickLine?: (line: number) => void;
     /** Lines to mark as the answer (shown after "Show answer"). */
     markLines?: number[];
+    /** A previously picked line to show (restored answer). */
+    initialPick?: number | null;
   }
 
-  let { code, label, pickLine, markLines = [] }: Props = $props();
+  let { code, label, pickLine, markLines = [], initialPick = null }: Props = $props();
   let host: HTMLDivElement;
   let view: EditorView | undefined;
-  let picked = $state<number | null>(null);
+  // svelte-ignore state_referenced_locally
+  let picked = $state<number | null>(initialPick);
   const marksSlot = new Compartment();
 
   function lineMarks(answer: number[], pick: number | null): Extension {
@@ -58,7 +61,7 @@
             // The picked line: selection blue plus an outline, not color alone.
             '.cm-picked-line': { backgroundColor: C.selection, outline: `2px solid ${C.text}`, outlineOffset: '-2px' },
           }),
-          marksSlot.of(lineMarks(markLines, null)),
+          marksSlot.of(lineMarks(markLines, picked)),
           EditorView.updateListener.of((u) => {
             // Only a real user selection picks a line (not the initial cursor).
             if (!pickLine || !u.selectionSet || !u.transactions.some((tr) => tr.isUserEvent('select'))) return;

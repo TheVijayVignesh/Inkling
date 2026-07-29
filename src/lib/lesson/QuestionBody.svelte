@@ -1,0 +1,307 @@
+<script lang="ts">
+  // The answer form for every question type that is not answered by navigating (those live in The Study's task
+  // panel): mcq, multi_select, short_answer, fill_blank, spot_error, predict_output. Restores the last answer.
+  import { onMount } from 'svelte';
+  import type { FillBlankKey, McqKey, MultiSelectKey, Repo, ShortAnswerKey, SpotErrorKey } from '../types';
+  import type { QuestionAttempt } from '../grading/attempt.svelte';
+  import { promptText, questionCode } from '../grading/graders';
+  import { BLANK } from '../content/validate';
+  import { runCode, type RunResult } from '../runner/sandbox';
+  import { InkButton } from '../ui';
+  import SnippetView from './SnippetView.svelte';
+  import Hints from './Hints.svelte';
+  import Feedback from './Feedback.svelte';
+  import RunOutput from './RunOutput.svelte';
+
+  interface Props {
+    attempt: QuestionAttempt;
+    /** Lesson snippet: the code for predict/spot questions without their own code block. */
+    lessonSnippet?: string;
+    /** Repo for predict_output drivers (codeRef questions). */
+    repo?: Repo;
+    /** Show the lesson snippet again inside the question (false when it is right above). */
+    showLessonSnippet?: boolean;
+    ongraded?: (correct: boolean) => void;
+  }
+  let { attempt, lessonSnippet, repo, showLessonSnippet = false, ongraded }: Props = $props();
+
+  // One body per attempt (keyed by the parent), so reading the initial props once is intended.
+  // svelte-ignore state_referenced_locally
+  const a = attempt;
+  const q = a.question;
+  // svelte-ignore state_referenced_locally
+  const snippet = lessonSnippet;
+  const text = promptText(q);
+  const ownCode = questionCode(q);
+  const code = ownCode ?? (q.type === 'fill_blank' ? undefined : snippet);
+  const isDriver = q.type === 'predict_output' && !!q.codeRef;
+  const id = `q-${q.id}`;
+  const segments = q.type === 'fill_blank' ? (code ?? q.prompt).split(BLANK) : [];
+
+  // Answer fields, restored from the latest attempt.
+  const last = a.lastAnswer as unknown;
+  let choice = $state<number | null>(q.type === 'mcq' && typeof last === 'number' ? last : null);
+  let picks = $state<number[]>(q.type === 'multi_select' && Array.isArray(last) ? [...(last as number[])] : []);
+  let text1 = $state(q.type === 'short_answer' && typeof last === 'string' ? last : '');
+  let blanks = $state<string[]>(q.type === 'fill_blank' && Array.isArray(last) ? [...(last as string[])] : []);
+  let line = $state<number | null>(q.type === 'spot_error' && typeof last === 'number' ? last : null);
+  let prediction = $state(q.type === 'predict_output' && typeof last === 'string' ? last : '');
+  let run = $state<RunResult | null>(null);
+
+  const locked = $derived(!!a.result);
+
+  const execute = () => runCode(code ?? '', isDriver && repo ? { modules: repo.files } : {});
+
+  // A restored predict_output result shows the real output again (the run is deterministic).
+  onMount(() => {
+    if (q.type === 'predict_output' && a.result && code) execute().then((r) => (run = r));
+  });
+
+  async function submit() {
+    let g = null;
+    if (q.type === 'mcq' && choice !== null) g = await a.submit(choice as never);
+    else if (q.type === 'multi_select' && picks.length) g = await a.submit([...picks].sort((x, y) => x - y) as never);
+    else if (q.type === 'short_answer') g = await a.submit(text1 as never);
+    else if (q.type === 'fill_blank') g = await a.submit(segments.slice(1).map((_, i) => blanks[i] ?? '') as never);
+    else if (q.type === 'spot_error' && line !== null) g = await a.submit(line as never);
+    else if (q.type === 'predict_output') {
+      run = await execute();
+      g = await a.submit(prediction as never, { actualOutput: run.output, repo });
+    }
+    if (g) ongraded?.(g.correct);
+  }
+
+  function retry() {
+    a.retry();
+    run = null;
+  }
+
+  const canSubmit = $derived(
+    !locked &&
+      !a.submitting &&
+      (q.type === 'mcq'
+        ? choice !== null
+        : q.type === 'multi_select'
+          ? picks.length > 0
+          : q.type === 'short_answer'
+            ? text1.trim() !== ''
+            : q.type === 'spot_error'
+              ? line !== null
+              : q.type === 'predict_output'
+                ? prediction.trim() !== '' && (!isDriver || !!repo)
+                : q.type === 'fill_blank'
+                  ? segments.slice(1).every((_, i) => blanks[i]?.trim())
+                  : false),
+  );
+
+  const isRight = (i: number) =>
+    a.revealed && (q.type === 'mcq' ? i === (q.answerKey as McqKey).correct : (q.answerKey as MultiSelectKey).correct.includes(i));
+</script>
+
+<form
+  class="question-body"
+  onsubmit={(e) => {
+    e.preventDefault();
+    if (canSubmit) submit();
+  }}
+>
+  {#if q.type === 'mcq' || q.type === 'multi_select'}
+    {#if ownCode}<SnippetView code={ownCode} label="Code for this question" />{/if}
+    <fieldset disabled={locked}>
+      <legend class="prose">
+        {text}
+        {#if q.type === 'multi_select'}<span class="sub">Select all that apply.</span>{/if}
+      </legend>
+      {#each q.choices ?? [] as c, i}
+        <label class="choice" class:right={isRight(i)}>
+          {#if q.type === 'mcq'}
+            <input type="radio" name={id} value={i} bind:group={choice} />
+          {:else}
+            <input type="checkbox" name={id} value={i} bind:group={picks} />
+          {/if}
+          <span>{c}</span>
+          {#if isRight(i)}<span class="tag">answer</span>{/if}
+        </label>
+      {/each}
+    </fieldset>
+  {:else if q.type === 'short_answer'}
+    <p class="prose">{text}</p>
+    {#if ownCode}<SnippetView code={ownCode} label="Code for this question" />{/if}
+    <label class="field-label" for="{id}-short">Your answer</label>
+    <input id="{id}-short" class="short" type="text" bind:value={text1} disabled={locked} autocomplete="off" spellcheck="false" />
+  {:else if q.type === 'fill_blank'}
+    <p class="prose">{text}</p>
+    <pre class="template">{#each segments as seg, i}{seg}{#if i < segments.length - 1}<input
+            class="blank"
+            aria-label="Blank {i + 1}"
+            size="6"
+            autocomplete="off"
+            spellcheck="false"
+            disabled={locked}
+            bind:value={blanks[i]}
+          />{/if}{/each}</pre>
+  {:else if q.type === 'spot_error'}
+    <p class="prose">{text}</p>
+    <p class="how">Click a line (or move to it with the arrow keys), then check.</p>
+    <SnippetView
+      code={code ?? ''}
+      label="Code for this question"
+      pickLine={locked ? undefined : (l) => (line = l)}
+      initialPick={line}
+      markLines={a.revealed ? (q.answerKey as SpotErrorKey).lines : []}
+    />
+    <p class="how" aria-live="polite">{line === null ? 'No line selected.' : `Selected line ${line}.`}</p>
+  {:else if q.type === 'predict_output'}
+    <p class="prose">{text}</p>
+    {#if ownCode || showLessonSnippet}<SnippetView code={code ?? ''} label={isDriver ? 'Code that runs against the repo' : 'Code for this question'} />{/if}
+    {#if isDriver}<p class="how">This runs against the repo's real files. Read the code to predict what it prints.</p>{/if}
+    <label class="field-label" for="{id}-pred">Your prediction</label>
+    <textarea id="{id}-pred" rows="3" bind:value={prediction} disabled={locked} spellcheck="false"></textarea>
+  {/if}
+
+  <Hints attempt={a} />
+
+  {#if !locked}
+    <div class="submit-row">
+      <InkButton type="submit" disabled={!canSubmit}>{q.type === 'predict_output' ? 'Lock in and run' : 'Check'}</InkButton>
+    </div>
+  {/if}
+</form>
+
+{#if run}
+  <div class="real">
+    <p class="field-label">Real output</p>
+    <RunOutput result={run} label="Real output" />
+  </div>
+{/if}
+
+<Feedback attempt={a} onretry={retry}>
+  {#snippet answer()}
+    {#if q.type === 'fill_blank'}
+      <p class="prose">Accepted: {(q.answerKey as FillBlankKey).blanks.map((b, i) => `blank ${i + 1}: ${b.join(' or ')}`).join('; ')}</p>
+    {:else if q.type === 'short_answer'}
+      <p class="prose">Accepted: {(q.answerKey as ShortAnswerKey).accept.join(' or ')}</p>
+    {:else if q.type === 'spot_error'}
+      <p class="prose">Marked in the code: line {(q.answerKey as SpotErrorKey).lines.join(', ')}.</p>
+    {:else if q.type === 'mcq' || q.type === 'multi_select'}
+      <p class="prose">Marked above.</p>
+    {:else if q.type === 'predict_output'}
+      <p class="prose">The real output is shown above.</p>
+    {/if}
+  {/snippet}
+</Feedback>
+
+<style>
+  .question-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  fieldset {
+    border: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  legend {
+    margin-bottom: 6px;
+    padding: 0;
+  }
+  .sub {
+    display: block;
+    font-family: var(--font-ui);
+    font-weight: 700;
+    font-size: 14px;
+    margin-top: 2px;
+  }
+  .choice {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 6px 8px;
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-family: var(--font-text);
+    font-weight: 400;
+    background: var(--panel);
+  }
+  .choice:has(input:checked) {
+    background: var(--reward);
+  }
+  .choice.right {
+    border-width: var(--border);
+  }
+  .choice input {
+    margin-top: 3px;
+  }
+  .tag {
+    margin-left: auto;
+    font-family: var(--font-ui);
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    padding: 0 6px;
+    background: var(--panel);
+  }
+  .template {
+    margin: 0;
+    padding: 10px;
+    border: var(--border-thin) solid var(--ink);
+    border-radius: 6px;
+    background: #ffffff;
+    font-family: var(--font-code);
+    font-weight: 400;
+    font-size: var(--code-size);
+    line-height: 1.8;
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .blank {
+    font: inherit;
+    border: none;
+    border-bottom: var(--border-thin) solid var(--ink);
+    background: #fff1a8;
+    padding: 0 4px;
+    width: 6ch;
+    color: #111111;
+  }
+  .how {
+    margin: 0;
+    font-size: 14px;
+  }
+  .field-label {
+    font-size: 14px;
+    margin: 0;
+  }
+  textarea,
+  .short {
+    font-family: var(--font-code);
+    font-weight: 400;
+    font-size: var(--code-size);
+    padding: 8px;
+    border: var(--border-thin) solid var(--ink);
+    border-radius: 6px;
+    color: #111111;
+    background: #ffffff;
+  }
+  textarea {
+    resize: vertical;
+  }
+  .real {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .submit-row {
+    display: flex;
+    gap: 8px;
+  }
+  p {
+    margin: 0;
+  }
+</style>

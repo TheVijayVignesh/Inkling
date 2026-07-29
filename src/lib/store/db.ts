@@ -8,6 +8,12 @@ export const DB_VERSION = 2; // v2: pins
 export type StoredAttempt = Attempt & { id: number };
 export type StoredPin = Pin & { id: number };
 
+export interface QuestionStatus {
+  last: StoredAttempt;
+  solved: boolean;
+  count: number;
+}
+
 interface LearningDB extends DBSchema {
   attempts: {
     key: number;
@@ -90,6 +96,21 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
         out.push(cursor.value);
         cursor = await cursor.continue();
       }
+      return out;
+    },
+    /** Per question: the latest attempt, whether any attempt was fully correct, and how many there were. */
+    async questionStatus(questionIds: string[]): Promise<Record<string, QuestionStatus>> {
+      const db = await dbPromise;
+      const tx = db.transaction('attempts');
+      const out: Record<string, QuestionStatus> = {};
+      await Promise.all(
+        [...new Set(questionIds)].map(async (id) => {
+          const rows = await tx.store.index('byQuestion').getAll(id);
+          if (!rows.length) return;
+          rows.sort((a, b) => a.ts - b.ts || a.id - b.id);
+          out[id] = { last: rows[rows.length - 1], solved: rows.some((r) => r.score === 1), count: rows.length };
+        }),
+      );
       return out;
     },
     async countAttempts(): Promise<number> {

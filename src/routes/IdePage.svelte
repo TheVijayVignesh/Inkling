@@ -44,8 +44,7 @@
     try {
       const pack = await loader.loadPack('js');
       repoIds = pack.repoIds;
-      const TASK_TYPES = ['click_line', 'click_function', 'ordered_trace'];
-      questions = pack.questions.filter((q) => q.codeRef?.repoId === id && TASK_TYPES.includes(q.type));
+      questions = pack.questions.filter((q) => q.codeRef?.repoId === id && q.type !== 'free_text');
       if (!pack.repoIds.includes(id)) throw new Error(`Unknown repo "${id}"`);
       const s = new Study(await loader.loadRepo('js', id), store);
       await s.loadPins();

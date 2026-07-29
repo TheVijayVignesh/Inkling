@@ -37,14 +37,21 @@ addEventListener('message', (ev) => {
     parent.postMessage({ type: 'line', level: 'error', text: 'Uncaught ' + e.message, uncaught: true }, '*');
     parent.postMessage({ type: 'done' }, '*');
   };
-  w.postMessage({ code: ev.data.code, maxLines: ev.data.maxLines });
+  w.postMessage({ code: ev.data.code, maxLines: ev.data.maxLines, modules: ev.data.modules });
 });
 parent.postMessage({ type: 'ready' }, '*');
 </script>`;
 
+export interface RunOptions {
+  timeoutMs?: number;
+  maxLines?: number;
+  /** Repo files: `code` then runs as an ES module at the repo root and can import them ('./src/cart.js'). */
+  modules?: Record<string, string>;
+}
+
 export function runCode(
   code: string,
-  { timeoutMs = DEFAULT_TIMEOUT_MS, maxLines = DEFAULT_MAX_LINES }: { timeoutMs?: number; maxLines?: number } = {},
+  { timeoutMs = DEFAULT_TIMEOUT_MS, maxLines = DEFAULT_MAX_LINES, modules }: RunOptions = {},
 ): Promise<RunResult> {
   return new Promise((resolve) => {
     const started = performance.now();
@@ -72,7 +79,7 @@ export function runCode(
       if (ev.source !== frame.contentWindow) return;
       const m = ev.data as { type: string; level?: RunLine['level']; text?: string; uncaught?: boolean };
       if (m.type === 'ready') {
-        frame.contentWindow!.postMessage({ type: 'run', code, maxLines }, '*');
+        frame.contentWindow!.postMessage({ type: 'run', code, maxLines, modules }, '*');
         timer = setTimeout(() => end('timeout'), timeoutMs);
       } else if (m.type === 'line' && lines.length < maxLines) {
         lines.push({ level: m.level ?? 'log', text: String(m.text) });

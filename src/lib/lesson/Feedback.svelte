@@ -11,6 +11,12 @@
 <div class="feedback" aria-live="polite">
   {#if attempt.error}<p class="error" role="alert">{attempt.error}</p>{/if}
   {#if r}
+    {#if attempt.restoredAt}
+      <p class="restored" data-testid="restored">
+        Your last answer, {new Date(attempt.restoredAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+        {#if attempt.count > 1}· {attempt.count} attempts{/if}
+      </p>
+    {/if}
     <p class="verdict" data-testid="verdict">
       {#if r.correct}
         <ComicBadge tone="reward" tilt>Correct!</ComicBadge>
@@ -21,14 +27,12 @@
       {/if}
       <span class="prose">{r.feedback}</span>
     </p>
-    {#if !r.correct}
-      <div class="actions">
-        <button type="button" onclick={() => (onretry ? onretry() : attempt.retry())}>Try again</button>
-        {#if answer && !attempt.revealed}
-          <button type="button" onclick={() => attempt.reveal()}>Show answer</button>
-        {/if}
-      </div>
-    {/if}
+    <div class="actions">
+      <button type="button" onclick={() => (onretry ? onretry() : attempt.retry())}>{r.correct ? 'Answer again' : 'Try again'}</button>
+      {#if !r.correct && answer && !attempt.revealed}
+        <button type="button" onclick={() => attempt.reveal()}>Show answer</button>
+      {/if}
+    </div>
     {#if answer && attempt.revealed}
       <div class="answer">{@render answer()}</div>
     {/if}
@@ -42,6 +46,11 @@
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
     background: #fad7da;
+  }
+  .restored {
+    margin: 0 0 4px;
+    font-size: 13px;
+    color: var(--muted);
   }
   .verdict {
     display: flex;

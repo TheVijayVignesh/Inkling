@@ -23,6 +23,8 @@ export interface Lesson {
 
 export type QuestionType =
   | 'mcq'
+  | 'multi_select'
+  | 'short_answer'
   | 'predict_output'
   | 'fill_blank'
   | 'spot_error'
@@ -33,6 +35,8 @@ export type QuestionType =
 
 export const QUESTION_TYPES: readonly QuestionType[] = [
   'mcq',
+  'multi_select',
+  'short_answer',
   'predict_output',
   'fill_blank',
   'spot_error',
@@ -58,6 +62,14 @@ export interface CodeRef {
 // Answer keys per question type (agreed in M4; docs/DECISIONS.md).
 export interface McqKey {
   correct: number; // index into choices
+}
+export interface MultiSelectKey {
+  correct: number[]; // every right choice; the learner must find all of them
+}
+export interface ShortAnswerKey {
+  accept: string[]; // accepted answers
+  /** exact: trimmed, case-sensitive (code). text: also case/space-insensitive. number: compared as numbers. */
+  match: 'exact' | 'text' | 'number';
 }
 export interface FillBlankKey {
   blanks: string[][]; // accepted strings per blank; the prompt marks blanks with ___ (3+ underscores)
@@ -85,6 +97,8 @@ export interface OrderedTraceKey {
 /** What a learner submits, per question type. */
 export type AnswerFor = {
   mcq: number;
+  multi_select: number[];
+  short_answer: string;
   fill_blank: string[];
   spot_error: number;
   predict_output: string;

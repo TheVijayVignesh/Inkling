@@ -11,33 +11,56 @@
   import { router } from '../lib/router.svelte';
   import { STAGE_TITLES } from '../lib/home/model';
   import type { Concept, ContentPack, Lesson, Question } from '../lib/types';
+  import { QuestionAttempt } from '../lib/grading/attempt.svelte';
 
-  const LESSON_TYPES = new Set(['mcq', 'fill_blank', 'spot_error', 'predict_output']);
+  // Types answered on this page; repo-navigation types are answered in The Study.
+  const LESSON_TYPES = new Set(['mcq', 'multi_select', 'short_answer', 'fill_blank', 'spot_error', 'predict_output']);
   const store = createProgressStore();
 
   let pack = $state<ContentPack | null>(null);
   let error = $state<string | null>(null);
-  let ran = $state(false);
   let plainRun = $state<RunResult | null>(null);
-  let correct = $state<Record<string, boolean>>({});
-
-  createContentLoader()
-    .loadPack('js')
-    .then((p) => (pack = p))
-    .catch((e) => (error = e instanceof Error ? e.message : String(e)));
+  /** One attempt per question, created after its saved status is loaded, so answers and results restore. */
+  let attempts = $state<Record<string, QuestionAttempt>>({});
+  let ready = $state(false);
 
   const lesson = $derived<Lesson | undefined>(pack?.lessons.find((l) => l.id === router.query.id));
   const concept = $derived<Concept | undefined>(lesson && pack?.concepts.find((c) => c.id === lesson.conceptId));
   const questions = $derived<Question[]>(
     lesson && pack ? lesson.questionIds.map((id) => pack!.questions.find((q) => q.id === id)).filter((q): q is Question => !!q) : [],
   );
-  const predict = $derived(questions.find((q) => q.type === 'predict_output' && !/```/.test(q.prompt)));
-  const checks = $derived(questions.filter((q) => q !== predict));
-  const doneCount = $derived(Object.values(correct).filter(Boolean).length);
+  // The lesson's own predict-then-run question: predict_output on the lesson snippet itself.
+  const predict = $derived(questions.find((q) => q.type === 'predict_output' && !q.codeRef && !/```/.test(q.prompt)));
+  // Checks get harder as you go: ordered by stage, then difficulty, keeping authored order for ties.
+  const checks = $derived(
+    questions.filter((q) => q !== predict).sort((x, y) => x.stage - y.stage || x.difficulty - y.difficulty),
+  );
+  const solvedCount = $derived(questions.filter((q) => attempts[q.id]?.solved).length);
+  // The gotcha unlocks once the snippet has run: a predict attempt (now or earlier) or a plain run.
+  const ran = $derived(!!plainRun || (predict ? (attempts[predict.id]?.count ?? 0) > 0 : false));
+
+  async function init() {
+    try {
+      pack = await createContentLoader().loadPack('js');
+      const l = pack.lessons.find((x) => x.id === router.query.id);
+      if (l) {
+        const status = await store.questionStatus(l.questionIds);
+        const next: Record<string, QuestionAttempt> = {};
+        for (const id of l.questionIds) {
+          const q = pack.questions.find((x) => x.id === id);
+          if (q) next[id] = new QuestionAttempt(q, store, status[id]);
+        }
+        attempts = next;
+      }
+      ready = true;
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
+  }
+  init();
 
   async function runPlain() {
     plainRun = await runCode(lesson!.snippet);
-    ran = true;
   }
 </script>
 
@@ -45,7 +68,7 @@
 <main>
   {#if error}
     <p role="alert" class="box">Could not load the lesson: {error}</p>
-  {:else if !pack}
+  {:else if !pack || !ready}
     <p class="box">Loading…</p>
   {:else if !lesson || !concept}
     <PaperPanel title="Lesson not found" level={1}>
@@ -65,20 +88,8 @@
       <SnippetView code={lesson.snippet} label="Lesson snippet" />
     </PaperPanel>
 
-    {#if predict}
-      {#key predict.id}
-        <QuestionCard
-          question={predict}
-          {store}
-          lessonSnippet={lesson.snippet}
-          index={0}
-          title="Predict, then run"
-          ongraded={(ok) => {
-            ran = true;
-            correct = { ...correct, [predict!.id]: ok };
-          }}
-        />
-      {/key}
+    {#if predict && attempts[predict.id]}
+      <QuestionCard attempt={attempts[predict.id]} lessonSnippet={lesson.snippet} title="Predict, then run" />
     {:else}
       <PaperPanel title="Run it" level={2}>
         <div><InkButton onclick={runPlain}>Run the snippet</InkButton></div>
@@ -97,18 +108,15 @@
     <section class="checks" aria-labelledby="checks-h">
       <h2 id="checks-h" class="display section-title">Checks</h2>
       {#each checks as q, i (q.id)}
-        {#if LESSON_TYPES.has(q.type)}
-          <QuestionCard
-            question={q}
-            {store}
-            lessonSnippet={lesson.snippet}
-            index={i + 1}
-            ongraded={(ok) => (correct = { ...correct, [q.id]: ok })}
-          />
+        {#if LESSON_TYPES.has(q.type) && !q.codeRef && attempts[q.id]}
+          <QuestionCard attempt={attempts[q.id]} lessonSnippet={lesson.snippet} title="Check {i + 1}" showLessonSnippet />
         {:else if q.codeRef}
           <PaperPanel title="Check {i + 1}" level={2}>
-            <p class="prose">{q.prompt}</p>
-            <a class="study-link" href="#/ide?repo={q.codeRef.repoId}&q={q.id}">Answer in The Study</a>
+            <p class="prose">{q.prompt.replace(/```[\s\S]*?```/, '').trim()}</p>
+            <p>
+              {#if attempts[q.id]?.solved}<ComicBadge tone="reward">Solved</ComicBadge>{/if}
+              <a class="study-link" href="#/ide?repo={q.codeRef.repoId}&q={q.id}">Answer in The Study</a>
+            </p>
           </PaperPanel>
         {/if}
       {/each}
@@ -116,7 +124,7 @@
 
     <PaperPanel title="Progress" level={2} compact>
       <p class="progress" aria-live="polite" data-testid="lesson-progress">
-        <ComicBadge tone={doneCount === questions.length ? 'reward' : 'plain'}>{doneCount} of {questions.length} correct</ComicBadge>
+        <ComicBadge tone={solvedCount === questions.length ? 'reward' : 'plain'}>{solvedCount} of {questions.length} solved</ComicBadge>
         <a href="#/">Back to the start page</a>
       </p>
     </PaperPanel>

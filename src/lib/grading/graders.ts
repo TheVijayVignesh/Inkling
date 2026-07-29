@@ -6,9 +6,11 @@ import type {
   ClickLineKey,
   FillBlankKey,
   McqKey,
+  MultiSelectKey,
   OrderedTraceKey,
   Question,
   Repo,
+  ShortAnswerKey,
   SpotErrorKey,
   TraceStep,
 } from '../types';
@@ -25,6 +27,37 @@ export const NEAR_LINES = 3;
 
 export function gradeMcq(key: McqKey, choice: number): Grade {
   return choice === key.correct ? grade(1, 'Correct.') : grade(0, 'Not quite.');
+}
+
+/** Every right choice must be picked. Partial: (right picks − wrong picks) / number of right choices, floored at 0. */
+export function gradeMultiSelect(key: MultiSelectKey, picks: number[]): Grade {
+  const chosen = new Set(picks);
+  const right = new Set(key.correct);
+  const hits = [...chosen].filter((c) => right.has(c)).length;
+  const wrong = chosen.size - hits;
+  if (hits === right.size && wrong === 0) return grade(1, 'Correct: exactly the right choices.');
+  const score = Math.max(0, (hits - wrong) / right.size);
+  const parts = [hits < right.size ? 'you missed at least one right choice' : '', wrong ? `${wrong} choice${wrong > 1 ? 's are' : ' is'} wrong` : '']
+    .filter(Boolean)
+    .join(', and ');
+  return grade(Math.round(score * 100) / 100, `Not all right: ${parts}.`);
+}
+
+const squash = (s: string) => s.trim().replace(/\s+/g, ' ');
+
+/** Short exact answers (a value, a name). Never fuzzy beyond the declared match mode. */
+export function gradeShortAnswer(key: ShortAnswerKey, answer: string): Grade {
+  const a = answer.trim();
+  let ok: boolean;
+  if (key.match === 'number') {
+    const n = a === '' ? NaN : Number(a.replace(/_/g, ''));
+    ok = key.accept.some((x) => Number(x) === n);
+  } else if (key.match === 'text') {
+    ok = key.accept.some((x) => squash(x).toLowerCase() === squash(a).toLowerCase());
+  } else {
+    ok = key.accept.some((x) => x.trim() === a);
+  }
+  return ok ? grade(1, 'Correct.') : grade(0, 'Not that value.');
 }
 
 export function gradeFillBlank(key: FillBlankKey, answers: string[]): Grade {
@@ -60,7 +93,8 @@ export function gradeClickLine(key: ClickLineKey, at: { file: string; line: numb
   const [a, b] = key.range;
   if (at.line >= a && at.line <= b) return grade(1, 'Correct line.');
   const distance = at.line < a ? a - at.line : at.line - b;
-  return distance <= NEAR_LINES ? grade(0.5, `Close: ${distance} line${distance === 1 ? '' : 's'} away.`) : grade(0, 'Not that line.');
+  // Partial credit, but the feedback does not say how close: that would give the answer away.
+  return distance <= NEAR_LINES ? grade(0.5, 'Close, but not that line.') : grade(0, 'Not that line.');
 }
 
 export function gradeClickFunction(key: ClickFunctionKey, at: { file: string; name: string }, repo: Repo): Grade {
@@ -68,8 +102,9 @@ export function gradeClickFunction(key: ClickFunctionKey, at: { file: string; na
   if (at.file !== key.file) return grade(0, 'Wrong file.');
   const symbols = repo.symbolIndex.files[key.file]?.symbols ?? [];
   const parentOf = (name: string) => symbols.find((s) => s.name === name)?.parent;
-  if (parentOf(key.name) === at.name) return grade(0.5, `Close: the answer is inside ${at.name}.`);
-  if (parentOf(at.name) === key.name) return grade(0.5, `Close: ${at.name} is inside the answer.`);
+  // Does not say which way (inside/outside), so the feedback is not a map to the answer.
+  if (parentOf(key.name) === at.name || parentOf(at.name) === key.name)
+    return grade(0.5, `Close: ${at.name} is nested with the answer, but it is not the answer.`);
   return grade(0.25, 'Right file, wrong function.');
 }
 
@@ -106,6 +141,10 @@ export function gradeAnswer<T extends Question['type']>(q: Question & { type: T 
   switch (q.type) {
     case 'mcq':
       return gradeMcq(q.answerKey as McqKey, a);
+    case 'multi_select':
+      return gradeMultiSelect(q.answerKey as MultiSelectKey, a);
+    case 'short_answer':
+      return gradeShortAnswer(q.answerKey as ShortAnswerKey, a);
     case 'fill_blank':
       return gradeFillBlank(q.answerKey as FillBlankKey, a);
     case 'spot_error':

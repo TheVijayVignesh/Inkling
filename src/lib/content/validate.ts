@@ -67,6 +67,20 @@ function checkAnswerKey(q: Obj, at: string, out: string[]) {
       if (!isObj(k) || !Number.isInteger(k.correct) || (k.correct as number) < 0) bad('{ correct: index }');
       else if (isStrArr(q.choices) && (k.correct as number) >= q.choices.length) out.push(`${at}.answerKey.correct: out of range of choices`);
       break;
+    case 'multi_select': {
+      const c = isObj(k) ? k.correct : undefined;
+      if (!Array.isArray(c) || c.length === 0 || !c.every((n) => Number.isInteger(n) && n >= 0) || new Set(c).size !== c.length)
+        bad('{ correct: distinct indexes[] }');
+      else if (isStrArr(q.choices) && c.some((n) => (n as number) >= (q.choices as string[]).length))
+        out.push(`${at}.answerKey.correct: out of range of choices`);
+      break;
+    }
+    case 'short_answer':
+      if (!isObj(k) || !isStrArr(k.accept) || k.accept.length === 0 || !['exact', 'text', 'number'].includes(k.match as string))
+        bad("{ accept: string[], match: 'exact' | 'text' | 'number' }");
+      else if (k.match === 'number' && k.accept.some((x) => Number.isNaN(Number(x))))
+        out.push(`${at}.answerKey.accept: every answer must be a number when match is 'number'`);
+      break;
     case 'fill_blank':
       if (!isObj(k) || !Array.isArray(k.blanks) || k.blanks.length === 0 || !k.blanks.every((b) => isStrArr(b) && b.length > 0))
         bad('{ blanks: string[][] } with at least one accepted string per blank');
@@ -177,9 +191,12 @@ export function validatePack(raw: unknown): ContentPack {
   for (const q of questions) {
     for (const c of q.conceptIds) if (!conceptIds.has(c)) out.push(`question ${q.id}: unknown concept ${c}`);
     if (q.codeRef && !repoSet.has(q.codeRef.repoId)) out.push(`question ${q.id}: unknown repo ${q.codeRef.repoId}`);
-    if (q.type === 'mcq' && !(q.choices && q.choices.length >= 2)) out.push(`question ${q.id}: mcq needs 2+ choices`);
+    if ((q.type === 'mcq' || q.type === 'multi_select') && !(q.choices && q.choices.length >= 2))
+      out.push(`question ${q.id}: ${q.type} needs 2+ choices`);
     if (['click_line', 'click_function', 'ordered_trace'].includes(q.type) && !q.codeRef)
       out.push(`question ${q.id}: ${q.type} needs a codeRef (the repo it is answered in)`);
+    if (q.type === 'predict_output' && q.codeRef && codeOf(q.prompt) === undefined)
+      out.push(`question ${q.id}: predict_output over a repo needs a driver in a fenced code block`);
     if (q.type === 'predict_output' || q.type === 'spot_error') {
       const lesson = lessons.find((l) => l.questionIds.includes(q.id));
       const code = codeOf(q.prompt) ?? lesson?.snippet;

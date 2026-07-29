@@ -6,7 +6,9 @@ import {
   gradeClickLine,
   gradeFillBlank,
   gradeMcq,
+  gradeMultiSelect,
   gradeOrderedTrace,
+  gradeShortAnswer,
   gradePredictOutput,
   gradeSpotError,
   normalizeOutput,
@@ -49,12 +51,32 @@ describe('predict_output', () => {
   });
 });
 
+describe('multi_select / short_answer', () => {
+  it('multi_select needs every right choice; partial = (hits - wrong) / right, floored at 0', () => {
+    const key = { correct: [0, 2, 3] };
+    expect(gradeMultiSelect(key, [3, 0, 2])).toMatchObject({ score: 1, correct: true });
+    expect(gradeMultiSelect(key, [0, 2])).toMatchObject({ score: 0.67, feedback: 'Not all right: you missed at least one right choice.' });
+    expect(gradeMultiSelect(key, [0, 2, 3, 1])).toMatchObject({ score: 0.67, feedback: 'Not all right: 1 choice is wrong.' });
+    expect(gradeMultiSelect(key, [1])).toMatchObject({ score: 0 });
+    expect(gradeMultiSelect(key, [0, 1, 4]).score).toBe(0); // 1 hit - 2 wrong
+  });
+  it('short_answer: exact, text and number modes, nothing fuzzier', () => {
+    expect(gradeShortAnswer({ accept: ['undefined'], match: 'exact' }, ' undefined ').score).toBe(1);
+    expect(gradeShortAnswer({ accept: ['undefined'], match: 'exact' }, 'Undefined').score).toBe(0);
+    expect(gradeShortAnswer({ accept: ['lines.size'], match: 'text' }, '  LINES.SIZE ').score).toBe(1);
+    expect(gradeShortAnswer({ accept: ['2443'], match: 'number' }, '2443.0').score).toBe(1);
+    expect(gradeShortAnswer({ accept: ['2443'], match: 'number' }, '2_443').score).toBe(1);
+    expect(gradeShortAnswer({ accept: ['0'], match: 'number' }, '').score).toBe(0);
+    expect(gradeShortAnswer({ accept: ['2443'], match: 'number' }, '$24.43').score).toBe(0);
+  });
+});
+
 describe('click_line', () => {
   const key = { file: 'src/pricing.js', range: [5, 6] as [number, number] };
   it('1 inside the range, 0.5 within 3 lines, else 0; wrong file 0', () => {
     expect(gradeClickLine(key, { file: 'src/pricing.js', line: 6 }).score).toBe(1);
-    expect(gradeClickLine(key, { file: 'src/pricing.js', line: 2 })).toMatchObject({ score: 0.5, feedback: 'Close: 3 lines away.' });
-    expect(gradeClickLine(key, { file: 'src/pricing.js', line: 7 })).toMatchObject({ score: 0.5, feedback: 'Close: 1 line away.' });
+    expect(gradeClickLine(key, { file: 'src/pricing.js', line: 2 })).toMatchObject({ score: 0.5, feedback: 'Close, but not that line.' });
+    expect(gradeClickLine(key, { file: 'src/pricing.js', line: 7 }).score).toBe(0.5);
     expect(gradeClickLine(key, { file: 'src/pricing.js', line: 10 }).score).toBe(0);
     expect(gradeClickLine(key, { file: 'src/cart.js', line: 5 }).score).toBe(0);
   });
@@ -64,7 +86,10 @@ describe('click_function', () => {
   it('exact 1, parent or child 0.5, same file 0.25, other file 0', () => {
     const key = { file: 'src/cart.js', name: 'subtotal' };
     expect(gradeClickFunction(key, { file: 'src/cart.js', name: 'subtotal' }, shop).score).toBe(1);
-    expect(gradeClickFunction(key, { file: 'src/cart.js', name: 'createCart' }, shop).score).toBe(0.5); // parent
+    expect(gradeClickFunction(key, { file: 'src/cart.js', name: 'createCart' }, shop)).toMatchObject({
+      score: 0.5,
+      feedback: 'Close: createCart is nested with the answer, but it is not the answer.',
+    }); // parent
     expect(gradeClickFunction({ file: 'src/cart.js', name: 'createCart' }, { file: 'src/cart.js', name: 'add' }, shop).score).toBe(0.5); // child
     expect(gradeClickFunction(key, { file: 'src/cart.js', name: 'total' }, shop).score).toBe(0.25); // sibling
     expect(gradeClickFunction(key, { file: 'src/pricing.js', name: 'applyDiscount' }, shop).score).toBe(0);
@@ -103,7 +128,8 @@ describe('gradeAnswer on the fixture questions', () => {
     expect(() => gradeAnswer({ ...q('q-closures-mcq'), type: 'free_text' } as Question, '' as never)).toThrow(/not graded/);
   });
   it('fixture keys point at real files, lines and symbols in their repos', () => {
-    for (const x of pack.questions.filter((x) => x.codeRef?.repoId === 'sample-shop')) {
+    const navTypes = ['click_line', 'click_function', 'ordered_trace'];
+    for (const x of pack.questions.filter((x) => x.codeRef?.repoId === 'sample-shop' && navTypes.includes(x.type))) {
       const key = x.answerKey as { file?: string; name?: string; range?: [number, number]; steps?: { file: string; name?: string }[] };
       const locs = key.steps ?? [{ file: key.file!, name: key.name }];
       for (const l of locs) {

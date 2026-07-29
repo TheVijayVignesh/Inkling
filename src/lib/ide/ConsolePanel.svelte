@@ -1,8 +1,11 @@
 <script lang="ts">
   // JS console (spec §8.1): runs what you type in the sandbox. Each run starts fresh (no state carries over).
+  // With "Import repo files" on, the code runs as an ES module at the repo root, so it can import './src/…'.
   import { runCode, type RunResult } from '../runner/sandbox';
   import RunOutput from '../lesson/RunOutput.svelte';
 
+  let { files }: { files?: Record<string, string> } = $props();
+  let useRepo = $state(true);
   let code = $state('');
   let running = $state(false);
   let history = $state<{ code: string; result: RunResult }[]>([]);
@@ -11,7 +14,7 @@
     if (!code.trim() || running) return;
     running = true;
     const src = code;
-    const result = await runCode(src);
+    const result = await runCode(src, useRepo && files ? { modules: files } : {});
     history = [...history, { code: src, result }].slice(-20);
     running = false;
   }
@@ -32,7 +35,10 @@
         <RunOutput result={h.result} label="Output of run {i + 1}" />
       </div>
     {:else}
-      <p class="empty">Type JavaScript and press Run (Mod+Enter). Runs are sandboxed: no network, no access to your progress, 3 s limit. Each run starts fresh.</p>
+      <p class="empty">
+        Type JavaScript and press Run (Mod+Enter). Runs are sandboxed: no network, no access to your progress, 3 s limit. Each run
+        starts fresh. With “Import repo files” on, try <code>import {'{'} formatPrice {'}'} from './src/format.js';</code>
+      </p>
     {/each}
   </div>
   <div class="input-row">
@@ -43,6 +49,9 @@
       <button type="button" onclick={() => (history = [])} disabled={!history.length}>Clear</button>
     </div>
   </div>
+  {#if files}
+    <label class="repo-toggle"><input type="checkbox" bind:checked={useRepo} /> Import repo files (runs as an ES module)</label>
+  {/if}
 </div>
 
 <style>
@@ -76,6 +85,16 @@
     margin: 0;
     font-size: 14px;
     color: var(--muted);
+  }
+  .repo-toggle {
+    font-size: 13px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .empty code {
+    font-family: var(--font-code);
+    font-weight: 400;
   }
   .input-row {
     display: flex;
