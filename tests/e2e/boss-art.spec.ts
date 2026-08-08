@@ -72,17 +72,20 @@ test('in a fight the boss attacks when you lose stamina, reels when hit, and glo
   await expect(sprite).toHaveAttribute('data-frame', 'idle');
   const pin = async (file: string, line: number) => {
     await page.getByRole('tree', { name: 'Files' }).getByRole('treeitem', { name: file }).click();
+    await expect(page.getByRole('tab', { name: new RegExp(`^${file.replace('.', '\\.')}`), selected: true })).toBeVisible();
     await page.locator('.cm-lineNumbers .cm-gutterElement').filter({ hasText: new RegExp(`^${line}$`) }).click();
     await page.keyboard.press('Alt+KeyP');
     await page.locator('#ide-right').getByRole('button', { name: 'Submit location' }).click();
   };
   await recordFrames(page, '[data-testid="boss-bar"]');
   await pin('money.js', 2);
+  await expect(sprite).toHaveAttribute('data-boss-state', 'attack');
   await expect(sprite).toHaveAttribute('data-boss-state', 'idle', { timeout: 3000 });
   expect(await frames(page)).toEqual(['idle', 'attack-windup', 'attack', 'idle']);
 
   await recordFrames(page, '[data-testid="boss-bar"]');
   await pin('policy.js', 8);
+  await expect(sprite).toHaveAttribute('data-boss-state', 'hurt'); // once the ink lands
   await expect(sprite).toHaveAttribute('data-boss-state', 'idle', { timeout: 3000 });
   expect(await frames(page)).toEqual(['idle', 'hurt', 'idle']);
   // Idle stays still next to the editor.
@@ -163,8 +166,6 @@ test('arena: lives sit with Inkling, BOSS HP with the boss; hearts fully visible
   const bossH = (await boss.getByTestId('boss-sprite').boundingBox())!.height;
   const youH = (await you.locator('svg[data-pose="fighting"]').boundingBox())!.height;
   expect(bossH).toBeGreaterThan(youH * 1.6);
-  await page.screenshot({ path: shot('boss-arena.png') });
-
   // Losing a life: the third heart wobbles while still red, then empties.
   await page.getByRole('tree', { name: 'Files' }).getByRole('treeitem', { name: 'money.js' }).click();
   await page.locator('.cm-lineNumbers .cm-gutterElement').filter({ hasText: /^2$/ }).click();
@@ -191,4 +192,109 @@ test('arena: lives sit with Inkling, BOSS HP with the boss; hearts fully visible
   await expect(arena.getByRole('button', { name: 'Show arena ▾' })).toBeVisible();
   await arena.getByRole('button', { name: 'Show arena ▾' }).click();
   await expect(arena.getByRole('button', { name: 'Hide arena ▴' })).toHaveAttribute('aria-expanded', 'true');
+});
+
+async function startFight(page: Page) {
+  await seedSolved(page, (q) => q.stage <= 3);
+  await page.goto('/#/boss?id=boss-phantom-fine');
+  await page.getByRole('button', { name: /Start the fight|Fight again/ }).click();
+  await expect(page.getByTestId('boss-bar').getByTestId('boss-sprite')).toBeVisible();
+}
+async function submitPin(page: Page, file: string, line: number) {
+  await page.getByRole('tree', { name: 'Files' }).getByRole('treeitem', { name: file }).click();
+  await expect(page.getByRole('tab', { name: new RegExp(`^${file.replace('.', '\\.')}`), selected: true })).toBeVisible();
+  // Click the line until it is the active line (the editor may still be revealing the newly opened file).
+  await expect(async () => {
+    await page.locator('.cm-lineNumbers .cm-gutterElement').filter({ hasText: new RegExp(`^${line}$`) }).click();
+    await expect(page.locator('.cm-activeLineGutter').first()).toHaveText(String(line), { timeout: 300 });
+  }).toPass();
+  await page.keyboard.press('Alt+KeyP');
+  await page.locator('#ide-right').getByRole('button', { name: 'Submit location' }).click();
+}
+/** Samples, every animation frame, whether a projectile is flying and what the bars show. */
+async function sample(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __s: { p: string | null; lives: string | null; hp: string | null; impact: string | null }[]; __stop: boolean };
+    w.__s = [];
+    w.__stop = false;
+    const tick = () => {
+      w.__s.push({
+        p: document.querySelector('[data-testid="projectile"]')?.getAttribute('data-by') ?? null,
+        impact: document.querySelector('[data-testid="impact"]')?.getAttribute('data-by') ?? null,
+        lives: document.querySelector('[data-testid="lives"]')?.getAttribute('data-lives') ?? null,
+        hp: document.querySelector('[data-testid="boss-bar"] [role="progressbar"][aria-label$=" HP"]')?.getAttribute('aria-valuenow') ?? null,
+      });
+      if (!w.__stop) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+const samples = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __s: { p: string | null; lives: string | null; hp: string | null; impact: string | null }[]; __stop: boolean };
+    w.__stop = true;
+    return w.__s;
+  });
+
+test('blows travel: the boss throws a fine and the life goes when it lands; your ink hits the boss and its HP drops on impact', async ({ page }) => {
+  await startFight(page);
+  const bar = page.getByTestId('boss-bar');
+
+  await sample(page);
+  await submitPin(page, 'money.js', 2);
+  await expect(bar.getByTestId('lives')).toHaveAttribute('data-lives', '2');
+  await page.waitForTimeout(600);
+  let s = await samples(page);
+  const flying = s.filter((x) => x.p === 'boss');
+  expect(flying.length).toBeGreaterThan(5); // it really travelled for a while
+  expect(flying.every((x) => x.lives === '3')).toBe(true); // the life is only lost on impact
+  const firstImpact = s.findIndex((x) => x.impact === 'boss');
+  expect(firstImpact).toBeGreaterThan(s.findIndex((x) => x.p === 'boss'));
+  expect(s[firstImpact].lives).toBe('2');
+  expect(s.some((x) => x.p === 'player')).toBe(false);
+
+  await sample(page);
+  await submitPin(page, 'policy.js', 8);
+  await expect(bar).toContainText('BOSS HP 85/100');
+  await page.waitForTimeout(600);
+  s = await samples(page);
+  const ink = s.filter((x) => x.p === 'player');
+  expect(ink.length).toBeGreaterThan(5);
+  expect(ink.every((x) => x.hp === '100')).toBe(true);
+  const hit = s.findIndex((x) => x.impact === 'player');
+  expect(hit).toBeGreaterThan(s.findIndex((x) => x.p === 'player'));
+  expect(s[hit].hp).toBe('85');
+  await expect(bar.getByTestId('projectile')).toHaveCount(0); // nothing left flying
+  await expect(bar.getByTestId('impact')).toHaveCount(0);
+});
+
+test('reduced motion: no projectiles; the outcome shows straight away', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await startFight(page);
+  const bar = page.getByTestId('boss-bar');
+  await sample(page);
+  await submitPin(page, 'money.js', 2);
+  await expect(bar.getByTestId('lives')).toHaveAttribute('data-lives', '2', { timeout: 1000 });
+  await submitPin(page, 'policy.js', 8);
+  await expect(bar).toContainText('BOSS HP 85/100', { timeout: 1000 });
+  const s = await samples(page);
+  expect(s.some((x) => x.p !== null || x.impact !== null)).toBe(false);
+});
+
+test('one themed arena behind both sides, day and dusk', async ({ page }) => {
+  await startFight(page);
+  const bar = page.getByTestId('boss-bar');
+  await expect(bar).toHaveAttribute('data-arena', 'due-date-desert');
+  const scene = bar.locator('svg[data-scene="due-date-desert"]');
+  await expect(scene).toHaveAttribute('data-mode', 'light');
+  // The scene spans the whole arena; neither side paints its own background over it.
+  const a = (await bar.boundingBox())!;
+  const sc = (await scene.boundingBox())!;
+  expect(Math.round(sc.width)).toBe(Math.round(a.width));
+  for (const side of ['You', 'Boss'])
+    await expect(bar.getByLabel(side, { exact: true })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await page.screenshot({ path: shot('boss-arena.png') });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(scene).toHaveAttribute('data-mode', 'dark');
+  await page.screenshot({ path: shot('dark-boss-arena.png') });
 });

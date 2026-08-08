@@ -1,18 +1,61 @@
 <script lang="ts">
-  // The encounter header: the player's side (Inkling and its lives) faces the boss's side (the boss, its name and
-  // BOSS HP right beside it) across a VS burst. Collapsible to a slim strip to give the code more room; the choice
-  // is remembered on this device. One-shot reactions only: nothing here moves while you read.
+  // The encounter: Inkling and its lives (left) face the boss with BOSS HP beside it (right), in the boss's own arena
+  // scene. Each blow is choreographed: the attacker's pose, a projectile flying across, the impact (effect, the
+  // target's reaction, the HP or lives change and the sound). Nothing moves between blows. Reduced motion: no flight,
+  // the outcome shows at once. Collapsible to a slim strip; the choice is remembered on this device.
+  import { onDestroy, untrack } from 'svelte';
+  import type { Component } from 'svelte';
   import { BossHPBar, Mascot } from '../ui';
-  import type { BossFight } from './fight.svelte';
+  import type { BossFight, Exchange } from './fight.svelte';
   import { AVAILABLE_HP } from './engine';
   import { RULES } from '../progress/rules';
   import BossSprite from './art/BossSprite.svelte';
   import LivesHearts from './LivesHearts.svelte';
-  import { artFor } from './art';
+  import { artFor, PLAYER_ATTACK, type AttackFx } from './art';
+  import type { BossAnimState } from './art/anim';
+  import { theme } from '../theme/theme.svelte';
+  import { sound } from '../sound/sound.svelte';
 
   let { fight }: { fight: BossFight } = $props();
-  const st = $derived(fight.state);
+  // svelte-ignore state_referenced_locally
+  const art = artFor(fight.issue.art);
+  const Scene = art.arena.scene;
   const KEY = 'inkling.arena.collapsed.v1';
+
+  // What the arena shows: lags the real state until each blow lands.
+  // svelte-ignore state_referenced_locally
+  let shownHp = $state(fight.state.hp);
+  // svelte-ignore state_referenced_locally
+  let shownLives = $state(fight.state.stamina);
+  // svelte-ignore state_referenced_locally
+  let bossPose = $state<{ pose: BossAnimState; nonce: number }>({
+    pose: fight.state.hp <= 0 ? 'defeated' : fight.state.stamina === 0 ? 'victory' : 'idle',
+    nonce: 0,
+  });
+  let mascotAnim = $state<{ kind: 'punch' | 'hurt'; key: number } | null>(null);
+  let pow = $state<{ amount: number; key: number } | null>(null);
+
+  interface Flight {
+    id: number;
+    by: 'player' | 'boss';
+    fx: AttackFx;
+    from: { x: number; y: number };
+    to: { x: number; y: number };
+    done: () => void;
+  }
+  interface Burst {
+    id: number;
+    by: 'player' | 'boss';
+    impact: Component<{ size?: number }>;
+    at: { x: number; y: number };
+  }
+  let flights = $state<Flight[]>([]);
+  let bursts = $state<Burst[]>([]);
+  let seq = 0;
+
+  let arenaEl: HTMLElement;
+  let mascotEl: HTMLElement;
+  let bossEl: HTMLElement;
 
   let collapsed = $state(read());
   function read() {
@@ -31,31 +74,138 @@
     }
   }
 
-  // Inkling's one-shot reaction (punch on damage dealt, flinch on a life lost); the latest event wins.
-  let anim = $state<'punch' | 'hurt' | null>(null);
-  let animKey = $state(0);
-  $effect(() => {
-    if (fight.hit) {
-      anim = 'punch';
-      animKey++;
+  const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const wait = (ms: number) =>
+    new Promise<void>((r) => {
+      const t = setTimeout(() => {
+        timers.delete(t);
+        r();
+      }, ms);
+      timers.add(t);
+    });
+  onDestroy(() => timers.forEach(clearTimeout));
+
+  /** A point on an element, relative to the arena (fx = share of width from the left, fy from the top). */
+  function point(el: HTMLElement, fx: number, fy: number) {
+    const a = arenaEl.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { x: r.left - a.left + r.width * fx, y: r.top - a.top + r.height * fy };
+  }
+
+  /** Launches a projectile and resolves when it arrives (with a timer fallback if animations are throttled). */
+  function fly(by: 'player' | 'boss', fx: AttackFx, from: { x: number; y: number }, to: { x: number; y: number }) {
+    return new Promise<void>((resolve) => {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        flights = flights.filter((f) => f.id !== id);
+        resolve();
+      };
+      const id = ++seq;
+      flights = [...flights, { id, by, fx, from, to, done }];
+      wait(fx.flightMs + 250).then(done);
+    });
+  }
+
+  /** Svelte action: moves a projectile along a shallow arc with the Web Animations API. */
+  function launch(node: HTMLElement, f: Flight) {
+    const half = { x: node.offsetWidth / 2, y: node.offsetHeight / 2 };
+    const dist = Math.hypot(f.to.x - f.from.x, f.to.y - f.from.y);
+    // Arc height: a share of the distance, but never higher than a quarter of the arena (it must stay in view).
+    const lift = Math.min(dist * f.fx.arc, arenaEl.clientHeight * 0.25);
+    const frames = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+      const x = f.from.x + (f.to.x - f.from.x) * t - half.x;
+      const y = f.from.y + (f.to.y - f.from.y) * t - 4 * lift * t * (1 - t) - half.y;
+      return { transform: `translate(${x}px, ${y}px) rotate(${f.fx.spin * 360 * t}deg)`, offset: t };
+    });
+    const anim = node.animate(frames, { duration: f.fx.flightMs, easing: 'ease-in', fill: 'forwards' });
+    anim.finished.then(f.done, f.done);
+    return { destroy: () => anim.cancel() };
+  }
+
+  function burst(by: 'player' | 'boss', impact: Component<{ size?: number }>, at: { x: number; y: number }) {
+    const id = ++seq;
+    bursts = [...bursts, { id, by, impact, at }];
+    wait(520).then(() => (bursts = bursts.filter((b) => b.id !== id)));
+  }
+
+  async function play(e: Exchange) {
+    const still = reducedMotion();
+    if (e.by === 'player') {
+      mascotAnim = { kind: 'punch', key: e.id };
+      if (!still) {
+        await wait(110);
+        await fly('player', PLAYER_ATTACK, point(mascotEl, 0.85, 0.42), point(bossEl, 0.42, 0.38));
+      }
+      // Impact on the boss.
+      shownHp = e.hp;
+      pow = { amount: e.amount, key: e.id };
+      bossPose = { pose: e.ending === 'defeated' ? 'defeated' : 'hurt', nonce: bossPose.nonce + 1 };
+      sound.play('hit');
+      if (!still) burst('player', PLAYER_ATTACK.impact, point(bossEl, 0.42, 0.38));
+      await wait(still ? 150 : 420);
+    } else {
+      bossPose = { pose: 'attack', nonce: bossPose.nonce + 1 };
+      if (!still) {
+        await wait(160); // the wind-up, then the throw on the slam
+        await fly('boss', art.attack, point(bossEl, 0.14, 0.62), point(mascotEl, 0.5, 0.45));
+      }
+      // Impact on Inkling.
+      shownLives = e.lives;
+      mascotAnim = { kind: 'hurt', key: e.id };
+      sound.play('stamina');
+      if (!still) burst('boss', art.attack.impact, point(mascotEl, 0.5, 0.45));
+      if (e.ending === 'victory') {
+        await wait(still ? 150 : 480);
+        bossPose = { pose: 'victory', nonce: bossPose.nonce + 1 };
+      }
+      await wait(still ? 150 : 420);
     }
-  });
+  }
+
+  // Play blows in order as they arrive; afterwards the bars always match the real state.
+  let played = untrack(() => fight.exchanges.length);
+  let busy = false;
+  async function pump() {
+    if (busy) return;
+    busy = true;
+    fight.animating = true;
+    while (played < fight.exchanges.length) await play(fight.exchanges[played++]);
+    busy = false;
+    fight.animating = false;
+    shownHp = fight.state.hp;
+    shownLives = fight.state.stamina;
+    if (fight.state.over) sound.play('fight-end');
+  }
   $effect(() => {
-    if (fight.hurt) {
-      anim = 'hurt';
-      animKey++;
-    }
+    void fight.exchanges.length;
+    untrack(pump);
   });
 </script>
 
-<section class="arena" class:collapsed aria-label="Boss fight" data-testid="boss-bar" id="boss-arena">
+<section
+  class="arena"
+  class:collapsed
+  aria-label="Boss fight"
+  data-testid="boss-bar"
+  data-arena={art.arena.id}
+  id="boss-arena"
+  bind:this={arenaEl}
+  style:background-color={art.arena.base[theme.mode]}
+>
+  <Scene mode={theme.mode} />
+
   <div class="side player" aria-label="You">
-    {#key animKey}
-      <span class="mascot {anim ?? ''}" data-anim={anim ?? 'none'}><Mascot pose="fighting" size={collapsed ? 40 : 96} /></span>
-    {/key}
+    <span class="mascot-wrap" bind:this={mascotEl}>
+      {#key mascotAnim?.key}
+        <span class="mascot {mascotAnim?.kind ?? ''}" data-anim={mascotAnim?.kind ?? 'none'}><Mascot pose="fighting" size={collapsed ? 40 : 96} /></span>
+      {/key}
+    </span>
     <div class="info">
       <p class="tag">You</p>
-      <LivesHearts lives={st.stamina} max={RULES.boss.stamina} size={collapsed ? 20 : 28} />
+      <LivesHearts lives={shownLives} max={RULES.boss.stamina} size={collapsed ? 20 : 28} />
       {#if !collapsed}<p class="caption">Lives</p>{/if}
     </div>
   </div>
@@ -66,17 +216,29 @@
     <div class="info">
       {#if !collapsed}<p class="tag">Boss</p>{/if}
       <p class="name display">{fight.issue.title}</p>
-      <BossHPBar hp={st.hp} name={fight.issue.title} width={collapsed ? '160px' : '230px'} />
+      <BossHPBar hp={shownHp} name={fight.issue.title} width={collapsed ? '160px' : '230px'} />
       {#if !collapsed}<span class="note">{RULES.boss.hp - AVAILABLE_HP} HP: written objectives arrive in M7</span>{/if}
     </div>
-    <div class="stage">
-      <BossSprite art={artFor(fight.issue.art)} pose={fight.bossPose.pose} nonce={fight.bossPose.nonce} size={collapsed ? 52 : 190} />
-      {#if fight.hit}
-        {#key fight.hit.nonce}
-          <span class="pow display" data-testid="pow" aria-hidden="true">POW! −{fight.hit.amount}</span>
+    <div class="stage" bind:this={bossEl}>
+      <BossSprite {art} pose={bossPose.pose} nonce={bossPose.nonce} size={collapsed ? 52 : 190} />
+      {#if pow}
+        {#key pow.key}
+          <span class="pow display" data-testid="pow" aria-hidden="true">POW! −{pow.amount}</span>
         {/key}
       {/if}
     </div>
+  </div>
+
+  <!-- Projectiles and impacts, above both sides. -->
+  <div class="fx" aria-hidden="true">
+    {#each flights as f (f.id)}
+      {@const P = f.fx.projectile}
+      <div class="flight" data-testid="projectile" data-by={f.by} use:launch={f}><P size={collapsed ? 22 : 34} /></div>
+    {/each}
+    {#each bursts as b (b.id)}
+      {@const I = b.impact}
+      <div class="burst" data-testid="impact" data-by={b.by} style:left="{b.at.x}px" style:top="{b.at.y}px"><I size={collapsed ? 44 : 84} /></div>
+    {/each}
   </div>
 
   <button type="button" class="toggle" aria-expanded={!collapsed} aria-controls="boss-arena" onclick={toggle}>
@@ -90,11 +252,13 @@
     display: grid;
     grid-template-columns: auto auto 1fr;
     align-items: stretch;
-    background: var(--panel);
     border-bottom: var(--border) solid var(--ink);
-    min-height: 0;
+    overflow: hidden;
+    isolation: isolate;
   }
   .side {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -103,10 +267,17 @@
   .player {
     padding-right: 26px;
   }
+  .boss {
+    justify-content: flex-end;
+  }
   .info {
     display: flex;
     flex-direction: column;
     gap: 2px;
+  }
+  .boss .info {
+    align-items: flex-end;
+    text-align: right;
   }
   .tag {
     margin: 0;
@@ -118,12 +289,17 @@
   .note {
     margin: 0;
     font-size: 12px;
-    color: var(--muted);
+  }
+  .name {
+    margin: 0;
+    font-size: 28px;
+    line-height: 1;
   }
   .vs {
+    position: relative;
+    z-index: 1;
     align-self: center;
     margin: 0 -6px;
-    z-index: 1;
     font-size: 28px;
     line-height: 1;
     padding: 8px 10px;
@@ -132,29 +308,28 @@
     border: var(--border-thin) solid var(--ink);
     clip-path: polygon(0 18%, 18% 0, 50% 12%, 82% 0, 100% 18%, 90% 50%, 100% 82%, 82% 100%, 50% 88%, 18% 100%, 0 82%, 10% 50%);
   }
-  /* The boss's side: a dark ink stage with halftone dots, in both modes, so the paper creature looms out of it.
-     Text and outlines on it switch to light ink locally. */
-  .boss {
-    --ink: #f3ecd9;
-    --muted: #bab19f;
-    justify-content: flex-end;
-    color: var(--ink);
-    background:
-      radial-gradient(#2e2b38 20%, transparent 21%) 0 0 / 10px 10px,
-      #17151d;
-    border-left: var(--border) solid #111111;
-  }
-  .boss .info {
-    align-items: flex-end;
-    text-align: right;
-  }
-  .name {
-    margin: 0;
-    font-size: 28px;
-    line-height: 1;
-  }
-  .stage {
+  .stage,
+  .mascot-wrap {
     position: relative;
+    display: inline-block;
+  }
+  .fx {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .flight {
+    position: absolute;
+    left: 0;
+    top: 0;
+    line-height: 0;
+    will-change: transform;
+  }
+  .burst {
+    position: absolute;
+    line-height: 0;
+    transform: translate(-50%, -50%);
   }
   .toggle {
     position: absolute;
@@ -169,7 +344,7 @@
     border-radius: var(--radius);
     padding: 1px 8px;
     cursor: pointer;
-    z-index: 2;
+    z-index: 4;
   }
   .collapsed .side {
     padding: 4px 12px;
@@ -207,8 +382,8 @@
     0% {
       transform: none;
     }
-    40% {
-      transform: translateX(12px) rotate(8deg) scale(1.08);
+    35% {
+      transform: translateX(14px) rotate(9deg) scale(1.08);
     }
     100% {
       transform: none;
@@ -220,7 +395,7 @@
       transform: none;
     }
     20% {
-      transform: translateX(-7px) rotate(-8deg);
+      transform: translateX(-8px) rotate(-9deg);
     }
     45% {
       transform: translateX(6px) rotate(5deg);
@@ -232,8 +407,8 @@
   /* Comic burst over the boss: dark text on a reward starburst (never red text). */
   .pow {
     position: absolute;
-    left: 10%;
-    top: 4%;
+    left: 6%;
+    top: 0;
     padding: 8px 14px;
     font-size: 24px;
     color: #111111;

@@ -5,16 +5,27 @@ import type { StudyEvent } from '../ide/study.svelte';
 import { sound } from '../sound/sound.svelte';
 import { endRun, runState, scoreLocation, scoreTrace, submit, type BossRun, type PinAnswer } from './engine';
 import { RULES } from '../progress/rules';
-import type { BossAnimState } from './art/anim';
+
+/**
+ * One blow, in order. The arena plays it (pose, projectile, impact) and only then shows `hp` / `lives`, so the bars
+ * change when the hit lands. `ending` marks the blow that decides the fight.
+ */
+export interface Exchange {
+  id: number;
+  by: 'player' | 'boss';
+  amount: number;
+  hp: number;
+  lives: number;
+  ending: 'defeated' | 'victory' | null;
+}
 
 export class BossFight {
   run = $state.raw<BossRun>(null as unknown as BossRun);
   state = $derived(runState(this.run));
-  /** Bumped on damage / stamina loss so the header can play a one-shot animation. */
-  hit = $state<{ amount: number; nonce: number } | null>(null);
-  hurt = $state(0);
-  /** What the boss character does next (bump nonce to replay). */
-  bossPose = $state<{ pose: BossAnimState; nonce: number }>({ pose: 'idle', nonce: 0 });
+  /** Blows to animate, in order (append-only). */
+  exchanges = $state<Exchange[]>([]);
+  /** True while the arena is still playing blows (the debrief waits for it). */
+  animating = $state(false);
   error = $state<string | null>(null);
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
   private saving: Promise<unknown> = Promise.resolve();
@@ -59,19 +70,18 @@ export class BossFight {
     const before = this.state;
     this.run = next;
     const after = this.state;
-    if (after.dealt > before.dealt) {
-      this.hit = { amount: after.dealt - before.dealt, nonce: (this.hit?.nonce ?? 0) + 1 };
-      sound.play('hit');
-    }
-    if (after.stamina < before.stamina) {
-      this.hurt++;
-      sound.play('stamina');
-    }
-    if (after.over && !before.over) sound.play('fight-end');
-    // The boss reacts: hurt when hit, attacks when you lose stamina; defeated at 0 HP, victorious when you run out.
-    const pose: BossAnimState | null =
-      after.hp <= 0 ? 'defeated' : after.stamina === 0 ? 'victory' : after.stamina < before.stamina ? 'attack' : after.dealt > before.dealt ? 'hurt' : null;
-    if (pose) this.bossPose = { pose, nonce: this.bossPose.nonce + 1 };
+    // Your blow lands first; a costly submission then draws the boss's counterattack.
+    const blows: Exchange[] = [];
+    let id = this.exchanges.length;
+    if (after.dealt > before.dealt)
+      blows.push({ id: ++id, by: 'player', amount: after.dealt - before.dealt, hp: after.hp, lives: before.stamina, ending: null });
+    if (after.stamina < before.stamina)
+      blows.push({ id: ++id, by: 'boss', amount: before.stamina - after.stamina, hp: after.hp, lives: after.stamina, ending: null });
+    if (blows.length) {
+      const last = blows[blows.length - 1];
+      last.ending = after.hp <= 0 ? 'defeated' : after.stamina === 0 ? 'victory' : null;
+      this.exchanges = [...this.exchanges, ...blows];
+    } else if (after.over && !before.over) sound.play('fight-end');
     await this.saveNow();
   }
 

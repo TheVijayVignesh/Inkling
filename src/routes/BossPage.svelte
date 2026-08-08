@@ -25,7 +25,7 @@
   const loader = createContentLoader();
   const store = createProgressStore();
   const B = RULES.boss;
-  const END_PAUSE_MS = 1700;
+  const END_PAUSE_MS = 1300;
 
   let issue = $state<Issue | null>(null);
   let repo = $state.raw<Repo | null>(null);
@@ -96,7 +96,8 @@
     const f = fight;
     if (!f || !f.state.over) return;
     f.saveNow().then(async () => {
-      // Let the boss's final reaction play before the debrief.
+      // Let the last blows land and the boss's final pose show before the debrief.
+      for (let i = 0; f.animating && i < 100; i++) await new Promise((r) => setTimeout(r, 100));
       await new Promise((r) => setTimeout(r, END_PAUSE_MS));
       runs = await store.bossRuns(f.issue.id);
       fight = null;
