@@ -1,13 +1,15 @@
 <script lang="ts">
-  import { InkButton, PaperPanel, ComicBadge, XPBar, Mascot, LockNote } from '../lib/ui';
+  import { InkButton, PaperPanel, ComicBadge, Mascot, LockNote } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
+  import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
+  import { progress } from '../lib/progress/progress.svelte';
   import { createContentLoader } from '../lib/content/loader';
   import { createProgressStore, type StoredAttempt } from '../lib/store/db';
   import { continueTarget, mascotPose, stageCards, STAGE_TITLES } from '../lib/home/model';
   import { settingsDialog } from '../lib/settings.svelte';
   import type { ContentPack } from '../lib/types';
 
-  // Real data today: the content pack and stored attempts. Everything marked "placeholder" waits on M5–M8.
+  // Real data: the content pack, stored attempts and the progress snapshot. Items marked "placeholder" wait on M6–M8.
   let pack = $state<ContentPack | null>(null);
   let recent = $state<StoredAttempt[]>([]);
   let total = $state(0);
@@ -27,13 +29,18 @@
     }
   }
   init();
+  progress.ensure();
 
+  const snap = $derived(progress.snapshot);
   const target = $derived(pack ? continueTarget(pack, recent) : null);
-  const stages = stageCards();
-  const reviewsDue = 0; // placeholder until FSRS (M5)
+  const stages = $derived(stageCards(snap?.stages));
+  const reviewsDue = $derived(snap?.reviews.due.length ?? 0);
+  const nextDue = $derived(snap?.reviews.nextDue ?? null);
+  const bossUnlocked = $derived(!!snap?.stages[3]?.unlocked);
   const pose = $derived(
-    mascotPose({ totalAttempts: total, lastAttemptTs: recent[0]?.ts, reviewsDue, celebrate: false, now: Date.now() }),
+    mascotPose({ totalAttempts: total, lastAttemptTs: recent[0]?.ts, reviewsDue, celebrate: !!snap?.celebrate, now: Date.now() }),
   );
+  const dateText = (ts: number) => new Date(ts).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   const poseText = {
     idle: 'Ready when you are.',
     cheering: 'Nice work!',
@@ -47,11 +54,7 @@
 {/snippet}
 
 <TopBar>
-  <div class="stats" data-testid="header-stats">
-    <XPBar level={1} xp={0} xpForLevel={1} placeholder width="120px" />
-    <span class="streak">Streak 0</span>
-    {@render soon('M5')}
-  </div>
+  <HeaderProgress />
 </TopBar>
 
 <main>
@@ -94,17 +97,20 @@
   <section aria-labelledby="stages-h" class="section">
     <div class="section-head">
       <h2 id="stages-h" class="display">Stage path</h2>
-      {@render soon('mastery in M5')}
     </div>
     <ol class="stages">
       {#each stages as s (s.stage)}
         <li>
           <PaperPanel title="Stage {s.stage}: {s.title}" level={3} locked={s.locked} data-testid="stage-{s.stage}">
-            <p class="mastery">Mastery {s.mastery === null ? '—' : `${s.mastery}%`}</p>
+            {#if s.stage < 4}<p class="mastery">Mastery {s.mastery === null ? '—' : `${s.mastery}%`}</p>{/if}
             {#if s.locked && s.requirement}
               <LockNote requirement={s.requirement} />
+            {:else if s.stage === 4}
+              <div>{@render soon('boss in M6')}</div>
+            {:else if s.cleared}
+              <ComicBadge>Cleared</ComicBadge>
             {:else}
-              <ComicBadge>Open</ComicBadge>
+              <ComicBadge tone="plain">Open</ComicBadge>
             {/if}
           </PaperPanel>
         </li>
@@ -114,9 +120,14 @@
 
   <div class="cards">
     <PaperPanel title="Reviews due" level={2} data-testid="reviews">
-      <div>{@render soon('M5')}</div>
-      <p class="big display">{reviewsDue}</p>
-      <InkButton variant="secondary" disabled>Start review</InkButton>
+      <p class="big display" data-testid="reviews-due">{reviewsDue}</p>
+      {#if reviewsDue > 0}
+        <InkButton onclick={() => (location.hash = '#/review')}>Start review</InkButton>
+      {:else if nextDue}
+        <p class="prose">Nothing due. Next review {dateText(nextDue)}.</p>
+      {:else}
+        <p class="prose">Concepts you've practised come back here when they're due.</p>
+      {/if}
     </PaperPanel>
 
     <PaperPanel title="Daily challenge" level={2}>
@@ -124,16 +135,15 @@
       <p class="prose">One small bug hunt or explain-a-function card, once seed content exists.</p>
     </PaperPanel>
 
-    <PaperPanel title="Boss gallery" level={2} locked>
+    <PaperPanel title="Boss gallery" level={2} locked={!bossUnlocked}>
       <div>{@render soon('M6')}</div>
       <p class="boss-row">Boss 1 · Best rank —</p>
-      <LockNote requirement="Master Stage 3 at 80%" />
+      {#if !bossUnlocked}<LockNote requirement="Master Stage 3 at 80%" />{/if}
     </PaperPanel>
 
-    <PaperPanel title="Skill map" level={2} locked>
-      <div>{@render soon('M5')}</div>
-      <p class="prose">The concept graph and what each concept unlocks.</p>
-      <LockNote requirement="Skill tree arrives in M5" />
+    <PaperPanel title="Skill map" level={2} data-testid="skill-map-card">
+      <p class="prose">Every concept, what it needs, and how well you know it.</p>
+      <InkButton variant="secondary" onclick={() => (location.hash = '#/skills')}>Open skill map</InkButton>
     </PaperPanel>
   </div>
 
@@ -163,15 +173,6 @@
     display: flex;
     flex-direction: column;
     gap: 24px;
-  }
-  .stats {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .streak {
-    font-size: 14px;
   }
   .error {
     background: var(--panel);

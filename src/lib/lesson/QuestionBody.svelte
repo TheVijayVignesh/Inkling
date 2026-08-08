@@ -7,7 +7,7 @@
   import { promptText, questionCode } from '../grading/graders';
   import { BLANK } from '../content/validate';
   import { runCode, type RunResult } from '../runner/sandbox';
-  import { InkButton } from '../ui';
+  import { InkButton, LockNote } from '../ui';
   import SnippetView from './SnippetView.svelte';
   import Hints from './Hints.svelte';
   import Feedback from './Feedback.svelte';
@@ -22,8 +22,10 @@
     /** Show the lesson snippet again inside the question (false when it is right above). */
     showLessonSnippet?: boolean;
     ongraded?: (correct: boolean) => void;
+    /** Read only: the question shows, the answer form is replaced by this unlock requirement. */
+    lockedReason?: string;
   }
-  let { attempt, lessonSnippet, repo, showLessonSnippet = false, ongraded }: Props = $props();
+  let { attempt, lessonSnippet, repo, showLessonSnippet = false, ongraded, lockedReason }: Props = $props();
 
   // One body per attempt (keyed by the parent), so reading the initial props once is intended.
   // svelte-ignore state_referenced_locally
@@ -48,13 +50,14 @@
   let prediction = $state(q.type === 'predict_output' && typeof last === 'string' ? last : '');
   let run = $state<RunResult | null>(null);
 
-  const locked = $derived(!!a.result);
+  const readOnly = $derived(!!lockedReason);
+  const locked = $derived(!!a.result || readOnly);
 
   const execute = () => runCode(code ?? '', isDriver && repo ? { modules: repo.files } : {});
 
   // A restored predict_output result shows the real output again (the run is deterministic).
   onMount(() => {
-    if (q.type === 'predict_output' && a.result && code) execute().then((r) => (run = r));
+    if (q.type === 'predict_output' && a.result && code && !lockedReason) execute().then((r) => (run = r));
   });
 
   async function submit() {
@@ -159,7 +162,11 @@
     <textarea id="{id}-pred" rows="3" bind:value={prediction} disabled={locked} spellcheck="false"></textarea>
   {/if}
 
-  <Hints attempt={a} />
+  {#if readOnly}
+    <LockNote requirement={lockedReason ?? ''} />
+  {:else}
+    <Hints attempt={a} />
+  {/if}
 
   {#if !locked}
     <div class="submit-row">
@@ -175,6 +182,7 @@
   </div>
 {/if}
 
+{#if !readOnly}
 <Feedback attempt={a} onretry={retry}>
   {#snippet answer()}
     {#if q.type === 'fill_blank'}
@@ -190,6 +198,7 @@
     {/if}
   {/snippet}
 </Feedback>
+{/if}
 
 <style>
   .question-body {

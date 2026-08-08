@@ -19,7 +19,7 @@
 
 <div class="xp">
   <span class="caption">
-    {#if totalXp !== undefined}XP {fmt(totalXp)} · {/if}LV {level}
+    {totalXp !== undefined ? `XP ${fmt(totalXp)} · ` : ''}LV {level}
   </span>
   <MeterBar
     value={xp}

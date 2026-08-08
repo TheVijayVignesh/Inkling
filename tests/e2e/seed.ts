@@ -1,0 +1,32 @@
+import { readFileSync } from 'node:fs';
+import { expect, type Page } from '@playwright/test';
+import type { ContentPack, Question } from '../../src/lib/types';
+
+export const fixturePack = JSON.parse(readFileSync('public/content/js/pack.json', 'utf8')) as ContentPack;
+
+/**
+ * Stores fully correct attempts for the chosen questions straight into IndexedDB (as if answered a minute ago),
+ * then reloads. Used to unlock later stages in tests that are about something else.
+ */
+export async function seedSolved(page: Page, pick: (q: Question) => boolean) {
+  const ids = fixturePack.questions.filter(pick).map((q) => q.id);
+  await page.goto('/#/');
+  await expect(page.getByTestId('header-stats')).toContainText('LV'); // the app has opened (and upgraded) the DB
+  await page.evaluate(async (ids) => {
+    const db = await new Promise<IDBDatabase>((res, rej) => {
+      const r = indexedDB.open('learning');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const tx = db.transaction('attempts', 'readwrite');
+    let ts = Date.now() - 60_000;
+    for (const questionId of ids)
+      tx.objectStore('attempts').add({ questionId, answer: null, score: 1, hintsUsed: 0, timeMs: 1, gradedBy: 'deterministic', ts: ts++ });
+    await new Promise((r) => (tx.oncomplete = r));
+    db.close();
+  }, ids);
+}
+
+/** Stage 1 (all lesson checks) plus three Stage 2 questions of two kinds: Stages 2 and 3 unlock. */
+export const STAGE_2_SEED = new Set(['q-counter-click-increment', 'q-shop-click-subtotal', 'q-shop-click-discount']);
+export const unlockThroughStage3 = (page: Page) => seedSolved(page, (q) => q.stage === 1 || STAGE_2_SEED.has(q.id));

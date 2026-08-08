@@ -11,6 +11,7 @@
   import { loadSession } from '../lib/ide/session';
   import { PaperPanel } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
+  import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import { createContentLoader } from '../lib/content/loader';
   import { createProgressStore } from '../lib/store/db';
   import { router } from '../lib/router.svelte';
@@ -117,6 +118,7 @@
 <div class="page">
   <TopBar>
     <h1 class="screen-title display">The Study</h1>
+    <HeaderProgress />
   </TopBar>
   <main class="main">
     {#if error}

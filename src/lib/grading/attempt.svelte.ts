@@ -18,14 +18,22 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
   restoredAt = $state<number | null>(null);
   /** The answer of the latest attempt (restored or just submitted), to put back into the form or show. */
   lastAnswer = $state<AnswerFor[T] | undefined>(undefined);
+  /** Stored id of the latest attempt (its XP is looked up in the progress snapshot). */
+  lastId = $state<number | null>(null);
   private startedAt = Date.now();
 
+  /**
+   * `review`: this attempt answers a due review for that concept (only the first submission is tagged).
+   * Without `prior` the form starts blank, as in reviews.
+   */
   constructor(
     readonly question: Question & { type: T },
     private store: ProgressStore,
     prior?: QuestionStatus,
+    private review?: { conceptId: string },
   ) {
     if (prior) {
+      this.lastId = prior.last.id;
       this.solved = prior.solved;
       this.count = prior.count;
       this.lastAnswer = prior.last.answer as AnswerFor[T];
@@ -50,7 +58,7 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
       // Plain data only: reactive proxies cannot be stored in IndexedDB.
       const answer = $state.snapshot(raw) as AnswerFor[T];
       const g = gradeAnswer(this.question, answer, ctx);
-      await this.store.recordAttempt({
+      const saved = await this.store.recordAttempt({
         questionId: this.question.id,
         answer,
         score: g.score,
@@ -59,7 +67,10 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
         gradedBy: 'deterministic',
         feedback: g.feedback,
         ts: Date.now(),
+        ...(this.review ? { review: this.review } : {}),
       });
+      this.review = undefined;
+      this.lastId = saved.id;
       this.result = g;
       this.lastAnswer = answer;
       this.restoredAt = null;
@@ -82,7 +93,13 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
     this.startedAt = Date.now();
   }
 
-  reveal() {
+  /** "Show answer": recorded, because it stops XP and evidence for this question until a review. */
+  async reveal() {
     this.revealed = true;
+    try {
+      await this.store.recordEvent({ kind: 'reveal', questionId: this.question.id, ts: Date.now() });
+    } catch (e) {
+      this.error = `Could not save that the answer was shown: ${e instanceof Error ? e.message : String(e)}`;
+    }
   }
 }

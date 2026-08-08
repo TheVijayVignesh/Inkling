@@ -13,6 +13,7 @@ Verified from each installed package's `package.json` on 2026-10-12 (CodeMirror 
 | @codemirror/search | 6.7.2 | MIT | runtime: find in file |
 | @lezer/highlight | 1.2.5 | MIT | runtime: highlight tags |
 | transitive: @codemirror/autocomplete, lint, streamparser; @lezer/common, lr, javascript; @marijn/find-cluster-break; crelt; style-mod; w3c-keyname | — | MIT | runtime (via `pnpm licenses list --prod`) |
+| ts-fsrs | 5.4.2 | MIT | runtime: spaced-repetition scheduling (M5); LICENSE file checked 2026-10-13 |
 | svelte | 5.57.2 | MIT | runtime/build |
 | vite | 8.3.4 | MIT | build |
 | @sveltejs/vite-plugin-svelte | 7.3.1 | MIT | build |

@@ -62,8 +62,8 @@
     border-color: var(--ink);
   }
   .slot {
-    flex: 1;
-    min-width: 0;
+    /* Never shrink below its content: on narrow screens it wraps onto its own row instead of overlapping. */
+    flex: 1 0 auto;
     display: flex;
     align-items: center;
     justify-content: flex-end;

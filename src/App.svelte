@@ -6,10 +6,13 @@
   import GalleryPage from './routes/GalleryPage.svelte';
   import DevM1 from './routes/DevM1.svelte';
   import NotFound from './routes/NotFound.svelte';
+  import SkillsPage from './routes/SkillsPage.svelte';
+  import Toasts from './lib/progress/Toasts.svelte';
 
   // The Study and lessons pull in CodeMirror (~145 kB gzip); load them only when visited.
   const loadStudy = () => import('./routes/IdePage.svelte');
   const loadLesson = () => import('./routes/LessonPage.svelte');
+  const loadReview = () => import('./routes/ReviewPage.svelte');
 </script>
 
 {#if router.path === '/'}
@@ -30,6 +33,16 @@
   {:catch e}
     <p class="route-loading" role="alert">Could not load the lesson: {e.message}</p>
   {/await}
+{:else if router.path === '/review'}
+  {#await loadReview()}
+    <p class="route-loading">Loading the review…</p>
+  {:then { default: ReviewPage }}
+    <ReviewPage />
+  {:catch e}
+    <p class="route-loading" role="alert">Could not load the review: {e.message}</p>
+  {/await}
+{:else if router.path === '/skills'}
+  <SkillsPage />
 {:else if router.path === '/gallery'}
   <GalleryPage />
 {:else if router.path === '/dev/m1'}
@@ -39,6 +52,7 @@
 {/if}
 
 <SettingsDialog bind:open={settingsDialog.open} />
+<Toasts />
 
 <style>
   .route-loading {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { unlockThroughStage3 } from './seed';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -249,6 +250,7 @@ test('open tabs, active tab and cursor positions are restored after reload', asy
 });
 
 test('opening a question never navigates, selects or highlights anything', async ({ page }) => {
+  await unlockThroughStage3(page); // every question openable
   await openStudy(page);
   const task = page.locator('#ide-right');
   const state = () =>
@@ -272,6 +274,7 @@ test('opening a question never navigates, selects or highlights anything', async
 });
 
 test('repo questions: answers by navigation, partial credit without hints, predictions run against the repo, and restore after reload', async ({ page }) => {
+  await unlockThroughStage3(page);
   await openStudy(page);
   const task = page.locator('#ide-right');
   const gutterLine = (n: number) => page.locator('.cm-lineNumbers .cm-gutterElement').filter({ hasText: new RegExp(`^${n}$`) });
@@ -354,7 +357,8 @@ test('repo questions: answers by navigation, partial credit without hints, predi
   await task.getByRole('button', { name: '← All questions' }).click();
   await expect(task.locator('.picker li', { hasText: 'I bought 5 pens' })).toContainText('Solved');
   await expect(task.locator('.picker li', { hasText: 'Trace how main()' })).toContainText('Solved');
-  await expect(task.locator('.picker .tried, .picker li:has-text("Solved")')).toHaveCount(5);
+  // 5 answered here + 2 seeded Stage 2 questions.
+  await expect(task.locator('.picker .tried, .picker li:has-text("Solved")')).toHaveCount(7);
   await open(/I bought 5 pens/);
   await expect(task).toContainText('Answered: src/cart.js, line 26');
   await expect(task.getByTestId('restored')).toContainText('3 attempts');

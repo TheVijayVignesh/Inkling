@@ -1,6 +1,7 @@
 // Homepage view model. Pure, so it can be unit-tested without the DOM.
-// Mastery, XP, reviews and bosses are placeholders until M5/M6 supply real data.
+// Stage locks and mastery come from the progress engine; bosses are placeholders until M6.
 import type { Attempt, ContentPack, Stage } from '../types';
+import { stageRequirement, type StageProgress } from '../progress/engine';
 
 export type MascotPose = 'idle' | 'cheering' | 'thinking' | 'sleeping';
 
@@ -10,8 +11,9 @@ export interface StageCard {
   locked: boolean;
   /** Shown on locked stages. */
   requirement?: string;
-  /** 0-100, or null until the mastery engine exists (M5). */
+  /** 0-100, or null without evidence. */
   mastery: number | null;
+  cleared: boolean;
 }
 
 export interface ContinueTarget {
@@ -28,15 +30,20 @@ export const STAGE_TITLES: Record<Stage, string> = {
   4: 'Boss fight',
 };
 
-/** Until M5, only Stage 1 is open. Threshold text uses the spec default (80%) until Batch 3 confirms or changes it. */
-export function stageCards(): StageCard[] {
-  return ([1, 2, 3, 4] as Stage[]).map((stage) => ({
-    stage,
-    title: STAGE_TITLES[stage],
-    locked: stage > 1,
-    requirement: stage > 1 ? `Master Stage ${stage - 1} at 80%` : undefined,
-    mastery: null,
-  }));
+/** Stage panels from the progress snapshot; before it loads, only Stage 1 shows as open. */
+export function stageCards(stages?: StageProgress[]): StageCard[] {
+  return ([1, 2, 3, 4] as Stage[]).map((stage) => {
+    const s = stages?.find((x) => x.stage === stage);
+    const locked = s ? !s.unlocked : stage > 1;
+    return {
+      stage,
+      title: STAGE_TITLES[stage],
+      locked,
+      requirement: locked ? stageRequirement(stage) : undefined,
+      mastery: s?.mastery == null ? null : Math.round(s.mastery * 100),
+      cleared: s?.clearedAt != null,
+    };
+  });
 }
 
 /** Resume the lesson of the most recent attempt; otherwise start the first lesson. */

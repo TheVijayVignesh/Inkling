@@ -1,12 +1,22 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Attempt, Pin } from '../types';
+import type { Attempt, Pin, ProgressEvent } from '../types';
 
 export const DB_NAME = 'learning';
-// Bump when adding stores (mastery, XP, achievements, review state, boss state arrive in M5/M6).
-export const DB_VERSION = 2; // v2: pins
+// Bump when adding stores. XP, mastery, streaks, achievements and review cards are derived from attempts + events
+// (src/lib/progress), so they need no stores of their own.
+export const DB_VERSION = 3; // v2: pins; v3: events
 
 export type StoredAttempt = Attempt & { id: number };
 export type StoredPin = Pin & { id: number };
+export type StoredEvent = ProgressEvent & { id: number };
+
+// Any store instance that writes progress data notifies listeners (the progress state refreshes from it).
+const changes = new EventTarget();
+export function onProgressChange(fn: () => void): () => void {
+  changes.addEventListener('change', fn);
+  return () => changes.removeEventListener('change', fn);
+}
+const notify = () => changes.dispatchEvent(new Event('change'));
 
 export interface QuestionStatus {
   last: StoredAttempt;
@@ -25,6 +35,11 @@ interface LearningDB extends DBSchema {
     value: StoredPin;
     indexes: { byRepo: string };
   };
+  events: {
+    key: number;
+    value: StoredEvent;
+    indexes: { byTs: number };
+  };
 }
 
 export type ProgressDB = IDBPDatabase<LearningDB>;
@@ -40,6 +55,10 @@ export function openProgressDB(name = DB_NAME): Promise<ProgressDB> {
       if (oldVersion < 2) {
         const pins = db.createObjectStore('pins', { keyPath: 'id', autoIncrement: true });
         pins.createIndex('byRepo', 'repoId');
+      }
+      if (oldVersion < 3) {
+        const events = db.createObjectStore('events', { keyPath: 'id', autoIncrement: true });
+        events.createIndex('byTs', 'ts');
       }
     },
     // Another tab wants a newer schema: let it upgrade instead of being blocked by this connection.
@@ -69,6 +88,13 @@ function assertAttempt(a: Attempt) {
   if (!(Number.isInteger(a.hintsUsed) && a.hintsUsed >= 0)) throw new Error('attempt.hintsUsed must be a non-negative integer');
   if (!(a.timeMs >= 0)) throw new Error('attempt.timeMs must be >= 0');
   if (a.gradedBy !== 'deterministic' && a.gradedBy !== 'llm') throw new Error('attempt.gradedBy invalid');
+  if (a.review !== undefined && !a.review?.conceptId) throw new Error('attempt.review.conceptId required');
+}
+
+function assertEvent(e: ProgressEvent) {
+  if (e.kind !== 'reveal') throw new Error('event.kind invalid');
+  if (!e.questionId) throw new Error('event.questionId required');
+  if (!(e.ts >= 0)) throw new Error('event.ts must be >= 0');
 }
 
 export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgressDB()) {
@@ -79,7 +105,24 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
       // structuredClone strips Svelte proxies and catches non-cloneable answers early.
       const value = structuredClone(attempt) as StoredAttempt;
       const id = await db.add('attempts', value);
+      notify();
       return { ...value, id };
+    },
+    /** Every attempt, oldest first (the progress engine replays them). */
+    async allAttempts(): Promise<StoredAttempt[]> {
+      return (await dbPromise).getAllFromIndex('attempts', 'byTs');
+    },
+    async recordEvent(event: ProgressEvent): Promise<StoredEvent> {
+      assertEvent(event);
+      const db = await dbPromise;
+      const value = structuredClone(event) as StoredEvent;
+      const id = await db.add('events', value);
+      notify();
+      return { ...value, id };
+    },
+    /** Every event, oldest first. */
+    async allEvents(): Promise<StoredEvent[]> {
+      return (await dbPromise).getAllFromIndex('events', 'byTs');
     },
     /** Attempts for one question, oldest first. */
     async attemptsFor(questionId: string): Promise<StoredAttempt[]> {

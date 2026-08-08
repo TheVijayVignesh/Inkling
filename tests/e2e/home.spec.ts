@@ -23,8 +23,11 @@ test('homepage shows the dashboard with Continue as the hero', async ({ page }) 
   for (const name of ['Reviews due', 'Daily challenge', 'Boss gallery', 'Skill map', 'Provider quotas']) {
     await expect(page.getByRole('heading', { name })).toBeVisible();
   }
-  await expect(page.getByTestId('header-stats')).toContainText('Placeholder · M5');
-  await expect(page.getByRole('progressbar', { name: 'Level 1 progress' })).toHaveAttribute('aria-valuetext', 'No XP data yet');
+  await expect(page.getByTestId('header-stats')).toContainText('XP 0 · LV 1');
+  await expect(page.getByTestId('streak')).toHaveText('Streak 0 days');
+  await expect(page.getByRole('progressbar', { name: 'Level 1 progress' })).toHaveAttribute('aria-valuetext', '0 of 100 XP');
+  await expect(page.getByTestId('reviews-due')).toHaveText('0');
+  await expect(page.getByTestId('skill-map-card').getByRole('button', { name: 'Open skill map' })).toBeEnabled();
 
   // Production build: dev links hidden.
   await expect(page.getByRole('link', { name: 'Component gallery' })).toHaveCount(0);
@@ -50,7 +53,8 @@ test('Continue resumes the lesson of the latest attempt; mascot sleeps after a p
   await page.goto('/#/');
   await expect(page.getByTestId('continue-title')).toHaveText('Pick up: Closures');
   await expect(page.getByRole('button', { name: 'Continue lesson' })).toBeEnabled();
-  await expect(page.getByTestId('continue').locator('svg[data-pose="idle"]')).toHaveCount(1);
+  // A first correct answer is an achievement: the mascot cheers for the rest of that day.
+  await expect(page.getByTestId('continue').locator('svg[data-pose="cheering"]')).toHaveCount(1);
 
   // Same attempt seen from two days later: nothing done "today".
   await page.clock.install({ time: Date.now() + 2 * 24 * 3600 * 1000 });

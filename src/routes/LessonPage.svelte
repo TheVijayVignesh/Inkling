@@ -1,7 +1,10 @@
 <script lang="ts">
   // Stage-1 lesson (spec §3): mental model, snippet, predict then run, gotcha, checks.
-  import { InkButton, PaperPanel, ComicBadge } from '../lib/ui';
+  import { InkButton, PaperPanel, ComicBadge, LockNote } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
+  import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
+  import { progress } from '../lib/progress/progress.svelte';
+  import { questionAccess, type Access } from '../lib/progress/engine';
   import SnippetView from '../lib/lesson/SnippetView.svelte';
   import QuestionCard from '../lib/lesson/QuestionCard.svelte';
   import RunOutput from '../lib/lesson/RunOutput.svelte';
@@ -39,8 +42,16 @@
   // The gotcha unlocks once the snippet has run: a predict attempt (now or earlier) or a plain run.
   const ran = $derived(!!plainRun || (predict ? (attempts[predict.id]?.count ?? 0) > 0 : false));
 
+  // Mastery gating: open, read only (prompt shown, no answer form) or hidden (only the lock line).
+  const access = (q: Question): Access => (progress.snapshot ? questionAccess(progress.snapshot, q) : { kind: 'open' });
+  const lockOf = (q: Question) => {
+    const x = access(q);
+    return x.kind === 'readonly' ? x.requirement : undefined;
+  };
+
   async function init() {
     try {
+      await progress.ensure();
       pack = await createContentLoader().loadPack('js');
       const l = pack.lessons.find((x) => x.id === router.query.id);
       if (l) {
@@ -64,7 +75,7 @@
   }
 </script>
 
-<TopBar />
+<TopBar><HeaderProgress /></TopBar>
 <main>
   {#if error}
     <p role="alert" class="box">Could not load the lesson: {error}</p>
@@ -88,7 +99,7 @@
       <SnippetView code={lesson.snippet} label="Lesson snippet" />
     </PaperPanel>
 
-    {#if predict && attempts[predict.id]}
+    {#if predict && attempts[predict.id] && access(predict).kind === 'open'}
       <QuestionCard attempt={attempts[predict.id]} lessonSnippet={lesson.snippet} title="Predict, then run" />
     {:else}
       <PaperPanel title="Run it" level={2}>
@@ -108,14 +119,20 @@
     <section class="checks" aria-labelledby="checks-h">
       <h2 id="checks-h" class="display section-title">Checks</h2>
       {#each checks as q, i (q.id)}
-        {#if LESSON_TYPES.has(q.type) && !q.codeRef && attempts[q.id]}
-          <QuestionCard attempt={attempts[q.id]} lessonSnippet={lesson.snippet} title="Check {i + 1}" showLessonSnippet />
+        {@const acc = access(q)}
+        {#if acc.kind === 'hidden'}
+          <PaperPanel title="Check {i + 1}" level={2} locked data-testid="check-{q.id}">
+            <LockNote requirement={acc.requirement} />
+          </PaperPanel>
+        {:else if LESSON_TYPES.has(q.type) && !q.codeRef && attempts[q.id]}
+          <QuestionCard attempt={attempts[q.id]} lessonSnippet={lesson.snippet} title="Check {i + 1}" showLessonSnippet lockedReason={lockOf(q)} />
         {:else if q.codeRef}
-          <PaperPanel title="Check {i + 1}" level={2}>
+          <PaperPanel title="Check {i + 1}" level={2} locked={acc.kind !== 'open'}>
             <p class="prose">{q.prompt.replace(/```[\s\S]*?```/, '').trim()}</p>
+            {#if acc.kind === 'readonly'}<LockNote requirement={acc.requirement} />{/if}
             <p>
               {#if attempts[q.id]?.solved}<ComicBadge tone="reward">Solved</ComicBadge>{/if}
-              <a class="study-link" href="#/ide?repo={q.codeRef.repoId}&q={q.id}">Answer in The Study</a>
+              <a class="study-link" href="#/ide?repo={q.codeRef.repoId}&q={q.id}">{acc.kind === 'open' ? 'Answer in The Study' : 'Read in The Study'}</a>
             </p>
           </PaperPanel>
         {/if}

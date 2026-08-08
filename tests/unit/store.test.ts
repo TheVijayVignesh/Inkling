@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createProgressStore, openProgressDB } from '../../src/lib/store/db';
+import { createProgressStore, onProgressChange, openProgressDB } from '../../src/lib/store/db';
 import type { Attempt } from '../../src/lib/types';
 
 let n = 0;
@@ -122,5 +122,44 @@ describe('question status', () => {
     expect(Object.keys(st).sort()).toEqual(['q1', 'q2']);
     expect(st.q1).toMatchObject({ solved: true, count: 2, last: { answer: 3, score: 0 } });
     expect(st.q2).toMatchObject({ solved: false, count: 1 });
+  });
+});
+
+describe('v3: events and review attempts', () => {
+  it('upgrading a v2 database keeps attempts and pins and adds events', async () => {
+    const { openDB } = await import('idb');
+    const name = freshName();
+    const v2 = await openDB(name, 2, {
+      upgrade(db) {
+        const s = db.createObjectStore('attempts', { keyPath: 'id', autoIncrement: true });
+        s.createIndex('byQuestion', 'questionId');
+        s.createIndex('byTs', 'ts');
+        db.createObjectStore('pins', { keyPath: 'id', autoIncrement: true }).createIndex('byRepo', 'repoId');
+      },
+    });
+    await v2.add('attempts', attempt());
+    await v2.add('pins', { repoId: 'r1', file: 'a.js', range: [1, 2], note: '', ts: 1 });
+    v2.close();
+    const store = createProgressStore(openProgressDB(name));
+    expect(await store.countAttempts()).toBe(1);
+    expect(await store.pinsFor('r1')).toHaveLength(1);
+    await store.recordEvent({ kind: 'reveal', questionId: 'q1', ts: 5 });
+    expect(await store.allEvents()).toMatchObject([{ kind: 'reveal', questionId: 'q1', ts: 5 }]);
+  });
+
+  it('stores review attempts, lists everything oldest first, validates, and notifies listeners', async () => {
+    const store = createProgressStore(openProgressDB(freshName()));
+    let changes = 0;
+    const off = onProgressChange(() => changes++);
+    await store.recordAttempt(attempt({ ts: 30, review: { conceptId: 'c1' } }));
+    await store.recordAttempt(attempt({ ts: 10 }));
+    await store.recordEvent({ kind: 'reveal', questionId: 'q1', ts: 20 });
+    off();
+    await store.recordAttempt(attempt({ ts: 40 }));
+    expect(changes).toBe(3);
+    expect((await store.allAttempts()).map((a) => a.ts)).toEqual([10, 30, 40]);
+    expect((await store.allAttempts())[1].review).toEqual({ conceptId: 'c1' });
+    await expect(store.recordAttempt(attempt({ review: { conceptId: '' } }))).rejects.toThrow(/review/);
+    await expect(store.recordEvent({ kind: 'nope' as 'reveal', questionId: 'q1', ts: 1 })).rejects.toThrow(/kind/);
   });
 });

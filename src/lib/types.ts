@@ -171,6 +171,15 @@ export interface Attempt {
   gradedBy: 'deterministic' | 'llm';
   feedback?: string;
   ts: number; // epoch ms
+  /** (+) Answered in a review session for this concept's FSRS card (M5). */
+  review?: { conceptId: string };
+}
+
+/** (+) Things that happen around attempts and matter to progress. 'reveal': "Show answer" was used (M5). */
+export interface ProgressEvent {
+  kind: 'reveal';
+  questionId: string;
+  ts: number;
 }
 
 /** Spec §8.4: file + line range marked as suspect, with a one-line note. Also the boss location submission (M6). */

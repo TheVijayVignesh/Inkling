@@ -12,7 +12,9 @@
   import Hints from '../lesson/Hints.svelte';
   import Feedback from '../lesson/Feedback.svelte';
   import QuestionBody from '../lesson/QuestionBody.svelte';
-  import { ComicBadge, InkButton } from '../ui';
+  import { ComicBadge, InkButton, LockNote } from '../ui';
+  import { progress } from '../progress/progress.svelte';
+  import { questionAccess, type Access } from '../progress/engine';
 
   interface Props {
     study: Study;
@@ -39,6 +41,11 @@
   // Easiest first: stage, then difficulty.
   const ordered = $derived([...questions].sort((x, y) => x.stage - y.stage || x.difficulty - y.difficulty));
   const question = $derived(questions.find((q) => q.id === selectedId) ?? null);
+
+  // Mastery gating: the next locked stage is readable but not answerable; later stages show only the lock line.
+  progress.ensure();
+  const accessOf = (q: Question): Access => (progress.snapshot ? questionAccess(progress.snapshot, q) : { kind: 'open' });
+  const acc = $derived(question ? accessOf(question) : ({ kind: 'open' } as Access));
 
   let status = $state<Record<string, QuestionStatus>>({});
   let attempt = $state<QuestionAttempt | null>(null);
@@ -130,16 +137,28 @@
       <p class="prose intro">Questions about this repo, easiest first. Explore the code to answer them.</p>
       <ul class="picker" aria-label="Questions">
         {#each ordered as q (q.id)}
+          {@const a = accessOf(q)}
           <li>
-            <button type="button" onclick={() => onselect(q.id)}>
-              <span class="meta">
-                <span class="kind">{TYPE_LABEL[q.type] ?? q.type}</span>
-                <span class="level">Difficulty {q.difficulty}/5</span>
-                {#if status[q.id]?.solved}<ComicBadge tone="reward">Solved</ComicBadge>
-                {:else if status[q.id]}<span class="tried">Tried</span>{/if}
-              </span>
-              <span class="prose">{promptText(q)}</span>
-            </button>
+            {#if a.kind === 'hidden'}
+              <div class="hidden-item" data-testid="locked-{q.id}">
+                <span class="meta">
+                  <span class="kind">{TYPE_LABEL[q.type] ?? q.type}</span>
+                  <span class="level">Difficulty {q.difficulty}/5</span>
+                </span>
+                <LockNote requirement={a.requirement} />
+              </div>
+            {:else}
+              <button type="button" class:readonly={a.kind === 'readonly'} onclick={() => onselect(q.id)}>
+                <span class="meta">
+                  <span class="kind">{TYPE_LABEL[q.type] ?? q.type}</span>
+                  <span class="level">Difficulty {q.difficulty}/5</span>
+                  {#if a.kind === 'readonly'}<span class="tried">Locked · read only</span>
+                  {:else if status[q.id]?.solved}<ComicBadge tone="reward">Solved</ComicBadge>
+                  {:else if status[q.id]}<span class="tried">Tried</span>{/if}
+                </span>
+                <span class="prose">{promptText(q)}</span>
+              </button>
+            {/if}
           </li>
         {/each}
       </ul>
@@ -154,12 +173,17 @@
       {#if attempt?.solved}<ComicBadge tone="reward">Solved</ComicBadge>{/if}
     </p>
 
-    {#if !attempt || loadedFor !== question.id}
+    {#if acc.kind === 'hidden'}
+      <LockNote requirement={acc.requirement} />
+    {:else if !attempt || loadedFor !== question.id}
       <p class="prose">Loading…</p>
     {:else if !NAV_TYPES.has(question.type)}
       {#key attempt}
-        <QuestionBody {attempt} repo={study.repo} />
+        <QuestionBody {attempt} repo={study.repo} lockedReason={acc.kind === 'readonly' ? acc.requirement : undefined} />
       {/key}
+    {:else if acc.kind === 'readonly'}
+      <p class="prose prompt" data-testid="task-prompt">{promptText(question)}</p>
+      <LockNote requirement={acc.requirement} />
     {:else}
       <p class="prose prompt" data-testid="task-prompt">{promptText(question)}</p>
 
@@ -272,6 +296,19 @@
     border-radius: var(--radius);
     padding: 6px 8px;
     cursor: pointer;
+  }
+  .picker button.readonly,
+  .hidden-item {
+    background: var(--locked);
+    border-style: dashed;
+  }
+  .hidden-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border: var(--border-thin) dashed var(--ink);
+    border-radius: var(--radius);
+    padding: 6px 8px;
   }
   .picker button:hover {
     border-width: var(--border);

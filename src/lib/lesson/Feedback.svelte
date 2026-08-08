@@ -3,9 +3,13 @@
   import type { Snippet } from 'svelte';
   import type { QuestionAttempt } from '../grading/attempt.svelte';
   import { ComicBadge } from '../ui';
+  import { progress } from '../progress/progress.svelte';
 
   let { attempt, answer, onretry }: { attempt: QuestionAttempt; answer?: Snippet; onretry?: () => void } = $props();
   const r = $derived(attempt.result);
+  progress.ensure();
+  // XP of the latest attempt, from the progress snapshot (appears once it has been recomputed).
+  const xp = $derived(attempt.lastId !== null ? progress.snapshot?.attempts[attempt.lastId] : undefined);
 </script>
 
 <div class="feedback" aria-live="polite">
@@ -27,6 +31,12 @@
       {/if}
       <span class="prose">{r.feedback}</span>
     </p>
+    {#if xp}
+      <p class="xp" data-testid="xp-earned">
+        <ComicBadge tone={xp.xp > 0 ? 'reward' : 'plain'}>+{xp.xp} XP</ComicBadge>
+        {#if xp.reasons.length}<span class="why">{xp.reasons.join(' · ')}</span>{/if}
+      </p>
+    {/if}
     <div class="actions">
       <button type="button" onclick={() => (onretry ? onretry() : attempt.retry())}>{r.correct ? 'Answer again' : 'Try again'}</button>
       {#if !r.correct && answer && !attempt.revealed}
@@ -58,6 +68,16 @@
     align-items: center;
     gap: 10px;
     margin: 0;
+  }
+  .xp {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 0;
+  }
+  .why {
+    font-size: 14px;
   }
   .actions {
     display: flex;
