@@ -80,7 +80,7 @@
 
     <PaperPanel title="Mascot poses (draft v2, needs approval)">
       <ul class="poses">
-        {#each ['idle', 'cheering', 'thinking', 'sleeping'] as const as pose}
+        {#each ['idle', 'cheering', 'thinking', 'sleeping', 'fighting'] as const as pose}
           <li><Mascot {pose} size={120} /><span class="caption">{pose}</span></li>
         {/each}
       </ul>

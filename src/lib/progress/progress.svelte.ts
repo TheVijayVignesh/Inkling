@@ -4,6 +4,7 @@ import type { ContentPack } from '../types';
 import { createContentLoader } from '../content/loader';
 import { createProgressStore, onProgressChange, type ProgressStore } from '../store/db';
 import { computeProgress, type ProgressSnapshot } from './engine';
+import { sound } from '../sound/sound.svelte';
 
 const TOAST_MS = 6000;
 const MAX_TOASTS = 3;
@@ -36,7 +37,9 @@ class ProgressState {
       const [attempts, events] = await Promise.all([this.store.allAttempts(), this.store.allEvents()]);
       if (mine !== this.seq) return; // a newer refresh is on its way
       const snap = computeProgress(this.pack, attempts, events, Date.now());
-      if (this.seen) for (const m of snap.milestones) if (!this.seen.has(m.key)) this.toast(m.text);
+      const fresh = this.seen ? snap.milestones.filter((m) => !this.seen!.has(m.key)) : [];
+      for (const m of fresh) this.toast(m.text);
+      if (fresh.length) sound.play('levelup');
       this.seen = new Set(snap.milestones.map((m) => m.key));
       this.snapshot = snap;
       this.error = null;

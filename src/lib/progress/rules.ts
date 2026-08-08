@@ -32,6 +32,20 @@ export const RULES = {
     hp: 100,
     damage: { files: 15, dataFlow: 20, rootCause: 30, fix: 20, regressionTest: 15 },
     stamina: 3,
+    /** A data-flow trace scoring below this costs stamina (a wrong location always does). */
+    traceStaminaBelow: 0.5,
+    maxPins: 3,
+    /** Rank: damage (0–100) − per hint − per stamina lost + up to `efficiencyMax` for files needed / files opened. */
+    rankHintPenalty: 5,
+    rankStaminaPenalty: 5,
+    efficiencyMax: 10,
+    ranks: [
+      ['S', 90],
+      ['A', 75],
+      ['B', 55],
+    ] as [string, number][],
+    /** Time on a file counts at most this long per visit (idle tabs don't inflate it). */
+    maxVisitMs: 5 * 60_000,
   },
 } as const;
 

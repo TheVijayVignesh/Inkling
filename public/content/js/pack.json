@@ -479,9 +479,113 @@
       ]
     }
   ],
-  "issues": [],
+  "issues": [
+    {
+      "id": "boss-phantom-fine",
+      "repoId": "lending-library",
+      "title": "The Phantom Fine",
+      "text": "Staff are being charged late fees for books they returned on time.\n\nExample: Dr. Okafor (staff) borrowed \"Refactoring\" on 2026-03-02 and brought it back on 2026-03-20 — well inside the four-week staff loan — and was charged $1.00. The overdue reminders also listed the loan as overdue on 2026-03-18. Students' fees look right.\n\nRun main() from src/index.js in the Console to see it happen.",
+      "goldFiles": [
+        "src/policy.js"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/policy.js",
+          "name": "loanDays"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/policy.js",
+          "range": [
+            7,
+            9
+          ]
+        }
+      ],
+      "tracePrompt": "Trace how Dr. Okafor's due date is decided and how it turns into the late fee: add each function in the order it runs, from main() to the day count.",
+      "goldTrace": [
+        {
+          "file": "src/index.js",
+          "name": "main"
+        },
+        {
+          "file": "src/loans.js",
+          "name": "checkout"
+        },
+        {
+          "file": "src/policy.js",
+          "name": "loanDays"
+        },
+        {
+          "file": "src/dates.js",
+          "name": "addDays"
+        },
+        {
+          "file": "src/loans.js",
+          "name": "returnBook"
+        },
+        {
+          "file": "src/fees.js",
+          "name": "lateFee"
+        },
+        {
+          "file": "src/dates.js",
+          "name": "daysBetween"
+        }
+      ],
+      "hints": [
+        "The fee arithmetic in lateFee() is correct for the due date it is given. Is the due date right?",
+        "A loan's length is decided when the book is checked out. Follow checkout().",
+        "Compare the field the lending rules read with the fields a member record actually has."
+      ],
+      "rootCauseRubric": [
+        {
+          "id": "field",
+          "point": "loanDays() reads member.role, but member records have a type field, so role is always undefined",
+          "weight": 2
+        },
+        {
+          "id": "fallback",
+          "point": "every member therefore gets the 14-day student period",
+          "weight": 1
+        },
+        {
+          "id": "effect",
+          "point": "staff due dates come two weeks early, so on-time returns count as late days in lateFee() (and in the overdue notices)",
+          "weight": 1
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "field",
+          "point": "make loanDays() read member.type (or rename the field consistently everywhere)",
+          "weight": 2
+        },
+        {
+          "id": "scope",
+          "point": "leave the fee and date code alone; they are correct",
+          "weight": 1
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "staff",
+          "point": "a staff member who returns within 28 days pays nothing",
+          "weight": 2
+        },
+        {
+          "id": "student",
+          "point": "a student who returns after 14 days is still charged",
+          "weight": 1
+        }
+      ],
+      "referenceDiff": "--- a/src/policy.js\n+++ b/src/policy.js\n@@ -6,4 +6,4 @@ export const MAX_FEE_CENTS = 1000;\n /** How many days a member may keep a book. */\n export function loanDays(member) {\n-  return member.role === 'staff' ? LOAN_DAYS.staff : LOAN_DAYS.student;\n+  return member.type === 'staff' ? LOAN_DAYS.staff : LOAN_DAYS.student;\n }\n"
+    }
+  ],
   "repoIds": [
     "sample-counter",
-    "sample-shop"
+    "sample-shop",
+    "lending-library"
   ]
 }

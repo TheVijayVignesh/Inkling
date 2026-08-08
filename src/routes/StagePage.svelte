@@ -12,6 +12,7 @@
   import { promptText } from '../lib/grading/graders';
   import { createProgressStore, type QuestionStatus } from '../lib/store/db';
   import { router } from '../lib/router.svelte';
+  import BossList from '../lib/boss/BossList.svelte';
   import type { Stage } from '../lib/types';
 
   const store = createProgressStore();
@@ -101,9 +102,13 @@
     </PaperPanel>
 
     {#if n === 4}
-      <PaperPanel title="Boss fights" level={2}>
-        <div><ComicBadge tone="plain">Placeholder · M6</ComicBadge></div>
-        <p class="prose">A real repo and a real issue: find the bug, explain it, plan the fix. Arrives with the boss engine.</p>
+      <PaperPanel title="Boss fights" level={2} data-testid="stage-bosses">
+        <p class="prose">A bug report about an unfamiliar codebase: locate the cause, trace the data flow, then explain and plan the fix.</p>
+        {#if pack?.issues.length}
+          <BossList issues={pack.issues} unlocked={st.unlocked} />
+        {:else}
+          <p class="prose">No bosses yet.</p>
+        {/if}
       </PaperPanel>
     {/if}
 

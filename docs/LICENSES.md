@@ -39,3 +39,14 @@ Checked against each package's `LICENSE` file on 2026-10-12.
 OFL permits bundling with the app; the fonts are not sold on their own and keep their names.
 
 Other assets: the settings gear icon is an inline SVG path drawn for this project. No third-party images or icons yet.
+
+## Sounds
+
+| Source | License | Files used (converted OGG → mono 64 kbps MP3 with ffmpeg) |
+|---|---|---|
+| Kenney "Interface Sounds" 1.0 (kenney.nl, downloaded 2026-10-13) | CC0 1.0 (License.txt checked) | confirmation_002 → `public/sounds/correct.mp3`, error_004 → `wrong.mp3`, maximize_008 → `levelup.mp3` |
+| Kenney "Impact Sounds" (kenney.nl, downloaded 2026-10-13) | CC0 1.0 (License.txt checked) | impactPunch_heavy_001 → `hit.mp3`, impactGlass_light_002 → `stamina.mp3`, impactBell_heavy_001 → `fight-end.mp3` |
+
+Credit is not required by CC0; Settings credits Kenney anyway.
+
+Dev tool: Playwright WebKit build 2370 (Apache-2.0 / WebKit's BSD/LGPL components), installed in the Playwright cache, not shipped.

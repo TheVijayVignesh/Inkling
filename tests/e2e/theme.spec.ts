@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { shot } from './shot';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -40,13 +41,13 @@ test('color theme switches live, applies on every screen, and persists', async (
   await page.getByText('Cream').click();
   await page.keyboard.press('Escape');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(245, 236, 215)');
-  await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/theme-cream-ide.png' });
+  await page.screenshot({ path: shot('theme-cream-ide.png') });
 });
 
 test('mascot poses render for review', async ({ page }) => {
   await page.goto('/#/gallery');
-  for (const pose of ['idle', 'cheering', 'thinking', 'sleeping']) {
+  for (const pose of ['idle', 'cheering', 'thinking', 'sleeping', 'fighting']) {
     await expect(page.locator(`.poses svg[data-pose="${pose}"]`)).toBeVisible();
   }
-  await page.locator('.poses').screenshot({ path: 'test-results/screenshots-${test.info().project.name}/mascot-poses.png' });
+  await page.locator('.poses').screenshot({ path: shot('mascot-poses.png') });
 });

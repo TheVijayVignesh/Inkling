@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { shot } from './shot';
 import { lowContrast } from './contrast';
 import { unlockThroughStage3 } from './seed';
 
@@ -66,7 +67,7 @@ test('dark mode: every visible text passes contrast on every screen, in every co
     await page.getByRole('group', { name: 'Color theme' }).getByText(t, { exact: true }).click();
     if (t === 'Sunday Comics') {
       expect(await lowContrast(page), 'settings dialog').toEqual([]);
-      await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/dark-settings.png' });
+      await page.screenshot({ path: shot('dark-settings.png') });
     }
     await page.keyboard.press('Escape');
     for (const [name, url, ready] of screens) {
@@ -76,7 +77,7 @@ test('dark mode: every visible text passes contrast on every screen, in every co
       expect(await lowContrast(page), `${t} · ${name}`).toEqual([]);
       if (t === 'Sunday Comics') {
         await page.evaluate(() => document.fonts.ready);
-        await page.screenshot({ path: `test-results/screenshots-${test.info().project.name}/dark-${name}.png`, fullPage: name !== 'study' });
+        await page.screenshot({ path: shot(`dark-${name}.png`), fullPage: name !== 'study' });
       }
     }
   }
@@ -97,7 +98,7 @@ test('dark mode: every visible text passes contrast on every screen, in every co
   await expect(mcq.getByTestId('xp-earned')).toBeVisible();
   expect(await lowContrast(page), 'answered lesson').toEqual([]);
   await mcq.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/dark-answered.png' });
+  await page.screenshot({ path: shot('dark-answered.png') });
   await page.goto('/#/ide');
   await page.locator('.cm-content').first().waitFor();
   await page.getByRole('tab', { name: 'Console' }).click();

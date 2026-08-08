@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { shot } from './shot';
 import { seedSolved } from './seed';
 
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -41,7 +42,8 @@ test('stage cards open stage overviews: lessons, exercises, status and unlock re
   // Pager and the boss stage placeholder.
   await page.getByRole('navigation', { name: 'Stages' }).getByRole('link', { name: /Stage 4/ }).click();
   await expect(page.getByRole('heading', { name: 'Boss fight', level: 1 })).toBeVisible();
-  await expect(page.getByText('Placeholder · M6')).toBeVisible();
+  await expect(page.getByTestId('stage-bosses')).toContainText('The Phantom Fine');
+  await expect(page.getByTestId('stage-bosses')).toContainText('Locked: Master Stage 3 at 80%');
   await page.goto('/#/stage?n=9');
   await expect(page.getByRole('heading', { name: 'Stage not found' })).toBeVisible();
 });
@@ -80,7 +82,7 @@ test('Reset progress: confirmation, wipes XP, mastery, attempts, streak, achieve
   const confirm = page.getByRole('alertdialog', { name: 'Reset all progress?' });
   await expect(confirm).toBeVisible();
   await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused();
-  await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/dark-reset-confirm.png' });
+  await page.screenshot({ path: shot('dark-reset-confirm.png') });
   await confirm.getByRole('button', { name: 'Cancel' }).click();
   await expect(confirm).toBeHidden();
   await page.keyboard.press('Escape');

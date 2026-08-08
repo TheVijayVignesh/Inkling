@@ -2,6 +2,7 @@
 import type { AnswerFor, Question } from '../types';
 import type { ProgressStore, QuestionStatus } from '../store/db';
 import { gradeAnswer, type Grade, type GradeContext } from './graders';
+import { sound } from '../sound/sound.svelte';
 
 export class QuestionAttempt<T extends Question['type'] = Question['type']> {
   hintsShown = $state(0);
@@ -71,6 +72,7 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
       });
       this.review = undefined;
       this.lastId = saved.id;
+      sound.play(g.correct ? 'correct' : 'wrong');
       this.result = g;
       this.lastAnswer = answer;
       this.restoredAt = null;

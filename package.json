@@ -15,7 +15,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "fixtures": "node scripts/build-fixture-repo.mjs sample-shop small"
+    "fixtures": "node scripts/build-fixture-repo.mjs sample-shop small && node scripts/build-fixture-repo.mjs lending-library small"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.0",

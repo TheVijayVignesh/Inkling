@@ -10,6 +10,15 @@
   let query = $state('');
   let caseSensitive = $state(false);
   const result = $derived(searchFiles(study.repo.files, query, { caseSensitive }));
+
+  // A search counts as one investigation step once typing pauses.
+  let searchTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => {
+    const q = query.trim();
+    clearTimeout(searchTimer);
+    if (q) searchTimer = setTimeout(() => study.track({ kind: 'search', query: q }), 800);
+    return () => clearTimeout(searchTimer);
+  });
   const fileCount = $derived(new Set(result.matches.map((m) => m.file)).size);
 
   const tabs: { id: BottomTab; label: () => string }[] = [

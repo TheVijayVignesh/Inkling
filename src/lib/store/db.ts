@@ -1,14 +1,16 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Attempt, Pin, ProgressEvent } from '../types';
+import type { BossRun } from '../boss/engine';
 
 export const DB_NAME = 'learning';
 // Bump when adding stores. XP, mastery, streaks, achievements and review cards are derived from attempts + events
 // (src/lib/progress), so they need no stores of their own.
-export const DB_VERSION = 3; // v2: pins; v3: events
+export const DB_VERSION = 4; // v2: pins; v3: events; v4: bossRuns
 
 export type StoredAttempt = Attempt & { id: number };
 export type StoredPin = Pin & { id: number };
 export type StoredEvent = ProgressEvent & { id: number };
+export type StoredBossRun = BossRun & { id: number };
 
 // Any store instance that writes progress data notifies listeners (the progress state refreshes from it).
 const changes = new EventTarget();
@@ -40,6 +42,11 @@ interface LearningDB extends DBSchema {
     value: StoredEvent;
     indexes: { byTs: number };
   };
+  bossRuns: {
+    key: number;
+    value: StoredBossRun;
+    indexes: { byIssue: string };
+  };
 }
 
 export type ProgressDB = IDBPDatabase<LearningDB>;
@@ -59,6 +66,9 @@ export function openProgressDB(name = DB_NAME): Promise<ProgressDB> {
       if (oldVersion < 3) {
         const events = db.createObjectStore('events', { keyPath: 'id', autoIncrement: true });
         events.createIndex('byTs', 'ts');
+      }
+      if (oldVersion < 4) {
+        db.createObjectStore('bossRuns', { keyPath: 'id', autoIncrement: true }).createIndex('byIssue', 'issueId');
       }
     },
     // Another tab wants a newer schema: let it upgrade instead of being blocked by this connection.
@@ -156,12 +166,35 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
       );
       return out;
     },
-    /** Deletes every attempt and event (so XP, mastery, streaks, achievements and reviews start over). Pins stay. */
+    /** Deletes every attempt, event and boss run (XP, mastery, streaks, achievements, reviews, boss ranks). Pins stay. */
     async resetProgress(): Promise<void> {
       const db = await dbPromise;
-      const tx = db.transaction(['attempts', 'events'], 'readwrite');
-      await Promise.all([tx.objectStore('attempts').clear(), tx.objectStore('events').clear(), tx.done]);
+      const tx = db.transaction(['attempts', 'events', 'bossRuns'], 'readwrite');
+      await Promise.all([tx.objectStore('attempts').clear(), tx.objectStore('events').clear(), tx.objectStore('bossRuns').clear(), tx.done]);
       notify();
+    },
+    /** Creates or updates a boss run (plain data only). */
+    async saveBossRun(run: BossRun): Promise<StoredBossRun> {
+      const db = await dbPromise;
+      const value = structuredClone(run) as StoredBossRun;
+      if (value.id === undefined) delete (value as Partial<StoredBossRun>).id;
+      const id = await db.put('bossRuns', value);
+      return { ...value, id };
+    },
+    /** Runs for one boss, oldest first. */
+    async bossRuns(issueId: string): Promise<StoredBossRun[]> {
+      const rows = await (await dbPromise).getAllFromIndex('bossRuns', 'byIssue', issueId);
+      return rows.sort((a, b) => a.startedAt - b.startedAt || a.id - b.id);
+    },
+    async bossRun(id: number): Promise<StoredBossRun | undefined> {
+      return (await dbPromise).get('bossRuns', id);
+    },
+    /** Removes every pin in a repo (a new boss fight starts with no suspects). */
+    async clearPins(repoId: string): Promise<void> {
+      const db = await dbPromise;
+      const tx = db.transaction('pins', 'readwrite');
+      for (const p of await tx.store.index('byRepo').getAll(repoId)) await tx.store.delete(p.id);
+      await tx.done;
     },
     async countAttempts(): Promise<number> {
       return (await dbPromise).count('attempts');

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { shot } from './shot';
 
 test.use({ viewport: { width: 1280, height: 900 } });
 
@@ -63,7 +64,7 @@ test('XP, hint and Show-answer rules, toasts, mastery unlocking Stage 2, skill m
   await check(page, 'q-closures-fill');
   await expect(page.getByTestId('header-stats')).toContainText('XP 247 · LV 2');
   await expect(page.getByRole('progressbar', { name: 'Level 2 progress' })).toHaveAttribute('aria-valuetext', '147 of 200 XP');
-  await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/progress-lesson.png' });
+  await page.screenshot({ path: shot('progress-lesson.png') });
 
   // At most 3 toasts at once, each dismissable.
   await expect(toasts(page).getByRole('button')).toHaveCount(3);
@@ -84,7 +85,7 @@ test('XP, hint and Show-answer rules, toasts, mastery unlocking Stage 2, skill m
   await expect(page.getByTestId('reviews')).toContainText('Nothing due. Next review');
   await expect(toasts(page).getByRole('button')).toHaveCount(0); // no toasts for old milestones
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/home.png', fullPage: true });
+  await page.screenshot({ path: shot('home.png'), fullPage: true });
 
   // ---- Skill map.
   await page.getByRole('button', { name: 'Open skill map' }).click();
@@ -98,7 +99,7 @@ test('XP, hint and Show-answer rules, toasts, mastery unlocking Stage 2, skill m
   for (const t of ['First correct answer', 'First concept mastered', 'Stage 1 cleared']) await expect(ach.locator('li.got', { hasText: t })).toContainText('Unlocked');
   await expect(ach.locator('li', { hasText: '7-day streak' })).toContainText('Not yet');
   await expect(page.getByRole('list', { name: 'Concepts' }).getByRole('listitem')).toHaveCount(2);
-  await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/skill-map.png', fullPage: true });
+  await page.screenshot({ path: shot('skill-map.png'), fullPage: true });
   await closures.getByRole('link', { name: 'Closures' }).click();
   await expect(page.getByRole('heading', { name: 'Closures', level: 1 })).toBeVisible();
 
@@ -136,7 +137,7 @@ test('fresh start: Stage 2 questions are readable but not answerable, Stage 3 sh
   await page.goto('/#/ide?repo=sample-shop&q=q-shop-trace-total');
   await expect(task).toContainText('Locked: Master Stage 2 at 80%');
   await expect(task.getByTestId('task-prompt')).toHaveCount(0);
-  await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/study-locked.png' });
+  await page.screenshot({ path: shot('study-locked.png') });
 });
 
 test('a missed concept comes back the next day as a review with a fresh question; streak counts both days', async ({ page }) => {
@@ -166,7 +167,7 @@ test('a missed concept comes back the next day as a review with a fresh question
   await q.getByRole('button', { name: 'Check' }).click();
   await expect(q.getByTestId('verdict')).toContainText('Correct!');
   await expect(q.getByTestId('xp-earned')).toHaveText(/\+10 XP\s*review/);
-  await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/review.png' });
+  await page.screenshot({ path: shot('review.png') });
   await page.getByRole('button', { name: 'Finish' }).click();
   await expect(page.getByTestId('review-done')).toContainText('You reviewed 1 concept.');
   await expect(page.getByTestId('review-done')).toContainText('Next review:');

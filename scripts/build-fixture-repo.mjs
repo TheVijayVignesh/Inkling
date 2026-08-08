@@ -60,6 +60,13 @@ for (const [file, text] of Object.entries(files)) {
               exported: !parent && isExported(st),
               ...(parent && { parent }),
             });
+      } else if (parent && ts.isReturnStatement(st) && st.expression && ts.isObjectLiteralExpression(st.expression)) {
+        // Factory functions returning an object of methods: index the methods under the factory.
+        for (const m of st.expression.properties) {
+          const fnLike = ts.isMethodDeclaration(m) || (ts.isPropertyAssignment(m) && isFn(m.initializer));
+          if (fnLike && m.name && ts.isIdentifier(m.name))
+            symbols.push({ name: m.name.text, kind: 'method', range: range(m), exported: false, parent });
+        }
       } else if (ts.isImportDeclaration(st) && !parent) {
         const source = st.moduleSpecifier.text;
         const names = [];

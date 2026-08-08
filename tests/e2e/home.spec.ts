@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { shot } from './shot';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -34,7 +35,7 @@ test('homepage shows the dashboard with Continue as the hero', async ({ page }) 
   await expect(page.getByRole('link', { name: 'Gallery' })).toHaveCount(0);
 
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/home.png', fullPage: true });
+  await page.screenshot({ path: shot('home.png'), fullPage: true });
 });
 
 test('footer Settings button opens the shared settings dialog', async ({ page }) => {

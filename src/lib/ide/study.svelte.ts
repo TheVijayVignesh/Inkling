@@ -5,6 +5,9 @@ import { NavHistory, type Location } from './nav';
 import { findDefinition, findReferences, type RefHit, type SymbolHit } from './symbols';
 import { saveSession, type Cursor, type StudySession } from './session';
 
+/** What the learner does while investigating (boss fights record it for the rank and debrief). */
+export type StudyEvent = { kind: 'open'; file: string } | { kind: 'search'; query: string } | { kind: 'definition' | 'references'; name: string };
+
 export type BottomTab = 'search' | 'refs' | 'pins' | 'console';
 
 export interface Reveal {
@@ -44,6 +47,25 @@ export class Study {
   private nav = new NavHistory();
   private navVersion = $state(0);
   private nonce = 0;
+  /** Set by a boss fight to record the investigation; nothing is recorded otherwise. */
+  ontrack: ((e: StudyEvent) => void) | null = null;
+  /** Pins shown and counted: a boss fight only shows the ones made during the fight. */
+  pinFilter: (p: StoredPin) => boolean = () => true;
+  private lastOpened: string | null = null;
+
+  /** The file already counted as the latest visit (so restoring it isn't a new visit). */
+  markOpened(file: string) {
+    this.lastOpened = file;
+  }
+
+  /** Reports an investigation step; consecutive opens of the same file count once. */
+  track(e: StudyEvent) {
+    if (e.kind === 'open') {
+      if (e.file === this.lastOpened) return;
+      this.lastOpened = e.file;
+    }
+    this.ontrack?.(e);
+  }
 
   constructor(
     repo: Repo,
@@ -92,6 +114,7 @@ export class Study {
   private show(r: Omit<Reveal, 'nonce'>) {
     if (!this.tabs.includes(r.file)) this.tabs.push(r.file);
     this.active = r.file;
+    this.track({ kind: 'open', file: r.file });
     this.reveal = { ...r, nonce: ++this.nonce };
     this.scheduleSave();
   }
@@ -115,6 +138,7 @@ export class Study {
   /** Switch tabs without treating it as a jump. */
   activate(file: string) {
     this.active = file;
+    this.track({ kind: 'open', file });
     this.scheduleSave();
   }
 
@@ -122,7 +146,10 @@ export class Study {
     const i = this.tabs.indexOf(file);
     if (i === -1) return;
     this.tabs.splice(i, 1);
-    if (this.active === file) this.active = this.tabs[Math.min(i, this.tabs.length - 1)] ?? null;
+    if (this.active === file) {
+      this.active = this.tabs[Math.min(i, this.tabs.length - 1)] ?? null;
+      if (this.active) this.track({ kind: 'open', file: this.active });
+    }
     delete this.cursors[file];
     this.scheduleSave();
   }
@@ -143,6 +170,7 @@ export class Study {
 
   goToDefinition(name = this.word) {
     if (!name || !this.active) return;
+    this.track({ kind: 'definition', name });
     const hits = findDefinition(this.repo, this.active, name);
     if (hits.length === 0) {
       this.status = `No definition found for ${name}`;
@@ -161,6 +189,7 @@ export class Study {
 
   findReferences(name = this.word) {
     if (!name) return;
+    this.track({ kind: 'references', name });
     const hits = findReferences(this.repo, name);
     this.refs = { name, hits };
     this.defChoices = null;
@@ -169,7 +198,7 @@ export class Study {
   }
 
   async loadPins() {
-    this.pins = await this.store.pinsFor(this.repo.id);
+    this.pins = (await this.store.pinsFor(this.repo.id)).filter(this.pinFilter);
   }
 
   async pinSelection(note = '') {

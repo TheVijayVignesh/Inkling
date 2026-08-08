@@ -14,6 +14,7 @@
   const loadStudy = () => import('./routes/IdePage.svelte');
   const loadLesson = () => import('./routes/LessonPage.svelte');
   const loadReview = () => import('./routes/ReviewPage.svelte');
+  const loadBoss = () => import('./routes/BossPage.svelte');
 </script>
 
 {#if router.path === '/'}
@@ -41,6 +42,14 @@
     <ReviewPage />
   {:catch e}
     <p class="route-loading" role="alert">Could not load the review: {e.message}</p>
+  {/await}
+{:else if router.path === '/boss'}
+  {#await loadBoss()}
+    <p class="route-loading">Loading the boss…</p>
+  {:then { default: BossPage }}
+    {#key router.query.id}<BossPage />{/key}
+  {:catch e}
+    <p class="route-loading" role="alert">Could not load the boss: {e.message}</p>
   {/await}
 {:else if router.path === '/stage'}
   {#key router.query.n}<StagePage />{/key}

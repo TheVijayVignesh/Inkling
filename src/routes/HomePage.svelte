@@ -3,6 +3,7 @@
   import TopBar from '../lib/ui/TopBar.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import { progress } from '../lib/progress/progress.svelte';
+  import BossList from '../lib/boss/BossList.svelte';
   import { createContentLoader } from '../lib/content/loader';
   import { createProgressStore, type StoredAttempt } from '../lib/store/db';
   import { continueTarget, mascotPose, stageCards, STAGE_TITLES } from '../lib/home/model';
@@ -46,6 +47,7 @@
     cheering: 'Nice work!',
     thinking: 'Some reviews are waiting.',
     sleeping: 'Nothing done today yet.',
+    fighting: 'Ready for a fight.',
   } as const;
 </script>
 
@@ -106,7 +108,7 @@
             {#if s.locked && s.requirement}
               <LockNote requirement={s.requirement} />
             {:else if s.stage === 4}
-              <div>{@render soon('boss in M6')}</div>
+              <ComicBadge tone="plain">Open</ComicBadge>
             {:else if s.cleared}
               <ComicBadge>Cleared</ComicBadge>
             {:else}
@@ -137,10 +139,12 @@
       <p class="prose">One small bug hunt or explain-a-function card, once seed content exists.</p>
     </PaperPanel>
 
-    <PaperPanel title="Boss gallery" level={2} locked={!bossUnlocked}>
-      <div>{@render soon('M6')}</div>
-      <p class="boss-row">Boss 1 · Best rank —</p>
-      {#if !bossUnlocked}<LockNote requirement="Master Stage 3 at 80%" />{/if}
+    <PaperPanel title="Boss gallery" level={2} locked={!bossUnlocked} data-testid="boss-gallery">
+      {#if pack?.issues.length}
+        <BossList issues={pack.issues} unlocked={bossUnlocked} />
+      {:else}
+        <p class="prose">No bosses yet.</p>
+      {/if}
     </PaperPanel>
 
     <PaperPanel title="Skill map" level={2} data-testid="skill-map-card">
@@ -308,9 +312,6 @@
     font-size: 44px;
     margin: 0;
     line-height: 1;
-  }
-  .boss-row {
-    margin: 0;
   }
   footer {
     display: grid;

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { shot } from './shot';
 
 test.use({ viewport: { width: 1280, height: 900 } });
 
@@ -84,7 +85,7 @@ test('a lesson: predict then run, harder checks, retry/answer, and everything re
   await expect(fill.getByTestId('verdict')).toContainText('Blank 1 is not right yet.');
 
   await expect(page.getByTestId('lesson-progress')).toContainText('6 of 8 solved');
-  await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/lesson.png', fullPage: true });
+  await page.screenshot({ path: shot('lesson.png'), fullPage: true });
 
   // ---- Reload: results, answers, progress and the gotcha all come back.
   await page.reload();

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { shot } from './shot';
 
-const SHOTS = 'docs/screenshots';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -37,7 +37,7 @@ test('gallery renders the five core components', async ({ page }) => {
   await page.getByRole('button', { name: 'Reset' }).click();
   await page.getByRole('button', { name: 'Heal' }).click();
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: `${SHOTS}/m2-gallery.png`, fullPage: true });
+  await page.screenshot({ path: shot('m2-gallery.png'), fullPage: true });
 });
 
 test('IDE panes resize by keyboard and pointer, and sizes survive reload', async ({ page }) => {
@@ -46,7 +46,7 @@ test('IDE panes resize by keyboard and pointer, and sizes survive reload', async
   await page.reload();
   await expect(page.getByTestId('editor-box')).toContainText('export function main()');
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: `${SHOTS}/m2-ide-default.png` });
+  await page.screenshot({ path: shot('m2-ide-default.png') });
 
   const left = await sep(page, 'Resize file tree');
   const right = await sep(page, 'Resize task panel');
@@ -91,7 +91,7 @@ test('IDE panes resize by keyboard and pointer, and sizes survive reload', async
   await page.reload();
   expect([await left.now(), await right.now(), await bottom.now()]).toEqual([220, 220, 196]);
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: `${SHOTS}/m2-ide-resized.png` });
+  await page.screenshot({ path: shot('m2-ide-resized.png') });
 });
 
 test('settings gear opens a dialog from every screen and returns focus', async ({ page }) => {

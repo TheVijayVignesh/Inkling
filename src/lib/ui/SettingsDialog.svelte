@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { currentOpener, returnFocus } from './opener';
   import InkButton from './InkButton.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import { PALETTES } from '../theme/palettes';
   import { theme, MODE_PREFS, type ModePref } from '../theme/theme.svelte';
   import { createProgressStore } from '../store/db';
+  import { sound } from '../sound/sound.svelte';
 
   const MODE_LABEL: Record<ModePref, string> = { light: 'Light', dark: 'Dark', system: 'System' };
   let confirming = $state(false);
@@ -28,13 +30,19 @@
   let { open = $bindable(false) }: { open: boolean } = $props();
   let dialog: HTMLDialogElement;
 
+  let opener: HTMLElement | null = null;
   $effect(() => {
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
+    if (open && !dialog.open) {
+      opener = currentOpener();
+      dialog.showModal();
+    } else if (!open && dialog.open) dialog.close();
   });
 </script>
 
-<dialog bind:this={dialog} aria-labelledby="settings-title" onclose={() => (open = false)}>
+<dialog bind:this={dialog} aria-labelledby="settings-title" onclose={() => {
+    open = false;
+    returnFocus(opener);
+  }}>
   <h2 id="settings-title" class="display">Settings</h2>
 
   <fieldset>
@@ -81,12 +89,21 @@
   </fieldset>
 
   <fieldset>
+    <legend>Sound</legend>
+    <label class="check">
+      <input class="real" type="checkbox" checked={sound.on} onchange={(e) => sound.set(e.currentTarget.checked)} />
+      Sound effects (answers, level-ups, boss hits)
+    </label>
+    <p class="hint">Off by default. Sounds by Kenney (CC0).</p>
+  </fieldset>
+
+  <fieldset>
     <legend>Progress</legend>
     <p class="hint first">Start over: deletes every answer, XP, levels, mastery, streaks, achievements and review schedules. Themes, settings, pins and open files stay.</p>
     <div><InkButton variant="secondary" onclick={() => (confirming = true)}>Reset progress…</InkButton></div>
   </fieldset>
 
-  <p class="prose more">Provider quotas, sound and reduced motion arrive with later milestones.</p>
+  <p class="prose more">Provider quotas arrive with M7. Motion follows your device's reduced-motion setting.</p>
   <form method="dialog">
     <InkButton type="submit">Close</InkButton>
   </form>
@@ -149,6 +166,18 @@
   .mode:has(input:focus-visible) {
     outline: 3px solid var(--ink);
     outline-offset: 3px;
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  input.real {
+    position: static;
+    opacity: 1;
+    width: 18px;
+    height: 18px;
   }
   .hint.first {
     margin: 0 0 8px;

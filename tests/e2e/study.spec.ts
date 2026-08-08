@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { shot } from './shot';
 import { unlockThroughStage3 } from './seed';
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -8,6 +9,7 @@ const editor = (page: Page) => page.locator('.cm-content');
 
 async function openStudy(page: Page) {
   await page.goto('/#/ide');
+  await expect(page.getByRole('tree', { name: 'Files' })).toBeVisible(); // loaded (don't reload mid-preload)
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(activeTab(page)).toHaveText('index.js');
@@ -125,7 +127,7 @@ test('pins: select lines, pin, note, persist, remove', async ({ page }) => {
   expect(layers.pin).toBeLessThan(layers.sel);
   expect(layers.width).toBeGreaterThan(300);
   await gutter.filter({ hasText: /^20$/ }).click();
-  await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/study-pins.png' });
+  await page.screenshot({ path: shot('study-pins.png') });
 
   await page.reload();
   await page.getByRole('tab', { name: 'Pins (1)' }).click();
@@ -160,7 +162,7 @@ test('the editor has no decorative effects', async ({ page }) => {
   expect(report.backgroundImage).toBe('none');
   expect(report.editorFont).toContain('IBM Plex Mono');
   expect(report.editorFont).not.toMatch(/Bangers|Comic/);
-  await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/study-default.png' });
+  await page.screenshot({ path: shot('study-default.png') });
 });
 
 test('pinning the exact same range opens the existing pin; overlapping ranges are allowed', async ({ page }) => {
@@ -210,7 +212,7 @@ test('Mod+F finds within the current file', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.locator('.cm-searchMatch')).toHaveCount(6);
   await expect(page.locator('.cm-searchMatch-selected')).toHaveCount(1);
-  await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/study-find.png' });
+  await page.screenshot({ path: shot('study-find.png') });
   await page.keyboard.press('Escape');
   await expect(page.locator('.cm-search')).toHaveCount(0);
 
@@ -346,7 +348,7 @@ test('repo questions: answers by navigation, partial credit without hints, predi
   await task.getByRole('button', { name: 'Move total (src/cart.js) up' }).click();
   await task.getByRole('button', { name: 'Submit answer' }).click();
   await expect(task.getByTestId('verdict')).toContainText('Correct!');
-  await page.screenshot({ path: 'test-results/screenshots-${test.info().project.name}/study-task.png' });
+  await page.screenshot({ path: shot('study-task.png') });
   expect(page.url()).toContain('q=q-shop-trace-total');
 
   // ---- Reload: the open question, its path and verdict, and the picker's solved marks are restored.

@@ -1,0 +1,1580 @@
+{
+  "id": "lending-library",
+  "language": "js",
+  "sizeTier": "small",
+  "files": {
+    "src/catalog.js": "const BOOKS = [\n  { id: 'b-3', title: 'Eloquent JavaScript', shelf: 'A2' },\n  { id: 'b-5', title: 'The Pragmatic Programmer', shelf: 'A4' },\n  { id: 'b-7', title: 'Refactoring', shelf: 'B1' },\n  { id: 'b-9', title: 'Working Effectively with Legacy Code', shelf: 'B3' },\n];\n\nexport function createCatalog(books = BOOKS) {\n  const byId = new Map(books.map((b) => [b.id, b]));\n  return {\n    find(id) {\n      const book = byId.get(id);\n      if (!book) throw new Error(`No such book: ${id}`);\n      return book;\n    },\n    all: () => [...byId.values()],\n  };\n}\n",
+    "src/dates.js": "// Calendar dates as 'YYYY-MM-DD' strings, computed in UTC so time zones never shift a day.\nconst DAY_MS = 24 * 60 * 60 * 1000;\n\nconst toTime = (iso) => Date.parse(`${iso}T00:00:00Z`);\nconst toIso = (time) => new Date(time).toISOString().slice(0, 10);\n\nexport function addDays(iso, days) {\n  return toIso(toTime(iso) + days * DAY_MS);\n}\n\n/** Whole days from `from` to `to` (negative if `to` is earlier). */\nexport function daysBetween(from, to) {\n  return Math.round((toTime(to) - toTime(from)) / DAY_MS);\n}\n",
+    "src/fees.js": "import { FEE_PER_DAY_CENTS, MAX_FEE_CENTS } from './policy.js';\nimport { daysBetween } from './dates.js';\n\n/** Late fee in cents for returning a loan on `returnedOn`. */\nexport function lateFee(loan, returnedOn) {\n  const lateDays = daysBetween(loan.due, returnedOn);\n  if (lateDays <= 0) return 0;\n  return Math.min(lateDays * FEE_PER_DAY_CENTS, MAX_FEE_CENTS);\n}\n",
+    "src/index.js": "import { createCatalog } from './catalog.js';\nimport { findMember } from './members.js';\nimport { createLoans } from './loans.js';\nimport { formatReturnLine } from './report.js';\nimport { overdueNotices } from './notices.js';\n\nexport function main() {\n  const catalog = createCatalog();\n  const loans = createLoans();\n\n  const okafor = findMember('m-102');\n  const lina = findMember('m-201');\n\n  const a = loans.checkout(okafor, catalog.find('b-7'), '2026-03-02');\n  const b = loans.checkout(lina, catalog.find('b-3'), '2026-03-02');\n\n  console.log(overdueNotices(loans.open(), '2026-03-18').join('\\n'));\n\n  const lines = [\n    loans.returnBook(a.id, '2026-03-20'),\n    loans.returnBook(b.id, '2026-03-20'),\n  ].map((r) => formatReturnLine(findMember(r.loan.memberId), catalog.find(r.loan.bookId), r.fee));\n  console.log(lines.join('\\n'));\n}\n",
+    "src/loans.js": "import { loanDays } from './policy.js';\nimport { addDays } from './dates.js';\nimport { lateFee } from './fees.js';\n\nexport function createLoans() {\n  const loans = new Map();\n  let next = 1;\n\n  return {\n    checkout(member, book, today) {\n      const loan = { id: next++, memberId: member.id, bookId: book.id, out: today, due: addDays(today, loanDays(member)) };\n      loans.set(loan.id, loan);\n      return loan;\n    },\n    returnBook(loanId, today) {\n      const loan = loans.get(loanId);\n      if (!loan) throw new Error(`No open loan ${loanId}`);\n      loans.delete(loanId);\n      return { loan, fee: lateFee(loan, today) };\n    },\n    open: () => [...loans.values()],\n  };\n}\n",
+    "src/members.js": "// Members as loaded from the library's member list.\nconst MEMBERS = [\n  { id: 'm-101', name: 'Ada Brooks', type: 'staff' },\n  { id: 'm-102', name: 'Dr. Okafor', type: 'staff' },\n  { id: 'm-201', name: 'Lina Park', type: 'student' },\n  { id: 'm-202', name: 'Tom Reyes', type: 'student' },\n];\n\nexport function findMember(id) {\n  const member = MEMBERS.find((m) => m.id === id);\n  if (!member) throw new Error(`No such member: ${id}`);\n  return member;\n}\n",
+    "src/money.js": "export function formatCents(cents) {\n  const sign = cents < 0 ? '-' : '';\n  const abs = Math.abs(cents);\n  return `${sign}$${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;\n}\n",
+    "src/notices.js": "import { daysBetween } from './dates.js';\n\n/** Reminder lines for loans past their due date on `today`. */\nexport function overdueNotices(openLoans, today) {\n  return openLoans\n    .filter((loan) => daysBetween(loan.due, today) > 0)\n    .map((loan) => `Loan ${loan.id} is ${daysBetween(loan.due, today)} day(s) overdue (due ${loan.due})`);\n}\n",
+    "src/policy.js": "// Lending rules agreed with the library committee.\nexport const LOAN_DAYS = { student: 14, staff: 28 };\nexport const FEE_PER_DAY_CENTS = 25;\nexport const MAX_FEE_CENTS = 1000;\n\n/** How many days a member may keep a book. */\nexport function loanDays(member) {\n  return member.role === 'staff' ? LOAN_DAYS.staff : LOAN_DAYS.student;\n}\n",
+    "src/report.js": "import { formatCents } from './money.js';\n\nexport function formatReturnLine(member, book, fee) {\n  const charge = fee > 0 ? `late fee ${formatCents(fee)}` : 'no fee';\n  return `${member.name} returned \"${book.title}\": ${charge}`;\n}\n"
+  },
+  "symbolIndex": {
+    "files": {
+      "src/catalog.js": {
+        "symbols": [
+          {
+            "name": "BOOKS",
+            "kind": "variable",
+            "range": [
+              1,
+              6
+            ],
+            "exported": false
+          },
+          {
+            "name": "createCatalog",
+            "kind": "function",
+            "range": [
+              8,
+              18
+            ],
+            "exported": true
+          },
+          {
+            "name": "byId",
+            "kind": "variable",
+            "range": [
+              9,
+              9
+            ],
+            "exported": false,
+            "parent": "createCatalog"
+          },
+          {
+            "name": "find",
+            "kind": "method",
+            "range": [
+              11,
+              15
+            ],
+            "exported": false,
+            "parent": "createCatalog"
+          },
+          {
+            "name": "all",
+            "kind": "method",
+            "range": [
+              16,
+              16
+            ],
+            "exported": false,
+            "parent": "createCatalog"
+          }
+        ],
+        "imports": [],
+        "refs": [
+          {
+            "name": "BOOKS",
+            "line": 8,
+            "col": 39
+          },
+          {
+            "name": "Map",
+            "line": 9,
+            "col": 20
+          },
+          {
+            "name": "books",
+            "line": 9,
+            "col": 24
+          },
+          {
+            "name": "map",
+            "line": 9,
+            "col": 30
+          },
+          {
+            "name": "b",
+            "line": 9,
+            "col": 42
+          },
+          {
+            "name": "id",
+            "line": 9,
+            "col": 44
+          },
+          {
+            "name": "b",
+            "line": 9,
+            "col": 48
+          },
+          {
+            "name": "byId",
+            "line": 12,
+            "col": 20
+          },
+          {
+            "name": "get",
+            "line": 12,
+            "col": 25
+          },
+          {
+            "name": "id",
+            "line": 12,
+            "col": 29
+          },
+          {
+            "name": "book",
+            "line": 13,
+            "col": 12
+          },
+          {
+            "name": "Error",
+            "line": 13,
+            "col": 28
+          },
+          {
+            "name": "id",
+            "line": 13,
+            "col": 51
+          },
+          {
+            "name": "book",
+            "line": 14,
+            "col": 14
+          },
+          {
+            "name": "byId",
+            "line": 16,
+            "col": 20
+          },
+          {
+            "name": "values",
+            "line": 16,
+            "col": 25
+          }
+        ]
+      },
+      "src/dates.js": {
+        "symbols": [
+          {
+            "name": "DAY_MS",
+            "kind": "variable",
+            "range": [
+              2,
+              2
+            ],
+            "exported": false
+          },
+          {
+            "name": "toTime",
+            "kind": "function",
+            "range": [
+              4,
+              4
+            ],
+            "exported": false
+          },
+          {
+            "name": "toIso",
+            "kind": "function",
+            "range": [
+              5,
+              5
+            ],
+            "exported": false
+          },
+          {
+            "name": "addDays",
+            "kind": "function",
+            "range": [
+              7,
+              9
+            ],
+            "exported": true
+          },
+          {
+            "name": "daysBetween",
+            "kind": "function",
+            "range": [
+              12,
+              14
+            ],
+            "exported": true
+          }
+        ],
+        "imports": [],
+        "refs": [
+          {
+            "name": "Date",
+            "line": 4,
+            "col": 25
+          },
+          {
+            "name": "parse",
+            "line": 4,
+            "col": 30
+          },
+          {
+            "name": "iso",
+            "line": 4,
+            "col": 39
+          },
+          {
+            "name": "Date",
+            "line": 5,
+            "col": 29
+          },
+          {
+            "name": "time",
+            "line": 5,
+            "col": 34
+          },
+          {
+            "name": "toISOString",
+            "line": 5,
+            "col": 40
+          },
+          {
+            "name": "slice",
+            "line": 5,
+            "col": 54
+          },
+          {
+            "name": "toIso",
+            "line": 8,
+            "col": 10
+          },
+          {
+            "name": "toTime",
+            "line": 8,
+            "col": 16
+          },
+          {
+            "name": "iso",
+            "line": 8,
+            "col": 23
+          },
+          {
+            "name": "days",
+            "line": 8,
+            "col": 30
+          },
+          {
+            "name": "DAY_MS",
+            "line": 8,
+            "col": 37
+          },
+          {
+            "name": "Math",
+            "line": 13,
+            "col": 10
+          },
+          {
+            "name": "round",
+            "line": 13,
+            "col": 15
+          },
+          {
+            "name": "toTime",
+            "line": 13,
+            "col": 22
+          },
+          {
+            "name": "to",
+            "line": 13,
+            "col": 29
+          },
+          {
+            "name": "toTime",
+            "line": 13,
+            "col": 35
+          },
+          {
+            "name": "from",
+            "line": 13,
+            "col": 42
+          },
+          {
+            "name": "DAY_MS",
+            "line": 13,
+            "col": 51
+          }
+        ]
+      },
+      "src/fees.js": {
+        "symbols": [
+          {
+            "name": "lateFee",
+            "kind": "function",
+            "range": [
+              5,
+              9
+            ],
+            "exported": true
+          },
+          {
+            "name": "lateDays",
+            "kind": "variable",
+            "range": [
+              6,
+              6
+            ],
+            "exported": false,
+            "parent": "lateFee"
+          }
+        ],
+        "imports": [
+          {
+            "source": "./policy.js",
+            "names": [
+              "FEE_PER_DAY_CENTS",
+              "MAX_FEE_CENTS"
+            ],
+            "resolvedFile": "src/policy.js"
+          },
+          {
+            "source": "./dates.js",
+            "names": [
+              "daysBetween"
+            ],
+            "resolvedFile": "src/dates.js"
+          }
+        ],
+        "refs": [
+          {
+            "name": "daysBetween",
+            "line": 6,
+            "col": 20
+          },
+          {
+            "name": "loan",
+            "line": 6,
+            "col": 32
+          },
+          {
+            "name": "due",
+            "line": 6,
+            "col": 37
+          },
+          {
+            "name": "returnedOn",
+            "line": 6,
+            "col": 42
+          },
+          {
+            "name": "lateDays",
+            "line": 7,
+            "col": 7
+          },
+          {
+            "name": "Math",
+            "line": 8,
+            "col": 10
+          },
+          {
+            "name": "min",
+            "line": 8,
+            "col": 15
+          },
+          {
+            "name": "lateDays",
+            "line": 8,
+            "col": 19
+          },
+          {
+            "name": "FEE_PER_DAY_CENTS",
+            "line": 8,
+            "col": 30
+          },
+          {
+            "name": "MAX_FEE_CENTS",
+            "line": 8,
+            "col": 49
+          }
+        ]
+      },
+      "src/index.js": {
+        "symbols": [
+          {
+            "name": "main",
+            "kind": "function",
+            "range": [
+              7,
+              24
+            ],
+            "exported": true
+          },
+          {
+            "name": "catalog",
+            "kind": "variable",
+            "range": [
+              8,
+              8
+            ],
+            "exported": false,
+            "parent": "main"
+          },
+          {
+            "name": "loans",
+            "kind": "variable",
+            "range": [
+              9,
+              9
+            ],
+            "exported": false,
+            "parent": "main"
+          },
+          {
+            "name": "okafor",
+            "kind": "variable",
+            "range": [
+              11,
+              11
+            ],
+            "exported": false,
+            "parent": "main"
+          },
+          {
+            "name": "lina",
+            "kind": "variable",
+            "range": [
+              12,
+              12
+            ],
+            "exported": false,
+            "parent": "main"
+          },
+          {
+            "name": "a",
+            "kind": "variable",
+            "range": [
+              14,
+              14
+            ],
+            "exported": false,
+            "parent": "main"
+          },
+          {
+            "name": "b",
+            "kind": "variable",
+            "range": [
+              15,
+              15
+            ],
+            "exported": false,
+            "parent": "main"
+          },
+          {
+            "name": "lines",
+            "kind": "variable",
+            "range": [
+              19,
+              22
+            ],
+            "exported": false,
+            "parent": "main"
+          }
+        ],
+        "imports": [
+          {
+            "source": "./catalog.js",
+            "names": [
+              "createCatalog"
+            ],
+            "resolvedFile": "src/catalog.js"
+          },
+          {
+            "source": "./members.js",
+            "names": [
+              "findMember"
+            ],
+            "resolvedFile": "src/members.js"
+          },
+          {
+            "source": "./loans.js",
+            "names": [
+              "createLoans"
+            ],
+            "resolvedFile": "src/loans.js"
+          },
+          {
+            "source": "./report.js",
+            "names": [
+              "formatReturnLine"
+            ],
+            "resolvedFile": "src/report.js"
+          },
+          {
+            "source": "./notices.js",
+            "names": [
+              "overdueNotices"
+            ],
+            "resolvedFile": "src/notices.js"
+          }
+        ],
+        "refs": [
+          {
+            "name": "createCatalog",
+            "line": 8,
+            "col": 19
+          },
+          {
+            "name": "createLoans",
+            "line": 9,
+            "col": 17
+          },
+          {
+            "name": "findMember",
+            "line": 11,
+            "col": 18
+          },
+          {
+            "name": "findMember",
+            "line": 12,
+            "col": 16
+          },
+          {
+            "name": "loans",
+            "line": 14,
+            "col": 13
+          },
+          {
+            "name": "checkout",
+            "line": 14,
+            "col": 19
+          },
+          {
+            "name": "okafor",
+            "line": 14,
+            "col": 28
+          },
+          {
+            "name": "catalog",
+            "line": 14,
+            "col": 36
+          },
+          {
+            "name": "find",
+            "line": 14,
+            "col": 44
+          },
+          {
+            "name": "loans",
+            "line": 15,
+            "col": 13
+          },
+          {
+            "name": "checkout",
+            "line": 15,
+            "col": 19
+          },
+          {
+            "name": "lina",
+            "line": 15,
+            "col": 28
+          },
+          {
+            "name": "catalog",
+            "line": 15,
+            "col": 34
+          },
+          {
+            "name": "find",
+            "line": 15,
+            "col": 42
+          },
+          {
+            "name": "console",
+            "line": 17,
+            "col": 3
+          },
+          {
+            "name": "log",
+            "line": 17,
+            "col": 11
+          },
+          {
+            "name": "overdueNotices",
+            "line": 17,
+            "col": 15
+          },
+          {
+            "name": "loans",
+            "line": 17,
+            "col": 30
+          },
+          {
+            "name": "open",
+            "line": 17,
+            "col": 36
+          },
+          {
+            "name": "join",
+            "line": 17,
+            "col": 58
+          },
+          {
+            "name": "loans",
+            "line": 20,
+            "col": 5
+          },
+          {
+            "name": "returnBook",
+            "line": 20,
+            "col": 11
+          },
+          {
+            "name": "a",
+            "line": 20,
+            "col": 22
+          },
+          {
+            "name": "id",
+            "line": 20,
+            "col": 24
+          },
+          {
+            "name": "loans",
+            "line": 21,
+            "col": 5
+          },
+          {
+            "name": "returnBook",
+            "line": 21,
+            "col": 11
+          },
+          {
+            "name": "b",
+            "line": 21,
+            "col": 22
+          },
+          {
+            "name": "id",
+            "line": 21,
+            "col": 24
+          },
+          {
+            "name": "map",
+            "line": 22,
+            "col": 5
+          },
+          {
+            "name": "formatReturnLine",
+            "line": 22,
+            "col": 16
+          },
+          {
+            "name": "findMember",
+            "line": 22,
+            "col": 33
+          },
+          {
+            "name": "r",
+            "line": 22,
+            "col": 44
+          },
+          {
+            "name": "loan",
+            "line": 22,
+            "col": 46
+          },
+          {
+            "name": "memberId",
+            "line": 22,
+            "col": 51
+          },
+          {
+            "name": "catalog",
+            "line": 22,
+            "col": 62
+          },
+          {
+            "name": "find",
+            "line": 22,
+            "col": 70
+          },
+          {
+            "name": "r",
+            "line": 22,
+            "col": 75
+          },
+          {
+            "name": "loan",
+            "line": 22,
+            "col": 77
+          },
+          {
+            "name": "bookId",
+            "line": 22,
+            "col": 82
+          },
+          {
+            "name": "r",
+            "line": 22,
+            "col": 91
+          },
+          {
+            "name": "fee",
+            "line": 22,
+            "col": 93
+          },
+          {
+            "name": "console",
+            "line": 23,
+            "col": 3
+          },
+          {
+            "name": "log",
+            "line": 23,
+            "col": 11
+          },
+          {
+            "name": "lines",
+            "line": 23,
+            "col": 15
+          },
+          {
+            "name": "join",
+            "line": 23,
+            "col": 21
+          }
+        ]
+      },
+      "src/loans.js": {
+        "symbols": [
+          {
+            "name": "createLoans",
+            "kind": "function",
+            "range": [
+              5,
+              23
+            ],
+            "exported": true
+          },
+          {
+            "name": "loans",
+            "kind": "variable",
+            "range": [
+              6,
+              6
+            ],
+            "exported": false,
+            "parent": "createLoans"
+          },
+          {
+            "name": "next",
+            "kind": "variable",
+            "range": [
+              7,
+              7
+            ],
+            "exported": false,
+            "parent": "createLoans"
+          },
+          {
+            "name": "checkout",
+            "kind": "method",
+            "range": [
+              10,
+              14
+            ],
+            "exported": false,
+            "parent": "createLoans"
+          },
+          {
+            "name": "returnBook",
+            "kind": "method",
+            "range": [
+              15,
+              20
+            ],
+            "exported": false,
+            "parent": "createLoans"
+          },
+          {
+            "name": "open",
+            "kind": "method",
+            "range": [
+              21,
+              21
+            ],
+            "exported": false,
+            "parent": "createLoans"
+          }
+        ],
+        "imports": [
+          {
+            "source": "./policy.js",
+            "names": [
+              "loanDays"
+            ],
+            "resolvedFile": "src/policy.js"
+          },
+          {
+            "source": "./dates.js",
+            "names": [
+              "addDays"
+            ],
+            "resolvedFile": "src/dates.js"
+          },
+          {
+            "source": "./fees.js",
+            "names": [
+              "lateFee"
+            ],
+            "resolvedFile": "src/fees.js"
+          }
+        ],
+        "refs": [
+          {
+            "name": "Map",
+            "line": 6,
+            "col": 21
+          },
+          {
+            "name": "next",
+            "line": 11,
+            "col": 26
+          },
+          {
+            "name": "member",
+            "line": 11,
+            "col": 44
+          },
+          {
+            "name": "id",
+            "line": 11,
+            "col": 51
+          },
+          {
+            "name": "book",
+            "line": 11,
+            "col": 63
+          },
+          {
+            "name": "id",
+            "line": 11,
+            "col": 68
+          },
+          {
+            "name": "today",
+            "line": 11,
+            "col": 77
+          },
+          {
+            "name": "addDays",
+            "line": 11,
+            "col": 89
+          },
+          {
+            "name": "today",
+            "line": 11,
+            "col": 97
+          },
+          {
+            "name": "loanDays",
+            "line": 11,
+            "col": 104
+          },
+          {
+            "name": "member",
+            "line": 11,
+            "col": 113
+          },
+          {
+            "name": "loans",
+            "line": 12,
+            "col": 7
+          },
+          {
+            "name": "set",
+            "line": 12,
+            "col": 13
+          },
+          {
+            "name": "loan",
+            "line": 12,
+            "col": 17
+          },
+          {
+            "name": "id",
+            "line": 12,
+            "col": 22
+          },
+          {
+            "name": "loan",
+            "line": 12,
+            "col": 26
+          },
+          {
+            "name": "loan",
+            "line": 13,
+            "col": 14
+          },
+          {
+            "name": "loans",
+            "line": 16,
+            "col": 20
+          },
+          {
+            "name": "get",
+            "line": 16,
+            "col": 26
+          },
+          {
+            "name": "loanId",
+            "line": 16,
+            "col": 30
+          },
+          {
+            "name": "loan",
+            "line": 17,
+            "col": 12
+          },
+          {
+            "name": "Error",
+            "line": 17,
+            "col": 28
+          },
+          {
+            "name": "loanId",
+            "line": 17,
+            "col": 50
+          },
+          {
+            "name": "loans",
+            "line": 18,
+            "col": 7
+          },
+          {
+            "name": "delete",
+            "line": 18,
+            "col": 13
+          },
+          {
+            "name": "loanId",
+            "line": 18,
+            "col": 20
+          },
+          {
+            "name": "loan",
+            "line": 19,
+            "col": 16
+          },
+          {
+            "name": "lateFee",
+            "line": 19,
+            "col": 27
+          },
+          {
+            "name": "loan",
+            "line": 19,
+            "col": 35
+          },
+          {
+            "name": "today",
+            "line": 19,
+            "col": 41
+          },
+          {
+            "name": "loans",
+            "line": 21,
+            "col": 21
+          },
+          {
+            "name": "values",
+            "line": 21,
+            "col": 27
+          }
+        ]
+      },
+      "src/members.js": {
+        "symbols": [
+          {
+            "name": "MEMBERS",
+            "kind": "variable",
+            "range": [
+              2,
+              7
+            ],
+            "exported": false
+          },
+          {
+            "name": "findMember",
+            "kind": "function",
+            "range": [
+              9,
+              13
+            ],
+            "exported": true
+          },
+          {
+            "name": "member",
+            "kind": "variable",
+            "range": [
+              10,
+              10
+            ],
+            "exported": false,
+            "parent": "findMember"
+          }
+        ],
+        "imports": [],
+        "refs": [
+          {
+            "name": "MEMBERS",
+            "line": 10,
+            "col": 18
+          },
+          {
+            "name": "find",
+            "line": 10,
+            "col": 26
+          },
+          {
+            "name": "m",
+            "line": 10,
+            "col": 38
+          },
+          {
+            "name": "id",
+            "line": 10,
+            "col": 40
+          },
+          {
+            "name": "id",
+            "line": 10,
+            "col": 47
+          },
+          {
+            "name": "member",
+            "line": 11,
+            "col": 8
+          },
+          {
+            "name": "Error",
+            "line": 11,
+            "col": 26
+          },
+          {
+            "name": "id",
+            "line": 11,
+            "col": 51
+          },
+          {
+            "name": "member",
+            "line": 12,
+            "col": 10
+          }
+        ]
+      },
+      "src/money.js": {
+        "symbols": [
+          {
+            "name": "formatCents",
+            "kind": "function",
+            "range": [
+              1,
+              5
+            ],
+            "exported": true
+          },
+          {
+            "name": "sign",
+            "kind": "variable",
+            "range": [
+              2,
+              2
+            ],
+            "exported": false,
+            "parent": "formatCents"
+          },
+          {
+            "name": "abs",
+            "kind": "variable",
+            "range": [
+              3,
+              3
+            ],
+            "exported": false,
+            "parent": "formatCents"
+          }
+        ],
+        "imports": [],
+        "refs": [
+          {
+            "name": "cents",
+            "line": 2,
+            "col": 16
+          },
+          {
+            "name": "Math",
+            "line": 3,
+            "col": 15
+          },
+          {
+            "name": "abs",
+            "line": 3,
+            "col": 20
+          },
+          {
+            "name": "cents",
+            "line": 3,
+            "col": 24
+          },
+          {
+            "name": "sign",
+            "line": 4,
+            "col": 13
+          },
+          {
+            "name": "Math",
+            "line": 4,
+            "col": 21
+          },
+          {
+            "name": "floor",
+            "line": 4,
+            "col": 26
+          },
+          {
+            "name": "abs",
+            "line": 4,
+            "col": 32
+          },
+          {
+            "name": "String",
+            "line": 4,
+            "col": 46
+          },
+          {
+            "name": "abs",
+            "line": 4,
+            "col": 53
+          },
+          {
+            "name": "padStart",
+            "line": 4,
+            "col": 64
+          }
+        ]
+      },
+      "src/notices.js": {
+        "symbols": [
+          {
+            "name": "overdueNotices",
+            "kind": "function",
+            "range": [
+              4,
+              8
+            ],
+            "exported": true
+          }
+        ],
+        "imports": [
+          {
+            "source": "./dates.js",
+            "names": [
+              "daysBetween"
+            ],
+            "resolvedFile": "src/dates.js"
+          }
+        ],
+        "refs": [
+          {
+            "name": "openLoans",
+            "line": 5,
+            "col": 10
+          },
+          {
+            "name": "filter",
+            "line": 6,
+            "col": 6
+          },
+          {
+            "name": "daysBetween",
+            "line": 6,
+            "col": 23
+          },
+          {
+            "name": "loan",
+            "line": 6,
+            "col": 35
+          },
+          {
+            "name": "due",
+            "line": 6,
+            "col": 40
+          },
+          {
+            "name": "today",
+            "line": 6,
+            "col": 45
+          },
+          {
+            "name": "map",
+            "line": 7,
+            "col": 6
+          },
+          {
+            "name": "loan",
+            "line": 7,
+            "col": 28
+          },
+          {
+            "name": "id",
+            "line": 7,
+            "col": 33
+          },
+          {
+            "name": "daysBetween",
+            "line": 7,
+            "col": 42
+          },
+          {
+            "name": "loan",
+            "line": 7,
+            "col": 54
+          },
+          {
+            "name": "due",
+            "line": 7,
+            "col": 59
+          },
+          {
+            "name": "today",
+            "line": 7,
+            "col": 64
+          },
+          {
+            "name": "loan",
+            "line": 7,
+            "col": 94
+          },
+          {
+            "name": "due",
+            "line": 7,
+            "col": 99
+          }
+        ]
+      },
+      "src/policy.js": {
+        "symbols": [
+          {
+            "name": "LOAN_DAYS",
+            "kind": "variable",
+            "range": [
+              2,
+              2
+            ],
+            "exported": true
+          },
+          {
+            "name": "FEE_PER_DAY_CENTS",
+            "kind": "variable",
+            "range": [
+              3,
+              3
+            ],
+            "exported": true
+          },
+          {
+            "name": "MAX_FEE_CENTS",
+            "kind": "variable",
+            "range": [
+              4,
+              4
+            ],
+            "exported": true
+          },
+          {
+            "name": "loanDays",
+            "kind": "function",
+            "range": [
+              7,
+              9
+            ],
+            "exported": true
+          }
+        ],
+        "imports": [],
+        "refs": [
+          {
+            "name": "member",
+            "line": 8,
+            "col": 10
+          },
+          {
+            "name": "role",
+            "line": 8,
+            "col": 17
+          },
+          {
+            "name": "LOAN_DAYS",
+            "line": 8,
+            "col": 36
+          },
+          {
+            "name": "staff",
+            "line": 8,
+            "col": 46
+          },
+          {
+            "name": "LOAN_DAYS",
+            "line": 8,
+            "col": 54
+          },
+          {
+            "name": "student",
+            "line": 8,
+            "col": 64
+          }
+        ]
+      },
+      "src/report.js": {
+        "symbols": [
+          {
+            "name": "formatReturnLine",
+            "kind": "function",
+            "range": [
+              3,
+              6
+            ],
+            "exported": true
+          },
+          {
+            "name": "charge",
+            "kind": "variable",
+            "range": [
+              4,
+              4
+            ],
+            "exported": false,
+            "parent": "formatReturnLine"
+          }
+        ],
+        "imports": [
+          {
+            "source": "./money.js",
+            "names": [
+              "formatCents"
+            ],
+            "resolvedFile": "src/money.js"
+          }
+        ],
+        "refs": [
+          {
+            "name": "fee",
+            "line": 4,
+            "col": 18
+          },
+          {
+            "name": "formatCents",
+            "line": 4,
+            "col": 40
+          },
+          {
+            "name": "fee",
+            "line": 4,
+            "col": 52
+          },
+          {
+            "name": "member",
+            "line": 5,
+            "col": 13
+          },
+          {
+            "name": "name",
+            "line": 5,
+            "col": 20
+          },
+          {
+            "name": "book",
+            "line": 5,
+            "col": 38
+          },
+          {
+            "name": "title",
+            "line": 5,
+            "col": 43
+          },
+          {
+            "name": "charge",
+            "line": 5,
+            "col": 54
+          }
+        ]
+      }
+    },
+    "defs": {
+      "BOOKS": [
+        {
+          "file": "src/catalog.js",
+          "range": [
+            1,
+            6
+          ]
+        }
+      ],
+      "createCatalog": [
+        {
+          "file": "src/catalog.js",
+          "range": [
+            8,
+            18
+          ]
+        }
+      ],
+      "DAY_MS": [
+        {
+          "file": "src/dates.js",
+          "range": [
+            2,
+            2
+          ]
+        }
+      ],
+      "toTime": [
+        {
+          "file": "src/dates.js",
+          "range": [
+            4,
+            4
+          ]
+        }
+      ],
+      "toIso": [
+        {
+          "file": "src/dates.js",
+          "range": [
+            5,
+            5
+          ]
+        }
+      ],
+      "addDays": [
+        {
+          "file": "src/dates.js",
+          "range": [
+            7,
+            9
+          ]
+        }
+      ],
+      "daysBetween": [
+        {
+          "file": "src/dates.js",
+          "range": [
+            12,
+            14
+          ]
+        }
+      ],
+      "lateFee": [
+        {
+          "file": "src/fees.js",
+          "range": [
+            5,
+            9
+          ]
+        }
+      ],
+      "main": [
+        {
+          "file": "src/index.js",
+          "range": [
+            7,
+            24
+          ]
+        }
+      ],
+      "createLoans": [
+        {
+          "file": "src/loans.js",
+          "range": [
+            5,
+            23
+          ]
+        }
+      ],
+      "MEMBERS": [
+        {
+          "file": "src/members.js",
+          "range": [
+            2,
+            7
+          ]
+        }
+      ],
+      "findMember": [
+        {
+          "file": "src/members.js",
+          "range": [
+            9,
+            13
+          ]
+        }
+      ],
+      "formatCents": [
+        {
+          "file": "src/money.js",
+          "range": [
+            1,
+            5
+          ]
+        }
+      ],
+      "overdueNotices": [
+        {
+          "file": "src/notices.js",
+          "range": [
+            4,
+            8
+          ]
+        }
+      ],
+      "LOAN_DAYS": [
+        {
+          "file": "src/policy.js",
+          "range": [
+            2,
+            2
+          ]
+        }
+      ],
+      "FEE_PER_DAY_CENTS": [
+        {
+          "file": "src/policy.js",
+          "range": [
+            3,
+            3
+          ]
+        }
+      ],
+      "MAX_FEE_CENTS": [
+        {
+          "file": "src/policy.js",
+          "range": [
+            4,
+            4
+          ]
+        }
+      ],
+      "loanDays": [
+        {
+          "file": "src/policy.js",
+          "range": [
+            7,
+            9
+          ]
+        }
+      ],
+      "formatReturnLine": [
+        {
+          "file": "src/report.js",
+          "range": [
+            3,
+            6
+          ]
+        }
+      ]
+    }
+  }
+}

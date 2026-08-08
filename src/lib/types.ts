@@ -160,6 +160,15 @@ export interface Issue {
   rootCauseRubric: Rubric;
   fixRubric: Rubric;
   referenceDiff: string; // from the merged PR
+  /** (+) Boss name shown on cards and the fight screen. */
+  title: string;
+  /** (+) Progressive hints; each one lowers the rank. */
+  hints: string[];
+  /** (+) Data-flow objective: what to trace, and the gold path in run order. */
+  tracePrompt: string;
+  goldTrace: TraceStep[];
+  /** (+) Regression-test objective rubric (graded in M7). */
+  regressionRubric: Rubric;
 }
 
 export interface Attempt {

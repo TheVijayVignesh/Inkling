@@ -71,6 +71,26 @@
     {@render glove(41, 123, 100)}
     {@render glove(134, 58, 12)}
     <path d="M146 46 Q153 54 148 64 M152 40 Q162 52 155 66" fill="none" stroke={INK} stroke-width="2.5" stroke-linecap="round" />
+  {:else if pose === 'fighting'}
+    <!-- Boxing stance: wide feet, fists up, brows down, gritted grin. -->
+    {@render limbs('M70 136 C64 150 54 158 46 164 M90 136 C96 150 106 158 114 164')}
+    {@render shoe(40, 166, -12)}
+    {@render shoe(120, 166, 12)}
+    {@render limbs('M44 108 C30 112 26 98 34 86 M116 104 C132 106 138 92 130 78')}
+    {@render curl()}
+    <path d={BODY} fill={INK} />
+    <ellipse cx="66" cy="86" rx="12" ry="14" fill={W} />
+    <ellipse cx="94" cy="86" rx="12" ry="14" fill={W} />
+    {@render pupil(70, 90)}
+    {@render pupil(91, 90)}
+    <!-- Angled brows cut into the eyes. -->
+    <path d="M50 70 L80 82 L80 70 Z M110 70 L80 82 L80 70 Z" fill={INK} />
+    <rect x="64" y="104" width="32" height="11" rx="4" fill={W} stroke={INK} stroke-width="1.5" />
+    <path d="M72 104 V115 M80 104 V115 M88 104 V115 M64 109.5 H96" stroke={INK} stroke-width="1.5" />
+    {@render kerchief()}
+    {@render glove(34, 80, -20)}
+    {@render glove(130, 72, 20)}
+    <path d="M14 70 H24 M10 80 H22 M140 58 H152 M142 68 H156" stroke={INK} stroke-width="2.5" stroke-linecap="round" />
   {:else if pose === 'cheering'}
     <!-- Mid-jump, arms thrown up, eyes squeezed shut with joy. -->
     <path d="M58 174 H102 M68 179 H92" stroke={INK} stroke-width="3" stroke-linecap="round" />

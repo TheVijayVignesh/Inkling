@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { currentOpener, returnFocus } from './opener';
   // Modal confirmation for destructive actions. Cancel has focus first; Escape cancels.
   import InkButton from './InkButton.svelte';
 
@@ -15,13 +16,19 @@
   let dialog: HTMLDialogElement;
   const id = $props.id();
 
+  let opener: HTMLElement | null = null;
   $effect(() => {
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
+    if (open && !dialog.open) {
+      opener = currentOpener();
+      dialog.showModal();
+    } else if (!open && dialog.open) dialog.close();
   });
 </script>
 
-<dialog bind:this={dialog} role="alertdialog" aria-labelledby="{id}-t" aria-describedby="{id}-m" onclose={() => (open = false)}>
+<dialog bind:this={dialog} role="alertdialog" aria-labelledby="{id}-t" aria-describedby="{id}-m" onclose={() => {
+    open = false;
+    returnFocus(opener);
+  }}>
   <h2 id="{id}-t" class="display">{title}</h2>
   <p id="{id}-m" class="prose">{message}</p>
   {#if error}<p class="error" role="alert">{error}</p>{/if}

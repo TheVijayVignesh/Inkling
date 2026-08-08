@@ -1,0 +1,286 @@
+<script lang="ts">
+  // Boss fight (#/boss?id=<issue>): intro and past runs, the fight itself (The Study's workspace with the issue on
+  // the right and HP/stamina on top), and the debrief (#/boss?id=<issue>&run=<run id>).
+  import { InkButton, LockNote, PaperPanel, ComicBadge } from '../lib/ui';
+  import TopBar from '../lib/ui/TopBar.svelte';
+  import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
+  import Workspace from '../lib/ide/Workspace.svelte';
+  import BossBar from '../lib/boss/BossBar.svelte';
+  import BossPanel from '../lib/boss/BossPanel.svelte';
+  import BossDebrief from '../lib/boss/BossDebrief.svelte';
+  import { Study } from '../lib/ide/study.svelte';
+  import { loadSession, saveSession } from '../lib/ide/session';
+  import { BossFight } from '../lib/boss/fight.svelte';
+  import { bestRank, newRun, rankRun, runState, OBJECTIVES, AVAILABLE_HP, type BossRun } from '../lib/boss/engine';
+  import { progress } from '../lib/progress/progress.svelte';
+  import { stageRequirement } from '../lib/progress/engine';
+  import { RULES } from '../lib/progress/rules';
+  import { createContentLoader } from '../lib/content/loader';
+  import { createProgressStore, type StoredBossRun } from '../lib/store/db';
+  import { router } from '../lib/router.svelte';
+  import type { Issue, Repo } from '../lib/types';
+
+  const loader = createContentLoader();
+  const store = createProgressStore();
+  const B = RULES.boss;
+
+  let issue = $state<Issue | null>(null);
+  let repo = $state.raw<Repo | null>(null);
+  let runs = $state<StoredBossRun[]>([]);
+  let fight = $state<BossFight | null>(null);
+  let study = $state<Study | null>(null);
+  let error = $state<string | null>(null);
+  let ready = $state(false);
+  let starting = $state(false);
+
+  const runId = $derived(router.query.run ? Number(router.query.run) : null);
+  const viewed = $derived(runId !== null ? (runs.find((r) => r.id === runId) ?? null) : null);
+  const unlocked = $derived(!!progress.snapshot?.stages[3]?.unlocked);
+
+  async function init() {
+    try {
+      await progress.ensure();
+      const pack = progress.pack!;
+      issue = pack.issues.find((i) => i.id === router.query.id) ?? null;
+      if (issue) {
+        repo = await loader.loadRepo('js', issue.repoId);
+        runs = await store.bossRuns(issue.id);
+        const active = [...runs].reverse().find((r) => r.endedAt === null);
+        if (active && runId === null && unlocked) openFight(active, false);
+      }
+      ready = true;
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
+  }
+  init();
+
+  function openFight(run: BossRun, fresh: boolean) {
+    const f = new BossFight(run, issue!, repo!, store);
+    const s = new Study(repo!, store);
+    s.pinFilter = (p) => p.ts >= run.startedAt;
+    s.ontrack = f.record;
+    s.loadPins();
+    const saved = fresh ? null : loadSession(repo!.id, repo!.files);
+    if (saved) s.restore(saved);
+    else {
+      const entry = Object.keys(repo!.files).find((f) => /(^|\/)index\.js$/.test(f)) ?? Object.keys(repo!.files).sort()[0];
+      s.goTo({ file: entry, line: 1 }, false);
+    }
+    // After a reload, count the file in front only if it isn't already the last recorded visit.
+    const lastOpen = [...run.telemetry].reverse().find((t) => t.kind === 'open');
+    if (saved?.active && (!lastOpen || lastOpen.kind !== 'open' || lastOpen.file !== saved.active)) s.track({ kind: 'open', file: saved.active });
+    else if (saved?.active) s.markOpened(saved.active);
+    fight = f;
+    study = s;
+  }
+
+  async function start() {
+    if (!issue || !repo) return;
+    starting = true;
+    // A new fight starts clean: no suspects pinned, no tabs from an earlier fight.
+    await store.clearPins(repo.id);
+    saveSession(repo.id, { tabs: [], active: null, cursors: {} });
+    const run = await store.saveBossRun(newRun(issue.id, Date.now()));
+    runs = [...runs, run];
+    if (runId !== null) location.hash = `#/boss?id=${issue.id}`;
+    openFight(run, true);
+    starting = false;
+  }
+
+  // When the fight ends, show its debrief.
+  $effect(() => {
+    const f = fight;
+    if (!f || !f.state.over) return;
+    f.saveNow().then(async () => {
+      runs = await store.bossRuns(f.issue.id);
+      fight = null;
+      study = null;
+      location.hash = `#/boss?id=${f.issue.id}&run=${f.run.id}`;
+    });
+  });
+
+  const outcome = (r: BossRun) =>
+    r.endedAt === null ? 'In progress' : r.endReason === 'stamina' ? 'Out of stamina' : r.endReason === 'cleared' ? 'Objectives cleared' : 'Ended early';
+  const when = (ts: number) => new Date(ts).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+</script>
+
+<svelte:window onpagehide={() => fight?.saveNow()} />
+
+<div class="page" class:fighting={!!fight}>
+  <TopBar>
+    {#if fight}<h1 class="screen-title display">Boss fight</h1>{/if}
+    <HeaderProgress />
+  </TopBar>
+
+  {#if fight && study}
+    {@const f = fight}
+    {@const s = study}
+    <BossBar fight={f} />
+    <main class="main">
+      <Workspace study={s} rightTitle="Issue">
+        {#snippet right()}<BossPanel fight={f} study={s} />{/snippet}
+      </Workspace>
+    </main>
+  {:else}
+    <main class="content">
+      {#if error}
+        <p role="alert" class="box">Could not load the boss: {error}</p>
+      {:else if !ready}
+        <p class="box">Loading…</p>
+      {:else if !issue || !repo}
+        <PaperPanel title="Boss not found" level={1}>
+          <p class="prose">There is no such boss. <a href="#/stage?n=4">Back to Stage 4</a>.</p>
+        </PaperPanel>
+      {:else if runId !== null}
+        <header class="head">
+          <p class="kicker">Debrief{viewed ? ` · ${when(viewed.startedAt)}` : ''}</p>
+          <h1 class="display">{issue.title}</h1>
+        </header>
+        {#if viewed && viewed.endedAt !== null}
+          <BossDebrief {issue} {repo} run={viewed} />
+          <div class="actions">
+            {#if unlocked}<InkButton onclick={start} disabled={starting}>Fight again</InkButton>{/if}
+            <a href="#/boss?id={issue.id}">All runs</a>
+            <a href="#/stage?n=4">Stage 4</a>
+          </div>
+        {:else}
+          <PaperPanel title="No debrief" level={2}>
+            <p class="prose">This run doesn't exist or isn't finished. <a href="#/boss?id={issue.id}">Back</a>.</p>
+          </PaperPanel>
+        {/if}
+      {:else}
+        <header class="head">
+          <p class="kicker">Boss · Stage 4</p>
+          <h1 class="display">{issue.title}</h1>
+        </header>
+        <PaperPanel title="The fight" level={2} locked={!unlocked} data-testid="boss-intro">
+          <p class="prose">
+            A bug report about a codebase you haven't seen. Investigate it in The Study: find where it goes wrong, trace how the bad value
+            flows, then explain the root cause, plan the fix and describe a test that would catch it.
+          </p>
+          <ul class="rules">
+            {#each OBJECTIVES as o}
+              <li>{o.title}: {o.hp} HP{o.kind === 'written' ? ' (written answer, from M7)' : ''}</li>
+            {/each}
+          </ul>
+          <p class="prose">
+            Stamina {B.stamina}: a pin in the wrong place, or a trace under {Math.round(B.traceStaminaBelow * 100)}%, costs one. Hints are
+            free to read but cost {B.rankHintPenalty} rank points each. Until M7 the rank is provisional, over the {AVAILABLE_HP} HP you can
+            deal now. Starting a fight clears your earlier pins in this repo.
+          </p>
+          {#if unlocked}
+            <div><InkButton onclick={start} disabled={starting}>Start the fight</InkButton></div>
+          {:else}
+            <LockNote requirement={stageRequirement(4)} />
+            <p><a href="#/stage?n=4">How to unlock Stage 4</a></p>
+          {/if}
+        </PaperPanel>
+
+        {#if runs.length}
+          <PaperPanel title="Your runs" level={2} data-testid="boss-runs">
+            <p>Best rank: <strong>{bestRank(runs, issue) ?? '—'}</strong> <ComicBadge tone="plain">Provisional</ComicBadge></p>
+            <ul class="runs">
+              {#each [...runs].reverse() as r (r.id)}
+                {@const rk = r.endedAt !== null ? rankRun(r, issue) : null}
+                <li>
+                  <span>{when(r.startedAt)}</span>
+                  <span>{outcome(r)}</span>
+                  <span>HP {runState(r).hp}/{B.hp}</span>
+                  <span>{r.endedAt === null ? '' : rk ? `Rank ${rk.rank}` : 'No rank'}</span>
+                  {#if r.endedAt !== null}<a href="#/boss?id={issue.id}&run={r.id}">Debrief</a>{/if}
+                </li>
+              {/each}
+            </ul>
+          </PaperPanel>
+        {/if}
+      {/if}
+    </main>
+  {/if}
+</div>
+
+<style>
+  .page.fighting {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  .screen-title {
+    margin: 0 auto 0 0;
+    font-size: 24px;
+    line-height: 1;
+  }
+  .main {
+    flex: 1;
+    min-height: 0;
+  }
+  .content {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 20px 16px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .box {
+    background: var(--panel);
+    border: var(--border-thin) solid var(--ink);
+    padding: 8px 12px;
+    margin: 0;
+  }
+  .head {
+    align-self: flex-start;
+    background: var(--panel);
+    border: var(--border) solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-small);
+    padding: 6px 14px;
+  }
+  .kicker {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  h1 {
+    margin: 0;
+    font-size: 44px;
+    line-height: 1.05;
+  }
+  p {
+    margin: 0;
+  }
+  a {
+    color: var(--ink);
+  }
+  .rules,
+  .runs {
+    margin: 0;
+    padding-left: 22px;
+  }
+  .runs {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .runs li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    padding: 6px 8px;
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    background: var(--panel);
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+  }
+</style>

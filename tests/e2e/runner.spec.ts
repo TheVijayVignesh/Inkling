@@ -31,7 +31,8 @@ test('async code: timers and promises finish before the run ends', async ({ page
 test('errors are reported like uncaught exceptions and end the run', async ({ page }) => {
   await openConsole(page);
   let r = await run(page, "console.log('a');\nmissing();\nconsole.log('never');");
-  await expect(r.getByTestId('run-output')).toHaveText('a\nerror Uncaught ReferenceError: missing is not defined');
+  // The message is the browser engine's own (Safari words it differently from Chrome).
+  await expect(r.getByTestId('run-output')).toHaveText(/^a\nerror Uncaught ReferenceError: (missing is not defined|Can't find variable: missing)$/);
   await expect(r.getByRole('status')).toHaveText('The code threw an error.');
   r = await run(page, 'const = 1;');
   await expect(r.getByTestId('run-output')).toContainText('SyntaxError');

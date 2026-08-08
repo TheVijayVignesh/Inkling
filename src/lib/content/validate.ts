@@ -134,8 +134,12 @@ function checkQuestion(q: unknown, at: string, out: string[]): q is Question {
 function checkIssue(i: unknown, at: string, out: string[]): i is Issue {
   const n = out.length;
   if (!isObj(i)) return out.push(`${at}: not an object`), false;
-  for (const k of ['id', 'repoId', 'text', 'referenceDiff'])
+  for (const k of ['id', 'repoId', 'text', 'referenceDiff', 'title', 'tracePrompt'])
     if (!isStr(i[k])) out.push(`${at}.${k}: string required`);
+  if (!isStrArr(i.hints)) out.push(`${at}.hints: string[] required`);
+  if (!Array.isArray(i.goldTrace) || !i.goldTrace.length || !i.goldTrace.every((s) => isObj(s) && isStr(s.file) && (s.name === undefined || isStr(s.name))))
+    out.push(`${at}.goldTrace: non-empty { file, name? }[] required`);
+  checkRubric(i.regressionRubric, `${at}.regressionRubric`, out);
   if (!isStrArr(i.goldFiles)) out.push(`${at}.goldFiles: string[] required`);
   if (!Array.isArray(i.goldFunctions) || !i.goldFunctions.every((g) => isObj(g) && isStr(g.file) && isStr(g.name)))
     out.push(`${at}.goldFunctions: { file, name }[] required`);

@@ -180,3 +180,33 @@ describe('reset progress', () => {
     expect(await store.pinsFor('r1')).toHaveLength(1);
   });
 });
+
+describe('v4: boss runs', () => {
+  it('upgrading a v3 database keeps everything and adds bossRuns; runs save, update, list, and reset with progress', async () => {
+    const { openDB } = await import('idb');
+    const name = freshName();
+    const v3 = await openDB(name, 3, {
+      upgrade(db) {
+        const s = db.createObjectStore('attempts', { keyPath: 'id', autoIncrement: true });
+        s.createIndex('byQuestion', 'questionId');
+        s.createIndex('byTs', 'ts');
+        db.createObjectStore('pins', { keyPath: 'id', autoIncrement: true }).createIndex('byRepo', 'repoId');
+        db.createObjectStore('events', { keyPath: 'id', autoIncrement: true }).createIndex('byTs', 'ts');
+      },
+    });
+    await v3.add('attempts', attempt());
+    v3.close();
+    const store = createProgressStore(openProgressDB(name));
+    expect(await store.countAttempts()).toBe(1);
+    const run = await store.saveBossRun({ issueId: 'b1', startedAt: 5, endedAt: null, endReason: null, hintsUsed: 0, submissions: [], telemetry: [] });
+    await store.saveBossRun({ ...run, hintsUsed: 1 });
+    await store.saveBossRun({ issueId: 'b1', startedAt: 9, endedAt: null, endReason: null, hintsUsed: 0, submissions: [], telemetry: [] });
+    expect((await store.bossRuns('b1')).map((r) => [r.startedAt, r.hintsUsed])).toEqual([[5, 1], [9, 0]]);
+    expect((await store.bossRun(run.id))!.hintsUsed).toBe(1);
+    await store.addPin({ repoId: 'r9', file: 'a.js', range: [1, 1], note: '', ts: 1 });
+    await store.clearPins('r9');
+    expect(await store.pinsFor('r9')).toEqual([]);
+    await store.resetProgress();
+    expect(await store.bossRuns('b1')).toEqual([]);
+  });
+});

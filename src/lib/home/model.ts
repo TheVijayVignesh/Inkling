@@ -3,7 +3,7 @@
 import type { Attempt, ContentPack, Stage } from '../types';
 import { stageRequirement, type StageProgress } from '../progress/engine';
 
-export type MascotPose = 'idle' | 'cheering' | 'thinking' | 'sleeping';
+export type MascotPose = 'idle' | 'cheering' | 'thinking' | 'sleeping' | 'fighting';
 
 export interface StageCard {
   stage: Stage;
