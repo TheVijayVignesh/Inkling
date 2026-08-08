@@ -5,6 +5,7 @@ import type { StudyEvent } from '../ide/study.svelte';
 import { sound } from '../sound/sound.svelte';
 import { endRun, runState, scoreLocation, scoreTrace, submit, type BossRun, type PinAnswer } from './engine';
 import { RULES } from '../progress/rules';
+import type { BossAnimState } from './art/anim';
 
 export class BossFight {
   run = $state.raw<BossRun>(null as unknown as BossRun);
@@ -12,6 +13,8 @@ export class BossFight {
   /** Bumped on damage / stamina loss so the header can play a one-shot animation. */
   hit = $state<{ amount: number; nonce: number } | null>(null);
   hurt = $state(0);
+  /** What the boss character does next (bump nonce to replay). */
+  bossPose = $state<{ pose: BossAnimState; nonce: number }>({ pose: 'idle', nonce: 0 });
   error = $state<string | null>(null);
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
   private saving: Promise<unknown> = Promise.resolve();
@@ -65,6 +68,10 @@ export class BossFight {
       sound.play('stamina');
     }
     if (after.over && !before.over) sound.play('fight-end');
+    // The boss reacts: hurt when hit, attacks when you lose stamina; defeated at 0 HP, victorious when you run out.
+    const pose: BossAnimState | null =
+      after.hp <= 0 ? 'defeated' : after.stamina === 0 ? 'victory' : after.stamina < before.stamina ? 'attack' : after.dealt > before.dealt ? 'hurt' : null;
+    if (pose) this.bossPose = { pose, nonce: this.bossPose.nonce + 1 };
     await this.saveNow();
   }
 

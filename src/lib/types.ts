@@ -169,6 +169,8 @@ export interface Issue {
   goldTrace: TraceStep[];
   /** (+) Regression-test objective rubric (graded in M7). */
   regressionRubric: Rubric;
+  /** (+) Boss artwork id (src/lib/boss/art); generic art when missing. */
+  art?: string;
 }
 
 export interface Attempt {

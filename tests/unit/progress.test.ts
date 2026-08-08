@@ -294,3 +294,18 @@ describe('stage overview', () => {
     expect(s.stages[1].concepts[0]).toMatchObject({ value: 1, answered: 1, total: 4, mastered: false });
   });
 });
+
+describe('developer unlock', () => {
+  it('opens every stage and lifts concept locks without changing XP or mastery', async () => {
+    const { unlockAll } = await import('../../src/lib/progress/engine');
+    const p = pack([...STAGE1, q('sc1', 'mcq', 1, 1, ['c-scope']), q('s3', 'click_line', 1, 3)]);
+    const s = computeProgress(p, [att('a', 1, at(0))], [], at(0, 5));
+    const u = unlockAll(s);
+    expect(s.stages.map((x) => x.unlocked)).toEqual([true, false, false, false]);
+    expect(u.stages.every((x) => x.unlocked && x.requirement === null)).toBe(true);
+    expect(questionAccess(u, p.questions.find((x) => x.id === 's3')!)).toEqual({ kind: 'open' });
+    expect(questionAccess(u, STAGE1[0])).toEqual({ kind: 'open' });
+    expect(u.xp).toEqual(s.xp);
+    expect(u.concepts['c-clos'].value).toBe(s.concepts['c-clos'].value);
+  });
+});

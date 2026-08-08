@@ -580,7 +580,8 @@
           "weight": 1
         }
       ],
-      "referenceDiff": "--- a/src/policy.js\n+++ b/src/policy.js\n@@ -6,4 +6,4 @@ export const MAX_FEE_CENTS = 1000;\n /** How many days a member may keep a book. */\n export function loanDays(member) {\n-  return member.role === 'staff' ? LOAN_DAYS.staff : LOAN_DAYS.student;\n+  return member.type === 'staff' ? LOAN_DAYS.staff : LOAN_DAYS.student;\n }\n"
+      "referenceDiff": "--- a/src/policy.js\n+++ b/src/policy.js\n@@ -6,4 +6,4 @@ export const MAX_FEE_CENTS = 1000;\n /** How many days a member may keep a book. */\n export function loanDays(member) {\n-  return member.role === 'staff' ? LOAN_DAYS.staff : LOAN_DAYS.student;\n+  return member.type === 'staff' ? LOAN_DAYS.staff : LOAN_DAYS.student;\n }\n",
+      "art": "phantom-fine"
     }
   ],
   "repoIds": [

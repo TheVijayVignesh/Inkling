@@ -6,6 +6,8 @@
   import type { BossFight } from './fight.svelte';
   import { AVAILABLE_HP } from './engine';
   import { RULES } from '../progress/rules';
+  import BossSprite from './art/BossSprite.svelte';
+  import { artFor } from './art';
 
   let { fight }: { fight: BossFight } = $props();
   const st = $derived(fight.state);
@@ -44,6 +46,9 @@
       {/key}
     {/if}
   </div>
+  <div class="boss-art">
+    <BossSprite art={artFor(fight.issue.art)} pose={fight.bossPose.pose} nonce={fight.bossPose.nonce} size={92} />
+  </div>
   <div class="stamina" data-testid="stamina">
     <span class="hearts" aria-hidden="true">
       {#each hearts as full, i (i)}
@@ -71,7 +76,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 8px 22px;
-    padding: 6px 14px;
+    padding: 2px 14px;
     background: var(--panel);
     border-bottom: var(--border) solid var(--ink);
   }
@@ -166,6 +171,10 @@
       opacity: 0;
       transform: scale(1) rotate(-4deg);
     }
+  }
+  .boss-art {
+    margin-left: auto;
+    order: 10;
   }
   .stamina {
     display: flex;

@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import { settingsDialog } from '../settings.svelte';
   import { router } from '../router.svelte';
+  import { devTools } from '../dev.svelte';
 
   interface Props {
     /** Extra content between the nav and the gear (e.g. XP, task title). */
@@ -18,6 +19,7 @@
     {#if router.path !== '/ide'}<a href="#/ide">The Study</a>{/if}
     {#if import.meta.env.DEV}<a href="#/gallery">Gallery</a>{/if}
   </nav>
+  {#if devTools.unlockAll}<span class="dev-flag" data-testid="dev-unlock-flag">Dev: all unlocked</span>{/if}
   <div class="slot">{@render children?.()}</div>
   <button type="button" class="gear" aria-label="Settings" onclick={() => (settingsDialog.open = true)}>
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -69,6 +71,16 @@
     align-items: center;
     justify-content: flex-end;
     gap: 12px;
+  }
+  .dev-flag {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--on-fill);
+    background: var(--info);
+    border: var(--border-thin) dashed var(--ink);
+    border-radius: var(--radius);
+    padding: 1px 6px;
   }
   .gear {
     display: inline-flex;

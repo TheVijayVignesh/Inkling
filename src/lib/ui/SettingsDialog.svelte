@@ -6,9 +6,16 @@
   import { theme, MODE_PREFS, type ModePref } from '../theme/theme.svelte';
   import { createProgressStore } from '../store/db';
   import { sound } from '../sound/sound.svelte';
+  import { devTools } from '../dev.svelte';
+  import { progress } from '../progress/progress.svelte';
 
   const MODE_LABEL: Record<ModePref, string> = { light: 'Light', dark: 'Dark', system: 'System' };
   let confirming = $state(false);
+  // Once shown (dev build, or the switch is on), the Developer section stays for the session so it can be switched off.
+  let devShown = $state(devTools.available || devTools.unlockAll);
+  $effect(() => {
+    if (devTools.unlockAll) devShown = true;
+  });
   let resetting = $state(false);
   let resetError = $state<string | null>(null);
 
@@ -96,6 +103,25 @@
     </label>
     <p class="hint">Off by default. Sounds by Kenney (CC0).</p>
   </fieldset>
+
+  {#if devShown}
+    <fieldset class="dev">
+      <legend>Developer</legend>
+      <label class="check">
+        <input
+          class="real"
+          type="checkbox"
+          checked={devTools.unlockAll}
+          onchange={(e) => {
+            devTools.setUnlockAll(e.currentTarget.checked);
+            progress.refresh();
+          }}
+        />
+        Unlock all stages and bosses (testing)
+      </label>
+      <p class="hint">Lifts every mastery gate for playtesting. XP and mastery still count normally. Only in development builds.</p>
+    </fieldset>
+  {/if}
 
   <fieldset>
     <legend>Progress</legend>

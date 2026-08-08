@@ -3,7 +3,8 @@
 import type { ContentPack } from '../types';
 import { createContentLoader } from '../content/loader';
 import { createProgressStore, onProgressChange, type ProgressStore } from '../store/db';
-import { computeProgress, type ProgressSnapshot } from './engine';
+import { computeProgress, unlockAll, type ProgressSnapshot } from './engine';
+import { devTools } from '../dev.svelte';
 import { sound } from '../sound/sound.svelte';
 
 const TOAST_MS = 6000;
@@ -36,7 +37,8 @@ class ProgressState {
       this.pack ??= await createContentLoader().loadPack('js');
       const [attempts, events] = await Promise.all([this.store.allAttempts(), this.store.allEvents()]);
       if (mine !== this.seq) return; // a newer refresh is on its way
-      const snap = computeProgress(this.pack, attempts, events, Date.now());
+      const raw = computeProgress(this.pack, attempts, events, Date.now());
+      const snap = devTools.unlockAll ? unlockAll(raw) : raw;
       const fresh = this.seen ? snap.milestones.filter((m) => !this.seen!.has(m.key)) : [];
       for (const m of fresh) this.toast(m.text);
       if (fresh.length) sound.play('levelup');

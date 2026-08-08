@@ -1,4 +1,11 @@
 <script lang="ts">
+  import BossSprite from '../lib/boss/art/BossSprite.svelte';
+  import PhantomFine, { FRAMES as PF_FRAMES } from '../lib/boss/art/PhantomFine.svelte';
+  import { BOSS_ART } from '../lib/boss/art';
+  import { BOSS_STATES, type BossAnimState } from '../lib/boss/art/anim';
+  const phantom = BOSS_ART['phantom-fine'];
+  let bossPose = $state<BossAnimState>('idle');
+  let bossNonce = $state(0);
   import { InkButton, PaperPanel, ComicBadge, XPBar, BossHPBar, Mascot, LockNote } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
 
@@ -86,6 +93,22 @@
       </ul>
     </PaperPanel>
 
+    <PaperPanel title="Boss art: The Phantom Fine" data-testid="boss-art-preview">
+      <div class="boss-preview">
+        <BossSprite art={phantom} pose={bossPose} nonce={bossNonce} size={180} loopIdle />
+        <div class="boss-buttons" role="group" aria-label="Play a boss animation">
+          {#each BOSS_STATES as st}
+            <button type="button" onclick={() => ((bossPose = st), bossNonce++)}>{st}</button>
+          {/each}
+        </div>
+      </div>
+      <ul class="frames" aria-label="Every frame">
+        {#each PF_FRAMES as f}
+          <li><PhantomFine frame={f} size={110} /><span class="caption">{f}</span></li>
+        {/each}
+      </ul>
+    </PaperPanel>
+
     <PaperPanel title="Locked card" locked>
       <p class="prose">Locked content stays visible and dimmed; text stays ink for contrast.</p>
       <LockNote requirement="Master Stage 1 at 80%" />
@@ -106,6 +129,43 @@
 </main>
 
 <style>
+  .boss-preview {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .boss-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .boss-buttons button {
+    font: inherit;
+    color: var(--on-fill);
+    background: var(--info);
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    padding: 4px 10px;
+    cursor: pointer;
+  }
+  .frames {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .frames li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 12px;
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    padding: 4px;
+  }
   main {
     max-width: 1100px;
     margin: 0 auto;

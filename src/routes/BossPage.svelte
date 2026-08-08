@@ -19,10 +19,13 @@
   import { createProgressStore, type StoredBossRun } from '../lib/store/db';
   import { router } from '../lib/router.svelte';
   import type { Issue, Repo } from '../lib/types';
+  import BossSprite from '../lib/boss/art/BossSprite.svelte';
+  import { artFor } from '../lib/boss/art';
 
   const loader = createContentLoader();
   const store = createProgressStore();
   const B = RULES.boss;
+  const END_PAUSE_MS = 1700;
 
   let issue = $state<Issue | null>(null);
   let repo = $state.raw<Repo | null>(null);
@@ -93,6 +96,8 @@
     const f = fight;
     if (!f || !f.state.over) return;
     f.saveNow().then(async () => {
+      // Let the boss's final reaction play before the debrief.
+      await new Promise((r) => setTimeout(r, END_PAUSE_MS));
       runs = await store.bossRuns(f.issue.id);
       fight = null;
       study = null;
@@ -133,10 +138,16 @@
           <p class="prose">There is no such boss. <a href="#/stage?n=4">Back to Stage 4</a>.</p>
         </PaperPanel>
       {:else if runId !== null}
-        <header class="head">
-          <p class="kicker">Debrief{viewed ? ` · ${when(viewed.startedAt)}` : ''}</p>
-          <h1 class="display">{issue.title}</h1>
-        </header>
+        <div class="hero">
+          <header class="head">
+            <p class="kicker">Debrief{viewed ? ` · ${when(viewed.startedAt)}` : ''}</p>
+            <h1 class="display">{issue.title}</h1>
+          </header>
+          {#if viewed}
+            {@const end = runState(viewed).hp <= 0 ? 'defeated' : viewed.endReason === 'stamina' ? 'victory' : 'idle'}
+            <BossSprite art={artFor(issue.art)} pose={end} size={150} />
+          {/if}
+        </div>
         {#if viewed && viewed.endedAt !== null}
           <BossDebrief {issue} {repo} run={viewed} />
           <div class="actions">
@@ -150,10 +161,13 @@
           </PaperPanel>
         {/if}
       {:else}
-        <header class="head">
-          <p class="kicker">Boss · Stage 4</p>
-          <h1 class="display">{issue.title}</h1>
-        </header>
+        <div class="hero">
+          <header class="head">
+            <p class="kicker">Boss · Stage 4</p>
+            <h1 class="display">{issue.title}</h1>
+          </header>
+          <BossSprite art={artFor(issue.art)} size={170} loopIdle />
+        </div>
         <PaperPanel title="The fight" level={2} locked={!unlocked} data-testid="boss-intro">
           <p class="prose">
             A bug report about a codebase you haven't seen. Investigate it in The Study: find where it goes wrong, trace how the bad value
@@ -228,6 +242,13 @@
     border: var(--border-thin) solid var(--ink);
     padding: 8px 12px;
     margin: 0;
+  }
+  .hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
   }
   .head {
     align-self: flex-start;

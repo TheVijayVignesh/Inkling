@@ -430,3 +430,17 @@ export function stageOverview(pack: ContentPack, snap: Pick<ProgressSnapshot, 'c
   }));
   return { stage, view, lessons, exercises, questionIds: inStage.map((q) => q.id) };
 }
+
+// ---- developer unlock ----
+
+/**
+ * Testing aid: every stage open and no concept locks, so any lesson, question or boss can be played. Mastery, XP and
+ * everything else are computed exactly as usual; only the gates are lifted.
+ */
+export function unlockAll(snap: ProgressSnapshot): ProgressSnapshot {
+  return {
+    ...snap,
+    stages: snap.stages.map((s) => ({ ...s, unlocked: true, requirement: null })),
+    concepts: Object.fromEntries(Object.entries(snap.concepts).map(([k, c]) => [k, { ...c, lockedBy: [] }])),
+  };
+}
