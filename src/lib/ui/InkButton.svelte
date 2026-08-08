@@ -30,14 +30,16 @@
       box-shadow var(--press-ms) ease-out;
   }
   .primary {
+    color: var(--on-fill);
     background: var(--reward);
     box-shadow: var(--shadow-small);
   }
   .primary:active:not(:disabled) {
     transform: translate(4px, 4px);
-    box-shadow: 0 0 0 var(--ink);
+    box-shadow: 0 0 0 var(--line);
   }
   .secondary {
+    color: var(--on-fill);
     background: var(--info);
     border-width: var(--border-thin);
     padding: 6px 12px;
@@ -47,6 +49,7 @@
   }
   .ink-button:disabled {
     cursor: not-allowed;
+    color: var(--ink);
     background: var(--panel);
     box-shadow: none;
     border-style: dashed;

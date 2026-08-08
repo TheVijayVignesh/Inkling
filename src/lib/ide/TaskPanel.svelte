@@ -8,6 +8,7 @@
   import type { Study } from './study.svelte';
   import { QuestionAttempt } from '../grading/attempt.svelte';
   import { promptText } from '../grading/graders';
+  import { TYPE_LABEL } from '../content/labels';
   import { enclosingSymbols } from './symbols';
   import Hints from '../lesson/Hints.svelte';
   import Feedback from '../lesson/Feedback.svelte';
@@ -26,17 +27,6 @@
   let { study, store, questions, selectedId, onselect }: Props = $props();
 
   const NAV_TYPES = new Set(['click_line', 'click_function', 'ordered_trace']);
-  const TYPE_LABEL: Record<string, string> = {
-    click_line: 'Find the line',
-    click_function: 'Find the function',
-    ordered_trace: 'Trace the path',
-    predict_output: 'Predict the output',
-    short_answer: 'Work out the value',
-    multi_select: 'Select all that apply',
-    mcq: 'Choose one',
-    spot_error: 'Spot the error',
-    fill_blank: 'Fill the blanks',
-  };
 
   // Easiest first: stage, then difficulty.
   const ordered = $derived([...questions].sort((x, y) => x.stage - y.stage || x.difficulty - y.difficulty));
@@ -299,6 +289,7 @@
   }
   .picker button.readonly,
   .hidden-item {
+    color: var(--ink);
     background: var(--locked);
     border-style: dashed;
   }
@@ -343,7 +334,7 @@
   .icon {
     font: inherit;
     font-size: 13px;
-    color: var(--ink);
+    color: var(--on-fill);
     background: var(--info);
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
@@ -352,10 +343,12 @@
   }
   .back {
     align-self: flex-start;
+    color: var(--ink);
     background: var(--panel);
   }
   .small:disabled,
   .icon:disabled {
+    color: var(--ink);
     background: var(--panel);
     border-style: dashed;
     cursor: not-allowed;

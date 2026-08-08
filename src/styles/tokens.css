@@ -3,12 +3,18 @@
   --bg: #ffd84a; /* page; halftone dots only on the page background */
   --halftone: #f2b705;
   --panel: #ffffff;
-  --ink: #111111;
+  --ink: #111111; /* text on panels and the page */
+  --line: #111111; /* outlines and hard shadows */
+  --on-fill: #111111; /* text on vivid fills (reward, info, boss, highlight): always dark */
+  --field: #ffffff; /* text inputs */
+  --blank: #fff1a8; /* fill-in-the-blank inputs */
+  --error-fill: #fad7da; /* error messages, error lines in run output */
+  --backdrop: rgb(17 17 17 / 0.45); /* behind dialogs */
   --border: 4px;
   --border-thin: 2px;
   --radius: 4px;
-  --shadow: 6px 6px 0 var(--ink);
-  --shadow-small: 4px 4px 0 var(--ink);
+  --shadow: 6px 6px 0 var(--line);
+  --shadow-small: 4px 4px 0 var(--line);
   --reward: #ffd84a; /* XP fill, primary buttons, active file */
   --boss: #e63946; /* boss HP fill; never as text */
   --info: #9cc5e8; /* secondary buttons */
@@ -29,6 +35,26 @@
   --damage-ms: 240ms;
 
   color-scheme: light;
+}
+
+/*
+ * Dark Sunday Comics: night-edition comic. Deep tinted page with brighter halftone dots (per color theme), charcoal
+ * panels with black outlines and hard black shadows, warm off-white text, vivid fills keep dark text.
+ * Contrast pairs are listed in docs/DESIGN.md and enforced in tests/unit/palettes.test.ts.
+ */
+:root[data-mode='dark'] {
+  --panel: #24222b;
+  --ink: #f3ecd9;
+  --line: #000000;
+  --field: #17161c;
+  --blank: #4a4220;
+  --error-fill: #5c2229;
+  --backdrop: rgb(0 0 0 / 0.6);
+  --locked: #322f38;
+  --muted: #bab19f;
+  --keyword: #8fb8f0;
+  --highlight: rgba(230, 57, 70, 0.3);
+  color-scheme: dark;
 }
 
 *,

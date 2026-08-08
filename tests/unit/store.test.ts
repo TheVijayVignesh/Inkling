@@ -163,3 +163,20 @@ describe('v3: events and review attempts', () => {
     await expect(store.recordEvent({ kind: 'nope' as 'reveal', questionId: 'q1', ts: 1 })).rejects.toThrow(/kind/);
   });
 });
+
+describe('reset progress', () => {
+  it('deletes attempts and events but keeps pins, and notifies', async () => {
+    const store = createProgressStore(openProgressDB(freshName()));
+    await store.recordAttempt(attempt());
+    await store.recordEvent({ kind: 'reveal', questionId: 'q1', ts: 2 });
+    await store.addPin({ repoId: 'r1', file: 'a.js', range: [1, 1], note: 'keep', ts: 1 });
+    let changes = 0;
+    const off = onProgressChange(() => changes++);
+    await store.resetProgress();
+    off();
+    expect(changes).toBe(1);
+    expect(await store.countAttempts()).toBe(0);
+    expect(await store.allEvents()).toEqual([]);
+    expect(await store.pinsFor('r1')).toHaveLength(1);
+  });
+});

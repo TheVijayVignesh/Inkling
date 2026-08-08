@@ -21,7 +21,7 @@
     padding: 2px 8px;
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
-    box-shadow: 2px 2px 0 var(--ink);
+    box-shadow: 2px 2px 0 var(--line);
     font-family: var(--font-ui);
     font-weight: 700;
     font-size: 13px;
@@ -32,15 +32,19 @@
     white-space: nowrap;
   }
   .reward {
+    color: var(--on-fill);
     background: var(--reward);
   }
   .info {
+    color: var(--on-fill);
     background: var(--info);
   }
   .boss {
+    color: var(--on-fill);
     background: var(--boss);
   }
   .plain {
+    color: var(--ink);
     background: var(--panel);
   }
   .tilt {

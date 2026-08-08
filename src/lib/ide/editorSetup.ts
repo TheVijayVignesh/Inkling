@@ -6,7 +6,7 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { javascript } from '@codemirror/lang-javascript';
 import { standardKeymap } from '@codemirror/commands';
 import { tags as t } from '@lezer/highlight';
-import { CODE_COLORS as C } from './codeColors';
+import { CODE_VARS as C } from './codeColors';
 
 export const highlight = HighlightStyle.define([
   { tag: [t.keyword, t.controlKeyword, t.moduleKeyword, t.operatorKeyword, t.definitionKeyword, t.bool, t.null], color: C.keyword },
@@ -26,7 +26,7 @@ export const editorTheme = EditorView.theme({
   '&.cm-focused': { outline: 'none' },
   '.cm-cursor': { borderLeftWidth: '2px', borderLeftColor: C.text },
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': { backgroundColor: C.selection },
-  '.cm-pin-layer .cm-pinned': { backgroundColor: 'var(--highlight)' },
+  '.cm-pin-layer .cm-pinned': { backgroundColor: C.pinned },
   // Find in file (Mod+F). Matches: light yellow + outline, so they don't rely on color alone.
   '.cm-searchMatch': { backgroundColor: C.match, outline: `1px solid ${C.text}` },
   '.cm-searchMatch-selected': { backgroundColor: C.selection, outline: `2px solid ${C.text}` },
@@ -38,6 +38,7 @@ export const editorTheme = EditorView.theme({
   '.cm-search .cm-button': {
     backgroundImage: 'none',
     backgroundColor: 'var(--info)',
+    color: 'var(--on-fill)',
     border: `2px solid ${C.text}`,
     borderRadius: '4px',
     padding: '2px 8px',

@@ -6,8 +6,9 @@
 
   let { pose = 'idle', size = 96 }: { pose?: MascotPose; size?: number } = $props();
 
-  const W = 'var(--panel)';
-  const INK = 'var(--ink)';
+  // Always a black ink drop with white gloves, in light and dark mode alike.
+  const W = '#ffffff';
+  const INK = '#111111';
   const MOUTH = '#5b1420';
   const TONGUE = '#e8667a';
   const BODY = 'M80 20 C80 20 38 64 38 98 A42 42 0 0 0 122 98 C122 64 80 20 80 20 Z';
@@ -149,5 +150,12 @@
   .mascot {
     flex: none;
     display: block;
+  }
+  /* Dark mode: the black character stands in a halftone spotlight of the reward color, like a night-edition panel. */
+  :global(:root[data-mode='dark']) .mascot {
+    background:
+      radial-gradient(rgb(0 0 0 / 0.18) 20%, transparent 22%) 0 0 / 8px 8px,
+      radial-gradient(ellipse 50% 46% at 50% 54%, var(--reward) 98%, transparent 100%);
+    border-radius: 50%;
   }
 </style>

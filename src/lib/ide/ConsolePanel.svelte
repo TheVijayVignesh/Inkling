@@ -75,7 +75,7 @@
     font-family: var(--font-code);
     font-weight: 400;
     font-size: 13px;
-    color: #665e53;
+    color: var(--muted);
     white-space: pre-wrap;
   }
   .src::before {
@@ -110,8 +110,8 @@
     border: var(--border-thin) solid var(--ink);
     border-radius: 6px;
     resize: vertical;
-    color: #111111;
-    background: #ffffff;
+    color: var(--code-text);
+    background: var(--code-background);
   }
   .buttons {
     display: flex;
@@ -121,7 +121,7 @@
   button {
     font: inherit;
     font-size: 14px;
-    color: var(--ink);
+    color: var(--on-fill);
     background: var(--info);
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
@@ -129,9 +129,11 @@
     cursor: pointer;
   }
   .run-btn {
+    color: var(--on-fill);
     background: var(--reward);
   }
   button:disabled {
+    color: var(--ink);
     background: var(--panel);
     border-style: dashed;
     cursor: not-allowed;

@@ -52,6 +52,15 @@ export interface StageProgress {
   /** Unlock text for a locked stage. */
   requirement: string | null;
   hasQuestions: boolean;
+  /** Each concept with questions in this stage, measured on this stage's questions only. */
+  concepts: StageConcept[];
+}
+export interface StageConcept extends Mastery {
+  id: string;
+  title: string;
+  masteredAt: number | null;
+  answered: number;
+  total: number;
 }
 export interface Achievement {
   id: string;
@@ -288,7 +297,18 @@ export function computeProgress(pack: ContentPack, attemptsIn: AttemptInput[], e
     const times = inStage.map((c) => stageMasteredAt.get(`${c.id}|${s}`));
     const cleared = times.every((t) => t !== undefined);
     const clearedAt = inStage.length && cleared ? Math.max(...(times as number[])) : null;
-    const values = inStage.map((c) => masteryOf(evidence(questionsOf(c.id, s))).value);
+    const stageConcepts: StageConcept[] = inStage.map((c) => {
+      const qs = questionsOf(c.id, s);
+      return {
+        ...masteryOf(evidence(qs)),
+        id: c.id,
+        title: c.title,
+        masteredAt: stageMasteredAt.get(`${c.id}|${s}`) ?? null,
+        answered: qs.filter((q) => seen.has(q.id)).length,
+        total: qs.length,
+      };
+    });
+    const values = stageConcepts.map((c) => c.value);
     const prev = stages[stages.length - 1];
     // Stages without questions never block (cleared = vacuously true).
     const unlocked = s === 1 || (!!prev && prev.unlocked && (prev.clearedAt !== null || !prev.hasQuestions));
@@ -299,6 +319,7 @@ export function computeProgress(pack: ContentPack, attemptsIn: AttemptInput[], e
       clearedAt,
       requirement: unlocked ? null : stageRequirement(s),
       hasQuestions: inStage.length > 0,
+      concepts: stageConcepts,
     });
     if (clearedAt !== null && s <= 3) achieved.set(`stage-${s}-cleared`, clearedAt);
   }
@@ -367,4 +388,45 @@ export function pickReviewQuestion(
     return a.id.localeCompare(b.id);
   });
   return sorted[0] ?? null;
+}
+
+// ---- stage overview ----
+
+export interface StageOverview {
+  stage: StageProgress;
+  /** open: answerable; readonly: the next locked stage; hidden: further ahead (only lock lines). */
+  view: 'open' | 'readonly' | 'hidden';
+  lessons: { id: string; conceptId: string; title: string; questionIds: string[]; lockedBy: string[] }[];
+  /** Questions answered in The Study, grouped by repo, easiest first. */
+  exercises: { repoId: string; questions: Question[] }[];
+  questionIds: string[];
+}
+
+/** What a stage contains and how far along it is. Scales with content: everything is found by stage. */
+export function stageOverview(pack: ContentPack, snap: Pick<ProgressSnapshot, 'concepts' | 'stages'>, n: Stage): StageOverview {
+  const stage = snap.stages.find((s) => s.stage === n)!;
+  const firstLocked = snap.stages.find((s) => !s.unlocked)?.stage;
+  const view = stage.unlocked ? 'open' : n === firstLocked ? 'readonly' : 'hidden';
+  const inStage = pack.questions.filter((q) => q.stage === n && q.type !== 'free_text');
+  const inLesson = new Set(pack.lessons.flatMap((l) => l.questionIds));
+  const lessons = pack.lessons
+    .filter((l) => {
+      const concept = pack.concepts.find((c) => c.id === l.conceptId);
+      const qs = inStage.filter((q) => l.questionIds.includes(q.id));
+      return qs.length > 0 || (concept?.stage === n && !l.questionIds.length);
+    })
+    .map((l) => ({
+      id: l.id,
+      conceptId: l.conceptId,
+      title: pack.concepts.find((c) => c.id === l.conceptId)?.title ?? l.conceptId,
+      questionIds: l.questionIds.filter((id) => inStage.some((q) => q.id === id)),
+      lockedBy: snap.concepts[l.conceptId]?.lockedBy ?? [],
+    }));
+  const byRepo = new Map<string, Question[]>();
+  for (const q of inStage) if (q.codeRef && !inLesson.has(q.id)) byRepo.set(q.codeRef.repoId, [...(byRepo.get(q.codeRef.repoId) ?? []), q]);
+  const exercises = [...byRepo].map(([repoId, qs]) => ({
+    repoId,
+    questions: qs.sort((a, b) => a.difficulty - b.difficulty || a.id.localeCompare(b.id)),
+  }));
+  return { stage, view, lessons, exercises, questionIds: inStage.map((q) => q.id) };
 }

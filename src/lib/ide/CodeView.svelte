@@ -70,7 +70,7 @@
     toDOM() {
       const s = document.createElement('span');
       s.setAttribute('aria-hidden', 'true');
-      s.style.cssText = 'display:block;width:8px;height:8px;background:#111;transform:rotate(45deg)';
+      s.style.cssText = 'display:block;width:8px;height:8px;background:var(--code-text);transform:rotate(45deg)';
       return s;
     }
   }

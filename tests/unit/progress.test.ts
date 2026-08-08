@@ -266,3 +266,31 @@ describe('fixture pack', () => {
     expect(s.xp.level).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe('stage overview', () => {
+  const fixture = JSON.parse(readFileSync('public/content/js/pack.json', 'utf8')) as ContentPack;
+  it('fresh: Stage 1 open with its lesson, Stage 2 readable with repo exercises, Stage 3 hidden, Stage 4 empty', async () => {
+    const { stageOverview } = await import('../../src/lib/progress/engine');
+    const s = computeProgress(fixture, [], [], at(0));
+    const s1 = stageOverview(fixture, s, 1);
+    expect(s1.view).toBe('open');
+    expect(s1.lessons.map((l) => [l.id, l.questionIds.length])).toEqual([['lesson-js-closures', 8]]);
+    expect(s1.exercises).toEqual([]);
+    const s2 = stageOverview(fixture, s, 2);
+    expect(s2.view).toBe('readonly');
+    expect(s2.exercises.map((e) => [e.repoId, e.questions.map((q) => q.id)])).toEqual([
+      ['sample-counter', ['q-counter-click-increment']],
+      ['sample-shop', ['q-shop-click-subtotal', 'q-shop-click-discount', 'q-shop-current']],
+    ]);
+    expect(s2.stage.concepts.map((c) => [c.id, c.total, c.value])).toEqual([['js-closures', 4, null]]);
+    expect(stageOverview(fixture, s, 3).view).toBe('hidden');
+    expect(stageOverview(fixture, s, 3).exercises[0].questions.map((q) => q.difficulty)).toEqual([3, 3, 4, 4, 4, 4, 5]);
+    const s4 = stageOverview(fixture, s, 4);
+    expect([s4.lessons.length, s4.exercises.length, s4.questionIds.length]).toEqual([0, 0, 0]);
+  });
+  it('per-stage concept mastery only counts that stage’s questions', () => {
+    const s = computeProgress(fixture, [att('q-shop-current', 1, at(0)), att('q-closures-mcq', 0, at(0, 1))], [], at(0, 5));
+    expect(s.stages[0].concepts[0]).toMatchObject({ value: 0, answered: 1, total: 8 });
+    expect(s.stages[1].concepts[0]).toMatchObject({ value: 1, answered: 1, total: 4, mastered: false });
+  });
+});

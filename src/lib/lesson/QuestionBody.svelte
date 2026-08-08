@@ -235,9 +235,11 @@
     cursor: pointer;
     font-family: var(--font-text);
     font-weight: 400;
+    color: var(--ink);
     background: var(--panel);
   }
   .choice:has(input:checked) {
+    color: var(--on-fill);
     background: var(--reward);
   }
   .choice.right {
@@ -255,6 +257,7 @@
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
     padding: 0 6px;
+    color: var(--ink);
     background: var(--panel);
   }
   .template {
@@ -262,7 +265,8 @@
     padding: 10px;
     border: var(--border-thin) solid var(--ink);
     border-radius: 6px;
-    background: #ffffff;
+    background: var(--code-background);
+    color: var(--code-text);
     font-family: var(--font-code);
     font-weight: 400;
     font-size: var(--code-size);
@@ -274,10 +278,10 @@
     font: inherit;
     border: none;
     border-bottom: var(--border-thin) solid var(--ink);
-    background: #fff1a8;
+    background: var(--blank);
     padding: 0 4px;
     width: 6ch;
-    color: #111111;
+    color: var(--ink);
   }
   .how {
     margin: 0;
@@ -295,8 +299,8 @@
     padding: 8px;
     border: var(--border-thin) solid var(--ink);
     border-radius: 6px;
-    color: #111111;
-    background: #ffffff;
+    color: var(--ink);
+    background: var(--field);
   }
   textarea {
     resize: vertical;

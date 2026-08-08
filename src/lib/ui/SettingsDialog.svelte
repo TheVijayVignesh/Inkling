@@ -1,7 +1,29 @@
 <script lang="ts">
   import InkButton from './InkButton.svelte';
+  import ConfirmDialog from './ConfirmDialog.svelte';
   import { PALETTES } from '../theme/palettes';
-  import { theme } from '../theme/theme.svelte';
+  import { theme, MODE_PREFS, type ModePref } from '../theme/theme.svelte';
+  import { createProgressStore } from '../store/db';
+
+  const MODE_LABEL: Record<ModePref, string> = { light: 'Light', dark: 'Dark', system: 'System' };
+  let confirming = $state(false);
+  let resetting = $state(false);
+  let resetError = $state<string | null>(null);
+
+  async function resetProgress() {
+    resetting = true;
+    resetError = null;
+    try {
+      const store = createProgressStore();
+      await store.resetProgress();
+      await store.close();
+      // Every open screen rebuilds from the (now empty) progress data.
+      location.reload();
+    } catch (e) {
+      resetError = `Could not reset: ${e instanceof Error ? e.message : String(e)}`;
+      resetting = false;
+    }
+  }
 
   let { open = $bindable(false) }: { open: boolean } = $props();
   let dialog: HTMLDialogElement;
@@ -14,6 +36,19 @@
 
 <dialog bind:this={dialog} aria-labelledby="settings-title" onclose={() => (open = false)}>
   <h2 id="settings-title" class="display">Settings</h2>
+
+  <fieldset>
+    <legend>Appearance</legend>
+    <div class="modes">
+      {#each MODE_PREFS as m (m)}
+        <label class="mode" class:selected={theme.modePref === m}>
+          <input type="radio" name="mode" value={m} checked={theme.modePref === m} onchange={() => theme.setMode(m)} />
+          <span>{MODE_LABEL[m]}</span>
+        </label>
+      {/each}
+    </div>
+    <p class="hint">System follows your device{theme.modePref === 'system' ? ` (now ${theme.mode})` : ''}. Saved on this device.</p>
+  </fieldset>
 
   <fieldset>
     <legend>Color theme</legend>
@@ -30,10 +65,10 @@
           <span
             class="preview"
             aria-hidden="true"
-            style:--p-bg={p.bg}
-            style:--p-dot={p.halftone}
-            style:--p-reward={p.reward}
-            style:--p-info={p.info}
+            style:--p-bg={theme.mode === 'dark' ? p.dark.bg : p.bg}
+            style:--p-dot={theme.mode === 'dark' ? p.dark.halftone : p.halftone}
+            style:--p-reward={theme.mode === 'dark' ? p.dark.reward : p.reward}
+            style:--p-info={theme.mode === 'dark' ? p.dark.info : p.info}
           >
             <span class="chip reward"></span>
             <span class="chip info"></span>
@@ -42,7 +77,13 @@
         </label>
       {/each}
     </div>
-    <p class="hint">Changes the page background and reward/accent colors. Saved on this device.</p>
+    <p class="hint">Changes the page background and reward/accent colors, in light and dark mode. Saved on this device.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Progress</legend>
+    <p class="hint first">Start over: deletes every answer, XP, levels, mastery, streaks, achievements and review schedules. Themes, settings, pins and open files stay.</p>
+    <div><InkButton variant="secondary" onclick={() => (confirming = true)}>Reset progress…</InkButton></div>
   </fieldset>
 
   <p class="prose more">Provider quotas, sound and reduced motion arrive with later milestones.</p>
@@ -50,6 +91,16 @@
     <InkButton type="submit">Close</InkButton>
   </form>
 </dialog>
+
+<ConfirmDialog
+  bind:open={confirming}
+  title="Reset all progress?"
+  message="This deletes every answer, XP, mastery, streaks, achievements and review schedules on this device. It can't be undone. Themes and settings are kept."
+  confirmLabel="Yes, reset progress"
+  busy={resetting}
+  error={resetError}
+  onconfirm={resetProgress}
+/>
 
 <style>
   dialog {
@@ -62,7 +113,7 @@
     width: min(560px, calc(100vw - 32px));
   }
   dialog::backdrop {
-    background: rgb(17 17 17 / 0.45);
+    background: var(--backdrop);
   }
   h2 {
     margin: 0 0 8px;
@@ -77,6 +128,30 @@
   legend {
     padding: 0 6px;
     font-size: 16px;
+  }
+  .modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .mode {
+    position: relative;
+    padding: 6px 16px;
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .mode.selected {
+    color: var(--on-fill);
+    background: var(--reward);
+    box-shadow: var(--shadow-small);
+  }
+  .mode:has(input:focus-visible) {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+  .hint.first {
+    margin: 0 0 8px;
   }
   .themes {
     display: grid;
@@ -131,9 +206,11 @@
     border-radius: var(--radius);
   }
   .chip.reward {
+    color: var(--on-fill);
     background: var(--p-reward);
   }
   .chip.info {
+    color: var(--on-fill);
     background: var(--p-info);
   }
   .name {

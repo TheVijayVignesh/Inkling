@@ -26,7 +26,8 @@
     padding: 8px 10px;
     border: var(--border-thin) solid var(--ink);
     border-radius: 6px;
-    background: #ffffff;
+    background: var(--code-background);
+    color: var(--code-text);
     font-family: var(--font-code);
     font-weight: 400;
     font-size: 14px;
@@ -40,15 +41,15 @@
     font-weight: 700;
     text-transform: uppercase;
     font-size: 11px;
-    border: 1px solid #111111;
+    border: 1px solid var(--code-text);
     border-radius: 3px;
     padding: 0 3px;
   }
   .error {
-    background: #fad7da;
+    background: var(--error-fill);
   }
   .empty {
-    color: #665e53;
+    color: var(--code-comment);
   }
   .note {
     margin: 4px 0 0;

@@ -218,6 +218,7 @@
   .loading {
     margin: 16px;
     padding: 8px 12px;
+    color: var(--ink);
     background: var(--panel);
     border: var(--border-thin) solid var(--ink);
     display: inline-block;
@@ -246,7 +247,7 @@
   .toolbar button {
     font: inherit;
     font-size: 13px;
-    color: var(--ink);
+    color: var(--on-fill);
     background: var(--info);
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
@@ -260,9 +261,11 @@
     font-size: 11px;
   }
   .toolbar .pin {
+    color: var(--on-fill);
     background: var(--reward);
   }
   .toolbar button:disabled {
+    color: var(--ink);
     background: var(--panel);
     border-style: dashed;
     cursor: not-allowed;
@@ -280,7 +283,7 @@
     overflow: hidden;
     border: var(--border-thin) solid var(--ink);
     border-radius: 6px;
-    background: #ffffff;
+    background: var(--code-background);
   }
   .empty {
     color: var(--muted);

@@ -25,6 +25,8 @@ export async function seedSolved(page: Page, pick: (q: Question) => boolean) {
     await new Promise((r) => (tx.oncomplete = r));
     db.close();
   }, ids);
+  await page.reload();
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
 }
 
 /** Stage 1 (all lesson checks) plus three Stage 2 questions of two kinds: Stages 2 and 3 unlock. */

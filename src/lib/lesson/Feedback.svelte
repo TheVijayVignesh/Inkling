@@ -55,7 +55,7 @@
     padding: 6px 8px;
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
-    background: #fad7da;
+    background: var(--error-fill);
   }
   .restored {
     margin: 0 0 4px;
@@ -87,7 +87,7 @@
   .actions button {
     font: inherit;
     font-size: 14px;
-    color: var(--ink);
+    color: var(--on-fill);
     background: var(--info);
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
@@ -100,6 +100,7 @@
     padding: 8px 10px;
     border: var(--border-thin) dashed var(--ink);
     border-radius: var(--radius);
+    color: var(--ink);
     background: var(--panel);
   }
 </style>

@@ -151,6 +151,7 @@
     border-color: var(--ink);
   }
   .row.active {
+    color: var(--on-fill);
     background: var(--reward);
     border-color: var(--ink);
   }

@@ -156,6 +156,13 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
       );
       return out;
     },
+    /** Deletes every attempt and event (so XP, mastery, streaks, achievements and reviews start over). Pins stay. */
+    async resetProgress(): Promise<void> {
+      const db = await dbPromise;
+      const tx = db.transaction(['attempts', 'events'], 'readwrite');
+      await Promise.all([tx.objectStore('attempts').clear(), tx.objectStore('events').clear(), tx.done]);
+      notify();
+    },
     async countAttempts(): Promise<number> {
       return (await dbPromise).count('attempts');
     },

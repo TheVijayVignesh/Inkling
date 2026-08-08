@@ -180,6 +180,7 @@
     cursor: pointer;
   }
   .tabs button[aria-selected='true'] {
+    color: var(--on-fill);
     background: var(--reward);
   }
   .panel {
@@ -287,9 +288,11 @@
     flex: none;
   }
   .loc-btn {
+    color: var(--ink);
     background: var(--panel);
   }
   .remove {
+    color: var(--on-fill);
     background: var(--info);
   }
 </style>

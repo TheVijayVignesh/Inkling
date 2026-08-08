@@ -7,6 +7,7 @@
   import DevM1 from './routes/DevM1.svelte';
   import NotFound from './routes/NotFound.svelte';
   import SkillsPage from './routes/SkillsPage.svelte';
+  import StagePage from './routes/StagePage.svelte';
   import Toasts from './lib/progress/Toasts.svelte';
 
   // The Study and lessons pull in CodeMirror (~145 kB gzip); load them only when visited.
@@ -41,6 +42,8 @@
   {:catch e}
     <p class="route-loading" role="alert">Could not load the review: {e.message}</p>
   {/await}
+{:else if router.path === '/stage'}
+  {#key router.query.n}<StagePage />{/key}
 {:else if router.path === '/skills'}
   <SkillsPage />
 {:else if router.path === '/gallery'}

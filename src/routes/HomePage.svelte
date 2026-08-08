@@ -112,6 +112,8 @@
             {:else}
               <ComicBadge tone="plain">Open</ComicBadge>
             {/if}
+            <!-- The whole card opens the stage overview (stretched link). -->
+            <a class="stage-link" href="#/stage?n={s.stage}">{s.locked ? 'How to unlock' : 'View stage'} <span aria-hidden="true">→</span><span class="visually-hidden">: Stage {s.stage}</span></a>
           </PaperPanel>
         </li>
       {/each}
@@ -175,6 +177,7 @@
     gap: 24px;
   }
   .error {
+    color: var(--ink);
     background: var(--panel);
     border: var(--border-thin) solid var(--ink);
     padding: 8px 12px;
@@ -230,6 +233,7 @@
     border-radius: var(--radius);
   }
   .lang.active {
+    color: var(--on-fill);
     background: var(--reward);
     box-shadow: var(--shadow-small);
     font-size: 18px;
@@ -238,6 +242,7 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+    color: var(--ink);
     background: var(--locked);
     border-style: dashed;
   }
@@ -267,6 +272,29 @@
   }
   .mastery {
     margin: 0;
+  }
+  .stages li > :global(*) {
+    position: relative;
+  }
+  .stage-link {
+    margin-top: auto;
+    color: var(--ink);
+    font-size: 14px;
+  }
+  .stage-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .stages li > :global(*:hover) {
+    transform: translate(-1px, -1px);
+  }
+  .stages li > :global(*:has(.stage-link:focus-visible)) {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+  .stage-link:focus-visible {
+    outline: none;
   }
   .cards {
     display: grid;
@@ -300,6 +328,7 @@
     display: flex;
     gap: 10px;
     align-items: center;
+    color: var(--ink);
     background: var(--panel);
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);

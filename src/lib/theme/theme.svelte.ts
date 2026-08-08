@@ -1,8 +1,15 @@
-// Active color theme: applied as CSS custom properties on <html>, remembered in localStorage.
-// Storage may be missing or throw; the app then falls back to the default and still works.
+// Active look: color theme (palette) plus light/dark mode, applied as CSS custom properties on <html> and remembered
+// in localStorage. Storage may be missing or throw; the app then falls back to the defaults and still works.
 import { DEFAULT_PALETTE_ID, paletteById, type Palette } from './palettes';
+import { applyCodeColors, CODE_COLORS, CODE_COLORS_DARK } from '../ide/codeColors';
 
 const KEY = 'inkling.palette.v1';
+const MODE_KEY = 'inkling.mode.v1';
+
+export type ModePref = 'light' | 'dark' | 'system';
+export type Mode = 'light' | 'dark';
+export const MODE_PREFS: readonly ModePref[] = ['light', 'dark', 'system'];
+export const DEFAULT_MODE: ModePref = 'system';
 
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>;
 
@@ -30,29 +37,72 @@ export function savePaletteId(id: string, storage: Storage | undefined = default
   }
 }
 
-export function applyPalette(p: Palette, root: HTMLElement = document.documentElement): void {
-  root.style.setProperty('--bg', p.bg);
-  root.style.setProperty('--halftone', p.halftone);
-  root.style.setProperty('--reward', p.reward);
-  root.style.setProperty('--info', p.info);
+export function loadModePref(storage: Storage | undefined = defaultStorage()): ModePref {
+  try {
+    const v = storage?.getItem(MODE_KEY);
+    return MODE_PREFS.includes(v as ModePref) ? (v as ModePref) : DEFAULT_MODE;
+  } catch {
+    return DEFAULT_MODE;
+  }
+}
+
+export function saveModePref(pref: ModePref, storage: Storage | undefined = defaultStorage()): void {
+  try {
+    storage?.setItem(MODE_KEY, pref);
+  } catch {
+    // As above.
+  }
+}
+
+export const resolveMode = (pref: ModePref, systemDark: boolean): Mode => (pref === 'system' ? (systemDark ? 'dark' : 'light') : pref);
+
+export function applyPalette(p: Palette, mode: Mode = 'light', root: HTMLElement = document.documentElement): void {
+  const f = mode === 'dark' ? p.dark : p;
+  root.style.setProperty('--bg', f.bg);
+  root.style.setProperty('--halftone', f.halftone);
+  root.style.setProperty('--reward', f.reward);
+  root.style.setProperty('--info', f.info);
+  applyCodeColors(mode === 'dark' ? CODE_COLORS_DARK : CODE_COLORS, root);
   root.dataset.palette = p.id;
+  root.dataset.mode = mode;
 }
 
 let current = $state(DEFAULT_PALETTE_ID);
+let pref = $state<ModePref>(DEFAULT_MODE);
+let systemDark = $state(false);
+
+const apply = () => applyPalette(paletteById(current), resolveMode(pref, systemDark));
 
 export const theme = {
   get paletteId() {
     return current;
   },
-  /** Call once before mounting so the first paint already uses the saved theme. */
+  get modePref() {
+    return pref;
+  },
+  get mode(): Mode {
+    return resolveMode(pref, systemDark);
+  },
+  /** Call once before mounting so the first paint already uses the saved theme and mode. */
   init() {
     current = loadPaletteId();
-    applyPalette(paletteById(current));
+    pref = loadModePref();
+    const mq = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
+    systemDark = !!mq?.matches;
+    mq?.addEventListener?.('change', (e) => {
+      systemDark = e.matches;
+      apply();
+    });
+    apply();
   },
   set(id: string) {
-    const p = paletteById(id);
-    current = p.id;
-    applyPalette(p);
-    savePaletteId(p.id);
+    current = paletteById(id).id;
+    apply();
+    savePaletteId(current);
+  },
+  setMode(next: ModePref) {
+    pref = next;
+    apply();
+    saveModePref(next);
   },
 };

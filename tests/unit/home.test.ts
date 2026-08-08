@@ -48,6 +48,7 @@ describe('stageCards', () => {
       clearedAt,
       requirement: null,
       hasQuestions: true,
+      concepts: [],
     });
     const cards = stageCards([st(1, true, 0.862, 5), st(2, true, 0.4, null), st(3, false, null, null), st(4, false, null, null)]);
     expect(cards.map((c) => [c.locked, c.mastery, c.cleared])).toEqual([

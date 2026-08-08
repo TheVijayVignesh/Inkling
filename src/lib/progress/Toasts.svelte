@@ -34,7 +34,7 @@
     max-width: min(360px, calc(100vw - 32px));
     padding: 8px 8px 8px 12px;
     background: var(--reward);
-    color: var(--ink);
+    color: var(--on-fill);
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
     box-shadow: var(--shadow-small);

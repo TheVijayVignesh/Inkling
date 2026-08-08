@@ -84,17 +84,19 @@
     border: var(--border-thin) solid var(--ink);
     border-bottom: none;
     border-radius: var(--radius) var(--radius) 0 0;
+    color: var(--ink);
     background: var(--panel);
     flex: none;
   }
   .tab.selected {
+    color: var(--on-fill);
     background: var(--reward);
     padding-bottom: 2px;
   }
   .tab button {
     font: inherit;
     font-size: 14px;
-    color: var(--ink);
+    color: inherit;
     background: none;
     border: none;
     cursor: pointer;

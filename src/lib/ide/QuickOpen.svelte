@@ -87,7 +87,7 @@
     box-shadow: var(--shadow);
   }
   dialog::backdrop {
-    background: rgb(17 17 17 / 0.35);
+    background: var(--backdrop);
   }
   input {
     width: 100%;
@@ -114,6 +114,7 @@
     cursor: pointer;
   }
   li.selected {
+    color: var(--on-fill);
     background: var(--reward);
     border-color: var(--ink);
   }

@@ -5,7 +5,7 @@
   import { Compartment, EditorState, type Extension } from '@codemirror/state';
   import { EditorView, lineNumbers, Decoration } from '@codemirror/view';
   import { readOnlyCode } from '../ide/editorSetup';
-  import { CODE_COLORS as C } from '../ide/codeColors';
+  import { CODE_VARS as C } from '../ide/codeColors';
 
   interface Props {
     code: string;
@@ -89,6 +89,6 @@
     border: var(--border-thin) solid var(--ink);
     border-radius: 6px;
     overflow: hidden;
-    background: #ffffff;
+    background: var(--code-background);
   }
 </style>

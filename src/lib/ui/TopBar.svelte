@@ -37,6 +37,7 @@
     flex-wrap: wrap;
     gap: 8px 16px;
     padding: 6px 12px;
+    color: var(--ink);
     background: var(--panel);
     border-bottom: var(--border) solid var(--ink);
     min-height: 56px;
@@ -75,7 +76,7 @@
     justify-content: center;
     width: 44px;
     height: 44px;
-    color: var(--ink);
+    color: var(--on-fill);
     background: var(--info);
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);

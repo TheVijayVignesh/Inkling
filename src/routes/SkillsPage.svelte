@@ -95,11 +95,11 @@
           <svg class="edges" width={layout.width} height={layout.height} aria-hidden="true">
             <defs>
               <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#111111" />
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--ink)" />
               </marker>
             </defs>
             {#each layout.edges as e (e.key)}
-              <path d={e.d} fill="none" stroke="#111111" stroke-width="2.5" marker-end="url(#arrow)" />
+              <path d={e.d} fill="none" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#arrow)" />
             {/each}
           </svg>
           {#each layout.stages as s, col (s)}
@@ -171,6 +171,7 @@
     font-size: 44px;
     line-height: 1.05;
     align-self: flex-start;
+    color: var(--ink);
     background: var(--panel);
     border: var(--border) solid var(--ink);
     border-radius: var(--radius);
@@ -178,6 +179,7 @@
     padding: 4px 14px;
   }
   .box {
+    color: var(--ink);
     background: var(--panel);
     border: var(--border-thin) solid var(--ink);
     padding: 8px 12px;
@@ -218,15 +220,19 @@
     align-items: flex-start;
     gap: 4px;
     padding: 10px 12px;
+    color: var(--ink);
     background: var(--panel);
     border: var(--border) solid var(--ink);
     border-radius: var(--radius);
     box-shadow: var(--shadow-small);
   }
-  .node.mastered {
+  .node.mastered,
+  .node.mastered .title {
+    color: var(--on-fill);
     background: var(--reward);
   }
   .node.locked {
+    color: var(--ink);
     background: var(--locked);
     border-style: dashed;
   }
@@ -261,10 +267,12 @@
     padding: 8px 10px;
     border: var(--border-thin) dashed var(--ink);
     border-radius: var(--radius);
+    color: var(--ink);
     background: var(--locked);
   }
   .achievements li.got {
     border-style: solid;
+    color: var(--on-fill);
     background: var(--reward);
   }
   .achievements li > span:last-child {
