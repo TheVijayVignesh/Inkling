@@ -79,11 +79,4 @@
     display: inline-block;
     line-height: 0;
   }
-  /* Dark mode: the ink-outlined character stands in a halftone spotlight so its black lines stay visible. */
-  :global(:root[data-mode='dark']) .boss-sprite {
-    background:
-      radial-gradient(rgb(0 0 0 / 0.16) 20%, transparent 22%) 0 0 / 8px 8px,
-      radial-gradient(ellipse 48% 46% at 50% 52%, var(--info) 98%, transparent 100%);
-    border-radius: 50%;
-  }
 </style>

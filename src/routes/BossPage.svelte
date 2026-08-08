@@ -5,7 +5,7 @@
   import TopBar from '../lib/ui/TopBar.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import Workspace from '../lib/ide/Workspace.svelte';
-  import BossBar from '../lib/boss/BossBar.svelte';
+  import BossArena from '../lib/boss/BossArena.svelte';
   import BossPanel from '../lib/boss/BossPanel.svelte';
   import BossDebrief from '../lib/boss/BossDebrief.svelte';
   import { Study } from '../lib/ide/study.svelte';
@@ -106,7 +106,7 @@
   });
 
   const outcome = (r: BossRun) =>
-    r.endedAt === null ? 'In progress' : r.endReason === 'stamina' ? 'Out of stamina' : r.endReason === 'cleared' ? 'Objectives cleared' : 'Ended early';
+    r.endedAt === null ? 'In progress' : r.endReason === 'stamina' ? 'Out of lives' : r.endReason === 'cleared' ? 'Objectives cleared' : 'Ended early';
   const when = (ts: number) => new Date(ts).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 </script>
 
@@ -121,7 +121,7 @@
   {#if fight && study}
     {@const f = fight}
     {@const s = study}
-    <BossBar fight={f} />
+    <BossArena fight={f} />
     <main class="main">
       <Workspace study={s} rightTitle="Issue">
         {#snippet right()}<BossPanel fight={f} study={s} />{/snippet}
@@ -179,7 +179,7 @@
             {/each}
           </ul>
           <p class="prose">
-            Stamina {B.stamina}: a pin in the wrong place, or a trace under {Math.round(B.traceStaminaBelow * 100)}%, costs one. Hints are
+            You have {B.stamina} lives: a pin in the wrong place, or a trace under {Math.round(B.traceStaminaBelow * 100)}%, costs one. Hints are
             free to read but cost {B.rankHintPenalty} rank points each. Until M7 the rank is provisional, over the {AVAILABLE_HP} HP you can
             deal now. Starting a fight clears your earlier pins in this repo.
           </p>

@@ -55,8 +55,7 @@
         <p class="head"><strong>1. {OBJECTIVES[0].title}</strong> <span class="hp">{status('files', OBJECTIVES[0].hp)}</span></p>
         {#if st.best.files < 1}
           <p class="how">
-            Pin the lines that cause the bug (select them, then Alt+P), up to {B.maxPins} pins, and submit. A pin in the wrong place costs 1
-            stamina.
+            Pin the lines that cause the bug (select them, then Alt+P), up to {B.maxPins} pins, and submit. A pin in the wrong place costs a life.
           </p>
           {#if pins.length}
             <ul class="pins" aria-label="Your pins">
@@ -74,7 +73,7 @@
         {/if}
         {#if lastLoc}
           <p class="feedback" aria-live="polite" data-testid="feedback-files">
-            {lastLoc.feedback}{#if lastLoc.staminaCost}{' '}<strong>−1 stamina.</strong>{/if}
+            {lastLoc.feedback}{#if lastLoc.staminaCost}{' '}<strong>−1 life.</strong>{/if}
           </p>
         {/if}
       </li>
@@ -83,7 +82,7 @@
         <p class="head"><strong>2. {OBJECTIVES[1].title}</strong> <span class="hp">{status('dataFlow', OBJECTIVES[1].hp)}</span></p>
         <p class="prose">{fight.issue.tracePrompt}</p>
         {#if st.best.dataFlow < 1}
-          <p class="how">Go to each function in the order it runs and press "Add step". A trace under {Math.round(B.traceStaminaBelow * 100)}% costs 1 stamina.</p>
+          <p class="how">Go to each function in the order it runs and press "Add step". A trace under {Math.round(B.traceStaminaBelow * 100)}% costs a life.</p>
           <div>
             <button type="button" class="small" disabled={!stepHere || st.over} onclick={() => stepHere && (steps = [...steps, stepHere])}>
               Add step: {stepHere ? fmt(stepHere) : '—'}
@@ -107,7 +106,7 @@
         {/if}
         {#if lastTrace}
           <p class="feedback" aria-live="polite" data-testid="feedback-dataFlow">
-            {lastTrace.feedback}{#if lastTrace.staminaCost}{' '}<strong>−1 stamina.</strong>{/if}
+            {lastTrace.feedback}{#if lastTrace.staminaCost}{' '}<strong>−1 life.</strong>{/if}
           </p>
         {/if}
       </li>

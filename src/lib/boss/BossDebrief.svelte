@@ -14,7 +14,7 @@
 
   const outcome = $derived(
     run.endReason === 'stamina'
-      ? 'Out of stamina: the fight ended.'
+      ? 'Out of lives: the fight ended.'
       : run.endReason === 'cleared'
         ? 'You cleared every objective available before M7.'
         : 'You ended the fight early.',
@@ -43,7 +43,7 @@
     <p class="row">
       <span>Boss HP {st.hp}/{B.hp}</span>
       <span>Damage {st.dealt} of {AVAILABLE_HP} available</span>
-      <span>Stamina {st.stamina}/{B.stamina}</span>
+      <span>Lives {st.stamina}/{B.stamina}</span>
       <span>Hints {run.hintsUsed}</span>
     </p>
     {#if rank}
@@ -55,7 +55,7 @@
         <tbody>
           <tr><th scope="row">Damage dealt (scaled to 100)</th><td>{rank.damage}</td></tr>
           <tr><th scope="row">Hints used ({run.hintsUsed})</th><td>−{rank.hintPenalty}</td></tr>
-          <tr><th scope="row">Stamina lost ({st.staminaLost})</th><td>−{rank.staminaPenalty}</td></tr>
+          <tr><th scope="row">Lives lost ({st.staminaLost})</th><td>−{rank.staminaPenalty}</td></tr>
           <tr><th scope="row">Efficiency ({rank.needed} needed / {rank.opened} opened)</th><td>+{rank.efficiency}</td></tr>
           <tr class="total"><th scope="row">Score</th><td>{rank.score}</td></tr>
         </tbody>
@@ -65,7 +65,7 @@
         the rank is recomputed. S ≥ {B.ranks[0][1]}, A ≥ {B.ranks[1][1]}, B ≥ {B.ranks[2][1]}, else C.
       </p>
     {:else}
-      <p class="prose" data-testid="rank">No rank: the fight ended when stamina ran out.</p>
+      <p class="prose" data-testid="rank">No rank: the fight ended when you ran out of lives.</p>
     {/if}
   </PaperPanel>
 

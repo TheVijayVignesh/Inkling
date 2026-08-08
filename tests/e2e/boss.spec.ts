@@ -61,7 +61,9 @@ test('a full fight: wrong pin costs stamina, hints, damage with POW, trace, debr
   await page.getByRole('button', { name: 'Start the fight' }).click();
 
   await expect(bar(page)).toContainText('BOSS HP 100/100');
-  await expect(bar(page)).toContainText('Stamina 3 of 3');
+  await expect(bar(page).getByTestId('lives')).toHaveAttribute('aria-label', 'Lives: 3 of 3');
+  await expect(bar(page)).not.toContainText('Stamina');
+  await expect(bar(page).getByLabel('Boss')).toContainText('BOSS HP 100/100');
   await expect(bar(page)).toContainText('65 HP: written objectives arrive in M7');
   await expect(bar(page).locator('svg[data-pose="fighting"]')).toHaveCount(1);
   await expect(panel(page).getByTestId('issue-text')).toContainText('Staff are being charged late fees');
@@ -74,15 +76,15 @@ test('a full fight: wrong pin costs stamina, hints, damage with POW, trace, debr
   await page.waitForTimeout(1000);
   await pinLine(page, 'fees.js', 6);
   await panel(page).getByRole('button', { name: 'Submit location' }).click();
-  await expect(panel(page).getByTestId('feedback-files')).toHaveText('The bug is not there. −1 stamina.');
-  await expect(bar(page)).toContainText('Stamina 2 of 3');
+  await expect(panel(page).getByTestId('feedback-files')).toHaveText('The bug is not there. −1 life.');
+  await expect(bar(page).getByTestId('lives')).toHaveAttribute('aria-label', 'Lives: 2 of 3');
   await expect(bar(page).locator('[data-anim="hurt"]')).toHaveCount(1);
   await expect(bar(page)).toContainText('BOSS HP 100/100');
   expect(await played(page)).toEqual(['stamina']);
 
   // Reload mid-fight: stamina, pins and feedback come back.
   await page.reload();
-  await expect(bar(page)).toContainText('Stamina 2 of 3');
+  await expect(bar(page).getByTestId('lives')).toHaveAttribute('aria-label', 'Lives: 2 of 3');
   await expect(panel(page).getByTestId('feedback-files')).toContainText('The bug is not there.');
   await expect(panel(page).getByRole('list', { name: 'Your pins' })).toContainText('src/fees.js, line 6');
 
@@ -159,14 +161,14 @@ test('running out of stamina ends the fight with the debrief and no rank; a new 
     await panel(page).getByRole('button', { name: 'Submit location' }).click();
   }
   await expect(page).toHaveURL(/run=\d+/);
-  await expect(page.getByTestId('debrief-result')).toContainText('Out of stamina');
-  await expect(page.getByTestId('rank')).toHaveText('No rank: the fight ended when stamina ran out.');
+  await expect(page.getByTestId('debrief-result')).toContainText('Out of lives');
+  await expect(page.getByTestId('rank')).toHaveText('No rank: the fight ended when you ran out of lives.');
   await expect(page.getByTestId('debrief-location')).toContainText('src/policy.js, lines 7–9');
   expect(await played(page)).toEqual([]); // sound is off by default
 
   // Fight again: pins from the last fight are gone, full stamina.
   await page.getByRole('button', { name: 'Fight again' }).click();
-  await expect(bar(page)).toContainText('Stamina 3 of 3');
+  await expect(bar(page).getByTestId('lives')).toHaveAttribute('aria-label', 'Lives: 3 of 3');
   await expect(panel(page)).toContainText('No pins yet.');
   await expect(page.getByRole('tab', { name: /^Pins \(0\)/ })).toBeVisible();
   // Ending early keeps the damage and ranks it.

@@ -4,45 +4,27 @@ import type { BossArtSpec } from './anim';
 export const PHANTOM_FINE: BossArtSpec = {
   id: 'phantom-fine',
   name: 'The Phantom Fine',
+  // Few, distinct poses and short holds: the silhouette carries the menace, not constant motion.
   animations: {
-    idle: { after: 'loop', frames: [{ frame: 'idle-a', ms: 700 }, { frame: 'idle-b', ms: 700 }] },
+    idle: { after: 'loop', frames: [{ frame: 'idle', ms: 1000 }] },
     attack: {
       after: 'idle',
       frames: [
-        { frame: 'attack-windup', ms: 220 },
-        { frame: 'attack-slam', ms: 320 },
-        { frame: 'attack-recover', ms: 220 },
+        { frame: 'attack-windup', ms: 160 },
+        { frame: 'attack', ms: 560 },
       ],
     },
-    hurt: {
-      after: 'idle',
-      frames: [
-        { frame: 'hurt-hit', ms: 260 },
-        { frame: 'hurt-recoil', ms: 320 },
-      ],
-    },
+    hurt: { after: 'idle', frames: [{ frame: 'hurt', ms: 600 }] },
     defeated: {
       after: 'hold',
       frames: [
-        { frame: 'hurt-hit', ms: 220 },
-        { frame: 'defeated-crumple', ms: 380 },
-        { frame: 'defeated-tear', ms: 380 },
-        { frame: 'defeated-poof', ms: 420 },
-        { frame: 'defeated-gone', ms: 1 },
+        { frame: 'hurt', ms: 300 },
+        { frame: 'defeated', ms: 1 },
       ],
     },
-    victory: {
-      after: 'hold',
-      frames: [
-        { frame: 'victory-laugh-a', ms: 240 },
-        { frame: 'victory-laugh-b', ms: 240 },
-        { frame: 'victory-laugh-a', ms: 240 },
-        { frame: 'victory-laugh-b', ms: 240 },
-        { frame: 'victory-taunt', ms: 1 },
-      ],
-    },
+    victory: { after: 'hold', frames: [{ frame: 'victory', ms: 1 }] },
   },
-  keyFrame: { idle: 'idle-a', attack: 'attack-slam', hurt: 'hurt-hit', defeated: 'defeated-gone', victory: 'victory-taunt' },
+  keyFrame: { idle: 'idle', attack: 'attack', hurt: 'hurt', defeated: 'defeated', victory: 'victory' },
 };
 
 /** Stand-in for a boss without its own artwork yet. */

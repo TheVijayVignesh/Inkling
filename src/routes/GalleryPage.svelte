@@ -104,7 +104,7 @@
       </div>
       <ul class="frames" aria-label="Every frame">
         {#each PF_FRAMES as f}
-          <li><PhantomFine frame={f} size={110} /><span class="caption">{f}</span></li>
+          <li><PhantomFine frame={f} size={200} /><span class="caption">{f}</span></li>
         {/each}
       </ul>
     </PaperPanel>

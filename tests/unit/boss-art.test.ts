@@ -22,20 +22,19 @@ describe('frame player', () => {
 });
 
 describe('boss art specs', () => {
-  it('The Phantom Fine: every state is animated with distinct poses, and every frame exists in the artwork', () => {
+  it('The Phantom Fine: a few distinct poses, short reactions, every frame exists in the artwork', () => {
     const src = readFileSync('src/lib/boss/art/PhantomFine.svelte', 'utf8');
     for (const f of framesOf(PHANTOM_FINE)) expect(src, f).toMatch(new RegExp(`'${f}'`));
-    for (const s of BOSS_STATES) expect(PHANTOM_FINE.animations[s].frames.length, s).toBeGreaterThanOrEqual(2);
-    expect(PHANTOM_FINE.animations.idle.after).toBe('loop');
+    // Minimal movement: idle is one still pose; reactions return to idle quickly; endings hold a pose.
+    expect(PHANTOM_FINE.animations.idle.frames.map((f) => f.frame)).toEqual(['idle']);
     expect([PHANTOM_FINE.animations.attack.after, PHANTOM_FINE.animations.hurt.after]).toEqual(['idle', 'idle']);
     expect([PHANTOM_FINE.animations.defeated.after, PHANTOM_FINE.animations.victory.after]).toEqual(['hold', 'hold']);
-    // Reactions are quick; the endings take longer.
-    expect(duration(PHANTOM_FINE.animations.attack)).toBeLessThan(1000);
-    expect(duration(PHANTOM_FINE.animations.hurt)).toBeLessThan(1000);
-    // Distinct poses, not one image: attack, hurt, defeat and victory share no frame with idle.
-    const idle = new Set(PHANTOM_FINE.animations.idle.frames.map((f) => f.frame));
-    for (const s of ['attack', 'hurt', 'defeated', 'victory'] as const)
-      expect(PHANTOM_FINE.animations[s].frames.some((f) => idle.has(f.frame)), s).toBe(false);
+    expect(duration(PHANTOM_FINE.animations.attack)).toBeLessThanOrEqual(800);
+    expect(duration(PHANTOM_FINE.animations.hurt)).toBeLessThanOrEqual(800);
+    for (const s of BOSS_STATES) expect(PHANTOM_FINE.animations[s].frames.length, s).toBeLessThanOrEqual(2);
+    // Each state ends on its own pose.
+    const last = BOSS_STATES.map((s) => PHANTOM_FINE.animations[s].frames.at(-1)!.frame);
+    expect(new Set(last).size).toBe(BOSS_STATES.length);
   });
   it('the generic stand-in covers every state', () => {
     for (const s of BOSS_STATES) expect(GENERIC_BOSS.animations[s].frames.length).toBeGreaterThan(0);
