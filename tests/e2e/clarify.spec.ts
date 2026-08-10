@@ -83,20 +83,34 @@ test('refusals are free: asking for the answer, the tutor flagging it, a draft n
   await expect(page.getByRole('tab', { name: /^pricing\.js/ })).toHaveCount(0);
 });
 
-test('boss: clarifications cost rank points, shown first; the debrief lists them', async ({ page }) => {
+test('boss: a tutor box per objective; clarifications cost rank points, shown first; the debrief lists them', async ({ page }) => {
   await seedSolved(page, (q) => q.stage <= 3);
   await page.goto('/#/boss?id=boss-phantom-fine');
   await page.getByRole('button', { name: /Start the fight|Fight again/ }).click();
   const panel = page.locator('#ide-right');
-  const box = await ask(panel, `How are due dates worked out in general? [lvl:3] ${tag()}`);
+  for (const id of ['files', 'dataFlow', 'rootCause', 'fix', 'regressionTest'])
+    await expect(panel.getByTestId(`objective-${id}`).getByTestId('ask-clarify')).toHaveCount(1);
+  const objective = panel.getByTestId('objective-dataFlow');
+  const box = await ask(objective, `How are due dates worked out in general? [lvl:3] ${tag()}`);
   await expect(box.getByTestId('clarify-offer')).toContainText(/Costs 1¼? hints?: −(5|6\.25) rank points \(clarifications so far: −0\)\./);
   await box.getByRole('button', { name: /^Show it \(1¼? hints?\)$/ }).click();
   await expect(box).toContainText('Mock tutor: a level 3 explanation');
-  await page.reload(); // kept on the run
-  await expect(panel.getByTestId('ask-clarify')).toContainText('Mock tutor: a level 3 explanation');
+  await page.reload(); // kept on the run, under its own objective only
+  await expect(panel.getByTestId('objective-dataFlow').getByTestId('ask-clarify')).toContainText('Mock tutor: a level 3 explanation');
+  await expect(panel.getByTestId('objective-rootCause').getByTestId('ask-clarify')).not.toContainText('Mock tutor');
   await panel.getByRole('button', { name: 'End fight…' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'End fight' }).click();
   await expect(page.getByTestId('debrief-result').getByRole('table', { name: 'Rank breakdown' })).toContainText(/Clarifications \(1, 1¼? hints?\)\s*−(5|6)/);
+});
+
+test('off-topic questions are refused for free (tutor or judge)', async ({ page }) => {
+  await page.goto(LESSON);
+  let box = await ask(mcq(page), `How do I center a div in CSS? [offtopic] ${tag()}`);
+  await expect(box.getByTestId('clarify-message')).toContainText("That isn't about this question.");
+  await expect(box.getByTestId('clarify-message')).toContainText('Nothing was charged.');
+  box = await ask(mcq(page), `What is a monad? [lvl:1] [judge:offtopic] ${tag()}`);
+  await expect(box.getByTestId('clarify-message')).toContainText("That isn't about this question.");
+  await expect(box.getByText('Your clarifications')).toHaveCount(0);
 });
 
 test('tutor offline: nothing is charged', async ({ page }) => {

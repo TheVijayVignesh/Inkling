@@ -102,8 +102,11 @@ export interface QuotaReport {
 
 // ---- Clarifications (free-form questions to an AI tutor that never gives the answer away) ----
 
-/** What a clarification is about: a question, or a whole boss fight. */
-export type ClarifyTarget = { kind: 'question'; id: string } | { kind: 'boss'; issueId: string };
+/** Boss objectives (mirrors the boss engine's ObjectiveId). */
+export type BossObjective = 'files' | 'dataFlow' | WrittenObjective;
+
+/** What a clarification is about: a question, or one objective of a boss fight. */
+export type ClarifyTarget = { kind: 'question'; id: string } | { kind: 'boss'; issueId: string; objective: BossObjective };
 
 /**
  * How much help a clarification gives. 0 concept: a general idea, free. 1 explain: what code the learner points at does.
@@ -126,6 +129,8 @@ export type ClarifyResponse =
 
 /** A delivered clarification, as the app records it. */
 export interface Clarification {
+  /** Boss fights: the objective it was asked under. */
+  objective?: BossObjective;
   ts: number;
   question: string;
   text: string;

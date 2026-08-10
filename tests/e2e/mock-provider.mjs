@@ -13,6 +13,7 @@
 //   [lvl:N]           the tutor's draft is level N (default 0: free)      [seek]  the tutor flags it as answer-seeking
 //   [leakline]        the draft names line 5 (the code check must catch it)
 //   [judge:narrows] / [judge:reveals]   the leak check's verdict (default safe)
+//   [offtopic]        the tutor says it's off topic        [judge:offtopic]  the leak check says it's off topic
 // GET /calls → requests per provider; POST /reset clears them. Port: MOCK_PROVIDER_PORT (8790).
 import { createServer } from 'node:http';
 
@@ -63,6 +64,7 @@ createServer(async (req, res) => {
     const out =
       schema === 'clarification'
         ? {
+            onTopic: !q.includes('[offtopic]'),
             answerSeeking: q.includes('[seek]'),
             level,
             response: q.includes('[seek]')
@@ -72,7 +74,7 @@ createServer(async (req, res) => {
                 : `Mock tutor: a level ${level} explanation for your question.`,
             summary: `Mock help, level ${level}`,
           }
-        : { verdict: /\[judge:(narrows|reveals)\]/.exec(q)?.[1] ?? 'safe', reason: 'mock' };
+        : { onTopic: !q.includes('[judge:offtopic]'), verdict: /\[judge:(narrows|reveals)\]/.exec(q)?.[1] ?? 'safe', reason: 'mock' };
     res.writeHead(200, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(out) } }], usage: { total_tokens: 300 } }));
   }

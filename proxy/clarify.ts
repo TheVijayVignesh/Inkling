@@ -1,5 +1,5 @@
-// Clarifications: free-form questions to an AI tutor about a question or a boss fight, which must never give the
-// answer away. Each request is (1) refused outright if it asks for the answer or to confirm a guess, (2) drafted by the
+// Clarifications: free-form questions to an AI tutor about one question or one boss objective, which must never give
+// the answer away and only answers questions about that question's topic (off-topic requests are refused, free). Each request is (1) refused outright if it asks for the answer or to confirm a guess, (2) drafted by the
 // tutor (classifying how much help it gives), (3) checked in code for answer material (target lines, line text,
 // answer names, accepted answers), (4) judged by a separate leak check against everything already told. The cost is
 // set from the draft's level (raised if the judge says it narrows the search) plus escalation for repeated paid help,
@@ -9,7 +9,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CodeSpan, ContentPack, Issue, Language, Question, Repo } from '../src/lib/types.ts';
-import type { Clarification, ClarifyLevel, ClarifyRequest, ClarifyResponse } from '../src/lib/grading/llm/types.ts';
+import type { BossObjective, Clarification, ClarifyLevel, ClarifyRequest, ClarifyResponse } from '../src/lib/grading/llm/types.ts';
 import type { Content } from './content.ts';
 import { renderBlocks, renderCode, type Block } from './context.ts';
 import { codeBlocks, fencedCode } from './tasks/common.ts';
@@ -22,7 +22,7 @@ export const CLARIFY = {
   /** Each earlier paid clarification on the same target adds this much to a paid one, up to `escalationMax`. */
   escalationStep: 0.25,
   escalationMax: 0.5,
-  /** Delivered clarifications allowed per question or boss fight target. */
+  /** Delivered clarifications allowed per question or per boss objective. */
   maxPerTarget: 6,
   maxQuestionChars: 600,
   maxResponseChars: 900,
@@ -187,11 +187,20 @@ function questionContext(content: Content, lang: Language, pack: ContentPack, q:
   return { blocks, prot: p };
 }
 
-function bossContext(content: Content, lang: Language, issue: Issue, learnerQ: string): { blocks: Block[]; prot: Protected } {
+const OBJECTIVE_TASK: Record<BossObjective, (i: Issue) => string> = {
+  files: () => 'Locate the cause: pin the lines of code that cause the reported bug.',
+  dataFlow: (i) => `Trace the data flow: ${i.tracePrompt}`,
+  rootCause: () => 'Explain the root cause in writing: what the code does wrong and how that leads to the reported symptom.',
+  fix: () => 'Plan the fix in writing: what to change, where, and what should stay as it is.',
+  regressionTest: () => 'Describe a regression test in writing: inputs and expected results that fail now and pass after the fix.',
+};
+export const BOSS_OBJECTIVES = Object.keys(OBJECTIVE_TASK) as BossObjective[];
+
+function bossContext(content: Content, lang: Language, issue: Issue, objective: BossObjective, learnerQ: string): { blocks: Block[]; prot: Protected } {
   const repo = content.repo(lang, issue.repoId);
   const blocks: Block[] = [
     { tag: 'issue', text: issue.text },
-    { tag: 'question', text: `Boss fight. The learner must locate the cause, trace: "${issue.tracePrompt}", explain the root cause, plan the fix and describe a regression test.` },
+    { tag: 'question', text: `Boss fight objective. ${OBJECTIVE_TASK[objective](issue)}` },
     { tag: 'outline', text: `Files: ${Object.keys(repo.files).sort().join(', ')}` },
     ...codeBlocks(repo, namedSymbols(repo, learnerQ)),
   ];
@@ -225,8 +234,9 @@ const CLARIFY_SCHEMA = {
   schema: {
     type: 'object',
     additionalProperties: false,
-    required: ['answerSeeking', 'level', 'response', 'summary'],
+    required: ['onTopic', 'answerSeeking', 'level', 'response', 'summary'],
     properties: {
+      onTopic: { type: 'boolean' },
       answerSeeking: { type: 'boolean' },
       level: { type: 'integer', enum: [0, 1, 2, 3] },
       response: { type: 'string' },
@@ -239,12 +249,13 @@ const LEAK_SCHEMA = {
   schema: {
     type: 'object',
     additionalProperties: false,
-    required: ['verdict', 'reason'],
-    properties: { verdict: { type: 'string', enum: ['safe', 'narrows', 'reveals'] }, reason: { type: 'string' } },
+    required: ['onTopic', 'verdict', 'reason'],
+    properties: { onTopic: { type: 'boolean' }, verdict: { type: 'string', enum: ['safe', 'narrows', 'reveals'] }, reason: { type: 'string' } },
   },
 };
 
 interface Draft {
+  onTopic: boolean;
   answerSeeking: boolean;
   level: ClarifyLevel;
   response: string;
@@ -253,21 +264,24 @@ interface Draft {
 function acceptDraft(json: unknown): Draft {
   const d = json as Record<string, unknown>;
   if (!d || typeof d !== 'object') throw new Error('invalid clarification: not an object');
+  if (typeof d.onTopic !== 'boolean') throw new Error('invalid clarification: onTopic');
   if (typeof d.answerSeeking !== 'boolean') throw new Error('invalid clarification: answerSeeking');
   if (![0, 1, 2, 3].includes(d.level as number)) throw new Error('invalid clarification: level');
   if (typeof d.response !== 'string' || !d.response.trim()) throw new Error('invalid clarification: response');
   if (typeof d.summary !== 'string') throw new Error('invalid clarification: summary');
   return {
+    onTopic: d.onTopic,
     answerSeeking: d.answerSeeking,
     level: d.level as ClarifyLevel,
     response: d.response.trim().slice(0, CLARIFY.maxResponseChars),
     summary: d.summary.trim().slice(0, 120),
   };
 }
-function acceptVerdict(json: unknown): { verdict: 'safe' | 'narrows' | 'reveals'; reason: string } {
+function acceptVerdict(json: unknown): { onTopic: boolean; verdict: 'safe' | 'narrows' | 'reveals'; reason: string } {
   const d = json as Record<string, unknown>;
-  if (!d || !['safe', 'narrows', 'reveals'].includes(d.verdict as string) || typeof d.reason !== 'string') throw new Error('invalid leak check');
-  return { verdict: d.verdict as 'safe' | 'narrows' | 'reveals', reason: d.reason };
+  if (!d || typeof d.onTopic !== 'boolean' || !['safe', 'narrows', 'reveals'].includes(d.verdict as string) || typeof d.reason !== 'string')
+    throw new Error('invalid leak check');
+  return { onTopic: d.onTopic, verdict: d.verdict as 'safe' | 'narrows' | 'reveals', reason: d.reason };
 }
 
 /** Cost in hint units for a level, given how many paid clarifications this target already had. */
@@ -277,6 +291,7 @@ export const clarifyCost = (level: ClarifyLevel, paidBefore: number) =>
 const REFUSE_SEEKING =
   "That asks for the answer (or to confirm a guess), which would spoil the challenge. Ask about a concept, or what a piece of code does, instead. Nothing was charged.";
 const REFUSE_LEAK = 'A helpful reply to that would give part of the answer away. Try a more general question. Nothing was charged.';
+const REFUSE_OFF_TOPIC = "That isn't about this question. Ask about its concept, its code, or the language features it uses. Nothing was charged.";
 
 export class Clarifier {
   private log: Record<string, Clarification[]> = {};
@@ -331,8 +346,10 @@ export class Clarifier {
     } else if (t?.kind === 'boss') {
       const issue = pack.issues.find((x) => x.id === t.issueId);
       if (!issue) throw new BadRequest(`no boss ${String(t.issueId)}`);
-      ctx = bossContext(this.content, req.lang, issue, learnerQ);
-      key = `${req.lang}:boss:${issue.id}`;
+      if (!BOSS_OBJECTIVES.includes(t.objective)) throw new BadRequest(`no boss objective ${String(t.objective)}`);
+      // Each objective has its own history and costs; every one protects the whole bug.
+      ctx = bossContext(this.content, req.lang, issue, t.objective, learnerQ);
+      key = `${req.lang}:boss:${issue.id}:${t.objective}`;
     } else throw new BadRequest('target must be a question or a boss');
 
     const history = this.history(key);
@@ -354,19 +371,22 @@ export class Clarifier {
     });
     if (!drafted.ok) return { status: 'unavailable', reason: 'No AI provider is available right now, so no clarification. Nothing was charged.' };
     const d = drafted.value;
+    if (!d.onTopic) return { status: 'refused', reason: REFUSE_OFF_TOPIC };
     if (d.answerSeeking) {
       const tip = leakCheck(d.response, ctx.prot, learnerQ) ? '' : ` ${d.response}`;
       return { status: 'refused', reason: `That would give the answer away.${tip} Nothing was charged.` };
     }
     if (leakCheck(d.response, ctx.prot, learnerQ) || leakCheck(d.summary, ctx.prot, learnerQ)) return { status: 'refused', reason: REFUSE_LEAK };
 
+    // The judge sees what the question is about (not the code) to decide relevance.
+    const topic = ctx.blocks.filter((b) => b.tag === 'concept' || b.tag === 'question' || b.tag === 'issue');
     const judged = await this.router.route({
       task: 'clarify-leak-check',
       messages: [
         { role: 'system', content: LEAK_SYSTEM },
         {
           role: 'user',
-          content: `Decide whether the draft leaks the answer. Data blocks follow.\n\n${renderBlocks([protectedBlock, earlier, asked, { tag: 'draft', text: d.response }]).text}`,
+          content: `Decide whether the draft leaks the answer and stays on topic. Data blocks follow.\n\n${renderBlocks([...topic, protectedBlock, earlier, asked, { tag: 'draft', text: d.response }]).text}`,
         },
       ],
       schema: LEAK_SCHEMA,
@@ -375,6 +395,7 @@ export class Clarifier {
     // An unchecked draft is never sent.
     if (!judged.ok) return { status: 'unavailable', reason: "The answer-leak check couldn't run right now, so no clarification. Nothing was charged." };
     if (judged.value.verdict === 'reveals') return { status: 'refused', reason: REFUSE_LEAK };
+    if (!judged.value.onTopic) return { status: 'refused', reason: REFUSE_OFF_TOPIC };
 
     const level = (judged.value.verdict === 'narrows' ? Math.max(d.level, 2) : d.level) as ClarifyLevel;
     const units = clarifyCost(level, history.filter((h) => h.units > 0).length);

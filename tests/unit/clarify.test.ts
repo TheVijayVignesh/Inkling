@@ -12,7 +12,7 @@ import type { ClarifyRequest } from '../../src/lib/grading/llm/types.ts';
 const CONTENT = join(__dirname, '../../public/content');
 const KEYS = { GROQ_API_KEY: 'k1', NVIDIA_API_KEY: 'k2', GEMINI_API_KEY: 'k3', OPENROUTER_API_KEY: 'k4' };
 
-type Draft = { answerSeeking?: boolean; level?: number; response?: string; summary?: string };
+type Draft = { onTopic?: boolean; answerSeeking?: boolean; level?: number; response?: string; summary?: string };
 /** A fake provider: the first call of a pair drafts (schema "clarification"), the second judges ("leak_check"). */
 function fake(drafts: Draft[], verdicts: string[] = []) {
   const calls: { schema: string; user: string }[] = [];
@@ -25,8 +25,11 @@ function fake(drafts: Draft[], verdicts: string[] = []) {
     calls.push({ schema, user });
     const content =
       schema === 'clarification'
-        ? { answerSeeking: false, level: 0, response: 'A closure keeps the variables of the scope it was made in.', summary: 'A general idea', ...drafts[Math.min(d++, drafts.length - 1)] }
-        : { verdict: verdicts[Math.min(v++, Math.max(0, verdicts.length - 1))] ?? 'safe', reason: 'ok' };
+        ? { onTopic: true, answerSeeking: false, level: 0, response: 'A closure keeps the variables of the scope it was made in.', summary: 'A general idea', ...drafts[Math.min(d++, drafts.length - 1)] }
+        : (() => {
+            const x = verdicts[Math.min(v++, Math.max(0, verdicts.length - 1))] ?? 'safe';
+            return x === 'offtopic' ? { onTopic: false, verdict: 'safe', reason: 'off topic' } : { onTopic: true, verdict: x, reason: 'ok' };
+          })();
     return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(content) } }], usage: { total_tokens: 500 } }), { status: 200 });
   }) as unknown as typeof fetch;
   return { fn, calls };
@@ -167,11 +170,46 @@ describe('the flow: draft, leak judge, cost, offer, confirm', () => {
       const schema = JSON.parse(String(init.body)).response_format.json_schema.name;
       n++;
       if (schema === 'leak_check') return new Response('{}', { status: 503 });
-      return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ answerSeeking: false, level: 0, response: 'A closure keeps variables.', summary: 'x' }) } }] }), { status: 200 });
+      return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ onTopic: true, answerSeeking: false, level: 0, response: 'A closure keeps variables.', summary: 'x' }) } }] }), { status: 200 });
     }) as unknown as typeof fetch;
     const q = createProxy({ config: c, env: KEYS, dataDir: null, contentDir: CONTENT, fetch: judgeDown });
     expect(await q.clarifier.ask(ask('What is a closure?'))).toMatchObject({ status: 'unavailable', reason: expect.stringMatching(/leak check/) });
     expect(n).toBeGreaterThan(1);
+  });
+});
+
+describe('scope: only this question (or boss objective)', () => {
+  it('off-topic requests are refused for free, whether the tutor or the judge spots it', async () => {
+    const byTutor = setup([{ onTopic: false, response: 'Try asking how the cart counts its lines.' }]);
+    expect(await byTutor.clarifier.ask(ask('How do I write a Python decorator?'))).toMatchObject({ status: 'refused', reason: expect.stringMatching(/isn't about this question/) });
+    expect(byTutor.calls).toHaveLength(1);
+    const byJudge = setup([{ level: 1, response: 'Rust ownership moves values between variables.' }], ['offtopic']);
+    expect(await byJudge.clarifier.ask(ask('How does Rust ownership work?'))).toMatchObject({ status: 'refused', reason: expect.stringMatching(/Nothing was charged/) });
+    expect(byJudge.clarifier.history('js:q:q-shop-click-discount')).toHaveLength(0);
+  });
+
+  it('the judge sees what the question is about (not its code) to decide relevance', async () => {
+    const p = setup([{ level: 0, response: 'A Map keeps keys in insertion order.' }]);
+    await p.clarifier.ask(ask('How does a Map order its keys?'));
+    expect(p.calls[1].user).toMatch(/<concept-[0-9a-f]+>\nConcept: Closures/);
+    expect(p.calls[1].user).toMatch(/<question-[0-9a-f]+>/);
+    expect(p.calls[1].user).not.toMatch(/<code-/);
+  });
+
+  it('each boss objective has its own scope, history and escalation; all protect the whole bug', async () => {
+    const p = setup([{ level: 1, response: 'checkout records the loan and its due date.' }]);
+    const boss = (objective: string) => ({ kind: 'boss', issueId: 'boss-phantom-fine', objective }) as ClarifyRequest['target'];
+    const a = await p.clarifier.ask(ask('What does checkout do?', boss('dataFlow')));
+    if (a.status !== 'offer') throw new Error();
+    p.clarifier.confirm(a.id);
+    const again = await p.clarifier.ask(ask('What does checkout return?', boss('dataFlow')));
+    const other = await p.clarifier.ask(ask('What does checkout return?', boss('regressionTest')));
+    expect([again, other].map((r) => (r as { units: number }).units)).toEqual([0.5, 0.25]); // escalation per objective
+    expect(p.clarifier.history('js:boss:boss-phantom-fine:dataFlow')).toHaveLength(1);
+    expect(p.calls[0].user).toContain('Boss fight objective. Trace the data flow:');
+    expect(p.calls[4].user).toContain('Boss fight objective. Describe a regression test');
+    expect(p.calls[4].user).toMatch(/<protected_answer-[0-9a-f]+>\nThe bug is at src\/policy\.js/);
+    await expect(p.clarifier.ask(ask('What is a loan?', boss('dance')))).rejects.toThrow(/objective/);
   });
 });
 
@@ -193,7 +231,7 @@ describe('context and cumulative safeguards', () => {
 
   it('boss context: the issue, the file list and only the symbols the learner names; the whole bug is protected', async () => {
     const p = setup([{ level: 1, response: 'checkout records the loan and its due date.' }]);
-    await p.clarifier.ask(ask('What does checkout do?', { kind: 'boss', issueId: 'boss-phantom-fine' }));
+    await p.clarifier.ask(ask('What does checkout do?', { kind: 'boss', issueId: 'boss-phantom-fine', objective: 'rootCause' }));
     const user = p.calls[0].user;
     expect(user).toContain('Staff are being charged late fees');
     expect(user).toMatch(/<code-[0-9a-f]+ file="src\/loans\.js"[^>]*>\n\s*\d+ \|\s+checkout\(/);
@@ -204,7 +242,7 @@ describe('context and cumulative safeguards', () => {
 
   it('a boss draft naming the faulty function or file unprompted is refused', async () => {
     const p = setup([{ level: 2, response: 'Due dates come from loanDays, so start there.' }]);
-    expect(await p.clarifier.ask(ask('Where do due dates come from?', { kind: 'boss', issueId: 'boss-phantom-fine' }))).toMatchObject({ status: 'refused' });
+    expect(await p.clarifier.ask(ask('Where do due dates come from?', { kind: 'boss', issueId: 'boss-phantom-fine', objective: 'rootCause' }))).toMatchObject({ status: 'refused' });
   });
 
   it('the history persists across restarts (so repeated extraction attempts stay cumulative)', async () => {

@@ -4,7 +4,7 @@
   import type { TraceStep } from '../types';
   import type { Study } from '../ide/study.svelte';
   import type { BossFight } from './fight.svelte';
-  import { OBJECTIVES, writtenRubric, type WrittenObjective } from './engine';
+  import { OBJECTIVES, writtenRubric, type ObjectiveId, type WrittenObjective } from './engine';
   import { MAX_ANSWER_CHARS, wordCount } from '../grading/llm/client';
   import GradeDetail from '../lesson/GradeDetail.svelte';
   import AskClarify from '../lesson/AskClarify.svelte';
@@ -57,6 +57,17 @@
   };
 </script>
 
+{#snippet ask(objective: ObjectiveId)}
+  <!-- Each objective has its own tutor box: scoped to that objective, with its own history and costs. -->
+  <AskClarify
+    target={{ kind: 'boss', issueId: fight.issue.id, objective }}
+    history={(fight.run.clarifications ?? []).filter((c) => c.objective === objective)}
+    disabled={st.over}
+    costEffect={(u) => `−${fmtPoints(u * B.rankHintPenalty)} rank points (clarifications so far: −${fmtPoints(clarifyUnits(fight.run) * B.rankHintPenalty)})`}
+    ondelivered={(c) => fight.addClarification({ ...c, objective })}
+  />
+{/snippet}
+
 <div class="boss-panel">
   <section class="issue" aria-labelledby="issue-h">
     <h3 id="issue-h" class="visually-hidden">The issue</h3>
@@ -91,6 +102,7 @@
             {lastLoc.feedback}{#if lastLoc.staminaCost}{' '}<strong>−1 life.</strong>{/if}
           </p>
         {/if}
+        {@render ask('files')}
       </li>
 
       <li class:done={st.best.dataFlow === 1} data-testid="objective-dataFlow">
@@ -124,6 +136,7 @@
             {lastTrace.feedback}{#if lastTrace.staminaCost}{' '}<strong>−1 life.</strong>{/if}
           </p>
         {/if}
+        {@render ask('dataFlow')}
       </li>
 
       {#each OBJECTIVES.slice(2) as o, i (o.id)}
@@ -168,6 +181,7 @@
           {:else if fight.notice[w]}
             <p class="feedback" role="status">{fight.notice[w]}</p>
           {/if}
+          {@render ask(w)}
         </li>
       {/each}
     </ol>
@@ -188,18 +202,6 @@
       {/if}
     </section>
   {/if}
-
-  <section aria-labelledby="ask-h">
-    <h3 id="ask-h" class="display">Ask the tutor</h3>
-    <AskClarify
-      target={{ kind: 'boss', issueId: fight.issue.id }}
-      history={fight.run.clarifications ?? []}
-      disabled={st.over}
-      costEffect={(u) =>
-        `−${fmtPoints(u * B.rankHintPenalty)} rank points (clarifications so far: −${fmtPoints(clarifyUnits(fight.run) * B.rankHintPenalty)})`}
-      ondelivered={(c) => fight.addClarification(c)}
-    />
-  </section>
 
   {#if fight.error}<p class="error" role="alert">{fight.error}</p>{/if}
 
