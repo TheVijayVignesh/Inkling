@@ -33,7 +33,8 @@
         "q-closures-loop",
         "q-closures-snapshot",
         "q-closures-share",
-        "q-closures-handlers"
+        "q-closures-handlers",
+        "q-closures-explain"
       ]
     }
   ],
@@ -477,6 +478,210 @@
         "Math.floor rounds toward minus infinity, not toward zero.",
         "What is -5 % 100 in JavaScript, and does padStart change it?"
       ]
+    },
+    {
+      "id": "q-closures-explain",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 1,
+      "type": "free_text",
+      "task": "explain-function",
+      "prompt": "Explain what `makeCounter` does. How do `increment` and `reset` keep track of the count between calls, and what happens if you make two counters with separate calls?\n\n```js\nexport function makeCounter(start = 0) {\n  let count = start;\n  return {\n    increment() {\n      count += 1;\n      return count;\n    },\n    reset() {\n      count = start;\n    },\n  };\n}\n```",
+      "answerKey": null,
+      "hints": [],
+      "difficulty": 2,
+      "rubric": [
+        {
+          "id": "shape",
+          "point": "Returns an object whose two methods share one `count` variable created by that call",
+          "weight": 2
+        },
+        {
+          "id": "closure",
+          "point": "Explains why `count` persists: the methods close over `makeCounter`'s scope, so `count` outlives the call and is private (reachable only through the methods)",
+          "weight": 3
+        },
+        {
+          "id": "methods",
+          "point": "`increment` adds 1 and returns the new value; `reset` restores the captured `start` value (not always 0)",
+          "weight": 2
+        },
+        {
+          "id": "independent",
+          "point": "Separate calls create separate `count` variables, so two counters don't affect each other",
+          "weight": 3
+        }
+      ]
+    },
+    {
+      "id": "q-shop-explain-cart",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "task": "explain-file",
+      "codeRef": {
+        "repoId": "sample-shop",
+        "file": "src/cart.js"
+      },
+      "prompt": "Explain what `src/cart.js` does: what a cart stores, what each of its functions returns or changes, and how it depends on the other modules. Point out anything a caller could be surprised by.",
+      "answerKey": null,
+      "hints": [],
+      "difficulty": 3,
+      "rubric": [
+        {
+          "id": "factory",
+          "point": "`createCart` is a factory: each cart has its own private `lines` Map (id → item + quantity), and the returned functions close over it",
+          "weight": 2
+        },
+        {
+          "id": "add",
+          "point": "`add` looks the item up via `findItem` (throws on an unknown id) and accumulates quantity for an existing id (default 1) rather than adding a duplicate line",
+          "weight": 2
+        },
+        {
+          "id": "remove",
+          "point": "`remove` deletes the whole line for that id, not a single unit",
+          "weight": 1
+        },
+        {
+          "id": "subtotal",
+          "point": "`subtotal` sums price × quantity over all lines, in integer cents",
+          "weight": 2
+        },
+        {
+          "id": "discount",
+          "point": "`total` passes `lines.size` (distinct items, not units) to `applyDiscount`, so the bulk discount depends on the number of different items (> 3), which is a surprise or likely bug",
+          "weight": 3
+        }
+      ]
+    },
+    {
+      "id": "q-shop-summary",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "task": "codebase-summary",
+      "codeRef": {
+        "repoId": "sample-shop",
+        "file": "src/index.js"
+      },
+      "prompt": "Summarize how the sample-shop codebase fits together: what each module is responsible for, which modules depend on which, and what happens end to end when `main()` runs. Name one design weakness and explain why it matters.",
+      "answerKey": null,
+      "hints": [],
+      "difficulty": 4,
+      "rubric": [
+        {
+          "id": "roles",
+          "point": "Correct responsibility for each module (catalog data and lookup, cart state and totals, pricing rule, formatting, index as entry point)",
+          "weight": 2
+        },
+        {
+          "id": "deps",
+          "point": "Correct dependency direction: index → cart, catalog, format; cart → catalog, pricing; pricing, format and catalog are leaves",
+          "weight": 2
+        },
+        {
+          "id": "cents",
+          "point": "Money is integer cents throughout and only converted to dollars at the edge (`formatPrice`), and why that matters",
+          "weight": 2
+        },
+        {
+          "id": "run",
+          "point": "End to end: main builds the catalog and cart, adds 3 pens + 1 notebook, total = 1146 cents (no discount), prints `Total: $11.46`",
+          "weight": 2
+        },
+        {
+          "id": "weakness",
+          "point": "Names a real weakness with correct reasoning. Any correct one counts, e.g. the discount can never apply (distinct lines > 3 with a 3-item catalog), a hard-coded catalog, `formatPrice` mishandles negative amounts",
+          "weight": 2
+        }
+      ]
+    },
+    {
+      "id": "q-shop-flow-pens",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "task": "data-flow",
+      "codeRef": {
+        "repoId": "sample-shop",
+        "file": "src/index.js"
+      },
+      "prompt": "Follow the number of pens from `main()` to the printed total. Which functions does it pass through, how is it transformed at each step, and is there any number of pens at which the bulk discount changes the result? Explain why.",
+      "answerKey": null,
+      "hints": [],
+      "difficulty": 5,
+      "graderContext": [
+        {
+          "file": "src/index.js",
+          "name": "main"
+        },
+        {
+          "file": "src/cart.js",
+          "range": [
+            4,
+            5
+          ]
+        },
+        {
+          "file": "src/cart.js",
+          "name": "add"
+        },
+        {
+          "file": "src/cart.js",
+          "name": "subtotal"
+        },
+        {
+          "file": "src/cart.js",
+          "name": "total"
+        },
+        {
+          "file": "src/pricing.js",
+          "name": "applyDiscount"
+        },
+        {
+          "file": "src/format.js",
+          "name": "formatPrice"
+        },
+        {
+          "file": "src/catalog.js",
+          "name": "findItem"
+        }
+      ],
+      "rubric": [
+        {
+          "id": "store",
+          "point": "`add('pen', 3)` stores the quantity on the pen's line in `lines` (accumulating with earlier adds)",
+          "weight": 2
+        },
+        {
+          "id": "subtotal",
+          "point": "`subtotal` turns it into cents: 199 × quantity, summed with the notebook's 549 → 1146",
+          "weight": 2
+        },
+        {
+          "id": "discount",
+          "point": "`total` passes `lines.size`, not the quantity, to `applyDiscount`, so the pen count never reaches the discount check; no pen count can trigger it (needs more than 3 distinct items; only 3 exist)",
+          "weight": 3
+        },
+        {
+          "id": "format",
+          "point": "`formatPrice` converts 1146 cents to `$11.46`, which `main` logs",
+          "weight": 1
+        },
+        {
+          "id": "effect",
+          "point": "Quantifies the effect: each pen adds 199 cents (total = 199·n + 549)",
+          "weight": 2
+        }
+      ]
     }
   ],
   "issues": [
@@ -581,7 +786,31 @@
         }
       ],
       "referenceDiff": "--- a/src/policy.js\n+++ b/src/policy.js\n@@ -6,4 +6,4 @@ export const MAX_FEE_CENTS = 1000;\n /** How many days a member may keep a book. */\n export function loanDays(member) {\n-  return member.role === 'staff' ? LOAN_DAYS.staff : LOAN_DAYS.student;\n+  return member.type === 'staff' ? LOAN_DAYS.staff : LOAN_DAYS.student;\n }\n",
-      "art": "phantom-fine"
+      "art": "phantom-fine",
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/members.js",
+            "range": [
+              1,
+              7
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "src/fees.js",
+            "name": "lateFee"
+          },
+          {
+            "file": "src/policy.js",
+            "range": [
+              1,
+              4
+            ]
+          }
+        ]
+      }
     }
   ],
   "repoIds": [

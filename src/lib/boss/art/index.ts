@@ -10,7 +10,8 @@ import InkBlot from './fx/InkBlot.svelte';
 import StarImpact from './fx/StarImpact.svelte';
 import FineNotice from './fx/FineNotice.svelte';
 import InkSplat from './fx/InkSplat.svelte';
-import DueDateDesert, { DESERT } from './scenes/DueDateDesert.svelte';
+import DueDateDesert from './scenes/DueDateDesert.svelte';
+import { DESERT } from './scenes/desert';
 import PlainArena from './scenes/PlainArena.svelte';
 
 /** A travelling attack: what flies, what shows where it lands, and how it moves. */

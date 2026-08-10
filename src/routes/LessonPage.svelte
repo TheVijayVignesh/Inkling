@@ -17,7 +17,7 @@
   import { QuestionAttempt } from '../lib/grading/attempt.svelte';
 
   // Types answered on this page; repo-navigation types are answered in The Study.
-  const LESSON_TYPES = new Set(['mcq', 'multi_select', 'short_answer', 'fill_blank', 'spot_error', 'predict_output']);
+  const LESSON_TYPES = new Set(['mcq', 'multi_select', 'short_answer', 'fill_blank', 'spot_error', 'predict_output', 'free_text']);
   const store = createProgressStore();
 
   let pack = $state<ContentPack | null>(null);

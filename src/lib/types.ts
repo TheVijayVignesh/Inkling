@@ -120,6 +120,21 @@ export interface Question {
   rubric?: Rubric;
   hints: string[]; // pre-written, progressively revealing
   difficulty: 1 | 2 | 3 | 4 | 5;
+  /** (+) free_text: which grading task (prompt, schema, context builder) grades it (M7). */
+  task?: FreeTextTask;
+  /** (+) free_text: extra code the grader sees, e.g. the functions on a data-flow path (M7). */
+  graderContext?: CodeSpan[];
+}
+
+/** (+) The free-text grading tasks (M7). */
+export type FreeTextTask = 'explain-function' | 'explain-file' | 'codebase-summary' | 'data-flow';
+export const FREE_TEXT_TASKS: readonly FreeTextTask[] = ['explain-function', 'explain-file', 'codebase-summary', 'data-flow'];
+
+/** (+) A piece of a repo given to a grader: a named symbol, a line range, or (neither) the whole file. */
+export interface CodeSpan {
+  file: string;
+  name?: string;
+  range?: LineRange;
 }
 
 export type SymbolKind = 'function' | 'class' | 'method' | 'variable' | 'component';
@@ -171,6 +186,8 @@ export interface Issue {
   regressionRubric: Rubric;
   /** (+) Boss artwork id (src/lib/boss/art); generic art when missing. */
   art?: string;
+  /** (+) Extra code each written objective's grader sees, beyond the gold location (M7). */
+  graderContext?: { rootCause?: CodeSpan[]; fix?: CodeSpan[]; regressionTest?: CodeSpan[] };
 }
 
 export interface Attempt {
@@ -184,7 +201,12 @@ export interface Attempt {
   ts: number; // epoch ms
   /** (+) Answered in a review session for this concept's FSRS card (M5). */
   review?: { conceptId: string };
+  /** (+) Rubric grade of a free-text answer (M7). Only a final grade counts toward XP and mastery. */
+  llm?: import('./grading/llm/types').LlmGrading;
 }
+
+/** (+) Whether an attempt counts toward XP, mastery and solved status: deterministic, or a final rubric grade (M7). */
+export const attemptCounts = (a: { llm?: { status: string } }) => !a.llm || a.llm.status === 'final';
 
 /** (+) Things that happen around attempts and matter to progress. 'reveal': "Show answer" was used (M5). */
 export interface ProgressEvent {

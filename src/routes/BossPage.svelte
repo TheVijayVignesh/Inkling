@@ -1,7 +1,7 @@
 <script lang="ts">
   // Boss fight (#/boss?id=<issue>): intro and past runs, the fight itself (The Study's workspace with the issue on
   // the right and HP/stamina on top), and the debrief (#/boss?id=<issue>&run=<run id>).
-  import { InkButton, LockNote, PaperPanel, ComicBadge } from '../lib/ui';
+  import { InkButton, LockNote, PaperPanel } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import Workspace from '../lib/ide/Workspace.svelte';
@@ -11,7 +11,7 @@
   import { Study } from '../lib/ide/study.svelte';
   import { loadSession, saveSession } from '../lib/ide/session';
   import { BossFight } from '../lib/boss/fight.svelte';
-  import { bestRank, newRun, rankRun, runState, OBJECTIVES, AVAILABLE_HP, type BossRun } from '../lib/boss/engine';
+  import { bestRank, newRun, rankRun, runState, OBJECTIVES, type BossRun } from '../lib/boss/engine';
   import { progress } from '../lib/progress/progress.svelte';
   import { stageRequirement } from '../lib/progress/engine';
   import { RULES } from '../lib/progress/rules';
@@ -37,7 +37,27 @@
   let starting = $state(false);
 
   const runId = $derived(router.query.run ? Number(router.query.run) : null);
-  const viewed = $derived(runId !== null ? (runs.find((r) => r.id === runId) ?? null) : null);
+  const stored = $derived(runId !== null ? (runs.find((r) => r.id === runId) ?? null) : null);
+  // A finished run in the debrief can still have written grades to settle (pending, or held for review).
+  let review = $state<BossFight | null>(null);
+  $effect(() => {
+    const r = stored;
+    review = r && r.endedAt !== null && issue && repo ? new BossFight(r, issue, repo, store) : null;
+  });
+  const viewed = $derived(review?.run ?? stored);
+  const RETRY_MS = 120_000;
+  // Pending written grades are retried every two minutes and when the window regains focus.
+  $effect(() => {
+    const f = fight ?? review;
+    if (!f) return;
+    const tick = () => void f.retryPending();
+    const id = setInterval(tick, RETRY_MS);
+    window.addEventListener('focus', tick);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', tick);
+    };
+  });
   const unlocked = $derived(!!progress.snapshot?.stages[3]?.unlocked);
 
   async function init() {
@@ -107,7 +127,15 @@
   });
 
   const outcome = (r: BossRun) =>
-    r.endedAt === null ? 'In progress' : r.endReason === 'stamina' ? 'Out of lives' : r.endReason === 'cleared' ? 'Objectives cleared' : 'Ended early';
+    r.endedAt === null
+      ? 'In progress'
+      : r.endReason === 'stamina'
+        ? 'Out of lives'
+        : r.endReason === 'cleared'
+          ? 'Boss defeated'
+          : r.endReason === 'done'
+            ? 'Every objective answered'
+            : 'Ended early';
   const when = (ts: number) => new Date(ts).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 </script>
 
@@ -150,7 +178,7 @@
           {/if}
         </div>
         {#if viewed && viewed.endedAt !== null}
-          <BossDebrief {issue} {repo} run={viewed} />
+          <BossDebrief {issue} {repo} run={viewed} fight={review} />
           <div class="actions">
             {#if unlocked}<InkButton onclick={start} disabled={starting}>Fight again</InkButton>{/if}
             <a href="#/boss?id={issue.id}">All runs</a>
@@ -176,13 +204,13 @@
           </p>
           <ul class="rules">
             {#each OBJECTIVES as o}
-              <li>{o.title}: {o.hp} HP{o.kind === 'written' ? ' (written answer, from M7)' : ''}</li>
+              <li>{o.title}: {o.hp} HP{o.kind === 'written' ? ' (written answer)' : ''}</li>
             {/each}
           </ul>
           <p class="prose">
             You have {B.stamina} lives: a pin in the wrong place, or a trace under {Math.round(B.traceStaminaBelow * 100)}%, costs one. Hints are
-            free to read but cost {B.rankHintPenalty} rank points each. Until M7 the rank is provisional, over the {AVAILABLE_HP} HP you can
-            deal now. Starting a fight clears your earlier pins in this repo.
+            free to read but cost {B.rankHintPenalty} rank points each. Written answers never cost a life: each gets {B.writtenTries} tries, graded
+            against a rubric by an AI grader, and the best one counts. Starting a fight clears your earlier pins in this repo.
           </p>
           {#if unlocked}
             <div><InkButton onclick={start} disabled={starting}>Start the fight</InkButton></div>
@@ -194,7 +222,7 @@
 
         {#if runs.length}
           <PaperPanel title="Your runs" level={2} data-testid="boss-runs">
-            <p>Best rank: <strong>{bestRank(runs, issue) ?? '—'}</strong> <ComicBadge tone="plain">Provisional</ComicBadge></p>
+            <p>Best rank: <strong>{bestRank(runs, issue) ?? '—'}</strong></p>
             <ul class="runs">
               {#each [...runs].reverse() as r (r.id)}
                 {@const rk = r.endedAt !== null ? rankRun(r, issue) : null}

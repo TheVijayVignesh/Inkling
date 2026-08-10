@@ -1,0 +1,111 @@
+{
+  "$comment": "e2e: the real proxy, pointed at tests/e2e/mock-provider.mjs (no keys, no quota).",
+  "port": 8788,
+  "router": {
+    "maxAttempts": 4,
+    "order": [
+      "groq",
+      "nvidia",
+      "gemini",
+      "openrouter"
+    ]
+  },
+  "providers": {
+    "groq": {
+      "name": "Groq",
+      "baseUrl": "http://127.0.0.1:8790/groq/v1",
+      "keyEnv": "GROQ_API_KEY",
+      "model": "openai/gpt-oss-120b",
+      "structured": "json_schema",
+      "reasoning": "reasoning_effort",
+      "limits": {
+        "rpm": 1000,
+        "rpd": 100000
+      },
+      "dayResetTz": "UTC",
+      "timeoutMs": 4000
+    },
+    "nvidia": {
+      "name": "NVIDIA NIM",
+      "baseUrl": "http://127.0.0.1:8790/nvidia/v1",
+      "keyEnv": "NVIDIA_API_KEY",
+      "model": "nvidia/nemotron-3-super-120b-a12b",
+      "structured": "json_schema",
+      "reasoning": "none",
+      "limits": {
+        "rpm": 1000,
+        "rpd": 100000
+      },
+      "dayResetTz": "UTC",
+      "timeoutMs": 4000
+    },
+    "gemini": {
+      "name": "Gemini",
+      "baseUrl": "http://127.0.0.1:8790/gemini/v1",
+      "keyEnv": "GEMINI_API_KEY",
+      "model": "gemini-2.5-flash",
+      "structured": "json_schema",
+      "reasoning": "reasoning_effort",
+      "limits": {
+        "rpm": 1000,
+        "rpd": 100000
+      },
+      "dayResetTz": "America/Los_Angeles",
+      "timeoutMs": 4000
+    },
+    "openrouter": {
+      "name": "OpenRouter",
+      "baseUrl": "http://127.0.0.1:8790/openrouter/v1",
+      "keyEnv": "OPENROUTER_API_KEY",
+      "model": "nvidia/nemotron-3-super-120b-a12b:free",
+      "structured": "json_schema",
+      "reasoning": "openrouter",
+      "limits": {
+        "rpm": 1000,
+        "rpd": 100000
+      },
+      "dayResetTz": "UTC",
+      "timeoutMs": 4000,
+      "headers": {
+        "X-Title": "Inkling (local)"
+      }
+    }
+  },
+  "tasks": {
+    "explain-function": {
+      "maxTokens": 3000,
+      "temperature": 0,
+      "reasoningEffort": "medium"
+    },
+    "explain-file": {
+      "maxTokens": 3500,
+      "temperature": 0,
+      "reasoningEffort": "medium"
+    },
+    "codebase-summary": {
+      "maxTokens": 4000,
+      "temperature": 0,
+      "reasoningEffort": "medium"
+    },
+    "data-flow": {
+      "maxTokens": 4000,
+      "temperature": 0,
+      "reasoningEffort": "medium"
+    },
+    "boss-root-cause": {
+      "maxTokens": 3500,
+      "temperature": 0,
+      "reasoningEffort": "medium"
+    },
+    "boss-fix-plan": {
+      "maxTokens": 3500,
+      "temperature": 0,
+      "reasoningEffort": "medium"
+    },
+    "boss-regression-test": {
+      "maxTokens": 3500,
+      "temperature": 0,
+      "reasoningEffort": "medium"
+    }
+  }
+}

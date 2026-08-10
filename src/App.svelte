@@ -9,8 +9,11 @@
   import SkillsPage from './routes/SkillsPage.svelte';
   import StagePage from './routes/StagePage.svelte';
   import Toasts from './lib/progress/Toasts.svelte';
+  import { pendingGrades } from './lib/grading/llm/pending.svelte';
 
   // The Study and lessons pull in CodeMirror (~145 kB gzip); load them only when visited.
+  // Answers saved as "pending grading" are graded in the background once a provider is available.
+  pendingGrades.start();
   const loadStudy = () => import('./routes/IdePage.svelte');
   const loadLesson = () => import('./routes/LessonPage.svelte');
   const loadReview = () => import('./routes/ReviewPage.svelte');

@@ -7,7 +7,6 @@
   import type { Component } from 'svelte';
   import { BossHPBar, Mascot } from '../ui';
   import type { BossFight, Exchange } from './fight.svelte';
-  import { AVAILABLE_HP } from './engine';
   import { RULES } from '../progress/rules';
   import BossSprite from './art/BossSprite.svelte';
   import LivesHearts from './LivesHearts.svelte';
@@ -217,7 +216,6 @@
       {#if !collapsed}<p class="tag">Boss</p>{/if}
       <p class="name display">{fight.issue.title}</p>
       <BossHPBar hp={shownHp} name={fight.issue.title} width={collapsed ? '160px' : '230px'} />
-      {#if !collapsed}<span class="note">{RULES.boss.hp - AVAILABLE_HP} HP: written objectives arrive in M7</span>{/if}
     </div>
     <div class="stage" bind:this={bossEl}>
       <BossSprite {art} pose={bossPose.pose} nonce={bossPose.nonce} size={collapsed ? 52 : 190} />

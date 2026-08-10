@@ -35,6 +35,8 @@ export const RULES = {
     /** A data-flow trace scoring below this costs stamina (a wrong location always does). */
     traceStaminaBelow: 0.5,
     maxPins: 3,
+    /** Graded submissions per written objective (root cause, fix plan, regression test); the best counts (M7). */
+    writtenTries: 3,
     /** Rank: damage (0–100) − per hint − per stamina lost + up to `efficiencyMax` for files needed / files opened. */
     rankHintPenalty: 5,
     rankStaminaPenalty: 5,

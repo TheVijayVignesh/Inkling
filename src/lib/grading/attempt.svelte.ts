@@ -1,8 +1,30 @@
-// One learner's go at one question: tracks time and hints, grades deterministically, records the Attempt.
-import type { AnswerFor, Question } from '../types';
+// One learner's go at one question: tracks time and hints, grades (deterministically, or by rubric through the grading
+// proxy for free text), records the Attempt. A rubric grade that isn't final yet can be accepted, re-graded or retried.
+import type { AnswerFor, Language, Question } from '../types';
 import type { ProgressStore, QuestionStatus } from '../store/db';
 import { gradeAnswer, type Grade, type GradeContext } from './graders';
 import { sound } from '../sound/sound.svelte';
+import { countedScore, requestGrade } from './llm/client';
+import type { LlmGrading } from './llm/types';
+
+/** The verdict a rubric grade shows (only final grades are right or wrong). */
+export function gradeOf(g: LlmGrading): Grade {
+  const fb =
+    g.status === 'final'
+      ? g.trivial
+        ? g.notes
+        : g.score === 1
+          ? 'Every point covered.'
+          : g.items.some((i) => i.covered)
+            ? 'Some points covered.'
+            : 'None of the points covered yet.'
+      : g.status === 'held'
+        ? 'Low confidence: this grade is held until you accept it or re-grade it.'
+        : g.status === 'unresolved'
+          ? 'Unresolved: the graders could not agree, so it has no score and does not count against you.'
+          : 'Pending grading: your answer is saved and will be graded when a provider is available.';
+  return { score: countedScore(g), correct: g.status === 'final' && g.score === 1, feedback: fb };
+}
 
 export class QuestionAttempt<T extends Question['type'] = Question['type']> {
   hintsShown = $state(0);
@@ -21,6 +43,12 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
   lastAnswer = $state<AnswerFor[T] | undefined>(undefined);
   /** Stored id of the latest attempt (its XP is looked up in the progress snapshot). */
   lastId = $state<number | null>(null);
+  /** Free text: the latest attempt's rubric grade. */
+  grading = $state.raw<LlmGrading | null>(null);
+  /** Free text: a call to the grader is in flight. */
+  busy = $state<'grading' | 'regrading' | null>(null);
+  /** Free text: why a re-grade or "Grade now" couldn't run (the earlier grade is kept). */
+  notice = $state<string | null>(null);
   private startedAt = Date.now();
 
   /**
@@ -38,7 +66,10 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
       this.solved = prior.solved;
       this.count = prior.count;
       this.lastAnswer = prior.last.answer as AnswerFor[T];
-      this.result = { score: prior.last.score, correct: prior.last.score === 1, feedback: prior.last.feedback ?? '' };
+      this.grading = prior.last.llm ?? null;
+      this.result = prior.last.llm
+        ? gradeOf(prior.last.llm)
+        : { score: prior.last.score, correct: prior.last.score === 1, feedback: prior.last.feedback ?? '' };
       this.restoredAt = prior.last.ts;
       this.hintsShown = Math.min(prior.last.hintsUsed, question.hints.length);
     }
@@ -87,9 +118,117 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
     }
   }
 
+  /** Free text: send the answer to the rubric grader and record the attempt (pending if no provider can grade it). */
+  async submitFreeText(raw: string, lang: Language = 'js'): Promise<Grade | null> {
+    const q = this.question;
+    if (!q.task) throw new Error(`${q.id} has no grading task`);
+    this.submitting = true;
+    this.busy = 'grading';
+    this.error = null;
+    this.notice = null;
+    try {
+      const answer = raw.trim();
+      const g = await requestGrade({ lang, target: { kind: 'question', id: q.id }, answer }, q.task);
+      const grade = gradeOf(g);
+      const saved = await this.store.recordAttempt({
+        questionId: q.id,
+        answer,
+        score: grade.score,
+        hintsUsed: this.hintsShown,
+        timeMs: Date.now() - this.startedAt,
+        gradedBy: 'llm',
+        feedback: grade.feedback,
+        ts: Date.now(),
+        llm: g,
+        ...(this.review ? { review: this.review } : {}),
+      });
+      this.review = undefined;
+      this.lastId = saved.id;
+      this.showGrade(g, answer as AnswerFor[T]);
+      this.count++;
+      return grade;
+    } catch (e) {
+      this.error = `Could not grade or save this answer: ${e instanceof Error ? e.message : String(e)}`;
+      return null;
+    } finally {
+      this.submitting = false;
+      this.busy = null;
+    }
+  }
+
+  private showGrade(g: LlmGrading, answer?: AnswerFor[T]) {
+    const grade = gradeOf(g);
+    this.grading = g;
+    this.result = grade;
+    if (answer !== undefined) this.lastAnswer = answer;
+    this.restoredAt = null;
+    if (grade.correct) this.solved = true;
+    if (g.status === 'final' && !g.trivial) sound.play(grade.correct ? 'correct' : 'wrong');
+  }
+
+  private async saveGrade(g: LlmGrading) {
+    if (this.lastId === null) return;
+    const grade = gradeOf(g);
+    await this.store.updateAttempt(this.lastId, { score: grade.score, feedback: grade.feedback, llm: g });
+    this.showGrade(g);
+  }
+
+  /** Accept a held (low-confidence) grade as it is: it becomes final and counts. */
+  async accept() {
+    if (this.grading?.status !== 'held') return;
+    try {
+      await this.saveGrade({ ...this.grading, status: 'final', accepted: true });
+    } catch (e) {
+      this.error = `Could not save the grade: ${e instanceof Error ? e.message : String(e)}`;
+    }
+  }
+
+  /** One re-grade of a held grade on a different provider: final if it confidently agrees, otherwise unresolved. */
+  async regrade(lang: Language = 'js') {
+    const g = this.grading;
+    if (g?.status !== 'held' || g.previous || typeof this.lastAnswer !== 'string') return;
+    await this.call('regrading', lang, { provider: g.provider, score: g.score, flags: g.flags });
+  }
+
+  /** Try a pending grade again now. */
+  async gradeNow(lang: Language = 'js') {
+    if (this.grading?.status !== 'pending' || typeof this.lastAnswer !== 'string') return;
+    await this.call('grading', lang);
+  }
+
+  private async call(kind: 'grading' | 'regrading', lang: Language, regrade?: { provider?: string; score: number; flags: LlmGrading['flags'] }) {
+    this.busy = kind;
+    this.error = null;
+    this.notice = null;
+    try {
+      const g = await requestGrade({ lang, target: { kind: 'question', id: this.question.id }, answer: this.lastAnswer as string, regrade }, this.question.task!);
+      if (g.status === 'pending') this.notice = g.reason ?? 'No grading provider is available right now.';
+      if (g.status === 'pending' && regrade) return; // keep the held grade
+      await this.saveGrade(g);
+    } catch (e) {
+      this.error = `Could not grade this answer: ${e instanceof Error ? e.message : String(e)}`;
+    } finally {
+      this.busy = null;
+    }
+  }
+
+  /** Re-read the latest attempt (the background grader may have resolved a pending grade). */
+  async reload() {
+    if (this.lastId === null) return;
+    const st = (await this.store.questionStatus([this.question.id]))[this.question.id];
+    if (!st || st.last.id !== this.lastId || !st.last.llm) return;
+    if (st.last.llm.status !== this.grading?.status || st.last.llm.score !== this.grading?.score) {
+      this.grading = st.last.llm;
+      this.result = gradeOf(st.last.llm);
+      this.solved = st.solved;
+    }
+  }
+
   /** Start another try. Hints already seen stay shown (and keep counting). */
   retry() {
     this.result = null;
+    this.grading = null;
+    this.notice = null;
     this.revealed = false;
     this.restoredAt = null;
     this.startedAt = Date.now();

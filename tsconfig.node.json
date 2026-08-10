@@ -4,12 +4,14 @@
     "types": [
       "node",
       "vite/client"
-    ]
+    ],
+    "allowImportingTsExtensions": true
   },
   "include": [
     "tests/**/*.ts",
     "vite.config.ts",
     "playwright.config.ts",
-    "src/**/*.ts"
+    "src/**/*.ts",
+    "proxy/**/*.ts"
   ]
 }

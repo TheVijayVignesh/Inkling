@@ -9,7 +9,7 @@ test('a lesson: predict then run, harder checks, retry/answer, and everything re
   await page.goto('/#/');
   await page.getByRole('button', { name: 'Start lesson' }).click();
   await expect(page.getByRole('heading', { name: 'Closures', level: 1 })).toBeVisible();
-  await expect(page.getByTestId('lesson-progress')).toContainText('0 of 8 solved');
+  await expect(page.getByTestId('lesson-progress')).toContainText('0 of 9 solved');
   await expect(page.getByText('Run the snippet first; the gotcha appears after you see the real output.')).toBeVisible();
 
   // Predict wrong, see the real output, gotcha unlocks; retry right.
@@ -27,7 +27,7 @@ test('a lesson: predict then run, harder checks, retry/answer, and everything re
   // Checks are ordered easiest first.
   const titles = await page.locator('[data-testid^="check-"] .level').allTextContents();
   const levels = titles.slice(1).map((t) => Number(t.replace(/Difficulty (\d)\/5/, '$1')));
-  expect(levels.length).toBe(7);
+  expect(levels.length).toBe(8);
   expect(levels.every(Number.isInteger)).toBe(true);
   expect(levels).toEqual([...levels].sort((a, b) => a - b));
 
@@ -84,12 +84,12 @@ test('a lesson: predict then run, harder checks, retry/answer, and everything re
   await fill.getByRole('button', { name: 'Check' }).click();
   await expect(fill.getByTestId('verdict')).toContainText('Blank 1 is not right yet.');
 
-  await expect(page.getByTestId('lesson-progress')).toContainText('6 of 8 solved');
+  await expect(page.getByTestId('lesson-progress')).toContainText('6 of 9 solved');
   await page.screenshot({ path: shot('lesson.png'), fullPage: true });
 
   // ---- Reload: results, answers, progress and the gotcha all come back.
   await page.reload();
-  await expect(page.getByTestId('lesson-progress')).toContainText('6 of 8 solved');
+  await expect(page.getByTestId('lesson-progress')).toContainText('6 of 9 solved');
   await expect(page.getByTestId('gotcha')).toBeVisible();
   await expect(card(page, 'q-closures-predict').getByTestId('restored')).toContainText('Your last answer');
   await expect(card(page, 'q-closures-predict').getByTestId('restored')).toContainText('2 attempts');
@@ -108,11 +108,11 @@ test('a lesson: predict then run, harder checks, retry/answer, and everything re
   await card(page, 'q-closures-fill').getByRole('button', { name: 'Try again' }).click();
   await card(page, 'q-closures-fill').getByLabel('Blank 1').fill('let');
   await card(page, 'q-closures-fill').getByRole('button', { name: 'Check' }).click();
-  await expect(page.getByTestId('lesson-progress')).toContainText('7 of 8 solved');
+  await expect(page.getByTestId('lesson-progress')).toContainText('7 of 9 solved');
 
   // Navigating away and back keeps it too.
   await page.goto('/#/');
   await expect(page.getByTestId('continue-title')).toHaveText('Pick up: Closures');
   await page.getByRole('button', { name: 'Continue lesson' }).click();
-  await expect(page.getByTestId('lesson-progress')).toContainText('7 of 8 solved');
+  await expect(page.getByTestId('lesson-progress')).toContainText('7 of 9 solved');
 });

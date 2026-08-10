@@ -1,10 +1,12 @@
 <script lang="ts">
-  // Right pane during a fight: the issue, the five objectives (two playable now, three written ones in M7), hints
-  // with their rank cost, and End fight. Like questions, nothing here navigates or highlights the answer.
+  // Right pane during a fight: the issue, the five objectives (locate, trace, and three written answers graded by
+  // rubric), hints with their rank cost, and End fight. Like questions, nothing here navigates or highlights the answer.
   import type { TraceStep } from '../types';
   import type { Study } from '../ide/study.svelte';
   import type { BossFight } from './fight.svelte';
-  import { OBJECTIVES } from './engine';
+  import { OBJECTIVES, writtenRubric, type WrittenObjective } from './engine';
+  import { MAX_ANSWER_CHARS, wordCount } from '../grading/llm/client';
+  import GradeDetail from '../lesson/GradeDetail.svelte';
   import { enclosingSymbols } from '../ide/symbols';
   import { RULES } from '../progress/rules';
   import { ComicBadge, InkButton } from '../ui';
@@ -16,6 +18,16 @@
 
   let steps = $state<TraceStep[]>([]);
   let confirmEnd = $state(false);
+  // Written answers stay in their boxes after submitting, so a retry can build on them.
+  // One panel per fight (keyed by the page), so reading the initial answers once is intended.
+  // svelte-ignore state_referenced_locally
+  const initial = (w: WrittenObjective) => fight.lastWritten(w)?.answer ?? '';
+  let texts = $state<Record<WrittenObjective, string>>({ rootCause: initial('rootCause'), fix: initial('fix'), regressionTest: initial('regressionTest') });
+  const ASK: Record<WrittenObjective, string> = {
+    rootCause: 'Explain why the bug happens: what the code does wrong, and how that leads to what the report describes.',
+    fix: 'Describe the change you would make, where, and what should stay as it is.',
+    regressionTest: 'Describe a test that fails now and passes after the fix: the inputs, and the results you expect.',
+  };
 
   const fnHere = $derived.by(() => {
     if (!study.active) return null;
@@ -36,7 +48,7 @@
     steps = next;
   }
 
-  const status = (id: 'files' | 'dataFlow', hp: number) => {
+  const status = (id: 'files' | 'dataFlow' | WrittenObjective, hp: number) => {
     const best = st.best[id];
     return best === 1 ? `Done · ${hp}/${hp} HP` : best > 0 ? `${Math.round(best * hp)}/${hp} HP so far` : `${hp} HP`;
   };
@@ -112,9 +124,47 @@
       </li>
 
       {#each OBJECTIVES.slice(2) as o, i (o.id)}
-        <li class="written" data-testid="objective-{o.id}">
-          <p class="head"><strong>{i + 3}. {o.title}</strong> <span class="hp">{o.hp} HP</span></p>
-          <p class="how">A written answer in your own words. <ComicBadge tone="plain">Placeholder · M7</ComicBadge></p>
+        {@const w = o.id as WrittenObjective}
+        {@const last = fight.lastWritten(w)}
+        {@const left = B.writtenTries - st.tries[w]}
+        <li class="written" class:done={st.best[w] === 1} data-testid="objective-{o.id}">
+          <p class="head"><strong>{i + 3}. {o.title}</strong> <span class="hp">{status(w, o.hp)}</span></p>
+          {#if !st.done[w] && !st.over}
+            <p class="how">{ASK[w]} Written answers never cost a life.</p>
+            <label class="field-label" for="written-{w}">Your answer</label>
+            <textarea id="written-{w}" rows="5" maxlength={MAX_ANSWER_CHARS} bind:value={texts[w]} disabled={st.waiting[w] || !!fight.busy[w]}></textarea>
+            <p class="how">
+              {wordCount(texts[w])} words · {left} {left === 1 ? 'try' : 'tries'} left{st.waiting[w] ? ' · settle the grade below before trying again' : ''}
+            </p>
+            <div>
+              <InkButton
+                disabled={!texts[w].trim() || st.waiting[w] || !!fight.busy[w] || left <= 0}
+                onclick={() => fight.submitWritten(w, texts[w])}>{fight.busy[w] === 'grading' ? 'Grading…' : 'Submit for grading'}</InkButton
+              >
+            </div>
+          {/if}
+          {#if last}
+            <div class="feedback" aria-live="polite" data-testid="feedback-{o.id}">
+              {#if last.grading.status === 'final'}
+                <p>
+                  <strong>{Math.round(last.grading.score * 100)}%</strong>{last.grading.trivial ? '' : ` · ${Math.round(last.grading.score * o.hp)} damage`}
+                  {#if last.grading.trivial}· {last.grading.notes}{/if}
+                </p>
+              {/if}
+              <GradeDetail
+                grading={last.grading}
+                rubric={writtenRubric(fight.issue, w)}
+                compact
+                busy={fight.busy[w] ?? null}
+                notice={fight.notice[w] ?? null}
+                onaccept={() => fight.accept(w, last.ts)}
+                onregrade={() => fight.regrade(w, last.ts)}
+                ongradenow={() => fight.gradeNow(w, last.ts)}
+              />
+            </div>
+          {:else if fight.notice[w]}
+            <p class="feedback" role="status">{fight.notice[w]}</p>
+          {/if}
         </li>
       {/each}
     </ol>
@@ -193,9 +243,19 @@
     border-width: var(--border);
     padding: 6px;
   }
-  .objectives > li.written {
-    background: var(--locked);
-    border-style: dashed;
+  .field-label {
+    font-size: 14px;
+  }
+  textarea {
+    font-family: var(--font-text);
+    font-size: 15px;
+    line-height: 1.45;
+    padding: 6px 8px;
+    border: var(--border-thin) solid var(--ink);
+    border-radius: 6px;
+    color: var(--ink);
+    background: var(--field);
+    resize: vertical;
   }
   .head {
     display: flex;

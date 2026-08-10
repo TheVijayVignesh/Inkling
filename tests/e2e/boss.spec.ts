@@ -64,10 +64,10 @@ test('a full fight: wrong pin costs stamina, hints, damage with POW, trace, debr
   await expect(bar(page).getByTestId('lives')).toHaveAttribute('aria-label', 'Lives: 3 of 3');
   await expect(bar(page)).not.toContainText('Stamina');
   await expect(bar(page).getByLabel('Boss')).toContainText('BOSS HP 100/100');
-  await expect(bar(page)).toContainText('65 HP: written objectives arrive in M7');
   await expect(bar(page).locator('svg[data-pose="fighting"]')).toHaveCount(1);
   await expect(panel(page).getByTestId('issue-text')).toContainText('Staff are being charged late fees');
-  for (const id of ['rootCause', 'fix', 'regressionTest']) await expect(panel(page).getByTestId(`objective-${id}`)).toContainText('Placeholder · M7');
+  for (const id of ['rootCause', 'fix', 'regressionTest'])
+    await expect(panel(page).getByTestId(`objective-${id}`)).toContainText('Written answers never cost a life.');
   // Nothing in the panel navigates: the entry file is open, nothing selected or marked.
   await expect(page.getByRole('tab', { name: /^index\.js/, selected: true })).toBeVisible();
 
@@ -112,14 +112,31 @@ test('a full fight: wrong pin costs stamina, hints, damage with POW, trace, debr
   await addStep(page, 'dates.js', 13);
   await expect(panel(page).getByRole('list', { name: 'Your trace' }).getByRole('listitem')).toHaveCount(7);
   await panel(page).getByRole('button', { name: 'Submit trace' }).click();
+  await expect(bar(page)).toContainText('BOSS HP 65/100');
+  await expect(page).not.toHaveURL(/run=\d+/); // the written objectives are still to do
 
-  // Both objectives cleared: the fight ends and the debrief opens.
+  // The three written answers (graded by the mock provider through the real proxy): the boss goes down.
+  for (const [id, hp] of [
+    ['rootCause', 35],
+    ['fix', 15],
+    ['regressionTest', 0],
+  ] as const) {
+    const o = panel(page).getByTestId(`objective-${id}`);
+    await o.getByLabel('Your answer').fill(`A complete written answer for ${id} that covers every point in the grader's list [all]. ${test.info().project.name}`);
+    await o.getByRole('button', { name: 'Submit for grading' }).click();
+    await expect(bar(page)).toContainText(`BOSS HP ${hp}/100`);
+  }
+  await expect(bar(page).getByTestId('boss-sprite')).toHaveAttribute('data-frame', 'defeated'); // reachable since M7
+
+  // Every objective cleared at 0 HP: the boss is defeated and the debrief opens.
   await expect(page).toHaveURL(/run=\d+/);
   const result = page.getByTestId('debrief-result');
-  await expect(result).toContainText('You cleared every objective available before M7.');
-  // 100 (35/35 scaled) − 5 hint − 5 stamina + 10 efficiency (5 needed / 5 opened) = 100 → S.
+  await expect(result).toContainText('You defeated the boss: every objective fully cleared.');
+  // 100 damage − 5 hint − 5 lives + 10 efficiency (5 needed / 5 opened) = 100 → S.
   await expect(page.getByTestId('rank')).toHaveText('Rank S');
-  await expect(result).toContainText('Boss HP 65/100');
+  await expect(result).toContainText('Boss HP 0/100');
+  await expect(page.getByTestId('debrief-rootCause')).toContainText('30/30 HP · 1 try');
+  await expect(page.getByTestId('debrief-rootCause')).toContainText('Points you made');
   await expect(result.getByRole('table', { name: 'Rank breakdown' })).toContainText('Efficiency (5 needed / 5 opened)');
   await expect(page.getByTestId('debrief-location')).toContainText('src/policy.js, lines 7–9');
   await expect(page.getByTestId('debrief-location')).toContainText("return member.role === 'staff'");
@@ -133,7 +150,7 @@ test('a full fight: wrong pin costs stamina, hints, damage with POW, trace, debr
   expect(visits.some((v, i) => i > 0 && v === visits[i - 1])).toBe(false);
   await expect(page.getByTestId('debrief-cause')).toContainText('loanDays() reads member.role');
   await expect(page.getByTestId('debrief-diff')).toContainText("+  return member.type === 'staff'");
-  expect(await played(page)).toEqual(['hit', 'hit', 'fight-end']); // since the reload: location, trace, end
+  expect(await played(page)).toEqual(['hit', 'hit', 'hit', 'hit', 'hit', 'fight-end']); // since the reload: location, trace, 3 written, end
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: shot('boss-debrief.png'), fullPage: true });
 
@@ -177,7 +194,7 @@ test('running out of stamina ends the fight with the debrief and no rank; a new 
   await panel(page).getByRole('button', { name: 'End fight…' }).click();
   await page.getByRole('alertdialog', { name: 'End the fight now?' }).getByRole('button', { name: 'End fight' }).click();
   await expect(page.getByTestId('debrief-result')).toContainText('You ended the fight early.');
-  await expect(page.getByTestId('rank')).toHaveText('Rank C'); // 15/35 → 43 + efficiency
+  await expect(page.getByTestId('rank')).toHaveText('Rank C'); // 15 of 100 + efficiency
   await page.goto(BOSS);
   await expect(page.getByTestId('boss-runs').getByRole('listitem')).toHaveCount(2);
   await expect(page.getByTestId('boss-runs')).toContainText('Best rank: C');

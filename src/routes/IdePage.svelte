@@ -36,7 +36,7 @@
       // Boss repos are only explored inside their fight.
       const bossOnly = new Set(pack.issues.map((i) => i.repoId).filter((r) => !pack.questions.some((q) => q.codeRef?.repoId === r)));
       repoIds = pack.repoIds.filter((r) => !bossOnly.has(r));
-      questions = pack.questions.filter((q) => q.codeRef?.repoId === id && q.type !== 'free_text');
+      questions = pack.questions.filter((q) => q.codeRef?.repoId === id);
       if (!repoIds.includes(id)) throw new Error(`Unknown repo "${id}"`);
       const s = new Study(await loader.loadRepo('js', id), store);
       await s.loadPins();

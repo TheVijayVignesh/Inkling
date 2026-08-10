@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QuotaPanel from '../lib/ui/QuotaPanel.svelte';
   import { InkButton, PaperPanel, ComicBadge, Mascot, LockNote } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
@@ -154,9 +155,9 @@
   </div>
 
   <footer>
-    <PaperPanel title="Provider quotas" level={2} compact>
-      <div>{@render soon('M7')}</div>
-      <p class="note">Per-provider usage for Groq, Gemini and OpenRouter shows here once the proxy exists.</p>
+    <PaperPanel title="Provider quotas" level={2} compact data-testid="quota-card">
+      <QuotaPanel compact />
+      <p class="note">Full usage table in Settings.</p>
     </PaperPanel>
     <div class="footer-links">
       <InkButton variant="secondary" onclick={() => (settingsDialog.open = true)}>Settings</InkButton>

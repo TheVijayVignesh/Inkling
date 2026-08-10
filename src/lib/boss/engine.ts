@@ -1,15 +1,19 @@
-// Boss fights: objectives, damage, stamina, provisional rank and the debrief, derived from a stored run.
-// Pure and deterministic. Written objectives (root cause, fix plan, regression test) are graded in M7.
-import type { Issue, LineRange, Repo, TraceStep } from '../types';
+// Boss fights: objectives, damage, stamina, rank and the debrief, derived from a stored run. Pure and deterministic.
+// Written objectives (root cause, fix plan, regression test) are graded by rubric through the grading proxy (M7);
+// only final grades deal damage, and unresolved or still-pending ones are left out of the rank.
+import type { Issue, LineRange, Repo, Rubric, TraceStep } from '../types';
+import type { LlmGrading, WrittenObjective } from '../grading/llm/types';
 import { gradeOrderedTrace, type Grade } from '../grading/graders';
 import { RULES } from '../progress/rules';
+
+export type { WrittenObjective };
 
 export type ObjectiveId = 'files' | 'dataFlow' | 'rootCause' | 'fix' | 'regressionTest';
 export interface Objective {
   id: ObjectiveId;
   title: string;
   hp: number;
-  /** Deterministic now, or written (graded in M7). */
+  /** Deterministic, or written (rubric-graded). */
   kind: 'locate' | 'trace' | 'written';
 }
 
@@ -21,23 +25,41 @@ export const OBJECTIVES: Objective[] = [
   { id: 'fix', title: 'Plan the fix', hp: D.fix, kind: 'written' },
   { id: 'regressionTest', title: 'Describe a regression test', hp: D.regressionTest, kind: 'written' },
 ];
-/** HP that can be dealt before M7 (deterministic objectives only). */
-export const AVAILABLE_HP = OBJECTIVES.filter((o) => o.kind !== 'written').reduce((t, o) => t + o.hp, 0);
+export const WRITTEN: WrittenObjective[] = ['rootCause', 'fix', 'regressionTest'];
+export const objectiveHp = (id: ObjectiveId) => OBJECTIVES.find((o) => o.id === id)!.hp;
+
+/** The rubric each written objective is graded against. */
+export const writtenRubric = (issue: Issue, o: WrittenObjective): Rubric =>
+  o === 'rootCause' ? issue.rootCauseRubric : o === 'fix' ? issue.fixRubric : issue.regressionRubric;
 
 export interface PinAnswer {
   file: string;
   range: LineRange;
 }
+/** A written answer and its rubric grade. `score` counts only when the grade is final (see countedScore). */
+export interface WrittenSubmission {
+  objective: WrittenObjective;
+  answer: string;
+  score: number;
+  feedback: string;
+  staminaCost: number;
+  ts: number;
+  grading: LlmGrading;
+}
 export type Submission =
   | { objective: 'files'; answer: PinAnswer[]; score: number; feedback: string; staminaCost: number; ts: number }
-  | { objective: 'dataFlow'; answer: TraceStep[]; score: number; feedback: string; staminaCost: number; ts: number };
+  | { objective: 'dataFlow'; answer: TraceStep[]; score: number; feedback: string; staminaCost: number; ts: number }
+  | WrittenSubmission;
+
+export const isWritten = (s: Submission): s is WrittenSubmission => WRITTEN.includes(s.objective as WrittenObjective);
 
 export type Telemetry =
   | { kind: 'open'; file: string; ts: number }
   | { kind: 'search'; query: string; ts: number }
   | { kind: 'definition' | 'references'; name: string; ts: number };
 
-export type EndReason = 'cleared' | 'ended' | 'stamina';
+/** cleared: 0 HP. done: every objective cleared or out of tries, HP left. ended: the player ended it. stamina: out of lives. */
+export type EndReason = 'cleared' | 'done' | 'ended' | 'stamina';
 
 export interface BossRun {
   id?: number;
@@ -80,51 +102,111 @@ export function scoreLocation(pins: PinAnswer[], issue: Issue, repo: Repo): Grad
 
 export const scoreTrace = (steps: TraceStep[], issue: Issue): Grade => gradeOrderedTrace({ steps: issue.goldTrace }, steps);
 
-/** Stamina a graded submission costs: a wrong location, or a trace below the threshold. */
-export const staminaCost = (objective: 'files' | 'dataFlow', score: number) =>
-  objective === 'files' ? (score === 0 ? 1 : 0) : score < RULES.boss.traceStaminaBelow ? 1 : 0;
+/** Stamina a graded submission costs: a wrong location, or a trace below the threshold. Written answers never do. */
+export const staminaCost = (objective: ObjectiveId, score: number) =>
+  objective === 'files' ? (score === 0 ? 1 : 0) : objective === 'dataFlow' ? (score < RULES.boss.traceStaminaBelow ? 1 : 0) : 0;
 
 export interface RunState {
-  /** Best score so far per deterministic objective (0..1). */
-  best: Record<'files' | 'dataFlow', number>;
+  /** Best counted score so far per objective (0..1). Written: final grades only. */
+  best: Record<ObjectiveId, number>;
   damage: Record<ObjectiveId, number>;
   dealt: number;
   hp: number;
   stamina: number;
   staminaLost: number;
+  /** Written: graded submissions that used a try (unresolved ones are refunded). */
+  tries: Record<WrittenObjective, number>;
+  /** Written: a grade is pending or held (low confidence), so the objective isn't settled yet. */
+  waiting: Record<WrittenObjective, boolean>;
+  /** Written objectives left out of the rank: no final grade, but an unresolved, pending or held one. */
+  excluded: WrittenObjective[];
+  /** The objective is finished: fully cleared, or (written) out of tries with nothing waiting. */
+  done: Record<ObjectiveId, boolean>;
+  /** 0 HP: every objective fully cleared. */
   cleared: boolean;
   over: boolean;
 }
 
 export function runState(run: BossRun): RunState {
-  const best = { files: 0, dataFlow: 0 };
+  const best: Record<ObjectiveId, number> = { files: 0, dataFlow: 0, rootCause: 0, fix: 0, regressionTest: 0 };
+  const tries = { rootCause: 0, fix: 0, regressionTest: 0 };
+  const waiting = { rootCause: false, fix: false, regressionTest: false };
+  const finals = { rootCause: false, fix: false, regressionTest: false };
+  const uncounted = { rootCause: false, fix: false, regressionTest: false };
   let lost = 0;
   for (const s of run.submissions) {
-    best[s.objective] = Math.max(best[s.objective], s.score);
     lost += s.staminaCost;
+    if (isWritten(s)) {
+      const st = s.grading.status;
+      if (st !== 'unresolved') tries[s.objective]++;
+      if (st === 'pending' || st === 'held') waiting[s.objective] = true;
+      if (st === 'final') {
+        finals[s.objective] = true;
+        best[s.objective] = Math.max(best[s.objective], s.grading.score);
+      } else uncounted[s.objective] = true;
+    } else best[s.objective] = Math.max(best[s.objective], s.score);
   }
-  const damage = {
-    files: Math.round(best.files * D.files),
-    dataFlow: Math.round(best.dataFlow * D.dataFlow),
-    rootCause: 0,
-    fix: 0,
-    regressionTest: 0,
-  };
-  const dealt = damage.files + damage.dataFlow;
+  const damage = Object.fromEntries(OBJECTIVES.map((o) => [o.id, Math.round(best[o.id] * o.hp)])) as Record<ObjectiveId, number>;
+  const dealt = OBJECTIVES.reduce((t, o) => t + damage[o.id], 0);
   const stamina = Math.max(0, RULES.boss.stamina - lost);
-  const cleared = best.files === 1 && best.dataFlow === 1;
-  return { best, damage, dealt, hp: RULES.boss.hp - dealt, stamina, staminaLost: lost, cleared, over: run.endedAt !== null || stamina === 0 || cleared };
+  const done = Object.fromEntries(
+    OBJECTIVES.map((o) => {
+      if (o.kind !== 'written') return [o.id, best[o.id] === 1];
+      const w = o.id as WrittenObjective;
+      return [o.id, best[w] === 1 || (tries[w] >= RULES.boss.writtenTries && !waiting[w])];
+    }),
+  ) as Record<ObjectiveId, boolean>;
+  const cleared = OBJECTIVES.every((o) => best[o.id] === 1);
+  const allDone = OBJECTIVES.every((o) => done[o.id]);
+  const excluded = WRITTEN.filter((w) => !finals[w] && uncounted[w]);
+  return {
+    best,
+    damage,
+    dealt,
+    hp: RULES.boss.hp - dealt,
+    stamina,
+    staminaLost: lost,
+    tries,
+    waiting,
+    excluded,
+    done,
+    cleared,
+    over: run.endedAt !== null || stamina === 0 || allDone,
+  };
 }
 
-/** Records a graded submission; ends the run when both objectives are cleared or stamina runs out. */
-export function submit(run: BossRun, s: Omit<Submission, 'staminaCost'>, now: number): BossRun {
-  const sub = { ...s, staminaCost: staminaCost(s.objective, s.score) } as Submission;
-  const next = { ...run, submissions: [...run.submissions, sub] };
-  const st = runState(next);
-  if (st.stamina === 0) return { ...next, endedAt: now, endReason: 'stamina' };
-  if (st.cleared) return { ...next, endedAt: now, endReason: 'cleared' };
-  return next;
+/** Ends the run if it should now be over: out of lives, 0 HP, or every objective finished. */
+function settle(run: BossRun, now: number): BossRun {
+  if (run.endedAt !== null) return run;
+  const st = runState(run);
+  if (st.stamina === 0) return { ...run, endedAt: now, endReason: 'stamina' };
+  if (st.cleared) return { ...run, endedAt: now, endReason: 'cleared' };
+  if (st.over) return { ...run, endedAt: now, endReason: 'done' };
+  return run;
 }
+
+/** Records a graded submission; ends the run at 0 lives, 0 HP, or once every objective is finished. */
+/** A submission before its stamina cost is worked out (distributes over the union). */
+export type NewSubmission = Submission extends infer S ? (S extends Submission ? Omit<S, 'staminaCost'> : never) : never;
+
+export function submit(run: BossRun, s: NewSubmission, now: number): BossRun {
+  const sub = { ...s, staminaCost: staminaCost(s.objective, s.score) } as Submission;
+  return settle({ ...run, submissions: [...run.submissions, sub] }, now);
+}
+
+/** A written answer's grade changed (pending graded, held accepted or re-graded). Works on finished runs too. */
+export function resolveWritten(run: BossRun, objective: WrittenObjective, ts: number, grading: LlmGrading, feedback: string, now: number): BossRun {
+  let found = false;
+  const submissions = run.submissions.map((s) => {
+    if (!isWritten(s) || s.objective !== objective || s.ts !== ts) return s;
+    found = true;
+    return { ...s, grading, feedback, score: grading.status === 'final' ? grading.score : 0 };
+  });
+  return found ? settle({ ...run, submissions }, now) : run;
+}
+
+/** Written submissions whose grade isn't settled (pending), newest last. */
+export const pendingWritten = (run: BossRun) => run.submissions.filter((s): s is WrittenSubmission => isWritten(s) && s.grading.status === 'pending');
 
 export const endRun = (run: BossRun, now: number): BossRun => (run.endedAt ? run : { ...run, endedAt: now, endReason: 'ended' });
 
@@ -133,8 +215,13 @@ export const neededFiles = (issue: Issue) => [...new Set([...issue.goldTrace.map
 export const openedFiles = (run: BossRun) => [...new Set(run.telemetry.flatMap((t) => (t.kind === 'open' ? [t.file] : [])))];
 
 export interface RankBreakdown {
-  /** Damage dealt, scaled to 100 over the HP available before M7. */
+  /** Damage dealt, scaled to 100 over the HP of the objectives that count (all 100 unless some are excluded). */
   damage: number;
+  /** HP the rank is computed over: 100 minus written objectives left out (unresolved or still being graded). */
+  countedHp: number;
+  excluded: WrittenObjective[];
+  /** A written grade is still pending or held, so the rank can still change. */
+  waiting: boolean;
   hintPenalty: number;
   staminaPenalty: number;
   efficiency: number;
@@ -142,27 +229,28 @@ export interface RankBreakdown {
   opened: number;
   score: number;
   rank: string;
-  provisional: true;
 }
 
-/** Provisional rank (M6): only the deterministic objectives count, scaled to 100. Null when stamina ran out. */
+/** Rank over 100 HP (less any excluded written objective). Null when stamina ran out. */
 export function rankRun(run: BossRun, issue: Issue): RankBreakdown | null {
   const st = runState(run);
   if (st.stamina === 0) return null;
   const B = RULES.boss;
   const needed = neededFiles(issue).length;
   const opened = openedFiles(run).length;
-  const damage = Math.round((st.dealt / AVAILABLE_HP) * 100);
+  const countedHp = B.hp - st.excluded.reduce((t, w) => t + objectiveHp(w), 0);
+  const damage = countedHp > 0 ? Math.round((st.dealt / countedHp) * 100) : 0;
   const hintPenalty = run.hintsUsed * B.rankHintPenalty;
   const staminaPenalty = st.staminaLost * B.rankStaminaPenalty;
   const efficiency = opened ? Math.round(B.efficiencyMax * Math.min(1, needed / opened)) : 0;
   const score = Math.max(0, Math.min(100, damage - hintPenalty - staminaPenalty + efficiency));
   const rank = B.ranks.find(([, min]) => score >= min)?.[0] ?? 'C';
-  return { damage, hintPenalty, staminaPenalty, efficiency, needed, opened, score, rank, provisional: true };
+  const waiting = WRITTEN.some((w) => st.waiting[w]);
+  return { damage, countedHp, excluded: st.excluded, waiting, hintPenalty, staminaPenalty, efficiency, needed, opened, score, rank };
 }
 
 const RANK_ORDER = ['S', 'A', 'B', 'C'];
-/** Best provisional rank over finished runs, or null. */
+/** Best rank over finished runs, or null. */
 export function bestRank(runs: BossRun[], issue: Issue): string | null {
   const ranks = runs.filter((r) => r.endedAt !== null).map((r) => rankRun(r, issue)?.rank).filter((x): x is string => !!x);
   return ranks.sort((a, b) => RANK_ORDER.indexOf(a) - RANK_ORDER.indexOf(b))[0] ?? null;
@@ -187,6 +275,8 @@ export interface Debrief {
   /** Your best trace, each step marked on the gold path or not; and the gold trace marked found or not. */
   trace: { yours: (TraceStep & { onPath: boolean })[]; gold: (TraceStep & { found: boolean })[] } | null;
   pins: PinAnswer[] | null;
+  /** Per written objective: the submission that counts (best final grade, else the latest) and how many there were. */
+  written: Record<WrittenObjective, { shown: WrittenSubmission | null; count: number }>;
 }
 
 const stepKey = (s: TraceStep) => `${s.file}:${s.name ?? ''}`;
@@ -250,5 +340,13 @@ export function debrief(run: BossRun, issue: Issue): Debrief {
     extra: [...opened].filter((f) => !needed.includes(f)),
     trace,
     pins: bestLoc?.answer ?? null,
+    written: Object.fromEntries(
+      WRITTEN.map((w) => {
+        const subs = run.submissions.filter((s): s is WrittenSubmission => isWritten(s) && s.objective === w);
+        const finals = subs.filter((s) => s.grading.status === 'final');
+        const shown = finals.length ? finals.reduce((b, s) => (s.grading.score > b.grading.score ? s : b)) : (subs[subs.length - 1] ?? null);
+        return [w, { shown, count: subs.length }];
+      }),
+    ) as Debrief['written'],
   };
 }

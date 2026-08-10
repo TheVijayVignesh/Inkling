@@ -1,0 +1,113 @@
+{
+  "$comment": "Grading proxy config. Models and limits are config, never code. Limits are the providers' published free-tier numbers (checked 2026-10-13); confirm them in each console. Missing limits are not enforced locally; live 429s and rate-limit headers always are.",
+  "port": 8787,
+  "router": {
+    "maxAttempts": 4,
+    "order": [
+      "groq",
+      "nvidia",
+      "gemini",
+      "openrouter"
+    ]
+  },
+  "providers": {
+    "groq": {
+      "name": "Groq",
+      "baseUrl": "https://api.groq.com/openai/v1",
+      "keyEnv": "GROQ_API_KEY",
+      "model": "openai/gpt-oss-120b",
+      "structured": "json_schema",
+      "reasoning": "reasoning_effort",
+      "limits": {
+        "rpm": 30,
+        "rpd": 1000,
+        "tpm": 8000,
+        "tpd": 200000
+      },
+      "dayResetTz": "UTC",
+      "timeoutMs": 60000
+    },
+    "nvidia": {
+      "name": "NVIDIA NIM",
+      "baseUrl": "https://integrate.api.nvidia.com/v1",
+      "keyEnv": "NVIDIA_API_KEY",
+      "model": "nvidia/nemotron-3-super-120b-a12b",
+      "structured": "json_schema",
+      "reasoning": "none",
+      "limits": {
+        "rpm": 40
+      },
+      "dayResetTz": "UTC",
+      "timeoutMs": 90000
+    },
+    "gemini": {
+      "name": "Gemini",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "keyEnv": "GEMINI_API_KEY",
+      "model": "gemini-2.5-flash",
+      "structured": "json_schema",
+      "reasoning": "reasoning_effort",
+      "limits": {
+        "rpm": 10,
+        "rpd": 250,
+        "tpm": 250000
+      },
+      "dayResetTz": "America/Los_Angeles",
+      "timeoutMs": 60000
+    },
+    "openrouter": {
+      "name": "OpenRouter",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "keyEnv": "OPENROUTER_API_KEY",
+      "model": "nvidia/nemotron-3-super-120b-a12b:free",
+      "structured": "json_schema",
+      "reasoning": "openrouter",
+      "limits": {
+        "rpm": 20,
+        "rpd": 50
+      },
+      "dayResetTz": "UTC",
+      "timeoutMs": 90000,
+      "headers": {
+        "X-Title": "Inkling (local)"
+      }
+    }
+  },
+  "tasks": {
+    "explain-function": {
+      "maxTokens": 3000,
+      "temperature": 0,
+      "reasoningEffort": "medium"
+    },
+    "explain-file": {
+      "maxTokens": 3500,
+      "temperature": 0,
+      "reasoningEffort": "medium"
+    },
+    "codebase-summary": {
+      "maxTokens": 4000,
+      "temperature": 0,
+      "reasoningEffort": "medium"
+    },
+    "data-flow": {
+      "maxTokens": 4000,
+      "temperature": 0,
+      "reasoningEffort": "medium"
+    },
+    "boss-root-cause": {
+      "maxTokens": 3500,
+      "temperature": 0,
+      "reasoningEffort": "medium"
+    },
+    "boss-fix-plan": {
+      "maxTokens": 3500,
+      "temperature": 0,
+      "reasoningEffort": "medium"
+    },
+    "boss-regression-test": {
+      "maxTokens": 3500,
+      "temperature": 0,
+      "reasoningEffort": "medium"
+    }
+  }
+}

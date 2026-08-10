@@ -93,7 +93,7 @@ test('XP, hint and Show-answer rules, toasts, mastery unlocking Stage 2, skill m
   const closures = page.getByTestId('node-js-closures');
   await expect(closures).toContainText('Mastery 84%');
   await expect(closures).toContainText('★ Mastered');
-  await expect(closures).toContainText('Questions 8/19 answered');
+  await expect(closures).toContainText('Questions 8/23 answered');
   await expect(page.getByTestId('node-js-scope')).toContainText('No questions yet');
   const ach = page.getByTestId('achievements');
   for (const t of ['First correct answer', 'First concept mastered', 'Stage 1 cleared']) await expect(ach.locator('li.got', { hasText: t })).toContainText('Unlocked');

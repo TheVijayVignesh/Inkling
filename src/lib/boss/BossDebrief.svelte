@@ -1,12 +1,16 @@
 <script lang="ts">
-  // After a fight: the result and (provisional) rank breakdown, your location and trace against the gold ones,
-  // your investigation path against the intended route, what was wrong, and the reference fix.
+  // After a fight: the result and rank breakdown, your location and trace against the gold ones, your written answers
+  // with their grades, your investigation path against the intended route, what was wrong, and the reference fix.
+  // Written grades still pending or held can be settled here (through `fight`, which saves the run).
   import type { Issue, LineRange, Repo } from '../types';
   import { ComicBadge, PaperPanel } from '../ui';
-  import { AVAILABLE_HP, debrief, OBJECTIVES, rankRun, runState, type BossRun } from './engine';
+  import { debrief, OBJECTIVES, rankRun, runState, WRITTEN, writtenRubric, type BossRun } from './engine';
+  import type { BossFight } from './fight.svelte';
   import { RULES } from '../progress/rules';
+  import GradeDetail from '../lesson/GradeDetail.svelte';
 
-  let { issue, repo, run }: { issue: Issue; repo: Repo; run: BossRun } = $props();
+  let { issue, repo, run, fight = null }: { issue: Issue; repo: Repo; run: BossRun; fight?: BossFight | null } = $props();
+  const title = (id: string) => OBJECTIVES.find((o) => o.id === id)!;
   const st = $derived(runState(run));
   const rank = $derived(rankRun(run, issue));
   const d = $derived(debrief(run, issue));
@@ -16,8 +20,10 @@
     run.endReason === 'stamina'
       ? 'Out of lives: the fight ended.'
       : run.endReason === 'cleared'
-        ? 'You cleared every objective available before M7.'
-        : 'You ended the fight early.',
+        ? 'You defeated the boss: every objective fully cleared.'
+        : run.endReason === 'done'
+          ? 'You answered every objective; the boss survived with some HP.'
+          : 'You ended the fight early.',
   );
   const time = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.round((ms % 60000) / 1000)).padStart(2, '0')}`;
   const lines = (file: string, r: LineRange) =>
@@ -42,18 +48,21 @@
     <p class="prose">{outcome}</p>
     <p class="row">
       <span>Boss HP {st.hp}/{B.hp}</span>
-      <span>Damage {st.dealt} of {AVAILABLE_HP} available</span>
+      <span>Damage {st.dealt} of {B.hp}</span>
       <span>Lives {st.stamina}/{B.stamina}</span>
       <span>Hints {run.hintsUsed}</span>
     </p>
     {#if rank}
       <div class="rank">
         <span class="letter display" data-testid="rank">Rank {rank.rank}</span>
-        <ComicBadge tone="plain">Provisional</ComicBadge>
+        {#if rank.waiting}<ComicBadge tone="info">Grading not finished</ComicBadge>{/if}
       </div>
       <table class="breakdown" aria-label="Rank breakdown">
         <tbody>
-          <tr><th scope="row">Damage dealt (scaled to 100)</th><td>{rank.damage}</td></tr>
+          <tr>
+            <th scope="row">Damage dealt{rank.countedHp < B.hp ? ` (${st.dealt} of ${rank.countedHp} HP that count, scaled to 100)` : ''}</th>
+            <td>{rank.damage}</td>
+          </tr>
           <tr><th scope="row">Hints used ({run.hintsUsed})</th><td>−{rank.hintPenalty}</td></tr>
           <tr><th scope="row">Lives lost ({st.staminaLost})</th><td>−{rank.staminaPenalty}</td></tr>
           <tr><th scope="row">Efficiency ({rank.needed} needed / {rank.opened} opened)</th><td>+{rank.efficiency}</td></tr>
@@ -61,8 +70,11 @@
         </tbody>
       </table>
       <p class="small">
-        Provisional: only the files and data-flow objectives ({AVAILABLE_HP} HP) count until the written objectives arrive in M7, then
-        the rank is recomputed. S ≥ {B.ranks[0][1]}, A ≥ {B.ranks[1][1]}, B ≥ {B.ranks[2][1]}, else C.
+        {#if rank.excluded.length}
+          Left out of the rank (no settled grade yet, or unresolved): {rank.excluded.map((w) => title(w).title).join(', ')}.
+        {/if}
+        {#if rank.waiting}The rank can still change: a written answer is pending grading or waiting for your review below.{/if}
+        S ≥ {B.ranks[0][1]}, A ≥ {B.ranks[1][1]}, B ≥ {B.ranks[2][1]}, else C.
       </p>
     {:else}
       <p class="prose" data-testid="rank">No rank: the fight ended when you ran out of lives.</p>
@@ -121,6 +133,34 @@
     </div>
   </PaperPanel>
 
+  <PaperPanel title="Your written answers" level={2} data-testid="debrief-written">
+    {#each WRITTEN as w (w)}
+      {@const o = title(w)}
+      {@const x = d.written[w]}
+      <section class="written" data-testid="debrief-{w}">
+        <h3>{o.title} <span class="tag">{st.damage[w]}/{o.hp} HP{x.count ? ` · ${x.count} ${x.count === 1 ? 'try' : 'tries'}` : ''}</span></h3>
+        {#if x.shown}
+          {@const s = x.shown}
+          <blockquote class="answer prose">{s.answer}</blockquote>
+          {#if s.grading.status === 'final'}<p class="small">Score {Math.round(s.grading.score * 100)}%</p>{/if}
+          <GradeDetail
+            grading={s.grading}
+            rubric={writtenRubric(issue, w)}
+            showMissed
+            compact
+            busy={fight?.busy[w] ?? null}
+            notice={fight?.notice[w] ?? null}
+            onaccept={fight ? () => fight.accept(w, s.ts) : undefined}
+            onregrade={fight ? () => fight.regrade(w, s.ts) : undefined}
+            ongradenow={fight ? () => fight.gradeNow(w, s.ts) : undefined}
+          />
+        {:else}
+          <p class="prose">You didn't answer this one.</p>
+        {/if}
+      </section>
+    {/each}
+  </PaperPanel>
+
   <PaperPanel title="Your investigation" level={2} data-testid="debrief-path">
     <div class="two">
       <div>
@@ -160,11 +200,6 @@
     <ul class="points">
       {#each issue.regressionRubric as r}<li class="prose">{r.point}</li>{/each}
     </ul>
-    <p class="small">
-      {OBJECTIVES.slice(2)
-        .map((o) => `${o.title} (${o.hp} HP)`)
-        .join(', ')}: written answers, graded from M7.
-    </p>
   </PaperPanel>
 
   <PaperPanel title="The reference fix" level={2} data-testid="debrief-diff">
@@ -225,6 +260,18 @@
   }
   .small {
     font-size: 13px;
+  }
+  .written + .written {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: var(--border-thin) dashed var(--ink);
+  }
+  .answer {
+    margin: 0 0 6px;
+    padding: 6px 10px;
+    border-left: var(--border) solid var(--ink);
+    white-space: pre-line;
+    font-size: 15px;
   }
   .two {
     display: grid;

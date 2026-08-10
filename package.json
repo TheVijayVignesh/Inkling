@@ -8,14 +8,16 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "svelte-check --tsconfig ./tsconfig.json && tsc -p tsconfig.node.json",
+    "check": "svelte-check --tsconfig ./tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.proxy.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "fixtures": "node scripts/build-fixture-repo.mjs sample-shop small && node scripts/build-fixture-repo.mjs lending-library small"
+    "fixtures": "node scripts/build-fixture-repo.mjs sample-shop small && node scripts/build-fixture-repo.mjs lending-library small",
+    "dev:web": "vite",
+    "proxy": "node proxy/server.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.0",

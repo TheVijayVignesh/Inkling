@@ -1,6 +1,7 @@
 <script lang="ts">
   // The answer form for every question type that is not answered by navigating (those live in The Study's task
-  // panel): mcq, multi_select, short_answer, fill_blank, spot_error, predict_output. Restores the last answer.
+  // panel): mcq, multi_select, short_answer, fill_blank, spot_error, predict_output, and free_text (graded by rubric
+  // through the grading proxy). Restores the last answer.
   import { onMount } from 'svelte';
   import type { FillBlankKey, McqKey, MultiSelectKey, Repo, ShortAnswerKey, SpotErrorKey } from '../types';
   import type { QuestionAttempt } from '../grading/attempt.svelte';
@@ -48,6 +49,9 @@
   let blanks = $state<string[]>(q.type === 'fill_blank' && Array.isArray(last) ? [...(last as string[])] : []);
   let line = $state<number | null>(q.type === 'spot_error' && typeof last === 'number' ? last : null);
   let prediction = $state(q.type === 'predict_output' && typeof last === 'string' ? last : '');
+  let explanation = $state(q.type === 'free_text' && typeof last === 'string' ? last : '');
+  const MAX_CHARS = 4000;
+  const words = $derived((explanation.trim().match(/\S+/g) ?? []).length);
   let run = $state<RunResult | null>(null);
 
   const readOnly = $derived(!!lockedReason);
@@ -70,7 +74,7 @@
     else if (q.type === 'predict_output') {
       run = await execute();
       g = await a.submit(prediction as never, { actualOutput: run.output, repo });
-    }
+    } else if (q.type === 'free_text') g = await a.submitFreeText(explanation);
     if (g) ongraded?.(g.correct);
   }
 
@@ -94,7 +98,9 @@
                 ? prediction.trim() !== '' && (!isDriver || !!repo)
                 : q.type === 'fill_blank'
                   ? segments.slice(1).every((_, i) => blanks[i]?.trim())
-                  : false),
+                  : q.type === 'free_text'
+                    ? explanation.trim() !== '' && explanation.length <= MAX_CHARS
+                    : false),
   );
 
   const isRight = (i: number) =>
@@ -160,6 +166,15 @@
     {#if isDriver}<p class="how">This runs against the repo's real files. Read the code to predict what it prints.</p>{/if}
     <label class="field-label" for="{id}-pred">Your prediction</label>
     <textarea id="{id}-pred" rows="3" bind:value={prediction} disabled={locked} spellcheck="false"></textarea>
+  {:else if q.type === 'free_text'}
+    <p class="prose">{text}</p>
+    {#if ownCode}<SnippetView code={ownCode} label="Code for this question" />{/if}
+    {#if q.codeRef && !ownCode}<p class="how">Explore the code in the editor, then explain it in your own words.</p>{/if}
+    <label class="field-label" for="{id}-text">Your explanation</label>
+    <textarea id="{id}-text" class="explain" rows="7" maxlength={MAX_CHARS} bind:value={explanation} disabled={locked} aria-describedby="{id}-count"></textarea>
+    <p class="how" id="{id}-count">
+      {words} word{words === 1 ? '' : 's'}. Explain the why, not just the what; a few sentences is enough. Graded against a rubric by an AI grader.
+    </p>
   {/if}
 
   {#if readOnly}
@@ -170,7 +185,9 @@
 
   {#if !locked}
     <div class="submit-row">
-      <InkButton type="submit" disabled={!canSubmit}>{q.type === 'predict_output' ? 'Lock in and run' : 'Check'}</InkButton>
+      <InkButton type="submit" disabled={!canSubmit}>
+        {q.type === 'predict_output' ? 'Lock in and run' : q.type === 'free_text' ? (a.busy === 'grading' ? 'Grading…' : 'Submit for grading') : 'Check'}
+      </InkButton>
     </div>
   {/if}
 </form>
@@ -195,6 +212,11 @@
       <p class="prose">Marked above.</p>
     {:else if q.type === 'predict_output'}
       <p class="prose">The real output is shown above.</p>
+    {:else if q.type === 'free_text'}
+      <p class="field-label">A full answer covers:</p>
+      <ul class="rubric">
+        {#each q.rubric ?? [] as r (r.id)}<li class="prose">{r.point}</li>{/each}
+      </ul>
     {/if}
   {/snippet}
 </Feedback>
@@ -304,6 +326,18 @@
   }
   textarea {
     resize: vertical;
+  }
+  .explain {
+    font-family: var(--font-text);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .rubric {
+    margin: 4px 0 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
   .real {
     display: flex;

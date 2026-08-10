@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QuotaPanel from './QuotaPanel.svelte';
   import { currentOpener, returnFocus } from './opener';
   import InkButton from './InkButton.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
@@ -124,12 +125,17 @@
   {/if}
 
   <fieldset>
+    <legend>Grading providers</legend>
+    {#if open}<QuotaPanel />{/if}
+  </fieldset>
+
+  <fieldset>
     <legend>Progress</legend>
     <p class="hint first">Start over: deletes every answer, XP, levels, mastery, streaks, achievements and review schedules. Themes, settings, pins and open files stay.</p>
     <div><InkButton variant="secondary" onclick={() => (confirming = true)}>Reset progress…</InkButton></div>
   </fieldset>
 
-  <p class="prose more">Provider quotas arrive with M7. Motion follows your device's reduced-motion setting.</p>
+  <p class="prose more">Motion follows your device's reduced-motion setting.</p>
   <form method="dialog">
     <InkButton type="submit">Close</InkButton>
   </form>

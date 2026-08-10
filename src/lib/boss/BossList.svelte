@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Bosses with their best (provisional) rank and a way in: Fight / Continue fight, or the lock.
-  import { InkButton, LockNote, ComicBadge } from '../ui';
+  // Bosses with their best rank and a way in: Fight / Continue fight, or the lock.
+  import { InkButton, LockNote } from '../ui';
   import { bestRank } from './engine';
   import { stageRequirement } from '../progress/engine';
   import { createProgressStore, type StoredBossRun } from '../store/db';
@@ -21,7 +21,7 @@
     {@const active = mine.some((r) => r.endedAt === null)}
     <li data-testid="boss-{b.id}">
       <strong class="display name">{b.title}</strong>
-      <span>Best rank {bestRank(mine, b) ?? '—'}{#if bestRank(mine, b)} <ComicBadge tone="plain">Provisional</ComicBadge>{/if}</span>
+      <span>Best rank {bestRank(mine, b) ?? '—'}</span>
       {#if unlocked}
         <div>
           <InkButton onclick={() => (location.hash = `#/boss?id=${b.id}`)}>{active ? 'Continue fight' : mine.length ? 'Fight again' : 'Fight'}</InkButton>

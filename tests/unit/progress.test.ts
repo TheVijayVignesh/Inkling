@@ -274,24 +274,48 @@ describe('stage overview', () => {
     const s = computeProgress(fixture, [], [], at(0));
     const s1 = stageOverview(fixture, s, 1);
     expect(s1.view).toBe('open');
-    expect(s1.lessons.map((l) => [l.id, l.questionIds.length])).toEqual([['lesson-js-closures', 8]]);
+    expect(s1.lessons.map((l) => [l.id, l.questionIds.length])).toEqual([['lesson-js-closures', 9]]);
     expect(s1.exercises).toEqual([]);
     const s2 = stageOverview(fixture, s, 2);
     expect(s2.view).toBe('readonly');
     expect(s2.exercises.map((e) => [e.repoId, e.questions.map((q) => q.id)])).toEqual([
       ['sample-counter', ['q-counter-click-increment']],
-      ['sample-shop', ['q-shop-click-subtotal', 'q-shop-click-discount', 'q-shop-current']],
+      ['sample-shop', ['q-shop-click-subtotal', 'q-shop-click-discount', 'q-shop-current', 'q-shop-explain-cart']],
     ]);
-    expect(s2.stage.concepts.map((c) => [c.id, c.total, c.value])).toEqual([['js-closures', 4, null]]);
+    expect(s2.stage.concepts.map((c) => [c.id, c.total, c.value])).toEqual([['js-closures', 5, null]]);
     expect(stageOverview(fixture, s, 3).view).toBe('hidden');
-    expect(stageOverview(fixture, s, 3).exercises[0].questions.map((q) => q.difficulty)).toEqual([3, 3, 4, 4, 4, 4, 5]);
+    expect(stageOverview(fixture, s, 3).exercises[0].questions.map((q) => q.difficulty)).toEqual([3, 3, 4, 4, 4, 4, 4, 5, 5]);
     const s4 = stageOverview(fixture, s, 4);
     expect([s4.lessons.length, s4.exercises.length, s4.questionIds.length]).toEqual([0, 0, 0]);
   });
   it('per-stage concept mastery only counts that stage’s questions', () => {
     const s = computeProgress(fixture, [att('q-shop-current', 1, at(0)), att('q-closures-mcq', 0, at(0, 1))], [], at(0, 5));
-    expect(s.stages[0].concepts[0]).toMatchObject({ value: 0, answered: 1, total: 8 });
-    expect(s.stages[1].concepts[0]).toMatchObject({ value: 1, answered: 1, total: 4, mastered: false });
+    expect(s.stages[0].concepts[0]).toMatchObject({ value: 0, answered: 1, total: 9 });
+    expect(s.stages[1].concepts[0]).toMatchObject({ value: 1, answered: 1, total: 5, mastered: false });
+  });
+});
+
+describe('free-text grades (M7)', () => {
+  const fixture = JSON.parse(readFileSync('public/content/js/pack.json', 'utf8')) as ContentPack;
+  const llm = (status: string) => ({ llm: { status } });
+  it('only final rubric grades earn XP and evidence; pending, held and unresolved ones never count or penalize', () => {
+    const mcq = att('q-closures-mcq', 1, at(0), { id: 9001 });
+    const base = computeProgress(fixture, [mcq], [], at(0, 5));
+    for (const status of ['pending', 'held', 'unresolved']) {
+      const s = computeProgress(fixture, [mcq, att('q-closures-explain', 0, at(0, 1), { id: 9002, ...llm(status) })], [], at(0, 5));
+      expect(s.xp.total, status).toBe(base.xp.total);
+      expect(s.attempts[9002], status).toBeUndefined();
+      expect(s.concepts['js-closures'].questions, status).toBe(1);
+    }
+    const fin = computeProgress(fixture, [mcq, att('q-closures-explain', 1, at(0, 1), { id: 9003, ...llm('final') })], [], at(0, 5));
+    expect(fin.attempts[9003].xp).toBe(30); // 10 × difficulty 2 × first-try novelty 1.5
+    expect(fin.concepts['js-closures'].questions).toBe(2);
+    expect(fin.concepts['js-closures'].types).toBe(2);
+  });
+  it('free-text questions are not used for reviews (each would cost a grading call)', async () => {
+    const { reviewPool } = await import('../../src/lib/progress/engine');
+    const s = computeProgress(fixture, [], [], at(0));
+    expect(reviewPool(fixture, s, 'js-closures').some((q) => q.type === 'free_text')).toBe(false);
   });
 });
 

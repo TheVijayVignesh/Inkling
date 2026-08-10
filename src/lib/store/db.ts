@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Attempt, Pin, ProgressEvent } from '../types';
+import { attemptCounts, type Attempt, type Pin, type ProgressEvent } from '../types';
 import type { BossRun } from '../boss/engine';
 
 export const DB_NAME = 'learning';
@@ -99,6 +99,8 @@ function assertAttempt(a: Attempt) {
   if (!(a.timeMs >= 0)) throw new Error('attempt.timeMs must be >= 0');
   if (a.gradedBy !== 'deterministic' && a.gradedBy !== 'llm') throw new Error('attempt.gradedBy invalid');
   if (a.review !== undefined && !a.review?.conceptId) throw new Error('attempt.review.conceptId required');
+  if (a.llm !== undefined && !['final', 'held', 'unresolved', 'pending'].includes(a.llm?.status)) throw new Error('attempt.llm.status invalid');
+  if (a.llm && a.gradedBy !== 'llm') throw new Error("attempt.llm needs gradedBy 'llm'");
 }
 
 function assertEvent(e: ProgressEvent) {
@@ -117,6 +119,22 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
       const id = await db.add('attempts', value);
       notify();
       return { ...value, id };
+    },
+    /**
+     * Changes a stored attempt's grade (a pending or held rubric grade being resolved). Only the score, feedback and
+     * grading record change; the answer and time stay.
+     */
+    async updateAttempt(id: number, patch: Pick<Attempt, 'score' | 'feedback' | 'llm'>): Promise<StoredAttempt> {
+      const db = await dbPromise;
+      const tx = db.transaction('attempts', 'readwrite');
+      const cur = await tx.store.get(id);
+      if (!cur) throw new Error(`attempt ${id} not found`);
+      const next = structuredClone({ ...cur, ...patch }) as StoredAttempt;
+      assertAttempt(next);
+      await tx.store.put(next);
+      await tx.done;
+      notify();
+      return next;
     },
     /** Every attempt, oldest first (the progress engine replays them). */
     async allAttempts(): Promise<StoredAttempt[]> {
@@ -161,7 +179,7 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
           const rows = await tx.store.index('byQuestion').getAll(id);
           if (!rows.length) return;
           rows.sort((a, b) => a.ts - b.ts || a.id - b.id);
-          out[id] = { last: rows[rows.length - 1], solved: rows.some((r) => r.score === 1), count: rows.length };
+          out[id] = { last: rows[rows.length - 1], solved: rows.some((r) => r.score === 1 && attemptCounts(r)), count: rows.length };
         }),
       );
       return out;
@@ -185,6 +203,10 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
     async bossRuns(issueId: string): Promise<StoredBossRun[]> {
       const rows = await (await dbPromise).getAllFromIndex('bossRuns', 'byIssue', issueId);
       return rows.sort((a, b) => a.startedAt - b.startedAt || a.id - b.id);
+    },
+    /** Every boss run (any boss). */
+    async allBossRuns(): Promise<StoredBossRun[]> {
+      return (await dbPromise).getAll('bossRuns');
     },
     async bossRun(id: number): Promise<StoredBossRun | undefined> {
       return (await dbPromise).get('bossRuns', id);

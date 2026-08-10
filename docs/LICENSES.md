@@ -49,4 +49,8 @@ Other assets: the settings gear icon is an inline SVG path drawn for this projec
 
 Credit is not required by CC0; Settings credits Kenney anyway.
 
+## M7 grading proxy
+
+No new dependencies: `proxy/` uses only Node built-ins (http, crypto, fs, fetch) and Node's built-in TypeScript type stripping. Provider APIs (Groq, NVIDIA NIM / build.nvidia.com trial, Google Gemini API, OpenRouter) are used under each provider's own terms with the user's keys; nothing from them is bundled. Models used: gpt-oss-120b (Apache-2.0), NVIDIA Nemotron 3 Super (NVIDIA open model license), Gemini 2.5 Flash (Google API terms).
+
 Dev tool: Playwright WebKit build 2370 (Apache-2.0 / WebKit's BSD/LGPL components), installed in the Playwright cache, not shipped.

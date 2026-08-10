@@ -10,9 +10,9 @@ test('stage cards open stage overviews: lessons, exercises, status and unlock re
   await expect(page).toHaveURL(/#\/stage\?n=1$/);
   await expect(page.getByRole('heading', { name: 'Concepts', level: 1 })).toBeVisible();
   await expect(page.getByTestId('stage-status')).toContainText('Open');
-  await expect(page.getByTestId('stage-status')).toContainText('0 of 8 questions solved');
+  await expect(page.getByTestId('stage-status')).toContainText('0 of 9 questions solved');
   await expect(page.getByTestId('stage-lessons')).toContainText('Closures');
-  await expect(page.getByTestId('stage-lessons')).toContainText('0 of 8 checks solved');
+  await expect(page.getByTestId('stage-lessons')).toContainText('0 of 9 checks solved');
   await page.getByTestId('stage-lessons').getByRole('button', { name: 'Start lesson' }).click();
   await expect(page.getByRole('heading', { name: 'Closures', level: 1 })).toBeVisible();
 
@@ -25,7 +25,7 @@ test('stage cards open stage overviews: lessons, exercises, status and unlock re
   await expect(status).toContainText('Closures: needs 80% over 3+ questions of 2+ kinds (now 0 questions, 0 kinds)');
   await expect(status).toContainText("You can read this stage's questions now");
   const shop = page.getByTestId('stage-exercises-sample-shop');
-  await expect(shop.getByRole('link', { name: /^Read/ })).toHaveCount(3);
+  await expect(shop.getByRole('link', { name: /^Read/ })).toHaveCount(4);
   await expect(shop).toContainText('Which function adds up the cart');
   await shop.getByRole('link', { name: /^Read.*Which function/ }).click();
   await expect(page).toHaveURL(/q=q-shop-click-subtotal/);
@@ -54,8 +54,8 @@ test('after clearing Stage 1, Stage 2 is answerable from its overview and shows 
   await page.getByTestId('stage-2').getByRole('link', { name: /View stage/ }).click();
   await expect(page.getByTestId('stage-status')).toContainText('Open');
   await expect(page.getByTestId('stage-status')).toContainText('Clearing it unlocks Stage 3: Small codebase');
-  await expect(page.getByTestId('stage-concepts')).toContainText('0 of 4 questions answered');
-  await expect(page.getByTestId('stage-exercises-sample-shop').getByRole('link', { name: /^Answer/ })).toHaveCount(3);
+  await expect(page.getByTestId('stage-concepts')).toContainText('0 of 5 questions answered');
+  await expect(page.getByTestId('stage-exercises-sample-shop').getByRole('link', { name: /^Answer/ })).toHaveCount(4);
   await page.getByTestId('stage-exercises-sample-shop').getByRole('link', { name: 'Open in The Study' }).click();
   await expect(page).toHaveURL(/#\/ide\?repo=sample-shop$/);
 });
@@ -103,7 +103,7 @@ test('Reset progress: confirmation, wipes XP, mastery, attempts, streak, achieve
   await page.goto('/#/skills');
   await expect(page.getByTestId('achievements').locator('li.got')).toHaveCount(0);
   await page.goto('/#/lesson?id=lesson-js-closures');
-  await expect(page.getByTestId('lesson-progress')).toContainText('0 of 8 solved');
+  await expect(page.getByTestId('lesson-progress')).toContainText('0 of 9 solved');
 
   // Kept: theme, mode, pins.
   expect(await page.evaluate(() => [document.documentElement.dataset.palette, document.documentElement.dataset.mode])).toEqual(['peach', 'dark']);

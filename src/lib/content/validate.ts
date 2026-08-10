@@ -1,4 +1,5 @@
 import {
+  FREE_TEXT_TASKS,
   QUESTION_TYPES,
   type Concept,
   type ContentPack,
@@ -18,6 +19,8 @@ const isRange = (v: unknown): boolean =>
   Array.isArray(v) && v.length === 2 && v.every((n) => Number.isInteger(n) && n >= 1) && v[0] <= v[1];
 const isLang = (v: unknown) => v === 'js' || v === 'svelte';
 const isStage = (v: unknown) => v === 1 || v === 2 || v === 3 || v === 4;
+const isSpans = (v: unknown) =>
+  Array.isArray(v) && v.every((s) => isObj(s) && isStr(s.file) && (s.name === undefined || isStr(s.name)) && (s.range === undefined || isRange(s.range)));
 
 export class ContentError extends Error {
   constructor(public readonly problems: string[]) {
@@ -128,6 +131,8 @@ function checkQuestion(q: unknown, at: string, out: string[]): q is Question {
   if (!isStrArr(q.hints)) out.push(`${at}.hints: string[] required`);
   if (!(Number.isInteger(q.difficulty) && (q.difficulty as number) >= 1 && (q.difficulty as number) <= 5))
     out.push(`${at}.difficulty: 1-5`);
+  if (q.task !== undefined && !FREE_TEXT_TASKS.includes(q.task as never)) out.push(`${at}.task: one of ${FREE_TEXT_TASKS.join(', ')}`);
+  if (q.graderContext !== undefined && !isSpans(q.graderContext)) out.push(`${at}.graderContext: { file, name?, range? }[]`);
   return out.length === n;
 }
 
@@ -148,6 +153,12 @@ function checkIssue(i: unknown, at: string, out: string[]): i is Issue {
     out.push(`${at}.goldRanges: { file, range }[] required`);
   checkRubric(i.rootCauseRubric, `${at}.rootCauseRubric`, out);
   checkRubric(i.fixRubric, `${at}.fixRubric`, out);
+  if (i.graderContext !== undefined) {
+    if (!isObj(i.graderContext)) out.push(`${at}.graderContext: object expected`);
+    else
+      for (const [k, v] of Object.entries(i.graderContext))
+        if (!['rootCause', 'fix', 'regressionTest'].includes(k) || !isSpans(v)) out.push(`${at}.graderContext.${k}: { file, name?, range? }[]`);
+  }
   return out.length === n;
 }
 
@@ -213,6 +224,13 @@ export function validatePack(raw: unknown): ContentPack {
       }
     }
     if (q.type === 'free_text' && !q.rubric) out.push(`question ${q.id}: free_text needs a rubric`);
+    if (q.type === 'free_text' && !q.task) out.push(`question ${q.id}: free_text needs a grading task`);
+    if (q.type === 'free_text' && (q.task === 'explain-file' || q.task === 'codebase-summary' || q.task === 'data-flow') && !q.codeRef)
+      out.push(`question ${q.id}: ${q.task} needs a codeRef (the repo it is about)`);
+    if (q.type === 'free_text' && q.task === 'explain-function' && !q.codeRef && codeOf(q.prompt) === undefined)
+      out.push(`question ${q.id}: explain-function needs a fenced code block or a codeRef`);
+    if (q.type === 'free_text' && q.task === 'data-flow' && !q.graderContext?.length)
+      out.push(`question ${q.id}: data-flow needs graderContext (the functions on the path)`);
   }
   for (const i of issues) if (!repoSet.has(i.repoId)) out.push(`issue ${i.id}: unknown repo ${i.repoId}`);
 

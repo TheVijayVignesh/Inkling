@@ -1,7 +1,7 @@
 // The progress engine: XP, levels, mastery, stage unlocks, streaks, achievements and FSRS review cards, all derived by
 // replaying stored attempts and events in time order. Pure and deterministic: same inputs, same snapshot.
 import { createEmptyCard, fsrs, generatorParameters, Rating, type Card, type Grade } from 'ts-fsrs';
-import type { ContentPack, Question, QuestionType, Stage } from '../types';
+import { attemptCounts, type ContentPack, type Question, type QuestionType, type Stage } from '../types';
 import { RULES, pct } from './rules';
 
 export interface AttemptInput {
@@ -11,6 +11,8 @@ export interface AttemptInput {
   hintsUsed: number;
   ts: number;
   review?: { conceptId: string };
+  /** Rubric grade (free text): only a final one counts. */
+  llm?: { status: string };
 }
 export interface EventInput {
   kind: 'reveal';
@@ -167,8 +169,9 @@ const ACHIEVEMENTS: Omit<Achievement, 'at'>[] = [
 // ---- the replay ----
 
 export function computeProgress(pack: ContentPack, attemptsIn: AttemptInput[], eventsIn: EventInput[], now: number): ProgressSnapshot {
-  const questions = new Map(pack.questions.filter((q) => q.type !== 'free_text').map((q) => [q.id, q]));
-  const attempts = attemptsIn.filter((a) => questions.has(a.questionId)).sort((a, b) => a.ts - b.ts || a.id - b.id);
+  const questions = new Map(pack.questions.map((q) => [q.id, q]));
+  // Pending, held and unresolved rubric grades never count (and never penalize) until they are final.
+  const attempts = attemptsIn.filter((a) => questions.has(a.questionId) && attemptCounts(a)).sort((a, b) => a.ts - b.ts || a.id - b.id);
   const reveals = new Map<string, number[]>();
   for (const e of [...eventsIn].sort((a, b) => a.ts - b.ts)) if (e.kind === 'reveal') reveals.set(e.questionId, [...(reveals.get(e.questionId) ?? []), e.ts]);
 
@@ -407,7 +410,7 @@ export function stageOverview(pack: ContentPack, snap: Pick<ProgressSnapshot, 'c
   const stage = snap.stages.find((s) => s.stage === n)!;
   const firstLocked = snap.stages.find((s) => !s.unlocked)?.stage;
   const view = stage.unlocked ? 'open' : n === firstLocked ? 'readonly' : 'hidden';
-  const inStage = pack.questions.filter((q) => q.stage === n && q.type !== 'free_text');
+  const inStage = pack.questions.filter((q) => q.stage === n);
   const inLesson = new Set(pack.lessons.flatMap((l) => l.questionIds));
   const lessons = pack.lessons
     .filter((l) => {

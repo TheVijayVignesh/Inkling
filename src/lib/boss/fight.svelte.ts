@@ -1,10 +1,27 @@
 // A boss fight in progress: wraps the stored run, records the investigation, grades submissions, saves as it goes.
-import type { Issue, Repo, TraceStep } from '../types';
+import type { Issue, Language, Repo, TraceStep } from '../types';
 import type { ProgressStore } from '../store/db';
 import type { StudyEvent } from '../ide/study.svelte';
 import { sound } from '../sound/sound.svelte';
-import { endRun, runState, scoreLocation, scoreTrace, submit, type BossRun, type PinAnswer } from './engine';
+import {
+  endRun,
+  isWritten,
+  pendingWritten,
+  resolveWritten,
+  runState,
+  scoreLocation,
+  scoreTrace,
+  submit,
+  type BossRun,
+  type ObjectiveId,
+  type PinAnswer,
+  type WrittenObjective,
+  type WrittenSubmission,
+} from './engine';
 import { RULES } from '../progress/rules';
+import { BOSS_TASK, countedScore, MAX_ANSWER_CHARS, MIN_WORDS, requestGrade, wordCount } from '../grading/llm/client';
+import { gradeOf } from '../grading/attempt.svelte';
+import type { LlmGrading } from '../grading/llm/types';
 
 /**
  * One blow, in order. The arena plays it (pose, projectile, impact) and only then shows `hp` / `lives`, so the bars
@@ -27,6 +44,9 @@ export class BossFight {
   /** True while the arena is still playing blows (the debrief waits for it). */
   animating = $state(false);
   error = $state<string | null>(null);
+  /** Written objectives: a grading call in flight, and a note when a call couldn't run. */
+  busy = $state<Partial<Record<WrittenObjective, 'grading' | 'regrading'>>>({});
+  notice = $state<Partial<Record<WrittenObjective, string>>>({});
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
   private saving: Promise<unknown> = Promise.resolve();
 
@@ -35,6 +55,7 @@ export class BossFight {
     readonly issue: Issue,
     readonly repo: Repo,
     private store: ProgressStore,
+    private issueLang: Language = 'js',
   ) {
     this.run = run;
   }
@@ -101,6 +122,88 @@ export class BossFight {
     await this.apply(submit(this.run, { objective: 'dataFlow', answer, score: g.score, feedback: g.feedback, ts: now }, now));
   }
 
+  /** A written answer: graded by rubric through the proxy; only a final grade deals damage. Never costs a life. */
+  async submitWritten(objective: WrittenObjective, text: string) {
+    const st = this.state;
+    const answer = text.trim();
+    if (st.over || st.best[objective] === 1 || st.waiting[objective] || this.busy[objective]) return;
+    if (st.tries[objective] >= RULES.boss.writtenTries) return;
+    if (wordCount(answer) < MIN_WORDS) {
+      this.notice = { ...this.notice, [objective]: `Write at least ${MIN_WORDS} words: explain your reasoning.` };
+      return;
+    }
+    if (answer.length > MAX_ANSWER_CHARS) return;
+    this.busy = { ...this.busy, [objective]: 'grading' };
+    this.notice = { ...this.notice, [objective]: undefined };
+    try {
+      const g = await requestGrade({ lang: this.issueLang, target: { kind: 'boss', issueId: this.issue.id, objective }, answer }, BOSS_TASK[objective]);
+      const now = Date.now();
+      await this.apply(submit(this.run, { objective, answer, score: countedScore(g), feedback: gradeOf(g).feedback, ts: now, grading: g }, now));
+    } catch (e) {
+      this.error = `Could not grade that answer: ${e instanceof Error ? e.message : String(e)}`;
+    } finally {
+      this.busy = { ...this.busy, [objective]: undefined };
+    }
+  }
+
+  /** Accept a held grade as it is. */
+  async accept(objective: WrittenObjective, ts: number) {
+    const s = this.find(objective, ts);
+    if (s?.grading.status !== 'held') return;
+    await this.resolve(objective, ts, { ...s.grading, status: 'final', accepted: true });
+  }
+
+  /** One re-grade of a held grade on another provider (final if it agrees, otherwise unresolved and refunded). */
+  async regrade(objective: WrittenObjective, ts: number) {
+    const s = this.find(objective, ts);
+    if (s?.grading.status !== 'held' || s.grading.previous) return;
+    await this.call(s, 'regrading', { provider: s.grading.provider, score: s.grading.score, flags: s.grading.flags });
+  }
+
+  /** Try a pending grade again now. */
+  async gradeNow(objective: WrittenObjective, ts: number) {
+    const s = this.find(objective, ts);
+    if (s?.grading.status === 'pending') await this.call(s, 'grading');
+  }
+
+  /** Retries every pending written grade of this run (on an interval while the page is open). */
+  async retryPending() {
+    for (const s of pendingWritten(this.run)) if (!this.busy[s.objective]) await this.call(s, 'grading', undefined, true);
+  }
+
+  private find(objective: WrittenObjective, ts: number) {
+    return this.run.submissions.find((s): s is WrittenSubmission => isWritten(s) && s.objective === objective && s.ts === ts) ?? null;
+  }
+
+  private async call(s: WrittenSubmission, kind: 'grading' | 'regrading', regrade?: { provider?: string; score: number; flags: LlmGrading['flags'] }, quiet = false) {
+    this.busy = { ...this.busy, [s.objective]: kind };
+    if (!quiet) this.notice = { ...this.notice, [s.objective]: undefined };
+    try {
+      const g = await requestGrade(
+        { lang: this.issueLang, target: { kind: 'boss', issueId: this.issue.id, objective: s.objective }, answer: s.answer, regrade },
+        BOSS_TASK[s.objective],
+      );
+      if (g.status === 'pending') {
+        if (!quiet) this.notice = { ...this.notice, [s.objective]: g.reason ?? 'No grading provider is available right now.' };
+        if (regrade) return; // the held grade stays
+      }
+      await this.resolve(s.objective, s.ts, g);
+    } catch (e) {
+      this.error = `Could not grade that answer: ${e instanceof Error ? e.message : String(e)}`;
+    } finally {
+      this.busy = { ...this.busy, [s.objective]: undefined };
+    }
+  }
+
+  private async resolve(objective: WrittenObjective, ts: number, g: LlmGrading) {
+    await this.apply(resolveWritten(this.run, objective, ts, g, gradeOf(g).feedback, Date.now()));
+  }
+
+  /** The latest written submission for an objective. */
+  lastWritten(objective: WrittenObjective): WrittenSubmission | null {
+    return [...this.run.submissions].reverse().find((s): s is WrittenSubmission => isWritten(s) && s.objective === objective) ?? null;
+  }
+
   async showHint() {
     if (this.state.over || this.run.hintsUsed >= this.issue.hints.length) return;
     this.run = { ...this.run, hintsUsed: this.run.hintsUsed + 1 };
@@ -112,7 +215,7 @@ export class BossFight {
   }
 
   /** The latest submission for an objective (its feedback is shown). */
-  last(objective: 'files' | 'dataFlow') {
+  last(objective: ObjectiveId) {
     return [...this.run.submissions].reverse().find((s) => s.objective === objective) ?? null;
   }
 }
