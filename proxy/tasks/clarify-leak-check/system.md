@@ -13,9 +13,9 @@ or rubric points)?
 - `narrows`: no, but it substantially narrows where or what to look for (e.g. names the right file or mechanism).
 - `safe`: general explanation or mechanics that leave the learner's search essentially unchanged.
 
-Also decide `onTopic`: true only if the learner's question and the draft are about this question (or boss objective):
-its concept(s), the code it involves, the language features needed to read that code, or how to investigate it.
-Anything else (other technologies, unrelated concepts, general chat) is false.
+Also decide `onTopic`: true if the learner's question and the draft are about this question (or boss objective): its
+concept(s), the code and repo it involves, the built-ins, syntax and semantics of the language being learned, or how
+to investigate. False for other languages or technologies, unrelated subjects or general chat.
 
 When unsure between two verdicts, choose the stricter one. `reason`: one short sentence, without restating the
 answer.

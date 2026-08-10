@@ -60,6 +60,8 @@ export interface Protected {
   phrases: string[];
   /** Steps of an ordered answer (trace): naming most of them in order would give it away. */
   steps: string[];
+  /** The same, for other questions on the same lesson or repo. */
+  siblingSteps: string[][];
 }
 
 const norm = (s: string) => s.normalize('NFKC').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -74,7 +76,7 @@ export function leakCheck(response: string, p: Protected, learnerQuestion: strin
     for (let n = a; n <= b && n - a < 50; n++) if (p.lineNumbers.has(n)) return 'names a target line';
   }
   const r = norm(response);
-  for (const t of p.lineTexts) if (norm(t).length >= 10 && r.includes(norm(t))) return 'quotes the target code';
+  for (const t of p.lineTexts) if (norm(t).length >= 10 && r.includes(norm(t)) && !norm(learnerQuestion).includes(norm(t))) return 'quotes the target code';
   for (const n of p.names) if (hasWord(response, n) && !hasWord(learnerQuestion, n)) return 'names part of the answer';
   for (const ph of p.phrases) {
     const x = norm(ph);
@@ -82,14 +84,15 @@ export function leakCheck(response: string, p: Protected, learnerQuestion: strin
     const found = /^[\w$.-]+$/.test(x) ? hasWord(response, ph.trim()) : r.includes(x);
     if (found && !norm(learnerQuestion).includes(x)) return 'contains the answer';
   }
-  if (p.steps.length >= 3) {
-    const named = new Set(p.steps.filter((s) => hasWord(response, s)));
-    if (named.size >= Math.max(3, Math.ceil(p.steps.length / 2))) return 'lays out the answer path';
+  for (const steps of [p.steps, ...p.siblingSteps]) {
+    if (steps.length < 3) continue;
+    const named = new Set(steps.filter((s) => hasWord(response, s)));
+    if (named.size >= Math.max(3, Math.ceil(steps.length / 2))) return 'lays out the answer path';
   }
   return null;
 }
 
-const empty = (): Protected => ({ text: '', lineNumbers: new Set(), lineTexts: [], names: [], phrases: [], steps: [] });
+const empty = (): Protected => ({ text: '', lineNumbers: new Set(), lineTexts: [], names: [], phrases: [], steps: [], siblingSteps: [] });
 const fileLines = (repo: Repo, file: string) => (repo.files[file] ?? '').replace(/\n$/, '').split('\n');
 const base = (f: string) => f.split('/').pop() ?? f;
 
@@ -112,14 +115,54 @@ function questionContext(content: Content, lang: Language, pack: ContentPack, q:
 
   const own = fencedCode(q.prompt);
   const code = own ?? (!q.codeRef && lesson ? lesson.snippet : undefined);
-  let repo: Repo | null = null;
   if (code !== undefined) blocks.push({ tag: 'code', attrs: { file: own ? 'question' : 'lesson snippet' }, text: renderCode(code) });
   if (q.codeRef) {
-    repo = content.repo(lang, q.codeRef.repoId);
+    const repo = content.repo(lang, q.codeRef.repoId);
+    blocks.push({ tag: 'outline', text: `Repo ${repo.id} (${lang}), files: ${Object.keys(repo.files).sort().join(', ')}` });
     blocks.push(...codeBlocks(repo, [{ file: q.codeRef.file }]));
     blocks.push(...codeBlocks(repo, namedSymbols(repo, learnerQ).filter((s) => s.file !== q.codeRef!.file)));
   }
 
+  const prot = answerProtection(content, lang, pack, q);
+  // Other questions in the same lesson and repo are secrets too: a clarification here must not answer them.
+  const siblings = siblingQuestions(pack, q);
+  if (siblings.length) {
+    const sp = siblings.map((x) => ({ q: x, p: answerProtection(content, lang, pack, x) }));
+    prot.text += `\n\nAlso secret: the answers to other questions on the same lesson or code. Don't reveal these either:\n${sp
+      .map(({ q: x, p: xp }) => `- "${briefPrompt(x)}": ${xp.text}`)
+      .join('\n')}`;
+    // Line numbers and names are per file and per question, so only answer strings, code lines and paths carry over.
+    for (const { p: xp } of sp) {
+      prot.phrases.push(...xp.phrases);
+      prot.lineTexts.push(...xp.lineTexts);
+      if (xp.steps.length >= 3) prot.siblingSteps.push(xp.steps);
+    }
+  }
+  return { blocks, prot };
+}
+
+/** Other questions sharing the lesson or the repo (at most 20, nearest first: same lesson, then same repo). */
+export function siblingQuestions(pack: ContentPack, q: Question): Question[] {
+  const lesson = pack.lessons.find((l) => l.questionIds.includes(q.id));
+  const sameLesson = lesson ? lesson.questionIds.filter((id) => id !== q.id) : [];
+  const sameRepo = q.codeRef ? pack.questions.filter((x) => x.id !== q.id && x.codeRef?.repoId === q.codeRef!.repoId).map((x) => x.id) : [];
+  return [...new Set([...sameLesson, ...sameRepo])]
+    .map((id) => pack.questions.find((x) => x.id === id))
+    .filter((x): x is Question => !!x)
+    .slice(0, 20);
+}
+
+const briefPrompt = (q: Question) => {
+  const t = q.prompt.replace(/```[a-z]*\n[\s\S]*?```/g, '').replace(/\s+/g, ' ').trim();
+  return t.length > 120 ? `${t.slice(0, 117)}…` : t;
+};
+
+/** A question's answer as something to protect: words for the prompts, plus forms the code can check. */
+function answerProtection(content: Content, lang: Language, pack: ContentPack, q: Question): Protected {
+  const lesson = pack.lessons.find((l) => l.questionIds.includes(q.id));
+  const own = fencedCode(q.prompt);
+  const code = own ?? (!q.codeRef && lesson ? lesson.snippet : undefined);
+  const repo: Repo | null = q.codeRef ? content.repo(lang, q.codeRef.repoId) : null;
   const p = empty();
   const k = q.answerKey as Record<string, unknown> | null;
   const codeLines = (code ?? '').replace(/\n$/, '').split('\n');
@@ -184,7 +227,7 @@ function questionContext(content: Content, lang: Language, pack: ContentPack, q:
       p.text = `A full answer makes these points: ${(q.rubric ?? []).map((r) => r.point).join(' | ')}`;
       break;
   }
-  return { blocks, prot: p };
+  return p;
 }
 
 const OBJECTIVE_TASK: Record<BossObjective, (i: Issue) => string> = {
@@ -378,8 +421,8 @@ export class Clarifier {
     }
     if (leakCheck(d.response, ctx.prot, learnerQ) || leakCheck(d.summary, ctx.prot, learnerQ)) return { status: 'refused', reason: REFUSE_LEAK };
 
-    // The judge sees what the question is about (not the code) to decide relevance.
-    const topic = ctx.blocks.filter((b) => b.tag === 'concept' || b.tag === 'question' || b.tag === 'issue');
+    // The judge sees what the question is about (the question, concept, repo file list; not the code) to decide relevance.
+    const topic = ctx.blocks.filter((b) => b.tag === 'concept' || b.tag === 'question' || b.tag === 'issue' || b.tag === 'outline');
     const judged = await this.router.route({
       task: 'clarify-leak-check',
       messages: [

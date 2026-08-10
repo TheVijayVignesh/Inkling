@@ -6,7 +6,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from '../../proxy/config.ts';
 import { createProxy } from '../../proxy/server.ts';
-import { CLARIFY, clarifyCost, leakCheck, looksAnswerSeeking, type Protected } from '../../proxy/clarify.ts';
+import { CLARIFY, clarifyCost, leakCheck, looksAnswerSeeking, siblingQuestions, type Protected } from '../../proxy/clarify.ts';
+import type { ContentPack } from '../../src/lib/types.ts';
+import { readFileSync } from 'node:fs';
 import type { ClarifyRequest } from '../../src/lib/grading/llm/types.ts';
 
 const CONTENT = join(__dirname, '../../public/content');
@@ -81,6 +83,7 @@ describe('code-side leak check', () => {
     names: ['loanDays', 'policy.js'],
     phrases: ['member.type === staff', '1146'],
     steps: ['main', 'checkout', 'loanDays', 'addDays'],
+    siblingSteps: [],
   };
   it('catches target lines, quoted code, answer names, answer strings and the answer path', () => {
     expect(leakCheck('Look closely at line 5.', prot, 'q')).toMatch(/line/);
@@ -94,6 +97,7 @@ describe('code-side leak check', () => {
     expect(leakCheck('loanDays picks a number of days from a table.', prot, 'What does loanDays do?')).toBeNull();
     expect(leakCheck('A closure keeps variables alive; line 12 shows the return.', prot, 'q')).toBeNull();
     expect(leakCheck('The value 11460 is unrelated.', prot, 'q')).toBeNull();
+    expect(leakCheck('That line, if (lineCount > BULK_THRESHOLD) {, compares two numbers.', prot, 'What does `if (lineCount > BULK_THRESHOLD) {` do?')).toBeNull();
   });
 });
 
@@ -210,6 +214,48 @@ describe('scope: only this question (or boss objective)', () => {
     expect(p.calls[4].user).toContain('Boss fight objective. Describe a regression test');
     expect(p.calls[4].user).toMatch(/<protected_answer-[0-9a-f]+>\nThe bug is at src\/policy\.js/);
     await expect(p.clarifier.ask(ask('What is a loan?', boss('dance')))).rejects.toThrow(/objective/);
+  });
+});
+
+describe("other questions' answers are protected too", () => {
+  const pack = JSON.parse(readFileSync(join(CONTENT, 'js/pack.json'), 'utf8')) as ContentPack;
+  const protectedOf = (user: string) => /<protected_answer-[0-9a-f]+>\n([\s\S]*?)\n<\/protected_answer/.exec(user)?.[1] ?? '';
+
+  it('siblings are the same lesson and the same repo, never the question itself', () => {
+    const shop = siblingQuestions(pack, pack.questions.find((q) => q.id === 'q-shop-click-discount')!).map((q) => q.id);
+    expect(shop).toContain('q-shop-discount-never');
+    expect(shop).toContain('q-shop-bug-bulk');
+    expect(shop).not.toContain('q-shop-click-discount');
+    expect(shop.every((id) => pack.questions.find((q) => q.id === id)!.codeRef?.repoId === 'sample-shop')).toBe(true);
+    const lesson = siblingQuestions(pack, pack.questions.find((q) => q.id === 'q-closures-mcq')!).map((q) => q.id);
+    expect(lesson).toEqual(pack.lessons[0].questionIds.filter((id) => id !== 'q-closures-mcq'));
+  });
+
+  it("both prompts get the siblings' answers as secrets", async () => {
+    const p = setup([{ level: 0, response: 'A Map keeps keys in insertion order.' }]);
+    await p.clarifier.ask(ask('How does a Map order its keys?'));
+    for (const call of p.calls) {
+      const prot = protectedOf(call.user);
+      expect(prot).toMatch(/^The target is src\/pricing\.js, lines 5–5/);
+      expect(prot).toContain('Also secret');
+      expect(prot).toContain('The correct option is'); // q-shop-discount-never (mcq)
+      expect(prot).toContain('The target is src/cart.js, lines 26–26'); // q-shop-bug-bulk (click_line)
+    }
+  });
+
+  it("a draft giving away a sibling's answer is refused in code: its option text, its code line, its trace path", async () => {
+    const sib = pack.questions.find((q) => q.id === 'q-shop-discount-never')!;
+    const correct = sib.choices![(sib.answerKey as { correct: number }).correct];
+    for (const response of [
+      `Consider this: ${correct}`,
+      'Notice how total() calls return applyDiscount(subtotal(), lines.size); there.',
+      'The order is main, then total, then subtotal, then applyDiscount, then formatPrice.',
+    ]) {
+      const p = setup([{ level: 1, response }]);
+      const r = await p.clarifier.ask(ask('How does total() get computed?'));
+      expect(r, response).toMatchObject({ status: 'refused' });
+      expect(p.calls, response).toHaveLength(1); // caught before the judge
+    }
   });
 });
 
