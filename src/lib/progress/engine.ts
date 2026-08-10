@@ -13,9 +13,12 @@ export interface AttemptInput {
   review?: { conceptId: string };
   /** Rubric grade (free text): only a final one counts. */
   llm?: { status: string };
+  /** Paid clarifications, in hint units. */
+  assist?: number;
 }
 export interface EventInput {
-  kind: 'reveal';
+  /** Only 'reveal' affects progress; clarification costs arrive on the attempts (`assist`). */
+  kind: 'reveal' | 'clarify';
   questionId: string;
   ts: number;
 }
@@ -220,7 +223,8 @@ export function computeProgress(pack: ContentPack, attemptsIn: AttemptInput[], e
     }
 
     // XP
-    const e = evidenceScore(a.score, a.hintsUsed);
+    const help = a.hintsUsed + (a.assist ?? 0);
+    const e = evidenceScore(a.score, help);
     const base = RULES.xpPerDifficulty * q.difficulty;
     const prev = best.get(q.id) ?? 0;
     const reasons: string[] = [];
@@ -241,7 +245,8 @@ export function computeProgress(pack: ContentPack, attemptsIn: AttemptInput[], e
       if (firstTry) reasons.push(`first try +${pct(RULES.noveltyBonus)}`);
       else if (prev > 0) reasons.push('improvement only');
     }
-    if (a.hintsUsed > 0) reasons.push(`hint${a.hintsUsed > 1 ? 's' : ''}: max ${pct(hintCap(a.hintsUsed))}`);
+    if (a.hintsUsed > 0 && !a.assist) reasons.push(`hint${a.hintsUsed > 1 ? 's' : ''}: max ${pct(hintCap(a.hintsUsed))}`);
+    else if (a.assist) reasons.push(`${a.hintsUsed ? 'hints and ' : ''}clarifications: max ${pct(hintCap(help))}`);
     out[a.id] = { xp, reasons };
     const before = levelFor(total);
     total += xp;

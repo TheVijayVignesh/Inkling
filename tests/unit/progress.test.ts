@@ -295,6 +295,25 @@ describe('stage overview', () => {
   });
 });
 
+describe('AI clarifications', () => {
+  const fixture = JSON.parse(readFileSync('public/content/js/pack.json', 'utf8')) as ContentPack;
+  it('paid clarification units cap the attempt like hints (XP and evidence), alone or with hints', () => {
+    const plain = computeProgress(fixture, [att('q-closures-mcq', 1, at(0), { id: 9101 })], [], at(0, 5));
+    const quarter = computeProgress(fixture, [att('q-closures-mcq', 1, at(0), { id: 9102, assist: 0.25 })], [], at(0, 5));
+    const mixed = computeProgress(fixture, [att('q-closures-mcq', 1, at(0), { id: 9103, hintsUsed: 1, assist: 0.5 })], [], at(0, 5));
+    expect(plain.attempts[9101].xp).toBe(15); // 10 × difficulty 1, first try +50%
+    expect(quarter.attempts[9102]).toEqual({ xp: 9, reasons: ['clarifications: max 94%'] }); // ¼ hint = ¼ of a 25% step: 10 × 0.9375
+    expect(mixed.attempts[9103]).toEqual({ xp: 6, reasons: ['hints and clarifications: max 63%'] }); // 10 × 0.625
+    expect(quarter.concepts['js-closures'].value).toBeCloseTo(0.9375);
+  });
+  it('free clarifications and clarify events alone change nothing', () => {
+    const a = computeProgress(fixture, [att('q-closures-mcq', 1, at(0), { id: 9104, assist: 0 })], [], at(0, 5));
+    const b = computeProgress(fixture, [att('q-closures-mcq', 1, at(0), { id: 9105 })], [{ kind: 'clarify', questionId: 'q-closures-mcq', ts: at(0) - 1 }], at(0, 5));
+    expect(a.attempts[9104].xp).toBe(15);
+    expect(b.attempts[9105].xp).toBe(15);
+  });
+});
+
 describe('free-text grades (M7)', () => {
   const fixture = JSON.parse(readFileSync('public/content/js/pack.json', 'utf8')) as ContentPack;
   const llm = (status: string) => ({ llm: { status } });

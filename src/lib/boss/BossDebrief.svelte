@@ -4,7 +4,8 @@
   // Written grades still pending or held can be settled here (through `fight`, which saves the run).
   import type { Issue, LineRange, Repo } from '../types';
   import { ComicBadge, PaperPanel } from '../ui';
-  import { debrief, OBJECTIVES, rankRun, runState, WRITTEN, writtenRubric, type BossRun } from './engine';
+  import { clarifyUnits, debrief, OBJECTIVES, rankRun, runState, WRITTEN, writtenRubric, type BossRun } from './engine';
+  import { unitsText } from '../grading/llm/client';
   import type { BossFight } from './fight.svelte';
   import { RULES } from '../progress/rules';
   import GradeDetail from '../lesson/GradeDetail.svelte';
@@ -64,6 +65,9 @@
             <td>{rank.damage}</td>
           </tr>
           <tr><th scope="row">Hints used ({run.hintsUsed})</th><td>−{rank.hintPenalty}</td></tr>
+          {#if run.clarifications?.length}
+            <tr><th scope="row">Clarifications ({run.clarifications.length}, {unitsText(clarifyUnits(run))})</th><td>−{rank.clarifyPenalty}</td></tr>
+          {/if}
           <tr><th scope="row">Lives lost ({st.staminaLost})</th><td>−{rank.staminaPenalty}</td></tr>
           <tr><th scope="row">Efficiency ({rank.needed} needed / {rank.opened} opened)</th><td>+{rank.efficiency}</td></tr>
           <tr class="total"><th scope="row">Score</th><td>{rank.score}</td></tr>

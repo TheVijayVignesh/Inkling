@@ -11,6 +11,7 @@
   import { TYPE_LABEL } from '../content/labels';
   import { enclosingSymbols } from './symbols';
   import Hints from '../lesson/Hints.svelte';
+  import QuestionClarify from '../lesson/QuestionClarify.svelte';
   import Feedback from '../lesson/Feedback.svelte';
   import QuestionBody from '../lesson/QuestionBody.svelte';
   import { ComicBadge, InkButton, LockNote } from '../ui';
@@ -224,6 +225,7 @@
       {/if}
 
       <Hints {attempt} />
+      <QuestionClarify {attempt} />
 
       {#if !attempt.result}
         <div>

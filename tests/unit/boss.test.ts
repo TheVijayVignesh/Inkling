@@ -114,6 +114,7 @@ describe('rank', () => {
       excluded: [],
       waiting: false,
       hintPenalty: 10,
+      clarifyPenalty: 0,
       staminaPenalty: 5,
       efficiency: 6, // 5 needed / 8 opened
       needed: 5,
@@ -133,6 +134,16 @@ describe('rank', () => {
     expect(rankRun(full, issue)!.rank).toBe('S');
     expect(bestRank([half, full, newRun(issue.id, T)], issue)).toBe('S');
     expect(bestRank([], issue)).toBeNull();
+  });
+});
+
+describe('AI clarifications in a fight', () => {
+  it('their hint units lower the rank like hints: 5 points per unit, rounded over the run', () => {
+    let r = trace(newRun(issue.id, T), gold, T + 1);
+    r = allWritten(locate(r, 'src/policy.js', [8, 8], T + 2), T + 3);
+    const c = (units: number) => ({ ts: T, question: 'q', text: 't', level: 1 as const, units });
+    expect(rankRun({ ...r, clarifications: [c(0), c(0.25), c(0.5)] }, issue)).toMatchObject({ clarifyPenalty: 4, score: 96 }); // 3.75 → 4
+    expect(rankRun({ ...r, clarifications: [c(1), c(1.5)] }, issue)).toMatchObject({ clarifyPenalty: 13, score: 87, rank: 'A' });
   });
 });
 

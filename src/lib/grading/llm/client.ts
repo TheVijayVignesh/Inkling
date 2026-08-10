@@ -1,7 +1,7 @@
 // Talks to the local grading proxy through Vite's /api path. The browser sends only ids and the answer; the proxy
 // holds the keys, builds the prompts and returns a checked grade. If the proxy can't be reached the answer is kept as
 // "pending grading" rather than lost.
-import type { BossTask, GradeRequest, GradingTask, LlmGrading, QuotaReport, WrittenObjective } from './types';
+import type { BossTask, ClarifyRequest, ClarifyResponse, GradeRequest, GradingTask, LlmGrading, QuotaReport, WrittenObjective } from './types';
 
 export const BOSS_TASK: Record<WrittenObjective, BossTask> = { rootCause: 'boss-root-cause', fix: 'boss-fix-plan', regressionTest: 'boss-regression-test' };
 
@@ -53,3 +53,46 @@ export async function fetchQuota(fetchImpl: typeof fetch = fetch): Promise<Quota
 
 /** What a stored attempt's score should be: a grade only counts once it is final. */
 export const countedScore = (g: LlmGrading) => (g.status === 'final' ? g.score : 0);
+
+// ---- Clarifications ----
+
+const post = (path: string, body: unknown, fetchImpl: typeof fetch) =>
+  fetchImpl(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+/** Asks the tutor. Never throws for outages: an unreachable proxy is "unavailable" (and costs nothing). */
+export async function requestClarify(req: ClarifyRequest, fetchImpl: typeof fetch = fetch): Promise<ClarifyResponse> {
+  try {
+    const res = await post('/api/clarify', req, fetchImpl);
+    if (res.ok) return (await res.json()) as ClarifyResponse;
+    if (res.status === 400) {
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      return { status: 'refused', reason: body.error ?? 'That question could not be sent.' };
+    }
+  } catch {
+    /* falls through */
+  }
+  return { status: 'unavailable', reason: `The AI tutor isn't reachable, so nothing was charged. ${PROXY_HINT}` };
+}
+
+export async function confirmClarify(id: string, fetchImpl: typeof fetch = fetch): Promise<ClarifyResponse> {
+  try {
+    const res = await post('/api/clarify/confirm', { id }, fetchImpl);
+    if (res.ok) return (await res.json()) as ClarifyResponse;
+  } catch {
+    /* falls through */
+  }
+  return { status: 'unavailable', reason: "Couldn't fetch the clarification, so nothing was charged. Ask again." };
+}
+
+export function declineClarify(id: string, fetchImpl: typeof fetch = fetch) {
+  void post('/api/clarify/decline', { id }, fetchImpl).catch(() => {});
+}
+
+const FRACTIONS: Record<number, string> = { 0.25: '¼', 0.5: '½', 0.75: '¾' };
+/** 0.25 → "¼ hint", 1.5 → "1½ hints". */
+export function unitsText(u: number): string {
+  const whole = Math.floor(u + 1e-9);
+  const frac = Math.round((u - whole) * 4) / 4;
+  const text = `${whole || !FRACTIONS[frac] ? whole : ''}${FRACTIONS[frac] ?? ''}`;
+  return `${text} hint${u > 1 ? 's' : ''}`;
+}

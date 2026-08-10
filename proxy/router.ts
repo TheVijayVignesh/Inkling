@@ -1,8 +1,7 @@
 // The provider chain, shared by every grading task: tries providers in the configured order, skipping those without
 // a key, cooling down, or at a configured limit; falls through on 429, 402, timeouts, network errors and replies that
 // are not valid JSON or fail the task's validation. At most `maxAttempts` calls per grade, never two on one provider.
-import type { ProxyConfig } from './config.ts';
-import type { GradingTask } from '../src/lib/grading/llm/types.ts';
+import type { CallTask, ProxyConfig } from './config.ts';
 import { callProvider, readRateHeaders, type ChatMessage, type Fetch } from './providers.ts';
 import type { Usage } from './usage.ts';
 
@@ -17,7 +16,7 @@ export type RouteResult<T> =
   | { ok: false; attempts: Attempt[] };
 
 export interface RouteInput<T> {
-  task: GradingTask;
+  task: CallTask;
   messages: ChatMessage[];
   schema: { name: string; schema: object };
   /** Turns the model's JSON into a result, or throws to reject it (the next provider is tried). */

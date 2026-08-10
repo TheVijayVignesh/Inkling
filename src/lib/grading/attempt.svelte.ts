@@ -5,7 +5,7 @@ import type { ProgressStore, QuestionStatus } from '../store/db';
 import { gradeAnswer, type Grade, type GradeContext } from './graders';
 import { sound } from '../sound/sound.svelte';
 import { countedScore, requestGrade } from './llm/client';
-import type { LlmGrading } from './llm/types';
+import type { Clarification, LlmGrading } from './llm/types';
 
 /** The verdict a rubric grade shows (only final grades are right or wrong). */
 export function gradeOf(g: LlmGrading): Grade {
@@ -49,6 +49,11 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
   busy = $state<'grading' | 'regrading' | null>(null);
   /** Free text: why a re-grade or "Grade now" couldn't run (the earlier grade is kept). */
   notice = $state<string | null>(null);
+  /** Paid AI clarifications that count toward the next attempt, in hint units (like hints, they cap the score). */
+  assist = $state(0);
+  /** Clarifications delivered for this question (shown under "Ask a question"). */
+  clarifications = $state.raw<Clarification[]>([]);
+  private loadedClarifications = false;
   private startedAt = Date.now();
 
   /**
@@ -72,7 +77,28 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
         : { score: prior.last.score, correct: prior.last.score === 1, feedback: prior.last.feedback ?? '' };
       this.restoredAt = prior.last.ts;
       this.hintsShown = Math.min(prior.last.hintsUsed, question.hints.length);
+      this.assist = prior.last.assist ?? 0;
     }
+    this.sinceTs = review ? Date.now() : (prior?.last.ts ?? -Infinity);
+  }
+
+  /** Clarifications after this time add to `assist` (a review starts fresh, like its blank form). */
+  private sinceTs: number;
+
+  /** Loads this question's clarifications; paid ones since the last attempt count toward the next. */
+  async loadClarifications() {
+    if (this.loadedClarifications) return;
+    this.loadedClarifications = true;
+    const all = await this.store.clarificationsFor(this.question.id);
+    this.clarifications = all.map(({ ts, question, text, level, units }) => ({ ts, question, text, level, units }));
+    this.assist += all.filter((c) => c.ts > this.sinceTs).reduce((t, c) => t + c.units, 0);
+  }
+
+  /** A clarification was delivered: record it (its cost applies to the next attempt). */
+  async addClarification(c: Clarification) {
+    await this.store.recordEvent({ kind: 'clarify', questionId: this.question.id, ...c });
+    this.clarifications = [...this.clarifications, c];
+    this.assist += c.units;
   }
 
   get hintsLeft() {
@@ -99,6 +125,7 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
         gradedBy: 'deterministic',
         feedback: g.feedback,
         ts: Date.now(),
+        ...(this.assist > 0 ? { assist: this.assist } : {}),
         ...(this.review ? { review: this.review } : {}),
       });
       this.review = undefined;
@@ -140,6 +167,7 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
         feedback: grade.feedback,
         ts: Date.now(),
         llm: g,
+        ...(this.assist > 0 ? { assist: this.assist } : {}),
         ...(this.review ? { review: this.review } : {}),
       });
       this.review = undefined;

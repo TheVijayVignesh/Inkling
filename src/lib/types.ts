@@ -203,17 +203,20 @@ export interface Attempt {
   review?: { conceptId: string };
   /** (+) Rubric grade of a free-text answer (M7). Only a final grade counts toward XP and mastery. */
   llm?: import('./grading/llm/types').LlmGrading;
+  /** (+) Paid AI clarifications before this attempt, in hint units (they cap the score like hints do). */
+  assist?: number;
 }
 
 /** (+) Whether an attempt counts toward XP, mastery and solved status: deterministic, or a final rubric grade (M7). */
 export const attemptCounts = (a: { llm?: { status: string } }) => !a.llm || a.llm.status === 'final';
 
-/** (+) Things that happen around attempts and matter to progress. 'reveal': "Show answer" was used (M5). */
-export interface ProgressEvent {
-  kind: 'reveal';
-  questionId: string;
-  ts: number;
-}
+/**
+ * (+) Things that happen around attempts and matter to progress. 'reveal': "Show answer" was used (M5). 'clarify': an
+ * AI clarification was delivered for the question (its cost counts toward the next attempt).
+ */
+export type ProgressEvent =
+  | { kind: 'reveal'; questionId: string; ts: number }
+  | ({ kind: 'clarify'; questionId: string } & import('./grading/llm/types').Clarification);
 
 /** Spec §8.4: file + line range marked as suspect, with a one-line note. Also the boss location submission (M6). */
 export interface Pin {

@@ -11,6 +11,7 @@
   import { InkButton, LockNote } from '../ui';
   import SnippetView from './SnippetView.svelte';
   import Hints from './Hints.svelte';
+  import QuestionClarify from './QuestionClarify.svelte';
   import Feedback from './Feedback.svelte';
   import RunOutput from './RunOutput.svelte';
 
@@ -181,6 +182,7 @@
     <LockNote requirement={lockedReason ?? ''} />
   {:else}
     <Hints attempt={a} />
+    <QuestionClarify attempt={a} />
   {/if}
 
   {#if !locked}

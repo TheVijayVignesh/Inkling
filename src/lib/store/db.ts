@@ -101,10 +101,13 @@ function assertAttempt(a: Attempt) {
   if (a.review !== undefined && !a.review?.conceptId) throw new Error('attempt.review.conceptId required');
   if (a.llm !== undefined && !['final', 'held', 'unresolved', 'pending'].includes(a.llm?.status)) throw new Error('attempt.llm.status invalid');
   if (a.llm && a.gradedBy !== 'llm') throw new Error("attempt.llm needs gradedBy 'llm'");
+  if (a.assist !== undefined && !(a.assist >= 0)) throw new Error('attempt.assist must be >= 0');
 }
 
 function assertEvent(e: ProgressEvent) {
-  if (e.kind !== 'reveal') throw new Error('event.kind invalid');
+  if (e.kind !== 'reveal' && e.kind !== 'clarify') throw new Error('event.kind invalid');
+  if (e.kind === 'clarify' && (!(e.units >= 0) || typeof e.text !== 'string' || typeof e.question !== 'string'))
+    throw new Error('clarify event needs units, question and text');
   if (!e.questionId) throw new Error('event.questionId required');
   if (!(e.ts >= 0)) throw new Error('event.ts must be >= 0');
 }
@@ -147,6 +150,11 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
       const id = await db.add('events', value);
       notify();
       return { ...value, id };
+    },
+    /** Delivered AI clarifications for one question, oldest first. */
+    async clarificationsFor(questionId: string): Promise<(Extract<ProgressEvent, { kind: 'clarify' }> & { id: number })[]> {
+      const all = await (await dbPromise).getAllFromIndex('events', 'byTs');
+      return all.filter((e): e is Extract<StoredEvent, { kind: 'clarify' }> => e.kind === 'clarify' && e.questionId === questionId);
     },
     /** Every event, oldest first. */
     async allEvents(): Promise<StoredEvent[]> {

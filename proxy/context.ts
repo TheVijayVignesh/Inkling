@@ -89,7 +89,19 @@ export const rubricText = (rubric: Rubric) => rubric.map((r) => `- [${r.id}] ${r
 
 /** A typed data block. The tag carries a random nonce, so text inside can't close it or open a fake one. */
 export interface Block {
-  tag: 'question' | 'issue' | 'code' | 'reference_fix' | 'rubric' | 'learner_answer' | 'outline';
+  tag:
+    | 'question'
+    | 'issue'
+    | 'code'
+    | 'reference_fix'
+    | 'rubric'
+    | 'learner_answer'
+    | 'outline'
+    | 'concept'
+    | 'protected_answer'
+    | 'earlier_clarifications'
+    | 'learner_question'
+    | 'draft';
   attrs?: Record<string, string>;
   text: string;
 }

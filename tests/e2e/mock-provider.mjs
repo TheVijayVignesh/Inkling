@@ -9,6 +9,10 @@
 //   [err:a,b]         those providers answer 503 (no cool-down, unlike a 429)
 //   [garbage:a]       that provider replies with text that isn't JSON
 //   [slow]            the reply takes 1.5 s (to see "Grading…")
+// Clarifications (schema "clarification", then "leak_check"), scripted by markers in the learner's question:
+//   [lvl:N]           the tutor's draft is level N (default 0: free)      [seek]  the tutor flags it as answer-seeking
+//   [leakline]        the draft names line 5 (the code check must catch it)
+//   [judge:narrows] / [judge:reveals]   the leak check's verdict (default safe)
 // GET /calls → requests per provider; POST /reset clears them. Port: MOCK_PROVIDER_PORT (8790).
 import { createServer } from 'node:http';
 
@@ -50,8 +54,28 @@ createServer(async (req, res) => {
   let body = '';
   for await (const c of req) body += c;
   calls[provider] = (calls[provider] ?? 0) + 1;
-  const { messages } = JSON.parse(body);
+  const { messages, response_format } = JSON.parse(body);
   const user = messages.find((m) => m.role === 'user')?.content ?? '';
+  const schema = response_format?.json_schema?.name;
+  if (schema === 'clarification' || schema === 'leak_check') {
+    const q = /<learner_question-[0-9a-f]+>\n([\s\S]*?)\n<\/learner_question-/.exec(user)?.[1] ?? '';
+    const level = Number(/\[lvl:(\d)\]/.exec(q)?.[1] ?? 0);
+    const out =
+      schema === 'clarification'
+        ? {
+            answerSeeking: q.includes('[seek]'),
+            level,
+            response: q.includes('[seek]')
+              ? 'Try asking what the code measures instead.'
+              : q.includes('[leakline]')
+                ? 'Look at line 5 closely.'
+                : `Mock tutor: a level ${level} explanation for your question.`,
+            summary: `Mock help, level ${level}`,
+          }
+        : { verdict: /\[judge:(narrows|reveals)\]/.exec(q)?.[1] ?? 'safe', reason: 'mock' };
+    res.writeHead(200, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(out) } }], usage: { total_tokens: 300 } }));
+  }
   const answer = answerOf(user);
   if (answer.includes('[slow]')) await new Promise((r) => setTimeout(r, 1500));
   seen.set(answer, (seen.get(answer) ?? 0) + 1);

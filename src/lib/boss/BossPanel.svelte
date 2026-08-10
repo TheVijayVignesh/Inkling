@@ -7,6 +7,8 @@
   import { OBJECTIVES, writtenRubric, type WrittenObjective } from './engine';
   import { MAX_ANSWER_CHARS, wordCount } from '../grading/llm/client';
   import GradeDetail from '../lesson/GradeDetail.svelte';
+  import AskClarify from '../lesson/AskClarify.svelte';
+  import { clarifyUnits } from './engine';
   import { enclosingSymbols } from '../ide/symbols';
   import { RULES } from '../progress/rules';
   import { ComicBadge, InkButton } from '../ui';
@@ -48,6 +50,7 @@
     steps = next;
   }
 
+  const fmtPoints = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(2).replace(/0$/, ''));
   const status = (id: 'files' | 'dataFlow' | WrittenObjective, hp: number) => {
     const best = st.best[id];
     return best === 1 ? `Done · ${hp}/${hp} HP` : best > 0 ? `${Math.round(best * hp)}/${hp} HP so far` : `${hp} HP`;
@@ -185,6 +188,18 @@
       {/if}
     </section>
   {/if}
+
+  <section aria-labelledby="ask-h">
+    <h3 id="ask-h" class="display">Ask the tutor</h3>
+    <AskClarify
+      target={{ kind: 'boss', issueId: fight.issue.id }}
+      history={fight.run.clarifications ?? []}
+      disabled={st.over}
+      costEffect={(u) =>
+        `−${fmtPoints(u * B.rankHintPenalty)} rank points (clarifications so far: −${fmtPoints(clarifyUnits(fight.run) * B.rankHintPenalty)})`}
+      ondelivered={(c) => fight.addClarification(c)}
+    />
+  </section>
 
   {#if fight.error}<p class="error" role="alert">{fight.error}</p>{/if}
 

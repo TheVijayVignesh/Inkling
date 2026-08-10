@@ -21,7 +21,7 @@ import {
 import { RULES } from '../progress/rules';
 import { BOSS_TASK, countedScore, MAX_ANSWER_CHARS, MIN_WORDS, requestGrade, wordCount } from '../grading/llm/client';
 import { gradeOf } from '../grading/attempt.svelte';
-import type { LlmGrading } from '../grading/llm/types';
+import type { Clarification, LlmGrading } from '../grading/llm/types';
 
 /**
  * One blow, in order. The arena plays it (pose, projectile, impact) and only then shows `hp` / `lives`, so the bars
@@ -202,6 +202,12 @@ export class BossFight {
   /** The latest written submission for an objective. */
   lastWritten(objective: WrittenObjective): WrittenSubmission | null {
     return [...this.run.submissions].reverse().find((s): s is WrittenSubmission => isWritten(s) && s.objective === objective) ?? null;
+  }
+
+  /** An AI clarification was delivered during the fight: kept on the run; its cost lowers the rank. */
+  async addClarification(c: Clarification) {
+    this.run = { ...this.run, clarifications: [...(this.run.clarifications ?? []), c] };
+    await this.saveNow();
   }
 
   async showHint() {

@@ -3,16 +3,20 @@
 //   POST /api/grade   GradeRequest → LlmGrading
 //   GET  /api/quota   QuotaReport (per-provider usage against configured limits)
 //   GET  /api/health  { ok, providers with keys }
+//   POST /api/clarify          ClarifyRequest → offer (cost shown first), delivered (free), refused or unavailable
+//   POST /api/clarify/confirm  { id } → the checked clarification (the learner accepted the cost)
+//   POST /api/clarify/decline  { id } → withdraws an offer
 // Environment: INKLING_PROXY_CONFIG (config file), INKLING_PROXY_PORT, INKLING_PROXY_DATA (usage + cache folder),
 // INKLING_PROXY_ENV_FILE (keys file; "none" to skip), INKLING_CONTENT_DIR.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { GradeRequest, QuotaReport } from '../src/lib/grading/llm/types.ts';
+import type { ClarifyRequest, GradeRequest, QuotaReport } from '../src/lib/grading/llm/types.ts';
 import { loadConfig, type ProxyConfig } from './config.ts';
 import { Content } from './content.ts';
 import { BadRequest, Cache, createGrader } from './grade.ts';
+import { Clarifier } from './clarify.ts';
 import type { Fetch } from './providers.ts';
 import { Router } from './router.ts';
 import { Usage } from './usage.ts';
@@ -34,7 +38,9 @@ export function createProxy(o: ProxyOptions) {
   const now = o.now ?? Date.now;
   const usage = new Usage(o.dataDir ? join(o.dataDir, 'usage.json') : null, now);
   const router = new Router(o.config, o.env, usage, o.fetch ?? fetch, now);
-  const grader = createGrader(new Content(o.contentDir), router, new Cache(o.dataDir ? join(o.dataDir, 'cache.json') : null));
+  const content = new Content(o.contentDir);
+  const grader = createGrader(content, router, new Cache(o.dataDir ? join(o.dataDir, 'cache.json') : null));
+  const clarifier = new Clarifier(content, router, o.dataDir ? join(o.dataDir, 'clarify.json') : null, now);
 
   const quota = (): QuotaReport => ({
     now: now(),
@@ -68,7 +74,8 @@ export function createProxy(o: ProxyOptions) {
     if (req.method === 'GET' && url.pathname === '/api/health')
       return send(200, { ok: true, providers: o.config.router.order.filter((id) => router.hasKey(id)) });
     if (req.method === 'GET' && url.pathname === '/api/quota') return send(200, quota());
-    if (req.method === 'POST' && url.pathname === '/api/grade') {
+    const POSTS = ['/api/grade', '/api/clarify', '/api/clarify/confirm', '/api/clarify/decline'];
+    if (req.method === 'POST' && POSTS.includes(url.pathname)) {
       // JSON only: a cross-site form can't send it without a CORS preflight, which this server never approves.
       if (!(req.headers['content-type'] ?? '').startsWith('application/json')) return send(415, { error: 'application/json required' });
       let body = '';
@@ -76,19 +83,23 @@ export function createProxy(o: ProxyOptions) {
         body += chunk;
         if (body.length > MAX_BODY) return send(413, { error: 'request too large' });
       }
-      let parsed: GradeRequest;
+      let parsed: Record<string, unknown>;
       try {
         parsed = JSON.parse(body);
       } catch {
         return send(400, { error: 'invalid JSON' });
       }
       try {
-        return send(200, await grader.grade(parsed));
+        if (url.pathname === '/api/grade') return send(200, await grader.grade(parsed as unknown as GradeRequest));
+        if (url.pathname === '/api/clarify') return send(200, await clarifier.ask(parsed as unknown as ClarifyRequest));
+        if (url.pathname === '/api/clarify/confirm') return send(200, clarifier.confirm(parsed.id));
+        clarifier.decline(parsed.id);
+        return send(200, { ok: true });
       } catch (e) {
         if (e instanceof BadRequest) return send(400, { error: e.message });
         // Never echo internals (could include provider replies); log a short line locally.
-        console.error('[proxy] grade failed:', e instanceof Error ? e.message : e);
-        return send(500, { error: 'grading failed' });
+        console.error('[proxy] request failed:', e instanceof Error ? e.message : e);
+        return send(500, { error: 'request failed' });
       }
     }
     send(404, { error: 'not found' });
@@ -97,6 +108,7 @@ export function createProxy(o: ProxyOptions) {
   return {
     quota,
     grader,
+    clarifier,
     listen(port: number, hostname = '127.0.0.1'): Promise<Server> {
       const server = createServer((req, res) => void handle(req, res));
       return new Promise((ok) => server.listen(port, hostname, () => ok(server)));

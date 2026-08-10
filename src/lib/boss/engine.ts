@@ -2,7 +2,7 @@
 // Written objectives (root cause, fix plan, regression test) are graded by rubric through the grading proxy (M7);
 // only final grades deal damage, and unresolved or still-pending ones are left out of the rank.
 import type { Issue, LineRange, Repo, Rubric, TraceStep } from '../types';
-import type { LlmGrading, WrittenObjective } from '../grading/llm/types';
+import type { Clarification, LlmGrading, WrittenObjective } from '../grading/llm/types';
 import { gradeOrderedTrace, type Grade } from '../grading/graders';
 import { RULES } from '../progress/rules';
 
@@ -70,7 +70,12 @@ export interface BossRun {
   hintsUsed: number;
   submissions: Submission[];
   telemetry: Telemetry[];
+  /** AI clarifications delivered during the fight; their hint units lower the rank like hints (M7 follow-up). */
+  clarifications?: Clarification[];
 }
+
+/** Hint units of paid clarifications in a run. */
+export const clarifyUnits = (run: BossRun) => (run.clarifications ?? []).reduce((t, c) => t + c.units, 0);
 
 export const newRun = (issueId: string, now: number): BossRun => ({
   issueId,
@@ -223,6 +228,8 @@ export interface RankBreakdown {
   /** A written grade is still pending or held, so the rank can still change. */
   waiting: boolean;
   hintPenalty: number;
+  /** Paid clarifications: their hint units × the per-hint penalty, rounded. */
+  clarifyPenalty: number;
   staminaPenalty: number;
   efficiency: number;
   needed: number;
@@ -241,12 +248,13 @@ export function rankRun(run: BossRun, issue: Issue): RankBreakdown | null {
   const countedHp = B.hp - st.excluded.reduce((t, w) => t + objectiveHp(w), 0);
   const damage = countedHp > 0 ? Math.round((st.dealt / countedHp) * 100) : 0;
   const hintPenalty = run.hintsUsed * B.rankHintPenalty;
+  const clarifyPenalty = Math.round(clarifyUnits(run) * B.rankHintPenalty);
   const staminaPenalty = st.staminaLost * B.rankStaminaPenalty;
   const efficiency = opened ? Math.round(B.efficiencyMax * Math.min(1, needed / opened)) : 0;
-  const score = Math.max(0, Math.min(100, damage - hintPenalty - staminaPenalty + efficiency));
+  const score = Math.max(0, Math.min(100, damage - hintPenalty - clarifyPenalty - staminaPenalty + efficiency));
   const rank = B.ranks.find(([, min]) => score >= min)?.[0] ?? 'C';
   const waiting = WRITTEN.some((w) => st.waiting[w]);
-  return { damage, countedHp, excluded: st.excluded, waiting, hintPenalty, staminaPenalty, efficiency, needed, opened, score, rank };
+  return { damage, countedHp, excluded: st.excluded, waiting, hintPenalty, clarifyPenalty, staminaPenalty, efficiency, needed, opened, score, rank };
 }
 
 const RANK_ORDER = ['S', 'A', 'B', 'C'];

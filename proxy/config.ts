@@ -2,6 +2,9 @@
 import { readFileSync } from 'node:fs';
 import type { GradingTask, LimitSet } from '../src/lib/grading/llm/types.ts';
 
+/** Every kind of model call: the rubric-grading tasks plus the clarification tutor and its leak check. */
+export type CallTask = GradingTask | 'clarify' | 'clarify-leak-check';
+
 export interface ProviderConfig {
   name: string;
   baseUrl: string;
@@ -31,7 +34,7 @@ export interface ProxyConfig {
   port: number;
   router: { maxAttempts: number; order: string[] };
   providers: Record<string, ProviderConfig>;
-  tasks: Record<GradingTask, TaskConfig>;
+  tasks: Record<CallTask, TaskConfig>;
 }
 
 export function loadConfig(path: string): ProxyConfig {

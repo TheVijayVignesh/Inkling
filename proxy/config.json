@@ -108,6 +108,16 @@
       "maxTokens": 3500,
       "temperature": 0,
       "reasoningEffort": "medium"
+    },
+    "clarify": {
+      "maxTokens": 2500,
+      "temperature": 0,
+      "reasoningEffort": "medium"
+    },
+    "clarify-leak-check": {
+      "maxTokens": 1500,
+      "temperature": 0,
+      "reasoningEffort": "low"
     }
   }
 }

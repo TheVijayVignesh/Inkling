@@ -99,3 +99,36 @@ export interface QuotaReport {
   providers: ProviderQuota[];
   now: number;
 }
+
+// ---- Clarifications (free-form questions to an AI tutor that never gives the answer away) ----
+
+/** What a clarification is about: a question, or a whole boss fight. */
+export type ClarifyTarget = { kind: 'question'; id: string } | { kind: 'boss'; issueId: string };
+
+/**
+ * How much help a clarification gives. 0 concept: a general idea, free. 1 explain: what code the learner points at does.
+ * 2 guide: what to compare or check, narrows the search. 3 specific: points close to the answer, short of it.
+ */
+export type ClarifyLevel = 0 | 1 | 2 | 3;
+
+export interface ClarifyRequest {
+  lang: Language;
+  target: ClarifyTarget;
+  question: string;
+}
+
+/** Cost is in hint units: 1 unit = one predefined hint (a lesson score cap step of 25%, or 5 boss rank points). */
+export type ClarifyResponse =
+  | { status: 'offer'; id: string; level: ClarifyLevel; units: number; summary: string }
+  | { status: 'delivered'; id: string; level: ClarifyLevel; units: number; summary: string; text: string }
+  | { status: 'refused'; reason: string }
+  | { status: 'unavailable'; reason: string };
+
+/** A delivered clarification, as the app records it. */
+export interface Clarification {
+  ts: number;
+  question: string;
+  text: string;
+  level: ClarifyLevel;
+  units: number;
+}
