@@ -1,0 +1,165 @@
+{
+  "id": "svelte-boss-sonner-194",
+  "repoId": "svelte-boss-sonner-194",
+  "title": "The Crashed Toast Stack",
+  "text": "Our app shows several toast notifications at once. When two of them are dismissed and the remaining one is updated while the other two are still sliding out (for example a \"Saving…\" toast that becomes \"Saved\"), the whole page goes blank and the console shows `TypeError: Cannot read properties of undefined (reading 'toastId')`. Expected: the updated toast stays on screen and the dismissed ones finish leaving.",
+  "hints": [
+    "Follow how rendered items report their measured size to shared state.",
+    "Compare the independent collections that track visible items and their measurements.",
+    "Check how the measurement update chooses a slot when those collections have drifted."
+  ],
+  "tracePrompt": "Trace a mounted notification’s height measurement through the shared state update and the later offset calculation.",
+  "goldTrace": [
+    {
+      "file": "src/lib/Toaster.svelte",
+      "name": "Toast"
+    },
+    {
+      "file": "src/lib/Toast.svelte",
+      "name": "deleteToast"
+    },
+    {
+      "file": "src/lib/toast-state.svelte.ts",
+      "name": "removeHeight"
+    },
+    {
+      "file": "src/lib/toast-state.svelte.ts",
+      "name": "setHeight"
+    },
+    {
+      "file": "src/lib/toast-state.svelte.ts",
+      "name": "#findToastIdx"
+    }
+  ],
+  "goldFiles": [
+    "src/lib/toast-state.svelte.ts"
+  ],
+  "goldFunctions": [
+    {
+      "file": "src/lib/toast-state.svelte.ts",
+      "name": "setHeight"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "src/lib/toast-state.svelte.ts",
+      "range": [
+        33,
+        33
+      ]
+    },
+    {
+      "file": "src/lib/toast-state.svelte.ts",
+      "range": [
+        231,
+        236
+      ]
+    }
+  ],
+  "referenceDiff": "diff --git a/src/lib/toast-state.svelte.ts b/src/lib/toast-state.svelte.ts\nindex f004fb4274fe1821fc4d0dfd256c1613a2aff2cc..1cf7ddb63f80bd03725d927c53c10bf99dae1b1a 100644\n--- a/src/lib/toast-state.svelte.ts\n+++ b/src/lib/toast-state.svelte.ts\n@@ -31,6 +31,9 @@ class ToastState {\n \t\treturn idx;\n \t};\n \n+\t#findHeightIdx = (toastId: number | string): number =>\n+\t\tthis.heights.findIndex((height) => height.toastId === toastId);\n+\n \taddToast = (data: ToastT): void => {\n \t\tif (!isBrowser) return;\n \t\tthis.toasts.unshift(data);\n@@ -228,12 +231,16 @@ class ToastState {\n \t};\n \n \tsetHeight = (data: HeightT) => {\n-\t\tconst toastIdx = this.#findToastIdx(data.toastId);\n-\t\tif (toastIdx === null) {\n-\t\t\tthis.heights.push(data);\n-\t\t\treturn;\n-\t\t}\n-\t\tthis.heights[toastIdx] = data;\n+\t\t// untrack: setHeight runs inside a $effect; a tracked read of this.heights\n+\t\t// would re-trigger it on the write below (effect_update_depth_exceeded).\n+\t\tuntrack(() => {\n+\t\t\tconst heightIdx = this.#findHeightIdx(data.toastId);\n+\t\t\tif (heightIdx === -1) {\n+\t\t\t\tthis.heights.push(data);\n+\t\t\t} else {\n+\t\t\t\tthis.heights[heightIdx] = data;\n+\t\t\t}\n+\t\t});\n \t};\n \n \treset = () => {\n",
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "The list of notifications is prepended and spliced while the measurements list is maintained independently.",
+      "weight": 3
+    },
+    {
+      "id": "rc2",
+      "point": "The update uses an index found in the notification list as an index into the measurements list.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "A write beyond the measurement list length creates sparse slots later dereferenced during an id lookup.",
+      "weight": 2
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Find the measurement slot by toast id within the measurements collection itself.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Keep the lookup untracked while the reactive effect updates that collection.",
+      "weight": 3
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Drive rapid add, dismiss, replace, and mount cycles until measurement indexes diverge.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Assert no sparse measurement slots or undefined dereferences occur and offsets remain finite.",
+      "weight": 3
+    }
+  ],
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "src/lib/Toaster.svelte",
+        "range": [
+          190,
+          245
+        ]
+      },
+      {
+        "file": "src/lib/Toast.svelte",
+        "range": [
+          250,
+          280
+        ]
+      },
+      {
+        "file": "src/lib/toast-state.svelte.ts",
+        "range": [
+          20,
+          50
+        ]
+      },
+      {
+        "file": "src/lib/toast-state.svelte.ts",
+        "range": [
+          218,
+          240
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "src/lib/toast-state.svelte.ts",
+        "range": [
+          20,
+          40
+        ]
+      },
+      {
+        "file": "src/lib/toast-state.svelte.ts",
+        "range": [
+          226,
+          240
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "src/lib/toast-state.svelte.ts",
+        "range": [
+          20,
+          40
+        ]
+      },
+      {
+        "file": "src/lib/toast-state.svelte.ts",
+        "range": [
+          226,
+          240
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+diff --git a/src/Tokenizer.js b/src/Tokenizer.js
+index 755a62d285b42ded98c05ca21168d649832af4b7..e8a69b67592ef758e3880d5c8f424c6ccd658533 100644
+--- a/src/Tokenizer.js
++++ b/src/Tokenizer.js
+@@ -405,7 +405,7 @@ export class Tokenizer {
+         l = item.header.length;
+         for (j = 0; j < l; j++) {
+           item.header[j].tokens = [];
+-          this.lexer.inlineTokens(item.header[j].text, item.header[j].tokens);
++          this.lexer.inline(item.header[j].text, item.header[j].tokens);
+         }
+ 
+         // cell child tokens
+@@ -414,7 +414,7 @@ export class Tokenizer {
+           row = item.rows[j];
+           for (k = 0; k < row.length; k++) {
+             row[k].tokens = [];
+-            this.lexer.inlineTokens(row[k].text, row[k].tokens);
++            this.lexer.inline(row[k].text, row[k].tokens);
+           }
+         }
+ 
+diff --git a/test/specs/new/table_reference_link.html b/test/specs/new/table_reference_link.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..995b68bc859b8b6dcd15cb991f15b270c34ec20e
+--- /dev/null
++++ b/test/specs/new/table_reference_link.html
+@@ -0,0 +1,12 @@
++<table>
++	<thead>
++		<tr>
++			<th>a</th>
++		</tr>
++	</thead>
++	<tbody>
++		<tr>
++			<td><a href="https://www.google.com">d</a></td>
++		</tr>
++	</tbody>
++</table>
+diff --git a/test/specs/new/table_reference_link.md b/test/specs/new/table_reference_link.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..61e3af340299a283456f1fca343a3c23657f47ca
+--- /dev/null
++++ b/test/specs/new/table_reference_link.md
+@@ -0,0 +1,5 @@
++|   a    |
++| ------ |
++| [d][c] |
++
++[c]: https://www.google.com

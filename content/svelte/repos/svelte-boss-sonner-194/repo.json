@@ -1,0 +1,52 @@
+{
+  "id": "svelte-boss-sonner-194",
+  "language": "svelte",
+  "sizeTier": "medium",
+  "symbols": [
+    {
+      "file": "src/lib/Toaster.svelte",
+      "name": "Toast",
+      "kind": "component",
+      "range": [
+        79,
+        79
+      ]
+    },
+    {
+      "file": "src/lib/Toast.svelte",
+      "name": "deleteToast",
+      "kind": "function",
+      "range": [
+        197,
+        207
+      ]
+    },
+    {
+      "file": "src/lib/toast-state.svelte.ts",
+      "name": "#findToastIdx",
+      "kind": "method",
+      "range": [
+        28,
+        32
+      ]
+    },
+    {
+      "file": "src/lib/toast-state.svelte.ts",
+      "name": "removeHeight",
+      "kind": "method",
+      "range": [
+        226,
+        228
+      ]
+    },
+    {
+      "file": "src/lib/toast-state.svelte.ts",
+      "name": "setHeight",
+      "kind": "method",
+      "range": [
+        230,
+        237
+      ]
+    }
+  ]
+}

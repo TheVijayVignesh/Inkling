@@ -1,0 +1,201 @@
+#!/usr/bin/env node
+// Build and verify boss sources. Usage: node content/tools/build-bosses.mjs <js|svelte|sql>
+// Pure insertions use the preceding pre-fix line as their goldRanges anchor (line 1 at file start).
+// A failed build leaves pack.json and repo.json unchanged. Verifiers run sequentially (shared PostgreSQL).
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { jsSymbols } from './jsindex.mjs';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const track = process.argv[2];
+if (!['js', 'svelte', 'sql'].includes(track)) {
+  console.error('usage: node content/tools/build-bosses.mjs <js|svelte|sql>');
+  process.exit(2);
+}
+const dir = join(root, track);
+const issueDir = join(dir, 'src', 'bosses');
+const repoDir = join(dir, 'repos');
+const packPath = join(dir, 'pack.json');
+const pack = JSON.parse(readFileSync(packPath, 'utf8'));
+const problems = [];
+const fail = (at, message) => problems.push(`${at}: ${message}`);
+const safePath = (s) => typeof s === 'string' && s.length > 0 && !s.startsWith('/') && !s.split(/[\\/]/).includes('..');
+const lines = (s) => s.replace(/\n$/, '').split('\n');
+const walk = (base) => readdirSync(base).flatMap((n) => {
+  const p = join(base, n);
+  return statSync(p).isDirectory() ? walk(p) : [p];
+});
+const readJson = (p, at) => {
+  try { return JSON.parse(readFileSync(p, 'utf8')); }
+  catch (error) { fail(at, `cannot read JSON ${relative(dir, p)}: ${error.message}`); return null; }
+};
+const sources = existsSync(issueDir) ? readdirSync(issueDir).filter((n) => n.endsWith('.json') && !n.endsWith('.symbols.json')).sort() : [];
+const issues = sources.map((n) => readJson(join(issueDir, n), n)).filter(Boolean);
+if (issues.length !== 3) fail(track, 'requires exactly 3 boss Issue sources');
+const ids = new Set();
+for (const issue of issues) {
+  if (typeof issue.id !== 'string' || !/^[a-z0-9-]+$/.test(issue.id)) fail('source', 'invalid issue id');
+  if (typeof issue.repoId !== 'string' || !new RegExp(`^${track}-boss-[a-z0-9-]+$`).test(issue.repoId)) fail(issue.id, 'invalid boss repo id');
+  if (ids.has(issue.id)) fail(issue.id, 'duplicate issue id');
+  ids.add(issue.id);
+}
+const repoIds = [...new Set(issues.map((i) => i.repoId).filter((id) => typeof id === 'string' && /^[a-z0-9-]+$/.test(id)))];
+if (repoIds.length !== 3) fail(track, 'requires 3 distinct boss repositories');
+const filesByRepo = new Map();
+const symbolsByRepo = new Map();
+const repoMetadata = new Map();
+
+function validRange(files, file, range) {
+  return safePath(file) && typeof files[file] === 'string' && Array.isArray(range) && range.length === 2 &&
+    range.every(Number.isInteger) && range[0] >= 1 && range[0] <= range[1] && range[1] <= lines(files[file]).length;
+}
+for (const id of repoIds) {
+  const folder = join(repoDir, id);
+  const source = join(folder, 'files');
+  if (!existsSync(source)) { fail(id, 'repo snapshot files directory is missing'); continue; }
+  const files = Object.fromEntries(walk(source).sort().map((p) => [relative(source, p).split('\\').join('/'), readFileSync(p, 'utf8')]));
+  filesByRepo.set(id, files);
+  if (!Object.keys(files).some((f) => /^licen[cs]e(?:\.|$)/i.test(f.split('/').at(-1)))) fail(id, 'snapshot must preserve upstream LICENSE');
+  const symbols = [];
+  for (const [file, sourceText] of Object.entries(files)) if (file.endsWith('.js')) symbols.push(...jsSymbols(file, sourceText));
+  const handPaths = [...new Set(issues.filter((i) => i.repoId === id).map((i) => join(issueDir, `${i.id}.symbols.json`)))];
+  // Also support a repo-named symbol source when a source Issue id differs from its repo id.
+  handPaths.push(join(issueDir, `${id}.symbols.json`));
+  for (const p of new Set(handPaths)) if (existsSync(p)) {
+    const hand = readJson(p, id);
+    if (!Array.isArray(hand)) { fail(id, `${relative(dir, p)} must contain a symbol array`); continue; }
+    for (const s of hand) {
+      if (typeof s.name !== 'string' || !s.name || !['function', 'class', 'method', 'variable', 'component'].includes(s.kind)) fail(id, 'hand symbol requires name and supported kind');
+      else if (s.file?.endsWith('.js')) fail(id, `symbol ${s.name}: .js symbols must be generated`);
+      else if (!validRange(files, s.file, s.range)) fail(id, `symbol ${s.name}: invalid file/range`);
+      else if (!lines(files[s.file])[s.range[0] - 1].includes(s.name.replace(/^<|>$/g, ''))) fail(id, `symbol ${s.name}: first listed line must contain its name`);
+      else if (symbols.some((x) => x.file === s.file && x.name === s.name && JSON.stringify(x.range) === JSON.stringify(s.range))) fail(id, `duplicate symbol ${s.file}:${s.name}`);
+      else symbols.push(s);
+    }
+  }
+  symbolsByRepo.set(id, symbols);
+  const repo = { id, language: track, sizeTier: 'medium', symbols };
+  if (existsSync(join(folder, 'repo.json'))) {
+    const existing = readJson(join(folder, 'repo.json'), id);
+    if (existing?.summaryRubric) repo.summaryRubric = existing.summaryRubric;
+  }
+  repoMetadata.set(id, repo);
+}
+
+// Recover exactly the pre-fix removed lines, or the preceding anchor for an insertion-only block.
+function patchLocations(diff) {
+  const changed = new Map();
+  let file, oldLine, removed = [], added = false, anchor;
+  const flush = () => {
+    if (file && (removed.length || added)) {
+      const set = changed.get(file) ?? new Set();
+      for (const n of removed.length ? removed : [Math.max(1, anchor)]) set.add(n);
+      changed.set(file, set);
+    }
+    removed = []; added = false; anchor = undefined;
+  };
+  for (const line of diff.split('\n')) {
+    if (line.startsWith('diff --git ')) { flush(); file = undefined; oldLine = undefined; }
+    else if (line.startsWith('--- a/')) { file = line.slice(6); }
+    else if (line.startsWith('+++ ') && !line.startsWith('+++ b/')) { fail('patch', 'referenceDiff must modify existing snapshot files'); }
+    else if (line.startsWith('@@ ')) {
+      flush(); const match = /^@@ -(\d+)(?:,\d+)? \+\d+(?:,\d+)? @@/.exec(line);
+      if (!match) fail('patch', 'invalid hunk header'); else oldLine = Number(match[1]);
+    } else if (oldLine !== undefined) {
+      if (line.startsWith('-')) { anchor ??= oldLine - 1; removed.push(oldLine++); }
+      else if (line.startsWith('+')) { anchor ??= oldLine - 1; added = true; }
+      else if (line.startsWith(' ')) { flush(); oldLine++; }
+      else if (!line.startsWith('\\')) { flush(); oldLine = undefined; }
+    }
+  }
+  flush(); return changed;
+}
+const regexEscape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+for (const issue of issues) {
+  const at = issue.id;
+  if (!/^[a-z0-9-]+$/.test(at ?? '') || !filesByRepo.has(issue.repoId)) continue;
+  const files = filesByRepo.get(issue.repoId);
+  const symbols = symbolsByRepo.get(issue.repoId);
+  const hasSymbol = (loc) => symbols.some((s) => s.file === loc?.file && s.name === loc?.name);
+  for (const f of ['title', 'text', 'tracePrompt']) if (typeof issue[f] !== 'string' || !issue[f].trim()) fail(at, `${f} is required`);
+  if (issue.art !== undefined) fail(at, 'boss Issue source must not set art');
+  if (!Array.isArray(issue.hints) || issue.hints.length !== 3 || issue.hints.some((h) => typeof h !== 'string' || !h.trim()) || new Set(issue.hints).size !== 3) fail(at, 'requires 3 distinct progressive hints');
+  if (!Array.isArray(issue.goldTrace) || issue.goldTrace.length < 4 || issue.goldTrace.length > 9) fail(at, 'goldTrace requires 4–9 steps');
+  for (const [field, min, max] of [['rootCauseRubric', 3, 4], ['fixRubric', 2, 3], ['regressionRubric', 2, 3]]) {
+    const rubric = issue[field];
+    if (!Array.isArray(rubric) || rubric.length < min || rubric.length > max || rubric.some((r) => !r.id || typeof r.point !== 'string' || !r.point.trim() || ![1, 2, 3].includes(r.weight)) || new Set(rubric.map((r) => r.id)).size !== rubric.length) fail(at, `${field} requires ${min}–${max} distinct points with weights 1–3`);
+  }
+  for (const field of ['goldFiles', 'goldRanges', 'goldFunctions']) if (!Array.isArray(issue[field]) || !issue[field].length) fail(at, `${field} must be nonempty`);
+  for (const file of issue.goldFiles ?? []) if (!safePath(file) || typeof files[file] !== 'string') fail(at, `missing gold file ${file}`);
+  for (const loc of issue.goldRanges ?? []) if (!validRange(files, loc.file, loc.range)) fail(at, `invalid gold range ${loc.file}:${loc.range}`);
+  for (const loc of issue.goldFunctions ?? []) if (!hasSymbol(loc)) fail(at, `gold function is not indexed: ${loc.file}:${loc.name}`);
+  for (const step of issue.goldTrace ?? []) {
+    if (!safePath(step.file) || typeof files[step.file] !== 'string') fail(at, `missing trace file ${step.file}`);
+    else if (step.name && !hasSymbol(step)) fail(at, `trace step is not indexed: ${step.file}:${step.name}`);
+  }
+  for (const [phase, spans] of Object.entries(issue.graderContext ?? {})) {
+    if (!['rootCause', 'fix', 'regressionTest'].includes(phase) || !Array.isArray(spans)) { fail(at, `invalid graderContext phase ${phase}`); continue; }
+    for (const span of spans) {
+      if (!safePath(span.file) || typeof files[span.file] !== 'string' || (span.range && !validRange(files, span.file, span.range)) || (span.name && !hasSymbol(span))) fail(at, `invalid graderContext ${span.file}`);
+    }
+  }
+  const told = [issue.title, issue.text, issue.tracePrompt, ...(issue.hints ?? [])].join(' ').toLowerCase();
+  if (/https?:\/\/github\.com/.test(told)) fail(at, 'learner-facing text must not include upstream URLs');
+  for (const g of issue.goldFunctions ?? []) if (new RegExp(`\\b${regexEscape(g.name.toLowerCase())}\\b`).test(told)) fail(at, `learner text reveals gold function ${g.name}`);
+  for (const f of issue.goldFiles ?? []) if (told.includes(f.split('/').at(-1).toLowerCase())) fail(at, `learner text reveals gold file ${f}`);
+  const bossDir = join(dir, 'bosses', at);
+  for (const field of ['SOURCE.md', 'upstream.diff', 'art-brief.md', 'verification/verify.mjs']) if (!existsSync(join(bossDir, field))) fail(at, `missing ${field}`);
+  if (existsSync(join(bossDir, 'art-brief.md')) && readFileSync(join(bossDir, 'art-brief.md'), 'utf8').trim().split(/\s+/).length > 150) fail(at, 'art brief exceeds 150 words');
+  if (existsSync(join(bossDir, 'upstream.diff')) && !readFileSync(join(bossDir, 'upstream.diff'), 'utf8').includes('diff --git ')) fail(at, 'upstream.diff must be a full git diff');
+  if (typeof issue.referenceDiff !== 'string' || !issue.referenceDiff.trim()) fail(at, 'referenceDiff is required');
+  else {
+    const changed = patchLocations(issue.referenceDiff);
+    if (changed.size < 1 || changed.size > 3) fail(at, 'fix must be localized to 1–3 files');
+    for (const file of changed.keys()) if (!safePath(file) || typeof files[file] !== 'string' || /(?:^|\/)(?:tests?|fixtures?|\.changeset)(?:\/|$)/i.test(file)) fail(at, `referenceDiff must contain only fixing snapshot source hunks: ${file}`);
+    const golden = new Map();
+    for (const loc of issue.goldRanges ?? []) if (validRange(files, loc.file, loc.range)) {
+      const set = golden.get(loc.file) ?? new Set();
+      for (let n = loc.range[0]; n <= loc.range[1]; n++) set.add(n);
+      golden.set(loc.file, set);
+    }
+    const normalize = (map) => JSON.stringify([...map].sort(([a], [b]) => a.localeCompare(b)).map(([f, ns]) => [f, [...ns].sort((a, b) => a - b)]));
+    if (normalize(golden) !== normalize(changed)) fail(at, `goldRanges must equal changed pre-fix lines/insertion anchors: ${normalize(changed)}`);
+    if (JSON.stringify([...(issue.goldFiles ?? [])].sort()) !== JSON.stringify([...changed.keys()].sort())) fail(at, 'goldFiles must match the files containing fixing hunks');
+    for (const loc of issue.goldFunctions ?? []) {
+      const symbol = symbols.find((s) => s.file === loc.file && s.name === loc.name);
+      if (symbol && ![...(changed.get(loc.file) ?? [])].some((n) => symbol.range[0] <= n && n <= symbol.range[1])) fail(at, `gold function must contain a changed line/anchor: ${loc.file}:${loc.name}`);
+    }
+    const temp = mkdtempSync(join(tmpdir(), 'inkling-boss-patch-'));
+    try {
+      for (const [file, sourceText] of Object.entries(files)) {
+        const out = join(temp, file); mkdirSync(dirname(out), { recursive: true }); writeFileSync(out, sourceText);
+      }
+      const apply = spawnSync('git', ['apply', '--check'], { cwd: temp, input: issue.referenceDiff, encoding: 'utf8' });
+      if (apply.status !== 0) fail(at, `referenceDiff does not apply cleanly: ${(apply.stderr || apply.error?.message || 'nonzero exit').trim()}`);
+    } finally { rmSync(temp, { recursive: true, force: true }); }
+  }
+  if (existsSync(join(bossDir, 'verification', 'verify.mjs'))) {
+    const verify = spawnSync(process.execPath, [join(bossDir, 'verification', 'verify.mjs')], { cwd: root, encoding: 'utf8', timeout: 120_000, maxBuffer: 16 << 20 });
+    if (verify.status !== 0) fail(at, `verification failed: ${(verify.stderr || verify.stdout || verify.error?.message || 'nonzero exit').trim()}`);
+    else {
+      if (!verify.stdout.trim()) fail(at, 'verification must emit its before/after and trace evidence');
+      writeFileSync(join(bossDir, 'verification', 'log.txt'), verify.stdout);
+    }
+  }
+}
+if (problems.length) {
+  console.error(`${track}: ${problems.length} boss build problem(s)`);
+  for (const p of problems) console.error(`- ${p}`);
+  process.exit(1);
+}
+// Replace current source bosses and discard legacy issues whose snapshot folders have been removed.
+const replacingRepos = new Set(repoIds);
+pack.issues = [...pack.issues.filter((i) => !ids.has(i.id) && !replacingRepos.has(i.repoId) && existsSync(join(repoDir, i.repoId, 'files'))), ...issues];
+pack.repoIds = [...new Set([...pack.repoIds.filter((id) => !id.includes('-boss-') || existsSync(join(repoDir, id, 'files'))), ...repoIds])];
+if (pack.issues.length !== 3) { console.error(`${track}: retained unexpected legacy boss issues; remove obsolete snapshots/sources first`); process.exit(1); }
+for (const [id, metadata] of repoMetadata) writeFileSync(join(repoDir, id, 'repo.json'), `${JSON.stringify(metadata, null, 2)}\n`);
+writeFileSync(packPath, `${JSON.stringify(pack, null, 2)}\n`);
+console.log(`${track}: built ${issues.length} bosses across ${repoIds.length} repos; all snapshots, references, diffs, and verifications passed.`);

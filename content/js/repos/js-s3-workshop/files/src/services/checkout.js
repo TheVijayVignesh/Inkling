@@ -14,7 +14,6 @@ export function checkout(input, context) {
   if (!book || !book.available) throw new UnavailableBookError(input.bookId);
   const loan = createLoan({ memberId: member.id, bookId: book.id, dueOn: dueDate(context.clock, loanDaysFor(member)) });
   markUnavailable(book.id);
-  context.cache.invalidate(member.id);
   const receipt = checkoutReceipt(loan, book);
   const report = readMemberReport(member.id, context.cache);
   return { receipt, report, loan };

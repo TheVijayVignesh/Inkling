@@ -1,0 +1,43 @@
+{
+  "id": "sql-boss-worker-611",
+  "language": "sql",
+  "sizeTier": "medium",
+  "symbols": [
+    {
+      "file": "src/worker.ts",
+      "name": "makeNewWorker",
+      "kind": "function",
+      "range": [
+        23,
+        429
+      ]
+    },
+    {
+      "file": "src/sql/failJobs.ts",
+      "name": "failJobs",
+      "kind": "function",
+      "range": [
+        101,
+        140
+      ]
+    },
+    {
+      "file": "src/sql/failJobs.ts",
+      "name": "j",
+      "kind": "variable",
+      "range": [
+        119,
+        127
+      ]
+    },
+    {
+      "file": "src/sql/failJobs.ts",
+      "name": "queues",
+      "kind": "variable",
+      "range": [
+        128,
+        133
+      ]
+    }
+  ]
+}

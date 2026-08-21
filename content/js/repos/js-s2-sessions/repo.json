@@ -1,0 +1,180 @@
+{
+  "id": "js-s2-sessions",
+  "language": "js",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "src/index.js",
+      "name": "createSession",
+      "kind": "function",
+      "range": [
+        2,
+        27
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "active",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ],
+      "parent": "createSession"
+    },
+    {
+      "file": "src/index.js",
+      "name": "lastSeen",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ],
+      "parent": "createSession"
+    },
+    {
+      "file": "src/index.js",
+      "name": "events",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ],
+      "parent": "createSession"
+    },
+    {
+      "file": "src/index.js",
+      "name": "session",
+      "kind": "variable",
+      "range": [
+        6,
+        25
+      ],
+      "parent": "createSession"
+    },
+    {
+      "file": "src/index.js",
+      "name": "makeRegistry",
+      "kind": "function",
+      "range": [
+        29,
+        47
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "sessions",
+      "kind": "variable",
+      "range": [
+        30,
+        30
+      ],
+      "parent": "makeRegistry"
+    },
+    {
+      "file": "src/index.js",
+      "name": "open",
+      "kind": "method",
+      "range": [
+        32,
+        35
+      ],
+      "parent": "makeRegistry"
+    },
+    {
+      "file": "src/index.js",
+      "name": "activeUsers",
+      "kind": "method",
+      "range": [
+        36,
+        38
+      ],
+      "parent": "makeRegistry"
+    },
+    {
+      "file": "src/index.js",
+      "name": "closeAll",
+      "kind": "method",
+      "range": [
+        39,
+        42
+      ],
+      "parent": "makeRegistry"
+    },
+    {
+      "file": "src/index.js",
+      "name": "count",
+      "kind": "method",
+      "range": [
+        43,
+        45
+      ],
+      "parent": "makeRegistry"
+    },
+    {
+      "file": "src/index.js",
+      "name": "summarize",
+      "kind": "function",
+      "range": [
+        49,
+        53
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "state",
+      "kind": "variable",
+      "range": [
+        51,
+        51
+      ],
+      "parent": "summarize"
+    },
+    {
+      "file": "src/index.js",
+      "name": "touchDetached",
+      "kind": "function",
+      "range": [
+        55,
+        58
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "touch",
+      "kind": "variable",
+      "range": [
+        56,
+        56
+      ],
+      "parent": "touchDetached"
+    },
+    {
+      "file": "src/index.js",
+      "name": "copyHistory",
+      "kind": "function",
+      "range": [
+        60,
+        62
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "latestEvent",
+      "kind": "function",
+      "range": [
+        64,
+        66
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "registrySnapshot",
+      "kind": "function",
+      "range": [
+        68,
+        70
+      ]
+    }
+  ]
+}

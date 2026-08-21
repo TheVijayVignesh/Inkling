@@ -1,0 +1,147 @@
+{
+  "id": "sql-boss-pgboss-535",
+  "repoId": "sql-boss-pgboss-535",
+  "title": "The Singleton Queue Duplicates Work",
+  "text": "A worker requests a batch containing a retried job and a new job with singleton key `invoice:7`. Fetching the batch fails with a duplicate-key error instead of returning work; the queue allows only one job for that key at a time. A normal-policy job in the same batch should still be eligible.",
+  "hints": [
+    "Trace the batch selection before the update marks jobs active.",
+    "Follow how queue policy and the singleton key travel through the candidate rows.",
+    "Check whether the batch update filters duplicate keys before promoting the selected rows."
+  ],
+  "tracePrompt": "Trace candidate selection through the batch activation query and identify where per-key policy should constrain the returned set.",
+  "goldTrace": [
+    {
+      "file": "src/manager.js",
+      "name": "Manager"
+    },
+    {
+      "file": "src/plans.js",
+      "name": "fetchNextJob"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "fetch"
+    },
+    {
+      "file": "src/db.js",
+      "name": "executeSql"
+    }
+  ],
+  "goldFiles": [
+    "src/plans.js"
+  ],
+  "goldFunctions": [
+    {
+      "file": "src/plans.js",
+      "name": "fetchNextJob"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "src/plans.js",
+      "range": [
+        509,
+        509
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "range": [
+        516,
+        516
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "range": [
+        522,
+        523
+      ]
+    }
+  ],
+  "referenceDiff": "diff --git a/src/plans.js b/src/plans.js\nindex 081b14c1e7dd452622e8a077315a07f13886ac9f..0e2f393ae9fff362dc115a6a417d4e7737bac566 100644\n--- a/src/plans.js\n+++ b/src/plans.js\n@@ -506,7 +506,7 @@ function insertVersion (schema, version) {\n function fetchNextJob (schema) {\n   return ({ includeMetadata, priority = true, ignoreStartAfter = false } = {}) => `\n     WITH next as (\n-      SELECT id\n+      SELECT id, singleton_key, policy\n       FROM ${schema}.job\n       WHERE name = $1\n         AND state < '${JOB_STATES.active}'\n@@ -514,13 +514,28 @@ function fetchNextJob (schema) {\n       ORDER BY ${priority ? 'priority desc, ' : ''}created_on, id\n       LIMIT $2\n       FOR UPDATE SKIP LOCKED\n+    ), grouped as (\n+      SELECT\n+        n.id,\n+        n.policy as grouped_policy,\n+        row_number() OVER (\n+          PARTITION BY CASE\n+            WHEN $2 > 1 AND n.policy in ('${QUEUE_POLICIES.singleton}', '${QUEUE_POLICIES.stately}') THEN n.singleton_key -- gate singleton/stately by key per batch\n+            ELSE n.id::text\n+          END\n+        ) as row_number\n+      FROM next n\n     )\n     UPDATE ${schema}.job j SET\n       state = '${JOB_STATES.active}',\n       started_on = now(),\n       retry_count = CASE WHEN started_on IS NOT NULL THEN retry_count + 1 ELSE retry_count END\n-    FROM next\n-    WHERE name = $1 AND j.id = next.id\n+    FROM grouped\n+    WHERE name = $1 AND j.id = grouped.id\n+      AND (\n+        (grouped.grouped_policy IN ('${QUEUE_POLICIES.singleton}', '${QUEUE_POLICIES.stately}') AND grouped.row_number = 1) -- only one per singleton key\n+        OR COALESCE(grouped.grouped_policy, '') NOT IN ('${QUEUE_POLICIES.singleton}', '${QUEUE_POLICIES.stately}') -- other policies unaffected\n+      )\n     RETURNING j.${includeMetadata ? allJobColumns : baseJobColumns}\n   `\n }\n",
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "The candidate query limits a batch of eligible jobs without carrying the singleton key and queue policy into a deduplication step.",
+      "weight": 3
+    },
+    {
+      "id": "rc2",
+      "point": "The update attempts to promote every candidate row, so same-key singleton jobs collide with the active-job uniqueness constraint.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "A retried job and a newer job can coexist in that candidate set even when each was individually eligible.",
+      "weight": 2
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Carry policy and singleton key into a grouping step over the selected batch.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Promote only the first row per singleton/stately key while leaving other policies unaffected.",
+      "weight": 3
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Seed the batch with two eligible rows sharing a singleton key and request a batch size greater than one.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Assert the batch succeeds with one shared-key row active and unrelated standard-policy work still promoted.",
+      "weight": 3
+    }
+  ],
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "src/plans.js",
+        "range": [
+          490,
+          540
+        ]
+      },
+      {
+        "file": "src/manager.js",
+        "range": [
+          1,
+          140
+        ]
+      },
+      {
+        "file": "src/db.js",
+        "range": [
+          1,
+          47
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "src/plans.js",
+        "range": [
+          490,
+          545
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "src/plans.js",
+        "range": [
+          490,
+          545
+        ]
+      }
+    ]
+  }
+}

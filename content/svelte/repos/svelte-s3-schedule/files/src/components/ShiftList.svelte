@@ -1,9 +1,11 @@
 <script>
   import ShiftRow from "./ShiftRow.svelte";
-  let { shifts = [] } = $props();
+  let { shifts = [], onremove } = $props();
 </script>
 {#if shifts.length}
-  <ul>{#each shifts as shift (shift.id)}<ShiftRow shift={shift} />{/each}</ul>
+  <ul aria-label="Shifts">
+    {#each shifts as shift (shift.id)}<ShiftRow shift={shift} onremove={onremove} />{/each}
+  </ul>
 {:else}
   <p>No shifts for this day.</p>
 {/if}

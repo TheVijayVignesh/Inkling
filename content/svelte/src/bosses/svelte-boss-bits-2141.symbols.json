@@ -1,0 +1,83 @@
+[
+  {
+    "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+    "name": "DismissibleLayerState",
+    "kind": "class",
+    "range": [
+      34,
+      268
+    ]
+  },
+  {
+    "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+    "name": "create",
+    "kind": "method",
+    "range": [
+      35,
+      37
+    ]
+  },
+  {
+    "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+    "name": "constructor",
+    "kind": "method",
+    "range": [
+      58,
+      114
+    ]
+  },
+  {
+    "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+    "name": "#addEventListeners",
+    "kind": "method",
+    "range": [
+      133,
+      165
+    ]
+  },
+  {
+    "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+    "name": "isResponsibleLayer",
+    "kind": "function",
+    "range": [
+      280,
+      292
+    ]
+  },
+  {
+    "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+    "name": "isValidEvent",
+    "kind": "function",
+    "range": [
+      294,
+      313
+    ]
+  },
+  {
+    "file": "packages/bits-ui/src/lib/internal/elements.ts",
+    "name": "getOwnerDocument",
+    "kind": "function",
+    "range": [
+      5,
+      7
+    ]
+  },
+  {
+    "file": "packages/bits-ui/src/lib/internal/dom.ts",
+    "name": "isClickTrulyOutside",
+    "kind": "function",
+    "range": [
+      16,
+      23
+    ]
+  },
+  {
+    "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/dismissible-layer.svelte",
+    "name": "dismissibleLayerState",
+    "kind": "variable",
+    "range": [
+      18,
+      26
+    ]
+  }
+]

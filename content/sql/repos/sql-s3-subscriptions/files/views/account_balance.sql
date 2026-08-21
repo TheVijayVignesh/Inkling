@@ -7,7 +7,7 @@ WITH paid AS (
 )
 SELECT i.invoice_id, i.subscription_id, i.cycle_start,
        i.amount AS invoice_amount,
-       coalesce(p.paid_amount, 0) AS paid_amount,
-       i.amount - coalesce(p.paid_amount, 0) AS balance
+       coalesce(p.paid_amount, 0)::numeric(10,2) AS paid_amount,
+       i.amount - coalesce(p.paid_amount, 0)::numeric(10,2) AS balance
 FROM invoice AS i
-LEFT JOIN paid AS p USING (invoice_id);
+JOIN paid AS p USING (invoice_id);

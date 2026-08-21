@@ -2454,766 +2454,225 @@
       "difficulty": 4
     },
     {
-      "id": "sql-s2-member-rollup-q02",
+      "id": "sql-s2-catalog-q1",
       "conceptIds": [
-        "sql-aggregate"
-      ],
-      "stage": 2,
-      "type": "multi_select",
-      "prompt": "Which two statements follow from the query structure?",
-      "choices": [
-        "The group filter runs after the aggregate total for each member is calculated.",
-        "The `HAVING` clause filters groups after `sum(total)` is computed.",
-        "Rows are ordered by storage position even without ORDER BY.",
-        "A CTE always materializes its result exactly once."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s2-member-rollup",
-        "file": "queries/member_rollup.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "sql-s2-member-rollup-q04",
-      "conceptIds": [
-        "sql-aggregate"
+        "sql-jsonb",
+        "sql-null"
       ],
       "stage": 2,
       "type": "click_line",
-      "prompt": "Click the line that most directly establishes grouped purchase totals.",
+      "prompt": "The old blue mug is cheaper than the current mug, yet it never appears in the catalog search. In report.sql, click the line responsible for its omission.",
+      "codeRef": {
+        "repoId": "sql-s2-catalog",
+        "file": "setup/seed.sql"
+      },
       "answerKey": {
-        "file": "queries/member_rollup.sql",
+        "file": "queries/report.sql",
         "range": [
-          24,
-          24
+          12,
+          12
         ]
       },
-      "codeRef": {
-        "repoId": "sql-s2-member-rollup",
-        "file": "queries/member_rollup.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "sql-s2-member-rollup-q05",
-      "conceptIds": [
-        "sql-aggregate"
-      ],
-      "stage": 2,
-      "type": "mcq",
-      "prompt": "Which change would preserve the intended behavior described by the query?",
-      "choices": [
-        "It orders the rows without affecting group membership.",
-        "The group filter runs after the aggregate total for each member is calculated.",
-        "Remove the ordering and rely on physical row position.",
-        "The query has no effect unless an index is added."
-      ],
-      "answerKey": {
-        "correct": 1
-      },
-      "codeRef": {
-        "repoId": "sql-s2-member-rollup",
-        "file": "queries/member_rollup.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 4
-    },
-    {
-      "id": "sql-s2-unpaid-invoices-q02",
-      "conceptIds": [
-        "sql-join-patterns"
-      ],
-      "stage": 2,
-      "type": "multi_select",
-      "prompt": "Which two statements follow from the query structure?",
-      "choices": [
-        "It returns an invoice when no matching settled payment is found.",
-        "`NOT EXISTS` excludes an invoice when a matching settled payment exists.",
-        "Rows are ordered by storage position even without ORDER BY.",
-        "A CTE always materializes its result exactly once."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s2-unpaid-invoices",
-        "file": "queries/unpaid_invoices.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
+      "hints": [],
       "difficulty": 2
     },
     {
-      "id": "sql-s2-unpaid-invoices-q04",
-      "conceptIds": [
-        "sql-join-patterns"
-      ],
-      "stage": 2,
-      "type": "click_line",
-      "prompt": "Click the line that most directly establishes anti-join with nullable payment data.",
-      "answerKey": {
-        "file": "queries/unpaid_invoices.sql",
-        "range": [
-          25,
-          25
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s2-unpaid-invoices",
-        "file": "queries/unpaid_invoices.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "sql-s2-unpaid-invoices-q05",
-      "conceptIds": [
-        "sql-join-patterns"
-      ],
-      "stage": 2,
-      "type": "mcq",
-      "prompt": "Which change would preserve the intended behavior described by the query?",
-      "choices": [
-        "It excludes every invoice whose payment reference is NULL, regardless of settlement.",
-        "It returns an invoice when no matching settled payment is found.",
-        "Remove the ordering and rely on physical row position.",
-        "The query has no effect unless an index is added."
-      ],
-      "answerKey": {
-        "correct": 1
-      },
-      "codeRef": {
-        "repoId": "sql-s2-unpaid-invoices",
-        "file": "queries/unpaid_invoices.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 4
-    },
-    {
-      "id": "sql-s2-ledger-window-q02",
-      "conceptIds": [
-        "sql-windows"
-      ],
-      "stage": 2,
-      "type": "multi_select",
-      "prompt": "Which two statements follow from the query structure?",
-      "choices": [
-        "It restarts the sum for each account and orders transactions by a stable pair.",
-        "The explicit `ROWS` frame includes prior rows through the current transaction.",
-        "Rows are ordered by storage position even without ORDER BY.",
-        "A CTE always materializes its result exactly once."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s2-ledger-window",
-        "file": "queries/ledger.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "sql-s2-ledger-window-q04",
-      "conceptIds": [
-        "sql-windows"
-      ],
-      "stage": 2,
-      "type": "click_line",
-      "prompt": "Click the line that most directly establishes ordered window frame for running balances.",
-      "answerKey": {
-        "file": "queries/ledger.sql",
-        "range": [
-          27,
-          27
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s2-ledger-window",
-        "file": "queries/ledger.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "sql-s2-ledger-window-q05",
-      "conceptIds": [
-        "sql-windows"
-      ],
-      "stage": 2,
-      "type": "mcq",
-      "prompt": "Which change would preserve the intended behavior described by the query?",
-      "choices": [
-        "It removes earlier transactions from the output before summing.",
-        "It restarts the sum for each account and orders transactions by a stable pair.",
-        "Remove the ordering and rely on physical row position.",
-        "The query has no effect unless an index is added."
-      ],
-      "answerKey": {
-        "correct": 1
-      },
-      "codeRef": {
-        "repoId": "sql-s2-ledger-window",
-        "file": "queries/ledger.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 4
-    },
-    {
-      "id": "sql-s2-json-profile-q02",
-      "conceptIds": [
-        "sql-jsonb"
-      ],
-      "stage": 2,
-      "type": "multi_select",
-      "prompt": "Which two statements follow from the query structure?",
-      "choices": [
-        "It extracts a JSON field as text and filters by a JSONB structure.",
-        "`->>` extracts a JSON field as text, while containment tests a JSONB structure.",
-        "Rows are ordered by storage position even without ORDER BY.",
-        "A CTE always materializes its result exactly once."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s2-json-profile",
-        "file": "queries/profile_preferences.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "sql-s2-json-profile-q04",
-      "conceptIds": [
-        "sql-jsonb"
-      ],
-      "stage": 2,
-      "type": "click_line",
-      "prompt": "Click the line that most directly establishes JSONB extraction, containment, and type conversion.",
-      "answerKey": {
-        "file": "queries/profile_preferences.sql",
-        "range": [
-          17,
-          17
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s2-json-profile",
-        "file": "queries/profile_preferences.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "sql-s2-json-profile-q05",
+      "id": "sql-s2-catalog-q2",
       "conceptIds": [
         "sql-jsonb"
       ],
       "stage": 2,
       "type": "mcq",
-      "prompt": "Which change would preserve the intended behavior described by the query?",
+      "prompt": "Set product 2 (Lamp) to color blue with tags ['home','gift'] and price 14. What result position and tag count does it receive?",
+      "codeRef": {
+        "repoId": "sql-s2-catalog",
+        "file": "setup/seed.sql"
+      },
       "choices": [
-        "It checks only whether the row has any JSON value.",
-        "It extracts a JSON field as text and filters by a JSONB structure.",
-        "Remove the ordering and rely on physical row position.",
-        "The query has no effect unless an index is added."
-      ],
-      "answerKey": {
-        "correct": 1
-      },
-      "codeRef": {
-        "repoId": "sql-s2-json-profile",
-        "file": "queries/profile_preferences.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 4
-    },
-    {
-      "id": "sql-s2-payment-write-q02",
-      "conceptIds": [
-        "sql-dml"
-      ],
-      "stage": 2,
-      "type": "multi_select",
-      "prompt": "Which two statements follow from the query structure?",
-      "choices": [
-        "It silently ignores every row that violates any constraint.",
-        "`ON CONFLICT` updates the existing row identified by the provider reference.",
-        "Rows are ordered by storage position even without ORDER BY.",
-        "A CTE always materializes its result exactly once."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s2-payment-write",
-        "file": "queries/reconcile_payment.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "sql-s2-payment-write-q04",
-      "conceptIds": [
-        "sql-dml"
-      ],
-      "stage": 2,
-      "type": "click_line",
-      "prompt": "Click the line that most directly establishes upsert and RETURNING behavior.",
-      "answerKey": {
-        "file": "queries/reconcile_payment.sql",
-        "range": [
-          15,
-          15
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s2-payment-write",
-        "file": "queries/reconcile_payment.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "sql-s2-payment-write-q05",
-      "conceptIds": [
-        "sql-dml"
-      ],
-      "stage": 2,
-      "type": "mcq",
-      "prompt": "Which change would preserve the intended behavior described by the query?",
-      "choices": [
-        "It applies the update to every row with the same member id.",
-        "It silently ignores every row that violates any constraint.",
-        "Remove the ordering and rely on physical row position.",
-        "The query has no effect unless an index is added."
-      ],
-      "answerKey": {
-        "correct": 1
-      },
-      "codeRef": {
-        "repoId": "sql-s2-payment-write",
-        "file": "queries/reconcile_payment.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 4
-    },
-    {
-      "id": "sql-s2-membership-q02",
-      "conceptIds": [
-        "sql-joins"
-      ],
-      "stage": 2,
-      "type": "multi_select",
-      "prompt": "Which two statements follow from the query structure?",
-      "choices": [
-        "The left join retains members with no active account when the condition stays in ON.",
-        "The account state condition belongs in the join condition to preserve unmatched members.",
-        "Rows are ordered by storage position even without ORDER BY.",
-        "A CTE always materializes its result exactly once."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s2-membership",
-        "file": "queries/member_directory.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "sql-s2-membership-q04",
-      "conceptIds": [
-        "sql-joins"
-      ],
-      "stage": 2,
-      "type": "click_line",
-      "prompt": "Click the line that most directly establishes left join predicate placement and unmatched rows.",
-      "answerKey": {
-        "file": "queries/member_directory.sql",
-        "range": [
-          28,
-          28
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s2-membership",
-        "file": "queries/member_directory.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "sql-s2-membership-q05",
-      "conceptIds": [
-        "sql-joins"
-      ],
-      "stage": 2,
-      "type": "mcq",
-      "prompt": "Which change would preserve the intended behavior described by the query?",
-      "choices": [
-        "The filter turns every unmatched account into an active account.",
-        "The left join retains members with no active account when the condition stays in ON.",
-        "Remove the ordering and rely on physical row position.",
-        "The query has no effect unless an index is added."
-      ],
-      "answerKey": {
-        "correct": 1
-      },
-      "codeRef": {
-        "repoId": "sql-s2-membership",
-        "file": "queries/member_directory.sql"
-      },
-      "hints": [
-        "Trace which rows are selected before the final result.",
-        "Follow the clause that establishes the behavior named in the prompt."
-      ],
-      "difficulty": 4
-    },
-    {
-      "id": "sql-s3-stock-q01",
-      "conceptIds": [
-        "sql-cte"
-      ],
-      "stage": 3,
-      "type": "mcq",
-      "prompt": "Which statement best describes the data flow in this project?",
-      "choices": [
-        "The movement function inserts a signed event, and the view sums those events before listing items at or below the reorder point.",
-        "The view updates the stock item row whenever the dashboard reads it.",
-        "The database chooses rows by physical storage order.",
-        "The view writes data back to its source table."
+        "2|2",
+        "1|2",
+        "No matching result",
+        "2|1"
       ],
       "answerKey": {
         "correct": 0
       },
-      "codeRef": {
-        "repoId": "sql-s3-stock",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 1
-    },
-    {
-      "id": "sql-s3-stock-q02",
-      "conceptIds": [
-        "sql-cte"
-      ],
-      "stage": 3,
-      "type": "multi_select",
-      "prompt": "Which two statements are supported by the project files?",
-      "choices": [
-        "The on-hand CTE groups events by item, so the view reports a derived quantity without storing a running balance.",
-        "A CTE always materializes once regardless of references.",
-        "Foreign keys automatically calculate derived totals.",
-        "The movement function inserts a signed event, and the view sums those events before listing items at or below the reorder point."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          3
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s3-stock",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
+      "hints": [],
       "difficulty": 2
     },
     {
-      "id": "sql-s3-stock-q04",
+      "id": "sql-s2-catalog-q3",
       "conceptIds": [
-        "sql-cte"
+        "sql-jsonb"
       ],
-      "stage": 3,
-      "type": "click_line",
-      "prompt": "Click the line that most directly establishes the reported behavior.",
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "What value does attrs->>'color' return for product 4, whose attrs object has no color key?",
+      "codeRef": {
+        "repoId": "sql-s2-catalog",
+        "file": "queries/report.sql"
+      },
       "answerKey": {
-        "file": "views/reorder_queue.sql",
+        "accept": [
+          "∅",
+          "NULL",
+          "null"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-catalog-q4",
+      "conceptIds": [
+        "sql-jsonb",
+        "sql-null"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which product rows satisfy candidates before the price filter?",
+      "codeRef": {
+        "repoId": "sql-s2-catalog",
+        "file": "queries/report.sql"
+      },
+      "choices": [
+        "The active Mug.",
+        "The retired Old mug.",
+        "The active Lamp.",
+        "Only retired rows satisfy the active blue-product filter."
+      ],
+      "answerKey": {
+        "correct": [
+          0
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-catalog-q5",
+      "conceptIds": [
+        "sql-jsonb",
+        "sql-null"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Describe how JSONB containment, scalar extraction, the CASE expression, and SQL NULL handling shape this search result.",
+      "codeRef": {
+        "repoId": "sql-s2-catalog",
+        "file": "queries/report.sql"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "filter",
+          "point": "Explains how the active predicate and JSONB containment select matching products.",
+          "weight": 2
+        },
+        {
+          "id": "shape",
+          "point": "Explains the difference between text extraction for color and JSONB extraction for tags.",
+          "weight": 2
+        },
+        {
+          "id": "null",
+          "point": "Explains how the CASE labels an unknown price and how the later price predicate affects displayed rows.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 4,
+      "task": "explain-file"
+    },
+    {
+      "id": "sql-s2-ledger-q1",
+      "conceptIds": [
+        "sql-windows",
+        "sql-cte",
+        "sql-aggregate"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "An account has a 50.00 credit in the transaction feed, but that entry does not change the balance in the daily ledger. In report.sql, click the line responsible for the difference.",
+      "codeRef": {
+        "repoId": "sql-s2-ledger",
+        "file": "setup/seed.sql"
+      },
+      "answerKey": {
+        "file": "queries/report.sql",
         "range": [
           10,
           10
         ]
       },
-      "codeRef": {
-        "repoId": "sql-s3-stock",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 3
+      "hints": [],
+      "difficulty": 2
     },
     {
-      "id": "sql-s3-stock-q05",
+      "id": "sql-s2-ledger-q2",
       "conceptIds": [
-        "sql-cte"
+        "sql-windows",
+        "sql-aggregate"
       ],
-      "stage": 3,
-      "type": "ordered_trace",
-      "prompt": "Trace one recorded change from its initial storage through the routine or query that produces the reported view.",
-      "answerKey": {
-        "steps": [
-          {
-            "file": "migrations/001_schema.sql"
-          },
-          {
-            "file": "migrations/002_seed.sql"
-          },
-          {
-            "file": "functions/record_movement.sql"
-          },
-          {
-            "file": "views/reorder_queue.sql"
-          }
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s3-stock",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "sql-s3-stock-q07",
-      "conceptIds": [
-        "sql-cte"
-      ],
-      "stage": 3,
-      "type": "free_text",
-      "prompt": "Summarize this database project: identify its main relations, the write path, and the query or view consumed by a caller.",
-      "answerKey": null,
-      "rubric": [
-        {
-          "id": "sql-s3-stock-sum1",
-          "point": "Stock items and signed stock events are related by a foreign key.",
-          "weight": 2
-        },
-        {
-          "id": "sql-s3-stock-sum2",
-          "point": "The function appends a movement event instead of editing a stored running total.",
-          "weight": 2
-        },
-        {
-          "id": "sql-s3-stock-sum3",
-          "point": "The view groups event deltas per item and filters the derived quantity against the reorder point.",
-          "weight": 1
-        }
-      ],
-      "task": "codebase-summary",
-      "graderContext": [
-        {
-          "file": "README.md",
-          "range": [
-            1,
-            10
-          ]
-        }
-      ],
-      "codeRef": {
-        "repoId": "sql-s3-stock",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 4
-    },
-    {
-      "id": "sql-s3-stock-q10",
-      "conceptIds": [
-        "sql-cte"
-      ],
-      "stage": 3,
-      "type": "free_text",
-      "prompt": "Explain how a change reaches the final reported result and describe one boundary case.",
-      "answerKey": null,
-      "rubric": [
-        {
-          "id": "sql-s3-stock-flow1",
-          "point": "The application calls the stock movement function, which inserts one signed event and returns its identifier.",
-          "weight": 2
-        },
-        {
-          "id": "sql-s3-stock-flow2",
-          "point": "The reorder view groups all movement deltas for each active item and treats missing event rows as zero.",
-          "weight": 2
-        },
-        {
-          "id": "sql-s3-stock-flow3",
-          "point": "The view returns an item when its derived quantity is at or below the stored reorder point.",
-          "weight": 1
-        }
-      ],
-      "task": "data-flow",
-      "graderContext": [
-        {
-          "file": "migrations/001_schema.sql",
-          "range": [
-            1,
-            15
-          ]
-        },
-        {
-          "file": "migrations/002_seed.sql",
-          "range": [
-            1,
-            10
-          ]
-        },
-        {
-          "file": "functions/record_movement.sql",
-          "range": [
-            1,
-            20
-          ]
-        },
-        {
-          "file": "views/reorder_queue.sql",
-          "range": [
-            1,
-            17
-          ]
-        }
-      ],
-      "codeRef": {
-        "repoId": "sql-s3-stock",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 5
-    },
-    {
-      "id": "sql-s3-enrollment-q01",
-      "conceptIds": [
-        "sql-constraints"
-      ],
-      "stage": 3,
+      "stage": 2,
       "type": "mcq",
-      "prompt": "Which statement best describes the data flow in this project?",
+      "prompt": "After the pending entry is posted and corrected to 12.00, what balance does account 1 show for 2026-04-02?",
+      "codeRef": {
+        "repoId": "sql-s2-ledger",
+        "file": "queries/report.sql"
+      },
       "choices": [
-        "The report removes applications that have no review because it uses an inner join.",
-        "The database chooses rows by physical storage order.",
-        "The view writes data back to its source table.",
-        "The review routine inserts a review row and returns the generated review identifier."
+        "82.00",
+        "150.00",
+        "70.00",
+        "120.00"
       ],
       "answerKey": {
-        "correct": 3
+        "correct": 0
       },
-      "codeRef": {
-        "repoId": "sql-s3-enrollment",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 1
+      "hints": [],
+      "difficulty": 2
     },
     {
-      "id": "sql-s3-enrollment-q02",
+      "id": "sql-s2-ledger-q3",
       "conceptIds": [
-        "sql-constraints"
+        "sql-cte",
+        "sql-aggregate"
       ],
-      "stage": 3,
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "How many account/day rows does the daily CTE produce?",
+      "codeRef": {
+        "repoId": "sql-s2-ledger",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-ledger-q4",
+      "conceptIds": [
+        "sql-windows"
+      ],
+      "stage": 2,
       "type": "multi_select",
-      "prompt": "Which two statements are supported by the project files?",
+      "prompt": "Which statements describe the window expressions?",
+      "codeRef": {
+        "repoId": "sql-s2-ledger",
+        "file": "queries/report.sql"
+      },
       "choices": [
-        "A CTE always materializes once regardless of references.",
-        "Foreign keys automatically calculate derived totals.",
-        "The review routine inserts a review row and returns the generated review identifier.",
-        "The audit report groups reviews by application, then left joins the counts so applications without reviews remain visible."
+        "Pending entry 3 participates in the denominator.",
+        "The day_share denominator is restricted to the current account.",
+        "The balance frame includes the current ledger day.",
+        "The balance restarts for each account."
       ],
       "answerKey": {
         "correct": [
@@ -3221,228 +2680,498 @@
           3
         ]
       },
-      "codeRef": {
-        "repoId": "sql-s3-enrollment",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "sql-s3-enrollment-q04",
-      "conceptIds": [
-        "sql-constraints"
-      ],
-      "stage": 3,
-      "type": "click_line",
-      "prompt": "Click the line that most directly establishes the reported behavior.",
-      "answerKey": {
-        "file": "functions/record_review.sql",
-        "range": [
-          10,
-          10
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s3-enrollment",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "sql-s3-enrollment-q05",
-      "conceptIds": [
-        "sql-constraints"
-      ],
-      "stage": 3,
-      "type": "ordered_trace",
-      "prompt": "Trace one recorded change from its initial storage through the routine or query that produces the reported view.",
-      "answerKey": {
-        "steps": [
-          {
-            "file": "migrations/001_schema.sql"
-          },
-          {
-            "file": "migrations/002_seed.sql"
-          },
-          {
-            "file": "functions/record_review.sql"
-          },
-          {
-            "file": "reports/decision_audit.sql"
-          }
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s3-enrollment",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "sql-s3-enrollment-q07",
-      "conceptIds": [
-        "sql-constraints"
-      ],
-      "stage": 3,
-      "type": "free_text",
-      "prompt": "Summarize this database project: identify its main relations, the write path, and the query or view consumed by a caller.",
-      "answerKey": null,
-      "rubric": [
-        {
-          "id": "sql-s3-enrollment-sum1",
-          "point": "The schema stores applications and reviewer decisions in separate relations with unique identifiers.",
-          "weight": 2
-        },
-        {
-          "id": "sql-s3-enrollment-sum2",
-          "point": "A unique constraint prevents the same reviewer from submitting two rows for one application.",
-          "weight": 2
-        },
-        {
-          "id": "sql-s3-enrollment-sum3",
-          "point": "The audit query groups review counts and left joins them to every application.",
-          "weight": 1
-        }
-      ],
-      "task": "codebase-summary",
-      "graderContext": [
-        {
-          "file": "README.md",
-          "range": [
-            1,
-            10
-          ]
-        }
-      ],
-      "codeRef": {
-        "repoId": "sql-s3-enrollment",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
+      "hints": [],
       "difficulty": 4
     },
     {
-      "id": "sql-s3-enrollment-q10",
+      "id": "sql-s2-ledger-q5",
       "conceptIds": [
-        "sql-constraints"
+        "sql-windows",
+        "sql-cte"
       ],
-      "stage": 3,
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "What balance_change does the report show for account 1 on 2026-04-02?",
+      "codeRef": {
+        "repoId": "sql-s2-ledger",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "-30.00"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-members-q1",
+      "conceptIds": [
+        "sql-joins",
+        "sql-null",
+        "sql-aggregate"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "A newly registered member with no activity still appears in the engagement export with zero event counts. In report.sql, click the line that allows this row to appear.",
+      "codeRef": {
+        "repoId": "sql-s2-members",
+        "file": "setup/seed.sql"
+      },
+      "answerKey": {
+        "file": "queries/report.sql",
+        "range": [
+          24,
+          24
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-members-q2",
+      "conceptIds": [
+        "sql-windows",
+        "sql-aggregate",
+        "sql-joins"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "After member 2 is moved to the gold tier and makes one purchase, how many gold members share rank 1?",
+      "codeRef": {
+        "repoId": "sql-s2-members",
+        "file": "queries/report.sql"
+      },
+      "choices": [
+        "2",
+        "3",
+        "1",
+        "∅"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-members-q3",
+      "conceptIds": [
+        "sql-null",
+        "sql-jsonb"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "What tier value does the report show for member 2?",
+      "codeRef": {
+        "repoId": "sql-s2-members",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "∅",
+          "NULL",
+          "null"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-members-q4",
+      "conceptIds": [
+        "sql-joins",
+        "sql-aggregate",
+        "sql-null",
+        "sql-windows",
+        "sql-jsonb"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which statements match the fixture and a new member with a missing tier and no activity?",
+      "codeRef": {
+        "repoId": "sql-s2-members",
+        "file": "queries/report.sql"
+      },
+      "choices": [
+        "A new no-tier member ties with member 2 at purchase_rank 1.",
+        "Member 2 remains in the report with zero counts.",
+        "Member 2 has a last_seen timestamp from the latest activity overall.",
+        "Member 1 rank is based on purchase count, not login count."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-members-q5",
+      "conceptIds": [
+        "sql-windows",
+        "sql-jsonb"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "How many members are placed in the NULL tier partition after JSON text extraction?",
+      "codeRef": {
+        "repoId": "sql-s2-members",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "1"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-monthly-q1",
+      "conceptIds": [
+        "sql-aggregate",
+        "sql-null",
+        "sql-joins"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Finance analysts say customers without invoices vanish; in report.sql, locate the report condition that removes their grouped row.",
+      "codeRef": {
+        "repoId": "sql-s2-monthly",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "file": "queries/report.sql",
+        "range": [
+          66,
+          66
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-monthly-q2",
+      "conceptIds": [
+        "sql-time",
+        "sql-aggregate"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "For customer 1 (Asha), insert a March 1, 2026 open invoice for 8.00 and correct it to 9.00. What invoice count and open total does March show?",
+      "codeRef": {
+        "repoId": "sql-s2-monthly",
+        "file": "queries/report.sql"
+      },
+      "choices": [
+        "1|8.00",
+        "1|9.00",
+        "1|0.00",
+        "2|9.00"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-monthly-q3",
+      "conceptIds": [
+        "sql-time",
+        "sql-null"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "For customer 1, what does the uncoalesced paid FILTER sum return for the UTC February bucket?",
+      "codeRef": {
+        "repoId": "sql-s2-monthly",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "∅",
+          "NULL",
+          "null"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-monthly-q4",
+      "conceptIds": [
+        "sql-time",
+        "sql-null",
+        "sql-aggregate",
+        "sql-joins"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which statements match the no-invoice customer, an open-only month, and the UTC month boundary?",
+      "codeRef": {
+        "repoId": "sql-s2-monthly",
+        "file": "queries/report.sql"
+      },
+      "choices": [
+        "The no-invoice row has count(invoice_id)=0 before the outer filter.",
+        "A month with only open invoices has paid_total displayed as 0.00.",
+        "The no-invoice row survives the outer WHERE.",
+        "A timestamp of 2026-03-01 00:30+01 falls in the 2026-02 UTC bucket."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-monthly-q5",
+      "conceptIds": [
+        "sql-joins",
+        "sql-aggregate",
+        "sql-time"
+      ],
+      "stage": 2,
       "type": "free_text",
-      "prompt": "Explain how a change reaches the final reported result and describe one boundary case.",
+      "prompt": "Explain how the report turns invoice rows into monthly customer totals, including how missing values and the time-zone boundary affect the result.",
+      "codeRef": {
+        "repoId": "sql-s2-monthly",
+        "file": "queries/report.sql"
+      },
       "answerKey": null,
       "rubric": [
         {
-          "id": "sql-s3-enrollment-flow1",
-          "point": "The write routine inserts a recommendation for one application/reviewer pair and captures the new review id.",
+          "id": "bucket",
+          "point": "Explains why timestamps are converted to UTC before truncating to a month.",
           "weight": 2
         },
         {
-          "id": "sql-s3-enrollment-flow2",
-          "point": "The audit CTE counts recommendations per application, including filtered counts for each recommendation type.",
+          "id": "grain",
+          "point": "Explains how the customer left join and invoice_id count shape a no-invoice customer group.",
           "weight": 2
         },
         {
-          "id": "sql-s3-enrollment-flow3",
-          "point": "The report left joins those counts onto all application rows and substitutes zero when no review exists.",
-          "weight": 1
+          "id": "filter",
+          "point": "Explains why the outer month predicate removes that group and what the filtered sums display.",
+          "weight": 2
         }
       ],
-      "task": "data-flow",
-      "graderContext": [
-        {
-          "file": "migrations/001_schema.sql",
-          "range": [
-            1,
-            17
-          ]
-        },
-        {
-          "file": "migrations/002_seed.sql",
-          "range": [
-            1,
-            10
-          ]
-        },
-        {
-          "file": "functions/record_review.sql",
-          "range": [
-            1,
-            16
-          ]
-        },
-        {
-          "file": "reports/decision_audit.sql",
-          "range": [
-            1,
-            15
-          ]
-        }
-      ],
-      "codeRef": {
-        "repoId": "sql-s3-enrollment",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 5
+      "hints": [],
+      "difficulty": 4,
+      "task": "explain-file"
     },
     {
-      "id": "sql-s3-subscriptions-q01",
+      "id": "sql-s2-queue-q1",
       "conceptIds": [
-        "sql-dml"
+        "sql-joins",
+        "sql-aggregate"
       ],
-      "stage": 3,
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "A ticket assigned to a former staff member still adds to the queue backlog, but it is absent from that staff member’s claim total. In report.sql, click the line responsible for that difference.",
+      "codeRef": {
+        "repoId": "sql-s2-queue",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "file": "queries/report.sql",
+        "range": [
+          29,
+          29
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-queue-q2",
+      "conceptIds": [
+        "sql-joins",
+        "sql-aggregate"
+      ],
+      "stage": 2,
       "type": "mcq",
-      "prompt": "Which statement best describes the data flow in this project?",
+      "prompt": "After ticket 20 is reprioritized to 7, what billing backlog count and maximum urgency does the dashboard show?",
+      "codeRef": {
+        "repoId": "sql-s2-queue",
+        "file": "queries/report.sql"
+      },
       "choices": [
-        "The database chooses rows by physical storage order.",
-        "The view writes data back to its source table.",
-        "The upsert uses the subscription and cycle start as a unique key, then returns the invoice identifier.",
-        "The invoice view changes payment rows when a balance is read."
+        "2|5",
+        "1|5",
+        "2|7",
+        "1|7"
       ],
       "answerKey": {
         "correct": 2
       },
-      "codeRef": {
-        "repoId": "sql-s3-subscriptions",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 1
+      "hints": [],
+      "difficulty": 2
     },
     {
-      "id": "sql-s3-subscriptions-q02",
+      "id": "sql-s2-queue-q3",
       "conceptIds": [
-        "sql-dml"
+        "sql-null",
+        "sql-joins"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "How many rows does the final dashboard return for billing in the fixture?",
+      "codeRef": {
+        "repoId": "sql-s2-queue",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "1"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-queue-q4",
+      "conceptIds": [
+        "sql-null",
+        "sql-aggregate",
+        "sql-joins"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which statements are true about ticket 20, ticket 22, and the final join?",
+      "codeRef": {
+        "repoId": "sql-s2-queue",
+        "file": "queries/report.sql"
+      },
+      "choices": [
+        "The claims CTE counts closed tickets.",
+        "Ticket 22 contributes to sales open_count and to Rin’s active claim count.",
+        "A queue with no active claim is removed by the final join.",
+        "Ticket 20 contributes to billing open_count despite having no agent."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-queue-q5",
+      "conceptIds": [
+        "sql-aggregate",
+        "sql-null"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain why backlog totals and claim counts can disagree, tracing the rows through the two aggregations.",
+      "codeRef": {
+        "repoId": "sql-s2-queue",
+        "file": "queries/report.sql"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "backlog",
+          "point": "Explains that eligible filters closed tickets before queue_totals counts the backlog.",
+          "weight": 2
+        },
+        {
+          "id": "claims",
+          "point": "Explains that claims joins a ticket to an agent and applies the active-agent predicate at a separate grain.",
+          "weight": 2
+        },
+        {
+          "id": "display",
+          "point": "Explains how the final left join and coalesce preserve a queue without a staffed claim row.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 4,
+      "task": "explain-file"
+    },
+    {
+      "id": "sql-s3-enrollment-q1",
+      "conceptIds": [
+        "sql-aggregate",
+        "sql-joins"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "After the review migration and fixture rows are loaded, what audit summary is reported for the first application?",
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "reports/decision_audit.sql"
+      },
+      "choices": [
+        "pending|1|1|0",
+        "accepted|1|1|0",
+        "pending|2|1|0",
+        "pending|2|0|1"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s3-enrollment-q2",
+      "conceptIds": [
+        "sql-dml",
+        "sql-routines"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "The review routine adds a third reviewer to application 1 after the seed migration. What review_id does it return?",
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "functions/record_review.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "4"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s3-enrollment-q3",
+      "conceptIds": [
+        "sql-dml",
+        "sql-constraints"
       ],
       "stage": 3,
       "type": "multi_select",
-      "prompt": "Which two statements are supported by the project files?",
+      "prompt": "Which outcomes follow when an application is inserted and review integrity constraints are exercised?",
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "migrations/001_schema.sql"
+      },
       "choices": [
-        "Foreign keys automatically calculate derived totals.",
-        "The upsert uses the subscription and cycle start as a unique key, then returns the invoice identifier.",
-        "The balance view groups settled payments per invoice and subtracts that amount from the invoice amount.",
-        "A CTE always materializes once regardless of references."
+        "A review may reference an application id that does not exist.",
+        "A new application without an explicit state receives pending.",
+        "A recommendation outside accept, decline, or hold is rejected.",
+        "The same reviewer may submit twice for one application."
       ],
       "answerKey": {
         "correct": [
@@ -3450,439 +3179,1124 @@
           2
         ]
       },
-      "codeRef": {
-        "repoId": "sql-s3-subscriptions",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 2
+      "hints": [],
+      "difficulty": 3
     },
     {
-      "id": "sql-s3-subscriptions-q04",
+      "id": "sql-s3-enrollment-q4",
       "conceptIds": [
-        "sql-dml"
+        "sql-routines",
+        "sql-aggregate",
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace a recommendation from its stored schema through the write path into the review-count report.",
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "reports/decision_audit.sql"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "migrations/001_schema.sql",
+            "name": "application_review"
+          },
+          {
+            "file": "functions/record_review.sql",
+            "name": "record_application_review"
+          },
+          {
+            "file": "reports/decision_audit.sql",
+            "name": "review_counts"
+          },
+          {
+            "file": "reports/decision_audit.sql",
+            "name": "decision_audit"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s3-enrollment-q5",
+      "conceptIds": [
+        "sql-routines",
+        "sql-aggregate",
+        "sql-joins",
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Explain how reviewer identity and recommendation constraints protect the write path and how the resulting grouped counts reach the audit view, including why zero-review applications are absent.",
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "reports/decision_audit.sql"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "integrity",
+          "point": "The review row points to an application and is unique per application and reviewer; recommendation is constrained to known values.",
+          "weight": 2
+        },
+        {
+          "id": "write",
+          "point": "The routine inserts a review and returns its generated review_id.",
+          "weight": 2
+        },
+        {
+          "id": "join",
+          "point": "The current inner join emits only applications with a grouped review row; changing to a left join with coalesced counts would retain zero-review applications.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "migrations/001_schema.sql",
+          "name": "application_review"
+        },
+        {
+          "file": "functions/record_review.sql",
+          "name": "record_application_review"
+        },
+        {
+          "file": "reports/decision_audit.sql",
+          "name": "review_counts"
+        }
+      ]
+    },
+    {
+      "id": "sql-s3-enrollment-q6",
+      "conceptIds": [
+        "sql-joins"
       ],
       "stage": 3,
       "type": "click_line",
-      "prompt": "Click the line that most directly establishes the reported behavior.",
+      "prompt": "A newly submitted application with no reviews is missing from the export. In the report query, click the join responsible.",
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "migrations/001_schema.sql"
+      },
       "answerKey": {
-        "file": "queries/create_invoice.sql",
+        "file": "reports/decision_audit.sql",
+        "range": [
+          15,
+          15
+        ]
+      },
+      "hints": [],
+      "difficulty": 5
+    },
+    {
+      "id": "sql-s3-events-q1",
+      "conceptIds": [
+        "sql-joins"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "With a search cutoff of 2026-11-01, which published event and seat count does the search query return?",
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "queries/search_events.sql"
+      },
+      "choices": [
+        "Night Market|1",
+        "Night Market|2",
+        "Night Market|0",
+        "No event|0"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s3-events-q2",
+      "conceptIds": [
+        "sql-dml",
+        "sql-routines"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "The expiry worker runs at 2026-10-14 12:20 UTC. How many seeded holds whose deadline is 12:10 UTC does it cancel?",
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "functions/expire_holds.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "1"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s3-events-q3",
+      "conceptIds": [
+        "sql-routines",
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which outcomes follow from the seeded hold expiry and status-audit trigger?",
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "triggers/order_audit.sql"
+      },
+      "choices": [
+        "The expiry worker cancels an order whose hold deadline has passed.",
+        "Updating an order to its existing status creates a status audit row.",
+        "The trigger records a status transition from held to cancelled.",
+        "A confirmed order may retain a non-NULL hold expiry."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s3-events-q4",
+      "conceptIds": [
+        "sql-routines",
+        "sql-dml",
+        "sql-views",
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace a provider settlement from the payment schema through the write routine and the order-status audit to the seat availability it affects.",
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "triggers/order_audit.sql"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "migrations/001_schema.sql",
+            "name": "booking_order"
+          },
+          {
+            "file": "functions/record_payment.sql",
+            "name": "record_payment"
+          },
+          {
+            "file": "triggers/order_audit.sql",
+            "name": "audit_order_status"
+          },
+          {
+            "file": "views/available_seats.sql",
+            "name": "available_seats"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s3-events-q5",
+      "conceptIds": [
+        "sql-routines",
+        "sql-views",
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Explain the reservation and settlement path, then state what the availability view actually reports for a seat on a live hold as written.",
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "functions/record_payment.sql"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "hold",
+          "point": "Reservation locks a seat row, creates a held order with an expiry, and attaches the seat to that order.",
+          "weight": 2
+        },
+        {
+          "id": "settlement",
+          "point": "For p_state = settled, record_payment confirms a still-held order and clears hold_expires_at to satisfy the confirmed_has_no_expiry check; it does not compare the hold deadline with the current time.",
+          "weight": 2
+        },
+        {
+          "id": "audit",
+          "point": "The status trigger records distinct old/new states; as written, the availability view excludes confirmed orders but not live held orders, so a live held seat remains visible.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "functions/reserve_seats.sql",
+          "name": "reserve_seat"
+        },
+        {
+          "file": "functions/record_payment.sql",
+          "name": "record_payment"
+        },
+        {
+          "file": "triggers/order_audit.sql",
+          "name": "audit_order_status"
+        },
+        {
+          "file": "views/available_seats.sql",
+          "name": "available_seats"
+        }
+      ]
+    },
+    {
+      "id": "sql-s3-events-q6",
+      "conceptIds": [
+        "sql-joins",
+        "sql-views"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "A seat attached to a live reservation appears in the public export. In the availability query, click the line responsible.",
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "queries/search_events.sql"
+      },
+      "answerKey": {
+        "file": "views/available_seats.sql",
         "range": [
           6,
           6
         ]
       },
-      "codeRef": {
-        "repoId": "sql-s3-subscriptions",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
+      "hints": [],
+      "difficulty": 5
+    },
+    {
+      "id": "sql-s3-stock-q1",
+      "conceptIds": [
+        "sql-aggregate",
+        "sql-joins",
+        "sql-views"
       ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "After the inventory migration and seed are loaded, which SKU appears in the reorder queue with its current quantity?",
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "views/reorder_queue.sql"
+      },
+      "choices": [
+        "PAD-02|4",
+        "Both SKUs|21",
+        "PEN-01|17",
+        "PAD-02|5"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s3-stock-q2",
+      "conceptIds": [
+        "sql-dml",
+        "sql-routines",
+        "sql-aggregate"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "A receiving clerk records a movement of -2 for item 2 through the database routine. What quantity does the queue view then expose for that item?",
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "functions/record_movement.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s3-stock-q3",
+      "conceptIds": [
+        "sql-aggregate",
+        "sql-joins",
+        "sql-constraints",
+        "sql-cte"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which outcomes match an active item with no ledger entries, movement aggregation, and the zero-delta integrity rule?",
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "views/reorder_queue.sql"
+      },
+      "choices": [
+        "Adding a movement of -1 to item 1 changes its quantity from 17 to 16.",
+        "An inactive item is included in the queue.",
+        "The table accepts a zero delta.",
+        "A new active item with reorder point 0 appears with quantity 0."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [],
       "difficulty": 3
     },
     {
-      "id": "sql-s3-subscriptions-q05",
+      "id": "sql-s3-stock-q4",
       "conceptIds": [
-        "sql-dml"
+        "sql-dml",
+        "sql-routines",
+        "sql-views",
+        "sql-constraints",
+        "sql-cte"
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Trace one recorded change from its initial storage through the routine or query that produces the reported view.",
+      "prompt": "Trace how a call that records a stock change becomes visible in the replenishment report, from stored structure to displayed row.",
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "views/reorder_queue.sql"
+      },
       "answerKey": {
         "steps": [
           {
-            "file": "migrations/001_schema.sql"
+            "file": "migrations/001_schema.sql",
+            "name": "stock_event"
           },
           {
-            "file": "migrations/002_seed.sql"
+            "file": "functions/record_movement.sql",
+            "name": "record_stock_movement"
+          },
+          {
+            "file": "views/reorder_queue.sql",
+            "name": "on_hand"
+          },
+          {
+            "file": "views/reorder_queue.sql",
+            "name": "reorder_queue"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s3-stock-q5",
+      "conceptIds": [
+        "sql-aggregate",
+        "sql-cte",
+        "sql-views"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Explain how one recorded movement reaches the reorder result. Include the row grain in the view and the effect of an active item with no movement rows.",
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "views/reorder_queue.sql"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "write",
+          "point": "The routine inserts a signed delta tied to the item key and returns the new event identifier.",
+          "weight": 2
+        },
+        {
+          "id": "grain",
+          "point": "The view groups event deltas at one row per active item and treats a missing sum as zero.",
+          "weight": 2
+        },
+        {
+          "id": "threshold",
+          "point": "The outer filter includes quantity equal to or below the item reorder point.",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "migrations/001_schema.sql",
+          "name": "stock_event"
+        },
+        {
+          "file": "functions/record_movement.sql",
+          "name": "record_stock_movement"
+        },
+        {
+          "file": "views/reorder_queue.sql",
+          "name": "on_hand"
+        }
+      ]
+    },
+    {
+      "id": "sql-s3-stock-q6",
+      "conceptIds": [
+        "sql-dml",
+        "sql-routines",
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "A pick of 30 units succeeds even though item 1 has only 17 on hand. In functions/record_movement.sql, click the line that records the delta without first guarding the available quantity.",
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "views/reorder_queue.sql"
+      },
+      "answerKey": {
+        "file": "functions/record_movement.sql",
+        "range": [
+          15,
+          15
+        ]
+      },
+      "hints": [],
+      "difficulty": 5
+    },
+    {
+      "id": "sql-s3-subscriptions-q1",
+      "conceptIds": [
+        "sql-aggregate",
+        "sql-views",
+        "sql-null"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "After an unsettled 5.00 payment is added beside the seeded settled payment, what balance does the view show?",
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "views/account_balance.sql"
+      },
+      "choices": [
+        "19.00|10.00|19.00",
+        "19.00|10.00|9.00",
+        "19.00|0.00|19.00",
+        "10.00|19.00|-9.00"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s3-subscriptions-q2",
+      "conceptIds": [
+        "sql-dml",
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "The invoice creation statement is retried for the same subscription and cycle start with a revised amount of 21. What amount is stored after conflict handling?",
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "queries/create_invoice.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "21.00"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s3-subscriptions-q3",
+      "conceptIds": [
+        "sql-dml",
+        "sql-constraints",
+        "sql-null"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which cycle-boundary outcomes match the recurring-invoice eligibility rule?",
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "queries/create_invoice.sql"
+      },
+      "choices": [
+        "A duplicate invoice for the same subscription and cycle start is accepted.",
+        "A subscription starting on 2026-03-01 is excluded from a cycle ending that date.",
+        "A subscription ending on 2026-02-01 overlaps a cycle beginning that date.",
+        "A payment with settled_at NULL contributes to paid_amount."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s3-subscriptions-q4",
+      "conceptIds": [
+        "sql-joins",
+        "sql-dml",
+        "sql-views",
+        "sql-cte",
+        "sql-aggregate"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace how a recurring charge is selected for a cycle, persisted under its uniqueness rule, and reflected in an account balance.",
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "views/account_balance.sql"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "migrations/001_schema.sql",
+            "name": "invoice"
           },
           {
             "file": "queries/create_invoice.sql"
           },
           {
-            "file": "views/account_balance.sql"
+            "file": "views/account_balance.sql",
+            "name": "paid"
+          },
+          {
+            "file": "views/account_balance.sql",
+            "name": "invoice_balance"
           }
         ]
       },
-      "codeRef": {
-        "repoId": "sql-s3-subscriptions",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "sql-s3-subscriptions-q07",
-      "conceptIds": [
-        "sql-dml"
-      ],
-      "stage": 3,
-      "type": "free_text",
-      "prompt": "Summarize this database project: identify its main relations, the write path, and the query or view consumed by a caller.",
-      "answerKey": null,
-      "rubric": [
-        {
-          "id": "sql-s3-subscriptions-sum1",
-          "point": "Subscriptions define billing terms and invoice rows are unique per subscription and cycle start.",
-          "weight": 2
-        },
-        {
-          "id": "sql-s3-subscriptions-sum2",
-          "point": "The write query uses an upsert to create or refresh a cycle invoice and returns its key.",
-          "weight": 2
-        },
-        {
-          "id": "sql-s3-subscriptions-sum3",
-          "point": "The balance view aggregates settled payment amounts and derives the remaining amount.",
-          "weight": 1
-        }
-      ],
-      "task": "codebase-summary",
-      "graderContext": [
-        {
-          "file": "README.md",
-          "range": [
-            1,
-            10
-          ]
-        }
-      ],
-      "codeRef": {
-        "repoId": "sql-s3-subscriptions",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
+      "hints": [],
       "difficulty": 4
     },
     {
-      "id": "sql-s3-subscriptions-q10",
+      "id": "sql-s3-subscriptions-q5",
       "conceptIds": [
-        "sql-dml"
+        "sql-dml",
+        "sql-aggregate",
+        "sql-views",
+        "sql-cte",
+        "sql-null"
       ],
       "stage": 3,
       "type": "free_text",
-      "prompt": "Explain how a change reaches the final reported result and describe one boundary case.",
+      "prompt": "Explain how invoice creation and payment rows flow into the account balance, including the difference between settled and unsettled payments.",
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "views/account_balance.sql"
+      },
       "answerKey": null,
       "rubric": [
         {
-          "id": "sql-s3-subscriptions-flow1",
-          "point": "The caller binds cycle dates and the insert-select reads the active subscription amount for that cycle.",
+          "id": "eligibility",
+          "point": "The insert-select uses the requested cycle boundaries to include overlapping subscriptions and updates the existing cycle row on conflict.",
           "weight": 2
         },
         {
-          "id": "sql-s3-subscriptions-flow2",
-          "point": "The unique cycle key routes a conflict to an update, and RETURNING provides the invoice key and amount.",
+          "id": "paid",
+          "point": "Only payment rows with a non-NULL settled_at are summed by invoice_id.",
           "weight": 2
         },
         {
-          "id": "sql-s3-subscriptions-flow3",
-          "point": "The balance view groups settled payments by invoice and derives the balance with a left join.",
-          "weight": 1
+          "id": "balance",
+          "point": "The current inner join returns only invoices having at least one settled-payment aggregate row; COALESCE defaults a NULL amount only after a row joins and does not preserve invoices with no settled payment.",
+          "weight": 2
         }
       ],
+      "hints": [],
+      "difficulty": 5,
       "task": "data-flow",
       "graderContext": [
         {
           "file": "migrations/001_schema.sql",
-          "range": [
-            1,
-            24
-          ]
+          "name": "invoice"
         },
         {
-          "file": "migrations/002_seed.sql",
-          "range": [
-            1,
-            8
-          ]
-        },
-        {
-          "file": "queries/create_invoice.sql",
-          "range": [
-            1,
-            9
-          ]
+          "file": "queries/create_invoice.sql"
         },
         {
           "file": "views/account_balance.sql",
-          "range": [
-            1,
-            13
-          ]
+          "name": "paid"
         }
-      ],
-      "codeRef": {
-        "repoId": "sql-s3-subscriptions",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 5
+      ]
     },
     {
-      "id": "sql-s3-events-q01",
+      "id": "sql-s3-subscriptions-q6",
       "conceptIds": [
-        "sql-transactions"
-      ],
-      "stage": 3,
-      "type": "mcq",
-      "prompt": "Which statement best describes the data flow in this project?",
-      "choices": [
-        "The view writes data back to its source table.",
-        "A seat reservation locks the seat row, creates a held order, and links the seat before returning the order id.",
-        "The availability view reserves a seat by inserting a new order whenever it is read.",
-        "The database chooses rows by physical storage order."
-      ],
-      "answerKey": {
-        "correct": 1
-      },
-      "codeRef": {
-        "repoId": "sql-s3-events",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 1
-    },
-    {
-      "id": "sql-s3-events-q02",
-      "conceptIds": [
-        "sql-transactions"
-      ],
-      "stage": 3,
-      "type": "multi_select",
-      "prompt": "Which two statements are supported by the project files?",
-      "choices": [
-        "A seat reservation locks the seat row, creates a held order, and links the seat before returning the order id.",
-        "The confirmation query requires a settled payment and an unexpired hold before changing the order state.",
-        "A CTE always materializes once regardless of references.",
-        "Foreign keys automatically calculate derived totals."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s3-events",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "sql-s3-events-q04",
-      "conceptIds": [
-        "sql-transactions"
+        "sql-null",
+        "sql-joins"
       ],
       "stage": 3,
       "type": "click_line",
-      "prompt": "Click the line that most directly establishes the reported behavior.",
+      "prompt": "An invoice with no settled payment is missing from the balance export. In views/account_balance.sql, click the join responsible.",
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "migrations/001_schema.sql"
+      },
       "answerKey": {
-        "file": "functions/reserve_seats.sql",
+        "file": "views/account_balance.sql",
         "range": [
-          4,
-          4
+          13,
+          13
         ]
       },
-      "codeRef": {
-        "repoId": "sql-s3-events",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "sql-s3-events-q05",
-      "conceptIds": [
-        "sql-transactions"
-      ],
-      "stage": 3,
-      "type": "ordered_trace",
-      "prompt": "Trace one recorded change from its initial storage through the routine or query that produces the reported view.",
-      "answerKey": {
-        "steps": [
-          {
-            "file": "migrations/001_schema.sql"
-          },
-          {
-            "file": "functions/reserve_seats.sql"
-          },
-          {
-            "file": "functions/record_payment.sql"
-          },
-          {
-            "file": "triggers/order_audit.sql"
-          },
-          {
-            "file": "views/available_seats.sql"
-          }
-        ]
-      },
-      "codeRef": {
-        "repoId": "sql-s3-events",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "sql-s3-events-q07",
-      "conceptIds": [
-        "sql-transactions"
-      ],
-      "stage": 3,
-      "type": "free_text",
-      "prompt": "Summarize this database project: identify its main relations, the write path, and the query or view consumed by a caller.",
-      "answerKey": null,
-      "rubric": [
-        {
-          "id": "sql-s3-events-sum1",
-          "point": "The schema connects events, seats, orders, order-seat rows, and payments with keys and foreign keys.",
-          "weight": 2
-        },
-        {
-          "id": "sql-s3-events-sum2",
-          "point": "The reservation function locks a seat, checks live orders, then writes a hold and its seat link.",
-          "weight": 2
-        },
-        {
-          "id": "sql-s3-events-sum3",
-          "point": "The availability view excludes seats attached to live held or confirmed orders.",
-          "weight": 1
-        }
-      ],
-      "task": "codebase-summary",
-      "graderContext": [
-        {
-          "file": "README.md",
-          "range": [
-            1,
-            12
-          ]
-        }
-      ],
-      "codeRef": {
-        "repoId": "sql-s3-events",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
-      "difficulty": 4
-    },
-    {
-      "id": "sql-s3-events-q10",
-      "conceptIds": [
-        "sql-transactions"
-      ],
-      "stage": 3,
-      "type": "free_text",
-      "prompt": "Explain how a change reaches the final reported result and describe one boundary case.",
-      "answerKey": null,
-      "rubric": [
-        {
-          "id": "sql-s3-events-flow1",
-          "point": "The reservation function locks the requested seat and checks for a live hold or confirmation before insertion.",
-          "weight": 2
-        },
-        {
-          "id": "sql-s3-events-flow2",
-          "point": "The payment function upserts provider state and confirms a held order only when the incoming state is settled.",
-          "weight": 2
-        },
-        {
-          "id": "sql-s3-events-flow3",
-          "point": "The status trigger records state changes; the availability view then derives which seats remain selectable.",
-          "weight": 1
-        }
-      ],
-      "task": "data-flow",
-      "graderContext": [
-        {
-          "file": "migrations/001_schema.sql",
-          "range": [
-            1,
-            5
-          ]
-        },
-        {
-          "file": "functions/reserve_seats.sql",
-          "range": [
-            1,
-            12
-          ]
-        },
-        {
-          "file": "functions/record_payment.sql",
-          "range": [
-            1,
-            13
-          ]
-        },
-        {
-          "file": "triggers/order_audit.sql",
-          "range": [
-            1,
-            10
-          ]
-        },
-        {
-          "file": "views/available_seats.sql",
-          "range": [
-            1,
-            8
-          ]
-        }
-      ],
-      "codeRef": {
-        "repoId": "sql-s3-events",
-        "file": "README.md"
-      },
-      "hints": [
-        "Follow the dependency between the stored rows and the consumer query.",
-        "Compare the write path with the final result path."
-      ],
+      "hints": [],
       "difficulty": 5
     }
   ],
-  "issues": [],
+  "issues": [
+    {
+      "id": "sql-boss-pgboss-535",
+      "repoId": "sql-boss-pgboss-535",
+      "title": "The Singleton Queue Duplicates Work",
+      "text": "A worker requests a batch containing a retried job and a new job with singleton key `invoice:7`. Fetching the batch fails with a duplicate-key error instead of returning work; the queue allows only one job for that key at a time. A normal-policy job in the same batch should still be eligible.",
+      "hints": [
+        "Trace the batch selection before the update marks jobs active.",
+        "Follow how queue policy and the singleton key travel through the candidate rows.",
+        "Check whether the batch update filters duplicate keys before promoting the selected rows."
+      ],
+      "tracePrompt": "Trace candidate selection through the batch activation query and identify where per-key policy should constrain the returned set.",
+      "goldTrace": [
+        {
+          "file": "src/manager.js",
+          "name": "Manager"
+        },
+        {
+          "file": "src/plans.js",
+          "name": "fetchNextJob"
+        },
+        {
+          "file": "src/manager.js",
+          "name": "fetch"
+        },
+        {
+          "file": "src/db.js",
+          "name": "executeSql"
+        }
+      ],
+      "goldFiles": [
+        "src/plans.js"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/plans.js",
+          "name": "fetchNextJob"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/plans.js",
+          "range": [
+            509,
+            509
+          ]
+        },
+        {
+          "file": "src/plans.js",
+          "range": [
+            516,
+            516
+          ]
+        },
+        {
+          "file": "src/plans.js",
+          "range": [
+            522,
+            523
+          ]
+        }
+      ],
+      "referenceDiff": "diff --git a/src/plans.js b/src/plans.js\nindex 081b14c1e7dd452622e8a077315a07f13886ac9f..0e2f393ae9fff362dc115a6a417d4e7737bac566 100644\n--- a/src/plans.js\n+++ b/src/plans.js\n@@ -506,7 +506,7 @@ function insertVersion (schema, version) {\n function fetchNextJob (schema) {\n   return ({ includeMetadata, priority = true, ignoreStartAfter = false } = {}) => `\n     WITH next as (\n-      SELECT id\n+      SELECT id, singleton_key, policy\n       FROM ${schema}.job\n       WHERE name = $1\n         AND state < '${JOB_STATES.active}'\n@@ -514,13 +514,28 @@ function fetchNextJob (schema) {\n       ORDER BY ${priority ? 'priority desc, ' : ''}created_on, id\n       LIMIT $2\n       FOR UPDATE SKIP LOCKED\n+    ), grouped as (\n+      SELECT\n+        n.id,\n+        n.policy as grouped_policy,\n+        row_number() OVER (\n+          PARTITION BY CASE\n+            WHEN $2 > 1 AND n.policy in ('${QUEUE_POLICIES.singleton}', '${QUEUE_POLICIES.stately}') THEN n.singleton_key -- gate singleton/stately by key per batch\n+            ELSE n.id::text\n+          END\n+        ) as row_number\n+      FROM next n\n     )\n     UPDATE ${schema}.job j SET\n       state = '${JOB_STATES.active}',\n       started_on = now(),\n       retry_count = CASE WHEN started_on IS NOT NULL THEN retry_count + 1 ELSE retry_count END\n-    FROM next\n-    WHERE name = $1 AND j.id = next.id\n+    FROM grouped\n+    WHERE name = $1 AND j.id = grouped.id\n+      AND (\n+        (grouped.grouped_policy IN ('${QUEUE_POLICIES.singleton}', '${QUEUE_POLICIES.stately}') AND grouped.row_number = 1) -- only one per singleton key\n+        OR COALESCE(grouped.grouped_policy, '') NOT IN ('${QUEUE_POLICIES.singleton}', '${QUEUE_POLICIES.stately}') -- other policies unaffected\n+      )\n     RETURNING j.${includeMetadata ? allJobColumns : baseJobColumns}\n   `\n }\n",
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "The candidate query limits a batch of eligible jobs without carrying the singleton key and queue policy into a deduplication step.",
+          "weight": 3
+        },
+        {
+          "id": "rc2",
+          "point": "The update attempts to promote every candidate row, so same-key singleton jobs collide with the active-job uniqueness constraint.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "A retried job and a newer job can coexist in that candidate set even when each was individually eligible.",
+          "weight": 2
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "Carry policy and singleton key into a grouping step over the selected batch.",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Promote only the first row per singleton/stately key while leaving other policies unaffected.",
+          "weight": 3
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Seed the batch with two eligible rows sharing a singleton key and request a batch size greater than one.",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Assert the batch succeeds with one shared-key row active and unrelated standard-policy work still promoted.",
+          "weight": 3
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/plans.js",
+            "range": [
+              490,
+              540
+            ]
+          },
+          {
+            "file": "src/manager.js",
+            "range": [
+              1,
+              140
+            ]
+          },
+          {
+            "file": "src/db.js",
+            "range": [
+              1,
+              47
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/plans.js",
+            "range": [
+              490,
+              545
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "src/plans.js",
+            "range": [
+              490,
+              545
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sql-boss-pgboss-672",
+      "repoId": "sql-boss-pgboss-672",
+      "title": "The Retry Clock Runs Short",
+      "text": "A queue is configured with a 10-second retry delay and exponential backoff. The first retry is scheduled after roughly 11–12 seconds instead of the expected 10–20 seconds, and later attempts do not grow at the expected rate.",
+      "hints": [
+        "Trace the retry scheduling expression used after a failed attempt.",
+        "Separate the configured base delay from the jittered multiplier.",
+        "Compare how the base delay combines with the exponential term."
+      ],
+      "tracePrompt": "Trace a failed job through its retry schedule calculation and explain how the configured delay influences the next start time.",
+      "goldTrace": [
+        {
+          "file": "src/manager.ts",
+          "name": "fail"
+        },
+        {
+          "file": "src/plans.ts",
+          "name": "failJobsById"
+        },
+        {
+          "file": "src/plans.ts",
+          "name": "failJobs"
+        },
+        {
+          "file": "src/plans.ts",
+          "name": "retry_backoff"
+        }
+      ],
+      "goldFiles": [
+        "src/plans.ts"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/plans.ts",
+          "name": "failJobs"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/plans.ts",
+          "range": [
+            967,
+            967
+          ]
+        }
+      ],
+      "referenceDiff": "diff --git a/src/plans.ts b/src/plans.ts\n--- a/src/plans.ts\n+++ b/src/plans.ts\n@@ -964,7 +964,7 @@ function failJobs (schema: string, table: string, where: string, output: string) {\n              WHEN NOT retry_backoff THEN now() + retry_delay * interval '1'\n              ELSE now() + LEAST(\n                retry_delay_max,\n-               retry_delay + (\n+               retry_delay * (\n                 2 ^ LEAST(16, retry_count + 1) / 2 +\n                 2 ^ LEAST(16, retry_count + 1) / 2 * random()\n                )\n",
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "The retry planner derives an exponential multiplier and random jitter from the retry count.",
+          "weight": 3
+        },
+        {
+          "id": "rc2",
+          "point": "The planner adds that multiplier to the configured retry delay rather than multiplying the delay by it.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "With a 10-second base, the additive expression schedules about 11–12 seconds instead of the documented 10–20 second range.",
+          "weight": 2
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "Multiply the configured delay by the exponential-plus-jitter expression.",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Retain the jitter range and existing maximum-delay cap.",
+          "weight": 2
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Evaluate the planner’s original expression for retryDelay 10 and retryCount 0.",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Assert the fixed expression yields a first-retry interval in the expected 10–20 second range and later retries grow.",
+          "weight": 3
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/plans.ts",
+            "range": [
+              945,
+              980
+            ]
+          },
+          {
+            "file": "src/manager.ts",
+            "range": [
+              1,
+              120
+            ]
+          },
+          {
+            "file": "src/db.ts",
+            "range": [
+              1,
+              59
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/plans.ts",
+            "range": [
+              945,
+              980
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "src/plans.ts",
+            "range": [
+              945,
+              980
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sql-boss-worker-611",
+      "repoId": "sql-boss-worker-611",
+      "title": "The Stuck Worker Queue",
+      "text": "During shutdown, a worker releases a locked job whose sequence-generated id is `3000000000`. The release query errors before clearing the lock, leaving the job unavailable to other workers.",
+      "hints": [
+        "Trace the shutdown failure through the SQL used to release held jobs.",
+        "Compare the database column type with the type used for the supplied identifier list.",
+        "Check the explicit array cast in the predicate that selects locked jobs."
+      ],
+      "tracePrompt": "Trace the worker shutdown handoff into the job-release query, the row update that clears the lock, and the queue unlock that follows.",
+      "goldTrace": [
+        {
+          "file": "src/worker.ts",
+          "name": "makeNewWorker"
+        },
+        {
+          "file": "src/sql/failJobs.ts",
+          "name": "failJobs"
+        },
+        {
+          "file": "src/sql/failJobs.ts",
+          "name": "j"
+        },
+        {
+          "file": "src/sql/failJobs.ts",
+          "name": "queues"
+        }
+      ],
+      "goldFiles": [
+        "src/sql/failJobs.ts"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/sql/failJobs.ts",
+          "name": "failJobs"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/sql/failJobs.ts",
+          "range": [
+            126,
+            126
+          ]
+        }
+      ],
+      "referenceDiff": "diff --git a/src/sql/failJobs.ts b/src/sql/failJobs.ts\nindex 4d1a6864a540b9b187ef772c5e9ae4690caaee2f..281de35a8685d8b7cd6042a9a2e1a194ad3fd749 100644\n--- a/src/sql/failJobs.ts\n+++ b/src/sql/failJobs.ts\n@@ -123,7 +123,7 @@ last_error = $2::text,\n run_at = greatest(now(), run_at) + (exp(least(attempts, 10)) * interval '1 second'),\n locked_by = null,\n locked_at = null\n-where id = any($1::int[]) and locked_by = $3::text\n+where id = any($1::bigint[]) and locked_by = $3::text\n returning *\n ), queues as (\n update ${escapedWorkerSchema}._private_job_queues as job_queues\n",
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "The job id column and the driver-supplied identifiers are 64-bit values.",
+          "weight": 3
+        },
+        {
+          "id": "rc2",
+          "point": "The release query narrows that list to a 32-bit integer array.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "A post-2^31 identifier fails the query before the lock-clearing update can finish.",
+          "weight": 2
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "Cast the identifier list to a bigint array so it matches the schema column.",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Preserve the worker ownership predicate and existing update behavior.",
+          "weight": 2
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Insert a locked job with id 3000000000 and run the original query with that id.",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Verify the original cast errors, then apply the fix and assert the lock is cleared.",
+          "weight": 3
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/sql/failJobs.ts",
+            "range": [
+              105,
+              135
+            ]
+          },
+          {
+            "file": "src/sql/completeJobs.ts",
+            "range": [
+              1,
+              86
+            ]
+          },
+          {
+            "file": "src/sql/returnJobs.ts",
+            "range": [
+              1,
+              68
+            ]
+          },
+          {
+            "file": "__tests__/schema.sql",
+            "range": [
+              1,
+              100
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/sql/failJobs.ts",
+            "range": [
+              119,
+              128
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "src/sql/failJobs.ts",
+            "range": [
+              119,
+              128
+            ]
+          }
+        ]
+      }
+    }
+  ],
   "repoIds": [
-    "sql-s2-member-rollup",
-    "sql-s2-unpaid-invoices",
-    "sql-s2-ledger-window",
-    "sql-s2-json-profile",
-    "sql-s2-payment-write",
-    "sql-s2-membership",
     "sql-s3-stock",
     "sql-s3-enrollment",
     "sql-s3-subscriptions",
-    "sql-s3-events"
+    "sql-s3-events",
+    "sql-s2-catalog",
+    "sql-s2-ledger",
+    "sql-s2-members",
+    "sql-s2-monthly",
+    "sql-s2-queue",
+    "sql-boss-pgboss-535",
+    "sql-boss-pgboss-672",
+    "sql-boss-worker-611"
   ]
 }

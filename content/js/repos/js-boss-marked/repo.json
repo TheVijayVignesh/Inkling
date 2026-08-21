@@ -1,0 +1,1347 @@
+{
+  "id": "js-boss-marked",
+  "language": "js",
+  "sizeTier": "medium",
+  "symbols": [
+    {
+      "file": "src/Lexer.js",
+      "name": "smartypants",
+      "kind": "function",
+      "range": [
+        10,
+        26
+      ]
+    },
+    {
+      "file": "src/Lexer.js",
+      "name": "mangle",
+      "kind": "function",
+      "range": [
+        32,
+        47
+      ]
+    },
+    {
+      "file": "src/Lexer.js",
+      "name": "out",
+      "kind": "variable",
+      "range": [
+        33,
+        35
+      ],
+      "parent": "mangle"
+    },
+    {
+      "file": "src/Lexer.js",
+      "name": "i",
+      "kind": "variable",
+      "range": [
+        33,
+        35
+      ],
+      "parent": "mangle"
+    },
+    {
+      "file": "src/Lexer.js",
+      "name": "ch",
+      "kind": "variable",
+      "range": [
+        33,
+        35
+      ],
+      "parent": "mangle"
+    },
+    {
+      "file": "src/Lexer.js",
+      "name": "l",
+      "kind": "variable",
+      "range": [
+        37,
+        37
+      ],
+      "parent": "mangle"
+    },
+    {
+      "file": "src/Lexer.js",
+      "name": "Lexer",
+      "kind": "class",
+      "range": [
+        52,
+        501
+      ]
+    },
+    {
+      "file": "src/Lexer.js",
+      "name": "lex",
+      "kind": "method",
+      "range": [
+        100,
+        103
+      ],
+      "parent": "Lexer"
+    },
+    {
+      "file": "src/Lexer.js",
+      "name": "lexInline",
+      "kind": "method",
+      "range": [
+        108,
+        111
+      ],
+      "parent": "Lexer"
+    },
+    {
+      "file": "src/Lexer.js",
+      "name": "lex",
+      "kind": "method",
+      "range": [
+        116,
+        128
+      ],
+      "parent": "Lexer"
+    },
+    {
+      "file": "src/Lexer.js",
+      "name": "blockTokens",
+      "kind": "method",
+      "range": [
+        133,
+        317
+      ],
+      "parent": "Lexer"
+    },
+    {
+      "file": "src/Lexer.js",
+      "name": "inline",
+      "kind": "method",
+      "range": [
+        319,
+        321
+      ],
+      "parent": "Lexer"
+    },
+    {
+      "file": "src/Lexer.js",
+      "name": "inlineTokens",
+      "kind": "method",
+      "range": [
+        326,
+        500
+      ],
+      "parent": "Lexer"
+    },
+    {
+      "file": "src/Parser.js",
+      "name": "Parser",
+      "kind": "class",
+      "range": [
+        12,
+        286
+      ]
+    },
+    {
+      "file": "src/Parser.js",
+      "name": "parse",
+      "kind": "method",
+      "range": [
+        25,
+        28
+      ],
+      "parent": "Parser"
+    },
+    {
+      "file": "src/Parser.js",
+      "name": "parseInline",
+      "kind": "method",
+      "range": [
+        33,
+        36
+      ],
+      "parent": "Parser"
+    },
+    {
+      "file": "src/Parser.js",
+      "name": "parse",
+      "kind": "method",
+      "range": [
+        41,
+        207
+      ],
+      "parent": "Parser"
+    },
+    {
+      "file": "src/Parser.js",
+      "name": "parseInline",
+      "kind": "method",
+      "range": [
+        212,
+        285
+      ],
+      "parent": "Parser"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "Renderer",
+      "kind": "class",
+      "range": [
+        10,
+        203
+      ]
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "code",
+      "kind": "method",
+      "range": [
+        15,
+        39
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "blockquote",
+      "kind": "method",
+      "range": [
+        44,
+        46
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "html",
+      "kind": "method",
+      "range": [
+        48,
+        50
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "heading",
+      "kind": "method",
+      "range": [
+        58,
+        66
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "hr",
+      "kind": "method",
+      "range": [
+        68,
+        70
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "list",
+      "kind": "method",
+      "range": [
+        72,
+        76
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "listitem",
+      "kind": "method",
+      "range": [
+        81,
+        83
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "checkbox",
+      "kind": "method",
+      "range": [
+        85,
+        91
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "paragraph",
+      "kind": "method",
+      "range": [
+        96,
+        98
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "table",
+      "kind": "method",
+      "range": [
+        104,
+        113
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "tablerow",
+      "kind": "method",
+      "range": [
+        118,
+        120
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "tablecell",
+      "kind": "method",
+      "range": [
+        122,
+        128
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "strong",
+      "kind": "method",
+      "range": [
+        134,
+        136
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "em",
+      "kind": "method",
+      "range": [
+        141,
+        143
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "codespan",
+      "kind": "method",
+      "range": [
+        148,
+        150
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "br",
+      "kind": "method",
+      "range": [
+        152,
+        154
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "del",
+      "kind": "method",
+      "range": [
+        159,
+        161
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "link",
+      "kind": "method",
+      "range": [
+        168,
+        179
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "image",
+      "kind": "method",
+      "range": [
+        186,
+        198
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Renderer.js",
+      "name": "text",
+      "kind": "method",
+      "range": [
+        200,
+        202
+      ],
+      "parent": "Renderer"
+    },
+    {
+      "file": "src/Slugger.js",
+      "name": "Slugger",
+      "kind": "class",
+      "range": [
+        4,
+        55
+      ]
+    },
+    {
+      "file": "src/Slugger.js",
+      "name": "serialize",
+      "kind": "method",
+      "range": [
+        12,
+        21
+      ],
+      "parent": "Slugger"
+    },
+    {
+      "file": "src/Slugger.js",
+      "name": "getNextSafeSlug",
+      "kind": "method",
+      "range": [
+        28,
+        43
+      ],
+      "parent": "Slugger"
+    },
+    {
+      "file": "src/Slugger.js",
+      "name": "slug",
+      "kind": "method",
+      "range": [
+        51,
+        54
+      ],
+      "parent": "Slugger"
+    },
+    {
+      "file": "src/TextRenderer.js",
+      "name": "TextRenderer",
+      "kind": "class",
+      "range": [
+        5,
+        42
+      ]
+    },
+    {
+      "file": "src/TextRenderer.js",
+      "name": "strong",
+      "kind": "method",
+      "range": [
+        7,
+        9
+      ],
+      "parent": "TextRenderer"
+    },
+    {
+      "file": "src/TextRenderer.js",
+      "name": "em",
+      "kind": "method",
+      "range": [
+        11,
+        13
+      ],
+      "parent": "TextRenderer"
+    },
+    {
+      "file": "src/TextRenderer.js",
+      "name": "codespan",
+      "kind": "method",
+      "range": [
+        15,
+        17
+      ],
+      "parent": "TextRenderer"
+    },
+    {
+      "file": "src/TextRenderer.js",
+      "name": "del",
+      "kind": "method",
+      "range": [
+        19,
+        21
+      ],
+      "parent": "TextRenderer"
+    },
+    {
+      "file": "src/TextRenderer.js",
+      "name": "html",
+      "kind": "method",
+      "range": [
+        23,
+        25
+      ],
+      "parent": "TextRenderer"
+    },
+    {
+      "file": "src/TextRenderer.js",
+      "name": "text",
+      "kind": "method",
+      "range": [
+        27,
+        29
+      ],
+      "parent": "TextRenderer"
+    },
+    {
+      "file": "src/TextRenderer.js",
+      "name": "link",
+      "kind": "method",
+      "range": [
+        31,
+        33
+      ],
+      "parent": "TextRenderer"
+    },
+    {
+      "file": "src/TextRenderer.js",
+      "name": "image",
+      "kind": "method",
+      "range": [
+        35,
+        37
+      ],
+      "parent": "TextRenderer"
+    },
+    {
+      "file": "src/TextRenderer.js",
+      "name": "br",
+      "kind": "method",
+      "range": [
+        39,
+        41
+      ],
+      "parent": "TextRenderer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "outputLink",
+      "kind": "function",
+      "range": [
+        9,
+        34
+      ]
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "href",
+      "kind": "variable",
+      "range": [
+        10,
+        10
+      ],
+      "parent": "outputLink"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "title",
+      "kind": "variable",
+      "range": [
+        11,
+        11
+      ],
+      "parent": "outputLink"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "text",
+      "kind": "variable",
+      "range": [
+        12,
+        12
+      ],
+      "parent": "outputLink"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "indentCodeCompensation",
+      "kind": "function",
+      "range": [
+        36,
+        62
+      ]
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "matchIndentToCode",
+      "kind": "variable",
+      "range": [
+        37,
+        37
+      ],
+      "parent": "indentCodeCompensation"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "indentToCode",
+      "kind": "variable",
+      "range": [
+        43,
+        43
+      ],
+      "parent": "indentCodeCompensation"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "Tokenizer",
+      "kind": "class",
+      "range": [
+        67,
+        773
+      ]
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "space",
+      "kind": "method",
+      "range": [
+        72,
+        80
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "code",
+      "kind": "method",
+      "range": [
+        82,
+        95
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "fences",
+      "kind": "method",
+      "range": [
+        97,
+        110
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "heading",
+      "kind": "method",
+      "range": [
+        112,
+        138
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "hr",
+      "kind": "method",
+      "range": [
+        140,
+        148
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "blockquote",
+      "kind": "method",
+      "range": [
+        150,
+        162
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "list",
+      "kind": "method",
+      "range": [
+        164,
+        333
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "html",
+      "kind": "method",
+      "range": [
+        335,
+        353
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "def",
+      "kind": "method",
+      "range": [
+        355,
+        368
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "table",
+      "kind": "method",
+      "range": [
+        370,
+        424
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "lheading",
+      "kind": "method",
+      "range": [
+        426,
+        439
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "paragraph",
+      "kind": "method",
+      "range": [
+        441,
+        455
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "text",
+      "kind": "method",
+      "range": [
+        457,
+        469
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "escape",
+      "kind": "method",
+      "range": [
+        471,
+        480
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "tag",
+      "kind": "method",
+      "range": [
+        482,
+        510
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "link",
+      "kind": "method",
+      "range": [
+        512,
+        566
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "reflink",
+      "kind": "method",
+      "range": [
+        568,
+        584
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "emStrong",
+      "kind": "method",
+      "range": [
+        586,
+        650
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "codespan",
+      "kind": "method",
+      "range": [
+        652,
+        668
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "br",
+      "kind": "method",
+      "range": [
+        670,
+        678
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "del",
+      "kind": "method",
+      "range": [
+        680,
+        690
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "autolink",
+      "kind": "method",
+      "range": [
+        692,
+        718
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "url",
+      "kind": "method",
+      "range": [
+        720,
+        755
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "inlineText",
+      "kind": "method",
+      "range": [
+        757,
+        772
+      ],
+      "parent": "Tokenizer"
+    },
+    {
+      "file": "src/defaults.js",
+      "name": "getDefaults",
+      "kind": "function",
+      "range": [
+        1,
+        23
+      ]
+    },
+    {
+      "file": "src/defaults.js",
+      "name": "defaults",
+      "kind": "variable",
+      "range": [
+        25,
+        25
+      ]
+    },
+    {
+      "file": "src/defaults.js",
+      "name": "changeDefaults",
+      "kind": "function",
+      "range": [
+        27,
+        29
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "escapeTest",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "escapeReplace",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "escapeTestNoEncode",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "escapeReplaceNoEncode",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "escapeReplacements",
+      "kind": "variable",
+      "range": [
+        8,
+        14
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "getEscapeReplacement",
+      "kind": "function",
+      "range": [
+        15,
+        15
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "escape",
+      "kind": "function",
+      "range": [
+        16,
+        28
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "unescapeTest",
+      "kind": "variable",
+      "range": [
+        30,
+        30
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "unescape",
+      "kind": "function",
+      "range": [
+        35,
+        47
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "caret",
+      "kind": "variable",
+      "range": [
+        49,
+        49
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "edit",
+      "kind": "function",
+      "range": [
+        55,
+        70
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "obj",
+      "kind": "variable",
+      "range": [
+        58,
+        68
+      ],
+      "parent": "edit"
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "nonWordAndColonTest",
+      "kind": "variable",
+      "range": [
+        72,
+        72
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "originIndependentUrl",
+      "kind": "variable",
+      "range": [
+        73,
+        73
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "cleanUrl",
+      "kind": "function",
+      "range": [
+        80,
+        103
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "baseUrls",
+      "kind": "variable",
+      "range": [
+        105,
+        105
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "justDomain",
+      "kind": "variable",
+      "range": [
+        106,
+        106
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "protocol",
+      "kind": "variable",
+      "range": [
+        107,
+        107
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "domain",
+      "kind": "variable",
+      "range": [
+        108,
+        108
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "resolveUrl",
+      "kind": "function",
+      "range": [
+        114,
+        141
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "relativeBase",
+      "kind": "variable",
+      "range": [
+        126,
+        126
+      ],
+      "parent": "resolveUrl"
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "noopTest",
+      "kind": "variable",
+      "range": [
+        143,
+        143
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "merge",
+      "kind": "function",
+      "range": [
+        145,
+        160
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "i",
+      "kind": "variable",
+      "range": [
+        146,
+        148
+      ],
+      "parent": "merge"
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "target",
+      "kind": "variable",
+      "range": [
+        146,
+        148
+      ],
+      "parent": "merge"
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "key",
+      "kind": "variable",
+      "range": [
+        146,
+        148
+      ],
+      "parent": "merge"
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "splitCells",
+      "kind": "function",
+      "range": [
+        162,
+        196
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "row",
+      "kind": "variable",
+      "range": [
+        165,
+        178
+      ],
+      "parent": "splitCells"
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "cells",
+      "kind": "variable",
+      "range": [
+        165,
+        178
+      ],
+      "parent": "splitCells"
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "i",
+      "kind": "variable",
+      "range": [
+        179,
+        179
+      ],
+      "parent": "splitCells"
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "rtrim",
+      "kind": "function",
+      "range": [
+        206,
+        228
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "l",
+      "kind": "variable",
+      "range": [
+        207,
+        207
+      ],
+      "parent": "rtrim"
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "suffLen",
+      "kind": "variable",
+      "range": [
+        213,
+        213
+      ],
+      "parent": "rtrim"
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "findClosingBracket",
+      "kind": "function",
+      "range": [
+        230,
+        250
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "l",
+      "kind": "variable",
+      "range": [
+        234,
+        234
+      ],
+      "parent": "findClosingBracket"
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "level",
+      "kind": "variable",
+      "range": [
+        235,
+        236
+      ],
+      "parent": "findClosingBracket"
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "i",
+      "kind": "variable",
+      "range": [
+        235,
+        236
+      ],
+      "parent": "findClosingBracket"
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "checkSanitizeDeprecation",
+      "kind": "function",
+      "range": [
+        252,
+        256
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "repeatString",
+      "kind": "function",
+      "range": [
+        263,
+        276
+      ]
+    },
+    {
+      "file": "src/helpers.js",
+      "name": "result",
+      "kind": "variable",
+      "range": [
+        267,
+        267
+      ],
+      "parent": "repeatString"
+    },
+    {
+      "file": "src/marked.js",
+      "name": "marked",
+      "kind": "function",
+      "range": [
+        21,
+        123
+      ]
+    },
+    {
+      "file": "src/marked.js",
+      "name": "options",
+      "kind": "variable",
+      "range": [
+        337,
+        337
+      ]
+    },
+    {
+      "file": "src/marked.js",
+      "name": "setOptions",
+      "kind": "variable",
+      "range": [
+        338,
+        338
+      ]
+    },
+    {
+      "file": "src/marked.js",
+      "name": "use",
+      "kind": "variable",
+      "range": [
+        339,
+        339
+      ]
+    },
+    {
+      "file": "src/marked.js",
+      "name": "walkTokens",
+      "kind": "variable",
+      "range": [
+        340,
+        340
+      ]
+    },
+    {
+      "file": "src/marked.js",
+      "name": "parseInline",
+      "kind": "variable",
+      "range": [
+        341,
+        341
+      ]
+    },
+    {
+      "file": "src/marked.js",
+      "name": "parse",
+      "kind": "variable",
+      "range": [
+        342,
+        342
+      ]
+    },
+    {
+      "file": "src/marked.js",
+      "name": "parser",
+      "kind": "variable",
+      "range": [
+        343,
+        343
+      ]
+    },
+    {
+      "file": "src/marked.js",
+      "name": "lexer",
+      "kind": "variable",
+      "range": [
+        344,
+        344
+      ]
+    },
+    {
+      "file": "src/rules.js",
+      "name": "block",
+      "kind": "variable",
+      "range": [
+        10,
+        35
+      ]
+    },
+    {
+      "file": "src/rules.js",
+      "name": "inline",
+      "kind": "variable",
+      "range": [
+        154,
+        180
+      ]
+    }
+  ]
+}

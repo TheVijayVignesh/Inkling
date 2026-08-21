@@ -2,6 +2,23 @@
   "id": "sql-s3-subscriptions",
   "language": "sql",
   "sizeTier": "small",
+  "summaryRubric": [
+    {
+      "id": "cycle",
+      "point": "Explains how subscriptions are eligible for a requested billing cycle and invoices are unique by cycle start.",
+      "weight": 2
+    },
+    {
+      "id": "payments",
+      "point": "Distinguishes settled payment aggregation from raw payment rows.",
+      "weight": 2
+    },
+    {
+      "id": "balance",
+      "point": "Explains how invoice amount minus settled payments produces the displayed balance.",
+      "weight": 2
+    }
+  ],
   "symbols": [
     {
       "file": "migrations/001_schema.sql",
@@ -37,6 +54,15 @@
       "range": [
         1,
         13
+      ]
+    },
+    {
+      "file": "views/account_balance.sql",
+      "name": "paid",
+      "kind": "cte",
+      "range": [
+        2,
+        7
       ]
     }
   ]

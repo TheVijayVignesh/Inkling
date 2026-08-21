@@ -1,0 +1,133 @@
+{
+  "id": "sql-boss-pgboss-672",
+  "repoId": "sql-boss-pgboss-672",
+  "title": "The Retry Clock Runs Short",
+  "text": "A queue is configured with a 10-second retry delay and exponential backoff. The first retry is scheduled after roughly 11–12 seconds instead of the expected 10–20 seconds, and later attempts do not grow at the expected rate.",
+  "hints": [
+    "Trace the retry scheduling expression used after a failed attempt.",
+    "Separate the configured base delay from the jittered multiplier.",
+    "Compare how the base delay combines with the exponential term."
+  ],
+  "tracePrompt": "Trace a failed job through its retry schedule calculation and explain how the configured delay influences the next start time.",
+  "goldTrace": [
+    {
+      "file": "src/manager.ts",
+      "name": "fail"
+    },
+    {
+      "file": "src/plans.ts",
+      "name": "failJobsById"
+    },
+    {
+      "file": "src/plans.ts",
+      "name": "failJobs"
+    },
+    {
+      "file": "src/plans.ts",
+      "name": "retry_backoff"
+    }
+  ],
+  "goldFiles": [
+    "src/plans.ts"
+  ],
+  "goldFunctions": [
+    {
+      "file": "src/plans.ts",
+      "name": "failJobs"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "src/plans.ts",
+      "range": [
+        967,
+        967
+      ]
+    }
+  ],
+  "referenceDiff": "diff --git a/src/plans.ts b/src/plans.ts\n--- a/src/plans.ts\n+++ b/src/plans.ts\n@@ -964,7 +964,7 @@ function failJobs (schema: string, table: string, where: string, output: string) {\n              WHEN NOT retry_backoff THEN now() + retry_delay * interval '1'\n              ELSE now() + LEAST(\n                retry_delay_max,\n-               retry_delay + (\n+               retry_delay * (\n                 2 ^ LEAST(16, retry_count + 1) / 2 +\n                 2 ^ LEAST(16, retry_count + 1) / 2 * random()\n                )\n",
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "The retry planner derives an exponential multiplier and random jitter from the retry count.",
+      "weight": 3
+    },
+    {
+      "id": "rc2",
+      "point": "The planner adds that multiplier to the configured retry delay rather than multiplying the delay by it.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "With a 10-second base, the additive expression schedules about 11–12 seconds instead of the documented 10–20 second range.",
+      "weight": 2
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Multiply the configured delay by the exponential-plus-jitter expression.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Retain the jitter range and existing maximum-delay cap.",
+      "weight": 2
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Evaluate the planner’s original expression for retryDelay 10 and retryCount 0.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Assert the fixed expression yields a first-retry interval in the expected 10–20 second range and later retries grow.",
+      "weight": 3
+    }
+  ],
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "src/plans.ts",
+        "range": [
+          945,
+          980
+        ]
+      },
+      {
+        "file": "src/manager.ts",
+        "range": [
+          1,
+          120
+        ]
+      },
+      {
+        "file": "src/db.ts",
+        "range": [
+          1,
+          59
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "src/plans.ts",
+        "range": [
+          945,
+          980
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "src/plans.ts",
+        "range": [
+          945,
+          980
+        ]
+      }
+    ]
+  }
+}

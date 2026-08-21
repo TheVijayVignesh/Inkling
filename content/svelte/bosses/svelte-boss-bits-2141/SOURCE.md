@@ -1,0 +1,9 @@
+# Source and verification
+
+Issue: [Bits UI #2141](https://github.com/huntabyte/bits-ui/issues/2141). Fix: [PR #2143](https://github.com/huntabyte/bits-ui/pull/2143), merged as `80f4358f3c8d95df5572e79cae776cd77a2f69aa`; snapshot parent `f041ec83c2d4f156bb7acf0d25bee36e7def4909`. Licence: MIT; the upstream license is retained.
+
+The snapshot has 20 original-path files totaling 98,937 bytes, copied byte-for-byte from the first parent. The mounted browser reproduction uses the upstream dismissible-layer component and state. The original layer misses an outside-pointer sequence during its opening turn, then dismisses on the same sequence after registration. Applying only the reference hunk closes the layer on the first sequence. The harness transpiles TypeScript and resolves internal imports for the standalone runner, compiles selected vendor helper sources from their original package files, extracts only the two literal menu context-attribute constants, and provides jsdom `PointerEvent`/`SVGElement` compatibility. It keeps the upstream reactive watcher, layer state, listener lifecycle, and timer behavior intact.
+
+The upstream checkout came from `https://github.com/huntabyte/bits-ui.git` in TMPDIR. The runner uses these npm tarballs from `https://registry.npmjs.org/` (unpacked bytes): `clsx@2.1.1` 8,555; `dequal@2.0.3` 14,229; `esm-env@1.2.2` 3,784; `inline-style-parser@0.2.7` 66,492; `lz-string@1.5.0` 175,825; `runed@0.35.1` 219,222; `style-to-object@1.0.14` 45,764; `svelte-toolbelt@0.10.6` 62,351. Their tarball URLs follow `https://registry.npmjs.org/<name>/-/<name>-<version>.tgz`; the lockfile is in the TMPDIR dependency folder. These packages and the Git checkout remained outside the project.
+
+The full merged pull-request diff is stored unmodified in `upstream.diff`. `referenceDiff` contains only the fixing source-file changes. The verifier applies those changes to the captured parent source and repeats the same mounted interaction.

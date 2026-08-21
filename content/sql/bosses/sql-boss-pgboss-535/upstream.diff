@@ -1,0 +1,136 @@
+diff --git a/src/plans.js b/src/plans.js
+index 081b14c1e7dd452622e8a077315a07f13886ac9f..0e2f393ae9fff362dc115a6a417d4e7737bac566 100644
+--- a/src/plans.js
++++ b/src/plans.js
+@@ -506,7 +506,7 @@ function insertVersion (schema, version) {
+ function fetchNextJob (schema) {
+   return ({ includeMetadata, priority = true, ignoreStartAfter = false } = {}) => `
+     WITH next as (
+-      SELECT id
++      SELECT id, singleton_key, policy
+       FROM ${schema}.job
+       WHERE name = $1
+         AND state < '${JOB_STATES.active}'
+@@ -514,13 +514,28 @@ function fetchNextJob (schema) {
+       ORDER BY ${priority ? 'priority desc, ' : ''}created_on, id
+       LIMIT $2
+       FOR UPDATE SKIP LOCKED
++    ), grouped as (
++      SELECT
++        n.id,
++        n.policy as grouped_policy,
++        row_number() OVER (
++          PARTITION BY CASE
++            WHEN $2 > 1 AND n.policy in ('${QUEUE_POLICIES.singleton}', '${QUEUE_POLICIES.stately}') THEN n.singleton_key -- gate singleton/stately by key per batch
++            ELSE n.id::text
++          END
++        ) as row_number
++      FROM next n
+     )
+     UPDATE ${schema}.job j SET
+       state = '${JOB_STATES.active}',
+       started_on = now(),
+       retry_count = CASE WHEN started_on IS NOT NULL THEN retry_count + 1 ELSE retry_count END
+-    FROM next
+-    WHERE name = $1 AND j.id = next.id
++    FROM grouped
++    WHERE name = $1 AND j.id = grouped.id
++      AND (
++        (grouped.grouped_policy IN ('${QUEUE_POLICIES.singleton}', '${QUEUE_POLICIES.stately}') AND grouped.row_number = 1) -- only one per singleton key
++        OR COALESCE(grouped.grouped_policy, '') NOT IN ('${QUEUE_POLICIES.singleton}', '${QUEUE_POLICIES.stately}') -- other policies unaffected
++      )
+     RETURNING j.${includeMetadata ? allJobColumns : baseJobColumns}
+   `
+ }
+diff --git a/test/queueTest.js b/test/queueTest.js
+index ce1bdfa2243c411396d15b95e335668361d8f8cc..f394618eb9738adff9644a6c76575b169db31d32 100644
+--- a/test/queueTest.js
++++ b/test/queueTest.js
+@@ -315,6 +315,31 @@ describe('queues', function () {
+     assert(job3b)
+   })
+ 
++  it('singleton policy should only promote one per singletonKey in a batch', async function () {
++    const boss = this.test.boss = await helper.start({ ...this.test.bossConfig, noDefault: true })
++    const queue = this.test.bossConfig.schema
++
++    await boss.createQueue(queue, { policy: 'singleton' })
++
++    await boss.send(queue) // no singletonKey
++    await boss.send(queue, null, { singletonKey: 'a', retryLimit: 1 })
++    await boss.send(queue, null, { singletonKey: 'a', retryLimit: 1 })
++    await boss.send(queue, null, { singletonKey: 'b', retryLimit: 1 })
++
++    const jobs = await boss.fetch(queue, { batchSize: 4, includeMetadata: true })
++
++    assert.strictEqual(jobs.length, 3)
++    const keys = jobs.map(j => j.singletonKey)
++    assert(keys.filter(k => k === null).length === 1)
++    assert(keys.filter(k => k === 'a').length === 1)
++    assert(keys.filter(k => k === 'b').length === 1)
++
++    await boss.complete(queue, jobs.map(i => i.id))
++
++    const [job3] = await boss.fetch(queue, { includeMetadata: true })
++    assert.strictEqual(job3.singletonKey, 'a')
++  })
++
+   it('stately policy only allows 1 job per state up to active', async function () {
+     const boss = this.test.boss = await helper.start({ ...this.test.bossConfig, noDefault: true })
+     const queue = this.test.bossConfig.schema
+@@ -431,6 +456,55 @@ describe('queues', function () {
+     assert(!jobA3)
+   })
+ 
++  it('stately policy should not activate two jobs with the same singletonKey in one batch', async function () {
++    const boss = this.test.boss = await helper.start({ ...this.test.bossConfig, noDefault: true })
++    const queue = this.test.bossConfig.schema
++
++    await boss.createQueue(queue, { policy: 'stately' })
++
++    const jobAId = await boss.send(queue, null, { singletonKey: 'a', retryLimit: 1 })
++
++    const [jobA] = await boss.fetch(queue, { batchSize: 10 })
++    assert(jobA)
++    assert.strictEqual(jobA.id, jobAId)
++
++    await boss.fail(queue, jobA.id)
++
++    const jobBId = await boss.send(queue, null, { singletonKey: 'a', retryLimit: 1 })
++    assert(jobBId)
++
++    const jobs = await boss.fetch(queue, { batchSize: 10 })
++
++    assert.strictEqual(jobs.length, 1)
++    const returnedIds = jobs.map(job => job.id)
++    assert(returnedIds.includes(jobAId) || returnedIds.includes(jobBId))
++
++    // ensure the other job can be fetched next, still respecting singleton key gating per fetch
++    await boss.complete(queue, jobs[0].id)
++    const nextJobs = await boss.fetch(queue, { batchSize: 10 })
++    assert.strictEqual(nextJobs.length, 1)
++  })
++
++  it('stately policy should return different singletonKeys together in a batch', async function () {
++    const boss = this.test.boss = await helper.start({ ...this.test.bossConfig, noDefault: true })
++    const queue = this.test.bossConfig.schema
++
++    await boss.createQueue(queue, { policy: 'stately' })
++
++    const jobAId = await boss.send(queue, null, { singletonKey: 'a', retryLimit: 1 })
++    const [jobA] = await boss.fetch(queue)
++    await boss.fail(queue, jobA.id) // moves A to retry
++
++    const jobBId = await boss.send(queue, null, { singletonKey: 'b', retryLimit: 1 })
++    assert(jobAId && jobBId)
++
++    const jobs = await boss.fetch(queue, { batchSize: 2, includeMetadata: true })
++
++    assert.strictEqual(jobs.length, 2)
++    const keys = jobs.map(j => j.singletonKey).sort()
++    assert.deepStrictEqual(keys, ['a', 'b'])
++  })
++
+   it('should clear a specific queue', async function () {
+     const boss = this.test.boss = await helper.start({ ...this.test.bossConfig, noDefault: true })
+ 

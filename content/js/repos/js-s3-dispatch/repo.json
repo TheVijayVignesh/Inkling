@@ -2,50 +2,94 @@
   "id": "js-s3-dispatch",
   "language": "js",
   "sizeTier": "small",
+  "summaryRubric": [
+    {
+      "id": "entry",
+      "point": "Explains how the entry module supplies the repository to the queue and waits for reports.",
+      "weight": 2
+    },
+    {
+      "id": "load",
+      "point": "Explains missing jobs reject during the load step before a report is formatted.",
+      "weight": 2
+    },
+    {
+      "id": "transform",
+      "point": "Explains payload length determines the outcome attached to a job.",
+      "weight": 2
+    },
+    {
+      "id": "order",
+      "point": "Explains Promise.all returns reports in the input ID order even if work resolves at different times.",
+      "weight": 3
+    }
+  ],
   "symbols": [
     {
-      "file": "src/store.js",
-      "name": "fetchJob",
+      "file": "src/index.js",
+      "name": "main",
       "kind": "function",
+      "range": [
+        5,
+        10
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "queue",
+      "kind": "variable",
       "range": [
         6,
-        8
+        6
+      ],
+      "parent": "main"
+    },
+    {
+      "file": "src/index.js",
+      "name": "reports",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ],
+      "parent": "main"
+    },
+    {
+      "file": "src/index.js",
+      "name": "preview",
+      "kind": "function",
+      "range": [
+        12,
+        16
       ]
     },
     {
-      "file": "src/store.js",
-      "name": "saveResult",
-      "kind": "function",
+      "file": "src/index.js",
+      "name": "queue",
+      "kind": "variable",
       "range": [
-        10,
+        13,
         13
-      ]
+      ],
+      "parent": "preview"
     },
     {
-      "file": "src/store.js",
-      "name": "jobIds",
-      "kind": "function",
+      "file": "src/index.js",
+      "name": "jobs",
+      "kind": "variable",
       "range": [
-        15,
-        17
-      ]
+        14,
+        14
+      ],
+      "parent": "preview"
     },
     {
-      "file": "src/store.js",
-      "name": "hasJob",
+      "file": "src/index.js",
+      "name": "runMain",
       "kind": "function",
       "range": [
-        19,
-        21
-      ]
-    },
-    {
-      "file": "src/store.js",
-      "name": "jobCount",
-      "kind": "function",
-      "range": [
-        23,
-        25
+        18,
+        20
       ]
     },
     {
@@ -59,12 +103,32 @@
     },
     {
       "file": "src/jobs.js",
+      "name": "job",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ],
+      "parent": "loadJob"
+    },
+    {
+      "file": "src/jobs.js",
       "name": "executeJob",
       "kind": "function",
       "range": [
         7,
         10
       ]
+    },
+    {
+      "file": "src/jobs.js",
+      "name": "outcome",
+      "kind": "variable",
+      "range": [
+        8,
+        8
+      ],
+      "parent": "executeJob"
     },
     {
       "file": "src/jobs.js",
@@ -100,6 +164,44 @@
       "range": [
         24,
         26
+      ]
+    },
+    {
+      "file": "src/queue.js",
+      "name": "createQueue",
+      "kind": "function",
+      "range": [
+        4,
+        19
+      ]
+    },
+    {
+      "file": "src/queue.js",
+      "name": "run",
+      "kind": "function",
+      "range": [
+        5,
+        12
+      ],
+      "parent": "createQueue"
+    },
+    {
+      "file": "src/queue.js",
+      "name": "size",
+      "kind": "function",
+      "range": [
+        14,
+        16
+      ],
+      "parent": "createQueue"
+    },
+    {
+      "file": "src/queue.js",
+      "name": "isEmpty",
+      "kind": "function",
+      "range": [
+        21,
+        23
       ]
     },
     {
@@ -148,89 +250,58 @@
       ]
     },
     {
-      "file": "src/queue.js",
-      "name": "createQueue",
-      "kind": "function",
+      "file": "src/store.js",
+      "name": "jobs",
+      "kind": "variable",
       "range": [
-        4,
-        19
+        1,
+        4
       ]
     },
     {
-      "file": "src/queue.js",
-      "name": "run",
+      "file": "src/store.js",
+      "name": "fetchJob",
       "kind": "function",
       "range": [
-        5,
-        12
+        6,
+        8
       ]
     },
     {
-      "file": "src/queue.js",
-      "name": "size",
+      "file": "src/store.js",
+      "name": "saveResult",
       "kind": "function",
       "range": [
-        14,
-        16
+        10,
+        13
       ]
     },
     {
-      "file": "src/queue.js",
-      "name": "isEmpty",
+      "file": "src/store.js",
+      "name": "jobIds",
       "kind": "function",
       "range": [
-        21,
-        23
+        15,
+        17
       ]
     },
     {
-      "file": "src/index.js",
-      "name": "main",
+      "file": "src/store.js",
+      "name": "hasJob",
       "kind": "function",
       "range": [
-        5,
-        10
+        19,
+        21
       ]
     },
     {
-      "file": "src/index.js",
-      "name": "preview",
+      "file": "src/store.js",
+      "name": "jobCount",
       "kind": "function",
       "range": [
-        12,
-        16
+        23,
+        25
       ]
-    },
-    {
-      "file": "src/index.js",
-      "name": "runMain",
-      "kind": "function",
-      "range": [
-        18,
-        20
-      ]
-    }
-  ],
-  "summaryRubric": [
-    {
-      "id": "entry",
-      "point": "Explains that `main` wires `fetchJob` into a queue and requests IDs 1 and 2.",
-      "weight": 2
-    },
-    {
-      "id": "flow",
-      "point": "Explains that the queue loads each job, transforms it with `executeJob`, then formats the transformed result.",
-      "weight": 3
-    },
-    {
-      "id": "async",
-      "point": "Explains that `Promise.all` returns one report per input while preserving input order, and `main` waits before printing.",
-      "weight": 3
-    },
-    {
-      "id": "boundary",
-      "point": "Identifies that unknown IDs reject from `loadJob` with a `RangeError` rather than becoming a report.",
-      "weight": 2
     }
   ]
 }

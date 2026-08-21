@@ -1,0 +1,61 @@
+{
+  "id": "sql-s2-members",
+  "language": "sql",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "queries/report.sql",
+      "name": "member_lifecycle",
+      "kind": "view",
+      "range": [
+        2,
+        80
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "recent_activity",
+      "kind": "cte",
+      "range": [
+        3,
+        12
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "member_facts",
+      "kind": "cte",
+      "range": [
+        13,
+        24
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "ranked",
+      "kind": "cte",
+      "range": [
+        25,
+        36
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "engagement",
+      "kind": "cte",
+      "range": [
+        49,
+        63
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "report_rows",
+      "kind": "cte",
+      "range": [
+        64,
+        77
+      ]
+    }
+  ]
+}

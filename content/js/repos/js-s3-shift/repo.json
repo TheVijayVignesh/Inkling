@@ -2,7 +2,218 @@
   "id": "js-s3-shift",
   "language": "js",
   "sizeTier": "small",
+  "summaryRubric": [
+    {
+      "id": "entry",
+      "point": "Explains that main passes its entries to a shift and formats the returned history.",
+      "weight": 2
+    },
+    {
+      "id": "policy",
+      "point": "Explains copied numeric normalization and filtering of nonfinite and zero amounts.",
+      "weight": 2
+    },
+    {
+      "id": "state",
+      "point": "Explains the closure cursor consumes each queued entry at most once.",
+      "weight": 3
+    },
+    {
+      "id": "ledger",
+      "point": "Explains the ledger accumulates balances and returns copied history records.",
+      "weight": 3
+    }
+  ],
   "symbols": [
+    {
+      "file": "src/format.js",
+      "name": "formatHistory",
+      "kind": "function",
+      "range": [
+        1,
+        3
+      ]
+    },
+    {
+      "file": "src/format.js",
+      "name": "formatBalance",
+      "kind": "function",
+      "range": [
+        5,
+        7
+      ]
+    },
+    {
+      "file": "src/format.js",
+      "name": "summarize",
+      "kind": "function",
+      "range": [
+        9,
+        11
+      ]
+    },
+    {
+      "file": "src/format.js",
+      "name": "hasSteps",
+      "kind": "function",
+      "range": [
+        13,
+        15
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "entries",
+      "kind": "variable",
+      "range": [
+        4,
+        8
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "main",
+      "kind": "function",
+      "range": [
+        10,
+        16
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "shift",
+      "kind": "variable",
+      "range": [
+        11,
+        11
+      ],
+      "parent": "main"
+    },
+    {
+      "file": "src/index.js",
+      "name": "history",
+      "kind": "variable",
+      "range": [
+        12,
+        12
+      ],
+      "parent": "main"
+    },
+    {
+      "file": "src/index.js",
+      "name": "output",
+      "kind": "variable",
+      "range": [
+        13,
+        13
+      ],
+      "parent": "main"
+    },
+    {
+      "file": "src/index.js",
+      "name": "preview",
+      "kind": "function",
+      "range": [
+        18,
+        21
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "shift",
+      "kind": "variable",
+      "range": [
+        19,
+        19
+      ],
+      "parent": "preview"
+    },
+    {
+      "file": "src/index.js",
+      "name": "entryCount",
+      "kind": "function",
+      "range": [
+        23,
+        25
+      ]
+    },
+    {
+      "file": "src/ledger.js",
+      "name": "createLedger",
+      "kind": "function",
+      "range": [
+        1,
+        20
+      ]
+    },
+    {
+      "file": "src/ledger.js",
+      "name": "balance",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ],
+      "parent": "createLedger"
+    },
+    {
+      "file": "src/ledger.js",
+      "name": "history",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ],
+      "parent": "createLedger"
+    },
+    {
+      "file": "src/ledger.js",
+      "name": "record",
+      "kind": "function",
+      "range": [
+        5,
+        9
+      ],
+      "parent": "createLedger"
+    },
+    {
+      "file": "src/ledger.js",
+      "name": "current",
+      "kind": "function",
+      "range": [
+        11,
+        13
+      ],
+      "parent": "createLedger"
+    },
+    {
+      "file": "src/ledger.js",
+      "name": "snapshot",
+      "kind": "function",
+      "range": [
+        15,
+        17
+      ],
+      "parent": "createLedger"
+    },
+    {
+      "file": "src/ledger.js",
+      "name": "lastBalance",
+      "kind": "function",
+      "range": [
+        22,
+        24
+      ]
+    },
+    {
+      "file": "src/ledger.js",
+      "name": "hasHistory",
+      "kind": "function",
+      "range": [
+        26,
+        28
+      ]
+    },
     {
       "file": "src/policy.js",
       "name": "normalizeEntries",
@@ -49,60 +260,6 @@
       ]
     },
     {
-      "file": "src/ledger.js",
-      "name": "createLedger",
-      "kind": "function",
-      "range": [
-        1,
-        20
-      ]
-    },
-    {
-      "file": "src/ledger.js",
-      "name": "record",
-      "kind": "function",
-      "range": [
-        5,
-        9
-      ]
-    },
-    {
-      "file": "src/ledger.js",
-      "name": "current",
-      "kind": "function",
-      "range": [
-        11,
-        13
-      ]
-    },
-    {
-      "file": "src/ledger.js",
-      "name": "snapshot",
-      "kind": "function",
-      "range": [
-        15,
-        17
-      ]
-    },
-    {
-      "file": "src/ledger.js",
-      "name": "lastBalance",
-      "kind": "function",
-      "range": [
-        22,
-        24
-      ]
-    },
-    {
-      "file": "src/ledger.js",
-      "name": "hasHistory",
-      "kind": "function",
-      "range": [
-        26,
-        28
-      ]
-    },
-    {
       "file": "src/shift.js",
       "name": "createShift",
       "kind": "function",
@@ -113,12 +270,43 @@
     },
     {
       "file": "src/shift.js",
+      "name": "queue",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ],
+      "parent": "createShift"
+    },
+    {
+      "file": "src/shift.js",
+      "name": "ledger",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ],
+      "parent": "createShift"
+    },
+    {
+      "file": "src/shift.js",
+      "name": "cursor",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ],
+      "parent": "createShift"
+    },
+    {
+      "file": "src/shift.js",
       "name": "advance",
       "kind": "function",
       "range": [
         9,
         14
-      ]
+      ],
+      "parent": "createShift"
     },
     {
       "file": "src/shift.js",
@@ -127,7 +315,8 @@
       "range": [
         16,
         19
-      ]
+      ],
+      "parent": "createShift"
     },
     {
       "file": "src/shift.js",
@@ -136,7 +325,8 @@
       "range": [
         21,
         23
-      ]
+      ],
+      "parent": "createShift"
     },
     {
       "file": "src/shift.js",
@@ -146,91 +336,6 @@
         28,
         30
       ]
-    },
-    {
-      "file": "src/format.js",
-      "name": "formatHistory",
-      "kind": "function",
-      "range": [
-        1,
-        3
-      ]
-    },
-    {
-      "file": "src/format.js",
-      "name": "formatBalance",
-      "kind": "function",
-      "range": [
-        5,
-        7
-      ]
-    },
-    {
-      "file": "src/format.js",
-      "name": "summarize",
-      "kind": "function",
-      "range": [
-        9,
-        11
-      ]
-    },
-    {
-      "file": "src/format.js",
-      "name": "hasSteps",
-      "kind": "function",
-      "range": [
-        13,
-        15
-      ]
-    },
-    {
-      "file": "src/index.js",
-      "name": "main",
-      "kind": "function",
-      "range": [
-        10,
-        16
-      ]
-    },
-    {
-      "file": "src/index.js",
-      "name": "preview",
-      "kind": "function",
-      "range": [
-        18,
-        21
-      ]
-    },
-    {
-      "file": "src/index.js",
-      "name": "entryCount",
-      "kind": "function",
-      "range": [
-        23,
-        25
-      ]
-    }
-  ],
-  "summaryRubric": [
-    {
-      "id": "entry",
-      "point": "`main` creates a shift from the local entries, runs it, formats the returned history, and logs the output.",
-      "weight": 2
-    },
-    {
-      "id": "policy",
-      "point": "`normalizeEntries` copies entries and converts amounts to numbers; `isUsable` filters non-finite and zero amounts.",
-      "weight": 2
-    },
-    {
-      "id": "state",
-      "point": "`createShift` keeps a cursor and queue in its closure and uses one ledger for the sequence.",
-      "weight": 3
-    },
-    {
-      "id": "ledger",
-      "point": "`record` updates the captured balance and appends a history item; `snapshot` returns copied history records.",
-      "weight": 3
     }
   ]
 }

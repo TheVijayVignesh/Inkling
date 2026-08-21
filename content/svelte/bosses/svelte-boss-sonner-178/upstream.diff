@@ -1,0 +1,26 @@
+diff --git a/.changeset/poor-papayas-work.md b/.changeset/poor-papayas-work.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..20c0dbcaf73f9e87f98597933659fb618185060e
+--- /dev/null
++++ b/.changeset/poor-papayas-work.md
+@@ -0,0 +1,5 @@
++---
++'svelte-sonner': patch
++---
++
++Fix infinite-duration toasts being dismissed immediately when updated
+diff --git a/src/lib/Toast.svelte b/src/lib/Toast.svelte
+index 3533a0d619b56e26aee6eec7351e07d926fe5ea8..60790c266ceef4f03e99c02a12916c459461fdc3 100644
+--- a/src/lib/Toast.svelte
++++ b/src/lib/Toast.svelte
+@@ -239,7 +239,9 @@
+ 			// new duration
+ 			clearTimeout(timeoutId);
+ 			remainingTime = duration;
+-			startTimer();
++			if (!isPromiseLoadingOrInfiniteDuration) {
++				startTimer();
++			}
+ 		}
+ 	});
+ 

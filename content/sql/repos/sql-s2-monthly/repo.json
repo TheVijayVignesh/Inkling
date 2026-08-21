@@ -1,0 +1,52 @@
+{
+  "id": "sql-s2-monthly",
+  "language": "sql",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "queries/report.sql",
+      "name": "monthly_report",
+      "kind": "view",
+      "range": [
+        2,
+        66
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "invoice_rows",
+      "kind": "cte",
+      "range": [
+        3,
+        14
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "monthly",
+      "kind": "cte",
+      "range": [
+        25,
+        36
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "regional",
+      "kind": "cte",
+      "range": [
+        37,
+        45
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "display_rows",
+      "kind": "cte",
+      "range": [
+        46,
+        62
+      ]
+    }
+  ]
+}

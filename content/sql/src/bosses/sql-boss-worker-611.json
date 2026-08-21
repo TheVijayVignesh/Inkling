@@ -1,0 +1,140 @@
+{
+  "id": "sql-boss-worker-611",
+  "repoId": "sql-boss-worker-611",
+  "title": "The Stuck Worker Queue",
+  "text": "During shutdown, a worker releases a locked job whose sequence-generated id is `3000000000`. The release query errors before clearing the lock, leaving the job unavailable to other workers.",
+  "hints": [
+    "Trace the shutdown failure through the SQL used to release held jobs.",
+    "Compare the database column type with the type used for the supplied identifier list.",
+    "Check the explicit array cast in the predicate that selects locked jobs."
+  ],
+  "tracePrompt": "Trace the worker shutdown handoff into the job-release query, the row update that clears the lock, and the queue unlock that follows.",
+  "goldTrace": [
+    {
+      "file": "src/worker.ts",
+      "name": "makeNewWorker"
+    },
+    {
+      "file": "src/sql/failJobs.ts",
+      "name": "failJobs"
+    },
+    {
+      "file": "src/sql/failJobs.ts",
+      "name": "j"
+    },
+    {
+      "file": "src/sql/failJobs.ts",
+      "name": "queues"
+    }
+  ],
+  "goldFiles": [
+    "src/sql/failJobs.ts"
+  ],
+  "goldFunctions": [
+    {
+      "file": "src/sql/failJobs.ts",
+      "name": "failJobs"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "src/sql/failJobs.ts",
+      "range": [
+        126,
+        126
+      ]
+    }
+  ],
+  "referenceDiff": "diff --git a/src/sql/failJobs.ts b/src/sql/failJobs.ts\nindex 4d1a6864a540b9b187ef772c5e9ae4690caaee2f..281de35a8685d8b7cd6042a9a2e1a194ad3fd749 100644\n--- a/src/sql/failJobs.ts\n+++ b/src/sql/failJobs.ts\n@@ -123,7 +123,7 @@ last_error = $2::text,\n run_at = greatest(now(), run_at) + (exp(least(attempts, 10)) * interval '1 second'),\n locked_by = null,\n locked_at = null\n-where id = any($1::int[]) and locked_by = $3::text\n+where id = any($1::bigint[]) and locked_by = $3::text\n returning *\n ), queues as (\n update ${escapedWorkerSchema}._private_job_queues as job_queues\n",
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "The job id column and the driver-supplied identifiers are 64-bit values.",
+      "weight": 3
+    },
+    {
+      "id": "rc2",
+      "point": "The release query narrows that list to a 32-bit integer array.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "A post-2^31 identifier fails the query before the lock-clearing update can finish.",
+      "weight": 2
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Cast the identifier list to a bigint array so it matches the schema column.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Preserve the worker ownership predicate and existing update behavior.",
+      "weight": 2
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Insert a locked job with id 3000000000 and run the original query with that id.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Verify the original cast errors, then apply the fix and assert the lock is cleared.",
+      "weight": 3
+    }
+  ],
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "src/sql/failJobs.ts",
+        "range": [
+          105,
+          135
+        ]
+      },
+      {
+        "file": "src/sql/completeJobs.ts",
+        "range": [
+          1,
+          86
+        ]
+      },
+      {
+        "file": "src/sql/returnJobs.ts",
+        "range": [
+          1,
+          68
+        ]
+      },
+      {
+        "file": "__tests__/schema.sql",
+        "range": [
+          1,
+          100
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "src/sql/failJobs.ts",
+        "range": [
+          119,
+          128
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "src/sql/failJobs.ts",
+        "range": [
+          119,
+          128
+        ]
+      }
+    ]
+  }
+}

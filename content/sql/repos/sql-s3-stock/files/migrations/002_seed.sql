@@ -7,4 +7,4 @@ INSERT INTO stock_event (item_id, delta, source) VALUES
     (1, -3, 'pick'),
     (2, 4, 'opening');
 
-SELECT setval(pg_get_serial_sequence('stock_item', 'item_id'), 2);
+DO $$ BEGIN PERFORM setval(pg_get_serial_sequence('stock_item', 'item_id'), 2); END $$;

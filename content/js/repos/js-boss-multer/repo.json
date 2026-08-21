@@ -2,12 +2,52 @@
   "id": "js-boss-multer",
   "language": "js",
   "sizeTier": "medium",
-  "origin": {
-    "url": "https://github.com/expressjs/multer",
-    "commit": "f8e759fd8b0bc6b3cbf2367846ae7f87d161a3f5",
-    "license": "MIT"
-  },
   "symbols": [
+    {
+      "file": "index.js",
+      "name": "makeMiddleware",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "index.js",
+      "name": "diskStorage",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "index.js",
+      "name": "memoryStorage",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "index.js",
+      "name": "MulterError",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "index.js",
+      "name": "allowAll",
+      "kind": "function",
+      "range": [
+        7,
+        9
+      ]
+    },
     {
       "file": "index.js",
       "name": "Multer",
@@ -19,20 +59,129 @@
     },
     {
       "file": "index.js",
-      "name": "_makeMiddleware",
+      "name": "multer",
       "kind": "function",
       "range": [
-        26,
-        59
+        92,
+        102
       ]
     },
     {
-      "file": "index.js",
-      "name": "single",
+      "file": "lib/counter.js",
+      "name": "EventEmitter",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "lib/counter.js",
+      "name": "Counter",
       "kind": "function",
       "range": [
-        61,
-        63
+        3,
+        6
+      ]
+    },
+    {
+      "file": "lib/file-appender.js",
+      "name": "arrayRemove",
+      "kind": "function",
+      "range": [
+        1,
+        4
+      ]
+    },
+    {
+      "file": "lib/file-appender.js",
+      "name": "idx",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ],
+      "parent": "arrayRemove"
+    },
+    {
+      "file": "lib/file-appender.js",
+      "name": "FileAppender",
+      "kind": "function",
+      "range": [
+        6,
+        17
+      ]
+    },
+    {
+      "file": "lib/make-middleware.js",
+      "name": "is",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "lib/make-middleware.js",
+      "name": "Busboy",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "lib/make-middleware.js",
+      "name": "appendField",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "lib/make-middleware.js",
+      "name": "Counter",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "lib/make-middleware.js",
+      "name": "MulterError",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "lib/make-middleware.js",
+      "name": "FileAppender",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "lib/make-middleware.js",
+      "name": "removeUploadedFiles",
+      "kind": "variable",
+      "range": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "lib/make-middleware.js",
+      "name": "drainStream",
+      "kind": "function",
+      "range": [
+        10,
+        14
       ]
     },
     {
@@ -45,30 +194,213 @@
       ]
     },
     {
-      "file": "lib/make-middleware.js",
-      "name": "multerMiddleware",
-      "kind": "function",
+      "file": "lib/multer-error.js",
+      "name": "util",
+      "kind": "variable",
       "range": [
-        17,
-        262
+        1,
+        1
       ]
     },
     {
-      "file": "lib/make-middleware.js",
-      "name": "indicateDone",
-      "kind": "function",
+      "file": "lib/multer-error.js",
+      "name": "errorMessages",
+      "kind": "variable",
       "range": [
-        73,
-        75
+        3,
+        13
       ]
     },
     {
-      "file": "lib/make-middleware.js",
-      "name": "done",
+      "file": "lib/multer-error.js",
+      "name": "MulterError",
       "kind": "function",
       "range": [
-        40,
-        71
+        15,
+        21
+      ]
+    },
+    {
+      "file": "lib/remove-uploaded-files.js",
+      "name": "removeUploadedFiles",
+      "kind": "function",
+      "range": [
+        1,
+        26
+      ]
+    },
+    {
+      "file": "lib/remove-uploaded-files.js",
+      "name": "length",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ],
+      "parent": "removeUploadedFiles"
+    },
+    {
+      "file": "lib/remove-uploaded-files.js",
+      "name": "errors",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ],
+      "parent": "removeUploadedFiles"
+    },
+    {
+      "file": "lib/remove-uploaded-files.js",
+      "name": "handleFile",
+      "kind": "function",
+      "range": [
+        7,
+        23
+      ],
+      "parent": "removeUploadedFiles"
+    },
+    {
+      "file": "storage/disk.js",
+      "name": "fs",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "storage/disk.js",
+      "name": "os",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "storage/disk.js",
+      "name": "path",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "storage/disk.js",
+      "name": "crypto",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "storage/disk.js",
+      "name": "getFilename",
+      "kind": "function",
+      "range": [
+        6,
+        10
+      ]
+    },
+    {
+      "file": "storage/disk.js",
+      "name": "getDestination",
+      "kind": "function",
+      "range": [
+        12,
+        14
+      ]
+    },
+    {
+      "file": "storage/disk.js",
+      "name": "DiskStorage",
+      "kind": "function",
+      "range": [
+        16,
+        25
+      ]
+    },
+    {
+      "file": "storage/memory.js",
+      "name": "concat",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "storage/memory.js",
+      "name": "MemoryStorage",
+      "kind": "function",
+      "range": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "test/_util.js",
+      "name": "fs",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "test/_util.js",
+      "name": "path",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "test/_util.js",
+      "name": "stream",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "test/reuse-middleware.js",
+      "name": "assert",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "test/reuse-middleware.js",
+      "name": "util",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "test/reuse-middleware.js",
+      "name": "multer",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "test/reuse-middleware.js",
+      "name": "FormData",
+      "kind": "variable",
+      "range": [
+        7,
+        7
       ]
     }
   ]

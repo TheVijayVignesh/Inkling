@@ -1,0 +1,43 @@
+{
+  "id": "svelte-boss-sonner-178",
+  "language": "svelte",
+  "sizeTier": "medium",
+  "symbols": [
+    {
+      "file": "src/lib/toast-state.svelte.ts",
+      "name": "toastFunction",
+      "kind": "function",
+      "range": [
+        254,
+        291
+      ]
+    },
+    {
+      "file": "src/lib/toast-state.svelte.ts",
+      "name": "updateToast",
+      "kind": "method",
+      "range": [
+        39,
+        50
+      ]
+    },
+    {
+      "file": "src/lib/Toaster.svelte",
+      "name": "Toast",
+      "kind": "component",
+      "range": [
+        79,
+        79
+      ]
+    },
+    {
+      "file": "src/lib/Toast.svelte",
+      "name": "$effect",
+      "kind": "function",
+      "range": [
+        235,
+        244
+      ]
+    }
+  ]
+}

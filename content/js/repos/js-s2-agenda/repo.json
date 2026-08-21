@@ -1,0 +1,222 @@
+{
+  "id": "js-s2-agenda",
+  "language": "js",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "src/index.js",
+      "name": "parseSlot",
+      "kind": "function",
+      "range": [
+        2,
+        7
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "start",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ],
+      "parent": "parseSlot"
+    },
+    {
+      "file": "src/index.js",
+      "name": "end",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ],
+      "parent": "parseSlot"
+    },
+    {
+      "file": "src/index.js",
+      "name": "durationMinutes",
+      "kind": "function",
+      "range": [
+        9,
+        12
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "isAvailable",
+      "kind": "function",
+      "range": [
+        14,
+        18
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "instant",
+      "kind": "variable",
+      "range": [
+        16,
+        16
+      ],
+      "parent": "isAvailable"
+    },
+    {
+      "file": "src/index.js",
+      "name": "sortSlots",
+      "kind": "function",
+      "range": [
+        20,
+        22
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "dayGroups",
+      "kind": "function",
+      "range": [
+        24,
+        33
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "groups",
+      "kind": "variable",
+      "range": [
+        25,
+        25
+      ],
+      "parent": "dayGroups"
+    },
+    {
+      "file": "src/index.js",
+      "name": "agendaSummary",
+      "kind": "function",
+      "range": [
+        35,
+        38
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "days",
+      "kind": "variable",
+      "range": [
+        36,
+        36
+      ],
+      "parent": "agendaSummary"
+    },
+    {
+      "file": "src/index.js",
+      "name": "earliestAvailable",
+      "kind": "function",
+      "range": [
+        40,
+        42
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "overlaps",
+      "kind": "function",
+      "range": [
+        44,
+        48
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "a",
+      "kind": "variable",
+      "range": [
+        45,
+        45
+      ],
+      "parent": "overlaps"
+    },
+    {
+      "file": "src/index.js",
+      "name": "b",
+      "kind": "variable",
+      "range": [
+        46,
+        46
+      ],
+      "parent": "overlaps"
+    },
+    {
+      "file": "src/index.js",
+      "name": "sameDay",
+      "kind": "function",
+      "range": [
+        50,
+        52
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "slotLabels",
+      "kind": "function",
+      "range": [
+        54,
+        56
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "overlapsAny",
+      "kind": "function",
+      "range": [
+        58,
+        60
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "totalScheduledMinutes",
+      "kind": "function",
+      "range": [
+        62,
+        64
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "slotsForUtcDay",
+      "kind": "function",
+      "range": [
+        66,
+        68
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "firstOpenAfter",
+      "kind": "function",
+      "range": [
+        70,
+        73
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "next",
+      "kind": "variable",
+      "range": [
+        71,
+        71
+      ],
+      "parent": "firstOpenAfter"
+    },
+    {
+      "file": "src/index.js",
+      "name": "agendaCounts",
+      "kind": "function",
+      "range": [
+        75,
+        77
+      ]
+    }
+  ]
+}

@@ -1,0 +1,167 @@
+{
+  "id": "js-s2-orchard",
+  "language": "js",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "src/index.js",
+      "name": "catalog",
+      "kind": "variable",
+      "range": [
+        2,
+        6
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "createCart",
+      "kind": "function",
+      "range": [
+        8,
+        23
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "lines",
+      "kind": "variable",
+      "range": [
+        9,
+        9
+      ],
+      "parent": "createCart"
+    },
+    {
+      "file": "src/index.js",
+      "name": "add",
+      "kind": "method",
+      "range": [
+        11,
+        18
+      ],
+      "parent": "createCart"
+    },
+    {
+      "file": "src/index.js",
+      "name": "snapshot",
+      "kind": "method",
+      "range": [
+        19,
+        21
+      ],
+      "parent": "createCart"
+    },
+    {
+      "file": "src/index.js",
+      "name": "subtotal",
+      "kind": "function",
+      "range": [
+        25,
+        27
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "applyDiscount",
+      "kind": "function",
+      "range": [
+        29,
+        33
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "discounted",
+      "kind": "variable",
+      "range": [
+        30,
+        30
+      ],
+      "parent": "applyDiscount"
+    },
+    {
+      "file": "src/index.js",
+      "name": "stockWarnings",
+      "kind": "function",
+      "range": [
+        35,
+        37
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "groupByTag",
+      "kind": "function",
+      "range": [
+        39,
+        49
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "groups",
+      "kind": "variable",
+      "range": [
+        40,
+        40
+      ],
+      "parent": "groupByTag"
+    },
+    {
+      "file": "src/index.js",
+      "name": "cartSummary",
+      "kind": "function",
+      "range": [
+        51,
+        53
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "setPrice",
+      "kind": "function",
+      "range": [
+        55,
+        60
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "item",
+      "kind": "variable",
+      "range": [
+        56,
+        56
+      ],
+      "parent": "setPrice"
+    },
+    {
+      "file": "src/index.js",
+      "name": "itemInfo",
+      "kind": "function",
+      "range": [
+        62,
+        65
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "item",
+      "kind": "variable",
+      "range": [
+        63,
+        63
+      ],
+      "parent": "itemInfo"
+    },
+    {
+      "file": "src/index.js",
+      "name": "knownSkus",
+      "kind": "function",
+      "range": [
+        67,
+        69
+      ]
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "sql-s2-catalog",
+  "language": "sql",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "queries/report.sql",
+      "name": "catalog_search",
+      "kind": "view",
+      "range": [
+        2,
+        73
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "active_products",
+      "kind": "cte",
+      "range": [
+        3,
+        12
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "matching_products",
+      "kind": "cte",
+      "range": [
+        13,
+        16
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "classified",
+      "kind": "cte",
+      "range": [
+        17,
+        30
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "ranked",
+      "kind": "cte",
+      "range": [
+        41,
+        50
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+PASS: baseline returns a flat list; referenceDiff preserves each bracketed comma group.
+TRACE lib/parse.js:parseValues -> lib/utils.js:combine -> lib/parse.js:parseKeys -> lib/utils.js:merge

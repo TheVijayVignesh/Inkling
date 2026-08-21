@@ -2,28 +2,81 @@
   "id": "js-s3-packets",
   "language": "js",
   "sizeTier": "small",
-  "symbols": [
+  "summaryRubric": [
     {
-      "file": "src/source.js",
-      "name": "readPackets",
-      "kind": "function",
-      "range": [
-        1,
-        7
-      ]
+      "id": "source",
+      "point": "Explains how source packet records are copied into the working collection.",
+      "weight": 2
     },
     {
-      "file": "src/source.js",
-      "name": "countPackets",
+      "id": "selection",
+      "point": "Explains readiness filtering happens before weight totals and ranking.",
+      "weight": 3
+    },
+    {
+      "id": "ranking",
+      "point": "Explains ranking uses a copied array with a descending numeric comparator.",
+      "weight": 3
+    },
+    {
+      "id": "format",
+      "point": "Explains the formatted report combines ranked codes and total ready weight.",
+      "weight": 2
+    }
+  ],
+  "symbols": [
+    {
+      "file": "src/index.js",
+      "name": "main",
       "kind": "function",
       "range": [
-        9,
+        4,
         11
       ]
     },
     {
-      "file": "src/source.js",
-      "name": "findPacket",
+      "file": "src/index.js",
+      "name": "original",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ],
+      "parent": "main"
+    },
+    {
+      "file": "src/index.js",
+      "name": "working",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ],
+      "parent": "main"
+    },
+    {
+      "file": "src/index.js",
+      "name": "report",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ],
+      "parent": "main"
+    },
+    {
+      "file": "src/index.js",
+      "name": "line",
+      "kind": "variable",
+      "range": [
+        8,
+        8
+      ],
+      "parent": "main"
+    },
+    {
+      "file": "src/index.js",
+      "name": "sourceCodes",
       "kind": "function",
       "range": [
         13,
@@ -31,48 +84,12 @@
       ]
     },
     {
-      "file": "src/source.js",
-      "name": "copyPackets",
+      "file": "src/index.js",
+      "name": "packetCount",
       "kind": "function",
       "range": [
         17,
         19
-      ]
-    },
-    {
-      "file": "src/select.js",
-      "name": "readyPackets",
-      "kind": "function",
-      "range": [
-        1,
-        3
-      ]
-    },
-    {
-      "file": "src/select.js",
-      "name": "heavyPackets",
-      "kind": "function",
-      "range": [
-        5,
-        7
-      ]
-    },
-    {
-      "file": "src/select.js",
-      "name": "totalWeight",
-      "kind": "function",
-      "range": [
-        9,
-        11
-      ]
-    },
-    {
-      "file": "src/select.js",
-      "name": "packetCodes",
-      "kind": "function",
-      "range": [
-        13,
-        15
       ]
     },
     {
@@ -122,6 +139,16 @@
     },
     {
       "file": "src/report.js",
+      "name": "ready",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ],
+      "parent": "buildReport"
+    },
+    {
+      "file": "src/report.js",
       "name": "formatReport",
       "kind": "function",
       "range": [
@@ -139,17 +166,35 @@
       ]
     },
     {
-      "file": "src/index.js",
-      "name": "main",
+      "file": "src/select.js",
+      "name": "readyPackets",
       "kind": "function",
       "range": [
-        4,
+        1,
+        3
+      ]
+    },
+    {
+      "file": "src/select.js",
+      "name": "heavyPackets",
+      "kind": "function",
+      "range": [
+        5,
+        7
+      ]
+    },
+    {
+      "file": "src/select.js",
+      "name": "totalWeight",
+      "kind": "function",
+      "range": [
+        9,
         11
       ]
     },
     {
-      "file": "src/index.js",
-      "name": "sourceCodes",
+      "file": "src/select.js",
+      "name": "packetCodes",
       "kind": "function",
       "range": [
         13,
@@ -157,35 +202,40 @@
       ]
     },
     {
-      "file": "src/index.js",
-      "name": "packetCount",
+      "file": "src/source.js",
+      "name": "readPackets",
+      "kind": "function",
+      "range": [
+        1,
+        7
+      ]
+    },
+    {
+      "file": "src/source.js",
+      "name": "countPackets",
+      "kind": "function",
+      "range": [
+        9,
+        11
+      ]
+    },
+    {
+      "file": "src/source.js",
+      "name": "findPacket",
+      "kind": "function",
+      "range": [
+        13,
+        15
+      ]
+    },
+    {
+      "file": "src/source.js",
+      "name": "copyPackets",
       "kind": "function",
       "range": [
         17,
         19
       ]
-    }
-  ],
-  "summaryRubric": [
-    {
-      "id": "source",
-      "point": "`readPackets` provides the source records and `copyPackets` creates new outer records for the working collection.",
-      "weight": 2
-    },
-    {
-      "id": "selection",
-      "point": "`buildReport` selects only ready packets before calculating codes and total weight.",
-      "weight": 3
-    },
-    {
-      "id": "ranking",
-      "point": "`rankPackets` sorts a spread copy with a numeric comparator, preserving the passed array order.",
-      "weight": 3
-    },
-    {
-      "id": "format",
-      "point": "`formatReport` joins ranked ready codes and appends the ready weight; `main` logs and returns that string.",
-      "weight": 2
     }
   ]
 }

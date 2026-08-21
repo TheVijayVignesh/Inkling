@@ -1,10 +1,11 @@
 <script>
-  let { current, onchange } = $props();
+  let { current, onchange, query = $bindable("") } = $props();
   const days = ["all", "Mon", "Tue"];
 </script>
-<nav>
+<nav aria-label="Day filter">
   {#each days as option (option)}
-    <button class:selected={current === option} onclick={() => onchange(option)}>{option}</button>
+    <button aria-pressed={current === option} onclick={() => onchange(option)}>{option}</button>
   {/each}
 </nav>
-<style>nav { display: flex; gap: 0.5rem; } .selected { font-weight: bold; }</style>
+<label>Find person <input aria-label="Search person" bind:value={query} /></label>
+<style>nav { display: flex; gap: 0.5rem; } button[aria-pressed="true"] { font-weight: bold; } label { display: block; margin-block: .5rem; }</style>

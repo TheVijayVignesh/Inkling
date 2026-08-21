@@ -1,0 +1,288 @@
+export default {
+  "id": "sql-s3-subscriptions",
+  "stage": 3,
+  "sizeTier": "small",
+  "setup": [
+    "migrations/001_schema.sql",
+    "migrations/002_seed.sql",
+    "views/account_balance.sql"
+  ],
+  "symbols": [
+    {
+      "file": "migrations/001_schema.sql",
+      "name": "subscription",
+      "kind": "table",
+      "range": [
+        1,
+        7
+      ]
+    },
+    {
+      "file": "migrations/001_schema.sql",
+      "name": "invoice",
+      "kind": "table",
+      "range": [
+        9,
+        17
+      ]
+    },
+    {
+      "file": "migrations/001_schema.sql",
+      "name": "payment",
+      "kind": "table",
+      "range": [
+        19,
+        24
+      ]
+    },
+    {
+      "file": "views/account_balance.sql",
+      "name": "invoice_balance",
+      "kind": "view",
+      "range": [
+        1,
+        13
+      ]
+    },
+    {
+      "file": "views/account_balance.sql",
+      "name": "paid",
+      "kind": "cte",
+      "range": [
+        2,
+        7
+      ]
+    }
+  ],
+  "summaryRubric": [
+    {
+      "id": "cycle",
+      "point": "Explains how subscriptions are eligible for a requested billing cycle and invoices are unique by cycle start.",
+      "weight": 2
+    },
+    {
+      "id": "payments",
+      "point": "Distinguishes settled payment aggregation from raw payment rows.",
+      "weight": 2
+    },
+    {
+      "id": "balance",
+      "point": "Explains how invoice amount minus settled payments produces the displayed balance.",
+      "weight": 2
+    }
+  ],
+  "questions": [
+    {
+      "key": "q1",
+      "type": "mcq",
+      "concepts": [
+        "sql-aggregate",
+        "sql-views",
+        "sql-null"
+      ],
+      "prompt": "After an unsettled 5.00 payment is added beside the seeded settled payment, what balance does the view show?",
+      "file": "views/account_balance.sql",
+      "choices": ["19.00|10.00|19.00","19.00|10.00|9.00","19.00|0.00|19.00","10.00|19.00|-9.00"],
+      "answerKey": {
+        "correct": 1
+      },
+      "verify": {
+        "checks": [
+          {
+            "setup": "INSERT INTO payment(invoice_id,amount,settled_at) VALUES(1,5,NULL);",
+            "sql": "SELECT invoice_amount||'|'||paid_amount||'|'||balance FROM invoice_balance WHERE invoice_id=1;",
+            "output": "19.00|10.00|9.00"
+          }
+        ]
+      },
+      "difficulty": 2,
+      "hints": []
+    },
+    {
+      "key": "q2",
+      "type": "short_answer",
+      "concepts": [
+        "sql-dml",
+        "sql-constraints"
+      ],
+      "prompt": "The invoice creation statement is retried for the same subscription and cycle start with a revised amount of 21. What amount is stored after conflict handling?",
+      "file": "queries/create_invoice.sql",
+      "answerKey": {
+        "accept": [
+          "21.00"
+        ],
+        "match": "number"
+      },
+      "verify": {
+        "checks": [
+          {
+            "sql": "INSERT INTO invoice(subscription_id,cycle_start,cycle_end,amount) VALUES(1,'2026-01-01','2026-02-01',21.00) ON CONFLICT(subscription_id,cycle_start) DO UPDATE SET amount=EXCLUDED.amount RETURNING amount;",
+            "output": "21.00"
+          }
+        ]
+      },
+      "difficulty": 2,
+      "hints": []
+    },
+    {
+      "key": "q3",
+      "type": "multi_select",
+      "concepts": [
+        "sql-dml",
+        "sql-constraints",
+        "sql-null"
+      ],
+      "prompt": "Which cycle-boundary outcomes match the recurring-invoice eligibility rule?",
+      "file": "queries/create_invoice.sql",
+      "choices": ["A duplicate invoice for the same subscription and cycle start is accepted.","A subscription starting on 2026-03-01 is excluded from a cycle ending that date.","A subscription ending on 2026-02-01 overlaps a cycle beginning that date.","A payment with settled_at NULL contributes to paid_amount."],
+      "answerKey": {
+        "correct": [1,2]
+      },
+      "verify": {
+        "checks": [
+          {
+            "setup": "INSERT INTO subscription(subscription_id,member_id,started_on,ended_on,monthly_amount) VALUES(2,50,'2026-03-01',NULL,15);",
+            "sql": "SELECT count(*) FROM subscription WHERE subscription_id=2 AND started_on<'2026-03-01' AND (ended_on IS NULL OR ended_on>='2026-02-01');",
+            "output": "0"
+          },
+          {
+            "setup": "INSERT INTO subscription(subscription_id,member_id,started_on,ended_on,monthly_amount) VALUES(3,51,'2026-01-01','2026-02-01',15);",
+            "sql": "SELECT count(*) FROM subscription WHERE subscription_id=3 AND started_on<'2026-03-01' AND (ended_on IS NULL OR ended_on>='2026-02-01');",
+            "output": "1"
+          },
+          {
+            "setup": "INSERT INTO payment(invoice_id,amount,settled_at) VALUES(1,5,NULL);",
+            "sql": "SELECT sum(amount) FROM payment WHERE invoice_id=1 AND settled_at IS NOT NULL;",
+            "output": "10.00"
+          },
+          {
+            "sql": "INSERT INTO invoice(subscription_id,cycle_start,cycle_end,amount) VALUES(1,'2026-01-01','2026-02-01',19);",
+            "error": "unique"
+          }
+        ]
+      },
+      "difficulty": 4,
+      "hints": []
+    },
+    {
+      "key": "q4",
+      "type": "ordered_trace",
+      "concepts": [
+        "sql-joins",
+        "sql-dml",
+        "sql-views",
+        "sql-cte",
+        "sql-aggregate"
+      ],
+      "prompt": "Trace how a recurring charge is selected for a cycle, persisted under its uniqueness rule, and reflected in an account balance.",
+      "file": "views/account_balance.sql",
+      "answerKey": {
+        "steps": [
+          {
+            "file": "migrations/001_schema.sql",
+            "name": "invoice"
+          },
+          {
+            "file": "queries/create_invoice.sql"
+          },
+          {
+            "file": "views/account_balance.sql",
+            "name": "paid"
+          },
+          {
+            "file": "views/account_balance.sql",
+            "name": "invoice_balance"
+          }
+        ]
+      },
+      "verify": {
+        "reasoning": "The schema declares subscription and invoice keys; the insert-select applies date overlap and conflict update rules; the balance view aggregates settled payments and derives the remaining amount."
+      },
+      "difficulty": 4,
+      "hints": []
+    },
+    {
+      "key": "q5",
+      "type": "free_text",
+      "concepts": [
+        "sql-dml",
+        "sql-aggregate",
+        "sql-views",
+        "sql-cte",
+        "sql-null"
+      ],
+      "prompt": "Explain how invoice creation and payment rows flow into the account balance, including the difference between settled and unsettled payments.",
+      "file": "views/account_balance.sql",
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "migrations/001_schema.sql",
+          "name": "invoice"
+        },
+        {
+          "file": "queries/create_invoice.sql"
+        },
+        {
+          "file": "views/account_balance.sql",
+          "name": "paid"
+        }
+      ],
+      "rubric": [
+        {
+          "id": "eligibility",
+          "point": "The insert-select uses the requested cycle boundaries to include overlapping subscriptions and updates the existing cycle row on conflict.",
+          "weight": 2
+        },
+        {
+          "id": "paid",
+          "point": "Only payment rows with a non-NULL settled_at are summed by invoice_id.",
+          "weight": 2
+        },
+        {
+          "id": "balance",
+          "point": "The current inner join returns only invoices having at least one settled-payment aggregate row; COALESCE defaults a NULL amount only after a row joins and does not preserve invoices with no settled payment.",
+          "weight": 2
+        }
+      ],
+      "verify": {
+        "evidence": {
+          "eligibility": "queries/create_invoice.sql:1-9 — date overlap predicates feed an upsert keyed by subscription and cycle start",
+          "paid": "views/account_balance.sql:2-7 — payment rows require settled_at and are grouped by invoice",
+          "balance": "views/account_balance.sql:8-13 — the result starts with invoice rows but the inner join drops any invoice without a paid CTE row; COALESCE cannot restore it"
+        }
+      },
+      "difficulty": 5,
+      "hints": []
+    },
+    {
+      "key": "q6",
+      "type": "click_line",
+      "concepts": [
+        "sql-null",
+        "sql-joins"
+      ],
+      "prompt": "An invoice with no settled payment is missing from the balance export. In views/account_balance.sql, click the join responsible.",
+      "file": "migrations/001_schema.sql",
+      "answerKey": {
+        "file": "views/account_balance.sql",
+        "range": [
+          13,
+          13
+        ]
+      },
+      "verify": {
+        "fix": {
+          "line": 13,
+          "text": "LEFT JOIN paid AS p USING (invoice_id);"
+        },
+        "check": {
+          "setup": "INSERT INTO invoice(subscription_id,cycle_start,cycle_end,amount) VALUES(1,'2026-02-01','2026-03-01',19);",
+          "sql": "SELECT invoice_amount||'|'||paid_amount||'|'||balance FROM invoice_balance WHERE cycle_start='2026-02-01';",
+          "output": "19.00|0.00|19.00"
+        }
+      },
+      "difficulty": 5,
+      "hints": []
+    }
+  ]
+};

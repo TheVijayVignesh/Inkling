@@ -1,0 +1,39 @@
+diff --git a/docs/api/jobs.md b/docs/api/jobs.md
+index bc5e992b93a85c9e0048a4b87d95ae01a2b9b9b7..525a90f82b8850b0839f369e0374376a46c1992b 100644
+--- a/docs/api/jobs.md
++++ b/docs/api/jobs.md
+@@ -37,7 +37,7 @@ Creates a new job and returns the job id.
+ 
+ * **retryBackoff**, bool
+ 
+-  Default: false. Enables exponential backoff retries based on retryDelay instead of a fixed delay. Sets initial retryDelay to 1 if not set.
++  Default: false. Enables exponential backoff retries based on retryDelay instead of a fixed delay. Sets initial retryDelay to 1 if not set. A simplified function to get the delay between runs is: `retryDelay * 2 ^ retryCount` with some jitter. The full function to determine the backoff delay is `Math.min(retryDelayMax, retryDelay * (2 ** Math.Min(16, retryCount) / 2 + 2 ** Math.Min(16, retryCount) / 2 * Math.random()))`
+ 
+ * **retryDelayMax**, int
+ 
+diff --git a/docs/api/queues.md b/docs/api/queues.md
+index 1411aec00023a123029cbed5ce33d4f692278389..4095737b53623428bf091c9bda534e133cb4257b 100644
+--- a/docs/api/queues.md
++++ b/docs/api/queues.md
+@@ -50,7 +50,7 @@ Allowed policy values:
+ 
+ * **retryBackoff**, bool
+ 
+-  Default: false. Enables exponential backoff retries based on retryDelay instead of a fixed delay. Sets initial retryDelay to 1 if not set.
++  Default: false. Enables exponential backoff retries based on retryDelay instead of a fixed delay. Sets initial retryDelay to 1 if not set. A simplified function to get the delay between runs is: `retryDelay * 2 ^ retryCount` with some jitter. The full function to determine the backoff delay is `Math.min(retryDelayMax, retryDelay * (2 ** Math.Min(16, retryCount) / 2 + 2 ** Math.Min(16, retryCount) / 2 * Math.random()))`
+ 
+ * **retryDelayMax**, int
+ 
+diff --git a/src/plans.ts b/src/plans.ts
+index 00ce346a27ce2f4b16827c5b844b5dbb2a2ab950..83d1fd19aa101c10f363e9641e429ed9bfbfca6c 100644
+--- a/src/plans.ts
++++ b/src/plans.ts
+@@ -964,7 +964,7 @@ function failJobs (schema: string, table: string, where: string, output: string)
+              WHEN NOT retry_backoff THEN now() + retry_delay * interval '1'
+              ELSE now() + LEAST(
+                retry_delay_max,
+-               retry_delay + (
++               retry_delay * (
+                 2 ^ LEAST(16, retry_count + 1) / 2 +
+                 2 ^ LEAST(16, retry_count + 1) / 2 * random()
+                )

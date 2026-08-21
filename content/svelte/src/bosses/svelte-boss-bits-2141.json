@@ -1,0 +1,639 @@
+{
+  "id": "svelte-boss-bits-2141",
+  "repoId": "svelte-boss-bits-2141",
+  "title": "The Missed Outside Click",
+  "text": "A menu appears after a trigger click. If the user clicks outside immediately as it opens, the menu stays open; the same outside-pointer sequence a moment later closes it. Fast interactions therefore leave the layer visible when the user has already clicked away.",
+  "hints": [
+    "Follow when the layer becomes registered with the document.",
+    "Compare the opening turn with a later pointer sequence on the same mounted layer.",
+    "Trace which event phases reach the outside-interaction handler."
+  ],
+  "tracePrompt": "Trace the opening registration and first outside-pointer attempt, then follow the same later attempt through the layer\u2019s outside-click checks.",
+  "goldTrace": [
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/dismissible-layer.svelte",
+      "name": "dismissibleLayerState"
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "name": "create"
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "name": "constructor"
+    },
+    {
+      "file": "packages/bits-ui/src/lib/internal/elements.ts",
+      "name": "getOwnerDocument"
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "name": "#addEventListeners"
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "name": "isResponsibleLayer"
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "name": "isValidEvent"
+    },
+    {
+      "file": "packages/bits-ui/src/lib/internal/dom.ts",
+      "name": "isClickTrulyOutside"
+    }
+  ],
+  "goldFiles": [
+    "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts"
+  ],
+  "goldFunctions": [
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "name": "DismissibleLayerState"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        10,
+        10
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        44,
+        44
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        65,
+        65
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        66,
+        66
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        67,
+        67
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        68,
+        68
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        70,
+        70
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        71,
+        71
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        72,
+        72
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        73,
+        73
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        74,
+        74
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        75,
+        75
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        76,
+        76
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        77,
+        77
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        78,
+        78
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        79,
+        79
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        80,
+        80
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        83,
+        83
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        86,
+        86
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        90,
+        90
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        91,
+        91
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        92,
+        92
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        93,
+        93
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        94,
+        94
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        95,
+        95
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        96,
+        96
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        97,
+        97
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        98,
+        98
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        99,
+        99
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        100,
+        100
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        101,
+        101
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        102,
+        102
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        107,
+        107
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        108,
+        108
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        109,
+        109
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        110,
+        110
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        111,
+        111
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        112,
+        112
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        133,
+        133
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        135,
+        135
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        136,
+        136
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        137,
+        137
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        138,
+        138
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        139,
+        139
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        140,
+        140
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        141,
+        141
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        142,
+        142
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        143,
+        143
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        144,
+        144
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        145,
+        145
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        146,
+        146
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        147,
+        147
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        148,
+        148
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        149,
+        149
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        150,
+        150
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        151,
+        151
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        152,
+        152
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        153,
+        153
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        154,
+        154
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        155,
+        155
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        156,
+        156
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        157,
+        157
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        158,
+        158
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        159,
+        159
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        160,
+        160
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        161,
+        161
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        162,
+        162
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        163,
+        163
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        221,
+        221
+      ]
+    },
+    {
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+      "range": [
+        248,
+        248
+      ]
+    }
+  ],
+  "referenceDiff": "diff --git a/packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts b/packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts\nindex 4303ce60..4f457726 100644\n--- a/packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts\n+++ b/packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts\n@@ -1,13 +1,13 @@\n import {\n \ttype ReadableBox,\n \ttype WritableBox,\n-\tafterSleep,\n \tafterTick,\n \texecuteCallbacks,\n \tonDestroyEffect,\n \ttype ReadableBoxedValues,\n } from \"svelte-toolbelt\";\n import { watch } from \"runed\";\n+import { untrack } from \"svelte\";\n import { on } from \"svelte/events\";\n import type { DismissibleLayerImplProps, InteractOutsideBehaviorType } from \"./types.js\";\n import { type EventCallback } from \"$lib/internal/events.js\";\n@@ -42,6 +42,7 @@ export class DismissibleLayerState {\n \t\tpointerdown: false,\n \t};\n \t#isResponsibleLayer = false;\n+\t#capturedPointerDown: PointerEvent | null = null;\n \t#isFocusInsideDOMTree = false;\n \t#documentObj = undefined as unknown as Document;\n \t#onFocusOutside: DismissibleLayerStateOpts[\"onFocusOutside\"];\n@@ -62,54 +63,34 @@ export class DismissibleLayerState {\n \t\tthis.#interactOutsideProp = opts.onInteractOutside;\n \t\tthis.#onFocusOutside = opts.onFocusOutside;\n \n-\t\t$effect(() => {\n-\t\t\tthis.#documentObj = getOwnerDocument(this.opts.ref.current);\n-\t\t});\n-\n \t\tlet unsubEvents = noop;\n-\t\t// Track the deferred afterSleep timer so teardown can cancel it. Without this,\n-\t\t// a layer destroyed within the 1ms window still fires the callback and reads a\n-\t\t// destroyed $derived (`ref.current`) \u2192 `derived_inert` (and can re-attach document\n-\t\t// listeners to a dead instance). See https://github.com/huntabyte/bits-ui/issues/2080\n-\t\tlet pendingTimer: ReturnType<typeof afterSleep> | null = null;\n-\t\tconst clearPendingTimer = () => {\n-\t\t\tif (pendingTimer != null) {\n-\t\t\t\tclearTimeout(pendingTimer);\n-\t\t\t\tpendingTimer = null;\n-\t\t\t}\n-\t\t};\n+\t\tlet registeredNode: HTMLElement | null = null;\n \n \t\tconst cleanup = () => {\n-\t\t\tclearPendingTimer();\n+\t\t\tregisteredNode = null;\n \t\t\tthis.#resetState();\n \t\t\tglobalThis.bitsDismissableLayers.delete(this);\n \t\t\tthis.#handleInteractOutside.destroy();\n+\t\t\tthis.#unsubClickListener();\n \t\t\tunsubEvents();\n \t\t};\n \n-\t\twatch([() => this.opts.enabled.current, () => this.opts.ref.current], () => {\n-\t\t\tif (!this.opts.enabled.current || !this.opts.ref.current) return;\n-\t\t\tclearPendingTimer();\n-\t\t\tpendingTimer = afterSleep(1, () => {\n-\t\t\t\tpendingTimer = null;\n-\t\t\t\t// `#destroyed` must short-circuit before any `this.opts.ref.current` read.\n-\t\t\t\tif (this.#destroyed || !this.opts.ref.current) return;\n-\t\t\t\tglobalThis.bitsDismissableLayers.set(this, this.#behaviorType);\n-\n-\t\t\t\tunsubEvents();\n-\t\t\t\tunsubEvents = this.#addEventListeners();\n-\t\t\t});\n-\t\t\treturn cleanup;\n+\t\twatch([() => this.opts.enabled.current, () => this.opts.ref.current], ([enabled, node]) => {\n+\t\t\tconst nextNode = enabled ? node : null;\n+\t\t\t// Ref boxes can invalidate without changing the DOM node during opening.\n+\t\t\t// Keep an in-flight interaction when this is still the same registration.\n+\t\t\tif (registeredNode === nextNode) return;\n+\t\t\tcleanup();\n+\t\t\tif (!nextNode) return;\n+\t\t\tregisteredNode = nextNode;\n+\t\t\tthis.#documentObj = getOwnerDocument(nextNode);\n+\t\t\tglobalThis.bitsDismissableLayers.set(this, this.#behaviorType);\n+\t\t\tunsubEvents = this.#addEventListeners();\n \t\t});\n \n \t\tonDestroyEffect(() => {\n \t\t\tthis.#destroyed = true;\n-\t\t\tclearPendingTimer();\n-\t\t\tthis.#resetState();\n-\t\t\tglobalThis.bitsDismissableLayers.delete(this);\n-\t\t\tthis.#handleInteractOutside.destroy();\n-\t\t\tthis.#unsubClickListener();\n-\t\t\tunsubEvents();\n+\t\t\tcleanup();\n \t\t});\n \t}\n \n@@ -131,36 +112,32 @@ export class DismissibleLayerState {\n \t};\n \n \t#addEventListeners() {\n+\t\tconst document = this.#documentObj;\n+\t\tconst onPointerDownCapture = (event: PointerEvent) => {\n+\t\t\tuntrack(() => {\n+\t\t\t\tthis.#markInterceptedEvent(event);\n+\t\t\t\tthis.#markResponsibleLayer(event);\n+\t\t\t});\n+\t\t};\n+\t\tconst onPointerDown = (event: PointerEvent) => {\n+\t\t\t// Ignore stopped events and bubble-only events such as the opening pointerdown.\n+\t\t\t// It can resume bubbling after a nested early outside click has been captured.\n+\t\t\tif (event.cancelBubble || event !== this.#capturedPointerDown) return;\n+\t\t\tthis.#markNonInterceptedEvent(event);\n+\t\t\tthis.#handleInteractOutside(event);\n+\t\t};\n+\n+\t\t// `svelte/events.on` defers pointer listener attachment to a microtask, leaving\n+\t\t// a gap even without a registration timer. Document is already connected, so\n+\t\t// attach immediately. Only layers present at capture can own this interaction;\n+\t\t// a layer opened by its target/bubble handlers must not dismiss itself.\n+\t\tdocument.addEventListener(\"pointerdown\", onPointerDownCapture, true);\n+\t\tdocument.addEventListener(\"pointerdown\", onPointerDown);\n+\n \t\treturn executeCallbacks(\n-\t\t\t/**\n-\t\t\t * CAPTURE INTERACTION START\n-\t\t\t * mark interaction-start event as intercepted.\n-\t\t\t * mark responsible layer during interaction start\n-\t\t\t * to avoid checking if is responsible layer during interaction end\n-\t\t\t * when a new floating element may have been opened.\n-\t\t\t */\n-\t\t\ton(\n-\t\t\t\tthis.#documentObj,\n-\t\t\t\t\"pointerdown\",\n-\t\t\t\texecuteCallbacks(this.#markInterceptedEvent, this.#markResponsibleLayer),\n-\t\t\t\t{ capture: true }\n-\t\t\t),\n-\n-\t\t\t/**\n-\t\t\t * BUBBLE INTERACTION START\n-\t\t\t * Mark interaction-start event as non-intercepted. Debounce `onInteractOutsideStart`\n-\t\t\t * to avoid prematurely checking if other events were intercepted.\n-\t\t\t */\n-\t\t\ton(\n-\t\t\t\tthis.#documentObj,\n-\t\t\t\t\"pointerdown\",\n-\t\t\t\texecuteCallbacks(this.#markNonInterceptedEvent, this.#handleInteractOutside)\n-\t\t\t),\n-\n-\t\t\t/**\n-\t\t\t * HANDLE FOCUS OUTSIDE\n-\t\t\t */\n-\t\t\ton(this.#documentObj, \"focusin\", this.#handleFocus)\n+\t\t\t() => document.removeEventListener(\"pointerdown\", onPointerDownCapture, true),\n+\t\t\t() => document.removeEventListener(\"pointerdown\", onPointerDown),\n+\t\t\ton(document, \"focusin\", this.#handleFocus)\n \t\t);\n \t}\n \n@@ -218,7 +195,8 @@ export class DismissibleLayerState {\n \t\tthis.#interceptedEvents[e.type] = false;\n \t};\n \n-\t#markResponsibleLayer = () => {\n+\t#markResponsibleLayer = (event: PointerEvent) => {\n+\t\tthis.#capturedPointerDown = event;\n \t\tif (!this.opts.ref.current) return;\n \t\tthis.#isResponsibleLayer = isResponsibleLayer(this.opts.ref.current);\n \t};\n@@ -246,6 +224,7 @@ export class DismissibleLayerState {\n \t\t\tthis.#interceptedEvents[eventType] = false;\n \t\t}\n \t\tthis.#isResponsibleLayer = false;\n+\t\tthis.#capturedPointerDown = null;\n \t};\n \n \t#isAnyEventIntercepted() {\n",
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "The layer delays document registration until after an opening timer, leaving a gap for an immediate outside interaction.",
+      "weight": 3
+    },
+    {
+      "id": "rc2",
+      "point": "The first pointer event can occur before the layer\u2019s listeners and responsibility tracking are installed.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "A later outside sequence reaches the registered layer, which explains why the same interaction works after a short delay.",
+      "weight": 2
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Register the layer and its document listeners as soon as its enabled node is available.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Capture and track the opening pointer event so only layers present at capture handle that interaction.",
+      "weight": 3
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Mount a closed layer, open it, and dispatch the outside pointer sequence immediately during the same opening turn.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Assert the immediate sequence dismisses the layer and that the same sequence after opening still behaves correctly.",
+      "weight": 3
+    }
+  ],
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+        "range": [
+          48,
+          125
+        ]
+      },
+      {
+        "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/dismissible-layer.svelte",
+        "range": [
+          1,
+          29
+        ]
+      },
+      {
+        "file": "packages/bits-ui/src/lib/internal/dom.ts",
+        "range": [
+          16,
+          23
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+        "range": [
+          1,
+          260
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+        "range": [
+          1,
+          260
+        ]
+      }
+    ]
+  }
+}

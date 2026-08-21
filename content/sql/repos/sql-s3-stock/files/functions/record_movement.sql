@@ -6,6 +6,7 @@ CREATE OR REPLACE FUNCTION record_stock_movement(
 LANGUAGE plpgsql AS $$
 DECLARE
     v_event_id bigint;
+    v_quantity integer;
 BEGIN
     IF p_delta = 0 THEN
         RAISE EXCEPTION 'movement must change stock';

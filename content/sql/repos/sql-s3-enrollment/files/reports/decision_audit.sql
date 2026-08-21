@@ -1,3 +1,4 @@
+CREATE OR REPLACE TEMP VIEW decision_audit AS
 WITH review_counts AS (
     SELECT application_id,
            count(*) AS total_reviews,
@@ -11,5 +12,5 @@ SELECT a.application_id, a.learner_email, a.state,
        coalesce(r.accepts, 0) AS accepts,
        coalesce(r.declines, 0) AS declines
 FROM application_record AS a
-LEFT JOIN review_counts AS r USING (application_id)
+JOIN review_counts AS r USING (application_id)
 ORDER BY a.submitted_at, a.application_id;

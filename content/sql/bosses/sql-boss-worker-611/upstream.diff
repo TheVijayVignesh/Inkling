@@ -1,0 +1,13 @@
+diff --git a/src/sql/failJobs.ts b/src/sql/failJobs.ts
+index 4d1a6864a540b9b187ef772c5e9ae4690caaee2f..281de35a8685d8b7cd6042a9a2e1a194ad3fd749 100644
+--- a/src/sql/failJobs.ts
++++ b/src/sql/failJobs.ts
+@@ -123,7 +123,7 @@ last_error = $2::text,
+ run_at = greatest(now(), run_at) + (exp(least(attempts, 10)) * interval '1 second'),
+ locked_by = null,
+ locked_at = null
+-where id = any($1::int[]) and locked_by = $3::text
++where id = any($1::bigint[]) and locked_by = $3::text
+ returning *
+ ), queues as (
+ update ${escapedWorkerSchema}._private_job_queues as job_queues

@@ -1,0 +1,10 @@
+PASS: actual generated batch SQL hits the duplicate singleton constraint before the patch; the reference hunk promotes one same-key row and preserves standard-policy work.
+BEFORE 
+AFTER 
+
+5b02ce92-179b-44d6-85b5-b37139f9c0c2|work|∅|900.000000|standard|active|0|2|0|0|f|2026-10-13 16:39:32.672995+00|2026-10-13 16:39:33.673737+00|∅|∅|00:15:00|2026-10-13 16:39:32.672995+00|∅|2026-10-27 16:39:33.672995+00|∅|∅
+7295c9ee-b19e-4f69-b247-f85df12fd3d9|work|∅|900.000000|singleton|active|0|2|2|0|f|2026-10-13 16:39:31.672995+00|2026-10-13 16:39:33.673737+00|invoice:7|∅|00:15:00|2026-10-13 16:39:30.672995+00|∅|2026-10-27 16:39:33.672995+00|∅|∅
+singleton|invoice:7|active
+singleton|invoice:7|created
+standard|-|active
+TRACE src/manager.js:Manager -> src/plans.js:fetchNextJob -> src/manager.js:fetch -> src/db.js:executeSql

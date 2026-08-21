@@ -2,6 +2,23 @@
   "id": "sql-s3-enrollment",
   "language": "sql",
   "sizeTier": "small",
+  "summaryRubric": [
+    {
+      "id": "records",
+      "point": "Distinguishes an application from its reviewer-owned review rows.",
+      "weight": 2
+    },
+    {
+      "id": "write",
+      "point": "Explains how the function inserts a recommendation and returns its generated key.",
+      "weight": 2
+    },
+    {
+      "id": "audit",
+      "point": "Explains how filtered counts are joined back to each application.",
+      "weight": 2
+    }
+  ],
   "symbols": [
     {
       "file": "migrations/001_schema.sql",
@@ -25,6 +42,24 @@
       "file": "functions/record_review.sql",
       "name": "record_application_review",
       "kind": "function",
+      "range": [
+        1,
+        16
+      ]
+    },
+    {
+      "file": "reports/decision_audit.sql",
+      "name": "review_counts",
+      "kind": "cte",
+      "range": [
+        2,
+        9
+      ]
+    },
+    {
+      "file": "reports/decision_audit.sql",
+      "name": "decision_audit",
+      "kind": "view",
       "range": [
         1,
         16

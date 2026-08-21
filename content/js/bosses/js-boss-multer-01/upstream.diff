@@ -1,0 +1,63 @@
+diff --git a/lib/make-middleware.js b/lib/make-middleware.js
+index 2c15f248d4f4d221bd9e2b2e1092b8d5c46d2bdd..a2e5a2fc2629ae798cfe37304691e32754279c39 100644
+--- a/lib/make-middleware.js
++++ b/lib/make-middleware.js
+@@ -1,4 +1,5 @@
+ var is = require('type-is')
++var AsyncResource = require('async_hooks').AsyncResource
+ var Busboy = require('busboy')
+ var appendField = require('append-field')
+ 
+@@ -15,6 +16,16 @@ function drainStream (stream) {
+ 
+ function makeMiddleware (setup) {
+   return function multerMiddleware (req, res, next) {
++    // Preserve the caller's async context (AsyncLocalStorage, CLS) across the
++    // busboy stream events that eventually call next(). runInAsyncScope exists
++    // since Node 9 and passes arguments through on every version, unlike the
++    // static AsyncResource.bind, which drops them on Node 14.
++    var resource = new AsyncResource('multer')
++    var originalNext = next
++    next = function (err) {
++      resource.runInAsyncScope(originalNext, null, err)
++    }
++
+     if (!is(req, ['multipart'])) return next()
+ 
+     var options = setup()
+diff --git a/test/functionality.js b/test/functionality.js
+index 83d296de2780136f7b725e699a803bdd14dd810e..2175705e60b19356ff82169c1703671b7d61b452 100644
+--- a/test/functionality.js
++++ b/test/functionality.js
+@@ -1,6 +1,7 @@
+ /* eslint-env mocha */
+ 
+ var assert = require('assert')
++var asyncHooks = require('async_hooks')
+ 
+ var path = require('path')
+ 
+@@ -137,4 +138,23 @@ describe('Functionality', function () {
+       done()
+     })
+   })
++
++  var itWithAsyncLocalStorage = asyncHooks.AsyncLocalStorage ? it : it.skip
++  itWithAsyncLocalStorage('should preserve async_hooks context', function (done) {
++    makeStandardEnv(function (err, env) {
++      if (err) return done(err)
++
++      var parser = env.upload.single('small0')
++      env.form.append('small0', util.file('small0.dat'))
++
++      var asyncLocalStorage = new asyncHooks.AsyncLocalStorage()
++      asyncLocalStorage.run('foo', function () {
++        util.submitForm(parser, env.form, function (err, req) {
++          assert.ifError(err)
++          assert.strictEqual(asyncLocalStorage.getStore(), 'foo')
++          done()
++        })
++      })
++    })
++  })
+ })

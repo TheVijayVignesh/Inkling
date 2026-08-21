@@ -2517,830 +2517,651 @@
       "difficulty": 4
     },
     {
-      "id": "js-s2-basket-q01",
+      "id": "js-s2-agenda-q1",
       "conceptIds": [
-        "js-values-copy"
+        "js-dates",
+        "js-arrays"
       ],
       "stage": 2,
-      "prompt": "In `src/basket.js`, click the function that creates a new outer object while retaining unchanged nested references.",
+      "type": "predict_output",
+      "prompt": "Pass these two appointments to the current `sortSlots` and `agendaSummary` implementations. What lines do the calls print, in order?\n\n```js\nimport { sortSlots, agendaSummary } from './src/index.js';\nconst rows=[{id:'later',start:'2025-02-28T23:30:00Z',end:'2025-03-01T00:00:00Z'},{id:'earlier',start:'2025-03-01T01:00:00+02:00',end:'2025-03-01T02:00:00+02:00'}];\nconsole.log(sortSlots(rows).map(x=>x.id).join(',')); console.log(agendaSummary(rows).map(x=>x.day+':'+x.count).join('|'));\n```",
       "codeRef": {
-        "repoId": "js-s2-basket",
-        "file": "src/basket.js"
+        "repoId": "js-s2-agenda",
+        "file": "src/index.js"
       },
+      "answerKey": null,
       "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
+        "Track which helper reads source strings and which helper derives a day key."
       ],
-      "difficulty": 1,
-      "type": "click_function",
-      "answerKey": {
-        "file": "src/basket.js",
-        "name": "copyLine"
-      }
+      "difficulty": 2
     },
     {
-      "id": "js-s2-basket-q04",
+      "id": "js-s2-agenda-q2",
       "conceptIds": [
-        "js-values-copy"
+        "js-dates"
       ],
       "stage": 2,
-      "prompt": "Which statements about `snapshot()` are true?",
+      "type": "short_answer",
+      "prompt": "For a slot from 2025-01-01 10:15+02:00 to 2025-01-01 09:45Z, what number does `durationMinutes` return?",
       "codeRef": {
-        "repoId": "js-s2-basket",
-        "file": "src/basket.js"
+        "repoId": "js-s2-agenda",
+        "file": "src/index.js"
       },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
+      "answerKey": {
+        "accept": [
+          "90"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s2-agenda-q3",
+      "conceptIds": [
+        "js-dates",
+        "js-arrays"
       ],
-      "difficulty": 3,
+      "stage": 2,
       "type": "multi_select",
+      "prompt": "Which statements match the scheduling helpers? Select all that apply.",
+      "codeRef": {
+        "repoId": "js-s2-agenda",
+        "file": "src/index.js"
+      },
       "choices": [
-        "It returns a new array.",
-        "Each line gets a new outer object.",
-        "Nested `product` objects are deep-cloned.",
-        "The saved basket lines are not replaced by the snapshots."
+        "Sorting returns a new array and leaves the input order intact.",
+        "A slot is available when its start is equal to now.",
+        "Two intervals that only touch at an endpoint do not overlap.",
+        "Grouping uses the UTC calendar day of the start instant."
       ],
       "answerKey": {
         "correct": [
           0,
-          1,
+          2,
           3
         ]
-      }
-    },
-    {
-      "id": "js-s2-basket-q05",
-      "conceptIds": [
-        "js-values-copy"
-      ],
-      "stage": 2,
-      "prompt": "If one tea is added and then two more are added, how many units does `countUnits()` return?",
-      "codeRef": {
-        "repoId": "js-s2-basket",
-        "file": "src/basket.js"
       },
       "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
+        "Use an equality boundary for availability, an endpoint-touching pair for overlap, and compare the input with the returned array."
       ],
-      "difficulty": 3,
+      "difficulty": 3
+    },
+    {
+      "id": "js-s2-agenda-q4",
+      "conceptIds": [
+        "js-dates",
+        "js-arrays"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Two calendar appointments are displayed in an order that disagrees with their chronological start times when one timestamp has an offset. While reviewing index.js, click the line that decides the displayed order.",
+      "codeRef": {
+        "repoId": "js-s2-agenda",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "file": "src/index.js",
+        "range": [
+          21,
+          21
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s2-agenda-q5",
+      "conceptIds": [
+        "js-dates",
+        "js-arrays"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain how a slot is validated and how the agenda is ordered and grouped. Describe the current comparator accurately, including how it differs from chronological ordering for offset-bearing timestamps.",
+      "codeRef": {
+        "repoId": "js-s2-agenda",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "parse",
+          "point": "Explains parseSlot constructs Dates and rejects invalid endpoints.",
+          "weight": 2
+        },
+        {
+          "id": "order",
+          "point": "Explains sortSlots sorts a copy by lexicographic comparison of the original start strings, which can disagree with instant order.",
+          "weight": 2
+        },
+        {
+          "id": "groups",
+          "point": "Explains dayGroups converts starts to ISO UTC day keys and collects rows in a Map.",
+          "weight": 3
+        },
+        {
+          "id": "boundary",
+          "point": "Explains availability and overlap use strict comparisons at time boundaries.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "explain-file"
+    },
+    {
+      "id": "js-s2-ingest-q1",
+      "conceptIds": [
+        "js-regex",
+        "js-arrays"
+      ],
+      "stage": 2,
+      "type": "predict_output",
+      "prompt": "Parse the valid rows, exclude held and malformed rows from the accepted totals, and print both outputs. What appears?\n\n```js\nimport { parseBatch, report, rowIds } from './src/index.js';\nconst text='A12|ok|4\\nA13|hold|8\\nB3|ok|2'; const rows=parseBatch(text);\nconsole.log(report(text).map(([zone,n])=>zone+':'+n).join('|')); console.log(rowIds(rows).join(','));\n```",
+      "codeRef": {
+        "repoId": "js-s2-ingest",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "hints": [
+        "The regular expression has four capture groups; malformed lines become null before aggregation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s2-ingest-q2",
+      "conceptIds": [
+        "js-regex"
+      ],
+      "stage": 2,
       "type": "short_answer",
+      "prompt": "What single value does `parseRow(\"a12|ok|4\")` return?",
+      "codeRef": {
+        "repoId": "js-s2-ingest",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "accept": [
+          "null"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s2-ingest-q3",
+      "conceptIds": [
+        "js-regex",
+        "js-arrays"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "For `A12|ok|4`, `B3|hold|8`, and `bad`, which statements are true? Select all that apply.",
+      "codeRef": {
+        "repoId": "js-s2-ingest",
+        "file": "src/index.js"
+      },
+      "choices": [
+        "The parsed id and units are numbers.",
+        "The report includes units from held rows.",
+        "The malformed line appears in rejectedLines.",
+        "The status set from parsed rows includes skip."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [
+        "Trace null filtering separately from status filtering."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s2-ingest-q4",
+      "conceptIds": [
+        "js-regex"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "A vendor adds whitespace around each row, but valid rows with surrounding whitespace start appearing in the malformed-row report. While reviewing index.js, click the line with the inconsistent match.",
+      "codeRef": {
+        "repoId": "js-s2-ingest",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "file": "src/index.js",
+        "range": [
+          33,
+          33
+        ]
+      },
+      "hints": [
+        "Compare the value passed to the expression in this path with the parser path."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s2-ingest-q5",
+      "conceptIds": [
+        "js-arrays"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "Given these three rows: `A12|ok|4`, `A13|hold|8`, `B3|ok|2`, what entries does `countByStatus(rowsForZone(rows, \"A\"))` contain? Write status=count pairs in insertion order, separated by a comma and space.",
+      "codeRef": {
+        "repoId": "js-s2-ingest",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "accept": [
+          "ok=1, hold=1"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 5
+    },
+    {
+      "id": "js-s2-orchard-q1",
+      "conceptIds": [
+        "js-arrays",
+        "js-collections",
+        "js-immutability"
+      ],
+      "stage": 2,
+      "type": "predict_output",
+      "prompt": "Trace the cart through a duplicate add, then apply the discount. What do the three logged values show?\n\n```js\nimport { createCart, subtotal, applyDiscount } from './src/index.js';\nconst c = createCart(); c.add('tea', 2); c.add('tea');\nconst before = c.snapshot(); const after = applyDiscount(before, 10);\nconsole.log(subtotal(before)); console.log(subtotal(after)); console.log(c.snapshot()[0].quantity);\n```",
+      "codeRef": {
+        "repoId": "js-s2-orchard",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "hints": [
+        "Track the cart quantity before evaluating each derived value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s2-orchard-q2",
+      "conceptIds": [
+        "js-arrays",
+        "js-immutability"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "A cart has one tea line with quantity 3. A caller changes the quantity on a returned snapshot to 99, then asks for another snapshot. What quantity does the new snapshot contain?",
+      "codeRef": {
+        "repoId": "js-s2-orchard",
+        "file": "src/index.js"
+      },
       "answerKey": {
         "accept": [
           "3"
         ],
         "match": "number"
-      }
+      },
+      "hints": [],
+      "difficulty": 2
     },
     {
-      "id": "js-s2-basket-q06",
+      "id": "js-s2-orchard-q3",
       "conceptIds": [
-        "js-values-copy"
+        "js-arrays",
+        "js-collections",
+        "js-immutability"
       ],
       "stage": 2,
-      "prompt": "A caller expects a copied line to have independent product details. Click the line that makes only a shallow copy.\n\n```js\nexport function copyLine(line) {\n  return { ...line };\n}\n```",
-      "codeRef": {
-        "repoId": "js-s2-basket",
-        "file": "src/basket.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 4,
-      "type": "spot_error",
-      "answerKey": {
-        "lines": [
-          2
-        ]
-      }
-    },
-    {
-      "id": "js-s2-scope-q01",
-      "conceptIds": [
-        "js-scope"
-      ],
-      "stage": 2,
-      "prompt": "In `src/roster.js`, click the function whose local cursor survives between calls through a returned function.",
-      "codeRef": {
-        "repoId": "js-s2-scope",
-        "file": "src/roster.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 1,
-      "type": "click_function",
-      "answerKey": {
-        "file": "src/roster.js",
-        "name": "makeRoster"
-      }
-    },
-    {
-      "id": "js-s2-scope-q04",
-      "conceptIds": [
-        "js-scope"
-      ],
-      "stage": 2,
-      "prompt": "Which statements about the scopes in `preview()` are true?",
-      "codeRef": {
-        "repoId": "js-s2-scope",
-        "file": "src/roster.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 3,
       "type": "multi_select",
+      "prompt": "For a cart with four teas, which statements are true? Select all that apply.",
+      "codeRef": {
+        "repoId": "js-s2-orchard",
+        "file": "src/index.js"
+      },
       "choices": [
-        "`label` is scoped to the function.",
-        "`current` is available after the `if` block.",
-        "`var label` is visible throughout the function body.",
-        "`members` is a local variable of `preview()`."
+        "The `drink` tag group contains the tea SKU once.",
+        "Applying a discount changes the input line’s nested item price.",
+        "A line whose quantity equals stock appears in `stockWarnings`.",
+        "The tag array on a cart line is independent of the catalog tag array."
       ],
       "answerKey": {
         "correct": [
           0,
-          2
+          1
         ]
-      }
-    },
-    {
-      "id": "js-s2-scope-q05",
-      "conceptIds": [
-        "js-scope"
-      ],
-      "stage": 2,
-      "prompt": "What string does `preview()` return?",
-      "codeRef": {
-        "repoId": "js-s2-scope",
-        "file": "src/roster.js"
       },
       "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
+        "Use the returned group, the input and output prices, and a boundary quantity equal to stock."
       ],
-      "difficulty": 3,
-      "type": "short_answer",
-      "answerKey": {
-        "accept": [
-          "Asha"
-        ],
-        "match": "exact"
-      }
+      "difficulty": 3
     },
     {
-      "id": "js-s2-scope-q06",
+      "id": "js-s2-orchard-q4",
       "conceptIds": [
-        "js-scope"
+        "js-collections",
+        "js-immutability"
       ],
       "stage": 2,
-      "prompt": "This code must return the block value after the conditional. Click the declaration that cannot be read from the return statement.\n\n```js\nfunction choose(flag) {\n  if (flag) {\n    let current = \"ready\";\n  }\n  return current;\n}\n```",
+      "type": "click_line",
+      "prompt": "While reviewing index.js, a promotion preview changes the amount in the customer’s active cart before checkout, even though it is meant to be disposable. Click the line that lets the shared state leak.",
       "codeRef": {
-        "repoId": "js-s2-scope",
-        "file": "src/roster.js"
+        "repoId": "js-s2-orchard",
+        "file": "src/index.js"
       },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 4,
-      "type": "spot_error",
       "answerKey": {
-        "lines": [
-          3
+        "file": "src/index.js",
+        "range": [
+          30,
+          30
         ]
-      }
-    },
-    {
-      "id": "js-s2-fees-q01",
-      "conceptIds": [
-        "js-functions"
-      ],
-      "stage": 2,
-      "prompt": "In `src/fees.js`, click the function that gathers optional trailing adjustments.",
-      "codeRef": {
-        "repoId": "js-s2-fees",
-        "file": "src/fees.js"
       },
       "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
+        "Compare how the cart line and its nested item are copied."
       ],
-      "difficulty": 1,
-      "type": "click_function",
-      "answerKey": {
-        "file": "src/fees.js",
-        "name": "lineFee"
-      }
+      "difficulty": 4
     },
     {
-      "id": "js-s2-fees-q04",
+      "id": "js-s2-orchard-q5",
       "conceptIds": [
-        "js-functions"
+        "js-arrays",
+        "js-collections",
+        "js-immutability"
       ],
       "stage": 2,
-      "prompt": "Which statements about the function parameters are true?",
+      "type": "free_text",
+      "prompt": "Explain how a line moves from catalog lookup to a total, and identify which copy boundaries protect the catalog and which nested data can still be shared.",
       "codeRef": {
-        "repoId": "js-s2-fees",
-        "file": "src/fees.js"
+        "repoId": "js-s2-orchard",
+        "file": "src/index.js"
       },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "catalog",
+          "point": "Describes lookup through the Map and the copied item stored on a new line.",
+          "weight": 2
+        },
+        {
+          "id": "merge",
+          "point": "Explains duplicate SKUs increment the existing line quantity.",
+          "weight": 2
+        },
+        {
+          "id": "total",
+          "point": "Explains subtotal uses reduce over price times quantity.",
+          "weight": 2
+        },
+        {
+          "id": "copy",
+          "point": "Distinguishes the shallow snapshot copy from the nested item and tags references shared with the cart/catalog.",
+          "weight": 3
+        }
       ],
-      "difficulty": 3,
-      "type": "multi_select",
-      "choices": [
-        "`adjustments` is an array.",
-        "The default `kind` is used when it is undefined.",
-        "The default `minimum` is used when it is 0.",
-        "The rest parameter must follow other parameters."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1,
-          3
-        ]
-      }
+      "hints": [],
+      "difficulty": 5,
+      "task": "explain-file"
     },
     {
-      "id": "js-s2-fees-q05",
+      "id": "js-s2-sessions-q1",
       "conceptIds": [
-        "js-functions"
-      ],
-      "stage": 2,
-      "prompt": "What number does `feeForExample()` return?",
-      "codeRef": {
-        "repoId": "js-s2-fees",
-        "file": "src/fees.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 3,
-      "type": "short_answer",
-      "answerKey": {
-        "accept": [
-          "0.96"
-        ],
-        "match": "number"
-      }
-    },
-    {
-      "id": "js-s2-fees-q06",
-      "conceptIds": [
-        "js-functions"
-      ],
-      "stage": 2,
-      "prompt": "The caller expects a zero minimum to be preserved. Click the expression that replaces zero with the fallback.\n\n```js\nfunction withMinimum(fee, minimum = 1) {\n  return Math.max(fee, minimum || 1);\n}\n```",
-      "codeRef": {
-        "repoId": "js-s2-fees",
-        "file": "src/fees.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 4,
-      "type": "spot_error",
-      "answerKey": {
-        "lines": [
-          2
-        ]
-      }
-    },
-    {
-      "id": "js-s2-session-q01",
-      "conceptIds": [
+        "js-closures",
         "js-this"
       ],
       "stage": 2,
-      "prompt": "In `src/session.js`, click the method that returns a function using the surrounding method receiver later.",
+      "type": "predict_output",
+      "prompt": "Track two touches, advance the clock, and inspect both the summary and latest event. What is printed?\n\n```js\nimport { createSession, summarize, latestEvent } from './src/index.js';\nlet t=10; const s=createSession('u7',()=>t); const receiver=s.touch(); t=14; receiver.touch('sync');\nconsole.log(summarize(s)); console.log(latestEvent(s).at); console.log(receiver===s);\n```",
       "codeRef": {
-        "repoId": "js-s2-session",
-        "file": "src/session.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 1,
-      "type": "click_function",
-      "answerKey": {
-        "file": "src/session.js",
-        "name": "makeLabelReader"
-      }
-    },
-    {
-      "id": "js-s2-session-q04",
-      "conceptIds": [
-        "js-this"
-      ],
-      "stage": 2,
-      "prompt": "Which statements about the calls in this file are true?",
-      "codeRef": {
-        "repoId": "js-s2-session",
-        "file": "src/session.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 3,
-      "type": "multi_select",
-      "choices": [
-        "`session.record.call(session, event)` supplies `session` as the receiver.",
-        "`bindLabel` returns a function bound to `session`.",
-        "Extracting `session.label` automatically keeps `session` as its receiver.",
-        "Calling `session.label()` supplies `session` as its receiver."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1,
-          3
-        ]
-      }
-    },
-    {
-      "id": "js-s2-session-q05",
-      "conceptIds": [
-        "js-this"
-      ],
-      "stage": 2,
-      "prompt": "For a session with name `Ari` and no events, what string does `labelFrom(session)` return?",
-      "codeRef": {
-        "repoId": "js-s2-session",
-        "file": "src/session.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 3,
-      "type": "short_answer",
-      "answerKey": {
-        "accept": [
-          "Ari (0)"
-        ],
-        "match": "exact"
-      }
-    },
-    {
-      "id": "js-s2-session-q06",
-      "conceptIds": [
-        "js-this"
-      ],
-      "stage": 2,
-      "prompt": "The callback should record events on the provided session. Click the line where the method is passed without preserving its receiver.\n\n```js\nexport function recordMany(session, events) {\n  return events.map(session.record);\n}\n```",
-      "codeRef": {
-        "repoId": "js-s2-session",
-        "file": "src/session.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 4,
-      "type": "spot_error",
-      "answerKey": {
-        "lines": [
-          2
-        ]
-      }
-    },
-    {
-      "id": "js-s2-rankings-q01",
-      "conceptIds": [
-        "js-arrays"
-      ],
-      "stage": 2,
-      "prompt": "In `src/rankings.js`, click the function that creates a reordered copy before sorting.",
-      "codeRef": {
-        "repoId": "js-s2-rankings",
-        "file": "src/rankings.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 1,
-      "type": "click_function",
-      "answerKey": {
-        "file": "src/rankings.js",
-        "name": "rankEntries"
-      }
-    },
-    {
-      "id": "js-s2-rankings-q04",
-      "conceptIds": [
-        "js-arrays"
-      ],
-      "stage": 2,
-      "prompt": "Which statements about these helpers are true?",
-      "codeRef": {
-        "repoId": "js-s2-rankings",
-        "file": "src/rankings.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 3,
-      "type": "multi_select",
-      "choices": [
-        "`rankEntries` does not sort the input array itself.",
-        "`activeEntries` creates an array of matching entries.",
-        "`totalPoints` sums each entry once.",
-        "`podium` returns every entry name."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1,
-          2
-        ]
-      }
-    },
-    {
-      "id": "js-s2-rankings-q05",
-      "conceptIds": [
-        "js-arrays"
-      ],
-      "stage": 2,
-      "prompt": "What is the total point count across all three entries?",
-      "codeRef": {
-        "repoId": "js-s2-rankings",
-        "file": "src/rankings.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 3,
-      "type": "short_answer",
-      "answerKey": {
-        "accept": [
-          "25"
-        ],
-        "match": "number"
-      }
-    },
-    {
-      "id": "js-s2-rankings-q06",
-      "conceptIds": [
-        "js-arrays"
-      ],
-      "stage": 2,
-      "prompt": "The numeric entries should sort from largest to smallest. Click the line that uses the default string comparison.\n\n```js\nexport function rankEntries(input) {\n  return [...input].sort();\n}\n```",
-      "codeRef": {
-        "repoId": "js-s2-rankings",
-        "file": "src/rankings.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 4,
-      "type": "spot_error",
-      "answerKey": {
-        "lines": [
-          2
-        ]
-      }
-    },
-    {
-      "id": "js-s2-registry-q01",
-      "conceptIds": [
-        "js-collections"
-      ],
-      "stage": 2,
-      "prompt": "In `src/registry.js`, click the function that creates the registry and its three collections.",
-      "codeRef": {
-        "repoId": "js-s2-registry",
-        "file": "src/registry.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 1,
-      "type": "click_function",
-      "answerKey": {
-        "file": "src/registry.js",
-        "name": "createRegistry"
-      }
-    },
-    {
-      "id": "js-s2-registry-q04",
-      "conceptIds": [
-        "js-collections"
-      ],
-      "stage": 2,
-      "prompt": "Which statements about the collections are true?",
-      "codeRef": {
-        "repoId": "js-s2-registry",
-        "file": "src/registry.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 3,
-      "type": "multi_select",
-      "choices": [
-        "`records` is keyed by record ID.",
-        "`labels` stores each label once.",
-        "`metadata` accepts primitive keys.",
-        "`records.get(id)` returns the stored record."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1,
-          3
-        ]
-      }
-    },
-    {
-      "id": "js-s2-registry-q05",
-      "conceptIds": [
-        "js-collections"
-      ],
-      "stage": 2,
-      "prompt": "How many unique labels remain after adding two records with the same label?",
-      "codeRef": {
-        "repoId": "js-s2-registry",
-        "file": "src/registry.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 3,
-      "type": "short_answer",
-      "answerKey": {
-        "accept": [
-          "1"
-        ],
-        "match": "number"
-      }
-    },
-    {
-      "id": "js-s2-registry-q06",
-      "conceptIds": [
-        "js-collections"
-      ],
-      "stage": 2,
-      "prompt": "The registry should retrieve metadata for the original object key. Click the lookup that substitutes a different object.\n\n```js\nconst record = { id: 3 };\nmetadata.set(record, { created: true });\nmetadata.get({ id: 3 });\n```",
-      "codeRef": {
-        "repoId": "js-s2-registry",
-        "file": "src/registry.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 4,
-      "type": "spot_error",
-      "answerKey": {
-        "lines": [
-          3
-        ]
-      }
-    },
-    {
-      "id": "js-s2-receipts-q01",
-      "conceptIds": [
-        "js-promises"
-      ],
-      "stage": 2,
-      "prompt": "In `src/receipts.js`, click the function that combines all inputs while rejecting if any one rejects.",
-      "codeRef": {
-        "repoId": "js-s2-receipts",
-        "file": "src/receipts.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 1,
-      "type": "click_function",
-      "answerKey": {
-        "file": "src/receipts.js",
-        "name": "loadMany"
-      }
-    },
-    {
-      "id": "js-s2-receipts-q04",
-      "conceptIds": [
-        "js-promises"
-      ],
-      "stage": 2,
-      "prompt": "Which statements about these helpers are true?",
-      "codeRef": {
-        "repoId": "js-s2-receipts",
-        "file": "src/receipts.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 3,
-      "type": "multi_select",
-      "choices": [
-        "`Promise.all` preserves input order in its fulfillment array.",
-        "`Promise.allSettled` reports each input outcome.",
-        "`Promise.race` waits for every input before settling.",
-        "`recover` turns a rejection into a fulfillment with 0."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1,
-          3
-        ]
-      }
-    },
-    {
-      "id": "js-s2-receipts-q05",
-      "conceptIds": [
-        "js-promises"
-      ],
-      "stage": 2,
-      "prompt": "What number does `recover` fulfill with when `totalFor` rejects?",
-      "codeRef": {
-        "repoId": "js-s2-receipts",
-        "file": "src/receipts.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 3,
-      "type": "short_answer",
-      "answerKey": {
-        "accept": [
-          "0"
-        ],
-        "match": "number"
-      }
-    },
-    {
-      "id": "js-s2-receipts-q06",
-      "conceptIds": [
-        "js-promises"
-      ],
-      "stage": 2,
-      "prompt": "The caller expects errors from the receipt lookup to remain rejected. Click the handler that converts them into a successful value.\n\n```js\nexport function recover(id, store) {\n  return totalFor(id, store).catch(() => 0);\n}\n```",
-      "codeRef": {
-        "repoId": "js-s2-receipts",
-        "file": "src/receipts.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 4,
-      "type": "spot_error",
-      "answerKey": {
-        "lines": [
-          2
-        ]
-      }
-    },
-    {
-      "id": "js-s2-calendar-q01",
-      "conceptIds": [
-        "js-dates"
-      ],
-      "stage": 2,
-      "prompt": "In `src/calendar.js`, click the function that validates and constructs a timestamp from input.",
-      "codeRef": {
-        "repoId": "js-s2-calendar",
-        "file": "src/calendar.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 1,
-      "type": "click_function",
-      "answerKey": {
-        "file": "src/calendar.js",
-        "name": "parseInstant"
-      }
-    },
-    {
-      "id": "js-s2-calendar-q04",
-      "conceptIds": [
-        "js-dates"
-      ],
-      "stage": 2,
-      "prompt": "Which statements about this file are true?",
-      "codeRef": {
-        "repoId": "js-s2-calendar",
-        "file": "src/calendar.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 3,
-      "type": "multi_select",
-      "choices": [
-        "`toISOString()` formats in UTC.",
-        "`getUTCDate()` is independent of the machine’s local zone.",
-        "The window includes its opening instant.",
-        "The window includes its closing instant."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1,
-          2
-        ]
-      }
-    },
-    {
-      "id": "js-s2-calendar-q05",
-      "conceptIds": [
-        "js-dates"
-      ],
-      "stage": 2,
-      "prompt": "What UTC day-of-month does `dayOfMonth(\"2024-01-31T20:00:00-04:00\")` return?",
-      "codeRef": {
-        "repoId": "js-s2-calendar",
-        "file": "src/calendar.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 3,
-      "type": "short_answer",
-      "answerKey": {
-        "accept": [
-          "1"
-        ],
-        "match": "number"
-      }
-    },
-    {
-      "id": "js-s2-calendar-q06",
-      "conceptIds": [
-        "js-dates"
-      ],
-      "stage": 2,
-      "prompt": "The boundary should represent the first instant of the next month in UTC. Click the line using a local-time constructor.\n\n```js\nfunction monthStart(year, monthNumber) {\n  return new Date(year, monthNumber - 1, 1);\n}\n```",
-      "codeRef": {
-        "repoId": "js-s2-calendar",
-        "file": "src/calendar.js"
-      },
-      "hints": [
-        "Follow the values and calls involved in the described behavior.",
-        "Compare the relevant operation with the expected behavior."
-      ],
-      "difficulty": 4,
-      "type": "spot_error",
-      "answerKey": {
-        "lines": [
-          2
-        ]
-      }
-    },
-    {
-      "id": "js-s3-dispatch-q01",
-      "conceptIds": [
-        "js-promises"
-      ],
-      "stage": 3,
-      "prompt": "What line is printed by this driver?\n\n```js\nimport { main } from \"./src/index.js\";\nawait main();\n```",
-      "codeRef": {
-        "repoId": "js-s3-dispatch",
+        "repoId": "js-s2-sessions",
         "file": "src/index.js"
       },
       "answerKey": null,
       "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
+        "Track the event created by each method call and the clock value at that point."
       ],
-      "difficulty": 2,
-      "type": "predict_output"
+      "difficulty": 2
     },
     {
-      "id": "js-s3-dispatch-q02",
+      "id": "js-s2-sessions-q2",
       "conceptIds": [
-        "js-promises"
+        "js-closures",
+        "js-this"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "Start with a fresh active session from `createSession(\"a\")`. Save its `touch` method, call the saved function with label `x`, then print `String(returnValue)` and `s.status().eventCount`. What two values appear?",
+      "codeRef": {
+        "repoId": "js-s2-sessions",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "accept": [
+          "undefined 1"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s2-sessions-q3",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which registry outcomes follow from the implementation? Select all that apply.",
+      "codeRef": {
+        "repoId": "js-s2-sessions",
+        "file": "src/index.js"
+      },
+      "choices": [
+        "Opening the same id twice returns the same session object.",
+        "Closing all sessions removes their keys from the registry.",
+        "activeUsers returns a new array of open user IDs.",
+        "A closed session can record another touch."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [
+        "Separate the registry’s captured Map from each session’s private active flag."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s2-sessions-q4",
+      "conceptIds": [
+        "js-this"
+      ],
+      "stage": 2,
+      "type": "click_function",
+      "prompt": "A telemetry hook records the event, but its caller cannot chain the returned session because a saved method was invoked without its object. While reviewing index.js, locate the wrapper causing the detached call.",
+      "codeRef": {
+        "repoId": "js-s2-sessions",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "file": "src/index.js",
+        "name": "touchDetached"
+      },
+      "hints": [
+        "Follow the function value after it is assigned to a local binding."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s2-sessions-q5",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain how the registry avoids duplicate sessions and how a session retains and exposes its history. Include what closing changes.",
+      "codeRef": {
+        "repoId": "js-s2-sessions",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "registry",
+          "point": "Explains the Map keeps one session per user id and open reuses the stored instance.",
+          "weight": 2
+        },
+        {
+          "id": "state",
+          "point": "Identifies active, lastSeen, and events as state captured by the session methods.",
+          "weight": 3
+        },
+        {
+          "id": "touch",
+          "point": "Explains touch updates lastSeen and appends an event only while active.",
+          "weight": 2
+        },
+        {
+          "id": "close",
+          "point": "Explains close marks inactive and appends a closed event without deleting the registry entry.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "explain-file"
+    },
+    {
+      "id": "js-s2-tasks-q1",
+      "conceptIds": [
+        "js-promises",
+        "js-async"
+      ],
+      "stage": 2,
+      "type": "predict_output",
+      "prompt": "Run two tasks in sequence, one successful and one rejected. What are the formatted outcomes, audit states, and close count?\n\n```js\nimport { runBatch, countFailures, auditStates, createHandlers, formatResult } from './src/index.js';\nconst h=createHandlers(async t=>{if(t.id===2) throw new Error('offline'); return t.id*10});\nconst r=await runBatch([{id:1},{id:2}],h); console.log(r.results.map(formatResult).join('|')); console.log(countFailures(r.results), h.closed(), [...auditStates(r.log)].map(x=>x.join(':')).join(','));\n```",
+      "codeRef": {
+        "repoId": "js-s2-tasks",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "hints": [
+        "Track each task result and audit entry as separate outputs."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s2-tasks-q2",
+      "conceptIds": [
+        "js-promises",
+        "js-async",
+        "js-errors"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "Call `runOne` for `{id:\"x\"}` with `execute` rejecting `Error(\"no\")` and `close` resolving. Print, in order, the returned `id`, returned `error`, last log state, and whether close ran. What exact four values appear?",
+      "codeRef": {
+        "repoId": "js-s2-tasks",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "accept": [
+          "x no failed true"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s2-tasks-q3",
+      "conceptIds": [
+        "js-promises",
+        "js-async",
+        "js-errors"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which statements describe the two batch runners? Select all that apply.",
+      "codeRef": {
+        "repoId": "js-s2-tasks",
+        "file": "src/index.js"
+      },
+      "choices": [
+        "runBatch preserves task order and completes one task before starting the next.",
+        "runConcurrent starts both task callbacks before either callback resolves.",
+        "runOne skips close when execute rejects.",
+        "retry throws the last observed failure after its attempts are exhausted."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Use deferred promises to distinguish start order from completion order."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s2-tasks-q4",
+      "conceptIds": [
+        "js-errors"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "A task execution succeeds, but its cleanup hook rejects and the whole batch rejects instead of returning the task result. While reviewing index.js, click the line that lets that rejection escape.",
+      "codeRef": {
+        "repoId": "js-s2-tasks",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "file": "src/index.js",
+        "range": [
+          13,
+          13
+        ]
+      },
+      "hints": [
+        "Follow the awaited cleanup after the catch branch has finished."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s2-tasks-q5",
+      "conceptIds": [
+        "js-collections"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "Run `runBatch` on two tasks with id `x`; the first execution resolves and the second rejects. Let its result be `r`. What single state does `auditStates(r.log).get(\"x\")` return?",
+      "codeRef": {
+        "repoId": "js-s2-tasks",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "accept": [
+          "failed"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 5
+    },
+    {
+      "id": "js-s3-dispatch-q1",
+      "conceptIds": [
+        "js-promises",
+        "js-async"
       ],
       "stage": 3,
-      "prompt": "Trace one requested job from the entry point through lookup, transformation, and formatting. Include the functions in the order they run.",
+      "type": "ordered_trace",
+      "prompt": "Follow the entry point as requested jobs become printed reports. Put the listed operations in the order they occur.",
       "codeRef": {
         "repoId": "js-s3-dispatch",
         "file": "src/index.js"
@@ -3377,42 +3198,17 @@
           }
         ]
       },
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 2,
-      "type": "ordered_trace"
+      "hints": [],
+      "difficulty": 3
     },
     {
-      "id": "js-s3-dispatch-q03",
+      "id": "js-s3-dispatch-q2",
       "conceptIds": [
-        "js-promises"
+        "js-strings"
       ],
       "stage": 3,
-      "prompt": "Which function turns a loaded job into a copy that includes its derived outcome?",
-      "codeRef": {
-        "repoId": "js-s3-dispatch",
-        "file": "src/index.js"
-      },
-      "answerKey": {
-        "file": "src/jobs.js",
-        "name": "executeJob"
-      },
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 2,
-      "type": "click_function"
-    },
-    {
-      "id": "js-s3-dispatch-q04",
-      "conceptIds": [
-        "js-promises"
-      ],
-      "stage": 3,
-      "prompt": "Click the condition that determines which outcome label a job receives.",
+      "type": "click_line",
+      "prompt": "A six-character payload is being flagged for manual review, although the service policy sends only longer payloads there. While reviewing index.js, click the line that assigns this outcome.",
       "codeRef": {
         "repoId": "js-s3-dispatch",
         "file": "src/index.js"
@@ -3420,93 +3216,136 @@
       "answerKey": {
         "file": "src/jobs.js",
         "range": [
-          9,
-          9
+          8,
+          8
         ]
       },
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 3,
-      "type": "click_line"
+      "hints": [],
+      "difficulty": 3
     },
     {
-      "id": "js-s3-dispatch-q06",
+      "id": "js-s3-dispatch-q3",
       "conceptIds": [
-        "js-promises"
+        "js-promises",
+        "js-errors",
+        "js-async",
+        "js-collections",
+        "js-strings"
       ],
       "stage": 3,
-      "prompt": "Which statements about `main()` are true?",
-      "codeRef": {
-        "repoId": "js-s3-dispatch",
-        "file": "src/index.js"
-      },
-      "answerKey": {
-        "correct": [
-          0,
-          1,
-          3
-        ]
-      },
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 3,
-      "type": "multi_select",
-      "choices": [
-        "It calls `queue.run` with IDs 1 and 2.",
-        "It waits for the run promise before printing.",
-        "It prints in whichever request finishes first, regardless of input order.",
-        "It returns the reports array after logging."
-      ]
-    },
-    {
-      "id": "js-s3-dispatch-q10",
-      "conceptIds": [
-        "js-promises"
-      ],
-      "stage": 3,
-      "prompt": "Trace the data for job ID 2 from storage through the promise chain to the final report string. Explain how its outcome is chosen.",
+      "type": "predict_output",
+      "prompt": "Preview IDs 2, 99, and 1, then ask the queue for IDs 2 and 1. What strings does each path produce?\n\n```js\nimport { preview } from './src/index.js';\nimport { createQueue } from './src/queue.js';\nimport { fetchJob } from './src/store.js';\nconsole.log((await preview([2,99,1])).join('|')); console.log((await createQueue({fetchJob}).run([2,1])).join('|'));\n```",
       "codeRef": {
         "repoId": "js-s3-dispatch",
         "file": "src/index.js"
       },
       "answerKey": null,
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s3-dispatch-q4",
+      "conceptIds": [
+        "js-promises",
+        "js-errors",
+        "js-async",
+        "js-collections"
       ],
-      "difficulty": 4,
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "For a request containing one missing ID, which statements are true? Select all that apply.",
+      "codeRef": {
+        "repoId": "js-s3-dispatch",
+        "file": "src/index.js"
+      },
+      "choices": [
+        "The load step rejects with a RangeError.",
+        "The queue silently omits the missing job.",
+        "Promise.all rejects the run rather than returning a partial report array.",
+        "The preview path filters out missing jobs before formatting."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Compare the queue’s loader path with the entry module’s preview path."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s3-dispatch-q5",
+      "conceptIds": [
+        "js-promises",
+        "js-collections",
+        "js-strings"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "Save result `done` for job 1. Print the queue report, the preview text, then `executeJob(fetchJob(1)).outcome`. What exact three lines appear?",
+      "codeRef": {
+        "repoId": "js-s3-dispatch",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "accept": [
+          "1=ready\n1=undefined\nready"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s3-dispatch-q6",
+      "conceptIds": [
+        "js-promises",
+        "js-async"
+      ],
+      "stage": 3,
       "type": "free_text",
+      "prompt": "Trace the data flow from a requested ID through lookup, outcome selection, and report formatting. Explain how missing IDs differ between the queue and preview paths.",
+      "codeRef": {
+        "repoId": "js-s3-dispatch",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
       "rubric": [
         {
-          "id": "source",
-          "point": "States that each requested ID is looked up by `fetchJob`, which fulfills with the stored job or undefined.",
+          "id": "entry",
+          "point": "Explains how the entry module supplies the repository to the queue and waits for reports.",
           "weight": 2
         },
         {
-          "id": "validation",
-          "point": "Explains that `loadJob` awaits the lookup and rejects for an absent job before any transformation.",
-          "weight": 3
+          "id": "load",
+          "point": "Explains missing jobs reject during the load step before a report is formatted.",
+          "weight": 2
         },
         {
           "id": "transform",
-          "point": "Explains that `executeJob` derives `outcome` from payload length and returns a new job object.",
-          "weight": 3
+          "point": "Explains payload length determines the outcome attached to a job.",
+          "weight": 2
         },
         {
-          "id": "format",
-          "point": "Explains that `formatReport` converts the transformed job into the `id=outcome` string consumed by the queue.",
-          "weight": 2
+          "id": "order",
+          "point": "Explains Promise.all returns reports in the input ID order even if work resolves at different times.",
+          "weight": 3
         }
       ],
+      "hints": [],
+      "difficulty": 5,
       "task": "data-flow",
       "graderContext": [
         {
-          "file": "src/store.js",
-          "name": "fetchJob"
+          "file": "src/index.js",
+          "name": "main"
+        },
+        {
+          "file": "src/queue.js",
+          "name": "run"
         },
         {
           "file": "src/jobs.js",
@@ -3519,454 +3358,18 @@
         {
           "file": "src/report.js",
           "name": "formatReport"
-        },
-        {
-          "file": "src/queue.js",
-          "name": "run"
         }
       ]
     },
     {
-      "id": "js-s3-shift-q01",
+      "id": "js-s3-monthly-q1",
       "conceptIds": [
-        "js-closures"
-      ],
-      "stage": 3,
-      "type": "predict_output",
-      "prompt": "What line is printed by this driver?\n\n```js\nimport { main } from \"./src/index.js\";\nmain();\n```",
-      "codeRef": {
-        "repoId": "js-s3-shift",
-        "file": "src/index.js"
-      },
-      "answerKey": null,
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "js-s3-shift-q02",
-      "conceptIds": [
-        "js-closures"
+        "js-dates",
+        "js-collections"
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Trace the first entry from the entry point into the stateful sequence and record operation.",
-      "codeRef": {
-        "repoId": "js-s3-shift",
-        "file": "src/index.js"
-      },
-      "answerKey": {
-        "steps": [
-          {
-            "file": "src/index.js",
-            "name": "main"
-          },
-          {
-            "file": "src/shift.js",
-            "name": "createShift"
-          },
-          {
-            "file": "src/policy.js",
-            "name": "normalizeEntries"
-          },
-          {
-            "file": "src/shift.js",
-            "name": "run"
-          },
-          {
-            "file": "src/shift.js",
-            "name": "advance"
-          },
-          {
-            "file": "src/ledger.js",
-            "name": "createLedger"
-          },
-          {
-            "file": "src/ledger.js",
-            "name": "record"
-          }
-        ]
-      },
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "js-s3-shift-q03",
-      "conceptIds": [
-        "js-closures"
-      ],
-      "stage": 3,
-      "type": "click_function",
-      "prompt": "Click the function that owns the cursor and returns operations sharing its state.",
-      "codeRef": {
-        "repoId": "js-s3-shift",
-        "file": "src/index.js"
-      },
-      "answerKey": {
-        "file": "src/shift.js",
-        "name": "createShift"
-      },
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "js-s3-shift-q04",
-      "conceptIds": [
-        "js-closures"
-      ],
-      "stage": 3,
-      "type": "click_line",
-      "prompt": "Click the line that advances the shared cursor before recording the entry.",
-      "codeRef": {
-        "repoId": "js-s3-shift",
-        "file": "src/index.js"
-      },
-      "answerKey": {
-        "file": "src/shift.js",
-        "range": [
-          13,
-          13
-        ]
-      },
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "js-s3-shift-q06",
-      "conceptIds": [
-        "js-closures"
-      ],
-      "stage": 3,
-      "type": "multi_select",
-      "prompt": "Which statements about this flow are true?",
-      "codeRef": {
-        "repoId": "js-s3-shift",
-        "file": "src/index.js"
-      },
-      "answerKey": {
-        "correct": [
-          0,
-          1,
-          2
-        ]
-      },
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 3,
-      "choices": [
-        "`normalizeEntries` creates new entry objects.",
-        "`advance` increments the cursor before recording.",
-        "`run` returns a snapshot of the recorded history.",
-        "`record` replaces the factory's balance binding."
-      ]
-    },
-    {
-      "id": "js-s3-shift-q10",
-      "conceptIds": [
-        "js-closures"
-      ],
-      "stage": 3,
-      "type": "free_text",
-      "prompt": "Trace the amount `-2` from the input array until it changes the running balance. Explain how the shared state lets the next entry continue from that result.",
-      "codeRef": {
-        "repoId": "js-s3-shift",
-        "file": "src/index.js"
-      },
-      "answerKey": null,
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 4,
-      "rubric": [
-        {
-          "id": "copy",
-          "point": "`normalizeEntries` makes a new entry object and converts the amount to the number -2.",
-          "weight": 2
-        },
-        {
-          "id": "filter",
-          "point": "`isUsable` keeps -2 because it is finite and nonzero.",
-          "weight": 2
-        },
-        {
-          "id": "advance",
-          "point": "`advance` reads the next queued entry, increments the closed-over cursor, and passes the entry to `ledger.record`.",
-          "weight": 3
-        },
-        {
-          "id": "balance",
-          "point": "`record` adds -2 to the prior balance of 5, producing 3, and stores that balance in history.",
-          "weight": 3
-        }
-      ],
-      "task": "data-flow",
-      "graderContext": [
-        {
-          "file": "src/policy.js",
-          "name": "normalizeEntries"
-        },
-        {
-          "file": "src/policy.js",
-          "name": "isUsable"
-        },
-        {
-          "file": "src/shift.js",
-          "name": "advance"
-        },
-        {
-          "file": "src/ledger.js",
-          "name": "record"
-        }
-      ]
-    },
-    {
-      "id": "js-s3-packets-q01",
-      "conceptIds": [
-        "js-arrays"
-      ],
-      "stage": 3,
-      "type": "predict_output",
-      "prompt": "What line is printed by this driver?\n\n```js\nimport { main } from \"./src/index.js\";\nmain();\n```",
-      "codeRef": {
-        "repoId": "js-s3-packets",
-        "file": "src/index.js"
-      },
-      "answerKey": null,
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "js-s3-packets-q02",
-      "conceptIds": [
-        "js-arrays"
-      ],
-      "stage": 3,
-      "type": "ordered_trace",
-      "prompt": "Trace how the input records become the ready report, listing the cross-file calls in execution order.",
-      "codeRef": {
-        "repoId": "js-s3-packets",
-        "file": "src/index.js"
-      },
-      "answerKey": {
-        "steps": [
-          {
-            "file": "src/index.js",
-            "name": "main"
-          },
-          {
-            "file": "src/source.js",
-            "name": "readPackets"
-          },
-          {
-            "file": "src/source.js",
-            "name": "copyPackets"
-          },
-          {
-            "file": "src/report.js",
-            "name": "buildReport"
-          },
-          {
-            "file": "src/select.js",
-            "name": "readyPackets"
-          },
-          {
-            "file": "src/rank.js",
-            "name": "rankCodes"
-          }
-        ]
-      },
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "js-s3-packets-q03",
-      "conceptIds": [
-        "js-arrays"
-      ],
-      "stage": 3,
-      "type": "click_function",
-      "prompt": "Click the function that sorts a copied array by numeric weight.",
-      "codeRef": {
-        "repoId": "js-s3-packets",
-        "file": "src/index.js"
-      },
-      "answerKey": {
-        "file": "src/rank.js",
-        "name": "rankPackets"
-      },
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "js-s3-packets-q04",
-      "conceptIds": [
-        "js-arrays"
-      ],
-      "stage": 3,
-      "type": "click_line",
-      "prompt": "Click the filter condition that decides whether a packet enters the report.",
-      "codeRef": {
-        "repoId": "js-s3-packets",
-        "file": "src/index.js"
-      },
-      "answerKey": {
-        "file": "src/select.js",
-        "range": [
-          2,
-          2
-        ]
-      },
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "js-s3-packets-q06",
-      "conceptIds": [
-        "js-arrays"
-      ],
-      "stage": 3,
-      "type": "multi_select",
-      "prompt": "Which statements about this pipeline are true?",
-      "codeRef": {
-        "repoId": "js-s3-packets",
-        "file": "src/index.js"
-      },
-      "answerKey": {
-        "correct": [
-          0,
-          1,
-          2
-        ]
-      },
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 3,
-      "choices": [
-        "The B2 packet is filtered out because it is not ready.",
-        "The ready weights sum to 12.",
-        "The output code order is based on descending weight.",
-        "The source array is sorted in place."
-      ]
-    },
-    {
-      "id": "js-s3-packets-q10",
-      "conceptIds": [
-        "js-arrays"
-      ],
-      "stage": 3,
-      "type": "free_text",
-      "prompt": "Trace packet A4 from the source through selection and ranking into the final report. Explain why its position in the result is determined by its weight.",
-      "codeRef": {
-        "repoId": "js-s3-packets",
-        "file": "src/index.js"
-      },
-      "answerKey": null,
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 4,
-      "rubric": [
-        {
-          "id": "input",
-          "point": "`readPackets` supplies A4 with weight 7 and `ready: true`.",
-          "weight": 2
-        },
-        {
-          "id": "copy",
-          "point": "`copyPackets` creates a new outer record for the working array while preserving its values.",
-          "weight": 2
-        },
-        {
-          "id": "filter",
-          "point": "`readyPackets` keeps A4 because its ready flag is true.",
-          "weight": 2
-        },
-        {
-          "id": "rank",
-          "point": "`rankPackets` orders the selected records by descending numeric weight, so A4 precedes C9.",
-          "weight": 3
-        }
-      ],
-      "task": "data-flow",
-      "graderContext": [
-        {
-          "file": "src/source.js",
-          "name": "readPackets"
-        },
-        {
-          "file": "src/source.js",
-          "name": "copyPackets"
-        },
-        {
-          "file": "src/select.js",
-          "name": "readyPackets"
-        },
-        {
-          "file": "src/rank.js",
-          "name": "rankPackets"
-        },
-        {
-          "file": "src/report.js",
-          "name": "formatReport"
-        }
-      ]
-    },
-    {
-      "id": "js-s3-monthly-q01",
-      "conceptIds": [
-        "js-dates"
-      ],
-      "stage": 3,
-      "type": "predict_output",
-      "prompt": "What two lines are printed by this driver?\n\n```js\nimport { main } from \"./src/index.js\";\nconst result = main();\nconsole.log(result.monthTotal, result.allEvents);\n```",
-      "codeRef": {
-        "repoId": "js-s3-monthly",
-        "file": "src/index.js"
-      },
-      "answerKey": null,
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "js-s3-monthly-q02",
-      "conceptIds": [
-        "js-dates"
-      ],
-      "stage": 3,
-      "type": "ordered_trace",
-      "prompt": "Trace one timestamp from the source data through grouping and into the monthly report.",
+      "prompt": "Trace the report from event loading through time normalization and day aggregation to its formatted output. Order these operations.",
       "codeRef": {
         "repoId": "js-s3-monthly",
         "file": "src/index.js"
@@ -3998,76 +3401,73 @@
             "name": "utcDay"
           },
           {
-            "file": "src/clock.js",
-            "name": "parseInstant"
+            "file": "src/report.js",
+            "name": "formatMonthly"
           }
         ]
       },
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 2
+      "hints": [],
+      "difficulty": 3
     },
     {
-      "id": "js-s3-monthly-q03",
+      "id": "js-s3-monthly-q2",
       "conceptIds": [
         "js-dates"
       ],
       "stage": 3,
       "type": "click_function",
-      "prompt": "Click the function that converts an input timestamp into a stable UTC calendar date.",
+      "prompt": "An event recorded before midnight locally appears under the next day’s column in the monthly report. While reviewing index.js, locate the step in the grouping pipeline that determines the bucket date.",
       "codeRef": {
         "repoId": "js-s3-monthly",
         "file": "src/index.js"
       },
       "answerKey": {
-        "file": "src/clock.js",
-        "name": "utcDay"
+        "file": "src/group.js",
+        "name": "byUtcDay"
       },
       "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "js-s3-monthly-q04",
-      "conceptIds": [
-        "js-dates"
-      ],
-      "stage": 3,
-      "type": "click_line",
-      "prompt": "Click the filter that excludes rows outside the requested month.",
-      "codeRef": {
-        "repoId": "js-s3-monthly",
-        "file": "src/index.js"
-      },
-      "answerKey": {
-        "file": "src/report.js",
-        "range": [
-          5,
-          5
-        ]
-      },
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
+        "The day label is obtained before rows are appended to the Map."
       ],
       "difficulty": 3
     },
     {
-      "id": "js-s3-monthly-q06",
+      "id": "js-s3-monthly-q3",
       "conceptIds": [
-        "js-dates"
+        "js-dates",
+        "js-collections"
       ],
       "stage": 3,
-      "type": "multi_select",
-      "prompt": "Which statements about the pipeline are true?",
+      "type": "predict_output",
+      "prompt": "Report these three events by UTC day and total amount. What is printed?\n\n```js\nimport { reportFor } from './src/index.js';\nconst rows=[{id:1,at:'2024-01-31T20:00:00-04:00',amount:5},{id:2,at:'2024-02-01T01:00:00Z',amount:7},{id:3,at:'2024-02-01T09:00:00Z',amount:3}]; console.log(reportFor(rows));\n```",
       "codeRef": {
         "repoId": "js-s3-monthly",
         "file": "src/index.js"
       },
+      "answerKey": null,
+      "hints": [
+        "Trace each parsed instant into the grouping key, then total amounts that share a bucket."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s3-monthly-q4",
+      "conceptIds": [
+        "js-dates",
+        "js-collections"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements about grouping and reporting are true? Select all that apply.",
+      "codeRef": {
+        "repoId": "js-s3-monthly",
+        "file": "src/index.js"
+      },
+      "choices": [
+        "Different timestamp strings can identify the same instant.",
+        "Events added to one UTC-day bucket retain their arrival order.",
+        "Events on the same UTC day share one Map bucket.",
+        "The monthly report filters using the original local-date substring."
+      ],
       "answerKey": {
         "correct": [
           0,
@@ -4076,66 +3476,75 @@
         ]
       },
       "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
+        "Follow the timestamp conversion into the Map key, then note how rows are appended."
       ],
-      "difficulty": 3,
-      "choices": [
-        "Events are grouped using a UTC date string.",
-        "Amounts from events grouped on one UTC day are summed.",
-        "The final report includes only February 2024 rows.",
-        "The grouping uses the machine’s local date getters."
-      ]
+      "difficulty": 4
     },
     {
-      "id": "js-s3-monthly-q10",
+      "id": "js-s3-monthly-q5",
       "conceptIds": [
-        "js-dates"
+        "js-dates",
+        "js-errors"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "What is the error class name thrown when `reportFor([{at:\"not-a-date\",amount:1}])` runs?",
+      "codeRef": {
+        "repoId": "js-s3-monthly",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "accept": [
+          "RangeError"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s3-monthly-q6",
+      "conceptIds": [
+        "js-dates",
+        "js-collections"
       ],
       "stage": 3,
       "type": "free_text",
-      "prompt": "Trace the first event’s timestamp to its bucket and explain how its amount affects the final month total.",
+      "prompt": "Explain how a timestamp becomes a monthly report row. Include parsing, UTC grouping, daily aggregation, filtering, sorting, and the difference between monthly and all-event totals.",
       "codeRef": {
         "repoId": "js-s3-monthly",
         "file": "src/index.js"
       },
       "answerKey": null,
-      "hints": [
-        "Follow the values and calls across the repository.",
-        "Use the imports and return values to resolve the next step."
-      ],
-      "difficulty": 4,
       "rubric": [
         {
           "id": "instant",
-          "point": "The timestamp `2024-01-31T20:00:00-04:00` resolves to `2024-02-01T00:00:00.000Z`.",
+          "point": "Explains timestamp parsing validates epoch values and day conversion uses UTC.",
           "weight": 3
         },
         {
-          "id": "key",
-          "point": "`utcDay` uses the ISO UTC date portion, so the event is grouped under `2024-02-01`.",
+          "id": "group",
+          "point": "Explains event instants are grouped by their UTC day before daily sums are made.",
           "weight": 3
-        },
-        {
-          "id": "sum",
-          "point": "`totalsByDay` adds the event amount 5 to the amount 7 in its UTC-day group, producing 12.",
-          "weight": 2
         },
         {
           "id": "filter",
-          "point": "The February row remains in `monthlyReport` and contributes to the report total.",
+          "point": "Explains the report keeps only UTC days in the selected month and sorts by day.",
+          "weight": 2
+        },
+        {
+          "id": "totals",
+          "point": "Explains the entry module returns both monthly and all-event totals.",
           "weight": 2
         }
       ],
+      "hints": [],
+      "difficulty": 5,
       "task": "data-flow",
       "graderContext": [
         {
-          "file": "src/events.js",
-          "name": "readEvents"
-        },
-        {
-          "file": "src/clock.js",
-          "name": "parseInstant"
+          "file": "src/index.js",
+          "name": "main"
         },
         {
           "file": "src/clock.js",
@@ -4156,32 +3565,441 @@
       ]
     },
     {
-      "id": "js-s3-workshop-q01",
+      "id": "js-s3-packets-q1",
       "conceptIds": [
-        "js-bug-patterns"
+        "js-arrays",
+        "js-immutability"
       ],
       "stage": 3,
-      "type": "predict_output",
-      "prompt": "What two lines are printed by this driver?\n\n```js\nimport { main } from \"./src/index.js\";\nmain();\n```",
+      "type": "ordered_trace",
+      "prompt": "Follow the report from source records to the returned text. Order the operations across the modules.",
       "codeRef": {
-        "repoId": "js-s3-workshop",
+        "repoId": "js-s3-packets",
         "file": "src/index.js"
       },
-      "answerKey": null,
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/index.js",
+            "name": "main"
+          },
+          {
+            "file": "src/source.js",
+            "name": "readPackets"
+          },
+          {
+            "file": "src/source.js",
+            "name": "copyPackets"
+          },
+          {
+            "file": "src/report.js",
+            "name": "buildReport"
+          },
+          {
+            "file": "src/select.js",
+            "name": "readyPackets"
+          },
+          {
+            "file": "src/rank.js",
+            "name": "rankCodes"
+          },
+          {
+            "file": "src/rank.js",
+            "name": "rankPackets"
+          },
+          {
+            "file": "src/select.js",
+            "name": "totalWeight"
+          },
+          {
+            "file": "src/report.js",
+            "name": "formatReport"
+          }
+        ]
+      },
       "hints": [
-        "Follow the values and calls through the layers.",
-        "Check how state changes before the report or receipt is built."
+        "Selection happens before ranking and summing."
       ],
       "difficulty": 3
     },
     {
-      "id": "js-s3-workshop-q02",
+      "id": "js-s3-packets-q2",
       "conceptIds": [
-        "js-bug-patterns"
+        "js-arrays"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "The intake screen still shows packets in arrival order after a report is generated, while the printed report is ordered by weight. While reviewing index.js, click the line that determines the report ordering.",
+      "codeRef": {
+        "repoId": "js-s3-packets",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "file": "src/rank.js",
+        "range": [
+          2,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s3-packets-q3",
+      "conceptIds": [
+        "js-arrays",
+        "js-immutability"
+      ],
+      "stage": 3,
+      "type": "predict_output",
+      "prompt": "Build a report from the provided rows and compare the original order afterwards. What is printed?\n\n```js\nimport { buildReport, formatReport } from './src/report.js';\nconst rows=[{code:'K',weight:4,ready:true},{code:'P',weight:9,ready:false},{code:'M',weight:7,ready:true}];\nconsole.log(formatReport(buildReport(rows))); console.log(rows.map(x=>x.code).join(','));\n```",
+      "codeRef": {
+        "repoId": "js-s3-packets",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "hints": [
+        "Separate which rows are selected from how the selected rows are ordered."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s3-packets-q4",
+      "conceptIds": [
+        "js-arrays",
+        "js-immutability"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements follow from the source, selection, and ranking helpers? Select all that apply.",
+      "codeRef": {
+        "repoId": "js-s3-packets",
+        "file": "src/index.js"
+      },
+      "choices": [
+        "A non-ready packet contributes to readyWeight.",
+        "Equal weights compare as zero, so their relative order is not explicitly changed by the comparator.",
+        "copyPackets creates a new packet object for each item.",
+        "rankPackets mutates the input array."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Follow the filter boundary and the spread used before sort."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s3-packets-q5",
+      "conceptIds": [
+        "js-arrays"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "For a report built from one non-ready packet `{code:\"A4\",weight:7,ready:false}`, print `formatReport` and `summary` on separate lines. What exact text appears?",
+      "codeRef": {
+        "repoId": "js-s3-packets",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "accept": [
+          ":0\n0 ready"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s3-packets-q6",
+      "conceptIds": [
+        "js-arrays",
+        "js-immutability"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Explain how source records become a ranked ready-packet report, and point out where array and object copies are made.",
+      "codeRef": {
+        "repoId": "js-s3-packets",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "source",
+          "point": "Explains how source packet records are copied into the working collection.",
+          "weight": 2
+        },
+        {
+          "id": "selection",
+          "point": "Explains readiness filtering happens before weight totals and ranking.",
+          "weight": 3
+        },
+        {
+          "id": "ranking",
+          "point": "Explains ranking uses a copied array with a descending numeric comparator.",
+          "weight": 3
+        },
+        {
+          "id": "format",
+          "point": "Explains the formatted report combines ranked codes and total ready weight.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "src/index.js",
+          "name": "main"
+        },
+        {
+          "file": "src/source.js",
+          "name": "copyPackets"
+        },
+        {
+          "file": "src/report.js",
+          "name": "buildReport"
+        },
+        {
+          "file": "src/select.js",
+          "name": "readyPackets"
+        },
+        {
+          "file": "src/rank.js",
+          "name": "rankPackets"
+        }
+      ]
+    },
+    {
+      "id": "js-s3-shift-q1",
+      "conceptIds": [
+        "js-arrays",
+        "js-closures",
+        "js-immutability"
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Trace the checkout request from the entry point through due-date calculation and receipt formatting.",
+      "prompt": "Trace one full shift from entry setup through normalization, ledger updates, and final formatting. Order these operations.",
+      "codeRef": {
+        "repoId": "js-s3-shift",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/index.js",
+            "name": "main"
+          },
+          {
+            "file": "src/shift.js",
+            "name": "createShift"
+          },
+          {
+            "file": "src/policy.js",
+            "name": "normalizeEntries"
+          },
+          {
+            "file": "src/policy.js",
+            "name": "isUsable"
+          },
+          {
+            "file": "src/shift.js",
+            "name": "run"
+          },
+          {
+            "file": "src/shift.js",
+            "name": "advance"
+          },
+          {
+            "file": "src/ledger.js",
+            "name": "record"
+          },
+          {
+            "file": "src/ledger.js",
+            "name": "snapshot"
+          },
+          {
+            "file": "src/format.js",
+            "name": "formatHistory"
+          }
+        ]
+      },
+      "hints": [
+        "The shift builds a filtered queue before its first ledger update."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s3-shift-q2",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "Within one shift instance, repeated advances continue from the next entry even though the caller never passes an offset. While reviewing index.js, click the line that keeps this progress between calls.",
+      "codeRef": {
+        "repoId": "js-s3-shift",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "file": "src/shift.js",
+        "range": [
+          7,
+          7
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s3-shift-q3",
+      "conceptIds": [
+        "js-arrays",
+        "js-closures",
+        "js-immutability"
+      ],
+      "stage": 3,
+      "type": "predict_output",
+      "prompt": "Advance through the input and inspect the original value after normalization. What is printed?\n\n```js\nimport { preview } from './src/index.js';\nconst rows=[{label:'cash',amount:'5'},{label:'void',amount:0},{label:'fee',amount:'-2'}];\nconsole.log(await preview(rows)); console.log(rows[0].amount, typeof rows[0].amount);\n```",
+      "codeRef": {
+        "repoId": "js-s3-shift",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "hints": [
+        "Compare the value returned by the preview with the value still stored in the first input object."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s3-shift-q4",
+      "conceptIds": [
+        "js-arrays",
+        "js-immutability"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements are true after constructing and running a shift? Select all that apply.",
+      "codeRef": {
+        "repoId": "js-s3-shift",
+        "file": "src/index.js"
+      },
+      "choices": [
+        "Changing an input amount string into a number also changes the caller’s object.",
+        "The history snapshot contains separate row objects from the ledger’s private history.",
+        "Zero amounts are removed before the cursor is initialized.",
+        "Formatting a history snapshot changes the shift’s remaining queue."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Follow each map and snapshot operation to see which objects are reused."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s3-shift-q5",
+      "conceptIds": [
+        "js-closures",
+        "js-arrays"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "For `s=createShift([{label:\"a\",amount:1}])`, call `advance()` once and then print `String(s.advance())`. What string appears?",
+      "codeRef": {
+        "repoId": "js-s3-shift",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "accept": [
+          "undefined"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s3-shift-q6",
+      "conceptIds": [
+        "js-arrays",
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Explain how input entries become a sequence of ledger records, including the role of the queue, cursor, captured balance, and snapshots.",
+      "codeRef": {
+        "repoId": "js-s3-shift",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "entry",
+          "point": "Explains that main passes its entries to a shift and formats the returned history.",
+          "weight": 2
+        },
+        {
+          "id": "policy",
+          "point": "Explains copied numeric normalization and filtering of nonfinite and zero amounts.",
+          "weight": 2
+        },
+        {
+          "id": "state",
+          "point": "Explains the closure cursor consumes each queued entry at most once.",
+          "weight": 3
+        },
+        {
+          "id": "ledger",
+          "point": "Explains the ledger accumulates balances and returns copied history records.",
+          "weight": 3
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "src/index.js",
+          "name": "main"
+        },
+        {
+          "file": "src/shift.js",
+          "name": "createShift"
+        },
+        {
+          "file": "src/policy.js",
+          "name": "normalizeEntries"
+        },
+        {
+          "file": "src/ledger.js",
+          "name": "createLedger"
+        },
+        {
+          "file": "src/format.js",
+          "name": "formatHistory"
+        }
+      ]
+    },
+    {
+      "id": "js-s3-workshop-q1",
+      "conceptIds": [
+        "js-dates",
+        "js-collections"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace the entry request through routing, service validation, repository access, date policy, loan storage, and receipt creation. Put the listed operations in call order.",
       "codeRef": {
         "repoId": "js-s3-workshop",
         "file": "src/index.js"
@@ -4193,12 +4011,24 @@
             "name": "main"
           },
           {
+            "file": "src/context.js",
+            "name": "createContext"
+          },
+          {
             "file": "src/routes/checkout.js",
             "name": "routeCheckout"
           },
           {
             "file": "src/services/checkout.js",
             "name": "checkout"
+          },
+          {
+            "file": "src/repositories/members.js",
+            "name": "getMember"
+          },
+          {
+            "file": "src/repositories/books.js",
+            "name": "getBook"
           },
           {
             "file": "src/config.js",
@@ -4209,47 +4039,32 @@
             "name": "dueDate"
           },
           {
+            "file": "src/repositories/loans.js",
+            "name": "createLoan"
+          },
+          {
+            "file": "src/repositories/books.js",
+            "name": "markUnavailable"
+          },
+          {
             "file": "src/format/receipt.js",
             "name": "checkoutReceipt"
           }
         ]
       },
       "hints": [
-        "Follow the values and calls through the layers.",
-        "Check how state changes before the report or receipt is built."
+        "Keep the checks and state writes in the order they occur."
       ],
-      "difficulty": 3
+      "difficulty": 4
     },
     {
-      "id": "js-s3-workshop-q03",
+      "id": "js-s3-workshop-q2",
       "conceptIds": [
-        "js-bug-patterns"
-      ],
-      "stage": 3,
-      "type": "click_function",
-      "prompt": "Click the function that coordinates repositories, date policy, cache invalidation, and the receipt for a checkout.",
-      "codeRef": {
-        "repoId": "js-s3-workshop",
-        "file": "src/index.js"
-      },
-      "answerKey": {
-        "file": "src/services/checkout.js",
-        "name": "checkout"
-      },
-      "hints": [
-        "Follow the values and calls through the layers.",
-        "Check how state changes before the report or receipt is built."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "js-s3-workshop-q04",
-      "conceptIds": [
-        "js-bug-patterns"
+        "js-collections"
       ],
       "stage": 3,
       "type": "click_line",
-      "prompt": "Click the line that invalidates the member summary after a new loan is created.",
+      "prompt": "After a patron borrows a copy, their report still shows the old loan count because a cached summary was reused. While reviewing index.js, click the line that rebuilds the report from the stale cached value.",
       "codeRef": {
         "repoId": "js-s3-workshop",
         "file": "src/index.js"
@@ -4257,84 +4072,131 @@
       "answerKey": {
         "file": "src/services/checkout.js",
         "range": [
-          16,
-          16
+          18,
+          18
         ]
       },
       "hints": [
-        "Follow the values and calls through the layers.",
-        "Check how state changes before the report or receipt is built."
+        "Compare cache reads and writes around the repository mutation."
       ],
       "difficulty": 4
     },
     {
-      "id": "js-s3-workshop-q06",
+      "id": "js-s3-workshop-q3",
       "conceptIds": [
-        "js-bug-patterns"
+        "js-dates",
+        "js-collections",
+        "js-immutability"
       ],
       "stage": 3,
-      "type": "multi_select",
-      "prompt": "Which state changes occur during a successful checkout?",
-      "codeRef": {
-        "repoId": "js-s3-workshop",
-        "file": "src/index.js"
-      },
-      "answerKey": {
-        "correct": [
-          0,
-          1,
-          2
-        ]
-      },
-      "choices": [
-        "A loan is added to the loan repository.",
-        "The selected book becomes unavailable.",
-        "The cached member summary is invalidated.",
-        "The member record is removed from its repository."
-      ],
-      "hints": [
-        "Follow the values and calls through the layers.",
-        "Check how state changes before the report or receipt is built."
-      ],
-      "difficulty": 4
-    },
-    {
-      "id": "js-s3-workshop-q10",
-      "conceptIds": [
-        "js-bug-patterns"
-      ],
-      "stage": 3,
-      "type": "free_text",
-      "prompt": "Trace member m2 and book b3 from the route through the service to the printed receipt. Explain how the due date is calculated and why the following report includes the new loan.",
+      "type": "predict_output",
+      "prompt": "Check out the student member’s available book with a fixed context date, then print its receipt and the open loan count. What appears?\n\n```js\nimport { routeCheckout } from './src/routes/checkout.js'; import { createContext } from './src/context.js'; import { openForMember } from './src/repositories/loans.js';\nconst c=createContext('2024-02-15T12:00:00Z'); const r=routeCheckout({memberId:'m2',bookId:'b1'},c); console.log(r.receipt); console.log(openForMember('m2').length);\n```",
       "codeRef": {
         "repoId": "js-s3-workshop",
         "file": "src/index.js"
       },
       "answerKey": null,
-      "task": "data-flow",
+      "hints": [
+        "Trace the member record and fixed context through the date policy, then inspect the returned receipt."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s3-workshop-q4",
+      "conceptIds": [
+        "js-immutability",
+        "js-collections"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements follow when records change and the member summary is reused? Select all that apply.",
+      "codeRef": {
+        "repoId": "js-s3-workshop",
+        "file": "src/index.js"
+      },
+      "choices": [
+        "The loan repository returns a new array from openForMember.",
+        "The return path invalidates the member summary after changing loan state.",
+        "A failed request creates a loan before checking book availability.",
+        "The books repository stores book records in a Map and changes availability on the stored object."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Compare the return path with the borrowing path, and check what the repository methods return."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "js-s3-workshop-q5",
+      "conceptIds": [
+        "js-dates",
+        "js-immutability"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "With a fresh context at 2024-02-15T12:00:00Z, check out available book `b3` to standard member `m1` through `routeCheckout`. Print the created loan’s `dueOn` and whether `context.clock.now().toISOString()` still equals the initial instant. What exact two values appear?",
+      "codeRef": {
+        "repoId": "js-s3-workshop",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "accept": [
+          "2024-02-22 true"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 5
+    },
+    {
+      "id": "js-s3-workshop-q6",
+      "conceptIds": [
+        "js-immutability"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Explain the borrowing data flow across routes, service, repositories, policy, formatting, and cache. Include where failures stop the flow, which state changes persist, and why a previously cached report can be stale.",
+      "codeRef": {
+        "repoId": "js-s3-workshop",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
       "rubric": [
         {
-          "id": "route",
-          "point": "`routeCheckout` passes the request and shared context to the checkout service.",
+          "id": "entry",
+          "point": "Explains the entry module creates a context and routes checkout before requesting a report.",
           "weight": 2
         },
         {
-          "id": "member",
-          "point": "`checkout` retrieves the member and derives the allowed duration from the member kind.",
-          "weight": 2
-        },
-        {
-          "id": "date",
-          "point": "`dueDate` advances the fixed clock instant by the duration using UTC calendar days and returns the ISO date.",
+          "id": "validation",
+          "point": "Explains member and book checks fail before a loan or availability mutation.",
           "weight": 3
+        },
+        {
+          "id": "policy",
+          "point": "Explains member type selects the loan duration and UTC date policy derives due date.",
+          "weight": 2
         },
         {
           "id": "state",
-          "point": "`createLoan` stores the loan with a new sequential ID; checkout marks the book unavailable and invalidates the member cache.",
+          "point": "Explains repositories store loan/book state, and identifies that return invalidates cached summaries while checkout currently leaves a stale cached report.",
           "weight": 3
         }
       ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
       "graderContext": [
+        {
+          "file": "src/index.js",
+          "name": "main"
+        },
         {
           "file": "src/routes/checkout.js",
           "name": "routeCheckout"
@@ -4344,77 +4206,204 @@
           "name": "checkout"
         },
         {
-          "file": "src/config.js",
-          "name": "loanDaysFor"
+          "file": "src/repositories/loans.js",
+          "name": "createLoan"
         },
         {
           "file": "src/policy/dates.js",
           "name": "dueDate"
         },
         {
-          "file": "src/policy/dates.js",
-          "name": "addUtcDays"
-        },
-        {
-          "file": "src/repositories/loans.js",
-          "name": "createLoan"
-        },
-        {
           "file": "src/cache.js",
-          "name": "createMemberCache"
-        },
-        {
-          "file": "src/services/members.js",
-          "name": "readMemberReport"
-        },
-        {
-          "file": "src/format/receipt.js",
-          "name": "checkoutReceipt"
+          "name": "invalidate"
         }
-      ],
-      "hints": [
-        "Follow the values and calls through the layers.",
-        "Check how state changes before the report or receipt is built."
-      ],
-      "difficulty": 5
+      ]
     }
   ],
   "issues": [
     {
-      "id": "js-boss-multer-01",
-      "repoId": "js-boss-multer",
-      "title": "The Context That Dropped Away",
-      "text": "A request-local value is present before a file upload begins, but the handler reached after a multipart upload cannot read it. The same value survives an ordinary request, and the upload itself completes. We expected the downstream handler to continue with the request context that was active when the middleware started.",
+      "id": "js-boss-marked-01",
+      "repoId": "js-boss-marked",
+      "title": "The Missing Footnote",
+      "text": "A guide renders a reference link in the heading and body of a Markdown grid, with the definition later in the document. For example, the label “release notes” points to a URL below the grid. Both cells show plain text, although the same reference resolves in an ordinary paragraph.",
       "hints": [
-        "Compare an ordinary request with one that passes through multipart parsing.",
-        "Follow what signals that parsing and file writes have both finished before control moves to the next handler.",
-        "Inspect which asynchronous resource is active when the stream completion callback invokes the next handler."
+        "Follow how grid cells are converted to inline tokens during block parsing.",
+        "Compare their timing with reference definitions collected later in the document.",
+        "Check how the deferred inline queue treats those cell tokens."
       ],
-      "tracePrompt": "Trace a single-file middleware call from its public setup through multipart completion to the downstream callback.",
+      "tracePrompt": "Trace Markdown input through grid-cell tokenization and the later inline parse that resolves references.",
       "goldTrace": [
         {
-          "file": "index.js",
-          "name": "single"
+          "file": "src/marked.js",
+          "name": "marked"
+        },
+        {
+          "file": "src/Lexer.js",
+          "name": "lex"
+        },
+        {
+          "file": "src/Tokenizer.js",
+          "name": "table"
+        },
+        {
+          "file": "src/Lexer.js",
+          "name": "inline"
+        },
+        {
+          "file": "src/Parser.js",
+          "name": "parse"
+        }
+      ],
+      "goldFiles": [
+        "src/Tokenizer.js"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/Tokenizer.js",
+          "name": "table"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/Tokenizer.js",
+          "range": [
+            408,
+            408
+          ]
+        },
+        {
+          "file": "src/Tokenizer.js",
+          "range": [
+            417,
+            417
+          ]
+        }
+      ],
+      "referenceDiff": "diff --git a/src/Tokenizer.js b/src/Tokenizer.js\nindex 755a62d285b42ded98c05ca21168d649832af4b7..e8a69b67592ef758e3880d5c8f424c6ccd658533 100644\n--- a/src/Tokenizer.js\n+++ b/src/Tokenizer.js\n@@ -405,7 +405,7 @@ export class Tokenizer {\n         l = item.header.length;\n         for (j = 0; j < l; j++) {\n           item.header[j].tokens = [];\n-          this.lexer.inlineTokens(item.header[j].text, item.header[j].tokens);\n+          this.lexer.inline(item.header[j].text, item.header[j].tokens);\n         }\n \n         // cell child tokens\n@@ -414,7 +414,7 @@ export class Tokenizer {\n           row = item.rows[j];\n           for (k = 0; k < row.length; k++) {\n             row[k].tokens = [];\n-            this.lexer.inlineTokens(row[k].text, row[k].tokens);\n+            this.lexer.inline(row[k].text, row[k].tokens);\n           }\n         }\n \n",
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "Table header and body cells are tokenized immediately while the block is still being lexed.",
+          "weight": 3
+        },
+        {
+          "id": "rc2",
+          "point": "Immediate tokenization means references defined later have not yet been collected.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "Ordinary inline content is queued and parsed after definitions are available.",
+          "weight": 2
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "Queue header-cell inline text through the lexer’s deferred inline path.",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Apply the same deferred path to body cells so both table regions resolve later definitions.",
+          "weight": 3
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Render a table with reference links in a header and body plus a definition after the table.",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Assert both cells contain resolved anchors while ordinary outside-table references still work.",
+          "weight": 2
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/Tokenizer.js",
+            "range": [
+              370,
+              424
+            ]
+          },
+          {
+            "file": "src/Lexer.js",
+            "range": [
+              1,
+              200
+            ]
+          },
+          {
+            "file": "src/Parser.js",
+            "range": [
+              1,
+              100
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/Tokenizer.js",
+            "range": [
+              370,
+              424
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "src/Tokenizer.js",
+            "range": [
+              370,
+              424
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "js-boss-multer-01",
+      "repoId": "js-boss-multer",
+      "title": "The Vanishing Context",
+      "text": "An upload service stores the request-local correlation value `trace-7` before parsing a multipart form. JSON requests preserve it in the downstream callback, but multipart uploads sometimes arrive without it. The app expects the callback to retain the same request context for either body type.",
+      "hints": [
+        "Follow the multipart request after the parser accepts it.",
+        "Compare the request stream callbacks with the callback passed by the caller.",
+        "Look at how completion reaches the downstream continuation."
+      ],
+      "tracePrompt": "Trace the middleware setup through upload parsing and the successful completion path to the downstream callback.",
+      "goldTrace": [
+        {
+          "file": "storage/memory.js",
+          "name": "MemoryStorage"
         },
         {
           "file": "index.js",
-          "name": "_makeMiddleware"
+          "name": "multer"
+        },
+        {
+          "file": "index.js",
+          "name": "Multer"
         },
         {
           "file": "lib/make-middleware.js",
           "name": "makeMiddleware"
         },
         {
-          "file": "lib/make-middleware.js",
-          "name": "multerMiddleware"
+          "file": "lib/counter.js",
+          "name": "Counter"
+        },
+        {
+          "file": "lib/file-appender.js",
+          "name": "FileAppender"
         },
         {
           "file": "lib/make-middleware.js",
-          "name": "indicateDone"
-        },
-        {
-          "file": "lib/make-middleware.js",
-          "name": "done"
+          "name": "drainStream"
         }
       ],
       "goldFiles": [
@@ -4424,10 +4413,6 @@
         {
           "file": "lib/make-middleware.js",
           "name": "makeMiddleware"
-        },
-        {
-          "file": "lib/make-middleware.js",
-          "name": "multerMiddleware"
         }
       ],
       "goldRanges": [
@@ -4435,103 +4420,238 @@
           "file": "lib/make-middleware.js",
           "range": [
             1,
-            2
+            1
           ]
         },
         {
           "file": "lib/make-middleware.js",
           "range": [
             17,
-            18
+            17
           ]
         }
       ],
+      "referenceDiff": "diff --git a/lib/make-middleware.js b/lib/make-middleware.js\nindex 2c15f248d4f4d221bd9e2b2e1092b8d5c46d2bdd..a2e5a2fc2629ae798cfe37304691e32754279c39 100644\n--- a/lib/make-middleware.js\n+++ b/lib/make-middleware.js\n@@ -1,4 +1,5 @@\n var is = require('type-is')\n+var AsyncResource = require('async_hooks').AsyncResource\n var Busboy = require('busboy')\n var appendField = require('append-field')\n \n@@ -15,6 +16,16 @@ function drainStream (stream) {\n \n function makeMiddleware (setup) {\n   return function multerMiddleware (req, res, next) {\n+    // Preserve the caller's async context (AsyncLocalStorage, CLS) across the\n+    // busboy stream events that eventually call next(). runInAsyncScope exists\n+    // since Node 9 and passes arguments through on every version, unlike the\n+    // static AsyncResource.bind, which drops them on Node 14.\n+    var resource = new AsyncResource('multer')\n+    var originalNext = next\n+    next = function (err) {\n+      resource.runInAsyncScope(originalNext, null, err)\n+    }\n+\n     if (!is(req, ['multipart'])) return next()\n \n     var options = setup()\n",
       "rootCauseRubric": [
         {
-          "weight": 2,
-          "id": "js-boss-multer-rc1",
-          "point": "Multipart parsing and file-write completion run through stream/event callbacks after the middleware invocation has returned to the event loop."
+          "id": "rc1",
+          "point": "The multipart parser completes from stream/event callbacks created outside the caller’s async execution scope.",
+          "weight": 3
         },
         {
-          "weight": 2,
-          "id": "js-boss-multer-rc2",
-          "point": "The completion path calls the downstream callback from that later asynchronous resource, so caller request-local context is no longer active."
+          "id": "rc2",
+          "point": "The middleware forwards completion through the supplied callback without restoring its captured context.",
+          "weight": 3
         },
         {
-          "weight": 1,
-          "id": "js-boss-multer-rc3",
-          "point": "The non-multipart fast path calls the callback synchronously and therefore does not show the same context loss."
+          "id": "rc3",
+          "point": "This explains why ordinary request paths retain the value while the multipart path loses it.",
+          "weight": 2
         }
       ],
       "fixRubric": [
         {
-          "weight": 2,
-          "id": "js-boss-multer-fx1",
-          "point": "Create an AsyncResource while entering each middleware invocation, before the parser event callbacks are installed."
+          "id": "fx1",
+          "point": "Create an AsyncResource for the middleware invocation and retain the original callback.",
+          "weight": 3
         },
         {
-          "weight": 2,
-          "id": "js-boss-multer-fx2",
-          "point": "Run downstream callback calls inside that resource with runInAsyncScope so the caller context is restored."
-        },
-        {
-          "weight": 1,
-          "id": "js-boss-multer-fx3",
-          "point": "Forward the original error argument to the original downstream callback."
+          "id": "fx2",
+          "point": "Invoke the original continuation with runInAsyncScope and forward the error argument.",
+          "weight": 3
         }
       ],
       "regressionRubric": [
         {
-          "weight": 2,
-          "id": "js-boss-multer-rt1",
-          "point": "Start a single-file multipart upload inside an AsyncLocalStorage context and wait for the middleware continuation."
+          "id": "rt1",
+          "point": "Create the request or stream outside the async-local scope, then invoke middleware within a populated scope.",
+          "weight": 3
         },
         {
-          "weight": 2,
-          "id": "js-boss-multer-rt2",
-          "point": "Assert that the continuation observes the same context value after parsing completes."
-        },
-        {
-          "weight": 1,
-          "id": "js-boss-multer-rt3",
-          "point": "Retain a control path for an ordinary or non-multipart request so the test isolates the stream-driven boundary."
+          "id": "rt2",
+          "point": "Assert that a multipart upload callback observes the original stored value.",
+          "weight": 3
         }
       ],
-      "referenceDiff": "diff --git a/lib/make-middleware.js b/lib/make-middleware.js\n--- a/lib/make-middleware.js\n+++ b/lib/make-middleware.js\n@@ -1,4 +1,5 @@\n var is = require('type-is')\n+var AsyncResource = require('async_hooks').AsyncResource\n var Busboy = require('busboy')\n var appendField = require('append-field')\n \n@@ -15,6 +16,16 @@ function makeMiddleware (setup) {\n function makeMiddleware (setup) {\n   return function multerMiddleware (req, res, next) {\n+    // Preserve the caller's async context (AsyncLocalStorage, CLS) across the\n+    // busboy stream events that eventually call next(). runInAsyncScope exists\n+    // since Node 9 and passes arguments through on every version, unlike the\n+    // static AsyncResource.bind, which drops them on Node 14.\n+    var resource = new AsyncResource('multer')\n+    var originalNext = next\n+    next = function (err) {\n+      resource.runInAsyncScope(originalNext, null, err)\n+    }\n+\n     if (!is(req, ['multipart'])) return next()\n",
       "graderContext": {
         "rootCause": [
           {
             "file": "lib/make-middleware.js",
-            "name": "done",
             "range": [
-              40,
-              71
+              16,
+              25
             ]
           },
           {
             "file": "lib/make-middleware.js",
             "range": [
-              252,
-              259
+              236,
+              263
+            ]
+          },
+          {
+            "file": "lib/counter.js",
+            "range": [
+              1,
+              24
+            ]
+          },
+          {
+            "file": "lib/file-appender.js",
+            "range": [
+              1,
+              40
             ]
           }
         ],
         "fix": [
           {
             "file": "lib/make-middleware.js",
-            "name": "multerMiddleware",
             "range": [
-              17,
+              1,
               28
             ]
           }
         ],
         "regressionTest": [
           {
-            "file": "test/functionality.js",
+            "file": "lib/make-middleware.js",
             "range": [
-              138,
-              159
+              1,
+              28
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "js-boss-qs-01",
+      "repoId": "js-boss-qs",
+      "title": "The Flattened Choices",
+      "text": "A service parses `foo[]=1,2,3&foo[]=4,5,6` with comma mode enabled. It receives one flat list of six strings instead of two groups: `[[\"1\",\"2\",\"3\"],[\"4\",\"5\",\"6\"]]`. Downstream code treats each comma-separated group as one choice.",
+      "hints": [
+        "Follow repeated parameter values through the comma option.",
+        "Look at how the parser combines values for a repeated key.",
+        "Check what happens to a comma-split value when the parameter uses bracket notation."
+      ],
+      "tracePrompt": "Trace the public parse call through value decoding and the merge that combines repeated keys.",
+      "goldTrace": [
+        {
+          "file": "lib/parse.js",
+          "name": "parseValues"
+        },
+        {
+          "file": "lib/utils.js",
+          "name": "combine"
+        },
+        {
+          "file": "lib/parse.js",
+          "name": "parseKeys"
+        },
+        {
+          "file": "lib/utils.js",
+          "name": "merge"
+        }
+      ],
+      "goldFiles": [
+        "lib/parse.js"
+      ],
+      "goldFunctions": [
+        {
+          "file": "lib/parse.js",
+          "name": "parseValues"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "lib/parse.js",
+          "range": [
+            5,
+            5
+          ]
+        },
+        {
+          "file": "lib/parse.js",
+          "range": [
+            89,
+            89
+          ]
+        }
+      ],
+      "referenceDiff": "diff --git a/lib/parse.js b/lib/parse.js\nindex 53c30db..7cca884 100644\n--- a/lib/parse.js\n+++ b/lib/parse.js\n@@ -3,4 +3,5 @@\n var utils = require('./utils');\n \n var has = Object.prototype.hasOwnProperty;\n+var isArray = Array.isArray;\n \n@@ -86,5 +87,9 @@ var parseValues = function parseQueryStringValues(str, options) {\n         if (val && typeof val === 'string' && options.comma && val.indexOf(',') > -1) {\n             val = val.split(',');\n         }\n \n+        if (part.indexOf('[]=') > -1) {\n+            val = isArray(val) ? [val] : val;\n+        }\n+\n         if (has.call(obj, key)) {\n",
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "Comma parsing turns each parameter value into an array before repeated-key merging.",
+          "weight": 3
+        },
+        {
+          "id": "rc2",
+          "point": "The bracketed-array syntax signals that each comma group is one nested element.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "Without preserving that grouping, the merge combines individual numbers into one flat array.",
+          "weight": 2
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "Detect the bracketed-array form when comma splitting has produced an array.",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Wrap each comma group as one array element before combining duplicate keys.",
+          "weight": 3
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Parse the repeated bracketed query with comma mode enabled and assert a nested pair array.",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Check a single repeated scalar parameter remains an ordinary flat repeated-value array.",
+          "weight": 2
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "lib/parse.js",
+            "range": [
+              41,
+              98
+            ]
+          },
+          {
+            "file": "lib/utils.js",
+            "range": [
+              34,
+              107
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "lib/parse.js",
+            "range": [
+              80,
+              98
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "lib/parse.js",
+            "range": [
+              80,
+              98
             ]
           }
         ]
@@ -4539,19 +4659,18 @@
     }
   ],
   "repoIds": [
-    "js-s2-basket",
-    "js-s2-scope",
-    "js-s2-fees",
-    "js-s2-session",
-    "js-s2-rankings",
-    "js-s2-registry",
-    "js-s2-receipts",
-    "js-s2-calendar",
     "js-s3-dispatch",
     "js-s3-shift",
     "js-s3-packets",
     "js-s3-monthly",
     "js-s3-workshop",
-    "js-boss-multer"
+    "js-boss-multer",
+    "js-s2-agenda",
+    "js-s2-ingest",
+    "js-s2-orchard",
+    "js-s2-sessions",
+    "js-s2-tasks",
+    "js-boss-marked",
+    "js-boss-qs"
   ]
 }

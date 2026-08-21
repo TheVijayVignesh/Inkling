@@ -1,0 +1,133 @@
+{
+  "id": "js-boss-qs-01",
+  "repoId": "js-boss-qs",
+  "title": "The Flattened Choices",
+  "text": "A service parses `foo[]=1,2,3&foo[]=4,5,6` with comma mode enabled. It receives one flat list of six strings instead of two groups: `[[\"1\",\"2\",\"3\"],[\"4\",\"5\",\"6\"]]`. Downstream code treats each comma-separated group as one choice.",
+  "hints": [
+    "Follow repeated parameter values through the comma option.",
+    "Look at how the parser combines values for a repeated key.",
+    "Check what happens to a comma-split value when the parameter uses bracket notation."
+  ],
+  "tracePrompt": "Trace the public parse call through value decoding and the merge that combines repeated keys.",
+  "goldTrace": [
+    {
+      "file": "lib/parse.js",
+      "name": "parseValues"
+    },
+    {
+      "file": "lib/utils.js",
+      "name": "combine"
+    },
+    {
+      "file": "lib/parse.js",
+      "name": "parseKeys"
+    },
+    {
+      "file": "lib/utils.js",
+      "name": "merge"
+    }
+  ],
+  "goldFiles": [
+    "lib/parse.js"
+  ],
+  "goldFunctions": [
+    {
+      "file": "lib/parse.js",
+      "name": "parseValues"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "lib/parse.js",
+      "range": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "lib/parse.js",
+      "range": [
+        89,
+        89
+      ]
+    }
+  ],
+  "referenceDiff": "diff --git a/lib/parse.js b/lib/parse.js\nindex 53c30db..7cca884 100644\n--- a/lib/parse.js\n+++ b/lib/parse.js\n@@ -3,4 +3,5 @@\n var utils = require('./utils');\n \n var has = Object.prototype.hasOwnProperty;\n+var isArray = Array.isArray;\n \n@@ -86,5 +87,9 @@ var parseValues = function parseQueryStringValues(str, options) {\n         if (val && typeof val === 'string' && options.comma && val.indexOf(',') > -1) {\n             val = val.split(',');\n         }\n \n+        if (part.indexOf('[]=') > -1) {\n+            val = isArray(val) ? [val] : val;\n+        }\n+\n         if (has.call(obj, key)) {\n",
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "Comma parsing turns each parameter value into an array before repeated-key merging.",
+      "weight": 3
+    },
+    {
+      "id": "rc2",
+      "point": "The bracketed-array syntax signals that each comma group is one nested element.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "Without preserving that grouping, the merge combines individual numbers into one flat array.",
+      "weight": 2
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Detect the bracketed-array form when comma splitting has produced an array.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Wrap each comma group as one array element before combining duplicate keys.",
+      "weight": 3
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Parse the repeated bracketed query with comma mode enabled and assert a nested pair array.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Check a single repeated scalar parameter remains an ordinary flat repeated-value array.",
+      "weight": 2
+    }
+  ],
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "lib/parse.js",
+        "range": [
+          41,
+          98
+        ]
+      },
+      {
+        "file": "lib/utils.js",
+        "range": [
+          34,
+          107
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "lib/parse.js",
+        "range": [
+          80,
+          98
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "lib/parse.js",
+        "range": [
+          80,
+          98
+        ]
+      }
+    ]
+  }
+}

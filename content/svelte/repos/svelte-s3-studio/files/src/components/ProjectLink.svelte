@@ -2,7 +2,7 @@
   let { project, selected = false, onselect } = $props();
 </script>
 <li>
-  <button class:selected onclick={() => onselect(project.id)}>
+  <button aria-label="Open {project.name}" class:selected onclick={() => onselect(project.name)}>
     <strong>{project.name}</strong><small>{project.owner}</small>
   </button>
 </li>

@@ -1,0 +1,133 @@
+{
+  "id": "svelte-boss-sonner-178",
+  "repoId": "svelte-boss-sonner-178",
+  "title": "The Toast That Vanishes",
+  "text": "A notification with no automatic timeout is displayed, then updated with new text. The update makes it disappear almost immediately, while leaving the same notification untouched keeps it visible.",
+  "hints": [
+    "Follow an updated notification through the component’s reactive work.",
+    "Compare timer reset behavior with the cases that intentionally have no timeout.",
+    "Check the condition that decides whether a new timer is scheduled after an update."
+  ],
+  "tracePrompt": "Trace a notification update from shared state into the rendered component and its timer-reset effect.",
+  "goldTrace": [
+    {
+      "file": "src/lib/toast-state.svelte.ts",
+      "name": "toastFunction"
+    },
+    {
+      "file": "src/lib/toast-state.svelte.ts",
+      "name": "updateToast"
+    },
+    {
+      "file": "src/lib/Toaster.svelte",
+      "name": "Toast"
+    },
+    {
+      "file": "src/lib/Toast.svelte",
+      "name": "$effect"
+    }
+  ],
+  "goldFiles": [
+    "src/lib/Toast.svelte"
+  ],
+  "goldFunctions": [
+    {
+      "file": "src/lib/Toast.svelte",
+      "name": "$effect"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "src/lib/Toast.svelte",
+      "range": [
+        242,
+        242
+      ]
+    }
+  ],
+  "referenceDiff": "diff --git a/src/lib/Toast.svelte b/src/lib/Toast.svelte\nindex 3533a0d619b56e26aee6eec7351e07d926fe5ea8..60790c266ceef4f03e99c02a12916c459461fdc3 100644\n--- a/src/lib/Toast.svelte\n+++ b/src/lib/Toast.svelte\n@@ -239,7 +239,9 @@\n \t\t\t// new duration\n \t\t\tclearTimeout(timeoutId);\n \t\t\tremainingTime = duration;\n-\t\t\tstartTimer();\n+\t\t\tif (!isPromiseLoadingOrInfiniteDuration) {\n+\t\t\t\tstartTimer();\n+\t\t\t}\n \t\t}\n \t});\n \n",
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "The update effect clears the active timeout and refreshes remaining duration.",
+      "weight": 3
+    },
+    {
+      "id": "rc2",
+      "point": "The effect schedules a new close timer without respecting the infinite-duration state.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "The separate timing predicate already identifies infinite and promise-loading notifications.",
+      "weight": 2
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Keep clearing the old timer and refreshing remaining time when notification content changes.",
+      "weight": 2
+    },
+    {
+      "id": "fx2",
+      "point": "Start a replacement timer only when the notification is eligible for automatic dismissal.",
+      "weight": 3
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Mount the component with infinite duration, update the notification, and wait beyond the short timer window.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Assert the notification remains present after update while finite-duration notifications still close.",
+      "weight": 3
+    }
+  ],
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "src/lib/Toast.svelte",
+        "range": [
+          206,
+          250
+        ]
+      },
+      {
+        "file": "src/lib/Toaster.svelte",
+        "range": [
+          150,
+          230
+        ]
+      },
+      {
+        "file": "src/lib/toast-state.svelte.ts",
+        "range": [
+          245,
+          308
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "src/lib/Toast.svelte",
+        "range": [
+          206,
+          250
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "src/lib/Toast.svelte",
+        "range": [
+          206,
+          250
+        ]
+      }
+    ]
+  }
+}

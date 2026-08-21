@@ -1,0 +1,2373 @@
+{
+  "id": "sql-boss-pgboss-535",
+  "language": "sql",
+  "sizeTier": "medium",
+  "symbols": [
+    {
+      "file": "src/attorney.js",
+      "name": "assert",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "POLICY",
+      "kind": "variable",
+      "range": [
+        4,
+        7
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "WARNINGS",
+      "kind": "variable",
+      "range": [
+        21,
+        34
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "checkQueueArgs",
+      "kind": "function",
+      "range": [
+        36,
+        44
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "checkSendArgs",
+      "kind": "function",
+      "range": [
+        46,
+        109
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "name",
+      "kind": "variable",
+      "range": [
+        47,
+        47
+      ],
+      "parent": "checkSendArgs"
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "data",
+      "kind": "variable",
+      "range": [
+        47,
+        47
+      ],
+      "parent": "checkSendArgs"
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "options",
+      "kind": "variable",
+      "range": [
+        47,
+        47
+      ],
+      "parent": "checkSendArgs"
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "checkWorkArgs",
+      "kind": "function",
+      "range": [
+        111,
+        138
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "options",
+      "kind": "variable",
+      "range": [
+        112,
+        112
+      ],
+      "parent": "checkWorkArgs"
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "callback",
+      "kind": "variable",
+      "range": [
+        112,
+        112
+      ],
+      "parent": "checkWorkArgs"
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "checkFetchArgs",
+      "kind": "function",
+      "range": [
+        140,
+        149
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "getConfig",
+      "kind": "function",
+      "range": [
+        151,
+        175
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "config",
+      "kind": "variable",
+      "range": [
+        155,
+        157
+      ],
+      "parent": "getConfig"
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "applySchemaConfig",
+      "kind": "function",
+      "range": [
+        177,
+        183
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "assertPostgresObjectName",
+      "kind": "function",
+      "range": [
+        185,
+        190
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "assertQueueName",
+      "kind": "function",
+      "range": [
+        192,
+        196
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "applyArchiveConfig",
+      "kind": "function",
+      "range": [
+        198,
+        210
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "ARCHIVE_DEFAULT",
+      "kind": "variable",
+      "range": [
+        199,
+        199
+      ],
+      "parent": "applyArchiveConfig"
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "applyArchiveFailedConfig",
+      "kind": "function",
+      "range": [
+        212,
+        223
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "applyRetentionConfig",
+      "kind": "function",
+      "range": [
+        225,
+        250
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "keepUntil",
+      "kind": "variable",
+      "range": [
+        238,
+        246
+      ],
+      "parent": "applyRetentionConfig"
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "applyExpirationConfig",
+      "kind": "function",
+      "range": [
+        252,
+        274
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "expireIn",
+      "kind": "variable",
+      "range": [
+        262,
+        268
+      ],
+      "parent": "applyExpirationConfig"
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "applyRetryConfig",
+      "kind": "function",
+      "range": [
+        276,
+        284
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "applyPollingInterval",
+      "kind": "function",
+      "range": [
+        286,
+        293
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "applyMaintenanceConfig",
+      "kind": "function",
+      "range": [
+        295,
+        310
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "applyDeleteConfig",
+      "kind": "function",
+      "range": [
+        312,
+        336
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "deleteAfter",
+      "kind": "variable",
+      "range": [
+        325,
+        333
+      ],
+      "parent": "applyDeleteConfig"
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "applyMonitoringConfig",
+      "kind": "function",
+      "range": [
+        338,
+        387
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "TEN_MINUTES_IN_SECONDS",
+      "kind": "variable",
+      "range": [
+        357,
+        357
+      ],
+      "parent": "applyMonitoringConfig"
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "warnClockSkew",
+      "kind": "function",
+      "range": [
+        389,
+        391
+      ]
+    },
+    {
+      "file": "src/attorney.js",
+      "name": "emitWarning",
+      "kind": "function",
+      "range": [
+        393,
+        401
+      ]
+    },
+    {
+      "file": "src/boss.js",
+      "name": "EventEmitter",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "src/boss.js",
+      "name": "plans",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/boss.js",
+      "name": "events",
+      "kind": "variable",
+      "range": [
+        5,
+        9
+      ]
+    },
+    {
+      "file": "src/boss.js",
+      "name": "Boss",
+      "kind": "class",
+      "range": [
+        11,
+        174
+      ]
+    },
+    {
+      "file": "src/boss.js",
+      "name": "supervise",
+      "kind": "method",
+      "range": [
+        40,
+        42
+      ],
+      "parent": "Boss"
+    },
+    {
+      "file": "src/boss.js",
+      "name": "monitor",
+      "kind": "method",
+      "range": [
+        44,
+        46
+      ],
+      "parent": "Boss"
+    },
+    {
+      "file": "src/boss.js",
+      "name": "onMonitor",
+      "kind": "method",
+      "range": [
+        48,
+        79
+      ],
+      "parent": "Boss"
+    },
+    {
+      "file": "src/boss.js",
+      "name": "onSupervise",
+      "kind": "method",
+      "range": [
+        81,
+        113
+      ],
+      "parent": "Boss"
+    },
+    {
+      "file": "src/boss.js",
+      "name": "maintain",
+      "kind": "method",
+      "range": [
+        115,
+        125
+      ],
+      "parent": "Boss"
+    },
+    {
+      "file": "src/boss.js",
+      "name": "stop",
+      "kind": "method",
+      "range": [
+        127,
+        135
+      ],
+      "parent": "Boss"
+    },
+    {
+      "file": "src/boss.js",
+      "name": "countStates",
+      "kind": "method",
+      "range": [
+        137,
+        161
+      ],
+      "parent": "Boss"
+    },
+    {
+      "file": "src/boss.js",
+      "name": "expire",
+      "kind": "method",
+      "range": [
+        163,
+        165
+      ],
+      "parent": "Boss"
+    },
+    {
+      "file": "src/boss.js",
+      "name": "archive",
+      "kind": "method",
+      "range": [
+        167,
+        169
+      ],
+      "parent": "Boss"
+    },
+    {
+      "file": "src/boss.js",
+      "name": "drop",
+      "kind": "method",
+      "range": [
+        171,
+        173
+      ],
+      "parent": "Boss"
+    },
+    {
+      "file": "src/contractor.js",
+      "name": "assert",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "src/contractor.js",
+      "name": "plans",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/contractor.js",
+      "name": "migrationStore",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "src/contractor.js",
+      "name": "schemaVersion",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "src/contractor.js",
+      "name": "Contractor",
+      "kind": "class",
+      "range": [
+        7,
+        97
+      ]
+    },
+    {
+      "file": "src/contractor.js",
+      "name": "constructionPlans",
+      "kind": "method",
+      "range": [
+        8,
+        10
+      ],
+      "parent": "Contractor"
+    },
+    {
+      "file": "src/contractor.js",
+      "name": "migrationPlans",
+      "kind": "method",
+      "range": [
+        12,
+        14
+      ],
+      "parent": "Contractor"
+    },
+    {
+      "file": "src/contractor.js",
+      "name": "rollbackPlans",
+      "kind": "method",
+      "range": [
+        16,
+        18
+      ],
+      "parent": "Contractor"
+    },
+    {
+      "file": "src/contractor.js",
+      "name": "schemaVersion",
+      "kind": "method",
+      "range": [
+        32,
+        35
+      ],
+      "parent": "Contractor"
+    },
+    {
+      "file": "src/contractor.js",
+      "name": "isInstalled",
+      "kind": "method",
+      "range": [
+        37,
+        40
+      ],
+      "parent": "Contractor"
+    },
+    {
+      "file": "src/contractor.js",
+      "name": "start",
+      "kind": "method",
+      "range": [
+        42,
+        54
+      ],
+      "parent": "Contractor"
+    },
+    {
+      "file": "src/contractor.js",
+      "name": "check",
+      "kind": "method",
+      "range": [
+        56,
+        68
+      ],
+      "parent": "Contractor"
+    },
+    {
+      "file": "src/contractor.js",
+      "name": "create",
+      "kind": "method",
+      "range": [
+        70,
+        77
+      ],
+      "parent": "Contractor"
+    },
+    {
+      "file": "src/contractor.js",
+      "name": "migrate",
+      "kind": "method",
+      "range": [
+        79,
+        86
+      ],
+      "parent": "Contractor"
+    },
+    {
+      "file": "src/contractor.js",
+      "name": "next",
+      "kind": "method",
+      "range": [
+        88,
+        91
+      ],
+      "parent": "Contractor"
+    },
+    {
+      "file": "src/contractor.js",
+      "name": "rollback",
+      "kind": "method",
+      "range": [
+        93,
+        96
+      ],
+      "parent": "Contractor"
+    },
+    {
+      "file": "src/db.js",
+      "name": "EventEmitter",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "src/db.js",
+      "name": "pg",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/db.js",
+      "name": "Db",
+      "kind": "class",
+      "range": [
+        4,
+        45
+      ]
+    },
+    {
+      "file": "src/db.js",
+      "name": "open",
+      "kind": "method",
+      "range": [
+        17,
+        21
+      ],
+      "parent": "Db"
+    },
+    {
+      "file": "src/db.js",
+      "name": "close",
+      "kind": "method",
+      "range": [
+        23,
+        28
+      ],
+      "parent": "Db"
+    },
+    {
+      "file": "src/db.js",
+      "name": "executeSql",
+      "kind": "method",
+      "range": [
+        30,
+        44
+      ],
+      "parent": "Db"
+    },
+    {
+      "file": "src/index.js",
+      "name": "EventEmitter",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "plans",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "Attorney",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "Contractor",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "Manager",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "Timekeeper",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "Boss",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "Db",
+      "kind": "variable",
+      "range": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "events",
+      "kind": "variable",
+      "range": [
+        11,
+        14
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "PgBoss",
+      "kind": "class",
+      "range": [
+        15,
+        215
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "getConstructionPlans",
+      "kind": "method",
+      "range": [
+        27,
+        29
+      ],
+      "parent": "PgBoss"
+    },
+    {
+      "file": "src/index.js",
+      "name": "getMigrationPlans",
+      "kind": "method",
+      "range": [
+        31,
+        33
+      ],
+      "parent": "PgBoss"
+    },
+    {
+      "file": "src/index.js",
+      "name": "getRollbackPlans",
+      "kind": "method",
+      "range": [
+        35,
+        37
+      ],
+      "parent": "PgBoss"
+    },
+    {
+      "file": "src/index.js",
+      "name": "getDb",
+      "kind": "method",
+      "range": [
+        83,
+        95
+      ],
+      "parent": "PgBoss"
+    },
+    {
+      "file": "src/index.js",
+      "name": "start",
+      "kind": "method",
+      "range": [
+        109,
+        145
+      ],
+      "parent": "PgBoss"
+    },
+    {
+      "file": "src/index.js",
+      "name": "stop",
+      "kind": "method",
+      "range": [
+        147,
+        214
+      ],
+      "parent": "PgBoss"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "assert",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "src/manager.js",
+      "name": "EventEmitter",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/manager.js",
+      "name": "Attorney",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "src/manager.js",
+      "name": "Worker",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "src/manager.js",
+      "name": "plans",
+      "kind": "variable",
+      "range": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "src/manager.js",
+      "name": "INTERNAL_QUEUES",
+      "kind": "variable",
+      "range": [
+        13,
+        13
+      ]
+    },
+    {
+      "file": "src/manager.js",
+      "name": "events",
+      "kind": "variable",
+      "range": [
+        15,
+        18
+      ]
+    },
+    {
+      "file": "src/manager.js",
+      "name": "resolveWithinSeconds",
+      "kind": "function",
+      "range": [
+        20,
+        33
+      ]
+    },
+    {
+      "file": "src/manager.js",
+      "name": "Manager",
+      "kind": "class",
+      "range": [
+        35,
+        653
+      ]
+    },
+    {
+      "file": "src/manager.js",
+      "name": "start",
+      "kind": "method",
+      "range": [
+        100,
+        102
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "stop",
+      "kind": "method",
+      "range": [
+        104,
+        112
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "failWip",
+      "kind": "method",
+      "range": [
+        114,
+        121
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "work",
+      "kind": "method",
+      "range": [
+        123,
+        126
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "addWorker",
+      "kind": "method",
+      "range": [
+        128,
+        130
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "removeWorker",
+      "kind": "method",
+      "range": [
+        132,
+        134
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "getWorkers",
+      "kind": "method",
+      "range": [
+        136,
+        138
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "emitWip",
+      "kind": "method",
+      "range": [
+        140,
+        149
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "getWipData",
+      "kind": "method",
+      "range": [
+        151,
+        183
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "watch",
+      "kind": "method",
+      "range": [
+        185,
+        236
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "offWork",
+      "kind": "method",
+      "range": [
+        238,
+        268
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "notifyWorker",
+      "kind": "method",
+      "range": [
+        270,
+        274
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "subscribe",
+      "kind": "method",
+      "range": [
+        276,
+        281
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "unsubscribe",
+      "kind": "method",
+      "range": [
+        283,
+        288
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "publish",
+      "kind": "method",
+      "range": [
+        290,
+        296
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "send",
+      "kind": "method",
+      "range": [
+        298,
+        301
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "sendAfter",
+      "kind": "method",
+      "range": [
+        303,
+        310
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "sendThrottled",
+      "kind": "method",
+      "range": [
+        312,
+        321
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "sendDebounced",
+      "kind": "method",
+      "range": [
+        323,
+        332
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "createJob",
+      "kind": "method",
+      "range": [
+        334,
+        397
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "insert",
+      "kind": "method",
+      "range": [
+        399,
+        416
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "getDebounceStartAfter",
+      "kind": "method",
+      "range": [
+        418,
+        433
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "fetch",
+      "kind": "method",
+      "range": [
+        435,
+        449
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "mapCompletionIdArg",
+      "kind": "method",
+      "range": [
+        451,
+        461
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "mapCompletionDataArg",
+      "kind": "method",
+      "range": [
+        463,
+        471
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "mapCommandResponse",
+      "kind": "method",
+      "range": [
+        473,
+        479
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "complete",
+      "kind": "method",
+      "range": [
+        481,
+        487
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "fail",
+      "kind": "method",
+      "range": [
+        489,
+        495
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "cancel",
+      "kind": "method",
+      "range": [
+        497,
+        503
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "deleteJob",
+      "kind": "method",
+      "range": [
+        505,
+        511
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "resume",
+      "kind": "method",
+      "range": [
+        513,
+        519
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "retry",
+      "kind": "method",
+      "range": [
+        521,
+        527
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "createQueue",
+      "kind": "method",
+      "range": [
+        529,
+        563
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "getQueues",
+      "kind": "method",
+      "range": [
+        565,
+        568
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "updateQueue",
+      "kind": "method",
+      "range": [
+        570,
+        598
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "getQueue",
+      "kind": "method",
+      "range": [
+        600,
+        606
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "deleteQueue",
+      "kind": "method",
+      "range": [
+        608,
+        616
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "purgeQueue",
+      "kind": "method",
+      "range": [
+        618,
+        621
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "clearStorage",
+      "kind": "method",
+      "range": [
+        623,
+        625
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "getQueueSize",
+      "kind": "method",
+      "range": [
+        627,
+        635
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/manager.js",
+      "name": "getJobById",
+      "kind": "method",
+      "range": [
+        637,
+        652
+      ],
+      "parent": "Manager"
+    },
+    {
+      "file": "src/migrationStore.js",
+      "name": "assert",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "src/migrationStore.js",
+      "name": "plans",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/migrationStore.js",
+      "name": "flatten",
+      "kind": "function",
+      "range": [
+        11,
+        16
+      ]
+    },
+    {
+      "file": "src/migrationStore.js",
+      "name": "rollback",
+      "kind": "function",
+      "range": [
+        18,
+        26
+      ]
+    },
+    {
+      "file": "src/migrationStore.js",
+      "name": "result",
+      "kind": "variable",
+      "range": [
+        21,
+        21
+      ],
+      "parent": "rollback"
+    },
+    {
+      "file": "src/migrationStore.js",
+      "name": "next",
+      "kind": "function",
+      "range": [
+        28,
+        36
+      ]
+    },
+    {
+      "file": "src/migrationStore.js",
+      "name": "result",
+      "kind": "variable",
+      "range": [
+        31,
+        31
+      ],
+      "parent": "next"
+    },
+    {
+      "file": "src/migrationStore.js",
+      "name": "migrate",
+      "kind": "function",
+      "range": [
+        38,
+        63
+      ]
+    },
+    {
+      "file": "src/migrationStore.js",
+      "name": "schema",
+      "kind": "variable",
+      "range": [
+        39,
+        39
+      ],
+      "parent": "migrate"
+    },
+    {
+      "file": "src/migrationStore.js",
+      "name": "config",
+      "kind": "variable",
+      "range": [
+        39,
+        39
+      ],
+      "parent": "migrate"
+    },
+    {
+      "file": "src/migrationStore.js",
+      "name": "result",
+      "kind": "variable",
+      "range": [
+        51,
+        58
+      ],
+      "parent": "migrate"
+    },
+    {
+      "file": "src/migrationStore.js",
+      "name": "getAll",
+      "kind": "function",
+      "range": [
+        65,
+        156
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "DEFAULT_SCHEMA",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "MIGRATE_RACE_MESSAGE",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "CREATE_RACE_MESSAGE",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "JOB_STATES",
+      "kind": "variable",
+      "range": [
+        5,
+        12
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "QUEUE_POLICIES",
+      "kind": "variable",
+      "range": [
+        14,
+        19
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "assert",
+      "kind": "variable",
+      "range": [
+        69,
+        69
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "create",
+      "kind": "function",
+      "range": [
+        71,
+        96
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "commands",
+      "kind": "variable",
+      "range": [
+        72,
+        93
+      ],
+      "parent": "create"
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createSchema",
+      "kind": "function",
+      "range": [
+        98,
+        102
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createEnumJobState",
+      "kind": "function",
+      "range": [
+        104,
+        117
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createTableVersion",
+      "kind": "function",
+      "range": [
+        119,
+        128
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createTableQueue",
+      "kind": "function",
+      "range": [
+        130,
+        147
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createTableSchedule",
+      "kind": "function",
+      "range": [
+        149,
+        162
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createTableSubscription",
+      "kind": "function",
+      "range": [
+        164,
+        174
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createTableJob",
+      "kind": "function",
+      "range": [
+        176,
+        201
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "baseJobColumns",
+      "kind": "variable",
+      "range": [
+        203,
+        203
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "allJobColumns",
+      "kind": "variable",
+      "range": [
+        204,
+        222
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createQueueFunction",
+      "kind": "function",
+      "range": [
+        224,
+        283
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "formatPartitionCommand",
+      "kind": "function",
+      "range": [
+        285,
+        287
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "deleteQueueFunction",
+      "kind": "function",
+      "range": [
+        289,
+        309
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createQueue",
+      "kind": "function",
+      "range": [
+        311,
+        313
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "deleteQueue",
+      "kind": "function",
+      "range": [
+        315,
+        317
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createPrimaryKeyJob",
+      "kind": "function",
+      "range": [
+        319,
+        321
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createQueueForeignKeyJob",
+      "kind": "function",
+      "range": [
+        323,
+        325
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createQueueForeignKeyJobDeadLetter",
+      "kind": "function",
+      "range": [
+        327,
+        329
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createPrimaryKeyArchive",
+      "kind": "function",
+      "range": [
+        331,
+        333
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createIndexJobPolicyShort",
+      "kind": "function",
+      "range": [
+        335,
+        337
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createIndexJobPolicySingleton",
+      "kind": "function",
+      "range": [
+        339,
+        341
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createIndexJobPolicyStately",
+      "kind": "function",
+      "range": [
+        343,
+        345
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createIndexJobThrottle",
+      "kind": "function",
+      "range": [
+        347,
+        349
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createIndexJobFetch",
+      "kind": "function",
+      "range": [
+        351,
+        353
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createTableArchive",
+      "kind": "function",
+      "range": [
+        355,
+        357
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createColumnArchiveArchivedOn",
+      "kind": "function",
+      "range": [
+        359,
+        361
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "createIndexArchiveArchivedOn",
+      "kind": "function",
+      "range": [
+        363,
+        365
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "trySetMaintenanceTime",
+      "kind": "function",
+      "range": [
+        367,
+        369
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "trySetMonitorTime",
+      "kind": "function",
+      "range": [
+        371,
+        373
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "trySetCronTime",
+      "kind": "function",
+      "range": [
+        375,
+        377
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "trySetTimestamp",
+      "kind": "function",
+      "range": [
+        379,
+        385
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "updateQueue",
+      "kind": "function",
+      "range": [
+        387,
+        400
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "getQueues",
+      "kind": "function",
+      "range": [
+        402,
+        417
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "getQueueByName",
+      "kind": "function",
+      "range": [
+        419,
+        421
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "purgeQueue",
+      "kind": "function",
+      "range": [
+        423,
+        425
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "clearStorage",
+      "kind": "function",
+      "range": [
+        427,
+        429
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "getQueueSize",
+      "kind": "function",
+      "range": [
+        431,
+        435
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "getSchedules",
+      "kind": "function",
+      "range": [
+        437,
+        439
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "schedule",
+      "kind": "function",
+      "range": [
+        441,
+        452
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "unschedule",
+      "kind": "function",
+      "range": [
+        454,
+        459
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "subscribe",
+      "kind": "function",
+      "range": [
+        461,
+        470
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "unsubscribe",
+      "kind": "function",
+      "range": [
+        472,
+        477
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "getQueuesForEvent",
+      "kind": "function",
+      "range": [
+        479,
+        484
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "getTime",
+      "kind": "function",
+      "range": [
+        486,
+        488
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "getVersion",
+      "kind": "function",
+      "range": [
+        490,
+        492
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "setVersion",
+      "kind": "function",
+      "range": [
+        494,
+        496
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "versionTableExists",
+      "kind": "function",
+      "range": [
+        498,
+        500
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "insertVersion",
+      "kind": "function",
+      "range": [
+        502,
+        504
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "fetchNextJob",
+      "kind": "function",
+      "range": [
+        506,
+        526
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "completeJobs",
+      "kind": "function",
+      "range": [
+        528,
+        542
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "failJobsById",
+      "kind": "function",
+      "range": [
+        544,
+        549
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "where",
+      "kind": "variable",
+      "range": [
+        545,
+        545
+      ],
+      "parent": "failJobsById"
+    },
+    {
+      "file": "src/plans.js",
+      "name": "output",
+      "kind": "variable",
+      "range": [
+        546,
+        546
+      ],
+      "parent": "failJobsById"
+    },
+    {
+      "file": "src/plans.js",
+      "name": "failJobsByTimeout",
+      "kind": "function",
+      "range": [
+        551,
+        555
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "where",
+      "kind": "variable",
+      "range": [
+        552,
+        552
+      ],
+      "parent": "failJobsByTimeout"
+    },
+    {
+      "file": "src/plans.js",
+      "name": "output",
+      "kind": "variable",
+      "range": [
+        553,
+        553
+      ],
+      "parent": "failJobsByTimeout"
+    },
+    {
+      "file": "src/plans.js",
+      "name": "failJobs",
+      "kind": "function",
+      "range": [
+        557,
+        693
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "cancelJobs",
+      "kind": "function",
+      "range": [
+        695,
+        708
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "resumeJobs",
+      "kind": "function",
+      "range": [
+        710,
+        723
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "deleteJobs",
+      "kind": "function",
+      "range": [
+        725,
+        735
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "retryJobs",
+      "kind": "function",
+      "range": [
+        737,
+        750
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "insertJob",
+      "kind": "function",
+      "range": [
+        752,
+        827
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "insertJobs",
+      "kind": "function",
+      "range": [
+        829,
+        911
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "drop",
+      "kind": "function",
+      "range": [
+        913,
+        918
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "archive",
+      "kind": "function",
+      "range": [
+        920,
+        936
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "columns",
+      "kind": "variable",
+      "range": [
+        921,
+        921
+      ],
+      "parent": "archive"
+    },
+    {
+      "file": "src/plans.js",
+      "name": "countStates",
+      "kind": "function",
+      "range": [
+        938,
+        944
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "locked",
+      "kind": "function",
+      "range": [
+        946,
+        959
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "advisoryLock",
+      "kind": "function",
+      "range": [
+        961,
+        965
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "assertMigration",
+      "kind": "function",
+      "range": [
+        967,
+        970
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "getJobById",
+      "kind": "function",
+      "range": [
+        972,
+        974
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "getArchivedJobById",
+      "kind": "function",
+      "range": [
+        976,
+        978
+      ]
+    },
+    {
+      "file": "src/plans.js",
+      "name": "getJobByTableQueueId",
+      "kind": "function",
+      "range": [
+        980,
+        982
+      ]
+    },
+    {
+      "file": "src/timekeeper.js",
+      "name": "EventEmitter",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "src/timekeeper.js",
+      "name": "plans",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/timekeeper.js",
+      "name": "cronParser",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "src/timekeeper.js",
+      "name": "Attorney",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "src/timekeeper.js",
+      "name": "QUEUES",
+      "kind": "variable",
+      "range": [
+        6,
+        8
+      ]
+    },
+    {
+      "file": "src/timekeeper.js",
+      "name": "EVENTS",
+      "kind": "variable",
+      "range": [
+        10,
+        13
+      ]
+    },
+    {
+      "file": "src/timekeeper.js",
+      "name": "Timekeeper",
+      "kind": "class",
+      "range": [
+        15,
+        194
+      ]
+    },
+    {
+      "file": "src/timekeeper.js",
+      "name": "start",
+      "kind": "method",
+      "range": [
+        44,
+        69
+      ],
+      "parent": "Timekeeper"
+    },
+    {
+      "file": "src/timekeeper.js",
+      "name": "stop",
+      "kind": "method",
+      "range": [
+        71,
+        89
+      ],
+      "parent": "Timekeeper"
+    },
+    {
+      "file": "src/timekeeper.js",
+      "name": "cacheClockSkew",
+      "kind": "method",
+      "range": [
+        91,
+        117
+      ],
+      "parent": "Timekeeper"
+    },
+    {
+      "file": "src/timekeeper.js",
+      "name": "onCron",
+      "kind": "method",
+      "range": [
+        119,
+        139
+      ],
+      "parent": "Timekeeper"
+    },
+    {
+      "file": "src/timekeeper.js",
+      "name": "cron",
+      "kind": "method",
+      "range": [
+        141,
+        152
+      ],
+      "parent": "Timekeeper"
+    },
+    {
+      "file": "src/timekeeper.js",
+      "name": "shouldSendIt",
+      "kind": "method",
+      "range": [
+        154,
+        164
+      ],
+      "parent": "Timekeeper"
+    },
+    {
+      "file": "src/timekeeper.js",
+      "name": "getSchedules",
+      "kind": "method",
+      "range": [
+        166,
+        169
+      ],
+      "parent": "Timekeeper"
+    },
+    {
+      "file": "src/timekeeper.js",
+      "name": "schedule",
+      "kind": "method",
+      "range": [
+        171,
+        189
+      ],
+      "parent": "Timekeeper"
+    },
+    {
+      "file": "src/timekeeper.js",
+      "name": "unschedule",
+      "kind": "method",
+      "range": [
+        191,
+        193
+      ],
+      "parent": "Timekeeper"
+    },
+    {
+      "file": "src/tools.js",
+      "name": "delay",
+      "kind": "function",
+      "range": [
+        5,
+        28
+      ]
+    },
+    {
+      "file": "src/tools.js",
+      "name": "ac",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ],
+      "parent": "delay"
+    },
+    {
+      "file": "src/tools.js",
+      "name": "promise",
+      "kind": "variable",
+      "range": [
+        9,
+        19
+      ],
+      "parent": "delay"
+    },
+    {
+      "file": "src/worker.js",
+      "name": "WORKER_STATES",
+      "kind": "variable",
+      "range": [
+        3,
+        8
+      ]
+    },
+    {
+      "file": "src/worker.js",
+      "name": "Worker",
+      "kind": "class",
+      "range": [
+        10,
+        97
+      ]
+    },
+    {
+      "file": "src/worker.js",
+      "name": "notify",
+      "kind": "method",
+      "range": [
+        33,
+        39
+      ],
+      "parent": "Worker"
+    },
+    {
+      "file": "src/worker.js",
+      "name": "start",
+      "kind": "method",
+      "range": [
+        41,
+        87
+      ],
+      "parent": "Worker"
+    },
+    {
+      "file": "src/worker.js",
+      "name": "stop",
+      "kind": "method",
+      "range": [
+        89,
+        96
+      ],
+      "parent": "Worker"
+    }
+  ]
+}

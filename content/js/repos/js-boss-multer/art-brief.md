@@ -1,1 +1,0 @@
-A multipart upload moves along a dotted stream from an upload tray to a handler. A small context tag travels with the request and fades at an asynchronous event boundary, then is restored when the continuation re-enters its original scope. Show the path clearly with a warm, compact developer-tool illustration; avoid code, filenames, logos, or readable text.

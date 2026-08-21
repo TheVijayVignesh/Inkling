@@ -2,6 +2,23 @@
   "id": "sql-s3-events",
   "language": "sql",
   "sizeTier": "medium",
+  "summaryRubric": [
+    {
+      "id": "reservation",
+      "point": "Explains how orders associate customers with seats and hold expiry timestamps.",
+      "weight": 2
+    },
+    {
+      "id": "availability",
+      "point": "Explains how active booking states affect the seat availability view.",
+      "weight": 2
+    },
+    {
+      "id": "payment",
+      "point": "Explains how a settled provider event confirms a held order and triggers audit history.",
+      "weight": 2
+    }
+  ],
   "symbols": [
     {
       "file": "migrations/001_schema.sql",
@@ -49,15 +66,6 @@
       ]
     },
     {
-      "file": "functions/reserve_seats.sql",
-      "name": "reserve_seat",
-      "kind": "function",
-      "range": [
-        1,
-        12
-      ]
-    },
-    {
       "file": "functions/expire_holds.sql",
       "name": "expire_holds",
       "kind": "function",
@@ -76,30 +84,12 @@
       ]
     },
     {
-      "file": "triggers/order_audit.sql",
-      "name": "order_audit",
-      "kind": "table",
-      "range": [
-        1,
-        1
-      ]
-    },
-    {
-      "file": "triggers/order_audit.sql",
-      "name": "audit_order_status",
+      "file": "functions/reserve_seats.sql",
+      "name": "reserve_seat",
       "kind": "function",
       "range": [
-        2,
-        9
-      ]
-    },
-    {
-      "file": "triggers/order_audit.sql",
-      "name": "booking_order_status_audit",
-      "kind": "trigger",
-      "range": [
-        10,
-        10
+        1,
+        12
       ]
     },
     {
@@ -109,6 +99,15 @@
       "range": [
         1,
         8
+      ]
+    },
+    {
+      "file": "triggers/order_audit.sql",
+      "name": "audit_order_status",
+      "kind": "function",
+      "range": [
+        2,
+        9
       ]
     }
   ]

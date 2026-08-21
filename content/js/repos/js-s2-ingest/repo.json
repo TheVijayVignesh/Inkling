@@ -1,0 +1,182 @@
+{
+  "id": "js-s2-ingest",
+  "language": "js",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "src/index.js",
+      "name": "rowPattern",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "parseRow",
+      "kind": "function",
+      "range": [
+        4,
+        9
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "match",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ],
+      "parent": "parseRow"
+    },
+    {
+      "file": "src/index.js",
+      "name": "parseBatch",
+      "kind": "function",
+      "range": [
+        11,
+        13
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "totalsByZone",
+      "kind": "function",
+      "range": [
+        15,
+        20
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "acceptedRows",
+      "kind": "function",
+      "range": [
+        22,
+        24
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "report",
+      "kind": "function",
+      "range": [
+        26,
+        30
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "rows",
+      "kind": "variable",
+      "range": [
+        27,
+        27
+      ],
+      "parent": "report"
+    },
+    {
+      "file": "src/index.js",
+      "name": "accepted",
+      "kind": "variable",
+      "range": [
+        28,
+        28
+      ],
+      "parent": "report"
+    },
+    {
+      "file": "src/index.js",
+      "name": "rejectedLines",
+      "kind": "function",
+      "range": [
+        32,
+        34
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "rowIds",
+      "kind": "function",
+      "range": [
+        36,
+        38
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "maxUnits",
+      "kind": "function",
+      "range": [
+        40,
+        42
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "statuses",
+      "kind": "function",
+      "range": [
+        44,
+        46
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "countByStatus",
+      "kind": "function",
+      "range": [
+        48,
+        50
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "rowsForZone",
+      "kind": "function",
+      "range": [
+        52,
+        54
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "averageUnits",
+      "kind": "function",
+      "range": [
+        56,
+        58
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "summarizeBatch",
+      "kind": "function",
+      "range": [
+        60,
+        63
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "rows",
+      "kind": "variable",
+      "range": [
+        61,
+        61
+      ],
+      "parent": "summarizeBatch"
+    },
+    {
+      "file": "src/index.js",
+      "name": "reportLines",
+      "kind": "function",
+      "range": [
+        65,
+        67
+      ]
+    }
+  ]
+}

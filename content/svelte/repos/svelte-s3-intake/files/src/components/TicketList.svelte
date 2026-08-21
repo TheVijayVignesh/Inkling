@@ -5,7 +5,7 @@
 {#if items.length === 0}
   <p>No tickets match this filter.</p>
 {:else}
-  <ul>
+  <ul aria-label="Tickets">
     {#each items as ticket (ticket.id)}
       <TicketRow ticket={ticket} onremove={onremove} />
     {/each}

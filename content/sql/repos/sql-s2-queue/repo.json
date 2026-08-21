@@ -1,0 +1,61 @@
+{
+  "id": "sql-s2-queue",
+  "language": "sql",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "queries/report.sql",
+      "name": "queue_dashboard",
+      "kind": "view",
+      "range": [
+        2,
+        68
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "eligible",
+      "kind": "cte",
+      "range": [
+        3,
+        11
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "queue_totals",
+      "kind": "cte",
+      "range": [
+        12,
+        19
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "claims",
+      "kind": "cte",
+      "range": [
+        20,
+        31
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "staffed",
+      "kind": "cte",
+      "range": [
+        32,
+        43
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "queue_ranked",
+      "kind": "cte",
+      "range": [
+        54,
+        65
+      ]
+    }
+  ]
+}

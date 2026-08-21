@@ -1,0 +1,223 @@
+{
+  "id": "js-s2-tasks",
+  "language": "js",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "src/index.js",
+      "name": "runOne",
+      "kind": "function",
+      "range": [
+        2,
+        15
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "result",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ],
+      "parent": "runOne"
+    },
+    {
+      "file": "src/index.js",
+      "name": "runBatch",
+      "kind": "function",
+      "range": [
+        17,
+        22
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "log",
+      "kind": "variable",
+      "range": [
+        18,
+        18
+      ],
+      "parent": "runBatch"
+    },
+    {
+      "file": "src/index.js",
+      "name": "results",
+      "kind": "variable",
+      "range": [
+        19,
+        19
+      ],
+      "parent": "runBatch"
+    },
+    {
+      "file": "src/index.js",
+      "name": "countFailures",
+      "kind": "function",
+      "range": [
+        24,
+        26
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "successfulIds",
+      "kind": "function",
+      "range": [
+        28,
+        30
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "runConcurrent",
+      "kind": "function",
+      "range": [
+        32,
+        34
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "retry",
+      "kind": "function",
+      "range": [
+        36,
+        43
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "lastError",
+      "kind": "variable",
+      "range": [
+        37,
+        37
+      ],
+      "parent": "retry"
+    },
+    {
+      "file": "src/index.js",
+      "name": "formatResult",
+      "kind": "function",
+      "range": [
+        45,
+        47
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "auditStates",
+      "kind": "function",
+      "range": [
+        49,
+        51
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "createHandlers",
+      "kind": "function",
+      "range": [
+        53,
+        56
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "closed",
+      "kind": "variable",
+      "range": [
+        54,
+        54
+      ],
+      "parent": "createHandlers"
+    },
+    {
+      "file": "src/index.js",
+      "name": "close",
+      "kind": "method",
+      "range": [
+        55,
+        55
+      ],
+      "parent": "createHandlers"
+    },
+    {
+      "file": "src/index.js",
+      "name": "closed",
+      "kind": "method",
+      "range": [
+        55,
+        55
+      ],
+      "parent": "createHandlers"
+    },
+    {
+      "file": "src/index.js",
+      "name": "runWithSummary",
+      "kind": "function",
+      "range": [
+        58,
+        61
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "outcome",
+      "kind": "variable",
+      "range": [
+        59,
+        59
+      ],
+      "parent": "runWithSummary"
+    },
+    {
+      "file": "src/index.js",
+      "name": "terminalState",
+      "kind": "function",
+      "range": [
+        63,
+        66
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "mapSettled",
+      "kind": "function",
+      "range": [
+        68,
+        71
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "settled",
+      "kind": "variable",
+      "range": [
+        69,
+        69
+      ],
+      "parent": "mapSettled"
+    },
+    {
+      "file": "src/index.js",
+      "name": "failureMessages",
+      "kind": "function",
+      "range": [
+        73,
+        75
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "canRetry",
+      "kind": "function",
+      "range": [
+        77,
+        79
+      ]
+    }
+  ]
+}

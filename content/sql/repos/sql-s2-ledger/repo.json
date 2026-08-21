@@ -1,0 +1,61 @@
+{
+  "id": "sql-s2-ledger",
+  "language": "sql",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "queries/report.sql",
+      "name": "ledger_daily",
+      "kind": "view",
+      "range": [
+        2,
+        73
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "posted",
+      "kind": "cte",
+      "range": [
+        3,
+        11
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "daily",
+      "kind": "cte",
+      "range": [
+        18,
+        26
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "running",
+      "kind": "cte",
+      "range": [
+        26,
+        38
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "shares",
+      "kind": "cte",
+      "range": [
+        38,
+        47
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "report_rows",
+      "kind": "cte",
+      "range": [
+        57,
+        70
+      ]
+    }
+  ]
+}

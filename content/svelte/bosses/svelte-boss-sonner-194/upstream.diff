@@ -1,0 +1,64 @@
+diff --git a/.changeset/fix-setheight-sparse-array.md b/.changeset/fix-setheight-sparse-array.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..55af1e31261b3b8a3dfe03b43d66604677363b33
+--- /dev/null
++++ b/.changeset/fix-setheight-sparse-array.md
+@@ -0,0 +1,21 @@
++---
++"svelte-sonner": patch
++---
++
++fix: prevent `Cannot read properties of undefined (reading 'toastId')` crash from `setHeight`
++
++`setHeight` looked up a toast's position in `this.toasts` (via `#findToastIdx`)
++and then used that integer to write into `this.heights`. The two arrays grow
++independently (`toasts` is unshifted, `heights` is pushed; `remove()` splices
++`toasts` but only `removeHeight()` filters `heights`), so the indices drift out
++of sync. When `toastIdx >= heights.length`, `this.heights[toastIdx] = data`
++created a sparse array with `undefined` holes, and a subsequent
++`heights.findIndex((h) => h.toastId === ...)` then dereferenced the hole and
++threw `TypeError: Cannot read properties of undefined (reading 'toastId')`,
++white-screening the host app.
++
++Fixed by searching `heights` directly by `toastId` (mirroring `removeHeight`)
++via a dedicated `#findHeightIdx` helper, so the index always refers to the
++correct array. The lookup is wrapped in `untrack` because `setHeight` runs
++inside a `$effect`; a tracked read of `this.heights` would re-trigger that
++effect on the following write and hit `effect_update_depth_exceeded`.
+diff --git a/src/lib/toast-state.svelte.ts b/src/lib/toast-state.svelte.ts
+index f004fb4274fe1821fc4d0dfd256c1613a2aff2cc..1cf7ddb63f80bd03725d927c53c10bf99dae1b1a 100644
+--- a/src/lib/toast-state.svelte.ts
++++ b/src/lib/toast-state.svelte.ts
+@@ -31,6 +31,9 @@ class ToastState {
+ 		return idx;
+ 	};
+ 
++	#findHeightIdx = (toastId: number | string): number =>
++		this.heights.findIndex((height) => height.toastId === toastId);
++
+ 	addToast = (data: ToastT): void => {
+ 		if (!isBrowser) return;
+ 		this.toasts.unshift(data);
+@@ -228,12 +231,16 @@ class ToastState {
+ 	};
+ 
+ 	setHeight = (data: HeightT) => {
+-		const toastIdx = this.#findToastIdx(data.toastId);
+-		if (toastIdx === null) {
+-			this.heights.push(data);
+-			return;
+-		}
+-		this.heights[toastIdx] = data;
++		// untrack: setHeight runs inside a $effect; a tracked read of this.heights
++		// would re-trigger it on the write below (effect_update_depth_exceeded).
++		untrack(() => {
++			const heightIdx = this.#findHeightIdx(data.toastId);
++			if (heightIdx === -1) {
++				this.heights.push(data);
++			} else {
++				this.heights[heightIdx] = data;
++			}
++		});
+ 	};
+ 
+ 	reset = () => {

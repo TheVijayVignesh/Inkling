@@ -1,0 +1,159 @@
+{
+  "id": "js-boss-multer-01",
+  "repoId": "js-boss-multer",
+  "title": "The Vanishing Context",
+  "text": "An upload service stores the request-local correlation value `trace-7` before parsing a multipart form. JSON requests preserve it in the downstream callback, but multipart uploads sometimes arrive without it. The app expects the callback to retain the same request context for either body type.",
+  "hints": [
+    "Follow the multipart request after the parser accepts it.",
+    "Compare the request stream callbacks with the callback passed by the caller.",
+    "Look at how completion reaches the downstream continuation."
+  ],
+  "tracePrompt": "Trace the middleware setup through upload parsing and the successful completion path to the downstream callback.",
+  "goldTrace": [
+    {
+      "file": "storage/memory.js",
+      "name": "MemoryStorage"
+    },
+    {
+      "file": "index.js",
+      "name": "multer"
+    },
+    {
+      "file": "index.js",
+      "name": "Multer"
+    },
+    {
+      "file": "lib/make-middleware.js",
+      "name": "makeMiddleware"
+    },
+    {
+      "file": "lib/counter.js",
+      "name": "Counter"
+    },
+    {
+      "file": "lib/file-appender.js",
+      "name": "FileAppender"
+    },
+    {
+      "file": "lib/make-middleware.js",
+      "name": "drainStream"
+    }
+  ],
+  "goldFiles": [
+    "lib/make-middleware.js"
+  ],
+  "goldFunctions": [
+    {
+      "file": "lib/make-middleware.js",
+      "name": "makeMiddleware"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "lib/make-middleware.js",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "lib/make-middleware.js",
+      "range": [
+        17,
+        17
+      ]
+    }
+  ],
+  "referenceDiff": "diff --git a/lib/make-middleware.js b/lib/make-middleware.js\nindex 2c15f248d4f4d221bd9e2b2e1092b8d5c46d2bdd..a2e5a2fc2629ae798cfe37304691e32754279c39 100644\n--- a/lib/make-middleware.js\n+++ b/lib/make-middleware.js\n@@ -1,4 +1,5 @@\n var is = require('type-is')\n+var AsyncResource = require('async_hooks').AsyncResource\n var Busboy = require('busboy')\n var appendField = require('append-field')\n \n@@ -15,6 +16,16 @@ function drainStream (stream) {\n \n function makeMiddleware (setup) {\n   return function multerMiddleware (req, res, next) {\n+    // Preserve the caller's async context (AsyncLocalStorage, CLS) across the\n+    // busboy stream events that eventually call next(). runInAsyncScope exists\n+    // since Node 9 and passes arguments through on every version, unlike the\n+    // static AsyncResource.bind, which drops them on Node 14.\n+    var resource = new AsyncResource('multer')\n+    var originalNext = next\n+    next = function (err) {\n+      resource.runInAsyncScope(originalNext, null, err)\n+    }\n+\n     if (!is(req, ['multipart'])) return next()\n \n     var options = setup()\n",
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "The multipart parser completes from stream/event callbacks created outside the caller’s async execution scope.",
+      "weight": 3
+    },
+    {
+      "id": "rc2",
+      "point": "The middleware forwards completion through the supplied callback without restoring its captured context.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "This explains why ordinary request paths retain the value while the multipart path loses it.",
+      "weight": 2
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Create an AsyncResource for the middleware invocation and retain the original callback.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Invoke the original continuation with runInAsyncScope and forward the error argument.",
+      "weight": 3
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Create the request or stream outside the async-local scope, then invoke middleware within a populated scope.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Assert that a multipart upload callback observes the original stored value.",
+      "weight": 3
+    }
+  ],
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "lib/make-middleware.js",
+        "range": [
+          16,
+          25
+        ]
+      },
+      {
+        "file": "lib/make-middleware.js",
+        "range": [
+          236,
+          263
+        ]
+      },
+      {
+        "file": "lib/counter.js",
+        "range": [
+          1,
+          24
+        ]
+      },
+      {
+        "file": "lib/file-appender.js",
+        "range": [
+          1,
+          40
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "lib/make-middleware.js",
+        "range": [
+          1,
+          28
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "lib/make-middleware.js",
+        "range": [
+          1,
+          28
+        ]
+      }
+    ]
+  }
+}

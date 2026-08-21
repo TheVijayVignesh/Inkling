@@ -9,9 +9,9 @@ import { validatePack } from '../../src/lib/content/validate';
 const TRACKS = ['js', 'svelte', 'sql'] as const;
 type Track = (typeof TRACKS)[number];
 const AUDITED: Record<Track, { stage1: boolean; stage2: boolean; stage3: boolean; bosses: boolean }> = {
-  js: { stage1: true, stage2: false, stage3: false, bosses: false },
-  svelte: { stage1: true, stage2: false, stage3: false, bosses: false },
-  sql: { stage1: true, stage2: false, stage3: false, bosses: false },
+  js: { stage1: true, stage2: true, stage3: true, bosses: true },
+  svelte: { stage1: true, stage2: true, stage3: true, bosses: true },
+  sql: { stage1: true, stage2: true, stage3: true, bosses: true },
 };
 
 const ROOT = resolve(process.cwd(), 'content');

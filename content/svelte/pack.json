@@ -2808,291 +2808,74 @@
       "difficulty": 4
     },
     {
-      "id": "svelte-s2-invoices-q01",
+      "id": "svelte-s2-cart-q1",
       "conceptIds": [
-        "svelte-props"
-      ],
-      "stage": 2,
-      "type": "mcq",
-      "prompt": "Which statement best describes the behavior of this component?",
-      "choices": [
-        "The default currency is used when the parent omits the currency prop.",
-        "The callback prop is called automatically while the row renders.",
-        "Its output is selected by a global browser locale.",
-        "Its styles create a database result set."
-      ],
-      "answerKey": {
-        "correct": 0
-      },
-      "difficulty": 1,
-      "codeRef": {
-        "repoId": "svelte-s2-invoices",
-        "file": "src/components/InvoiceRow.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
-    },
-    {
-      "id": "svelte-s2-invoices-q02",
-      "conceptIds": [
-        "svelte-props"
-      ],
-      "stage": 2,
-      "type": "multi_select",
-      "prompt": "Which statements match this component?",
-      "choices": [
-        "The invoice value is received as a prop.",
-        "The currency prop defaults to USD when omitted.",
-        "onopen is a Svelte-created DOM event.",
-        "label is a rune that recomputes from every invoice change."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "difficulty": 2,
-      "codeRef": {
-        "repoId": "svelte-s2-invoices",
-        "file": "src/components/InvoiceRow.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
-    },
-    {
-      "id": "svelte-s2-invoices-q05",
-      "conceptIds": [
-        "svelte-props"
-      ],
-      "stage": 2,
-      "type": "click_line",
-      "prompt": "Locate the lines that implement the main behavior described in the component.",
-      "answerKey": {
-        "file": "src/components/InvoiceRow.svelte",
-        "range": [
-          14,
-          17
-        ]
-      },
-      "difficulty": 3,
-      "codeRef": {
-        "repoId": "svelte-s2-invoices",
-        "file": "src/components/InvoiceRow.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
-    },
-    {
-      "id": "svelte-s2-summary-q01",
-      "conceptIds": [
-        "svelte-derived"
-      ],
-      "stage": 2,
-      "type": "mcq",
-      "prompt": "Which statement best describes the behavior of this component?",
-      "choices": [
-        "Its styles create a database result set.",
-        "The subtotal is calculated by summing each line’s unit cents times its quantity.",
-        "The total is a fixed number unrelated to the provided lines.",
-        "Its output is selected by a global browser locale."
-      ],
-      "answerKey": {
-        "correct": 1
-      },
-      "difficulty": 1,
-      "codeRef": {
-        "repoId": "svelte-s2-summary",
-        "file": "src/components/OrderSummary.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
-    },
-    {
-      "id": "svelte-s2-summary-q02",
-      "conceptIds": [
-        "svelte-derived"
-      ],
-      "stage": 2,
-      "type": "multi_select",
-      "prompt": "Which statements match this component?",
-      "choices": [
-        "The block derivation accumulates line amounts.",
-        "The fee is rounded from subtotal multiplied by feeRate.",
-        "The fee rate is multiplied by each label string.",
-        "The total is updated by an effect that assigns state."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "difficulty": 2,
-      "codeRef": {
-        "repoId": "svelte-s2-summary",
-        "file": "src/components/OrderSummary.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
-    },
-    {
-      "id": "svelte-s2-summary-q05",
-      "conceptIds": [
-        "svelte-derived"
-      ],
-      "stage": 2,
-      "type": "click_line",
-      "prompt": "Locate the lines that implement the main behavior described in the component.",
-      "answerKey": {
-        "file": "src/components/OrderSummary.svelte",
-        "range": [
-          3,
-          8
-        ]
-      },
-      "difficulty": 3,
-      "codeRef": {
-        "repoId": "svelte-s2-summary",
-        "file": "src/components/OrderSummary.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
-    },
-    {
-      "id": "svelte-s2-quantity-q01",
-      "conceptIds": [
-        "svelte-bindings"
-      ],
-      "stage": 2,
-      "type": "mcq",
-      "prompt": "Which statement best describes the behavior of this component?",
-      "choices": [
-        "Its output is selected by a global browser locale.",
-        "Its styles create a database result set.",
-        "The parent may bind to value because the component marks that prop with $bindable.",
-        "The parent can only read value and cannot receive its updates."
-      ],
-      "answerKey": {
-        "correct": 2
-      },
-      "difficulty": 1,
-      "codeRef": {
-        "repoId": "svelte-s2-quantity",
-        "file": "src/components/QuantityPicker.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
-    },
-    {
-      "id": "svelte-s2-quantity-q02",
-      "conceptIds": [
-        "svelte-bindings"
-      ],
-      "stage": 2,
-      "type": "multi_select",
-      "prompt": "Which statements match this component?",
-      "choices": [
-        "The input value is bound to the component value.",
-        "The element reference is used to focus the input.",
-        "The input reference is available as a server DOM node.",
-        "The max prop is changed by the input binding."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "difficulty": 2,
-      "codeRef": {
-        "repoId": "svelte-s2-quantity",
-        "file": "src/components/QuantityPicker.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
-    },
-    {
-      "id": "svelte-s2-quantity-q05",
-      "conceptIds": [
-        "svelte-bindings"
-      ],
-      "stage": 2,
-      "type": "click_line",
-      "prompt": "Locate the lines that implement the main behavior described in the component.",
-      "answerKey": {
-        "file": "src/components/QuantityPicker.svelte",
-        "range": [
-          13,
-          15
-        ]
-      },
-      "difficulty": 3,
-      "codeRef": {
-        "repoId": "svelte-s2-quantity",
-        "file": "src/components/QuantityPicker.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
-    },
-    {
-      "id": "svelte-s2-queue-q01",
-      "conceptIds": [
+        "svelte-props",
+        "svelte-derived",
         "svelte-control"
       ],
       "stage": 2,
       "type": "mcq",
-      "prompt": "Which statement best describes the behavior of this component?",
+      "prompt": "A parent supplies two lines priced at 12.50 × 2 and 8.00 × 1, plus currency \"CAD\". After applying SAVE10, which pair of totals is rendered?",
+      "codeRef": {
+        "repoId": "svelte-s2-cart",
+        "file": "src/Checkout.svelte"
+      },
       "choices": [
-        "The queue renders tickets even when the busy branch is active.",
-        "Its output is selected by a global browser locale.",
-        "Its styles create a database result set.",
-        "Each ticket row is keyed by its stable ticket id."
+        "USD 33.00 subtotal and USD 29.70 total",
+        "CAD 30.00 subtotal and CAD 27.00 total",
+        "CAD 3 subtotal and CAD 2.70 total",
+        "CAD 33.00 subtotal and CAD 29.70 total"
       ],
       "answerKey": {
         "correct": 3
       },
-      "difficulty": 1,
-      "codeRef": {
-        "repoId": "svelte-s2-queue",
-        "file": "src/components/SupportQueue.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
+      "hints": [],
+      "difficulty": 2
     },
     {
-      "id": "svelte-s2-queue-q02",
+      "id": "svelte-s2-cart-q2",
       "conceptIds": [
+        "svelte-props",
+        "svelte-bindings",
+        "svelte-state",
+        "svelte-derived"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "A parent supplies one Mug at USD 10. The learner applies SAVE10, replaces it with SAVE5, then applies again. What final total is rendered?",
+      "codeRef": {
+        "repoId": "svelte-s2-cart",
+        "file": "src/Checkout.svelte"
+      },
+      "answerKey": {
+        "accept": [
+          "USD 10.00"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s2-cart-q3",
+      "conceptIds": [
+        "svelte-state",
+        "svelte-events",
         "svelte-control"
       ],
       "stage": 2,
       "type": "multi_select",
-      "prompt": "Which statements match this component?",
+      "prompt": "With no cart lines, which statements describe the rendered branch and the available controls?",
+      "codeRef": {
+        "repoId": "svelte-s2-cart",
+        "file": "src/Checkout.svelte"
+      },
       "choices": [
-        "The empty message appears when tickets has no items and busy is false.",
-        "The selected class reflects the selected ticket id.",
-        "Each row uses its array position as its key.",
-        "The assign callback runs when the component is created."
+        "The empty-state message replaces the line list, coupon input, and checkout button.",
+        "The heading and introductory text still render above the empty message.",
+        "The empty message appears alongside the coupon input.",
+        "A line is created from the default props."
       ],
       "answerKey": {
         "correct": [
@@ -3100,357 +2883,749 @@
           1
         ]
       },
-      "difficulty": 2,
-      "codeRef": {
-        "repoId": "svelte-s2-queue",
-        "file": "src/components/SupportQueue.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
+      "hints": [],
+      "difficulty": 3
     },
     {
-      "id": "svelte-s2-queue-q05",
+      "id": "svelte-s2-cart-q4",
       "conceptIds": [
-        "svelte-control"
+        "svelte-state",
+        "svelte-events"
       ],
       "stage": 2,
       "type": "click_line",
-      "prompt": "Locate the lines that implement the main behavior described in the component.",
+      "prompt": "In Checkout.svelte, customers say a coupon pasted with a leading space is rejected, even though the code is otherwise valid. Click the line that makes the decision.",
+      "codeRef": {
+        "repoId": "svelte-s2-cart",
+        "file": "src/Checkout.svelte"
+      },
       "answerKey": {
-        "file": "src/components/SupportQueue.svelte",
+        "file": "src/Checkout.svelte",
         "range": [
-          17,
-          19
+          11,
+          11
         ]
       },
-      "difficulty": 3,
-      "codeRef": {
-        "repoId": "svelte-s2-queue",
-        "file": "src/components/SupportQueue.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
+      "hints": [],
+      "difficulty": 4
     },
     {
-      "id": "svelte-s2-theme-q01",
+      "id": "svelte-s2-cart-q5",
       "conceptIds": [
-        "svelte-context"
+        "svelte-state"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Trace how applying a coupon changes the cart total. Explain why the item count stays tied to the supplied lines and what the empty-cart branch removes from the interaction.",
+      "codeRef": {
+        "repoId": "svelte-s2-cart",
+        "file": "src/Checkout.svelte"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "state",
+          "point": "Explains that applyCoupon changes the applied state only when the normalized code matches SAVE10.",
+          "weight": 2
+        },
+        {
+          "id": "flow",
+          "point": "Explains that total derives from subtotal and the 10 percent discount rather than mutating item prices.",
+          "weight": 2
+        },
+        {
+          "id": "edge",
+          "point": "Explains that the empty branch hides coupon and checkout controls when items is empty.",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "explain-file"
+    },
+    {
+      "id": "svelte-s2-expense-q1",
+      "conceptIds": [
+        "svelte-props",
+        "svelte-derived"
       ],
       "stage": 2,
       "type": "mcq",
-      "prompt": "Which statement best describes the behavior of this component?",
+      "prompt": "The parent provides an expense of 125.00. Before saving, which amount is shown as the total at the 8% tax rate?",
+      "codeRef": {
+        "repoId": "svelte-s2-expense",
+        "file": "src/ExpenseEditor.svelte"
+      },
       "choices": [
-        "The theme object comes from the nearest ancestor that provides workspace-theme context.",
-        "The theme object is a browser global shared by unrelated app trees.",
-        "Its output is selected by a global browser locale.",
-        "Its styles create a database result set."
+        "115.00",
+        "10.00",
+        "125.00",
+        "135.00"
       ],
       "answerKey": {
         "correct": 0
       },
-      "difficulty": 1,
-      "codeRef": {
-        "repoId": "svelte-s2-theme",
-        "file": "src/components/ThemePanel.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
+      "hints": [],
+      "difficulty": 2
     },
     {
-      "id": "svelte-s2-theme-q02",
+      "id": "svelte-s2-expense-q2",
       "conceptIds": [
-        "svelte-context"
+        "svelte-props",
+        "svelte-bindings",
+        "svelte-state",
+        "svelte-derived"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "A learner replaces the amount with 50. What tax value is displayed?",
+      "codeRef": {
+        "repoId": "svelte-s2-expense",
+        "file": "src/ExpenseEditor.svelte"
+      },
+      "answerKey": {
+        "accept": [
+          "4.00"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s2-expense-q3",
+      "conceptIds": [
+        "svelte-state",
+        "svelte-events",
+        "svelte-control"
       ],
       "stage": 2,
       "type": "multi_select",
-      "prompt": "Which statements match this component?",
+      "prompt": "A user clears the description, then enters a negative amount. Which statements describe the validation and button?",
+      "codeRef": {
+        "repoId": "svelte-s2-expense",
+        "file": "src/ExpenseEditor.svelte"
+      },
       "choices": [
-        "The component reads context during initialization.",
-        "The data-theme attribute is set from theme.name.",
-        "The context key is inferred from the component filename.",
-        "The title is stored inside the context instead of a prop."
+        "A negative amount also makes the expense invalid.",
+        "A negative amount is clamped to zero before tax is calculated.",
+        "The category selection repairs an invalid amount.",
+        "Save is disabled when the label is blank."
       ],
       "answerKey": {
         "correct": [
           0,
-          1
-        ]
-      },
-      "difficulty": 2,
-      "codeRef": {
-        "repoId": "svelte-s2-theme",
-        "file": "src/components/ThemePanel.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
-    },
-    {
-      "id": "svelte-s2-theme-q05",
-      "conceptIds": [
-        "svelte-context"
-      ],
-      "stage": 2,
-      "type": "click_line",
-      "prompt": "Locate the lines that implement the main behavior described in the component.",
-      "answerKey": {
-        "file": "src/components/ThemePanel.svelte",
-        "range": [
-          2,
           3
         ]
       },
-      "difficulty": 3,
-      "codeRef": {
-        "repoId": "svelte-s2-theme",
-        "file": "src/components/ThemePanel.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
+      "hints": [],
+      "difficulty": 3
     },
     {
-      "id": "svelte-s2-notice-q01",
+      "id": "svelte-s2-expense-q4",
       "conceptIds": [
-        "svelte-stores"
-      ],
-      "stage": 2,
-      "type": "mcq",
-      "prompt": "Which statement best describes the behavior of this component?",
-      "choices": [
-        "Its styles create a database result set.",
-        "Dismiss removes the matching notice by publishing a filtered array through update.",
-        "Dismiss changes a local array without notifying store subscribers.",
-        "Its output is selected by a global browser locale."
-      ],
-      "answerKey": {
-        "correct": 1
-      },
-      "difficulty": 1,
-      "codeRef": {
-        "repoId": "svelte-s2-notice",
-        "file": "src/components/NoticeCenter.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
-    },
-    {
-      "id": "svelte-s2-notice-q02",
-      "conceptIds": [
-        "svelte-stores"
-      ],
-      "stage": 2,
-      "type": "multi_select",
-      "prompt": "Which statements match this component?",
-      "choices": [
-        "The component reads the current store value through $notices.",
-        "The list key is the notice id.",
-        "Calling update mutates the component heading prop.",
-        "The empty message is shown whenever there are more than zero notices."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "difficulty": 2,
-      "codeRef": {
-        "repoId": "svelte-s2-notice",
-        "file": "src/components/NoticeCenter.svelte"
-      },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
-    },
-    {
-      "id": "svelte-s2-notice-q05",
-      "conceptIds": [
-        "svelte-stores"
+        "svelte-state",
+        "svelte-derived"
       ],
       "stage": 2,
       "type": "click_line",
-      "prompt": "Locate the lines that implement the main behavior described in the component.",
-      "answerKey": {
-        "file": "src/components/NoticeCenter.svelte",
-        "range": [
-          5,
-          6
-        ]
-      },
-      "difficulty": 3,
+      "prompt": "In ExpenseEditor.svelte, reviewers report that the displayed total is lower than the entered amount even though tax should be added. Click the line that calculates the total.",
       "codeRef": {
-        "repoId": "svelte-s2-notice",
-        "file": "src/components/NoticeCenter.svelte"
+        "repoId": "svelte-s2-expense",
+        "file": "src/ExpenseEditor.svelte"
       },
-      "hints": [
-        "Follow the values through this component.",
-        "Check the markup and script together."
-      ]
-    },
-    {
-      "id": "svelte-s3-intake-q01",
-      "conceptIds": [
-        "svelte-composition"
-      ],
-      "stage": 3,
-      "type": "mcq",
-      "prompt": "What causes the visible list to change when the priority filter changes?",
       "answerKey": {
-        "correct": 0
-      },
-      "codeRef": {
-        "repoId": "svelte-s3-intake",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
-      ],
-      "difficulty": 2,
-      "choices": [
-        "The derived value reads filter and tickets.",
-        "TicketRow owns the filter state.",
-        "CSS hides rows based on a database query.",
-        "The list is refreshed by a timer."
-      ]
-    },
-    {
-      "id": "svelte-s3-intake-q02",
-      "conceptIds": [
-        "svelte-composition"
-      ],
-      "stage": 3,
-      "type": "multi_select",
-      "prompt": "Which statements describe the flow through the intake desk?",
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "codeRef": {
-        "repoId": "svelte-s3-intake",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
-      ],
-      "difficulty": 2,
-      "choices": [
-        "App passes visible tickets to TicketList.",
-        "TicketList passes each ticket to TicketRow.",
-        "TicketRow replaces the parent tickets array directly.",
-        "QueueToolbar stores the shared ticket list."
-      ]
-    },
-    {
-      "id": "svelte-s3-intake-q07",
-      "conceptIds": [
-        "svelte-composition"
-      ],
-      "stage": 3,
-      "type": "click_line",
-      "prompt": "Locate the statement that computes the subset shown by the list.",
-      "answerKey": {
-        "file": "src/App.svelte",
+        "file": "src/ExpenseEditor.svelte",
         "range": [
           7,
           7
         ]
       },
-      "codeRef": {
-        "repoId": "svelte-s3-intake",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s2-expense-q5",
+      "conceptIds": [
+        "svelte-state",
+        "svelte-events"
       ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "With a valid description and amount, what status message appears after Save expense is clicked?",
+      "codeRef": {
+        "repoId": "svelte-s2-expense",
+        "file": "src/ExpenseEditor.svelte"
+      },
+      "answerKey": {
+        "accept": [
+          "Saved Cab fare for review."
+        ],
+        "match": "exact"
+      },
+      "hints": [],
       "difficulty": 5
     },
     {
-      "id": "svelte-s3-intake-q08",
+      "id": "svelte-s2-notifications-q1",
       "conceptIds": [
-        "svelte-composition"
+        "svelte-props",
+        "svelte-derived"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "The parent supplies two unread notices: one task and one message. With both supplied notices unread and the controls left at their defaults, what unread count appears?",
+      "codeRef": {
+        "repoId": "svelte-s2-notifications",
+        "file": "src/NoticePanel.svelte"
+      },
+      "choices": [
+        "2 unread",
+        "0 unread",
+        "1 unread",
+        "The badge is not rendered"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s2-notifications-q2",
+      "conceptIds": [
+        "svelte-state"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "After marking the only unread notice as read with Unread only turned off, what status is shown next to its title?",
+      "codeRef": {
+        "repoId": "svelte-s2-notifications",
+        "file": "src/NoticePanel.svelte"
+      },
+      "answerKey": {
+        "accept": [
+          "Read"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s2-notifications-q3",
+      "conceptIds": [
+        "svelte-state",
+        "svelte-events",
+        "svelte-control",
+        "svelte-bindings"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "A user turns on Unread only, marks the notice read, then turns Unread only off. Which statements match the visible list and local notice state?",
+      "codeRef": {
+        "repoId": "svelte-s2-notifications",
+        "file": "src/NoticePanel.svelte"
+      },
+      "choices": [
+        "The read notice from the initial data becomes unread.",
+        "The marked row disappears while Unread only is checked.",
+        "The row is removed from the notices array.",
+        "After Unread only is unchecked, the retained row appears with Read status."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s2-notifications-q4",
+      "conceptIds": [
+        "svelte-state",
+        "svelte-derived"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "In NoticePanel.svelte, an inbox with one read and one unread notice shows two unread in the badge. Click the line that counts notices for that badge.",
+      "codeRef": {
+        "repoId": "svelte-s2-notifications",
+        "file": "src/NoticePanel.svelte"
+      },
+      "answerKey": {
+        "file": "src/NoticePanel.svelte",
+        "range": [
+          9,
+          9
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s2-notifications-q5",
+      "conceptIds": [
+        "svelte-state",
+        "svelte-events"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "After dismissing the only visible notice, what message replaces the list?",
+      "codeRef": {
+        "repoId": "svelte-s2-notifications",
+        "file": "src/NoticePanel.svelte"
+      },
+      "answerKey": {
+        "accept": [
+          "No notifications match."
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 5
+    },
+    {
+      "id": "svelte-s2-wizard-q1",
+      "conceptIds": [
+        "svelte-props"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "The parent supplies `initialName=\"Kai\"`. On the first screen, which statement is correct before any interaction?",
+      "codeRef": {
+        "repoId": "svelte-s2-wizard",
+        "file": "src/Enrollment.svelte"
+      },
+      "choices": [
+        "The wizard starts on the Topics screen.",
+        "The draft name is empty because a prop cannot seed state.",
+        "Finish is available on the first screen.",
+        "The Name field starts with Kai, while the email is empty."
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s2-wizard-q2",
+      "conceptIds": [
+        "svelte-props",
+        "svelte-bindings",
+        "svelte-state",
+        "svelte-derived"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "A learner enters a valid name and email, continues, selects Design and Research, and continues again. What text joins the selected topics on the review screen?",
+      "codeRef": {
+        "repoId": "svelte-s2-wizard",
+        "file": "src/Enrollment.svelte"
+      },
+      "answerKey": {
+        "accept": [
+          "Design, Research"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s2-wizard-q3",
+      "conceptIds": [
+        "svelte-state",
+        "svelte-events",
+        "svelte-control",
+        "svelte-bindings"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "At the Topics step, a learner selects Design, then selects it again. Which outcomes follow from the component logic?",
+      "codeRef": {
+        "repoId": "svelte-s2-wizard",
+        "file": "src/Enrollment.svelte"
+      },
+      "choices": [
+        "The second selection removes Design from the array.",
+        "The label returns to No topics selected.",
+        "The second selection adds a duplicate Design entry.",
+        "The step advances automatically to Review."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s2-wizard-q4",
+      "conceptIds": [
+        "svelte-state",
+        "svelte-events"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "In Enrollment.svelte, reviewers report that Continue opens the Topics screen even when the profile fields are blank. Click the line that permits the transition.",
+      "codeRef": {
+        "repoId": "svelte-s2-wizard",
+        "file": "src/Enrollment.svelte"
+      },
+      "answerKey": {
+        "file": "src/Enrollment.svelte",
+        "range": [
+          10,
+          10
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s2-wizard-q5",
+      "conceptIds": [
+        "svelte-state"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain how a learner’s profile and topic choices survive movement between wizard steps. Include why Finish can remain disabled on Review and what selecting a topic twice does.",
+      "codeRef": {
+        "repoId": "svelte-s2-wizard",
+        "file": "src/Enrollment.svelte"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "state",
+          "point": "Explains that the draft object is local reactive state seeded from initialName and persists while step changes.",
+          "weight": 2
+        },
+        {
+          "id": "flow",
+          "point": "Explains that topic toggling removes an already selected value or adds a new value and the label derives from the array.",
+          "weight": 2
+        },
+        {
+          "id": "edge",
+          "point": "Explains that ready requires a sufficiently long trimmed name, an email containing @, and consent.",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "explain-file"
+    },
+    {
+      "id": "svelte-s2-worklist-q1",
+      "conceptIds": [
+        "svelte-props",
+        "svelte-derived",
+        "svelte-control"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "A parent supplies two open rows, \"Draft rota\" (normal) and \"Fix alarm\" (high), plus one closed row. With all controls left at their defaults, what appears first in the list?",
+      "codeRef": {
+        "repoId": "svelte-s2-worklist",
+        "file": "src/Worklist.svelte"
+      },
+      "choices": [
+        "\"Draft rota\" then \"Fix alarm\" in alphabetical order",
+        "No rows, because the filter starts empty",
+        "All three rows in the parent array order",
+        "Only the high-priority row"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s2-worklist-q2",
+      "conceptIds": [
+        "svelte-props",
+        "svelte-bindings",
+        "svelte-state",
+        "svelte-derived"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "The parent has four rows: three titles contain \"review\", but one is closed. After typing `review` with Show closed off, what count label is shown?",
+      "codeRef": {
+        "repoId": "svelte-s2-worklist",
+        "file": "src/Worklist.svelte"
+      },
+      "answerKey": {
+        "accept": [
+          "2 visible"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s2-worklist-q3",
+      "conceptIds": [
+        "svelte-state",
+        "svelte-events",
+        "svelte-control"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "A user searches for `plan` and turns on Show closed. Which statements are true about the resulting list?",
+      "codeRef": {
+        "repoId": "svelte-s2-worklist",
+        "file": "src/Worklist.svelte"
+      },
+      "choices": [
+        "The search still excludes titles without plan.",
+        "Rows keep their original insertion order.",
+        "The closed rows remain hidden even after Show closed is checked.",
+        "The two closed matching rows become visible when Show closed is checked."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s2-worklist-q4",
+      "conceptIds": [
+        "svelte-state",
+        "svelte-derived"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "In Worklist.svelte, people report that searching for `launch ` with a trailing space gives no matches, although matching titles exist. Click the line responsible for preparing the search term.",
+      "codeRef": {
+        "repoId": "svelte-s2-worklist",
+        "file": "src/Worklist.svelte"
+      },
+      "answerKey": {
+        "file": "src/Worklist.svelte",
+        "range": [
+          7,
+          7
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s2-worklist-q5",
+      "conceptIds": [
+        "svelte-state"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Trace one Worklist search through the controls, derived pipeline, and rendered rows. Explain why changing the closed checkbox can reveal a row without changing the parent array.",
+      "codeRef": {
+        "repoId": "svelte-s2-worklist",
+        "file": "src/Worklist.svelte"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "state",
+          "point": "Explains that query is bound to the input and normalized before title matching.",
+          "weight": 2
+        },
+        {
+          "id": "flow",
+          "point": "Explains that visibility is derived by sequential closed, priority, and title filters followed by a sorted copy.",
+          "weight": 2
+        },
+        {
+          "id": "edge",
+          "point": "Explains that the checkbox updates showClosed so closed input rows pass the first filter, while rows remain the supplied prop data.",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "explain-file"
+    },
+    {
+      "id": "svelte-s3-intake-q1",
+      "conceptIds": [
+        "svelte-events",
+        "svelte-state"
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Trace the selected priority from the toolbar click to the rows that are rendered.",
+      "prompt": "Order the listed files along the static callback and prop path from a ticket’s Close button to the state owner and back to the rendered list.",
+      "codeRef": {
+        "repoId": "svelte-s3-intake",
+        "file": "src/components/TicketList.svelte"
+      },
       "answerKey": {
         "steps": [
           {
-            "file": "src/components/QueueToolbar.svelte"
+            "file": "src/components/TicketRow.svelte"
+          },
+          {
+            "file": "src/components/TicketList.svelte"
           },
           {
             "file": "src/App.svelte"
           },
           {
             "file": "src/components/TicketList.svelte"
-          },
-          {
-            "file": "src/components/TicketRow.svelte"
           }
         ]
       },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s3-intake-q2",
+      "conceptIds": [
+        "svelte-state",
+        "svelte-events"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "A teammate closes “Update address”, but “Reset access” disappears instead. In the desk’s state owner, click the line that makes the wrong row get removed.",
+      "codeRef": {
+        "repoId": "svelte-s3-intake",
+        "file": "src/components/TicketRow.svelte"
+      },
+      "answerKey": {
+        "file": "src/App.svelte",
+        "range": [
+          18,
+          18
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s3-intake-q3",
+      "conceptIds": [
+        "svelte-props",
+        "svelte-derived",
+        "svelte-control"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "After choosing High in the toolbar, which statements describe the list and summary together?",
       "codeRef": {
         "repoId": "svelte-s3-intake",
         "file": "src/App.svelte"
       },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
+      "choices": [
+        "The summary changes to 2 open because it counts visible rows.",
+        "The summary still reports 3 open and 2 high priority.",
+        "Only the two high-priority tickets remain in the list.",
+        "The parent ticket array is replaced by the filtered list."
       ],
-      "difficulty": 5
+      "answerKey": {
+        "correct": [
+          1,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
     },
     {
-      "id": "svelte-s3-intake-q09",
+      "id": "svelte-s3-intake-q4",
       "conceptIds": [
-        "svelte-composition"
+        "svelte-props",
+        "svelte-state",
+        "svelte-events"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "After choosing High and then Normal, what priority label does the toolbar report?",
+      "codeRef": {
+        "repoId": "svelte-s3-intake",
+        "file": "src/components/QueueToolbar.svelte"
+      },
+      "choices": [
+        "Selected priority: reset",
+        "Selected priority: all",
+        "Selected priority: high",
+        "Selected priority: normal"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s3-intake-q5",
+      "conceptIds": [
+        "svelte-state",
+        "svelte-derived",
+        "svelte-events",
+        "svelte-bindings"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "After choosing High and entering `export` in the toolbar’s bindable search field, what count does the parent-driven queue summary report?",
+      "codeRef": {
+        "repoId": "svelte-s3-intake",
+        "file": "src/components/QueueToolbar.svelte"
+      },
+      "answerKey": {
+        "accept": [
+          "1 shown"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s3-intake-q6",
+      "conceptIds": [
+        "svelte-state",
+        "svelte-derived"
       ],
       "stage": 3,
       "type": "free_text",
-      "prompt": "Summarize how filtering and closing a ticket travel through this component tree.",
-      "answerKey": null,
+      "prompt": "Describe the intake desk’s data flow from the priority buttons to the visible rows and queue summary. Explain why filtering changes the list without changing the summary’s source collection.",
       "codeRef": {
         "repoId": "svelte-s3-intake",
         "file": "src/App.svelte"
       },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
-      ],
-      "difficulty": 5,
-      "task": "codebase-summary",
+      "answerKey": null,
       "rubric": [
         {
-          "id": "intake-q09-r1",
-          "point": "Identifies the entry component and the responsibilities delegated to child components.",
+          "id": "callback",
+          "point": "Explains that QueueToolbar invokes onchange with an option and App stores it in filter.",
           "weight": 2
         },
         {
-          "id": "intake-q09-r2",
-          "point": "Explains the state/data owner and the prop path to the rendered output.",
+          "id": "visible",
+          "point": "Explains that visible derives from tickets and the chosen priority, then TicketList receives visible.",
           "weight": 2
         },
         {
-          "id": "intake-q09-r3",
-          "point": "Describes the key Svelte feature that coordinates the multi-file behavior.",
+          "id": "summary",
+          "point": "Explains that QueueSummary receives tickets directly and therefore counts the full queue.",
           "weight": 2
         }
       ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
       "graderContext": [
         {
           "file": "src/App.svelte"
@@ -3462,378 +3637,23 @@
           "file": "src/components/TicketList.svelte"
         },
         {
-          "file": "src/components/TicketRow.svelte"
-        },
-        {
           "file": "src/components/QueueSummary.svelte"
         }
       ]
     },
     {
-      "id": "svelte-s3-intake-q10",
+      "id": "svelte-s3-schedule-q1",
       "conceptIds": [
-        "svelte-composition"
-      ],
-      "stage": 3,
-      "type": "free_text",
-      "prompt": "Trace how a ticket priority affects the displayed list and the footer count.",
-      "answerKey": null,
-      "codeRef": {
-        "repoId": "svelte-s3-intake",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
-      ],
-      "difficulty": 5,
-      "task": "data-flow",
-      "rubric": [
-        {
-          "id": "intake-q10-r1",
-          "point": "Names the files on the relevant value path in their correct order.",
-          "weight": 2
-        },
-        {
-          "id": "intake-q10-r2",
-          "point": "Explains how the value changes or is selected between the entry and rendering component.",
-          "weight": 2
-        },
-        {
-          "id": "intake-q10-r3",
-          "point": "Connects the final rendered result to the source value or callback.",
-          "weight": 2
-        }
-      ],
-      "graderContext": [
-        {
-          "file": "src/App.svelte"
-        },
-        {
-          "file": "src/components/QueueToolbar.svelte"
-        },
-        {
-          "file": "src/components/TicketList.svelte"
-        },
-        {
-          "file": "src/components/TicketRow.svelte"
-        },
-        {
-          "file": "src/components/QueueSummary.svelte"
-        }
-      ]
-    },
-    {
-      "id": "svelte-s3-workspace-q01",
-      "conceptIds": [
-        "svelte-context"
-      ],
-      "stage": 3,
-      "type": "mcq",
-      "prompt": "Where is the current theme mode owned?",
-      "answerKey": {
-        "correct": 0
-      },
-      "codeRef": {
-        "repoId": "svelte-s3-workspace",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
-      ],
-      "difficulty": 2,
-      "choices": [
-        "In App.svelte as rune state.",
-        "In each ThemeBadge instance independently.",
-        "In a browser global.",
-        "In a CSS custom property only."
-      ]
-    },
-    {
-      "id": "svelte-s3-workspace-q02",
-      "conceptIds": [
-        "svelte-context"
-      ],
-      "stage": 3,
-      "type": "multi_select",
-      "prompt": "Which statements are true about context in this workspace?",
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "codeRef": {
-        "repoId": "svelte-s3-workspace",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
-      ],
-      "difficulty": 2,
-      "choices": [
-        "App provides the workspace context.",
-        "Descendants retrieve the same context key.",
-        "ThemeToggle creates a separate provider for its siblings.",
-        "WorkspaceFrame copies mode into local state."
-      ]
-    },
-    {
-      "id": "svelte-s3-workspace-q07",
-      "conceptIds": [
-        "svelte-context"
-      ],
-      "stage": 3,
-      "type": "click_line",
-      "prompt": "Locate the provider that makes workspace state available to descendants.",
-      "answerKey": {
-        "file": "src/App.svelte",
-        "range": [
-          5,
-          5
-        ]
-      },
-      "codeRef": {
-        "repoId": "svelte-s3-workspace",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
-      ],
-      "difficulty": 5
-    },
-    {
-      "id": "svelte-s3-workspace-q08",
-      "conceptIds": [
-        "svelte-context"
+        "svelte-events",
+        "svelte-state"
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Trace a button click through the shared context value to the rendered theme label.",
-      "answerKey": {
-        "steps": [
-          {
-            "file": "src/components/ThemeToggle.svelte"
-          },
-          {
-            "file": "src/App.svelte"
-          },
-          {
-            "file": "src/components/ThemeBadge.svelte"
-          }
-        ]
-      },
-      "codeRef": {
-        "repoId": "svelte-s3-workspace",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
-      ],
-      "difficulty": 5
-    },
-    {
-      "id": "svelte-s3-workspace-q09",
-      "conceptIds": [
-        "svelte-context"
-      ],
-      "stage": 3,
-      "type": "free_text",
-      "prompt": "Summarize how the shared mode reaches the badge and panel without being passed through each intermediate component.",
-      "answerKey": null,
-      "codeRef": {
-        "repoId": "svelte-s3-workspace",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
-      ],
-      "difficulty": 5,
-      "task": "codebase-summary",
-      "rubric": [
-        {
-          "id": "workspace-q09-r1",
-          "point": "Identifies the entry component and the responsibilities delegated to child components.",
-          "weight": 2
-        },
-        {
-          "id": "workspace-q09-r2",
-          "point": "Explains the state/data owner and the prop path to the rendered output.",
-          "weight": 2
-        },
-        {
-          "id": "workspace-q09-r3",
-          "point": "Describes the key Svelte feature that coordinates the multi-file behavior.",
-          "weight": 2
-        }
-      ],
-      "graderContext": [
-        {
-          "file": "src/App.svelte"
-        },
-        {
-          "file": "src/components/WorkspaceFrame.svelte"
-        },
-        {
-          "file": "src/components/ThemeBadge.svelte"
-        },
-        {
-          "file": "src/components/ThemePanel.svelte"
-        },
-        {
-          "file": "src/components/ThemeToggle.svelte"
-        }
-      ]
-    },
-    {
-      "id": "svelte-s3-workspace-q10",
-      "conceptIds": [
-        "svelte-context"
-      ],
-      "stage": 3,
-      "type": "free_text",
-      "prompt": "Trace what changes after the theme button is clicked and explain which component owns that state.",
-      "answerKey": null,
-      "codeRef": {
-        "repoId": "svelte-s3-workspace",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
-      ],
-      "difficulty": 5,
-      "task": "data-flow",
-      "rubric": [
-        {
-          "id": "workspace-q10-r1",
-          "point": "Names the files on the relevant value path in their correct order.",
-          "weight": 2
-        },
-        {
-          "id": "workspace-q10-r2",
-          "point": "Explains how the value changes or is selected between the entry and rendering component.",
-          "weight": 2
-        },
-        {
-          "id": "workspace-q10-r3",
-          "point": "Connects the final rendered result to the source value or callback.",
-          "weight": 2
-        }
-      ],
-      "graderContext": [
-        {
-          "file": "src/App.svelte"
-        },
-        {
-          "file": "src/components/WorkspaceFrame.svelte"
-        },
-        {
-          "file": "src/components/ThemeBadge.svelte"
-        },
-        {
-          "file": "src/components/ThemePanel.svelte"
-        },
-        {
-          "file": "src/components/ThemeToggle.svelte"
-        }
-      ]
-    },
-    {
-      "id": "svelte-s3-schedule-q01",
-      "conceptIds": [
-        "svelte-control"
-      ],
-      "stage": 3,
-      "type": "mcq",
-      "prompt": "Which list is passed to ShiftList after a day is selected?",
-      "answerKey": {
-        "correct": 0
-      },
+      "prompt": "Order the listed files along the static callback and prop path from choosing Tue to the state owner and onward to the rendered shift rows.",
       "codeRef": {
         "repoId": "svelte-s3-schedule",
-        "file": "src/App.svelte"
+        "file": "src/components/ShiftList.svelte"
       },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
-      ],
-      "difficulty": 2,
-      "choices": [
-        "The derived shown array.",
-        "The complete shifts array regardless of day.",
-        "The list of day labels.",
-        "A copied value held inside DayFilter."
-      ]
-    },
-    {
-      "id": "svelte-s3-schedule-q02",
-      "conceptIds": [
-        "svelte-control"
-      ],
-      "stage": 3,
-      "type": "multi_select",
-      "prompt": "Which statements match the schedule flow?",
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "codeRef": {
-        "repoId": "svelte-s3-schedule",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
-      ],
-      "difficulty": 2,
-      "choices": [
-        "DayFilter calls onchange with the chosen day.",
-        "App updates day and recomputes shown.",
-        "ShiftTotals receives only the filtered shifts.",
-        "ShiftRow owns the complete schedule."
-      ]
-    },
-    {
-      "id": "svelte-s3-schedule-q07",
-      "conceptIds": [
-        "svelte-control"
-      ],
-      "stage": 3,
-      "type": "click_line",
-      "prompt": "Locate the expression that narrows the schedule to the selected day.",
-      "answerKey": {
-        "file": "src/App.svelte",
-        "range": [
-          7,
-          7
-        ]
-      },
-      "codeRef": {
-        "repoId": "svelte-s3-schedule",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
-      ],
-      "difficulty": 5
-    },
-    {
-      "id": "svelte-s3-schedule-q08",
-      "conceptIds": [
-        "svelte-control"
-      ],
-      "stage": 3,
-      "type": "ordered_trace",
-      "prompt": "Trace the chosen day from the filter into the displayed shift row.",
       "answerKey": {
         "steps": [
           {
@@ -3850,218 +3670,182 @@
           }
         ]
       },
-      "codeRef": {
-        "repoId": "svelte-s3-schedule",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
-      ],
-      "difficulty": 5
+      "hints": [],
+      "difficulty": 3
     },
     {
-      "id": "svelte-s3-schedule-q09",
+      "id": "svelte-s3-schedule-q2",
       "conceptIds": [
-        "svelte-control"
-      ],
-      "stage": 3,
-      "type": "free_text",
-      "prompt": "Summarize how the filter changes the visible list while the footer still reflects the full schedule.",
-      "answerKey": null,
-      "codeRef": {
-        "repoId": "svelte-s3-schedule",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
-      ],
-      "difficulty": 5,
-      "task": "codebase-summary",
-      "rubric": [
-        {
-          "id": "schedule-q09-r1",
-          "point": "Identifies the entry component and the responsibilities delegated to child components.",
-          "weight": 2
-        },
-        {
-          "id": "schedule-q09-r2",
-          "point": "Explains the state/data owner and the prop path to the rendered output.",
-          "weight": 2
-        },
-        {
-          "id": "schedule-q09-r3",
-          "point": "Describes the key Svelte feature that coordinates the multi-file behavior.",
-          "weight": 2
-        }
-      ],
-      "graderContext": [
-        {
-          "file": "src/App.svelte"
-        },
-        {
-          "file": "src/components/DayFilter.svelte"
-        },
-        {
-          "file": "src/components/ShiftList.svelte"
-        },
-        {
-          "file": "src/components/ShiftRow.svelte"
-        },
-        {
-          "file": "src/components/ShiftTotals.svelte"
-        }
-      ]
-    },
-    {
-      "id": "svelte-s3-schedule-q10",
-      "conceptIds": [
-        "svelte-control"
-      ],
-      "stage": 3,
-      "type": "free_text",
-      "prompt": "Trace a selected day value to the row markup and explain how the each block preserves row identity.",
-      "answerKey": null,
-      "codeRef": {
-        "repoId": "svelte-s3-schedule",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the component data from the entry point.",
-        "Use the imports and props to check the path."
-      ],
-      "difficulty": 5,
-      "task": "data-flow",
-      "rubric": [
-        {
-          "id": "schedule-q10-r1",
-          "point": "Names the files on the relevant value path in their correct order.",
-          "weight": 2
-        },
-        {
-          "id": "schedule-q10-r2",
-          "point": "Explains how the value changes or is selected between the entry and rendering component.",
-          "weight": 2
-        },
-        {
-          "id": "schedule-q10-r3",
-          "point": "Connects the final rendered result to the source value or callback.",
-          "weight": 2
-        }
-      ],
-      "graderContext": [
-        {
-          "file": "src/App.svelte"
-        },
-        {
-          "file": "src/components/DayFilter.svelte"
-        },
-        {
-          "file": "src/components/ShiftList.svelte"
-        },
-        {
-          "file": "src/components/ShiftRow.svelte"
-        },
-        {
-          "file": "src/components/ShiftTotals.svelte"
-        }
-      ]
-    },
-    {
-      "id": "svelte-s3-studio-q01",
-      "conceptIds": [
-        "svelte-composition"
-      ],
-      "stage": 3,
-      "type": "mcq",
-      "prompt": "Which value controls the projects shown in the sidebar?",
-      "answerKey": {
-        "correct": 0
-      },
-      "codeRef": {
-        "repoId": "svelte-s3-studio",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the selected project and task values across components.",
-        "Check each prop boundary and derived expression."
-      ],
-      "difficulty": 3,
-      "choices": [
-        "The visible derived list based on query.",
-        "The active project only.",
-        "The toast message.",
-        "The task count from the overview."
-      ]
-    },
-    {
-      "id": "svelte-s3-studio-q02",
-      "conceptIds": [
-        "svelte-composition"
-      ],
-      "stage": 3,
-      "type": "multi_select",
-      "prompt": "Which statements accurately describe this data flow?",
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "codeRef": {
-        "repoId": "svelte-s3-studio",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the selected project and task values across components.",
-        "Check each prop boundary and derived expression."
-      ],
-      "difficulty": 3,
-      "choices": [
-        "SearchBox binding updates query in App.svelte.",
-        "App passes the filtered project list through AppShell to Sidebar.",
-        "Sidebar writes directly into the projects state.",
-        "TaskBoard receives every project in the application."
-      ]
-    },
-    {
-      "id": "svelte-s3-studio-q07",
-      "conceptIds": [
-        "svelte-composition"
+        "svelte-state",
+        "svelte-events"
       ],
       "stage": 3,
       "type": "click_line",
-      "prompt": "Locate the derived expression that filters projects by the search text.",
+      "prompt": "A supervisor removes Dev’s Monday shift, but both Monday rows disappear. In the schedule state owner, click the line that removes the whole day.",
+      "codeRef": {
+        "repoId": "svelte-s3-schedule",
+        "file": "src/components/ShiftRow.svelte"
+      },
       "answerKey": {
         "file": "src/App.svelte",
         "range": [
-          10,
-          10
+          22,
+          22
         ]
       },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s3-schedule-q3",
+      "conceptIds": [
+        "svelte-props",
+        "svelte-derived",
+        "svelte-control"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "After selecting Tue, which statements describe the relationship between the visible list and the totals?",
       "codeRef": {
-        "repoId": "svelte-s3-studio",
+        "repoId": "svelte-s3-schedule",
         "file": "src/App.svelte"
       },
-      "hints": [
-        "Follow the selected project and task values across components.",
-        "Check each prop boundary and derived expression."
+      "choices": [
+        "The totals shrink to 1 shift and 6 hours.",
+        "The list shows Mina’s Tuesday shift.",
+        "The day filter deletes the Monday entries.",
+        "The totals remain 3 shifts and 12 hours."
       ],
+      "answerKey": {
+        "correct": [
+          1,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s3-schedule-q4",
+      "conceptIds": [
+        "svelte-props",
+        "svelte-derived",
+        "svelte-bindings"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "A planner searches for ` Mina ` with spaces around the name. Which row remains after the derived search term is normalized?",
+      "codeRef": {
+        "repoId": "svelte-s3-schedule",
+        "file": "src/components/DayFilter.svelte"
+      },
+      "choices": [
+        "Ari only",
+        "No shifts",
+        "Ari and Dev",
+        "Mina only"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s3-schedule-q5",
+      "conceptIds": [
+        "svelte-state",
+        "svelte-derived",
+        "svelte-events"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "Select Mon, search for Ari, then remove Ari. How many hours does the totals footer report?",
+      "codeRef": {
+        "repoId": "svelte-s3-schedule",
+        "file": "src/components/DayFilter.svelte"
+      },
+      "answerKey": {
+        "accept": [
+          "6"
+        ],
+        "match": "number"
+      },
+      "hints": [],
       "difficulty": 5
     },
     {
-      "id": "svelte-s3-studio-q09",
+      "id": "svelte-s3-schedule-q6",
       "conceptIds": [
-        "svelte-composition"
+        "svelte-state",
+        "svelte-derived"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Explain how a day selection changes the schedule rows and why the totals footer can still describe shifts outside the selected day. Include the callback path and the two different arrays passed from the root.",
+      "codeRef": {
+        "repoId": "svelte-s3-schedule",
+        "file": "src/App.svelte"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "event",
+          "point": "Explains that DayFilter calls onchange with a day and App updates its day state.",
+          "weight": 2
+        },
+        {
+          "id": "filter",
+          "point": "Explains that shown derives a subset of shifts and is passed into ShiftList.",
+          "weight": 2
+        },
+        {
+          "id": "totals",
+          "point": "Explains that ShiftTotals gets the full shifts array and therefore computes unfiltered totals.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "src/App.svelte"
+        },
+        {
+          "file": "src/components/DayFilter.svelte"
+        },
+        {
+          "file": "src/components/ShiftList.svelte"
+        },
+        {
+          "file": "src/components/ShiftTotals.svelte"
+        }
+      ]
+    },
+    {
+      "id": "svelte-s3-studio-q1",
+      "conceptIds": [
+        "svelte-events",
+        "svelte-state"
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Trace a search string from the input to the project links that remain visible.",
+      "prompt": "Order the listed files along the static callback wiring from choosing Cedar to the state owner, then through the resulting panel branch and status message.",
+      "codeRef": {
+        "repoId": "svelte-s3-studio",
+        "file": "src/components/Sidebar.svelte"
+      },
       "answerKey": {
         "steps": [
           {
-            "file": "src/components/SearchBox.svelte"
+            "file": "src/components/ProjectLink.svelte"
+          },
+          {
+            "file": "src/components/ProjectGroup.svelte"
+          },
+          {
+            "file": "src/components/Sidebar.svelte"
           },
           {
             "file": "src/components/AppShell.svelte"
@@ -4070,62 +3854,154 @@
             "file": "src/App.svelte"
           },
           {
-            "file": "src/components/Sidebar.svelte"
+            "file": "src/components/ProjectPanel.svelte"
           },
           {
-            "file": "src/components/ProjectGroup.svelte"
+            "file": "src/components/EmptyState.svelte"
           },
           {
-            "file": "src/components/ProjectLink.svelte"
+            "file": "src/components/Toast.svelte"
           }
         ]
       },
-      "codeRef": {
-        "repoId": "svelte-s3-studio",
-        "file": "src/App.svelte"
-      },
-      "hints": [
-        "Follow the selected project and task values across components.",
-        "Check each prop boundary and derived expression."
-      ],
-      "difficulty": 5
+      "hints": [],
+      "difficulty": 4
     },
     {
-      "id": "svelte-s3-studio-q11",
+      "id": "svelte-s3-studio-q2",
       "conceptIds": [
-        "svelte-composition"
+        "svelte-events",
+        "svelte-props"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "A learner clicks Cedar in the sidebar, but the panel switches to the empty state. In the project link component, click the line that sends the selection value upward.",
+      "codeRef": {
+        "repoId": "svelte-s3-studio",
+        "file": "src/components/Sidebar.svelte"
+      },
+      "answerKey": {
+        "file": "src/components/ProjectLink.svelte",
+        "range": [
+          5,
+          5
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s3-studio-q3",
+      "conceptIds": [
+        "svelte-props",
+        "svelte-derived",
+        "svelte-control",
+        "svelte-bindings"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "A learner searches for `cedar`. Which statements describe the sidebar and active panel before selecting a different project?",
+      "codeRef": {
+        "repoId": "svelte-s3-studio",
+        "file": "src/components/AppShell.svelte"
+      },
+      "choices": [
+        "The active panel automatically switches to Cedar.",
+        "Search deletes Atlas from the projects state.",
+        "Cedar remains in the filtered sidebar.",
+        "The Atlas panel remains active even though Atlas is hidden from the sidebar."
+      ],
+      "answerKey": {
+        "correct": [
+          2,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s3-studio-q4",
+      "conceptIds": [
+        "svelte-derived",
+        "svelte-control",
+        "svelte-props"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "Before any interaction, what does the Atlas overview report, and which set of components supplies that result?",
+      "codeRef": {
+        "repoId": "svelte-s3-studio",
+        "file": "src/components/ProjectPanel.svelte"
+      },
+      "choices": [
+        "Atlas: one task, two open; App and ActivityFeed.",
+        "Atlas: two tasks, one open; App, ProjectPanel, and ProjectOverview.",
+        "No overview is shown until a project is clicked.",
+        "Cedar: one task, one open; Sidebar and Toast."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s3-studio-q5",
+      "conceptIds": [
+        "svelte-state",
+        "svelte-events"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "After clicking Details on Atlas’s “Review copy” card, what message is rendered in the status toast?",
+      "codeRef": {
+        "repoId": "svelte-s3-studio",
+        "file": "src/components/TaskColumn.svelte"
+      },
+      "answerKey": {
+        "accept": [
+          "Review copy"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s3-studio-q6",
+      "conceptIds": [
+        "svelte-state",
+        "svelte-derived"
       ],
       "stage": 3,
       "type": "free_text",
-      "prompt": "Summarize how search, selection, and the project detail panel are divided among the components.",
-      "answerKey": null,
+      "prompt": "Explain the studio data flow across search, selection, and the active panel. Include why selecting Cedar currently reaches the empty state, and describe how a valid active project would pass its tasks to the overview and activity feed.",
       "codeRef": {
         "repoId": "svelte-s3-studio",
         "file": "src/App.svelte"
       },
-      "hints": [
-        "Follow the selected project and task values across components.",
-        "Check each prop boundary and derived expression."
-      ],
-      "difficulty": 5,
-      "task": "codebase-summary",
+      "answerKey": null,
       "rubric": [
         {
-          "id": "studio-summary-r1",
-          "point": "Identifies App.svelte as owner of projects, query, activeId, and notice state.",
+          "id": "search",
+          "point": "Explains that AppShell binds query through SearchBox and App derives visible projects from query.",
           "weight": 2
         },
         {
-          "id": "studio-summary-r2",
-          "point": "Explains how SearchBox binding updates query and how visible is passed to Sidebar.",
+          "id": "active",
+          "point": "Explains that ProjectLink passes project.name, App stores that string in activeId, and active searches by project.id, so Cedar produces undefined and ProjectPanel renders EmptyState.",
           "weight": 2
         },
         {
-          "id": "studio-summary-r3",
-          "point": "Explains how activeId selects the project passed through AppShell into ProjectPanel.",
+          "id": "panel",
+          "point": "Explains that when active is defined ProjectPanel passes the project to ProjectOverview and ActivityFeed, and their task-based output; distinguish this valid-project path from the current Cedar selection outcome.",
           "weight": 2
         }
       ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
       "graderContext": [
         {
           "file": "src/App.svelte"
@@ -4140,584 +4016,1137 @@
           "file": "src/components/Sidebar.svelte"
         },
         {
-          "file": "src/components/ProjectGroup.svelte"
-        },
-        {
           "file": "src/components/ProjectLink.svelte"
         },
         {
           "file": "src/components/ProjectPanel.svelte"
         },
         {
-          "file": "src/components/ProjectHeader.svelte"
-        },
-        {
           "file": "src/components/ProjectOverview.svelte"
         },
         {
-          "file": "src/components/TaskBoard.svelte"
-        },
-        {
-          "file": "src/components/TaskColumn.svelte"
-        },
-        {
-          "file": "src/components/TaskCard.svelte"
-        },
-        {
           "file": "src/components/ActivityFeed.svelte"
-        },
-        {
-          "file": "src/components/Toast.svelte"
-        },
-        {
-          "file": "src/components/EmptyState.svelte"
-        },
-        {
-          "file": "src/components/ProjectFooter.svelte"
         }
       ]
     },
     {
-      "id": "svelte-s3-studio-q12",
+      "id": "svelte-s3-workspace-q1",
       "conceptIds": [
-        "svelte-composition"
+        "svelte-context",
+        "svelte-events",
+        "svelte-state"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Order the listed files along the data path from Switch theme through the context provider, then to the current-theme sentence and finally the badge. Treat the consumer order as this requested inspection path.",
+      "codeRef": {
+        "repoId": "svelte-s3-workspace",
+        "file": "src/components/WorkspaceFrame.svelte"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/components/ThemeToggle.svelte"
+          },
+          {
+            "file": "src/App.svelte"
+          },
+          {
+            "file": "src/components/ThemePanel.svelte"
+          },
+          {
+            "file": "src/components/ThemeBadge.svelte"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s3-workspace-q2",
+      "conceptIds": [
+        "svelte-context",
+        "svelte-events"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "People click Switch theme and the badge and panel continue to show day. In the ancestor that creates the shared theme action, click the line that prevents night mode.",
+      "codeRef": {
+        "repoId": "svelte-s3-workspace",
+        "file": "src/components/ThemeToggle.svelte"
+      },
+      "answerKey": {
+        "file": "src/App.svelte",
+        "range": [
+          7,
+          7
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s3-workspace-q3",
+      "conceptIds": [
+        "svelte-context",
+        "svelte-state",
+        "svelte-events"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "A user chooses Set night, then clicks Switch theme. Which statements describe the final mode and the theme badge?",
+      "codeRef": {
+        "repoId": "svelte-s3-workspace",
+        "file": "src/App.svelte"
+      },
+      "choices": [
+        "The context action sequence is isolated to ThemeToggle and does not update App.",
+        "The live badge and panel finish on day.",
+        "The final live mode is day.",
+        "The final mode is night because toggle always flips it."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s3-workspace-q4",
+      "conceptIds": [
+        "svelte-context",
+        "svelte-state"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "After Set night is clicked, which description matches the badge and panel?",
+      "codeRef": {
+        "repoId": "svelte-s3-workspace",
+        "file": "src/components/WorkspaceFrame.svelte"
+      },
+      "choices": [
+        "The click changes the context object but not App state.",
+        "The panel changes to night, but the badge stays day because it has no context.",
+        "The badge and panel both reflect night from the shared getter.",
+        "Only the initial snapshot is night; both live displays stay day."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s3-workspace-q5",
+      "conceptIds": [
+        "svelte-context",
+        "svelte-state"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "After Set night, what value does the badge show for “Loaded mode”?",
+      "codeRef": {
+        "repoId": "svelte-s3-workspace",
+        "file": "src/components/ThemeBadge.svelte"
+      },
+      "answerKey": {
+        "accept": [
+          "day"
+        ],
+        "match": "exact"
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s3-workspace-q6",
+      "conceptIds": [
+        "svelte-context",
+        "svelte-state"
       ],
       "stage": 3,
       "type": "free_text",
-      "prompt": "Trace the selected task action through the component tree and explain why the toast changes without TaskCard owning the notice state.",
-      "answerKey": null,
+      "prompt": "Explain how this workspace shares theme mode with nested components. Describe what Switch theme currently assigns, how Set night changes mode, and why the live badge and panel update while Loaded mode remains unchanged.",
       "codeRef": {
-        "repoId": "svelte-s3-studio",
+        "repoId": "svelte-s3-workspace",
         "file": "src/App.svelte"
       },
-      "hints": [
-        "Follow the selected project and task values across components.",
-        "Check each prop boundary and derived expression."
-      ],
-      "difficulty": 5,
-      "task": "data-flow",
+      "answerKey": null,
       "rubric": [
         {
-          "id": "studio-flow-r1",
-          "point": "Names the task callback path from TaskCard through its parent components to App.",
+          "id": "provider",
+          "point": "Explains that App owns mode and provides a context object with a getter, a broken toggle that assigns day, and a separate setter that accepts a requested mode.",
           "weight": 2
         },
         {
-          "id": "studio-flow-r2",
-          "point": "Explains that App.announce updates the notice rune owned by App.svelte.",
+          "id": "action",
+          "point": "Explains that Switch theme calls the provider toggle, which assigns day in both branches, while Set night calls the separate setter to assign night.",
           "weight": 2
         },
         {
-          "id": "studio-flow-r3",
-          "point": "Connects the updated message prop to the conditional status paragraph in Toast.svelte.",
+          "id": "consumers",
+          "point": "Explains that ThemePanel and the live ThemeBadge span retrieve the shared context getter, while ThemeBadge initialMode is a one-time snapshot.",
           "weight": 2
         }
       ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
       "graderContext": [
         {
           "file": "src/App.svelte"
         },
         {
-          "file": "src/components/AppShell.svelte"
+          "file": "src/components/WorkspaceFrame.svelte"
         },
         {
-          "file": "src/components/SearchBox.svelte"
+          "file": "src/components/ThemePanel.svelte"
         },
         {
-          "file": "src/components/Sidebar.svelte"
+          "file": "src/components/ThemeToggle.svelte"
         },
         {
-          "file": "src/components/ProjectGroup.svelte"
-        },
-        {
-          "file": "src/components/ProjectLink.svelte"
-        },
-        {
-          "file": "src/components/ProjectPanel.svelte"
-        },
-        {
-          "file": "src/components/ProjectHeader.svelte"
-        },
-        {
-          "file": "src/components/ProjectOverview.svelte"
-        },
-        {
-          "file": "src/components/TaskBoard.svelte"
-        },
-        {
-          "file": "src/components/TaskColumn.svelte"
-        },
-        {
-          "file": "src/components/TaskCard.svelte"
-        },
-        {
-          "file": "src/components/ActivityFeed.svelte"
-        },
-        {
-          "file": "src/components/Toast.svelte"
-        },
-        {
-          "file": "src/components/EmptyState.svelte"
-        },
-        {
-          "file": "src/components/ProjectFooter.svelte"
+          "file": "src/components/ThemeBadge.svelte"
         }
       ]
     }
   ],
   "issues": [
     {
-      "id": "svelte-boss-scope-01",
-      "repoId": "svelte-boss-scope",
-      "title": "The Chart That Would Not Start",
-      "text": "After a package upgrade, our route that renders a chart fails before any markup appears. The build reports a parse error in generated JavaScript, even though the same page worked in the previous release. We expected the chart page to render normally; instead the route cannot start.",
+      "id": "svelte-boss-bits-2141",
+      "repoId": "svelte-boss-bits-2141",
+      "title": "The Missed Outside Click",
+      "text": "A menu appears after a trigger click. If the user clicks outside immediately as it opens, the menu stays open; the same outside-pointer sequence a moment later closes it. Fast interactions therefore leave the layer visible when the user has already clicked away.",
       "hints": [
-        "Compare what happens when a helper contains a nested binding with the same name as the helper.",
-        "Follow how the compiler records the name of a function separately from its body scope.",
-        "Inspect scope assignment for named function expressions and declarations."
+        "Follow when the layer becomes registered with the document.",
+        "Compare the opening turn with a later pointer sequence on the same mounted layer.",
+        "Trace which event phases reach the outside-interaction handler."
       ],
-      "tracePrompt": "Trace the component from its public compiler entry through analysis to the code generation input where the nested name relationship affects output.",
+      "tracePrompt": "Trace the opening registration and first outside-pointer attempt, then follow the same later attempt through the layer’s outside-click checks.",
       "goldTrace": [
         {
-          "file": "packages/svelte/src/compiler/index.js",
-          "name": "compile"
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/dismissible-layer.svelte",
+          "name": "dismissibleLayerState"
         },
         {
-          "file": "packages/svelte/src/compiler/phases/2-analyze/index.js",
-          "name": "analyze_component"
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "name": "create"
         },
         {
-          "file": "packages/svelte/src/compiler/phases/2-analyze/index.js",
-          "name": "js"
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "name": "constructor"
         },
         {
-          "file": "packages/svelte/src/compiler/phases/scope.js",
-          "name": "create_scopes"
+          "file": "packages/bits-ui/src/lib/internal/elements.ts",
+          "name": "getOwnerDocument"
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "name": "#addEventListeners"
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "name": "isResponsibleLayer"
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "name": "isValidEvent"
+        },
+        {
+          "file": "packages/bits-ui/src/lib/internal/dom.ts",
+          "name": "isClickTrulyOutside"
         }
       ],
       "goldFiles": [
-        "packages/svelte/src/compiler/phases/scope.js"
+        "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts"
       ],
       "goldFunctions": [
         {
-          "file": "packages/svelte/src/compiler/phases/scope.js",
-          "name": "create_scopes"
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "name": "DismissibleLayerState"
         }
       ],
       "goldRanges": [
         {
-          "file": "packages/svelte/src/compiler/phases/scope.js",
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
           "range": [
-            1104,
-            1104
+            4,
+            4
           ]
         },
         {
-          "file": "packages/svelte/src/compiler/phases/scope.js",
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
           "range": [
-            1111,
-            1111
+            10,
+            10
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            44,
+            44
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            65,
+            65
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            66,
+            66
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            67,
+            67
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            68,
+            68
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            70,
+            70
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            71,
+            71
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            72,
+            72
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            73,
+            73
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            74,
+            74
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            75,
+            75
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            76,
+            76
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            77,
+            77
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            78,
+            78
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            79,
+            79
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            80,
+            80
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            83,
+            83
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            86,
+            86
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            90,
+            90
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            91,
+            91
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            92,
+            92
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            93,
+            93
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            94,
+            94
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            95,
+            95
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            96,
+            96
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            97,
+            97
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            98,
+            98
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            99,
+            99
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            100,
+            100
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            101,
+            101
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            102,
+            102
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            107,
+            107
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            108,
+            108
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            109,
+            109
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            110,
+            110
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            111,
+            111
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            112,
+            112
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            133,
+            133
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            135,
+            135
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            136,
+            136
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            137,
+            137
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            138,
+            138
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            139,
+            139
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            140,
+            140
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            141,
+            141
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            142,
+            142
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            143,
+            143
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            144,
+            144
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            145,
+            145
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            146,
+            146
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            147,
+            147
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            148,
+            148
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            149,
+            149
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            150,
+            150
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            151,
+            151
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            152,
+            152
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            153,
+            153
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            154,
+            154
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            155,
+            155
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            156,
+            156
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            157,
+            157
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            158,
+            158
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            159,
+            159
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            160,
+            160
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            161,
+            161
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            162,
+            162
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            163,
+            163
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            221,
+            221
+          ]
+        },
+        {
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
+          "range": [
+            248,
+            248
           ]
         }
       ],
+      "referenceDiff": "diff --git a/packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts b/packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts\nindex 4303ce60..4f457726 100644\n--- a/packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts\n+++ b/packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts\n@@ -1,13 +1,13 @@\n import {\n \ttype ReadableBox,\n \ttype WritableBox,\n-\tafterSleep,\n \tafterTick,\n \texecuteCallbacks,\n \tonDestroyEffect,\n \ttype ReadableBoxedValues,\n } from \"svelte-toolbelt\";\n import { watch } from \"runed\";\n+import { untrack } from \"svelte\";\n import { on } from \"svelte/events\";\n import type { DismissibleLayerImplProps, InteractOutsideBehaviorType } from \"./types.js\";\n import { type EventCallback } from \"$lib/internal/events.js\";\n@@ -42,6 +42,7 @@ export class DismissibleLayerState {\n \t\tpointerdown: false,\n \t};\n \t#isResponsibleLayer = false;\n+\t#capturedPointerDown: PointerEvent | null = null;\n \t#isFocusInsideDOMTree = false;\n \t#documentObj = undefined as unknown as Document;\n \t#onFocusOutside: DismissibleLayerStateOpts[\"onFocusOutside\"];\n@@ -62,54 +63,34 @@ export class DismissibleLayerState {\n \t\tthis.#interactOutsideProp = opts.onInteractOutside;\n \t\tthis.#onFocusOutside = opts.onFocusOutside;\n \n-\t\t$effect(() => {\n-\t\t\tthis.#documentObj = getOwnerDocument(this.opts.ref.current);\n-\t\t});\n-\n \t\tlet unsubEvents = noop;\n-\t\t// Track the deferred afterSleep timer so teardown can cancel it. Without this,\n-\t\t// a layer destroyed within the 1ms window still fires the callback and reads a\n-\t\t// destroyed $derived (`ref.current`) → `derived_inert` (and can re-attach document\n-\t\t// listeners to a dead instance). See https://github.com/huntabyte/bits-ui/issues/2080\n-\t\tlet pendingTimer: ReturnType<typeof afterSleep> | null = null;\n-\t\tconst clearPendingTimer = () => {\n-\t\t\tif (pendingTimer != null) {\n-\t\t\t\tclearTimeout(pendingTimer);\n-\t\t\t\tpendingTimer = null;\n-\t\t\t}\n-\t\t};\n+\t\tlet registeredNode: HTMLElement | null = null;\n \n \t\tconst cleanup = () => {\n-\t\t\tclearPendingTimer();\n+\t\t\tregisteredNode = null;\n \t\t\tthis.#resetState();\n \t\t\tglobalThis.bitsDismissableLayers.delete(this);\n \t\t\tthis.#handleInteractOutside.destroy();\n+\t\t\tthis.#unsubClickListener();\n \t\t\tunsubEvents();\n \t\t};\n \n-\t\twatch([() => this.opts.enabled.current, () => this.opts.ref.current], () => {\n-\t\t\tif (!this.opts.enabled.current || !this.opts.ref.current) return;\n-\t\t\tclearPendingTimer();\n-\t\t\tpendingTimer = afterSleep(1, () => {\n-\t\t\t\tpendingTimer = null;\n-\t\t\t\t// `#destroyed` must short-circuit before any `this.opts.ref.current` read.\n-\t\t\t\tif (this.#destroyed || !this.opts.ref.current) return;\n-\t\t\t\tglobalThis.bitsDismissableLayers.set(this, this.#behaviorType);\n-\n-\t\t\t\tunsubEvents();\n-\t\t\t\tunsubEvents = this.#addEventListeners();\n-\t\t\t});\n-\t\t\treturn cleanup;\n+\t\twatch([() => this.opts.enabled.current, () => this.opts.ref.current], ([enabled, node]) => {\n+\t\t\tconst nextNode = enabled ? node : null;\n+\t\t\t// Ref boxes can invalidate without changing the DOM node during opening.\n+\t\t\t// Keep an in-flight interaction when this is still the same registration.\n+\t\t\tif (registeredNode === nextNode) return;\n+\t\t\tcleanup();\n+\t\t\tif (!nextNode) return;\n+\t\t\tregisteredNode = nextNode;\n+\t\t\tthis.#documentObj = getOwnerDocument(nextNode);\n+\t\t\tglobalThis.bitsDismissableLayers.set(this, this.#behaviorType);\n+\t\t\tunsubEvents = this.#addEventListeners();\n \t\t});\n \n \t\tonDestroyEffect(() => {\n \t\t\tthis.#destroyed = true;\n-\t\t\tclearPendingTimer();\n-\t\t\tthis.#resetState();\n-\t\t\tglobalThis.bitsDismissableLayers.delete(this);\n-\t\t\tthis.#handleInteractOutside.destroy();\n-\t\t\tthis.#unsubClickListener();\n-\t\t\tunsubEvents();\n+\t\t\tcleanup();\n \t\t});\n \t}\n \n@@ -131,36 +112,32 @@ export class DismissibleLayerState {\n \t};\n \n \t#addEventListeners() {\n+\t\tconst document = this.#documentObj;\n+\t\tconst onPointerDownCapture = (event: PointerEvent) => {\n+\t\t\tuntrack(() => {\n+\t\t\t\tthis.#markInterceptedEvent(event);\n+\t\t\t\tthis.#markResponsibleLayer(event);\n+\t\t\t});\n+\t\t};\n+\t\tconst onPointerDown = (event: PointerEvent) => {\n+\t\t\t// Ignore stopped events and bubble-only events such as the opening pointerdown.\n+\t\t\t// It can resume bubbling after a nested early outside click has been captured.\n+\t\t\tif (event.cancelBubble || event !== this.#capturedPointerDown) return;\n+\t\t\tthis.#markNonInterceptedEvent(event);\n+\t\t\tthis.#handleInteractOutside(event);\n+\t\t};\n+\n+\t\t// `svelte/events.on` defers pointer listener attachment to a microtask, leaving\n+\t\t// a gap even without a registration timer. Document is already connected, so\n+\t\t// attach immediately. Only layers present at capture can own this interaction;\n+\t\t// a layer opened by its target/bubble handlers must not dismiss itself.\n+\t\tdocument.addEventListener(\"pointerdown\", onPointerDownCapture, true);\n+\t\tdocument.addEventListener(\"pointerdown\", onPointerDown);\n+\n \t\treturn executeCallbacks(\n-\t\t\t/**\n-\t\t\t * CAPTURE INTERACTION START\n-\t\t\t * mark interaction-start event as intercepted.\n-\t\t\t * mark responsible layer during interaction start\n-\t\t\t * to avoid checking if is responsible layer during interaction end\n-\t\t\t * when a new floating element may have been opened.\n-\t\t\t */\n-\t\t\ton(\n-\t\t\t\tthis.#documentObj,\n-\t\t\t\t\"pointerdown\",\n-\t\t\t\texecuteCallbacks(this.#markInterceptedEvent, this.#markResponsibleLayer),\n-\t\t\t\t{ capture: true }\n-\t\t\t),\n-\n-\t\t\t/**\n-\t\t\t * BUBBLE INTERACTION START\n-\t\t\t * Mark interaction-start event as non-intercepted. Debounce `onInteractOutsideStart`\n-\t\t\t * to avoid prematurely checking if other events were intercepted.\n-\t\t\t */\n-\t\t\ton(\n-\t\t\t\tthis.#documentObj,\n-\t\t\t\t\"pointerdown\",\n-\t\t\t\texecuteCallbacks(this.#markNonInterceptedEvent, this.#handleInteractOutside)\n-\t\t\t),\n-\n-\t\t\t/**\n-\t\t\t * HANDLE FOCUS OUTSIDE\n-\t\t\t */\n-\t\t\ton(this.#documentObj, \"focusin\", this.#handleFocus)\n+\t\t\t() => document.removeEventListener(\"pointerdown\", onPointerDownCapture, true),\n+\t\t\t() => document.removeEventListener(\"pointerdown\", onPointerDown),\n+\t\t\ton(document, \"focusin\", this.#handleFocus)\n \t\t);\n \t}\n \n@@ -218,7 +195,8 @@ export class DismissibleLayerState {\n \t\tthis.#interceptedEvents[e.type] = false;\n \t};\n \n-\t#markResponsibleLayer = () => {\n+\t#markResponsibleLayer = (event: PointerEvent) => {\n+\t\tthis.#capturedPointerDown = event;\n \t\tif (!this.opts.ref.current) return;\n \t\tthis.#isResponsibleLayer = isResponsibleLayer(this.opts.ref.current);\n \t};\n@@ -246,6 +224,7 @@ export class DismissibleLayerState {\n \t\t\tthis.#interceptedEvents[eventType] = false;\n \t\t}\n \t\tthis.#isResponsibleLayer = false;\n+\t\tthis.#capturedPointerDown = null;\n \t};\n \n \t#isAnyEventIntercepted() {\n",
       "rootCauseRubric": [
         {
-          "weight": 2,
-          "id": "svelte-boss-scope-rc1",
-          "point": "The function identifier is assigned to its child function scope instead of the enclosing scope for function expressions and declarations."
+          "id": "rc1",
+          "point": "The layer delays document registration until after an opening timer, leaving a gap for an immediate outside interaction.",
+          "weight": 3
         },
         {
-          "weight": 2,
-          "id": "svelte-boss-scope-rc2",
-          "point": "When a body declares a same-named local, the scope map associates the function identifier with the wrong binding and generated output can confuse the two names."
+          "id": "rc2",
+          "point": "The first pointer event can occur before the layer’s listeners and responsibility tracking are installed.",
+          "weight": 3
         },
         {
-          "weight": 1,
-          "id": "svelte-boss-scope-rc3",
-          "point": "Functions without a same-named nested binding do not trigger the collision, which is why the issue is specific to shadowing."
+          "id": "rc3",
+          "point": "A later outside sequence reaches the registered layer, which explains why the same interaction works after a short delay.",
+          "weight": 2
         }
       ],
       "fixRubric": [
         {
-          "weight": 2,
-          "id": "svelte-boss-scope-fx1",
-          "point": "Record each named function identifier in the enclosing scope before declaring the function binding."
+          "id": "fx1",
+          "point": "Register the layer and its document listeners as soon as its enabled node is available.",
+          "weight": 3
         },
         {
-          "weight": 1,
-          "id": "svelte-boss-scope-fx2",
-          "point": "Keep parameter and body declarations in the function child scope so ordinary lexical scoping remains intact."
-        },
-        {
-          "id": "svelte-boss-scope-01-fx3",
-          "weight": 1,
-          "point": "Keep the change limited to resolving the collided identifier mapping; ordinary function parameters and body bindings retain their local scope."
+          "id": "fx2",
+          "point": "Capture and track the opening pointer event so only layers present at capture handle that interaction.",
+          "weight": 3
         }
       ],
       "regressionRubric": [
         {
-          "weight": 2,
-          "id": "svelte-boss-scope-rt1",
-          "point": "Compile and render a module helper whose body declares a `$derived(42)` local with the same name as the helper and returns a callback reading that local."
+          "id": "rt1",
+          "point": "Mount a closed layer, open it, and dispatch the outside pointer sequence immediately during the same opening turn.",
+          "weight": 3
         },
         {
-          "weight": 2,
-          "id": "svelte-boss-scope-rt2",
-          "point": "Assert the rendered output contains `42` and compilation produces valid JavaScript."
-        },
-        {
-          "id": "svelte-boss-scope-01-rt3",
-          "weight": 1,
-          "point": "Include a control case without the name collision or without the unchanged spread class, so the regression test distinguishes the faulty condition."
+          "id": "rt2",
+          "point": "Assert the immediate sequence dismisses the layer and that the same sequence after opening still behaves correctly.",
+          "weight": 3
         }
       ],
-      "referenceDiff": "diff --git a/packages/svelte/src/compiler/phases/scope.js b/packages/svelte/src/compiler/phases/scope.js\nindex a320718..1e71494 100644\n--- a/packages/svelte/src/compiler/phases/scope.js\n+++ b/packages/svelte/src/compiler/phases/scope.js\n@@ -1101,14 +1101,20 @@ export function create_scopes(ast, root, allow_reactive_declarations, parent) {\n \t\t\tconst scope = state.scope.child();\n \t\t\tscopes.set(node, scope);\n \n-\t\t\tif (node.id) scope.declare(node.id, 'normal', 'function');\n+\t\t\tif (node.id) {\n+\t\t\t\tscopes.set(node.id, state.scope); // so that declarations within with the same name are not confused with the function name\n+\t\t\t\tscope.declare(node.id, 'normal', 'function');\n+\t\t\t}\n \n \t\t\tadd_params(scope, node.params);\n \t\t\tnext({ scope });\n \t\t},\n \n \t\tFunctionDeclaration(node, { state, next }) {\n-\t\t\tif (node.id) state.scope.declare(node.id, 'normal', 'function', node);\n+\t\t\tif (node.id) {\n+\t\t\t\tscopes.set(node.id, state.scope); // so that declarations within with the same name are not confused with the function name\n+\t\t\t\tstate.scope.declare(node.id, 'normal', 'function', node);\n+\t\t\t}\n \n \t\t\tconst scope = state.scope.child();\n \t\t\tscopes.set(node, scope);\n",
       "graderContext": {
         "rootCause": [
           {
-            "file": "packages/svelte/src/compiler/phases/scope.js",
-            "name": "create_scopes",
+            "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
             "range": [
-              1095,
-              1125
+              48,
+              125
+            ]
+          },
+          {
+            "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/dismissible-layer.svelte",
+            "range": [
+              1,
+              29
+            ]
+          },
+          {
+            "file": "packages/bits-ui/src/lib/internal/dom.ts",
+            "range": [
+              16,
+              23
             ]
           }
         ],
         "fix": [
           {
-            "file": "packages/svelte/src/compiler/phases/scope.js",
-            "name": "create_scopes",
+            "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
             "range": [
-              1095,
-              1125
+              1,
+              260
             ]
           }
         ],
         "regressionTest": [
           {
-            "file": "packages/svelte/tests/runtime-runes/samples/derived-name-shadowed/main.svelte",
+            "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",
             "range": [
               1,
-              9
+              260
             ]
           }
         ]
       }
     },
     {
-      "id": "svelte-boss-attributes-02",
-      "repoId": "svelte-boss-attributes",
-      "title": "The Color That Stayed Put",
-      "text": "When a component receives extra attributes and toggles a visual state, its text reflects the new state but the element keeps its old appearance. If the extra attributes are removed, the appearance updates as expected. We expected the visual state to follow the same toggle in both cases.",
+      "id": "svelte-boss-sonner-178",
+      "repoId": "svelte-boss-sonner-178",
+      "title": "The Toast That Vanishes",
+      "text": "A notification with no automatic timeout is displayed, then updated with new text. The update makes it disappear almost immediately, while leaving the same notification untouched keeps it visible.",
       "hints": [
-        "Compare an update where the ordinary class string stays the same with one where it changes.",
-        "Follow how spread attributes and directive-generated class state reach the DOM update.",
-        "Inspect whether equal attribute values bypass work needed for class changes."
+        "Follow an updated notification through the component’s reactive work.",
+        "Compare timer reset behavior with the cases that intentionally have no timeout.",
+        "Check the condition that decides whether a new timer is scheduled after an update."
       ],
-      "tracePrompt": "Trace how a component class directive is transformed into the runtime update path that applies class changes to an element.",
+      "tracePrompt": "Trace a notification update from shared state into the rendered component and its timer-reset effect.",
       "goldTrace": [
         {
-          "file": "packages/svelte/src/compiler/index.js",
-          "name": "compile"
+          "file": "src/lib/toast-state.svelte.ts",
+          "name": "toastFunction"
         },
         {
-          "file": "packages/svelte/src/compiler/phases/3-transform/index.js",
-          "name": "transform_component"
+          "file": "src/lib/toast-state.svelte.ts",
+          "name": "updateToast"
         },
         {
-          "file": "packages/svelte/src/compiler/phases/3-transform/client/visitors/shared/element.js",
-          "name": "build_set_attributes"
+          "file": "src/lib/Toaster.svelte",
+          "name": "Toast"
         },
         {
-          "file": "packages/svelte/src/internal/client/dom/elements/attributes.js",
-          "name": "set_attributes"
-        },
-        {
-          "file": "packages/svelte/src/internal/client/dom/elements/class.js",
-          "name": "set_class"
+          "file": "src/lib/Toast.svelte",
+          "name": "$effect"
         }
       ],
       "goldFiles": [
-        "packages/svelte/src/internal/client/dom/elements/attributes.js",
-        "packages/svelte/src/internal/client/dom/elements/class.js"
+        "src/lib/Toast.svelte"
       ],
       "goldFunctions": [
         {
-          "file": "packages/svelte/src/internal/client/dom/elements/attributes.js",
-          "name": "set_attributes"
-        },
-        {
-          "file": "packages/svelte/src/internal/client/dom/elements/class.js",
-          "name": "set_class"
+          "file": "src/lib/Toast.svelte",
+          "name": "$effect"
         }
       ],
       "goldRanges": [
         {
-          "file": "packages/svelte/src/internal/client/dom/elements/attributes.js",
+          "file": "src/lib/Toast.svelte",
           "range": [
-            330,
-            330
-          ]
-        },
-        {
-          "file": "packages/svelte/src/internal/client/dom/elements/attributes.js",
-          "range": [
-            380,
-            382
-          ]
-        },
-        {
-          "file": "packages/svelte/src/internal/client/dom/elements/class.js",
-          "range": [
-            37,
-            37
-          ]
-        },
-        {
-          "file": "packages/svelte/src/internal/client/dom/elements/class.js",
-          "range": [
-            42,
-            42
+            242,
+            242
           ]
         }
       ],
+      "referenceDiff": "diff --git a/src/lib/Toast.svelte b/src/lib/Toast.svelte\nindex 3533a0d619b56e26aee6eec7351e07d926fe5ea8..60790c266ceef4f03e99c02a12916c459461fdc3 100644\n--- a/src/lib/Toast.svelte\n+++ b/src/lib/Toast.svelte\n@@ -239,7 +239,9 @@\n \t\t\t// new duration\n \t\t\tclearTimeout(timeoutId);\n \t\t\tremainingTime = duration;\n-\t\t\tstartTimer();\n+\t\t\tif (!isPromiseLoadingOrInfiniteDuration) {\n+\t\t\t\tstartTimer();\n+\t\t\t}\n \t\t}\n \t});\n \n",
       "rootCauseRubric": [
         {
-          "id": "svelte-boss-attributes-rc1",
-          "point": "The update shortcut compares the spread class string and exits before calling the class updater, even though directive-derived class state can change separately.",
-          "weight": 2
+          "id": "rc1",
+          "point": "The update effect clears the active timeout and refreshes remaining duration.",
+          "weight": 3
         },
         {
-          "id": "svelte-boss-attributes-rc2",
-          "point": "When the spread value remains equal, the changed directive state is not applied, so the DOM class stays stale while other reactive content can update.",
-          "weight": 2
+          "id": "rc2",
+          "point": "The effect schedules a new close timer without respecting the infinite-duration state.",
+          "weight": 3
         },
         {
-          "id": "svelte-boss-attributes-rc3",
-          "point": "If the class value itself changes, the equality shortcut is not taken, which explains why the issue depends on an unchanged spread class value.",
-          "weight": 1
+          "id": "rc3",
+          "point": "The separate timing predicate already identifies infinite and promise-loading notifications.",
+          "weight": 2
         }
       ],
       "fixRubric": [
         {
-          "id": "svelte-boss-attributes-fx1",
-          "point": "Handle the class key before the equality shortcut and call set_class with both the string value and the current directive class map.",
+          "id": "fx1",
+          "point": "Keep clearing the old timer and refreshing remaining time when notification content changes.",
           "weight": 2
         },
         {
-          "id": "svelte-boss-attributes-fx2",
-          "point": "Store the new directive class map alongside the unchanged class string so the next update compares the right prior and next class states.",
-          "weight": 1
-        },
-        {
-          "id": "svelte-boss-attributes-02-fx3",
-          "weight": 1,
-          "point": "Keep the change limited to resolving the collided identifier mapping; ordinary function parameters and body bindings retain their local scope."
+          "id": "fx2",
+          "point": "Start a replacement timer only when the notification is eligible for automatic dismissal.",
+          "weight": 3
         }
       ],
       "regressionRubric": [
         {
-          "id": "svelte-boss-attributes-rt1",
-          "point": "Render a component with a dynamic class directive and spread extra attributes, then toggle the directive state in both directions while the ordinary class string stays unchanged.",
-          "weight": 2
+          "id": "rt1",
+          "point": "Mount the component with infinite duration, update the notification, and wait beyond the short timer window.",
+          "weight": 3
         },
         {
-          "id": "svelte-boss-attributes-rt2",
-          "point": "Assert the directive class is removed and restored in the DOM while the other reactive text also reflects each new state.",
-          "weight": 2
-        },
-        {
-          "id": "svelte-boss-attributes-02-rt3",
-          "weight": 1,
-          "point": "Include a control case without the name collision or without the unchanged spread class, so the regression test distinguishes the faulty condition."
+          "id": "rt2",
+          "point": "Assert the notification remains present after update while finite-duration notifications still close.",
+          "weight": 3
         }
       ],
-      "referenceDiff": "diff --git a/packages/svelte/src/internal/client/dom/elements/attributes.js b/packages/svelte/src/internal/client/dom/elements/attributes.js\nindex 151024e..dd408dc 100644\n--- a/packages/svelte/src/internal/client/dom/elements/attributes.js\n+++ b/packages/svelte/src/internal/client/dom/elements/attributes.js\n@@ -326,8 +326,16 @@ export function set_attributes(\n \t\t\tcontinue;\n \t\t}\n \n+\t\tif (key === 'class') {\n+\t\t\tvar is_html = element.namespaceURI === 'http://www.w3.org/1999/xhtml';\n+\t\t\tset_class(element, is_html, value, css_hash, prev?.[CLASS], next[CLASS]);\n+\t\t\tcurrent[key] = value;\n+\t\t\tcurrent[CLASS] = next[CLASS];\n+\t\t\tcontinue;\n+\t\t}\n+\n \t\tvar prev_value = current[key];\n-\t\tif (value === prev_value && key !== 'class') continue;\n+\t\tif (value === prev_value) continue;\n \n \t\tcurrent[key] = value;\n \n@@ -377,9 +385,6 @@ export function set_attributes(\n \t\t\t\t// @ts-ignore\n \t\t\t\telement[`__${event_name}`] = undefined;\n \t\t\t}\n-\t\t} else if (key === 'class') {\n-\t\t\tvar is_html = element.namespaceURI === 'http://www.w3.org/1999/xhtml';\n-\t\t\tset_class(element, is_html, value, css_hash, prev?.[CLASS], next[CLASS]);\n \t\t} else if (key === 'style' && value != null) {\n \t\t\telement.style.cssText = value + '';\n \t\t} else if (key === 'autofocus') {\ndiff --git a/packages/svelte/src/internal/client/dom/elements/class.js b/packages/svelte/src/internal/client/dom/elements/class.js\nindex 3308709..7027c84 100644\n--- a/packages/svelte/src/internal/client/dom/elements/class.js\n+++ b/packages/svelte/src/internal/client/dom/elements/class.js\n@@ -6,8 +6,8 @@\n  * @param {boolean | number} is_html\n  * @param {string | null} value\n  * @param {string} [hash]\n- * @param {Record<string, boolean>} [prev_classes]\n- * @param {Record<string, boolean>} [next_classes]\n+ * @param {Record<string, any>} [prev_classes]\n+ * @param {Record<string, any>} [next_classes]\n  * @returns {Record<string, boolean> | undefined}\n  */\n export function set_class(dom, is_html, value, hash, prev_classes, next_classes) {\n@@ -34,12 +34,10 @@ export function set_class(dom, is_html, value, hash, prev_classes, next_classes) {\n \t\t// @ts-expect-error need to add __className to patched prototype\n \t\tdom.__className = value;\n \t} else if (next_classes) {\n-\t\tprev_classes ??= {};\n-\n \t\tfor (var key in next_classes) {\n \t\t\tvar is_present = !!next_classes[key];\n \n-\t\t\tif (is_present !== !!prev_classes[key]) {\n+\t\t\tif (prev_classes == null || is_present !== !!prev_classes[key]) {\n \t\t\t\tdom.classList.toggle(key, is_present);\n \t\t\t}\n \t\t}",
       "graderContext": {
         "rootCause": [
           {
-            "file": "packages/svelte/src/internal/client/dom/elements/attributes.js",
-            "name": "set_attributes",
+            "file": "src/lib/Toast.svelte",
             "range": [
-              325,
-              385
+              206,
+              250
             ]
           },
           {
-            "file": "packages/svelte/src/internal/client/dom/elements/class.js",
-            "name": "set_class",
+            "file": "src/lib/Toaster.svelte",
             "range": [
-              34,
-              45
+              150,
+              230
+            ]
+          },
+          {
+            "file": "src/lib/toast-state.svelte.ts",
+            "range": [
+              245,
+              308
             ]
           }
         ],
         "fix": [
           {
-            "file": "packages/svelte/src/internal/client/dom/elements/attributes.js",
-            "name": "set_attributes",
+            "file": "src/lib/Toast.svelte",
             "range": [
-              325,
-              385
-            ]
-          },
-          {
-            "file": "packages/svelte/src/internal/client/dom/elements/class.js",
-            "name": "set_class",
-            "range": [
-              34,
-              45
+              206,
+              250
             ]
           }
         ],
         "regressionTest": [
           {
-            "file": "packages/svelte/tests/runtime-runes/samples/class-directive-mutations/main.svelte",
+            "file": "src/lib/Toast.svelte",
             "range": [
-              1,
-              45
+              206,
+              250
             ]
           }
         ]
       }
     },
     {
-      "id": "svelte-boss-assets-03",
-      "repoId": "svelte-boss-assets",
-      "title": "The Extra Style Sheet in the Static Build",
-      "text": "A static SPA build publishes a second copy of a layout stylesheet that should be needed only while rendering on the server. The page loads correctly, but the deployed asset folder contains an unexpected stylesheet with a different hash from the one used by the browser. We expected the public output to contain the client stylesheet only.",
+      "id": "svelte-boss-sonner-194",
+      "repoId": "svelte-boss-sonner-194",
+      "title": "The Crashed Toast Stack",
+      "text": "Our app shows several toast notifications at once. When two of them are dismissed and the remaining one is updated while the other two are still sliding out (for example a \"Saving…\" toast that becomes \"Saved\"), the whole page goes blank and the console shows `TypeError: Cannot read properties of undefined (reading 'toastId')`. Expected: the updated toast stays on screen and the dismissed ones finish leaving.",
       "hints": [
-        "Compare the asset directories produced by the server and browser builds before the adapter writes the site.",
-        "Follow the manifest data that records stylesheet files emitted by the server build.",
-        "Inspect the copy step that moves server assets into the client asset directory."
+        "Follow how rendered items report their measured size to shared state.",
+        "Compare the independent collections that track visible items and their measurements.",
+        "Check how the measurement update chooses a slot when those collections have drifted."
       ],
-      "tracePrompt": "Trace the build and adapter path that carries emitted assets into the static site, including the shared file-copy operation.",
+      "tracePrompt": "Trace a mounted notification’s height measurement through the shared state update and the later offset calculation.",
       "goldTrace": [
         {
-          "file": "packages/kit/src/exports/vite/index.js",
-          "name": "kit"
+          "file": "src/lib/Toaster.svelte",
+          "name": "Toast"
         },
         {
-          "file": "packages/kit/src/core/adapt/index.js",
-          "name": "adapt"
+          "file": "src/lib/Toast.svelte",
+          "name": "deleteToast"
         },
         {
-          "file": "packages/kit/src/core/adapt/builder.js",
-          "name": "create_builder"
+          "file": "src/lib/toast-state.svelte.ts",
+          "name": "removeHeight"
         },
         {
-          "file": "packages/adapter-static/index.js",
-          "name": "adapt"
+          "file": "src/lib/toast-state.svelte.ts",
+          "name": "setHeight"
         },
         {
-          "file": "packages/kit/src/utils/filesystem.js",
-          "name": "copy"
+          "file": "src/lib/toast-state.svelte.ts",
+          "name": "#findToastIdx"
         }
       ],
       "goldFiles": [
-        "packages/kit/src/exports/vite/index.js"
+        "src/lib/toast-state.svelte.ts"
       ],
       "goldFunctions": [
         {
-          "file": "packages/kit/src/exports/vite/index.js",
-          "name": "kit"
+          "file": "src/lib/toast-state.svelte.ts",
+          "name": "setHeight"
         }
       ],
       "goldRanges": [
         {
-          "file": "packages/kit/src/exports/vite/index.js",
+          "file": "src/lib/toast-state.svelte.ts",
           "range": [
-            1067,
-            1069
+            33,
+            33
+          ]
+        },
+        {
+          "file": "src/lib/toast-state.svelte.ts",
+          "range": [
+            231,
+            236
           ]
         }
       ],
+      "referenceDiff": "diff --git a/src/lib/toast-state.svelte.ts b/src/lib/toast-state.svelte.ts\nindex f004fb4274fe1821fc4d0dfd256c1613a2aff2cc..1cf7ddb63f80bd03725d927c53c10bf99dae1b1a 100644\n--- a/src/lib/toast-state.svelte.ts\n+++ b/src/lib/toast-state.svelte.ts\n@@ -31,6 +31,9 @@ class ToastState {\n \t\treturn idx;\n \t};\n \n+\t#findHeightIdx = (toastId: number | string): number =>\n+\t\tthis.heights.findIndex((height) => height.toastId === toastId);\n+\n \taddToast = (data: ToastT): void => {\n \t\tif (!isBrowser) return;\n \t\tthis.toasts.unshift(data);\n@@ -228,12 +231,16 @@ class ToastState {\n \t};\n \n \tsetHeight = (data: HeightT) => {\n-\t\tconst toastIdx = this.#findToastIdx(data.toastId);\n-\t\tif (toastIdx === null) {\n-\t\t\tthis.heights.push(data);\n-\t\t\treturn;\n-\t\t}\n-\t\tthis.heights[toastIdx] = data;\n+\t\t// untrack: setHeight runs inside a $effect; a tracked read of this.heights\n+\t\t// would re-trigger it on the write below (effect_update_depth_exceeded).\n+\t\tuntrack(() => {\n+\t\t\tconst heightIdx = this.#findHeightIdx(data.toastId);\n+\t\t\tif (heightIdx === -1) {\n+\t\t\t\tthis.heights.push(data);\n+\t\t\t} else {\n+\t\t\t\tthis.heights[heightIdx] = data;\n+\t\t\t}\n+\t\t});\n \t};\n \n \treset = () => {\n",
       "rootCauseRubric": [
         {
-          "weight": 2,
-          "id": "svelte-boss-assets-rc1",
-          "point": "The server asset directory is copied into the client asset directory after the separate builds have emitted their files."
+          "id": "rc1",
+          "point": "The list of notifications is prepended and spliced while the measurements list is maintained independently.",
+          "weight": 3
         },
         {
-          "weight": 2,
-          "id": "svelte-boss-assets-rc2",
-          "point": "The two builds can emit different hashed filenames for the same CSS import, so the unfiltered copy leaves a server-only stylesheet in public output."
+          "id": "rc2",
+          "point": "The update uses an index found in the notification list as an index into the measurements list.",
+          "weight": 3
         },
         {
-          "weight": 1,
-          "id": "svelte-boss-assets-rc3",
-          "point": "The issue is tied to CSS emitted during server rendering; other server-emitted assets still need the copy behavior."
+          "id": "rc3",
+          "point": "A write beyond the measurement list length creates sparse slots later dereferenced during an id lookup.",
+          "weight": 2
         }
       ],
       "fixRubric": [
         {
-          "weight": 2,
-          "id": "svelte-boss-assets-fx1",
-          "point": "Collect stylesheet asset paths from the server manifest before copying server assets."
+          "id": "fx1",
+          "point": "Find the measurement slot by toast id within the measurements collection itself.",
+          "weight": 3
         },
         {
-          "weight": 2,
-          "id": "svelte-boss-assets-fx2",
-          "point": "Filter those server stylesheet paths from the copy while retaining other copied assets."
-        },
-        {
-          "weight": 1,
-          "id": "svelte-boss-assets-fx3",
-          "point": "Match the manifest CSS entries to their output-relative asset paths when applying the filter."
+          "id": "fx2",
+          "point": "Keep the lookup untracked while the reactive effect updates that collection.",
+          "weight": 3
         }
       ],
       "regressionRubric": [
         {
-          "weight": 2,
-          "id": "svelte-boss-assets-rt1",
-          "point": "Build a static SPA fixture with a stylesheet imported by its root layout and SSR and prerendering disabled."
+          "id": "rt1",
+          "point": "Drive rapid add, dismiss, replace, and mount cycles until measurement indexes diverge.",
+          "weight": 3
         },
         {
-          "weight": 2,
-          "id": "svelte-boss-assets-rt2",
-          "point": "Assert that the deployed client asset directory contains the browser stylesheet but not a second server stylesheet, while non-CSS server assets remain copied."
-        },
-        {
-          "weight": 1,
-          "id": "svelte-boss-assets-rt3",
-          "point": "Include a non-CSS asset in the server output and confirm the adapter still copies it."
+          "id": "rt2",
+          "point": "Assert no sparse measurement slots or undefined dereferences occur and offsets remain finite.",
+          "weight": 3
         }
       ],
-      "referenceDiff": "diff --git a/packages/kit/src/exports/vite/index.js b/packages/kit/src/exports/vite/index.js\n--- a/packages/kit/src/exports/vite/index.js\n+++ b/packages/kit/src/exports/vite/index.js\n@@ -1064,11 +1064,25 @@ async function kit({ svelte_config }) {\n \t\t\t\t\tthrow stackless(error.stack ?? error.message);\n \t\t\t\t}\n \n-\t\t\t\tcopy(\n-\t\t\t\t\t`${out}/server/${kit.appDir}/immutable/assets`,\n-\t\t\t\t\t`${out}/client/${kit.appDir}/immutable/assets`\n+\t\t\t\t// We use `build.ssrEmitAssets` so that asset URLs created from\n+\t\t\t\t// imports in server-only modules correspond to files in the build,\n+\t\t\t\t// but we don't want to copy over CSS imports as these are already\n+\t\t\t\t// accounted for in the client bundle. In most cases it would be\n+\t\t\t\t// a no-op, but for SSR builds `url(...)` paths are handled\n+\t\t\t\t// differently (relative for client, absolute for server)\n+\t\t\t\t// resulting in different hashes, and thus duplication\n+\t\t\t\tconst ssr_stylesheets = new Set(\n+\t\t\t\t\tObject.values(server_manifest)\n+\t\t\t\t\t\t.map((chunk) => chunk.css ?? [])\n+\t\t\t\t\t\t.flat()\n \t\t\t\t);\n \n+\t\t\t\tconst assets_path = `${kit.appDir}/immutable/assets`;\n+\n+\t\t\t\tcopy(`${out}/server/${assets_path}`, `${out}/client/${assets_path}`, {\n+\t\t\t\t\tfilter: (basename) => !ssr_stylesheets.has(`${assets_path}/${basename}`)\n+\t\t\t\t});\n+\n \t\t\t\t/** @type {import('vite').Manifest} */\n \t\t\t\tconst client_manifest = JSON.parse(read(`${out}/client/.vite/manifest.json`));\n ",
       "graderContext": {
         "rootCause": [
           {
-            "file": "packages/kit/src/exports/vite/index.js",
-            "name": "kit",
+            "file": "src/lib/Toaster.svelte",
             "range": [
-              1058,
-              1078
+              190,
+              245
+            ]
+          },
+          {
+            "file": "src/lib/Toast.svelte",
+            "range": [
+              250,
+              280
+            ]
+          },
+          {
+            "file": "src/lib/toast-state.svelte.ts",
+            "range": [
+              20,
+              50
+            ]
+          },
+          {
+            "file": "src/lib/toast-state.svelte.ts",
+            "range": [
+              218,
+              240
             ]
           }
         ],
         "fix": [
           {
-            "file": "packages/kit/src/exports/vite/index.js",
-            "name": "kit",
+            "file": "src/lib/toast-state.svelte.ts",
             "range": [
-              1064,
-              1089
+              20,
+              40
+            ]
+          },
+          {
+            "file": "src/lib/toast-state.svelte.ts",
+            "range": [
+              226,
+              240
             ]
           }
         ],
         "regressionTest": [
           {
-            "file": "fixtures/spa/src/routes/+layout.svelte",
+            "file": "src/lib/toast-state.svelte.ts",
             "range": [
-              1,
-              5
+              20,
+              40
             ]
           },
           {
-            "file": "fixtures/spa/src/routes/+layout.js",
+            "file": "src/lib/toast-state.svelte.ts",
             "range": [
-              1,
-              3
+              226,
+              240
             ]
           }
         ]
@@ -4725,18 +5154,17 @@
     }
   ],
   "repoIds": [
-    "svelte-s2-invoices",
-    "svelte-s2-summary",
-    "svelte-s2-quantity",
-    "svelte-s2-queue",
-    "svelte-s2-theme",
-    "svelte-s2-notice",
     "svelte-s3-intake",
     "svelte-s3-workspace",
     "svelte-s3-schedule",
     "svelte-s3-studio",
-    "svelte-boss-scope",
-    "svelte-boss-attributes",
-    "svelte-boss-assets"
+    "svelte-s2-cart",
+    "svelte-s2-expense",
+    "svelte-s2-notifications",
+    "svelte-s2-wizard",
+    "svelte-s2-worklist",
+    "svelte-boss-bits-2141",
+    "svelte-boss-sonner-178",
+    "svelte-boss-sonner-194"
   ]
 }

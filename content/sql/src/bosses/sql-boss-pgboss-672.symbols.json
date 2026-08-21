@@ -1,0 +1,47 @@
+[
+  {
+    "file": "src/manager.ts",
+    "name": "fail",
+    "kind": "method",
+    "range": [
+      699,
+      707
+    ]
+  },
+  {
+    "file": "src/plans.ts",
+    "name": "failJobsById",
+    "kind": "function",
+    "range": [
+      898,
+      903
+    ]
+  },
+  {
+    "file": "src/plans.ts",
+    "name": "failJobs",
+    "kind": "function",
+    "range": [
+      915,
+      1080
+    ]
+  },
+  {
+    "file": "src/plans.ts",
+    "name": "retry_delay",
+    "kind": "variable",
+    "range": [
+      960,
+      960
+    ]
+  },
+  {
+    "file": "src/plans.ts",
+    "name": "retry_backoff",
+    "kind": "variable",
+    "range": [
+      961,
+      961
+    ]
+  }
+]

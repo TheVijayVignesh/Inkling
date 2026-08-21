@@ -1,0 +1,144 @@
+{
+  "id": "js-boss-marked-01",
+  "repoId": "js-boss-marked",
+  "title": "The Missing Footnote",
+  "text": "A guide renders a reference link in the heading and body of a Markdown grid, with the definition later in the document. For example, the label “release notes” points to a URL below the grid. Both cells show plain text, although the same reference resolves in an ordinary paragraph.",
+  "hints": [
+    "Follow how grid cells are converted to inline tokens during block parsing.",
+    "Compare their timing with reference definitions collected later in the document.",
+    "Check how the deferred inline queue treats those cell tokens."
+  ],
+  "tracePrompt": "Trace Markdown input through grid-cell tokenization and the later inline parse that resolves references.",
+  "goldTrace": [
+    {
+      "file": "src/marked.js",
+      "name": "marked"
+    },
+    {
+      "file": "src/Lexer.js",
+      "name": "lex"
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "name": "table"
+    },
+    {
+      "file": "src/Lexer.js",
+      "name": "inline"
+    },
+    {
+      "file": "src/Parser.js",
+      "name": "parse"
+    }
+  ],
+  "goldFiles": [
+    "src/Tokenizer.js"
+  ],
+  "goldFunctions": [
+    {
+      "file": "src/Tokenizer.js",
+      "name": "table"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "src/Tokenizer.js",
+      "range": [
+        408,
+        408
+      ]
+    },
+    {
+      "file": "src/Tokenizer.js",
+      "range": [
+        417,
+        417
+      ]
+    }
+  ],
+  "referenceDiff": "diff --git a/src/Tokenizer.js b/src/Tokenizer.js\nindex 755a62d285b42ded98c05ca21168d649832af4b7..e8a69b67592ef758e3880d5c8f424c6ccd658533 100644\n--- a/src/Tokenizer.js\n+++ b/src/Tokenizer.js\n@@ -405,7 +405,7 @@ export class Tokenizer {\n         l = item.header.length;\n         for (j = 0; j < l; j++) {\n           item.header[j].tokens = [];\n-          this.lexer.inlineTokens(item.header[j].text, item.header[j].tokens);\n+          this.lexer.inline(item.header[j].text, item.header[j].tokens);\n         }\n \n         // cell child tokens\n@@ -414,7 +414,7 @@ export class Tokenizer {\n           row = item.rows[j];\n           for (k = 0; k < row.length; k++) {\n             row[k].tokens = [];\n-            this.lexer.inlineTokens(row[k].text, row[k].tokens);\n+            this.lexer.inline(row[k].text, row[k].tokens);\n           }\n         }\n \n",
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "Table header and body cells are tokenized immediately while the block is still being lexed.",
+      "weight": 3
+    },
+    {
+      "id": "rc2",
+      "point": "Immediate tokenization means references defined later have not yet been collected.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "Ordinary inline content is queued and parsed after definitions are available.",
+      "weight": 2
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Queue header-cell inline text through the lexer’s deferred inline path.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Apply the same deferred path to body cells so both table regions resolve later definitions.",
+      "weight": 3
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Render a table with reference links in a header and body plus a definition after the table.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Assert both cells contain resolved anchors while ordinary outside-table references still work.",
+      "weight": 2
+    }
+  ],
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "src/Tokenizer.js",
+        "range": [
+          370,
+          424
+        ]
+      },
+      {
+        "file": "src/Lexer.js",
+        "range": [
+          1,
+          200
+        ]
+      },
+      {
+        "file": "src/Parser.js",
+        "range": [
+          1,
+          100
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "src/Tokenizer.js",
+        "range": [
+          370,
+          424
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "src/Tokenizer.js",
+        "range": [
+          370,
+          424
+        ]
+      }
+    ]
+  }
+}

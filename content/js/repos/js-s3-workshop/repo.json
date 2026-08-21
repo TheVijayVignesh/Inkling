@@ -2,7 +2,154 @@
   "id": "js-s3-workshop",
   "language": "js",
   "sizeTier": "medium",
+  "summaryRubric": [
+    {
+      "id": "entry",
+      "point": "Explains the entry module creates a context and routes checkout before requesting a report.",
+      "weight": 2
+    },
+    {
+      "id": "validation",
+      "point": "Explains member and book checks fail before a loan or availability mutation.",
+      "weight": 3
+    },
+    {
+      "id": "policy",
+      "point": "Explains member type selects the loan duration and UTC date policy derives due date.",
+      "weight": 2
+    },
+    {
+      "id": "state",
+      "point": "Explains repositories store loan/book state, and identifies that return invalidates cached summaries while checkout currently leaves a stale cached report.",
+      "weight": 3
+    }
+  ],
   "symbols": [
+    {
+      "file": "src/cache.js",
+      "name": "createMemberCache",
+      "kind": "function",
+      "range": [
+        1,
+        21
+      ]
+    },
+    {
+      "file": "src/cache.js",
+      "name": "values",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ],
+      "parent": "createMemberCache"
+    },
+    {
+      "file": "src/cache.js",
+      "name": "get",
+      "kind": "function",
+      "range": [
+        4,
+        6
+      ],
+      "parent": "createMemberCache"
+    },
+    {
+      "file": "src/cache.js",
+      "name": "set",
+      "kind": "function",
+      "range": [
+        8,
+        10
+      ],
+      "parent": "createMemberCache"
+    },
+    {
+      "file": "src/cache.js",
+      "name": "invalidate",
+      "kind": "function",
+      "range": [
+        12,
+        14
+      ],
+      "parent": "createMemberCache"
+    },
+    {
+      "file": "src/cache.js",
+      "name": "size",
+      "kind": "function",
+      "range": [
+        16,
+        18
+      ],
+      "parent": "createMemberCache"
+    },
+    {
+      "file": "src/cache.js",
+      "name": "remember",
+      "kind": "function",
+      "range": [
+        23,
+        26
+      ]
+    },
+    {
+      "file": "src/clock.js",
+      "name": "createClock",
+      "kind": "function",
+      "range": [
+        1,
+        13
+      ]
+    },
+    {
+      "file": "src/clock.js",
+      "name": "current",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ],
+      "parent": "createClock"
+    },
+    {
+      "file": "src/clock.js",
+      "name": "now",
+      "kind": "function",
+      "range": [
+        4,
+        6
+      ],
+      "parent": "createClock"
+    },
+    {
+      "file": "src/clock.js",
+      "name": "set",
+      "kind": "function",
+      "range": [
+        8,
+        10
+      ],
+      "parent": "createClock"
+    },
+    {
+      "file": "src/clock.js",
+      "name": "isoNow",
+      "kind": "function",
+      "range": [
+        15,
+        17
+      ]
+    },
+    {
+      "file": "src/config.js",
+      "name": "settings",
+      "kind": "variable",
+      "range": [
+        1,
+        5
+      ]
+    },
     {
       "file": "src/config.js",
       "name": "loanDaysFor",
@@ -19,6 +166,24 @@
       "range": [
         11,
         13
+      ]
+    },
+    {
+      "file": "src/context.js",
+      "name": "createContext",
+      "kind": "function",
+      "range": [
+        4,
+        6
+      ]
+    },
+    {
+      "file": "src/context.js",
+      "name": "contextClock",
+      "kind": "function",
+      "range": [
+        8,
+        10
       ]
     },
     {
@@ -46,258 +211,6 @@
       "range": [
         15,
         17
-      ]
-    },
-    {
-      "file": "src/clock.js",
-      "name": "createClock",
-      "kind": "function",
-      "range": [
-        1,
-        13
-      ]
-    },
-    {
-      "file": "src/clock.js",
-      "name": "now",
-      "kind": "function",
-      "range": [
-        4,
-        6
-      ]
-    },
-    {
-      "file": "src/clock.js",
-      "name": "set",
-      "kind": "function",
-      "range": [
-        8,
-        10
-      ]
-    },
-    {
-      "file": "src/clock.js",
-      "name": "isoNow",
-      "kind": "function",
-      "range": [
-        15,
-        17
-      ]
-    },
-    {
-      "file": "src/policy/dates.js",
-      "name": "addUtcDays",
-      "kind": "function",
-      "range": [
-        1,
-        5
-      ]
-    },
-    {
-      "file": "src/policy/dates.js",
-      "name": "dueDate",
-      "kind": "function",
-      "range": [
-        7,
-        9
-      ]
-    },
-    {
-      "file": "src/policy/dates.js",
-      "name": "isLate",
-      "kind": "function",
-      "range": [
-        11,
-        13
-      ]
-    },
-    {
-      "file": "src/policy/fees.js",
-      "name": "lateFeeCents",
-      "kind": "function",
-      "range": [
-        1,
-        3
-      ]
-    },
-    {
-      "file": "src/policy/fees.js",
-      "name": "dollars",
-      "kind": "function",
-      "range": [
-        5,
-        7
-      ]
-    },
-    {
-      "file": "src/policy/fees.js",
-      "name": "feeLabel",
-      "kind": "function",
-      "range": [
-        9,
-        11
-      ]
-    },
-    {
-      "file": "src/repositories/members.js",
-      "name": "getMember",
-      "kind": "function",
-      "range": [
-        6,
-        8
-      ]
-    },
-    {
-      "file": "src/repositories/members.js",
-      "name": "allMembers",
-      "kind": "function",
-      "range": [
-        10,
-        12
-      ]
-    },
-    {
-      "file": "src/repositories/members.js",
-      "name": "hasMember",
-      "kind": "function",
-      "range": [
-        14,
-        16
-      ]
-    },
-    {
-      "file": "src/repositories/books.js",
-      "name": "getBook",
-      "kind": "function",
-      "range": [
-        7,
-        9
-      ]
-    },
-    {
-      "file": "src/repositories/books.js",
-      "name": "markUnavailable",
-      "kind": "function",
-      "range": [
-        11,
-        16
-      ]
-    },
-    {
-      "file": "src/repositories/books.js",
-      "name": "markAvailable",
-      "kind": "function",
-      "range": [
-        18,
-        23
-      ]
-    },
-    {
-      "file": "src/repositories/books.js",
-      "name": "bookList",
-      "kind": "function",
-      "range": [
-        25,
-        27
-      ]
-    },
-    {
-      "file": "src/repositories/loans.js",
-      "name": "createLoan",
-      "kind": "function",
-      "range": [
-        4,
-        8
-      ]
-    },
-    {
-      "file": "src/repositories/loans.js",
-      "name": "getLoan",
-      "kind": "function",
-      "range": [
-        10,
-        12
-      ]
-    },
-    {
-      "file": "src/repositories/loans.js",
-      "name": "openForMember",
-      "kind": "function",
-      "range": [
-        14,
-        16
-      ]
-    },
-    {
-      "file": "src/repositories/loans.js",
-      "name": "markReturned",
-      "kind": "function",
-      "range": [
-        18,
-        23
-      ]
-    },
-    {
-      "file": "src/repositories/loans.js",
-      "name": "allLoans",
-      "kind": "function",
-      "range": [
-        25,
-        27
-      ]
-    },
-    {
-      "file": "src/cache.js",
-      "name": "createMemberCache",
-      "kind": "function",
-      "range": [
-        1,
-        21
-      ]
-    },
-    {
-      "file": "src/cache.js",
-      "name": "get",
-      "kind": "function",
-      "range": [
-        4,
-        6
-      ]
-    },
-    {
-      "file": "src/cache.js",
-      "name": "set",
-      "kind": "function",
-      "range": [
-        8,
-        10
-      ]
-    },
-    {
-      "file": "src/cache.js",
-      "name": "invalidate",
-      "kind": "function",
-      "range": [
-        12,
-        14
-      ]
-    },
-    {
-      "file": "src/cache.js",
-      "name": "size",
-      "kind": "function",
-      "range": [
-        16,
-        18
-      ]
-    },
-    {
-      "file": "src/cache.js",
-      "name": "remember",
-      "kind": "function",
-      "range": [
-        23,
-        26
       ]
     },
     {
@@ -355,35 +268,8 @@
       ]
     },
     {
-      "file": "src/services/members.js",
-      "name": "readMemberReport",
-      "kind": "function",
-      "range": [
-        5,
-        13
-      ]
-    },
-    {
-      "file": "src/services/members.js",
-      "name": "memberName",
-      "kind": "function",
-      "range": [
-        15,
-        17
-      ]
-    },
-    {
-      "file": "src/services/checkout.js",
-      "name": "checkout",
-      "kind": "function",
-      "range": [
-        10,
-        21
-      ]
-    },
-    {
-      "file": "src/services/returns.js",
-      "name": "returnBook",
+      "file": "src/index.js",
+      "name": "main",
       "kind": "function",
       "range": [
         5,
@@ -391,30 +277,290 @@
       ]
     },
     {
-      "file": "src/services/returns.js",
-      "name": "canReturn",
+      "file": "src/index.js",
+      "name": "context",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ],
+      "parent": "main"
+    },
+    {
+      "file": "src/index.js",
+      "name": "result",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ],
+      "parent": "main"
+    },
+    {
+      "file": "src/index.js",
+      "name": "report",
+      "kind": "variable",
+      "range": [
+        8,
+        8
+      ],
+      "parent": "main"
+    },
+    {
+      "file": "src/index.js",
+      "name": "checkoutAnother",
       "kind": "function",
       "range": [
         14,
-        17
+        16
       ]
     },
     {
-      "file": "src/services/reports.js",
-      "name": "reportForMember",
+      "file": "src/policy/dates.js",
+      "name": "addUtcDays",
+      "kind": "function",
+      "range": [
+        1,
+        5
+      ]
+    },
+    {
+      "file": "src/policy/dates.js",
+      "name": "result",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ],
+      "parent": "addUtcDays"
+    },
+    {
+      "file": "src/policy/dates.js",
+      "name": "dueDate",
+      "kind": "function",
+      "range": [
+        7,
+        9
+      ]
+    },
+    {
+      "file": "src/policy/dates.js",
+      "name": "isLate",
+      "kind": "function",
+      "range": [
+        11,
+        13
+      ]
+    },
+    {
+      "file": "src/policy/fees.js",
+      "name": "lateFeeCents",
+      "kind": "function",
+      "range": [
+        1,
+        3
+      ]
+    },
+    {
+      "file": "src/policy/fees.js",
+      "name": "dollars",
+      "kind": "function",
+      "range": [
+        5,
+        7
+      ]
+    },
+    {
+      "file": "src/policy/fees.js",
+      "name": "feeLabel",
+      "kind": "function",
+      "range": [
+        9,
+        11
+      ]
+    },
+    {
+      "file": "src/repositories/books.js",
+      "name": "books",
+      "kind": "variable",
+      "range": [
+        1,
+        5
+      ]
+    },
+    {
+      "file": "src/repositories/books.js",
+      "name": "getBook",
+      "kind": "function",
+      "range": [
+        7,
+        9
+      ]
+    },
+    {
+      "file": "src/repositories/books.js",
+      "name": "markUnavailable",
+      "kind": "function",
+      "range": [
+        11,
+        16
+      ]
+    },
+    {
+      "file": "src/repositories/books.js",
+      "name": "book",
+      "kind": "variable",
+      "range": [
+        12,
+        12
+      ],
+      "parent": "markUnavailable"
+    },
+    {
+      "file": "src/repositories/books.js",
+      "name": "markAvailable",
+      "kind": "function",
+      "range": [
+        18,
+        23
+      ]
+    },
+    {
+      "file": "src/repositories/books.js",
+      "name": "book",
+      "kind": "variable",
+      "range": [
+        19,
+        19
+      ],
+      "parent": "markAvailable"
+    },
+    {
+      "file": "src/repositories/books.js",
+      "name": "bookList",
+      "kind": "function",
+      "range": [
+        25,
+        27
+      ]
+    },
+    {
+      "file": "src/repositories/loans.js",
+      "name": "loans",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "src/repositories/loans.js",
+      "name": "nextId",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/repositories/loans.js",
+      "name": "createLoan",
+      "kind": "function",
+      "range": [
+        4,
+        8
+      ]
+    },
+    {
+      "file": "src/repositories/loans.js",
+      "name": "loan",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ],
+      "parent": "createLoan"
+    },
+    {
+      "file": "src/repositories/loans.js",
+      "name": "getLoan",
+      "kind": "function",
+      "range": [
+        10,
+        12
+      ]
+    },
+    {
+      "file": "src/repositories/loans.js",
+      "name": "openForMember",
+      "kind": "function",
+      "range": [
+        14,
+        16
+      ]
+    },
+    {
+      "file": "src/repositories/loans.js",
+      "name": "markReturned",
+      "kind": "function",
+      "range": [
+        18,
+        23
+      ]
+    },
+    {
+      "file": "src/repositories/loans.js",
+      "name": "loan",
+      "kind": "variable",
+      "range": [
+        19,
+        19
+      ],
+      "parent": "markReturned"
+    },
+    {
+      "file": "src/repositories/loans.js",
+      "name": "allLoans",
+      "kind": "function",
+      "range": [
+        25,
+        27
+      ]
+    },
+    {
+      "file": "src/repositories/members.js",
+      "name": "members",
+      "kind": "variable",
+      "range": [
+        1,
+        4
+      ]
+    },
+    {
+      "file": "src/repositories/members.js",
+      "name": "getMember",
       "kind": "function",
       "range": [
         6,
-        10
+        8
       ]
     },
     {
-      "file": "src/services/reports.js",
-      "name": "reportAllLoans",
+      "file": "src/repositories/members.js",
+      "name": "allMembers",
       "kind": "function",
       "range": [
-        12,
-        14
+        10,
+        12
+      ]
+    },
+    {
+      "file": "src/repositories/members.js",
+      "name": "hasMember",
+      "kind": "function",
+      "range": [
+        14,
+        16
       ]
     },
     {
@@ -454,26 +600,143 @@
       ]
     },
     {
-      "file": "src/context.js",
-      "name": "createContext",
+      "file": "src/services/checkout.js",
+      "name": "checkout",
       "kind": "function",
       "range": [
-        4,
-        6
+        10,
+        20
       ]
     },
     {
-      "file": "src/context.js",
-      "name": "contextClock",
+      "file": "src/services/checkout.js",
+      "name": "member",
+      "kind": "variable",
+      "range": [
+        11,
+        11
+      ],
+      "parent": "checkout"
+    },
+    {
+      "file": "src/services/checkout.js",
+      "name": "book",
+      "kind": "variable",
+      "range": [
+        13,
+        13
+      ],
+      "parent": "checkout"
+    },
+    {
+      "file": "src/services/checkout.js",
+      "name": "loan",
+      "kind": "variable",
+      "range": [
+        15,
+        15
+      ],
+      "parent": "checkout"
+    },
+    {
+      "file": "src/services/checkout.js",
+      "name": "receipt",
+      "kind": "variable",
+      "range": [
+        17,
+        17
+      ],
+      "parent": "checkout"
+    },
+    {
+      "file": "src/services/checkout.js",
+      "name": "report",
+      "kind": "variable",
+      "range": [
+        18,
+        18
+      ],
+      "parent": "checkout"
+    },
+    {
+      "file": "src/services/members.js",
+      "name": "readMemberReport",
       "kind": "function",
       "range": [
+        5,
+        13
+      ]
+    },
+    {
+      "file": "src/services/members.js",
+      "name": "cached",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ],
+      "parent": "readMemberReport"
+    },
+    {
+      "file": "src/services/members.js",
+      "name": "member",
+      "kind": "variable",
+      "range": [
         8,
+        8
+      ],
+      "parent": "readMemberReport"
+    },
+    {
+      "file": "src/services/members.js",
+      "name": "report",
+      "kind": "variable",
+      "range": [
+        10,
+        10
+      ],
+      "parent": "readMemberReport"
+    },
+    {
+      "file": "src/services/members.js",
+      "name": "memberName",
+      "kind": "function",
+      "range": [
+        15,
+        17
+      ]
+    },
+    {
+      "file": "src/services/reports.js",
+      "name": "reportForMember",
+      "kind": "function",
+      "range": [
+        6,
         10
       ]
     },
     {
-      "file": "src/index.js",
-      "name": "main",
+      "file": "src/services/reports.js",
+      "name": "member",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ],
+      "parent": "reportForMember"
+    },
+    {
+      "file": "src/services/reports.js",
+      "name": "reportAllLoans",
+      "kind": "function",
+      "range": [
+        12,
+        14
+      ]
+    },
+    {
+      "file": "src/services/returns.js",
+      "name": "returnBook",
       "kind": "function",
       "range": [
         5,
@@ -481,35 +744,43 @@
       ]
     },
     {
-      "file": "src/index.js",
-      "name": "checkoutAnother",
+      "file": "src/services/returns.js",
+      "name": "existing",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ],
+      "parent": "returnBook"
+    },
+    {
+      "file": "src/services/returns.js",
+      "name": "loan",
+      "kind": "variable",
+      "range": [
+        8,
+        8
+      ],
+      "parent": "returnBook"
+    },
+    {
+      "file": "src/services/returns.js",
+      "name": "canReturn",
       "kind": "function",
       "range": [
         14,
-        16
+        17
       ]
-    }
-  ],
-  "summaryRubric": [
-    {
-      "id": "entry",
-      "point": "`main` creates a context, routes a checkout, then requests the member report and prints both results.",
-      "weight": 2
     },
     {
-      "id": "service",
-      "point": "`checkout` validates the member and book, creates a loan with a policy-derived due date, marks the book unavailable, and returns a receipt/report.",
-      "weight": 3
-    },
-    {
-      "id": "data",
-      "point": "Repository modules hold members, books, and loans; services coordinate those repositories instead of routes mutating them directly.",
-      "weight": 2
-    },
-    {
-      "id": "cache",
-      "point": "The member report is cached, and checkout/return invalidate that member’s cached summary after loan state changes.",
-      "weight": 3
+      "file": "src/services/returns.js",
+      "name": "loan",
+      "kind": "variable",
+      "range": [
+        15,
+        15
+      ],
+      "parent": "canReturn"
     }
   ]
 }

@@ -1,0 +1,14 @@
+PASS: original generated failJobs SQL schedules retry_delay=10 at an additive 11–12 seconds; the exact source hunk scales the jittered delay into 10–20 seconds.
+BEFORE 
+
+
+030a8c0e-9b75-4e7b-b189-a9db87e68a19
+1
+retry|11.074
+AFTER 
+
+
+b2ae954f-d277-4cc6-bbf2-9fe53283da9c
+1
+retry|11.962
+TRACE src/manager.ts:fail -> src/plans.ts:failJobsById -> src/plans.ts:failJobs -> src/plans.ts:retry_backoff
