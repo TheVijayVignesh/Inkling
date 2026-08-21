@@ -1,14 +1,8 @@
-<script lang="ts" module>
+<script lang="ts">
   // "The Night Noodle Mill": the Knotmonger's arena. A red-brick factory floor: copper pipes breathing steam, noodles
   // drying on poles, a round factory window, and a conveyor carrying paired wicker baskets. Warm brick by day,
   // ember-dark at night. Fixed colors: they belong to this arena, not the color theme.
-  export const MILL = {
-    light: { wall: '#f1d5ca', brick: '#e4b6a6', line: '#8e4b3b', copper: '#c27c4a', steam: '#ffffff', noodle: '#f2d49b', belt: '#6b5a55', basket: '#c99b5f', window: '#fbe8c4', floor: '#d9a996' },
-    dark: { wall: '#3a1f1d', brick: '#4b2824', line: '#1d0f0e', copper: '#8f5532', steam: '#9a8681', noodle: '#a88e5c', belt: '#2a2120', basket: '#6e5232', window: '#2a3550', floor: '#2d1816' },
-  };
-</script>
-
-<script lang="ts">
+  import { MILL } from './palettes';
   let { mode = 'light' }: { mode?: 'light' | 'dark' } = $props();
   const uid = $props.id();
   const c = $derived(MILL[mode]);

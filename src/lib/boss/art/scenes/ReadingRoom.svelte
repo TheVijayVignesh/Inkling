@@ -1,14 +1,8 @@
-<script lang="ts" module>
+<script lang="ts">
   // "The Midnight Reading Room": the Folio's arena. Emerald library walls, shelves of book spines, green banker's
   // lamps pooling light, an arched window, a card catalogue with drawers left open, and a floor laid out like a table
   // grid. Pale emerald by day, deep green after closing. Fixed colors: they belong to this arena, not the color theme.
-  export const ROOM = {
-    light: { wall: '#d5e8dc', panel: '#c2dccb', line: '#2f5a46', shelf: '#7a5236', lamp: '#2f7d5b', glow: '#fff2b8', floor: '#c4dccb', grid: '#9fc2ad', window: '#eef6f0', books: ['#9c3d3d', '#3d5a9c', '#c99b3a', '#4f7d5a', '#7a4f8c'] },
-    dark: { wall: '#0f2a20', panel: '#14342a', line: '#06140f', shelf: '#3b2718', lamp: '#1f5a40', glow: '#ffe08a', floor: '#13261d', grid: '#1f3a2c', window: '#1c2b48', books: ['#6b2a2a', '#2a3d6b', '#8a6a28', '#355540', '#553663'] },
-  };
-</script>
-
-<script lang="ts">
+  import { ROOM } from './palettes';
   let { mode = 'light' }: { mode?: 'light' | 'dark' } = $props();
   const c = $derived(ROOM[mode]);
 </script>

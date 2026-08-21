@@ -1,14 +1,8 @@
-<script lang="ts" module>
+<script lang="ts">
   // "The Freight Locker Hall": the Clerk's arena. Concrete and steel: rows of numbered lockers behind narrow barred
   // gates, caged lamps throwing sodium light, a freight cart, and a hazard-striped loading edge. Cool concrete grey by
   // day, near-black under amber lamps at night. Fixed colors: they belong to this arena, not the color theme.
-  export const LOCKERS = {
-    light: { wall: '#e2e2de', line: '#3b3f44', locker: '#9aa5ad', lockerDk: '#7d8890', gate: '#5b6168', glow: '#ffd27a', hazard: '#f2c230', floor: '#c9cac4', cart: '#8a5a2b' },
-    dark: { wall: '#222428', line: '#0b0c0e', locker: '#3e454c', lockerDk: '#30363c', gate: '#15181b', glow: '#ffb84a', hazard: '#b88f1c', floor: '#1a1b1e', cart: '#4a3016' },
-  };
-</script>
-
-<script lang="ts">
+  import { LOCKERS } from './palettes';
   let { mode = 'light' }: { mode?: 'light' | 'dark' } = $props();
   const uid = $props.id();
   const c = $derived(LOCKERS[mode]);

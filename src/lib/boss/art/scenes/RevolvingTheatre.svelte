@@ -1,14 +1,8 @@
-<script lang="ts" module>
+<script lang="ts">
   // "The Revolving Theatre": the Latch's arena. A theatre entrance in violet and crimson: a bulb-lit marquee, a
   // revolving glass door, playbills, velvet ropes on brass posts and a red carpet. Lavender dusk by day, deep violet
   // night with the bulbs blazing. Fixed colors: they belong to this arena, not the color theme.
-  export const THEATRE = {
-    light: { wall: '#e6e0f4', panel: '#d5cbec', line: '#3d2a5e', marquee: '#5a3a86', bulb: '#fff1a8', gold: '#e0b13a', glass: '#c9d8ee', carpet: '#a3263a', floor: '#cfc3e6', bill: '#f4ead0' },
-    dark: { wall: '#1a1530', panel: '#221b3e', line: '#0a0716', marquee: '#3a2560', bulb: '#ffe680', gold: '#c4962c', glass: '#2d3a5c', carpet: '#6e1424', floor: '#15112a', bill: '#c9bf9e' },
-  };
-</script>
-
-<script lang="ts">
+  import { THEATRE } from './palettes';
   let { mode = 'light' }: { mode?: 'light' | 'dark' } = $props();
   const c = $derived(THEATRE[mode]);
 </script>

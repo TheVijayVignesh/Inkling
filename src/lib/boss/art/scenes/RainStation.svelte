@@ -1,14 +1,8 @@
-<script lang="ts" module>
+<script lang="ts">
   // "The Midnight Baggage Station": the Ronin's arena. A country rail platform in the rain: layered mountains in mist,
   // bamboo, a tiled station eave hung with red paper lanterns, a winding wooden baggage chute and wet planks.
   // Misty blue-grey by day, deep indigo at night. Fixed colors: they belong to this arena, not the color theme.
-  export const RAIN = {
-    light: { sky: '#dfe5ee', skyTop: '#c9d3e2', far: '#b4c0d4', near: '#9aa9c2', plank: '#a8a29a', wet: '#8f8a84', line: '#5f6b86', lantern: '#d8574f', glow: '#f6d8a8', bamboo: '#8fa98a', rain: '#7d8db0', moon: '#f4f1e6' },
-    dark: { sky: '#1c2142', skyTop: '#11142b', far: '#272d55', near: '#323a66', plank: '#3b3a4a', wet: '#2e2d3c', line: '#0b0d1c', lantern: '#c2413b', glow: '#ffcf7a', bamboo: '#3c5248', rain: '#5b6aa6', moon: '#e9e4cf' },
-  };
-</script>
-
-<script lang="ts">
+  import { RAIN } from './palettes';
   let { mode = 'light' }: { mode?: 'light' | 'dark' } = $props();
   const uid = $props.id();
   const c = $derived(RAIN[mode]);

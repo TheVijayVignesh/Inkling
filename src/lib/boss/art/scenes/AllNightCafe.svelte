@@ -1,14 +1,8 @@
-<script lang="ts" module>
+<script lang="ts">
   // "The All-Night Café": the Snuffer's arena. Striped amber wallpaper, a wide rain-streaked window onto the street,
   // pendant lamps, little tables each with an oil lamp meant to burn all evening, and a checkered floor. Honey and
   // cream by day, coffee-dark and lamp-lit at night. Fixed colors: they belong to this arena, not the color theme.
-  export const CAFE = {
-    light: { wall: '#f7ecc2', stripe: '#eedc9f', line: '#7a5420', window: '#cfe0ea', street: '#a9bfcc', table: '#8a5a2b', glow: '#ffd36a', flame: '#ffb703', floorA: '#f3e3c0', floorB: '#c79a5a', awning: '#b23a2e' },
-    dark: { wall: '#2a1d10', stripe: '#33240f', line: '#120b04', window: '#18233a', street: '#26324c', table: '#4a2f16', glow: '#ffc24a', flame: '#ffb703', floorA: '#3a2a16', floorB: '#20160b', awning: '#7a221b' },
-  };
-</script>
-
-<script lang="ts">
+  import { CAFE } from './palettes';
   let { mode = 'light' }: { mode?: 'light' | 'dark' } = $props();
   const uid = $props.id();
   const c = $derived(CAFE[mode]);

@@ -1,14 +1,8 @@
-<script lang="ts" module>
+<script lang="ts">
   // "The Ghost Station": the Twin Conductor's arena. A disused underground platform in mauve tile: an enamel sign for
   // SINGLETON ST., a dark tunnel mouth, a row of turnstiles, and a crowd of pale passengers all holding the same brass
   // token. Mauve by day, plum-dark at night with the ghosts glowing. Fixed colors: they belong to this arena.
-  export const STATION = {
-    light: { wall: '#f1e1ea', tile: '#e4cbd8', line: '#5e3550', sign: '#5e3550', signText: '#f1e1ea', tunnel: '#3a2234', ghost: '#ffffff', token: '#c79a3a', floor: '#d9c2cf', gate: '#8a6a80' },
-    dark: { wall: '#24131f', tile: '#2e1a29', line: '#0e070c', sign: '#5e3550', signText: '#f1e1ea', tunnel: '#0c0509', ghost: '#cfe0e8', token: '#c79a3a', floor: '#1a0e17', gate: '#4a3245' },
-  };
-</script>
-
-<script lang="ts">
+  import { STATION } from './palettes';
   let { mode = 'light' }: { mode?: 'light' | 'dark' } = $props();
   const uid = $props.id();
   const c = $derived(STATION[mode]);

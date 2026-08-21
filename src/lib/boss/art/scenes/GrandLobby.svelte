@@ -1,14 +1,8 @@
-<script lang="ts" module>
+<script lang="ts">
   // "The Grand Lobby": the Porter's arena. An art-deco hotel lobby in teal and gold: sunburst fans on the walls, brass
   // lift doors with a dial, a revolving luggage rack whose shelves turn on their own, potted palms and a diamond
   // marble floor. Pale teal by day, deep lagoon at night. Fixed colors: they belong to this arena, not the theme.
-  export const LOBBY = {
-    light: { wall: '#cfe8e4', panel: '#b4dad4', line: '#1f5751', gold: '#d6ab45', lift: '#c8a050', floorA: '#eef3ef', floorB: '#bfd6d0', palm: '#4f8a5f', pot: '#b36b45', cases: ['#9c3d3d', '#3d5a9c', '#8a6a3a'] },
-    dark: { wall: '#10302f', panel: '#164040', line: '#051514', gold: '#b88d34', lift: '#8f7236', floorA: '#1d3a38', floorB: '#122826', palm: '#2c5238', pot: '#6e3f28', cases: ['#6b2a2a', '#2a3d6b', '#5f4826'] },
-  };
-</script>
-
-<script lang="ts">
+  import { LOBBY } from './palettes';
   let { mode = 'light' }: { mode?: 'light' | 'dark' } = $props();
   const uid = $props.id();
   const c = $derived(LOBBY[mode]);

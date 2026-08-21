@@ -1,14 +1,8 @@
-<script lang="ts" module>
+<script lang="ts">
   // "The Dispatch Office": the Metronome's arena. An olive-papered office where jobs wait: a wall of clocks each
   // showing a different time, pigeonholes stuffed with dockets, a pneumatic tube along the ceiling, a desk with a
   // ticker-tape machine, and wooden boards. Olive and mustard by day, dark umber at night under one desk lamp.
-  export const DISPATCH = {
-    light: { wall: '#ece9c6', paper: '#dedaa8', line: '#4f4a1f', clock: '#fbf8e8', brass: '#cfa03a', wood: '#a8773e', woodDk: '#7d5428', tube: '#9aa5ad', docket: '#f4ead0', glow: '#ffe08a' },
-    dark: { wall: '#23240f', paper: '#2c2d14', line: '#0c0c04', clock: '#cfc9a6', brass: '#a07a28', wood: '#4a3418', woodDk: '#33230f', tube: '#4a5258', docket: '#a9a084', glow: '#ffc24a' },
-  };
-</script>
-
-<script lang="ts">
+  import { DISPATCH } from './palettes';
   let { mode = 'light' }: { mode?: 'light' | 'dark' } = $props();
   const uid = $props.id();
   const c = $derived(DISPATCH[mode]);
