@@ -7,3 +7,5 @@ playwright-report/
 .env.*
 !.env.example
 proxy/.data/
+content/tools/node_modules/
+content/tools/.tmp-run/

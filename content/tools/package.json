@@ -1,0 +1,9 @@
+{
+  "name": "inkling-content-tools",
+  "private": true,
+  "type": "module",
+  "description": "Verification tooling for content/ only; never part of the app.",
+  "devDependencies": {
+    "jsdom": "26.1.0"
+  }
+}
