@@ -2,6 +2,7 @@
   "id": "sql-boss-pgboss-672",
   "repoId": "sql-boss-pgboss-672",
   "title": "The Retry Clock Runs Short",
+  "art": "short-fuse-metronome",
   "text": "A queue is configured with a 10-second retry delay and exponential backoff. The first retry is scheduled after roughly 11–12 seconds instead of the expected 10–20 seconds, and later attempts do not grow at the expected rate.",
   "hints": [
     "Trace the retry scheduling expression used after a failed attempt.",

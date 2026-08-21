@@ -40,3 +40,40 @@ export const GENERIC_BOSS: BossArtSpec = {
   },
   keyFrame: { idle: 'idle', attack: 'attack', hurt: 'hurt', defeated: 'defeated', victory: 'victory' },
 };
+
+/** The Phantom Fine's timing pattern for another boss: one still idle pose, a wind-up + strike, a brief reel. */
+const standard = (id: string, name: string, windupMs = 160, strikeMs = 560): BossArtSpec => ({
+  id,
+  name,
+  animations: {
+    idle: { after: 'loop', frames: [{ frame: 'idle', ms: 1000 }] },
+    attack: {
+      after: 'idle',
+      frames: [
+        { frame: 'attack-windup', ms: windupMs },
+        { frame: 'attack', ms: strikeMs },
+      ],
+    },
+    hurt: { after: 'idle', frames: [{ frame: 'hurt', ms: 600 }] },
+    defeated: {
+      after: 'hold',
+      frames: [
+        { frame: 'hurt', ms: 300 },
+        { frame: 'defeated', ms: 1 },
+      ],
+    },
+    victory: { after: 'hold', frames: [{ frame: 'victory', ms: 1 }] },
+  },
+  keyFrame: { idle: 'idle', attack: 'attack', hurt: 'hurt', defeated: 'defeated', victory: 'victory' },
+});
+
+// The arena waits 160 ms for the wind-up before the projectile leaves, so every wind-up is 160 ms.
+export const RONIN = standard('ronin', 'The Ronin of the Lost Crest', 160, 520);
+export const KNOTMONGER = standard('knotmonger', 'The Knotmonger');
+export const FOLIO = standard('unbound-folio', 'The Unbound Folio');
+export const SNUFFER = standard('snuffer', 'The Snuffer');
+export const PORTER = standard('teetering-porter', 'The Teetering Porter');
+export const LATCH = standard('late-latch', 'The Late Latch');
+export const CLERK = standard('keyhole-clerk', 'The Keyhole Clerk');
+export const TWINS = standard('twin-conductor', 'The Twin Conductor');
+export const METRONOME = standard('short-fuse-metronome', 'The Short-Fuse Metronome', 160, 480);

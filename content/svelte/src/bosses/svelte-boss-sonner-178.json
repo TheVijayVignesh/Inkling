@@ -2,6 +2,7 @@
   "id": "svelte-boss-sonner-178",
   "repoId": "svelte-boss-sonner-178",
   "title": "The Toast That Vanishes",
+  "art": "snuffer",
   "text": "A notification with no automatic timeout is displayed, then updated with new text. The update makes it disappear almost immediately, while leaving the same notification untouched keeps it visible.",
   "hints": [
     "Follow an updated notification through the component’s reactive work.",

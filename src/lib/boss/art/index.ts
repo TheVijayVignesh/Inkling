@@ -3,7 +3,7 @@
 // scene. New bosses add components + a spec here; bosses without art get the generic character and plain arena.
 import type { Component } from 'svelte';
 import type { BossArtSpec } from './anim';
-import { GENERIC_BOSS, PHANTOM_FINE } from './specs';
+import { CLERK, FOLIO, GENERIC_BOSS, KNOTMONGER, LATCH, METRONOME, PHANTOM_FINE, PORTER, RONIN, SNUFFER, TWINS } from './specs';
 import PhantomFine from './PhantomFine.svelte';
 import GenericBoss from './GenericBoss.svelte';
 import InkBlot from './fx/InkBlot.svelte';
@@ -13,6 +13,42 @@ import InkSplat from './fx/InkSplat.svelte';
 import DueDateDesert from './scenes/DueDateDesert.svelte';
 import { DESERT } from './scenes/desert';
 import PlainArena from './scenes/PlainArena.svelte';
+import Ronin from './bosses/Ronin.svelte';
+import SlashWave from './fx/bosses/SlashWave.svelte';
+import SlashCut from './fx/bosses/SlashCut.svelte';
+import RainStation, { RAIN } from './scenes/RainStation.svelte';
+import Knotmonger from './bosses/Knotmonger.svelte';
+import KnotBall from './fx/bosses/KnotBall.svelte';
+import NoodleWrap from './fx/bosses/NoodleWrap.svelte';
+import NoodleMill, { MILL } from './scenes/NoodleMill.svelte';
+import Folio from './bosses/Folio.svelte';
+import Bookmark from './fx/bosses/Bookmark.svelte';
+import PaperBurst from './fx/bosses/PaperBurst.svelte';
+import ReadingRoom, { ROOM } from './scenes/ReadingRoom.svelte';
+import Snuffer from './bosses/Snuffer.svelte';
+import AlarmClock from './fx/bosses/AlarmClock.svelte';
+import SmokePuff from './fx/bosses/SmokePuff.svelte';
+import AllNightCafe, { CAFE } from './scenes/AllNightCafe.svelte';
+import Porter from './bosses/Porter.svelte';
+import TapeCoil from './fx/bosses/TapeCoil.svelte';
+import HatboxDrop from './fx/bosses/HatboxDrop.svelte';
+import GrandLobby, { LOBBY } from './scenes/GrandLobby.svelte';
+import Latch from './bosses/Latch.svelte';
+import KnockerRing from './fx/bosses/KnockerRing.svelte';
+import BellDing from './fx/bosses/BellDing.svelte';
+import RevolvingTheatre, { THEATRE } from './scenes/RevolvingTheatre.svelte';
+import Clerk from './bosses/Clerk.svelte';
+import GiantKey from './fx/bosses/GiantKey.svelte';
+import JammedLock from './fx/bosses/JammedLock.svelte';
+import LockerHall, { LOCKERS } from './scenes/LockerHall.svelte';
+import Twins from './bosses/Twins.svelte';
+import PairedTickets from './fx/bosses/PairedTickets.svelte';
+import JamSpark from './fx/bosses/JamSpark.svelte';
+import GhostStation, { STATION } from './scenes/GhostStation.svelte';
+import Metronome from './bosses/Metronome.svelte';
+import ShortSpring from './fx/bosses/ShortSpring.svelte';
+import BoingBurst from './fx/bosses/BoingBurst.svelte';
+import DispatchOffice, { DISPATCH } from './scenes/DispatchOffice.svelte';
 
 /** A travelling attack: what flies, what shows where it lands, and how it moves. */
 export interface AttackFx {
@@ -51,6 +87,61 @@ export const BOSS_ART: Record<string, BossArt> = {
     component: PhantomFine,
     attack: { projectile: FineNotice, impact: InkSplat, flightMs: 480, arc: 0.22, spin: -2 },
     arena: { id: 'due-date-desert', scene: DueDateDesert, base: { light: DESERT.light.sky, dark: DESERT.dark.sky } },
+  },
+  [RONIN.id]: {
+    spec: RONIN,
+    component: Ronin,
+    // The quick draw: fast and flat, no spin.
+    attack: { projectile: SlashWave, impact: SlashCut, flightMs: 300, arc: 0, spin: 0 },
+    arena: { id: 'rain-station', scene: RainStation, base: { light: RAIN.light.sky, dark: RAIN.dark.sky } },
+  },
+  [KNOTMONGER.id]: {
+    spec: KNOTMONGER,
+    component: Knotmonger,
+    attack: { projectile: KnotBall, impact: NoodleWrap, flightMs: 520, arc: 0.3, spin: 1.5 },
+    arena: { id: 'noodle-mill', scene: NoodleMill, base: { light: MILL.light.wall, dark: MILL.dark.wall } },
+  },
+  [FOLIO.id]: {
+    spec: FOLIO,
+    component: Folio,
+    attack: { projectile: Bookmark, impact: PaperBurst, flightMs: 460, arc: 0.18, spin: 2 },
+    arena: { id: 'reading-room', scene: ReadingRoom, base: { light: ROOM.light.wall, dark: ROOM.dark.wall } },
+  },
+  [SNUFFER.id]: {
+    spec: SNUFFER,
+    component: Snuffer,
+    attack: { projectile: AlarmClock, impact: SmokePuff, flightMs: 480, arc: 0.25, spin: 1 },
+    arena: { id: 'all-night-cafe', scene: AllNightCafe, base: { light: CAFE.light.wall, dark: CAFE.dark.wall } },
+  },
+  [PORTER.id]: {
+    spec: PORTER,
+    component: Porter,
+    attack: { projectile: TapeCoil, impact: HatboxDrop, flightMs: 520, arc: 0.45, spin: 2 },
+    arena: { id: 'grand-lobby', scene: GrandLobby, base: { light: LOBBY.light.wall, dark: LOBBY.dark.wall } },
+  },
+  [LATCH.id]: {
+    spec: LATCH,
+    component: Latch,
+    attack: { projectile: KnockerRing, impact: BellDing, flightMs: 470, arc: 0.2, spin: 1 },
+    arena: { id: 'revolving-theatre', scene: RevolvingTheatre, base: { light: THEATRE.light.wall, dark: THEATRE.dark.wall } },
+  },
+  [CLERK.id]: {
+    spec: CLERK,
+    component: Clerk,
+    attack: { projectile: GiantKey, impact: JammedLock, flightMs: 500, arc: 0.15, spin: 1.25 },
+    arena: { id: 'locker-hall', scene: LockerHall, base: { light: LOCKERS.light.wall, dark: LOCKERS.dark.wall } },
+  },
+  [TWINS.id]: {
+    spec: TWINS,
+    component: Twins,
+    attack: { projectile: PairedTickets, impact: JamSpark, flightMs: 440, arc: 0.12, spin: 0.5 },
+    arena: { id: 'ghost-station', scene: GhostStation, base: { light: STATION.light.wall, dark: STATION.dark.wall } },
+  },
+  [METRONOME.id]: {
+    spec: METRONOME,
+    component: Metronome,
+    attack: { projectile: ShortSpring, impact: BoingBurst, flightMs: 380, arc: 0.1, spin: 3 },
+    arena: { id: 'dispatch-office', scene: DispatchOffice, base: { light: DISPATCH.light.wall, dark: DISPATCH.dark.wall } },
   },
   [GENERIC_BOSS.id]: {
     spec: GENERIC_BOSS,

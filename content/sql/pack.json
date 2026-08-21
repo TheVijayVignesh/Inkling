@@ -3868,6 +3868,7 @@
       "id": "sql-boss-pgboss-535",
       "repoId": "sql-boss-pgboss-535",
       "title": "The Singleton Queue Duplicates Work",
+      "art": "twin-conductor",
       "text": "A worker requests a batch containing a retried job and a new job with singleton key `invoice:7`. Fetching the batch fails with a duplicate-key error instead of returning work; the queue allows only one job for that key at a time. A normal-policy job in the same batch should still be eligible.",
       "hints": [
         "Trace the batch selection before the update marks jobs active.",
@@ -4015,6 +4016,7 @@
       "id": "sql-boss-pgboss-672",
       "repoId": "sql-boss-pgboss-672",
       "title": "The Retry Clock Runs Short",
+      "art": "short-fuse-metronome",
       "text": "A queue is configured with a 10-second retry delay and exponential backoff. The first retry is scheduled after roughly 11–12 seconds instead of the expected 10–20 seconds, and later attempts do not grow at the expected rate.",
       "hints": [
         "Trace the retry scheduling expression used after a failed attempt.",
@@ -4148,6 +4150,7 @@
       "id": "sql-boss-worker-611",
       "repoId": "sql-boss-worker-611",
       "title": "The Stuck Worker Queue",
+      "art": "keyhole-clerk",
       "text": "During shutdown, a worker releases a locked job whose sequence-generated id is `3000000000`. The release query errors before clearing the lock, leaving the job unavailable to other workers.",
       "hints": [
         "Trace the shutdown failure through the SQL used to release held jobs.",

@@ -2,6 +2,7 @@
   "id": "js-boss-qs-01",
   "repoId": "js-boss-qs",
   "title": "The Flattened Choices",
+  "art": "knotmonger",
   "text": "A service parses `foo[]=1,2,3&foo[]=4,5,6` with comma mode enabled. It receives one flat list of six strings instead of two groups: `[[\"1\",\"2\",\"3\"],[\"4\",\"5\",\"6\"]]`. Downstream code treats each comma-separated group as one choice.",
   "hints": [
     "Follow repeated parameter values through the comma option.",

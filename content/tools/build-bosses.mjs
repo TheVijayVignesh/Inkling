@@ -121,7 +121,7 @@ for (const issue of issues) {
   const symbols = symbolsByRepo.get(issue.repoId);
   const hasSymbol = (loc) => symbols.some((s) => s.file === loc?.file && s.name === loc?.name);
   for (const f of ['title', 'text', 'tracePrompt']) if (typeof issue[f] !== 'string' || !issue[f].trim()) fail(at, `${f} is required`);
-  if (issue.art !== undefined) fail(at, 'boss Issue source must not set art');
+  if (issue.art !== undefined && !/^[a-z0-9-]+$/.test(issue.art)) fail(at, 'art must be an artwork id (src/lib/boss/art)');
   if (!Array.isArray(issue.hints) || issue.hints.length !== 3 || issue.hints.some((h) => typeof h !== 'string' || !h.trim()) || new Set(issue.hints).size !== 3) fail(at, 'requires 3 distinct progressive hints');
   if (!Array.isArray(issue.goldTrace) || issue.goldTrace.length < 4 || issue.goldTrace.length > 9) fail(at, 'goldTrace requires 4–9 steps');
   for (const [field, min, max] of [['rootCauseRubric', 3, 4], ['fixRubric', 2, 3], ['regressionRubric', 2, 3]]) {

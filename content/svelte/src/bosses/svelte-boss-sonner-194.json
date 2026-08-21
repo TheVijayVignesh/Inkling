@@ -2,6 +2,7 @@
   "id": "svelte-boss-sonner-194",
   "repoId": "svelte-boss-sonner-194",
   "title": "The Crashed Toast Stack",
+  "art": "teetering-porter",
   "text": "Our app shows several toast notifications at once. When two of them are dismissed and the remaining one is updated while the other two are still sliding out (for example a \"Saving…\" toast that becomes \"Saved\"), the whole page goes blank and the console shows `TypeError: Cannot read properties of undefined (reading 'toastId')`. Expected: the updated toast stays on screen and the dismissed ones finish leaving.",
   "hints": [
     "Follow how rendered items report their measured size to shared state.",

@@ -4219,6 +4219,7 @@
       "id": "svelte-boss-bits-2141",
       "repoId": "svelte-boss-bits-2141",
       "title": "The Missed Outside Click",
+      "art": "late-latch",
       "text": "A menu appears after a trigger click. If the user clicks outside immediately as it opens, the menu stays open; the same outside-pointer sequence a moment later closes it. Fast interactions therefore leave the layer visible when the user has already clicked away.",
       "hints": [
         "Follow when the layer becomes registered with the document.",
@@ -4858,6 +4859,7 @@
       "id": "svelte-boss-sonner-178",
       "repoId": "svelte-boss-sonner-178",
       "title": "The Toast That Vanishes",
+      "art": "snuffer",
       "text": "A notification with no automatic timeout is displayed, then updated with new text. The update makes it disappear almost immediately, while leaving the same notification untouched keeps it visible.",
       "hints": [
         "Follow an updated notification through the component’s reactive work.",
@@ -4991,6 +4993,7 @@
       "id": "svelte-boss-sonner-194",
       "repoId": "svelte-boss-sonner-194",
       "title": "The Crashed Toast Stack",
+      "art": "teetering-porter",
       "text": "Our app shows several toast notifications at once. When two of them are dismissed and the remaining one is updated while the other two are still sliding out (for example a \"Saving…\" toast that becomes \"Saved\"), the whole page goes blank and the console shows `TypeError: Cannot read properties of undefined (reading 'toastId')`. Expected: the updated toast stays on screen and the dismissed ones finish leaving.",
       "hints": [
         "Follow how rendered items report their measured size to shared state.",

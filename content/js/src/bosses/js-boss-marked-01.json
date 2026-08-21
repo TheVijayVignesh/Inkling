@@ -2,6 +2,7 @@
   "id": "js-boss-marked-01",
   "repoId": "js-boss-marked",
   "title": "The Missing Footnote",
+  "art": "unbound-folio",
   "text": "A guide renders a reference link in the heading and body of a Markdown grid, with the definition later in the document. For example, the label “release notes” points to a URL below the grid. Both cells show plain text, although the same reference resolves in an ordinary paragraph.",
   "hints": [
     "Follow how grid cells are converted to inline tokens during block parsing.",

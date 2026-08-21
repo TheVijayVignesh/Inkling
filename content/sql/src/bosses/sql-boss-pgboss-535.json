@@ -2,6 +2,7 @@
   "id": "sql-boss-pgboss-535",
   "repoId": "sql-boss-pgboss-535",
   "title": "The Singleton Queue Duplicates Work",
+  "art": "twin-conductor",
   "text": "A worker requests a batch containing a retried job and a new job with singleton key `invoice:7`. Fetching the batch fails with a duplicate-key error instead of returning work; the queue allows only one job for that key at a time. A normal-policy job in the same batch should still be eligible.",
   "hints": [
     "Trace the batch selection before the update marks jobs active.",

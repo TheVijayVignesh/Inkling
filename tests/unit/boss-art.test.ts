@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { BOSS_STATES, duration, frameAt, framesOf, type Anim } from '../../src/lib/boss/art/anim';
 import { GENERIC_BOSS, PHANTOM_FINE } from '../../src/lib/boss/art/specs';
+import { BOSS_ART } from '../../src/lib/boss/art';
 
 describe('frame player', () => {
   const once: Anim = { after: 'idle', frames: [{ frame: 'a', ms: 100 }, { frame: 'b', ms: 200 }] };
@@ -38,5 +39,35 @@ describe('boss art specs', () => {
   });
   it('the generic stand-in covers every state', () => {
     for (const s of BOSS_STATES) expect(GENERIC_BOSS.animations[s].frames.length).toBeGreaterThan(0);
+  });
+});
+
+describe('every boss artwork', () => {
+  const art = Object.values(BOSS_ART).filter((a) => a.spec.id !== 'generic');
+  const fileOf: Record<string, string> = {
+    ronin: 'Ronin', knotmonger: 'Knotmonger', 'unbound-folio': 'Folio', snuffer: 'Snuffer', 'teetering-porter': 'Porter',
+    'late-latch': 'Latch', 'keyhole-clerk': 'Clerk', 'twin-conductor': 'Twins', 'short-fuse-metronome': 'Metronome',
+  };
+  it('has ten bosses, each with its own arena, projectile and impact', () => {
+    expect(art).toHaveLength(10);
+    for (const key of ['arena', 'projectile', 'impact'] as const) {
+      const ids = art.map((a) => (key === 'arena' ? a.arena.id : a.attack[key]));
+      expect(new Set(ids).size, key).toBe(art.length);
+    }
+  });
+  it('draws every frame its spec uses and keeps reactions brief (Phantom Fine timing)', () => {
+    for (const a of art.filter((x) => x.spec.id !== 'phantom-fine')) {
+      const src = readFileSync(`src/lib/boss/art/bosses/${fileOf[a.spec.id]}.svelte`, 'utf8');
+      for (const f of framesOf(a.spec)) expect(src, `${a.spec.id} ${f}`).toMatch(new RegExp(`'${f}'`));
+      expect(duration(a.spec.animations.attack), a.spec.id).toBeLessThanOrEqual(800);
+      expect(a.spec.animations.attack.frames[0].ms, `${a.spec.id} wind-up matches the arena's 160 ms`).toBe(160);
+      expect(a.attack.flightMs, a.spec.id).toBeLessThanOrEqual(600);
+    }
+  });
+  it('every boss in the content packs names registered artwork', () => {
+    for (const t of ['js', 'svelte', 'sql']) {
+      const pack = JSON.parse(readFileSync(`content/${t}/pack.json`, 'utf8'));
+      for (const i of pack.issues) expect(BOSS_ART[i.art], `${t} ${i.id} art ${i.art}`).toBeDefined();
+    }
   });
 });

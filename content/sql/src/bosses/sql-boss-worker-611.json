@@ -2,6 +2,7 @@
   "id": "sql-boss-worker-611",
   "repoId": "sql-boss-worker-611",
   "title": "The Stuck Worker Queue",
+  "art": "keyhole-clerk",
   "text": "During shutdown, a worker releases a locked job whose sequence-generated id is `3000000000`. The release query errors before clearing the lock, leaving the job unavailable to other workers.",
   "hints": [
     "Trace the shutdown failure through the SQL used to release held jobs.",

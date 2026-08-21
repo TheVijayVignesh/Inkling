@@ -2,6 +2,7 @@
   "id": "js-boss-multer-01",
   "repoId": "js-boss-multer",
   "title": "The Vanishing Context",
+  "art": "ronin",
   "text": "An upload service stores the request-local correlation value `trace-7` before parsing a multipart form. JSON requests preserve it in the downstream callback, but multipart uploads sometimes arrive without it. The app expects the callback to retain the same request context for either body type.",
   "hints": [
     "Follow the multipart request after the parser accepts it.",
