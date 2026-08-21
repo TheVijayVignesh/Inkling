@@ -1,0 +1,57 @@
+{
+  "id": "svelte-boss-assets",
+  "language": "svelte",
+  "sizeTier": "medium",
+  "origin": {
+    "url": "https://github.com/sveltejs/kit",
+    "commit": "281ae80d94846d4baac1bd315e1141a99401a2d6",
+    "license": "MIT"
+  },
+  "symbols": [
+    {
+      "file": "packages/kit/src/exports/vite/index.js",
+      "name": "kit",
+      "kind": "function",
+      "range": [
+        193,
+        1291
+      ]
+    },
+    {
+      "file": "packages/kit/src/core/adapt/index.js",
+      "name": "adapt",
+      "kind": "function",
+      "range": [
+        13,
+        42
+      ]
+    },
+    {
+      "file": "packages/kit/src/core/adapt/builder.js",
+      "name": "create_builder",
+      "kind": "function",
+      "range": [
+        38,
+        286
+      ]
+    },
+    {
+      "file": "packages/adapter-static/index.js",
+      "name": "adapt",
+      "kind": "method",
+      "range": [
+        20,
+        90
+      ]
+    },
+    {
+      "file": "packages/kit/src/utils/filesystem.js",
+      "name": "copy",
+      "kind": "function",
+      "range": [
+        32,
+        82
+      ]
+    }
+  ]
+}

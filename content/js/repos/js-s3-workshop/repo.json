@@ -1,0 +1,515 @@
+{
+  "id": "js-s3-workshop",
+  "language": "js",
+  "sizeTier": "medium",
+  "symbols": [
+    {
+      "file": "src/config.js",
+      "name": "loanDaysFor",
+      "kind": "function",
+      "range": [
+        7,
+        9
+      ]
+    },
+    {
+      "file": "src/config.js",
+      "name": "currencyScale",
+      "kind": "function",
+      "range": [
+        11,
+        13
+      ]
+    },
+    {
+      "file": "src/errors.js",
+      "name": "MissingMemberError",
+      "kind": "class",
+      "range": [
+        1,
+        6
+      ]
+    },
+    {
+      "file": "src/errors.js",
+      "name": "UnavailableBookError",
+      "kind": "class",
+      "range": [
+        8,
+        13
+      ]
+    },
+    {
+      "file": "src/errors.js",
+      "name": "isDomainError",
+      "kind": "function",
+      "range": [
+        15,
+        17
+      ]
+    },
+    {
+      "file": "src/clock.js",
+      "name": "createClock",
+      "kind": "function",
+      "range": [
+        1,
+        13
+      ]
+    },
+    {
+      "file": "src/clock.js",
+      "name": "now",
+      "kind": "function",
+      "range": [
+        4,
+        6
+      ]
+    },
+    {
+      "file": "src/clock.js",
+      "name": "set",
+      "kind": "function",
+      "range": [
+        8,
+        10
+      ]
+    },
+    {
+      "file": "src/clock.js",
+      "name": "isoNow",
+      "kind": "function",
+      "range": [
+        15,
+        17
+      ]
+    },
+    {
+      "file": "src/policy/dates.js",
+      "name": "addUtcDays",
+      "kind": "function",
+      "range": [
+        1,
+        5
+      ]
+    },
+    {
+      "file": "src/policy/dates.js",
+      "name": "dueDate",
+      "kind": "function",
+      "range": [
+        7,
+        9
+      ]
+    },
+    {
+      "file": "src/policy/dates.js",
+      "name": "isLate",
+      "kind": "function",
+      "range": [
+        11,
+        13
+      ]
+    },
+    {
+      "file": "src/policy/fees.js",
+      "name": "lateFeeCents",
+      "kind": "function",
+      "range": [
+        1,
+        3
+      ]
+    },
+    {
+      "file": "src/policy/fees.js",
+      "name": "dollars",
+      "kind": "function",
+      "range": [
+        5,
+        7
+      ]
+    },
+    {
+      "file": "src/policy/fees.js",
+      "name": "feeLabel",
+      "kind": "function",
+      "range": [
+        9,
+        11
+      ]
+    },
+    {
+      "file": "src/repositories/members.js",
+      "name": "getMember",
+      "kind": "function",
+      "range": [
+        6,
+        8
+      ]
+    },
+    {
+      "file": "src/repositories/members.js",
+      "name": "allMembers",
+      "kind": "function",
+      "range": [
+        10,
+        12
+      ]
+    },
+    {
+      "file": "src/repositories/members.js",
+      "name": "hasMember",
+      "kind": "function",
+      "range": [
+        14,
+        16
+      ]
+    },
+    {
+      "file": "src/repositories/books.js",
+      "name": "getBook",
+      "kind": "function",
+      "range": [
+        7,
+        9
+      ]
+    },
+    {
+      "file": "src/repositories/books.js",
+      "name": "markUnavailable",
+      "kind": "function",
+      "range": [
+        11,
+        16
+      ]
+    },
+    {
+      "file": "src/repositories/books.js",
+      "name": "markAvailable",
+      "kind": "function",
+      "range": [
+        18,
+        23
+      ]
+    },
+    {
+      "file": "src/repositories/books.js",
+      "name": "bookList",
+      "kind": "function",
+      "range": [
+        25,
+        27
+      ]
+    },
+    {
+      "file": "src/repositories/loans.js",
+      "name": "createLoan",
+      "kind": "function",
+      "range": [
+        4,
+        8
+      ]
+    },
+    {
+      "file": "src/repositories/loans.js",
+      "name": "getLoan",
+      "kind": "function",
+      "range": [
+        10,
+        12
+      ]
+    },
+    {
+      "file": "src/repositories/loans.js",
+      "name": "openForMember",
+      "kind": "function",
+      "range": [
+        14,
+        16
+      ]
+    },
+    {
+      "file": "src/repositories/loans.js",
+      "name": "markReturned",
+      "kind": "function",
+      "range": [
+        18,
+        23
+      ]
+    },
+    {
+      "file": "src/repositories/loans.js",
+      "name": "allLoans",
+      "kind": "function",
+      "range": [
+        25,
+        27
+      ]
+    },
+    {
+      "file": "src/cache.js",
+      "name": "createMemberCache",
+      "kind": "function",
+      "range": [
+        1,
+        21
+      ]
+    },
+    {
+      "file": "src/cache.js",
+      "name": "get",
+      "kind": "function",
+      "range": [
+        4,
+        6
+      ]
+    },
+    {
+      "file": "src/cache.js",
+      "name": "set",
+      "kind": "function",
+      "range": [
+        8,
+        10
+      ]
+    },
+    {
+      "file": "src/cache.js",
+      "name": "invalidate",
+      "kind": "function",
+      "range": [
+        12,
+        14
+      ]
+    },
+    {
+      "file": "src/cache.js",
+      "name": "size",
+      "kind": "function",
+      "range": [
+        16,
+        18
+      ]
+    },
+    {
+      "file": "src/cache.js",
+      "name": "remember",
+      "kind": "function",
+      "range": [
+        23,
+        26
+      ]
+    },
+    {
+      "file": "src/format/receipt.js",
+      "name": "checkoutReceipt",
+      "kind": "function",
+      "range": [
+        1,
+        3
+      ]
+    },
+    {
+      "file": "src/format/receipt.js",
+      "name": "returnReceipt",
+      "kind": "function",
+      "range": [
+        5,
+        7
+      ]
+    },
+    {
+      "file": "src/format/receipt.js",
+      "name": "memberLabel",
+      "kind": "function",
+      "range": [
+        9,
+        11
+      ]
+    },
+    {
+      "file": "src/format/report.js",
+      "name": "memberReport",
+      "kind": "function",
+      "range": [
+        1,
+        3
+      ]
+    },
+    {
+      "file": "src/format/report.js",
+      "name": "formatLoans",
+      "kind": "function",
+      "range": [
+        5,
+        7
+      ]
+    },
+    {
+      "file": "src/format/report.js",
+      "name": "formatFee",
+      "kind": "function",
+      "range": [
+        9,
+        11
+      ]
+    },
+    {
+      "file": "src/services/members.js",
+      "name": "readMemberReport",
+      "kind": "function",
+      "range": [
+        5,
+        13
+      ]
+    },
+    {
+      "file": "src/services/members.js",
+      "name": "memberName",
+      "kind": "function",
+      "range": [
+        15,
+        17
+      ]
+    },
+    {
+      "file": "src/services/checkout.js",
+      "name": "checkout",
+      "kind": "function",
+      "range": [
+        10,
+        21
+      ]
+    },
+    {
+      "file": "src/services/returns.js",
+      "name": "returnBook",
+      "kind": "function",
+      "range": [
+        5,
+        12
+      ]
+    },
+    {
+      "file": "src/services/returns.js",
+      "name": "canReturn",
+      "kind": "function",
+      "range": [
+        14,
+        17
+      ]
+    },
+    {
+      "file": "src/services/reports.js",
+      "name": "reportForMember",
+      "kind": "function",
+      "range": [
+        6,
+        10
+      ]
+    },
+    {
+      "file": "src/services/reports.js",
+      "name": "reportAllLoans",
+      "kind": "function",
+      "range": [
+        12,
+        14
+      ]
+    },
+    {
+      "file": "src/routes/checkout.js",
+      "name": "routeCheckout",
+      "kind": "function",
+      "range": [
+        3,
+        5
+      ]
+    },
+    {
+      "file": "src/routes/checkout.js",
+      "name": "routeCheckoutSafely",
+      "kind": "function",
+      "range": [
+        7,
+        13
+      ]
+    },
+    {
+      "file": "src/routes/report.js",
+      "name": "routeMemberReport",
+      "kind": "function",
+      "range": [
+        3,
+        5
+      ]
+    },
+    {
+      "file": "src/routes/report.js",
+      "name": "routeLoanCount",
+      "kind": "function",
+      "range": [
+        7,
+        9
+      ]
+    },
+    {
+      "file": "src/context.js",
+      "name": "createContext",
+      "kind": "function",
+      "range": [
+        4,
+        6
+      ]
+    },
+    {
+      "file": "src/context.js",
+      "name": "contextClock",
+      "kind": "function",
+      "range": [
+        8,
+        10
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "main",
+      "kind": "function",
+      "range": [
+        5,
+        12
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "checkoutAnother",
+      "kind": "function",
+      "range": [
+        14,
+        16
+      ]
+    }
+  ],
+  "summaryRubric": [
+    {
+      "id": "entry",
+      "point": "`main` creates a context, routes a checkout, then requests the member report and prints both results.",
+      "weight": 2
+    },
+    {
+      "id": "service",
+      "point": "`checkout` validates the member and book, creates a loan with a policy-derived due date, marks the book unavailable, and returns a receipt/report.",
+      "weight": 3
+    },
+    {
+      "id": "data",
+      "point": "Repository modules hold members, books, and loans; services coordinate those repositories instead of routes mutating them directly.",
+      "weight": 2
+    },
+    {
+      "id": "cache",
+      "point": "The member report is cached, and checkout/return invalidate that member’s cached summary after loan state changes.",
+      "weight": 3
+    }
+  ]
+}

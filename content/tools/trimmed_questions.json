@@ -1,0 +1,17 @@
+{
+  "js": {
+    "before": 170,
+    "after": 170,
+    "removed": []
+  },
+  "svelte": {
+    "before": 150,
+    "after": 150,
+    "removed": []
+  },
+  "sql": {
+    "before": 138,
+    "after": 138,
+    "removed": []
+  }
+}

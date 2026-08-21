@@ -1,0 +1,97 @@
+{
+  "id": "js-s2-receipts",
+  "language": "js",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "src/receipts.js",
+      "name": "loadReceipt",
+      "kind": "function",
+      "range": [
+        1,
+        7
+      ]
+    },
+    {
+      "file": "src/receipts.js",
+      "name": "totalFor",
+      "kind": "function",
+      "range": [
+        9,
+        12
+      ]
+    },
+    {
+      "file": "src/receipts.js",
+      "name": "loadMany",
+      "kind": "function",
+      "range": [
+        14,
+        16
+      ]
+    },
+    {
+      "file": "src/receipts.js",
+      "name": "settledMany",
+      "kind": "function",
+      "range": [
+        18,
+        20
+      ]
+    },
+    {
+      "file": "src/receipts.js",
+      "name": "firstAvailable",
+      "kind": "function",
+      "range": [
+        22,
+        24
+      ]
+    },
+    {
+      "file": "src/receipts.js",
+      "name": "summary",
+      "kind": "function",
+      "range": [
+        26,
+        28
+      ]
+    },
+    {
+      "file": "src/receipts.js",
+      "name": "recover",
+      "kind": "function",
+      "range": [
+        30,
+        32
+      ]
+    },
+    {
+      "file": "src/receipts.js",
+      "name": "isReceipt",
+      "kind": "function",
+      "range": [
+        34,
+        36
+      ]
+    },
+    {
+      "file": "src/receipts.js",
+      "name": "lineCount",
+      "kind": "function",
+      "range": [
+        38,
+        40
+      ]
+    },
+    {
+      "file": "src/receipts.js",
+      "name": "identity",
+      "kind": "function",
+      "range": [
+        42,
+        44
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "sql-s3-stock",
+  "language": "sql",
+  "sizeTier": "small",
+  "symbols": [
+    {
+      "file": "migrations/001_schema.sql",
+      "name": "stock_item",
+      "kind": "table",
+      "range": [
+        1,
+        7
+      ]
+    },
+    {
+      "file": "migrations/001_schema.sql",
+      "name": "stock_event",
+      "kind": "table",
+      "range": [
+        9,
+        15
+      ]
+    },
+    {
+      "file": "functions/record_movement.sql",
+      "name": "record_stock_movement",
+      "kind": "function",
+      "range": [
+        1,
+        20
+      ]
+    },
+    {
+      "file": "views/reorder_queue.sql",
+      "name": "reorder_queue",
+      "kind": "view",
+      "range": [
+        1,
+        17
+      ]
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "id": "js-s2-fees",
+  "language": "js",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "src/fees.js",
+      "name": "rateFor",
+      "kind": "function",
+      "range": [
+        3,
+        5
+      ]
+    },
+    {
+      "file": "src/fees.js",
+      "name": "lineFee",
+      "kind": "function",
+      "range": [
+        7,
+        10
+      ]
+    },
+    {
+      "file": "src/fees.js",
+      "name": "invoiceFee",
+      "kind": "function",
+      "range": [
+        12,
+        16
+      ]
+    },
+    {
+      "file": "src/fees.js",
+      "name": "withMinimum",
+      "kind": "function",
+      "range": [
+        18,
+        20
+      ]
+    },
+    {
+      "file": "src/fees.js",
+      "name": "describeFee",
+      "kind": "function",
+      "range": [
+        22,
+        24
+      ]
+    },
+    {
+      "file": "src/fees.js",
+      "name": "feeForExample",
+      "kind": "function",
+      "range": [
+        26,
+        28
+      ]
+    },
+    {
+      "file": "src/fees.js",
+      "name": "feeForZero",
+      "kind": "function",
+      "range": [
+        30,
+        32
+      ]
+    },
+    {
+      "file": "src/fees.js",
+      "name": "emptyInvoice",
+      "kind": "function",
+      "range": [
+        34,
+        36
+      ]
+    },
+    {
+      "file": "src/fees.js",
+      "name": "rateKinds",
+      "kind": "function",
+      "range": [
+        38,
+        40
+      ]
+    },
+    {
+      "file": "src/fees.js",
+      "name": "hasRate",
+      "kind": "function",
+      "range": [
+        42,
+        44
+      ]
+    }
+  ]
+}

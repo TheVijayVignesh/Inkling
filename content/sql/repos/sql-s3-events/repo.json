@@ -1,0 +1,115 @@
+{
+  "id": "sql-s3-events",
+  "language": "sql",
+  "sizeTier": "medium",
+  "symbols": [
+    {
+      "file": "migrations/001_schema.sql",
+      "name": "event",
+      "kind": "table",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "migrations/001_schema.sql",
+      "name": "seat",
+      "kind": "table",
+      "range": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "migrations/001_schema.sql",
+      "name": "booking_order",
+      "kind": "table",
+      "range": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "migrations/001_schema.sql",
+      "name": "order_seat",
+      "kind": "table",
+      "range": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "migrations/001_schema.sql",
+      "name": "payment",
+      "kind": "table",
+      "range": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "functions/reserve_seats.sql",
+      "name": "reserve_seat",
+      "kind": "function",
+      "range": [
+        1,
+        12
+      ]
+    },
+    {
+      "file": "functions/expire_holds.sql",
+      "name": "expire_holds",
+      "kind": "function",
+      "range": [
+        1,
+        9
+      ]
+    },
+    {
+      "file": "functions/record_payment.sql",
+      "name": "record_payment",
+      "kind": "function",
+      "range": [
+        1,
+        13
+      ]
+    },
+    {
+      "file": "triggers/order_audit.sql",
+      "name": "order_audit",
+      "kind": "table",
+      "range": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "triggers/order_audit.sql",
+      "name": "audit_order_status",
+      "kind": "function",
+      "range": [
+        2,
+        9
+      ]
+    },
+    {
+      "file": "triggers/order_audit.sql",
+      "name": "booking_order_status_audit",
+      "kind": "trigger",
+      "range": [
+        10,
+        10
+      ]
+    },
+    {
+      "file": "views/available_seats.sql",
+      "name": "available_seats",
+      "kind": "view",
+      "range": [
+        1,
+        8
+      ]
+    }
+  ]
+}

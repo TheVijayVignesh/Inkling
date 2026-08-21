@@ -1,0 +1,16 @@
+{
+  "id": "sql-s2-unpaid-invoices",
+  "language": "sql",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "queries/unpaid_invoices.sql",
+      "name": "unpaid_invoices",
+      "kind": "query",
+      "range": [
+        1,
+        40
+      ]
+    }
+  ]
+}

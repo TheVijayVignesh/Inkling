@@ -1,0 +1,97 @@
+{
+  "id": "js-s2-rankings",
+  "language": "js",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "src/rankings.js",
+      "name": "rankEntries",
+      "kind": "function",
+      "range": [
+        7,
+        9
+      ]
+    },
+    {
+      "file": "src/rankings.js",
+      "name": "activeEntries",
+      "kind": "function",
+      "range": [
+        11,
+        13
+      ]
+    },
+    {
+      "file": "src/rankings.js",
+      "name": "totalPoints",
+      "kind": "function",
+      "range": [
+        15,
+        17
+      ]
+    },
+    {
+      "file": "src/rankings.js",
+      "name": "podium",
+      "kind": "function",
+      "range": [
+        19,
+        21
+      ]
+    },
+    {
+      "file": "src/rankings.js",
+      "name": "sourceNames",
+      "kind": "function",
+      "range": [
+        23,
+        25
+      ]
+    },
+    {
+      "file": "src/rankings.js",
+      "name": "sortedNames",
+      "kind": "function",
+      "range": [
+        27,
+        29
+      ]
+    },
+    {
+      "file": "src/rankings.js",
+      "name": "firstActive",
+      "kind": "function",
+      "range": [
+        31,
+        33
+      ]
+    },
+    {
+      "file": "src/rankings.js",
+      "name": "pointsAbove",
+      "kind": "function",
+      "range": [
+        35,
+        37
+      ]
+    },
+    {
+      "file": "src/rankings.js",
+      "name": "summarize",
+      "kind": "function",
+      "range": [
+        39,
+        41
+      ]
+    },
+    {
+      "file": "src/rankings.js",
+      "name": "examplePodium",
+      "kind": "function",
+      "range": [
+        43,
+        45
+      ]
+    }
+  ]
+}

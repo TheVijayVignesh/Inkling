@@ -1,0 +1,75 @@
+{
+  "id": "js-boss-multer",
+  "language": "js",
+  "sizeTier": "medium",
+  "origin": {
+    "url": "https://github.com/expressjs/multer",
+    "commit": "f8e759fd8b0bc6b3cbf2367846ae7f87d161a3f5",
+    "license": "MIT"
+  },
+  "symbols": [
+    {
+      "file": "index.js",
+      "name": "Multer",
+      "kind": "function",
+      "range": [
+        11,
+        24
+      ]
+    },
+    {
+      "file": "index.js",
+      "name": "_makeMiddleware",
+      "kind": "function",
+      "range": [
+        26,
+        59
+      ]
+    },
+    {
+      "file": "index.js",
+      "name": "single",
+      "kind": "function",
+      "range": [
+        61,
+        63
+      ]
+    },
+    {
+      "file": "lib/make-middleware.js",
+      "name": "makeMiddleware",
+      "kind": "function",
+      "range": [
+        16,
+        263
+      ]
+    },
+    {
+      "file": "lib/make-middleware.js",
+      "name": "multerMiddleware",
+      "kind": "function",
+      "range": [
+        17,
+        262
+      ]
+    },
+    {
+      "file": "lib/make-middleware.js",
+      "name": "indicateDone",
+      "kind": "function",
+      "range": [
+        73,
+        75
+      ]
+    },
+    {
+      "file": "lib/make-middleware.js",
+      "name": "done",
+      "kind": "function",
+      "range": [
+        40,
+        71
+      ]
+    }
+  ]
+}

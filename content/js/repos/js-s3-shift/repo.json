@@ -1,0 +1,236 @@
+{
+  "id": "js-s3-shift",
+  "language": "js",
+  "sizeTier": "small",
+  "symbols": [
+    {
+      "file": "src/policy.js",
+      "name": "normalizeEntries",
+      "kind": "function",
+      "range": [
+        1,
+        3
+      ]
+    },
+    {
+      "file": "src/policy.js",
+      "name": "isUsable",
+      "kind": "function",
+      "range": [
+        5,
+        7
+      ]
+    },
+    {
+      "file": "src/policy.js",
+      "name": "describeEntry",
+      "kind": "function",
+      "range": [
+        9,
+        11
+      ]
+    },
+    {
+      "file": "src/policy.js",
+      "name": "totalEntries",
+      "kind": "function",
+      "range": [
+        13,
+        15
+      ]
+    },
+    {
+      "file": "src/policy.js",
+      "name": "positiveEntries",
+      "kind": "function",
+      "range": [
+        17,
+        19
+      ]
+    },
+    {
+      "file": "src/ledger.js",
+      "name": "createLedger",
+      "kind": "function",
+      "range": [
+        1,
+        20
+      ]
+    },
+    {
+      "file": "src/ledger.js",
+      "name": "record",
+      "kind": "function",
+      "range": [
+        5,
+        9
+      ]
+    },
+    {
+      "file": "src/ledger.js",
+      "name": "current",
+      "kind": "function",
+      "range": [
+        11,
+        13
+      ]
+    },
+    {
+      "file": "src/ledger.js",
+      "name": "snapshot",
+      "kind": "function",
+      "range": [
+        15,
+        17
+      ]
+    },
+    {
+      "file": "src/ledger.js",
+      "name": "lastBalance",
+      "kind": "function",
+      "range": [
+        22,
+        24
+      ]
+    },
+    {
+      "file": "src/ledger.js",
+      "name": "hasHistory",
+      "kind": "function",
+      "range": [
+        26,
+        28
+      ]
+    },
+    {
+      "file": "src/shift.js",
+      "name": "createShift",
+      "kind": "function",
+      "range": [
+        4,
+        26
+      ]
+    },
+    {
+      "file": "src/shift.js",
+      "name": "advance",
+      "kind": "function",
+      "range": [
+        9,
+        14
+      ]
+    },
+    {
+      "file": "src/shift.js",
+      "name": "run",
+      "kind": "function",
+      "range": [
+        16,
+        19
+      ]
+    },
+    {
+      "file": "src/shift.js",
+      "name": "remaining",
+      "kind": "function",
+      "range": [
+        21,
+        23
+      ]
+    },
+    {
+      "file": "src/shift.js",
+      "name": "makeShift",
+      "kind": "function",
+      "range": [
+        28,
+        30
+      ]
+    },
+    {
+      "file": "src/format.js",
+      "name": "formatHistory",
+      "kind": "function",
+      "range": [
+        1,
+        3
+      ]
+    },
+    {
+      "file": "src/format.js",
+      "name": "formatBalance",
+      "kind": "function",
+      "range": [
+        5,
+        7
+      ]
+    },
+    {
+      "file": "src/format.js",
+      "name": "summarize",
+      "kind": "function",
+      "range": [
+        9,
+        11
+      ]
+    },
+    {
+      "file": "src/format.js",
+      "name": "hasSteps",
+      "kind": "function",
+      "range": [
+        13,
+        15
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "main",
+      "kind": "function",
+      "range": [
+        10,
+        16
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "preview",
+      "kind": "function",
+      "range": [
+        18,
+        21
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "entryCount",
+      "kind": "function",
+      "range": [
+        23,
+        25
+      ]
+    }
+  ],
+  "summaryRubric": [
+    {
+      "id": "entry",
+      "point": "`main` creates a shift from the local entries, runs it, formats the returned history, and logs the output.",
+      "weight": 2
+    },
+    {
+      "id": "policy",
+      "point": "`normalizeEntries` copies entries and converts amounts to numbers; `isUsable` filters non-finite and zero amounts.",
+      "weight": 2
+    },
+    {
+      "id": "state",
+      "point": "`createShift` keeps a cursor and queue in its closure and uses one ledger for the sequence.",
+      "weight": 3
+    },
+    {
+      "id": "ledger",
+      "point": "`record` updates the captured balance and appends a history item; `snapshot` returns copied history records.",
+      "weight": 3
+    }
+  ]
+}

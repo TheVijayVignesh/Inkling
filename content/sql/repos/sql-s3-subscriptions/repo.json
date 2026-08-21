@@ -1,0 +1,43 @@
+{
+  "id": "sql-s3-subscriptions",
+  "language": "sql",
+  "sizeTier": "small",
+  "symbols": [
+    {
+      "file": "migrations/001_schema.sql",
+      "name": "subscription",
+      "kind": "table",
+      "range": [
+        1,
+        7
+      ]
+    },
+    {
+      "file": "migrations/001_schema.sql",
+      "name": "invoice",
+      "kind": "table",
+      "range": [
+        9,
+        17
+      ]
+    },
+    {
+      "file": "migrations/001_schema.sql",
+      "name": "payment",
+      "kind": "table",
+      "range": [
+        19,
+        24
+      ]
+    },
+    {
+      "file": "views/account_balance.sql",
+      "name": "invoice_balance",
+      "kind": "view",
+      "range": [
+        1,
+        13
+      ]
+    }
+  ]
+}

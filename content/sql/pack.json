@@ -1,0 +1,4102 @@
+{
+  "language": "sql",
+  "concepts": [
+    {
+      "id": "sql-relations",
+      "language": "sql",
+      "title": "Relations, keys, and normalization",
+      "prerequisites": [],
+      "stage": 1
+    },
+    {
+      "id": "sql-select",
+      "language": "sql",
+      "title": "SELECT, projection, and aliases",
+      "prerequisites": [
+        "sql-relations"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-filter",
+      "language": "sql",
+      "title": "Filtering, ordering, and pagination",
+      "prerequisites": [
+        "sql-select"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-null",
+      "language": "sql",
+      "title": "NULL and three-valued logic",
+      "prerequisites": [
+        "sql-filter"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-expressions",
+      "language": "sql",
+      "title": "Expressions, CASE, casts, and types",
+      "prerequisites": [
+        "sql-filter"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-time",
+      "language": "sql",
+      "title": "Numeric precision, time zones, and intervals",
+      "prerequisites": [
+        "sql-expressions"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-aggregate",
+      "language": "sql",
+      "title": "Aggregates, GROUP BY, and HAVING",
+      "prerequisites": [
+        "sql-select"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-joins",
+      "language": "sql",
+      "title": "Inner and outer joins",
+      "prerequisites": [
+        "sql-relations"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-join-patterns",
+      "language": "sql",
+      "title": "Self, cross, anti-, and semi-joins",
+      "prerequisites": [
+        "sql-joins"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-subqueries",
+      "language": "sql",
+      "title": "Scalar, set, EXISTS, and correlated subqueries",
+      "prerequisites": [
+        "sql-joins"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-set-ops",
+      "language": "sql",
+      "title": "UNION, INTERSECT, and EXCEPT",
+      "prerequisites": [
+        "sql-select"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-cte",
+      "language": "sql",
+      "title": "CTEs and recursive queries",
+      "prerequisites": [
+        "sql-subqueries"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-windows",
+      "language": "sql",
+      "title": "Window functions, partitions, and frames",
+      "prerequisites": [
+        "sql-aggregate"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-constraints",
+      "language": "sql",
+      "title": "Constraints and referential actions",
+      "prerequisites": [
+        "sql-relations"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-dml",
+      "language": "sql",
+      "title": "INSERT, UPDATE, DELETE, RETURNING, and upsert",
+      "prerequisites": [
+        "sql-constraints"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-transactions",
+      "language": "sql",
+      "title": "Transactions and isolation",
+      "prerequisites": [
+        "sql-dml"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-locks",
+      "language": "sql",
+      "title": "Locks, lost updates, and SELECT FOR UPDATE",
+      "prerequisites": [
+        "sql-transactions"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-indexes",
+      "language": "sql",
+      "title": "Indexes and EXPLAIN plans",
+      "prerequisites": [
+        "sql-filter"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-views",
+      "language": "sql",
+      "title": "Views and materialized views",
+      "prerequisites": [
+        "sql-select"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-routines",
+      "language": "sql",
+      "title": "PL/pgSQL functions and triggers",
+      "prerequisites": [
+        "sql-dml"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-jsonb",
+      "language": "sql",
+      "title": "JSONB operators and indexes",
+      "prerequisites": [
+        "sql-expressions"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-migrations",
+      "language": "sql",
+      "title": "Migrations and schema evolution",
+      "prerequisites": [
+        "sql-constraints"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-rls",
+      "language": "sql",
+      "title": "Privileges and row-level security",
+      "prerequisites": [
+        "sql-relations"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-app",
+      "language": "sql",
+      "title": "Parameterized queries, N+1, and app transactions",
+      "prerequisites": [
+        "sql-dml"
+      ],
+      "stage": 1
+    }
+  ],
+  "lessons": [
+    {
+      "id": "sql-relations-lesson",
+      "conceptId": "sql-relations",
+      "mentalModel": "A relation stores rows with a declared shape; a primary key identifies each row and foreign keys connect rows without duplicating the related entity. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "CREATE TABLE member (\n  member_id bigint PRIMARY KEY,\n  email text NOT NULL UNIQUE\n);\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "Keys do not automatically make every business rule true; constraints must express the rules that matter.",
+      "questionIds": [
+        "sql-relations-s1-q01",
+        "sql-relations-s1-q02",
+        "sql-relations-s1-q03",
+        "sql-relations-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-select-lesson",
+      "conceptId": "sql-select",
+      "mentalModel": "SELECT chooses expressions for the output columns; aliases name those output expressions for the result. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "SELECT member_id, email AS contact\nFROM member;\n-- The example shows statement structure, not a particular query result.\n-- Result details depend on the relation definitions and input rows.\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "An alias is not generally available to WHERE because WHERE is evaluated before the output list.",
+      "questionIds": [
+        "sql-select-s1-q01",
+        "sql-select-s1-q02",
+        "sql-select-s1-q03",
+        "sql-select-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-filter-lesson",
+      "conceptId": "sql-filter",
+      "mentalModel": "WHERE filters rows, ORDER BY sorts the surviving rows, and LIMIT/OFFSET choose a window of that ordered result. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "SELECT member_id\nFROM member\nORDER BY member_id\nLIMIT 10 OFFSET 20;\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "LIMIT without a deterministic ordering can return different rows across plans or executions.",
+      "questionIds": [
+        "sql-filter-s1-q01",
+        "sql-filter-s1-q02",
+        "sql-filter-s1-q03",
+        "sql-filter-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-null-lesson",
+      "conceptId": "sql-null",
+      "mentalModel": "Comparisons involving NULL produce unknown rather than true or false; use IS NULL and account for unknown in predicates. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "SELECT member_id\nFROM member\nWHERE email IS NULL;\n-- Result details depend on the relation definitions and input rows.\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "NOT (x = 5) is still unknown when x is NULL, so it does not include that row.",
+      "questionIds": [
+        "sql-null-s1-q01",
+        "sql-null-s1-q02",
+        "sql-null-s1-q03",
+        "sql-null-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-expressions-lesson",
+      "conceptId": "sql-expressions",
+      "mentalModel": "Expressions compute values, CASE selects a value by conditions, and casts request a conversion between types. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "SELECT CASE\n  WHEN active THEN 'open'\n  ELSE 'closed'\nEND AS status\nFROM account;",
+      "gotcha": "CASE branches need compatible result types; implicit conversion can change precision or comparison behavior.",
+      "questionIds": [
+        "sql-expressions-s1-q01",
+        "sql-expressions-s1-q02",
+        "sql-expressions-s1-q03",
+        "sql-expressions-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-time-lesson",
+      "conceptId": "sql-time",
+      "mentalModel": "Use numeric for exact decimal quantities; timestamptz represents an instant and displays it in the session time zone. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "SELECT paid_at AT TIME ZONE 'UTC' AS utc_time\nFROM payment\nWHERE amount::numeric(10,2) > 0;\n-- Result details depend on the relation definitions and input rows.\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "Converting a local wall-clock time to an instant requires knowing its zone and daylight-saving rules.",
+      "questionIds": [
+        "sql-time-s1-q01",
+        "sql-time-s1-q02",
+        "sql-time-s1-q03",
+        "sql-time-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-aggregate-lesson",
+      "conceptId": "sql-aggregate",
+      "mentalModel": "Aggregates summarize input rows per group; WHERE filters input rows and HAVING filters groups after aggregation. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "SELECT member_id, count(*) AS orders\nFROM purchase\nGROUP BY member_id\nHAVING count(*) >= 2;\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "Filtering with WHERE on an aggregate is invalid; use HAVING for aggregate conditions.",
+      "questionIds": [
+        "sql-aggregate-s1-q01",
+        "sql-aggregate-s1-q02",
+        "sql-aggregate-s1-q03",
+        "sql-aggregate-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-joins-lesson",
+      "conceptId": "sql-joins",
+      "mentalModel": "A join combines rows by a condition; an inner join keeps matches and a left join also preserves unmatched left rows. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "SELECT m.member_id, p.purchase_id\nFROM member AS m\nLEFT JOIN purchase AS p ON p.member_id = m.member_id;\n-- Result details depend on the relation definitions and input rows.\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "A right-table predicate in WHERE can remove null-extended rows and make a left join behave like an inner join.",
+      "questionIds": [
+        "sql-joins-s1-q01",
+        "sql-joins-s1-q02",
+        "sql-joins-s1-q03",
+        "sql-joins-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-join-patterns-lesson",
+      "conceptId": "sql-join-patterns",
+      "mentalModel": "Self joins relate rows in one table; cross joins form pairs; EXISTS and NOT EXISTS express semi/anti-join checks. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "SELECT m.member_id\nFROM member AS m\nWHERE NOT EXISTS (\n  SELECT 1 FROM purchase AS p WHERE p.member_id = m.member_id\n);",
+      "gotcha": "NOT IN can evaluate to unknown if its set contains NULL, unexpectedly removing candidate rows.",
+      "questionIds": [
+        "sql-join-patterns-s1-q01",
+        "sql-join-patterns-s1-q02",
+        "sql-join-patterns-s1-q03",
+        "sql-join-patterns-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-subqueries-lesson",
+      "conceptId": "sql-subqueries",
+      "mentalModel": "A subquery can yield one value, a set, or an existence test; a correlated subquery reads values from its outer row. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "SELECT m.member_id\nFROM member AS m\nWHERE EXISTS (\n  SELECT 1 FROM purchase AS p WHERE p.member_id = m.member_id\n);",
+      "gotcha": "A correlated subquery can run logically for each outer row; indexes and query shape affect its cost.",
+      "questionIds": [
+        "sql-subqueries-s1-q01",
+        "sql-subqueries-s1-q02",
+        "sql-subqueries-s1-q03",
+        "sql-subqueries-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-set-ops-lesson",
+      "conceptId": "sql-set-ops",
+      "mentalModel": "Set operations combine compatible query outputs by position and type; UNION removes duplicates unless ALL is specified. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "SELECT member_id FROM trial_member\nUNION\nSELECT member_id FROM paid_member;\n-- Result details depend on the relation definitions and input rows.\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "ORDER BY after a set operation sorts the combined result, not each input independently.",
+      "questionIds": [
+        "sql-set-ops-s1-q01",
+        "sql-set-ops-s1-q02",
+        "sql-set-ops-s1-q03",
+        "sql-set-ops-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-cte-lesson",
+      "conceptId": "sql-cte",
+      "mentalModel": "A WITH clause names a query result for a larger statement; recursive CTEs iterate a seed and recursive term until no new rows remain. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "WITH RECURSIVE tree AS (\n  SELECT id, parent_id FROM folder WHERE parent_id IS NULL\n  UNION ALL\n  SELECT f.id, f.parent_id FROM folder f JOIN tree t ON f.parent_id = t.id\n)\nSELECT id FROM tree;",
+      "gotcha": "A recursive query needs a terminating condition or a finite reachable set.",
+      "questionIds": [
+        "sql-cte-s1-q01",
+        "sql-cte-s1-q02",
+        "sql-cte-s1-q03",
+        "sql-cte-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-windows-lesson",
+      "conceptId": "sql-windows",
+      "mentalModel": "Window functions compute across related rows while retaining each input row; PARTITION BY creates groups and ORDER BY defines sequence. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "SELECT member_id, paid_at,\n  sum(amount) OVER (PARTITION BY member_id ORDER BY paid_at, payment_id\n    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_total\nFROM payment;\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "A running total needs an explicit ordering and appropriate frame; peer rows can otherwise share cumulative results.",
+      "questionIds": [
+        "sql-windows-s1-q01",
+        "sql-windows-s1-q02",
+        "sql-windows-s1-q03",
+        "sql-windows-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-constraints-lesson",
+      "conceptId": "sql-constraints",
+      "mentalModel": "Constraints enforce data invariants at the database boundary; foreign-key actions define what happens when the referenced row changes. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "CREATE TABLE line_item (\n  purchase_id bigint REFERENCES purchase ON DELETE CASCADE,\n  quantity integer NOT NULL CHECK (quantity > 0)\n);\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "A CHECK (value > 0) alone still permits NULL; pair it with NOT NULL when absence is forbidden.",
+      "questionIds": [
+        "sql-constraints-s1-q01",
+        "sql-constraints-s1-q02",
+        "sql-constraints-s1-q03",
+        "sql-constraints-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-dml-lesson",
+      "conceptId": "sql-dml",
+      "mentalModel": "DML changes rows; RETURNING reports affected values, and ON CONFLICT handles a uniqueness conflict atomically. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "INSERT INTO member (member_id, email) VALUES (1, 'a@example.test')\nON CONFLICT (member_id) DO UPDATE SET email = EXCLUDED.email\nRETURNING member_id;\n-- Result details depend on the relation definitions and input rows.\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "An UPDATE FROM join that yields several source rows for one target row has an unpredictable chosen source row.",
+      "questionIds": [
+        "sql-dml-s1-q01",
+        "sql-dml-s1-q02",
+        "sql-dml-s1-q03",
+        "sql-dml-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-transactions-lesson",
+      "conceptId": "sql-transactions",
+      "mentalModel": "A transaction groups statements into an all-or-nothing unit; isolation controls which concurrent changes a transaction can observe. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "BEGIN;\nUPDATE account SET balance = balance - 5 WHERE account_id = 1;\nUPDATE account SET balance = balance + 5 WHERE account_id = 2;\nCOMMIT;\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "A transaction does not automatically prevent every race; choose isolation or locking for the invariant.",
+      "questionIds": [
+        "sql-transactions-s1-q01",
+        "sql-transactions-s1-q02",
+        "sql-transactions-s1-q03",
+        "sql-transactions-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-locks-lesson",
+      "conceptId": "sql-locks",
+      "mentalModel": "Row locks coordinate concurrent writers; SELECT FOR UPDATE locks selected rows until transaction end so a later update can rely on the locked state. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "BEGIN;\nSELECT balance FROM account\nWHERE account_id = 1\nFOR UPDATE;\nUPDATE account SET balance = balance - 5 WHERE account_id = 1;\nCOMMIT;",
+      "gotcha": "Locking rows in inconsistent orders can deadlock; handle transaction retries where required.",
+      "questionIds": [
+        "sql-locks-s1-q01",
+        "sql-locks-s1-q02",
+        "sql-locks-s1-q03",
+        "sql-locks-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-indexes-lesson",
+      "conceptId": "sql-indexes",
+      "mentalModel": "An index provides an access path that can reduce row visits, but has storage and write costs; EXPLAIN shows the chosen plan. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "CREATE INDEX purchase_member_created_idx\n  ON purchase (member_id, created_at DESC);\nEXPLAIN SELECT * FROM purchase WHERE member_id = 7;\n-- Result details depend on the relation definitions and input rows.\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "An index is not guaranteed to be used; selectivity, table size, statistics, and query shape matter.",
+      "questionIds": [
+        "sql-indexes-s1-q01",
+        "sql-indexes-s1-q02",
+        "sql-indexes-s1-q03",
+        "sql-indexes-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-views-lesson",
+      "conceptId": "sql-views",
+      "mentalModel": "A view stores a query definition; a materialized view stores its result until refreshed. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "CREATE VIEW paid_purchase AS\nSELECT purchase_id, member_id FROM purchase WHERE paid_at IS NOT NULL;\n-- The example shows statement structure, not a particular query result.\n-- Result details depend on the relation definitions and input rows.\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "A materialized view can be stale between refreshes; refresh strategy is part of correctness.",
+      "questionIds": [
+        "sql-views-s1-q01",
+        "sql-views-s1-q02",
+        "sql-views-s1-q03",
+        "sql-views-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-routines-lesson",
+      "conceptId": "sql-routines",
+      "mentalModel": "Functions return a value or set and execute when called; triggers invoke trigger functions in response to table events. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "CREATE FUNCTION touch_updated_at() RETURNS trigger\nLANGUAGE plpgsql AS $$\nBEGIN NEW.updated_at := now(); RETURN NEW; END;\n$$;\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "A trigger firing per row may add substantial work to bulk writes.",
+      "questionIds": [
+        "sql-routines-s1-q01",
+        "sql-routines-s1-q02",
+        "sql-routines-s1-q03",
+        "sql-routines-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-jsonb-lesson",
+      "conceptId": "sql-jsonb",
+      "mentalModel": "JSONB stores decomposed JSON for efficient operations; operators inspect keys/values and GIN indexes can accelerate supported containment queries. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "SELECT profile ->> 'tier' AS tier\nFROM member\nWHERE profile @> '{\"active\": true}'::jsonb;\n-- Result details depend on the relation definitions and input rows.\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "Text extraction changes the type; numeric comparisons need an explicit cast.",
+      "questionIds": [
+        "sql-jsonb-s1-q01",
+        "sql-jsonb-s1-q02",
+        "sql-jsonb-s1-q03",
+        "sql-jsonb-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-migrations-lesson",
+      "conceptId": "sql-migrations",
+      "mentalModel": "Migrations version schema changes so an application can move between known states; safe rollout considers old and new application versions. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "ALTER TABLE member ADD COLUMN display_name text;\nUPDATE member SET display_name = email WHERE display_name IS NULL;\nALTER TABLE member ALTER COLUMN display_name SET NOT NULL;\n-- Result details depend on the relation definitions and input rows.\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "Adding a non-null column without a safe default/backfill can fail or lock large tables, depending on the operation and version.",
+      "questionIds": [
+        "sql-migrations-s1-q01",
+        "sql-migrations-s1-q02",
+        "sql-migrations-s1-q03",
+        "sql-migrations-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-rls-lesson",
+      "conceptId": "sql-rls",
+      "mentalModel": "Privileges control which roles may access objects; row-level security adds per-row policies after table privileges allow access. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "ALTER TABLE note ENABLE ROW LEVEL SECURITY;\nCREATE POLICY owner_reads ON note\n  USING (owner_id = current_setting('app.user_id')::bigint);\n-- Result details depend on the relation definitions and input rows.\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "Table owners typically bypass RLS unless FORCE ROW LEVEL SECURITY is enabled; test with the application role.",
+      "questionIds": [
+        "sql-rls-s1-q01",
+        "sql-rls-s1-q02",
+        "sql-rls-s1-q03",
+        "sql-rls-s1-q05"
+      ]
+    },
+    {
+      "id": "sql-app-lesson",
+      "conceptId": "sql-app",
+      "mentalModel": "Applications should bind values as parameters; batching related reads avoids N+1 round trips and transactions protect multi-statement invariants. This model helps distinguish the database's logical result from incidental storage or execution details.",
+      "snippet": "SELECT purchase_id, total\nFROM purchase\nWHERE member_id = $1\nORDER BY created_at DESC;\n-- Treat this as an isolated example; surrounding statements are omitted.",
+      "gotcha": "Parameters represent values, not identifiers; dynamic table/column names require allowlisting or safe identifier quoting.",
+      "questionIds": [
+        "sql-app-s1-q01",
+        "sql-app-s1-q02",
+        "sql-app-s1-q03",
+        "sql-app-s1-q05"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "sql-relations-s1-q01",
+      "conceptIds": [
+        "sql-relations"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes relations, keys, and normalization?",
+      "choices": [
+        "A relation stores rows with a declared shape; a primary key identifies each row and foreign keys connect rows without duplicating the related entity.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-relations-s1-q02",
+      "conceptIds": [
+        "sql-relations"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "A relation stores rows with a declared shape; a primary key identifies each row and foreign keys connect rows without duplicating the related entity.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "A primary key is unique and not null."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-relations-s1-q03",
+      "conceptIds": [
+        "sql-relations"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "primary key"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-relations-s1-q05",
+      "conceptIds": [
+        "sql-relations"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "Keys do not automatically make every business rule true; constraints must express the rules that matter."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-select-s1-q01",
+      "conceptIds": [
+        "sql-select"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes select, projection, and aliases?",
+      "choices": [
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule.",
+        "SELECT chooses expressions for the output columns; aliases name those output expressions for the result."
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-select-s1-q02",
+      "conceptIds": [
+        "sql-select"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "An alias changes the result label, not the stored column.",
+        "SELECT chooses expressions for the output columns; aliases name those output expressions for the result."
+      ],
+      "answerKey": {
+        "correct": [
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-select-s1-q03",
+      "conceptIds": [
+        "sql-select"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "SELECT"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-select-s1-q05",
+      "conceptIds": [
+        "sql-select"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "An alias is not generally available to WHERE because WHERE is evaluated before the output list."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-filter-s1-q01",
+      "conceptIds": [
+        "sql-filter"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes filtering, ordering, and pagination?",
+      "choices": [
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule.",
+        "WHERE filters rows, ORDER BY sorts the surviving rows, and LIMIT/OFFSET choose a window of that ordered result.",
+        "The result is guaranteed to follow the physical order in which rows are stored."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-filter-s1-q02",
+      "conceptIds": [
+        "sql-filter"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "Use a stable unique tie-breaker when page boundaries must be repeatable.",
+        "WHERE filters rows, ORDER BY sorts the surviving rows, and LIMIT/OFFSET choose a window of that ordered result.",
+        "The result is guaranteed to follow the physical order in which rows are stored."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-filter-s1-q03",
+      "conceptIds": [
+        "sql-filter"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "ORDER BY"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-filter-s1-q05",
+      "conceptIds": [
+        "sql-filter"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "LIMIT without a deterministic ordering can return different rows across plans or executions."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-null-s1-q01",
+      "conceptIds": [
+        "sql-null"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes null and three-valued logic?",
+      "choices": [
+        "The written layout of the SQL determines when the database applies the rule.",
+        "Comparisons involving NULL produce unknown rather than true or false; use IS NULL and account for unknown in predicates.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-null-s1-q02",
+      "conceptIds": [
+        "sql-null"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "WHERE keeps only rows whose condition is true.",
+        "Comparisons involving NULL produce unknown rather than true or false; use IS NULL and account for unknown in predicates.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-null-s1-q03",
+      "conceptIds": [
+        "sql-null"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "IS NULL"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-null-s1-q05",
+      "conceptIds": [
+        "sql-null"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "NOT (x = 5) is still unknown when x is NULL, so it does not include that row."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-expressions-s1-q01",
+      "conceptIds": [
+        "sql-expressions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes expressions, case, casts, and types?",
+      "choices": [
+        "Expressions compute values, CASE selects a value by conditions, and casts request a conversion between types.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-expressions-s1-q02",
+      "conceptIds": [
+        "sql-expressions"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "Expressions compute values, CASE selects a value by conditions, and casts request a conversion between types.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "CASE returns the result from the first matching WHEN branch."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-expressions-s1-q03",
+      "conceptIds": [
+        "sql-expressions"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "CASE"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-expressions-s1-q05",
+      "conceptIds": [
+        "sql-expressions"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "CASE branches need compatible result types; implicit conversion can change precision or comparison behavior."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-time-s1-q01",
+      "conceptIds": [
+        "sql-time"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes numeric precision, time zones, and intervals?",
+      "choices": [
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule.",
+        "Use numeric for exact decimal quantities; timestamptz represents an instant and displays it in the session time zone."
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-time-s1-q02",
+      "conceptIds": [
+        "sql-time"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "Adding an interval to timestamptz preserves calendar-aware time semantics.",
+        "Use numeric for exact decimal quantities; timestamptz represents an instant and displays it in the session time zone."
+      ],
+      "answerKey": {
+        "correct": [
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-time-s1-q03",
+      "conceptIds": [
+        "sql-time"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "timestamptz"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-time-s1-q05",
+      "conceptIds": [
+        "sql-time"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "Converting a local wall-clock time to an instant requires knowing its zone and daylight-saving rules."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-aggregate-s1-q01",
+      "conceptIds": [
+        "sql-aggregate"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes aggregates, group by, and having?",
+      "choices": [
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule.",
+        "Aggregates summarize input rows per group; WHERE filters input rows and HAVING filters groups after aggregation.",
+        "The result is guaranteed to follow the physical order in which rows are stored."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-aggregate-s1-q02",
+      "conceptIds": [
+        "sql-aggregate"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "Every non-aggregate selected expression must be grouped or functionally dependent under PostgreSQL rules.",
+        "Aggregates summarize input rows per group; WHERE filters input rows and HAVING filters groups after aggregation.",
+        "The result is guaranteed to follow the physical order in which rows are stored."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-aggregate-s1-q03",
+      "conceptIds": [
+        "sql-aggregate"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "GROUP BY"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-aggregate-s1-q05",
+      "conceptIds": [
+        "sql-aggregate"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "Filtering with WHERE on an aggregate is invalid; use HAVING for aggregate conditions."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-joins-s1-q01",
+      "conceptIds": [
+        "sql-joins"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes inner and outer joins?",
+      "choices": [
+        "The written layout of the SQL determines when the database applies the rule.",
+        "A join combines rows by a condition; an inner join keeps matches and a left join also preserves unmatched left rows.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-joins-s1-q02",
+      "conceptIds": [
+        "sql-joins"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "A left join fills right-side columns with NULL when there is no match.",
+        "A join combines rows by a condition; an inner join keeps matches and a left join also preserves unmatched left rows.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-joins-s1-q03",
+      "conceptIds": [
+        "sql-joins"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "LEFT JOIN"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-joins-s1-q05",
+      "conceptIds": [
+        "sql-joins"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "A right-table predicate in WHERE can remove null-extended rows and make a left join behave like an inner join."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-join-patterns-s1-q01",
+      "conceptIds": [
+        "sql-join-patterns"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes self, cross, anti-, and semi-joins?",
+      "choices": [
+        "Self joins relate rows in one table; cross joins form pairs; EXISTS and NOT EXISTS express semi/anti-join checks.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-join-patterns-s1-q02",
+      "conceptIds": [
+        "sql-join-patterns"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "Self joins relate rows in one table; cross joins form pairs; EXISTS and NOT EXISTS express semi/anti-join checks.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "EXISTS tests whether its subquery returns at least one row."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-join-patterns-s1-q03",
+      "conceptIds": [
+        "sql-join-patterns"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "NOT EXISTS"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-join-patterns-s1-q05",
+      "conceptIds": [
+        "sql-join-patterns"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "NOT IN can evaluate to unknown if its set contains NULL, unexpectedly removing candidate rows."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-subqueries-s1-q01",
+      "conceptIds": [
+        "sql-subqueries"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes scalar, set, exists, and correlated subqueries?",
+      "choices": [
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule.",
+        "A subquery can yield one value, a set, or an existence test; a correlated subquery reads values from its outer row."
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-subqueries-s1-q02",
+      "conceptIds": [
+        "sql-subqueries"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "A scalar subquery must return at most one row.",
+        "A subquery can yield one value, a set, or an existence test; a correlated subquery reads values from its outer row."
+      ],
+      "answerKey": {
+        "correct": [
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-subqueries-s1-q03",
+      "conceptIds": [
+        "sql-subqueries"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "EXISTS"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-subqueries-s1-q05",
+      "conceptIds": [
+        "sql-subqueries"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "A correlated subquery can run logically for each outer row; indexes and query shape affect its cost."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-set-ops-s1-q01",
+      "conceptIds": [
+        "sql-set-ops"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes union, intersect, and except?",
+      "choices": [
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule.",
+        "Set operations combine compatible query outputs by position and type; UNION removes duplicates unless ALL is specified.",
+        "The result is guaranteed to follow the physical order in which rows are stored."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-set-ops-s1-q02",
+      "conceptIds": [
+        "sql-set-ops"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "UNION ALL preserves duplicate rows and avoids deduplication.",
+        "Set operations combine compatible query outputs by position and type; UNION removes duplicates unless ALL is specified.",
+        "The result is guaranteed to follow the physical order in which rows are stored."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-set-ops-s1-q03",
+      "conceptIds": [
+        "sql-set-ops"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "UNION"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-set-ops-s1-q05",
+      "conceptIds": [
+        "sql-set-ops"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "ORDER BY after a set operation sorts the combined result, not each input independently."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-cte-s1-q01",
+      "conceptIds": [
+        "sql-cte"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes ctes and recursive queries?",
+      "choices": [
+        "The written layout of the SQL determines when the database applies the rule.",
+        "A WITH clause names a query result for a larger statement; recursive CTEs iterate a seed and recursive term until no new rows remain.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-cte-s1-q02",
+      "conceptIds": [
+        "sql-cte"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "The recursive term references the CTE name.",
+        "A WITH clause names a query result for a larger statement; recursive CTEs iterate a seed and recursive term until no new rows remain.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-cte-s1-q03",
+      "conceptIds": [
+        "sql-cte"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "WITH RECURSIVE"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-cte-s1-q05",
+      "conceptIds": [
+        "sql-cte"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "A recursive query needs a terminating condition or a finite reachable set."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-windows-s1-q01",
+      "conceptIds": [
+        "sql-windows"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes window functions, partitions, and frames?",
+      "choices": [
+        "Window functions compute across related rows while retaining each input row; PARTITION BY creates groups and ORDER BY defines sequence.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-windows-s1-q02",
+      "conceptIds": [
+        "sql-windows"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "Window functions compute across related rows while retaining each input row; PARTITION BY creates groups and ORDER BY defines sequence.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "A window frame controls which ordered rows contribute to a frame-based aggregate."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-windows-s1-q03",
+      "conceptIds": [
+        "sql-windows"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "OVER"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-windows-s1-q05",
+      "conceptIds": [
+        "sql-windows"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "A running total needs an explicit ordering and appropriate frame; peer rows can otherwise share cumulative results."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-constraints-s1-q01",
+      "conceptIds": [
+        "sql-constraints"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes constraints and referential actions?",
+      "choices": [
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule.",
+        "Constraints enforce data invariants at the database boundary; foreign-key actions define what happens when the referenced row changes."
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-constraints-s1-q02",
+      "conceptIds": [
+        "sql-constraints"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "CHECK rejects rows only when the expression is false; NULL/unknown passes unless NOT NULL is also used.",
+        "Constraints enforce data invariants at the database boundary; foreign-key actions define what happens when the referenced row changes."
+      ],
+      "answerKey": {
+        "correct": [
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-constraints-s1-q03",
+      "conceptIds": [
+        "sql-constraints"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "NOT NULL"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-constraints-s1-q05",
+      "conceptIds": [
+        "sql-constraints"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "A CHECK (value > 0) alone still permits NULL; pair it with NOT NULL when absence is forbidden."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-dml-s1-q01",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes insert, update, delete, returning, and upsert?",
+      "choices": [
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule.",
+        "DML changes rows; RETURNING reports affected values, and ON CONFLICT handles a uniqueness conflict atomically.",
+        "The result is guaranteed to follow the physical order in which rows are stored."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-dml-s1-q02",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "UPDATE ... FROM can use another relation to supply update values.",
+        "DML changes rows; RETURNING reports affected values, and ON CONFLICT handles a uniqueness conflict atomically.",
+        "The result is guaranteed to follow the physical order in which rows are stored."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-dml-s1-q03",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "RETURNING"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-dml-s1-q05",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "An UPDATE FROM join that yields several source rows for one target row has an unpredictable chosen source row."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-transactions-s1-q01",
+      "conceptIds": [
+        "sql-transactions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes transactions and isolation?",
+      "choices": [
+        "The written layout of the SQL determines when the database applies the rule.",
+        "A transaction groups statements into an all-or-nothing unit; isolation controls which concurrent changes a transaction can observe.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-transactions-s1-q02",
+      "conceptIds": [
+        "sql-transactions"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "COMMIT makes the transaction changes visible; ROLLBACK discards them.",
+        "A transaction groups statements into an all-or-nothing unit; isolation controls which concurrent changes a transaction can observe.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-transactions-s1-q03",
+      "conceptIds": [
+        "sql-transactions"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "BEGIN"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-transactions-s1-q05",
+      "conceptIds": [
+        "sql-transactions"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "A transaction does not automatically prevent every race; choose isolation or locking for the invariant."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-locks-s1-q01",
+      "conceptIds": [
+        "sql-locks"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes locks, lost updates, and select for update?",
+      "choices": [
+        "Row locks coordinate concurrent writers; SELECT FOR UPDATE locks selected rows until transaction end so a later update can rely on the locked state.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-locks-s1-q02",
+      "conceptIds": [
+        "sql-locks"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "Row locks coordinate concurrent writers; SELECT FOR UPDATE locks selected rows until transaction end so a later update can rely on the locked state.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "A conflicting updater waits for the row lock."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-locks-s1-q03",
+      "conceptIds": [
+        "sql-locks"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "FOR UPDATE"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-locks-s1-q05",
+      "conceptIds": [
+        "sql-locks"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "Locking rows in inconsistent orders can deadlock; handle transaction retries where required."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-indexes-s1-q01",
+      "conceptIds": [
+        "sql-indexes"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes indexes and explain plans?",
+      "choices": [
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule.",
+        "An index provides an access path that can reduce row visits, but has storage and write costs; EXPLAIN shows the chosen plan."
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-indexes-s1-q02",
+      "conceptIds": [
+        "sql-indexes"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "EXPLAIN ANALYZE executes the statement and reports actual timing/row counts.",
+        "An index provides an access path that can reduce row visits, but has storage and write costs; EXPLAIN shows the chosen plan."
+      ],
+      "answerKey": {
+        "correct": [
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-indexes-s1-q03",
+      "conceptIds": [
+        "sql-indexes"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "CREATE INDEX"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-indexes-s1-q05",
+      "conceptIds": [
+        "sql-indexes"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "An index is not guaranteed to be used; selectivity, table size, statistics, and query shape matter."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-views-s1-q01",
+      "conceptIds": [
+        "sql-views"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes views and materialized views?",
+      "choices": [
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule.",
+        "A view stores a query definition; a materialized view stores its result until refreshed.",
+        "The result is guaranteed to follow the physical order in which rows are stored."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-views-s1-q02",
+      "conceptIds": [
+        "sql-views"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "A normal view reflects changes to its underlying relations when queried.",
+        "A view stores a query definition; a materialized view stores its result until refreshed.",
+        "The result is guaranteed to follow the physical order in which rows are stored."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-views-s1-q03",
+      "conceptIds": [
+        "sql-views"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "MATERIALIZED"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-views-s1-q05",
+      "conceptIds": [
+        "sql-views"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "A materialized view can be stale between refreshes; refresh strategy is part of correctness."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-routines-s1-q01",
+      "conceptIds": [
+        "sql-routines"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes pl/pgsql functions and triggers?",
+      "choices": [
+        "The written layout of the SQL determines when the database applies the rule.",
+        "Functions return a value or set and execute when called; triggers invoke trigger functions in response to table events.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-routines-s1-q02",
+      "conceptIds": [
+        "sql-routines"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "A trigger function returns trigger and can inspect NEW and OLD rows.",
+        "Functions return a value or set and execute when called; triggers invoke trigger functions in response to table events.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-routines-s1-q03",
+      "conceptIds": [
+        "sql-routines"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "CREATE FUNCTION"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-routines-s1-q05",
+      "conceptIds": [
+        "sql-routines"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "A trigger firing per row may add substantial work to bulk writes."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-jsonb-s1-q01",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes jsonb operators and indexes?",
+      "choices": [
+        "JSONB stores decomposed JSON for efficient operations; operators inspect keys/values and GIN indexes can accelerate supported containment queries.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-jsonb-s1-q02",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "JSONB stores decomposed JSON for efficient operations; operators inspect keys/values and GIN indexes can accelerate supported containment queries.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The ? operator tests whether a top-level key or array string exists."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-jsonb-s1-q03",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "->>"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-jsonb-s1-q05",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "Text extraction changes the type; numeric comparisons need an explicit cast."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-migrations-s1-q01",
+      "conceptIds": [
+        "sql-migrations"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes migrations and schema evolution?",
+      "choices": [
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule.",
+        "Migrations version schema changes so an application can move between known states; safe rollout considers old and new application versions."
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-migrations-s1-q02",
+      "conceptIds": [
+        "sql-migrations"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "A backfill can populate a new column before a constraint is validated.",
+        "Migrations version schema changes so an application can move between known states; safe rollout considers old and new application versions."
+      ],
+      "answerKey": {
+        "correct": [
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-migrations-s1-q03",
+      "conceptIds": [
+        "sql-migrations"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "ALTER TABLE"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-migrations-s1-q05",
+      "conceptIds": [
+        "sql-migrations"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "Adding a non-null column without a safe default/backfill can fail or lock large tables, depending on the operation and version."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-rls-s1-q01",
+      "conceptIds": [
+        "sql-rls"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes privileges and row-level security?",
+      "choices": [
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "The written layout of the SQL determines when the database applies the rule.",
+        "Privileges control which roles may access objects; row-level security adds per-row policies after table privileges allow access.",
+        "The result is guaranteed to follow the physical order in which rows are stored."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-rls-s1-q02",
+      "conceptIds": [
+        "sql-rls"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "Changing the execution plan can change the logical meaning of the statement.",
+        "Enable RLS with ALTER TABLE ... ENABLE ROW LEVEL SECURITY.",
+        "Privileges control which roles may access objects; row-level security adds per-row policies after table privileges allow access.",
+        "The result is guaranteed to follow the physical order in which rows are stored."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-rls-s1-q03",
+      "conceptIds": [
+        "sql-rls"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "CREATE POLICY"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-rls-s1-q05",
+      "conceptIds": [
+        "sql-rls"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "Table owners typically bypass RLS unless FORCE ROW LEVEL SECURITY is enabled; test with the application role."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-app-s1-q01",
+      "conceptIds": [
+        "sql-app"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes parameterized queries, n+1, and app transactions?",
+      "choices": [
+        "The written layout of the SQL determines when the database applies the rule.",
+        "Applications should bind values as parameters; batching related reads avoids N+1 round trips and transactions protect multi-statement invariants.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Identify the SQL operation or rule involved.",
+        "Separate declared semantics from an execution detail."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-app-s1-q02",
+      "conceptIds": [
+        "sql-app"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which two statements are true about this topic?",
+      "choices": [
+        "A placeholder keeps user data separate from SQL syntax.",
+        "Applications should bind values as parameters; batching related reads avoids N+1 round trips and transactions protect multi-statement invariants.",
+        "The result is guaranteed to follow the physical order in which rows are stored.",
+        "Changing the execution plan can change the logical meaning of the statement."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Check both the row-level and statement-level behavior.",
+        "One option describes a common but unreliable assumption."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-app-s1-q03",
+      "conceptIds": [
+        "sql-app"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Name the SQL term or keyword that captures this lesson's central mechanism.",
+      "answerKey": {
+        "accept": [
+          "parameterized"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think of the keyword emphasized in the lesson example.",
+        "Use the central SQL term, not a paraphrase."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-app-s1-q05",
+      "conceptIds": [
+        "sql-app"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "State the specific caveat or trap described in this lesson.",
+      "answerKey": {
+        "accept": [
+          "Parameters represent values, not identifiers; dynamic table/column names require allowlisting or safe identifier quoting."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Think about a common assumption that fails here.",
+        "Describe the boundary condition, not just the main rule."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-member-rollup-q02",
+      "conceptIds": [
+        "sql-aggregate"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which two statements follow from the query structure?",
+      "choices": [
+        "The group filter runs after the aggregate total for each member is calculated.",
+        "The `HAVING` clause filters groups after `sum(total)` is computed.",
+        "Rows are ordered by storage position even without ORDER BY.",
+        "A CTE always materializes its result exactly once."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s2-member-rollup",
+        "file": "queries/member_rollup.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-member-rollup-q04",
+      "conceptIds": [
+        "sql-aggregate"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Click the line that most directly establishes grouped purchase totals.",
+      "answerKey": {
+        "file": "queries/member_rollup.sql",
+        "range": [
+          24,
+          24
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s2-member-rollup",
+        "file": "queries/member_rollup.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-member-rollup-q05",
+      "conceptIds": [
+        "sql-aggregate"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Which change would preserve the intended behavior described by the query?",
+      "choices": [
+        "It orders the rows without affecting group membership.",
+        "The group filter runs after the aggregate total for each member is calculated.",
+        "Remove the ordering and rely on physical row position.",
+        "The query has no effect unless an index is added."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "codeRef": {
+        "repoId": "sql-s2-member-rollup",
+        "file": "queries/member_rollup.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-unpaid-invoices-q02",
+      "conceptIds": [
+        "sql-join-patterns"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which two statements follow from the query structure?",
+      "choices": [
+        "It returns an invoice when no matching settled payment is found.",
+        "`NOT EXISTS` excludes an invoice when a matching settled payment exists.",
+        "Rows are ordered by storage position even without ORDER BY.",
+        "A CTE always materializes its result exactly once."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s2-unpaid-invoices",
+        "file": "queries/unpaid_invoices.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-unpaid-invoices-q04",
+      "conceptIds": [
+        "sql-join-patterns"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Click the line that most directly establishes anti-join with nullable payment data.",
+      "answerKey": {
+        "file": "queries/unpaid_invoices.sql",
+        "range": [
+          25,
+          25
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s2-unpaid-invoices",
+        "file": "queries/unpaid_invoices.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-unpaid-invoices-q05",
+      "conceptIds": [
+        "sql-join-patterns"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Which change would preserve the intended behavior described by the query?",
+      "choices": [
+        "It excludes every invoice whose payment reference is NULL, regardless of settlement.",
+        "It returns an invoice when no matching settled payment is found.",
+        "Remove the ordering and rely on physical row position.",
+        "The query has no effect unless an index is added."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "codeRef": {
+        "repoId": "sql-s2-unpaid-invoices",
+        "file": "queries/unpaid_invoices.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-ledger-window-q02",
+      "conceptIds": [
+        "sql-windows"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which two statements follow from the query structure?",
+      "choices": [
+        "It restarts the sum for each account and orders transactions by a stable pair.",
+        "The explicit `ROWS` frame includes prior rows through the current transaction.",
+        "Rows are ordered by storage position even without ORDER BY.",
+        "A CTE always materializes its result exactly once."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s2-ledger-window",
+        "file": "queries/ledger.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-ledger-window-q04",
+      "conceptIds": [
+        "sql-windows"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Click the line that most directly establishes ordered window frame for running balances.",
+      "answerKey": {
+        "file": "queries/ledger.sql",
+        "range": [
+          27,
+          27
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s2-ledger-window",
+        "file": "queries/ledger.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-ledger-window-q05",
+      "conceptIds": [
+        "sql-windows"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Which change would preserve the intended behavior described by the query?",
+      "choices": [
+        "It removes earlier transactions from the output before summing.",
+        "It restarts the sum for each account and orders transactions by a stable pair.",
+        "Remove the ordering and rely on physical row position.",
+        "The query has no effect unless an index is added."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "codeRef": {
+        "repoId": "sql-s2-ledger-window",
+        "file": "queries/ledger.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-json-profile-q02",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which two statements follow from the query structure?",
+      "choices": [
+        "It extracts a JSON field as text and filters by a JSONB structure.",
+        "`->>` extracts a JSON field as text, while containment tests a JSONB structure.",
+        "Rows are ordered by storage position even without ORDER BY.",
+        "A CTE always materializes its result exactly once."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s2-json-profile",
+        "file": "queries/profile_preferences.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-json-profile-q04",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Click the line that most directly establishes JSONB extraction, containment, and type conversion.",
+      "answerKey": {
+        "file": "queries/profile_preferences.sql",
+        "range": [
+          17,
+          17
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s2-json-profile",
+        "file": "queries/profile_preferences.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-json-profile-q05",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Which change would preserve the intended behavior described by the query?",
+      "choices": [
+        "It checks only whether the row has any JSON value.",
+        "It extracts a JSON field as text and filters by a JSONB structure.",
+        "Remove the ordering and rely on physical row position.",
+        "The query has no effect unless an index is added."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "codeRef": {
+        "repoId": "sql-s2-json-profile",
+        "file": "queries/profile_preferences.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-payment-write-q02",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which two statements follow from the query structure?",
+      "choices": [
+        "It silently ignores every row that violates any constraint.",
+        "`ON CONFLICT` updates the existing row identified by the provider reference.",
+        "Rows are ordered by storage position even without ORDER BY.",
+        "A CTE always materializes its result exactly once."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s2-payment-write",
+        "file": "queries/reconcile_payment.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-payment-write-q04",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Click the line that most directly establishes upsert and RETURNING behavior.",
+      "answerKey": {
+        "file": "queries/reconcile_payment.sql",
+        "range": [
+          15,
+          15
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s2-payment-write",
+        "file": "queries/reconcile_payment.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-payment-write-q05",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Which change would preserve the intended behavior described by the query?",
+      "choices": [
+        "It applies the update to every row with the same member id.",
+        "It silently ignores every row that violates any constraint.",
+        "Remove the ordering and rely on physical row position.",
+        "The query has no effect unless an index is added."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "codeRef": {
+        "repoId": "sql-s2-payment-write",
+        "file": "queries/reconcile_payment.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-membership-q02",
+      "conceptIds": [
+        "sql-joins"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which two statements follow from the query structure?",
+      "choices": [
+        "The left join retains members with no active account when the condition stays in ON.",
+        "The account state condition belongs in the join condition to preserve unmatched members.",
+        "Rows are ordered by storage position even without ORDER BY.",
+        "A CTE always materializes its result exactly once."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s2-membership",
+        "file": "queries/member_directory.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-membership-q04",
+      "conceptIds": [
+        "sql-joins"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Click the line that most directly establishes left join predicate placement and unmatched rows.",
+      "answerKey": {
+        "file": "queries/member_directory.sql",
+        "range": [
+          28,
+          28
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s2-membership",
+        "file": "queries/member_directory.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-membership-q05",
+      "conceptIds": [
+        "sql-joins"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Which change would preserve the intended behavior described by the query?",
+      "choices": [
+        "The filter turns every unmatched account into an active account.",
+        "The left join retains members with no active account when the condition stays in ON.",
+        "Remove the ordering and rely on physical row position.",
+        "The query has no effect unless an index is added."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "codeRef": {
+        "repoId": "sql-s2-membership",
+        "file": "queries/member_directory.sql"
+      },
+      "hints": [
+        "Trace which rows are selected before the final result.",
+        "Follow the clause that establishes the behavior named in the prompt."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s3-stock-q01",
+      "conceptIds": [
+        "sql-cte"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "Which statement best describes the data flow in this project?",
+      "choices": [
+        "The movement function inserts a signed event, and the view sums those events before listing items at or below the reorder point.",
+        "The view updates the stock item row whenever the dashboard reads it.",
+        "The database chooses rows by physical storage order.",
+        "The view writes data back to its source table."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s3-stock-q02",
+      "conceptIds": [
+        "sql-cte"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which two statements are supported by the project files?",
+      "choices": [
+        "The on-hand CTE groups events by item, so the view reports a derived quantity without storing a running balance.",
+        "A CTE always materializes once regardless of references.",
+        "Foreign keys automatically calculate derived totals.",
+        "The movement function inserts a signed event, and the view sums those events before listing items at or below the reorder point."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s3-stock-q04",
+      "conceptIds": [
+        "sql-cte"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "Click the line that most directly establishes the reported behavior.",
+      "answerKey": {
+        "file": "views/reorder_queue.sql",
+        "range": [
+          10,
+          10
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s3-stock-q05",
+      "conceptIds": [
+        "sql-cte"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace one recorded change from its initial storage through the routine or query that produces the reported view.",
+      "answerKey": {
+        "steps": [
+          {
+            "file": "migrations/001_schema.sql"
+          },
+          {
+            "file": "migrations/002_seed.sql"
+          },
+          {
+            "file": "functions/record_movement.sql"
+          },
+          {
+            "file": "views/reorder_queue.sql"
+          }
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s3-stock-q07",
+      "conceptIds": [
+        "sql-cte"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Summarize this database project: identify its main relations, the write path, and the query or view consumed by a caller.",
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "sql-s3-stock-sum1",
+          "point": "Stock items and signed stock events are related by a foreign key.",
+          "weight": 2
+        },
+        {
+          "id": "sql-s3-stock-sum2",
+          "point": "The function appends a movement event instead of editing a stored running total.",
+          "weight": 2
+        },
+        {
+          "id": "sql-s3-stock-sum3",
+          "point": "The view groups event deltas per item and filters the derived quantity against the reorder point.",
+          "weight": 1
+        }
+      ],
+      "task": "codebase-summary",
+      "graderContext": [
+        {
+          "file": "README.md",
+          "range": [
+            1,
+            10
+          ]
+        }
+      ],
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s3-stock-q10",
+      "conceptIds": [
+        "sql-cte"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Explain how a change reaches the final reported result and describe one boundary case.",
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "sql-s3-stock-flow1",
+          "point": "The application calls the stock movement function, which inserts one signed event and returns its identifier.",
+          "weight": 2
+        },
+        {
+          "id": "sql-s3-stock-flow2",
+          "point": "The reorder view groups all movement deltas for each active item and treats missing event rows as zero.",
+          "weight": 2
+        },
+        {
+          "id": "sql-s3-stock-flow3",
+          "point": "The view returns an item when its derived quantity is at or below the stored reorder point.",
+          "weight": 1
+        }
+      ],
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "migrations/001_schema.sql",
+          "range": [
+            1,
+            15
+          ]
+        },
+        {
+          "file": "migrations/002_seed.sql",
+          "range": [
+            1,
+            10
+          ]
+        },
+        {
+          "file": "functions/record_movement.sql",
+          "range": [
+            1,
+            20
+          ]
+        },
+        {
+          "file": "views/reorder_queue.sql",
+          "range": [
+            1,
+            17
+          ]
+        }
+      ],
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "sql-s3-enrollment-q01",
+      "conceptIds": [
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "Which statement best describes the data flow in this project?",
+      "choices": [
+        "The report removes applications that have no review because it uses an inner join.",
+        "The database chooses rows by physical storage order.",
+        "The view writes data back to its source table.",
+        "The review routine inserts a review row and returns the generated review identifier."
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s3-enrollment-q02",
+      "conceptIds": [
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which two statements are supported by the project files?",
+      "choices": [
+        "A CTE always materializes once regardless of references.",
+        "Foreign keys automatically calculate derived totals.",
+        "The review routine inserts a review row and returns the generated review identifier.",
+        "The audit report groups reviews by application, then left joins the counts so applications without reviews remain visible."
+      ],
+      "answerKey": {
+        "correct": [
+          2,
+          3
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s3-enrollment-q04",
+      "conceptIds": [
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "Click the line that most directly establishes the reported behavior.",
+      "answerKey": {
+        "file": "functions/record_review.sql",
+        "range": [
+          10,
+          10
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s3-enrollment-q05",
+      "conceptIds": [
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace one recorded change from its initial storage through the routine or query that produces the reported view.",
+      "answerKey": {
+        "steps": [
+          {
+            "file": "migrations/001_schema.sql"
+          },
+          {
+            "file": "migrations/002_seed.sql"
+          },
+          {
+            "file": "functions/record_review.sql"
+          },
+          {
+            "file": "reports/decision_audit.sql"
+          }
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s3-enrollment-q07",
+      "conceptIds": [
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Summarize this database project: identify its main relations, the write path, and the query or view consumed by a caller.",
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "sql-s3-enrollment-sum1",
+          "point": "The schema stores applications and reviewer decisions in separate relations with unique identifiers.",
+          "weight": 2
+        },
+        {
+          "id": "sql-s3-enrollment-sum2",
+          "point": "A unique constraint prevents the same reviewer from submitting two rows for one application.",
+          "weight": 2
+        },
+        {
+          "id": "sql-s3-enrollment-sum3",
+          "point": "The audit query groups review counts and left joins them to every application.",
+          "weight": 1
+        }
+      ],
+      "task": "codebase-summary",
+      "graderContext": [
+        {
+          "file": "README.md",
+          "range": [
+            1,
+            10
+          ]
+        }
+      ],
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s3-enrollment-q10",
+      "conceptIds": [
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Explain how a change reaches the final reported result and describe one boundary case.",
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "sql-s3-enrollment-flow1",
+          "point": "The write routine inserts a recommendation for one application/reviewer pair and captures the new review id.",
+          "weight": 2
+        },
+        {
+          "id": "sql-s3-enrollment-flow2",
+          "point": "The audit CTE counts recommendations per application, including filtered counts for each recommendation type.",
+          "weight": 2
+        },
+        {
+          "id": "sql-s3-enrollment-flow3",
+          "point": "The report left joins those counts onto all application rows and substitutes zero when no review exists.",
+          "weight": 1
+        }
+      ],
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "migrations/001_schema.sql",
+          "range": [
+            1,
+            17
+          ]
+        },
+        {
+          "file": "migrations/002_seed.sql",
+          "range": [
+            1,
+            10
+          ]
+        },
+        {
+          "file": "functions/record_review.sql",
+          "range": [
+            1,
+            16
+          ]
+        },
+        {
+          "file": "reports/decision_audit.sql",
+          "range": [
+            1,
+            15
+          ]
+        }
+      ],
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "sql-s3-subscriptions-q01",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "Which statement best describes the data flow in this project?",
+      "choices": [
+        "The database chooses rows by physical storage order.",
+        "The view writes data back to its source table.",
+        "The upsert uses the subscription and cycle start as a unique key, then returns the invoice identifier.",
+        "The invoice view changes payment rows when a balance is read."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s3-subscriptions-q02",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which two statements are supported by the project files?",
+      "choices": [
+        "Foreign keys automatically calculate derived totals.",
+        "The upsert uses the subscription and cycle start as a unique key, then returns the invoice identifier.",
+        "The balance view groups settled payments per invoice and subtracts that amount from the invoice amount.",
+        "A CTE always materializes once regardless of references."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s3-subscriptions-q04",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "Click the line that most directly establishes the reported behavior.",
+      "answerKey": {
+        "file": "queries/create_invoice.sql",
+        "range": [
+          6,
+          6
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s3-subscriptions-q05",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace one recorded change from its initial storage through the routine or query that produces the reported view.",
+      "answerKey": {
+        "steps": [
+          {
+            "file": "migrations/001_schema.sql"
+          },
+          {
+            "file": "migrations/002_seed.sql"
+          },
+          {
+            "file": "queries/create_invoice.sql"
+          },
+          {
+            "file": "views/account_balance.sql"
+          }
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s3-subscriptions-q07",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Summarize this database project: identify its main relations, the write path, and the query or view consumed by a caller.",
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "sql-s3-subscriptions-sum1",
+          "point": "Subscriptions define billing terms and invoice rows are unique per subscription and cycle start.",
+          "weight": 2
+        },
+        {
+          "id": "sql-s3-subscriptions-sum2",
+          "point": "The write query uses an upsert to create or refresh a cycle invoice and returns its key.",
+          "weight": 2
+        },
+        {
+          "id": "sql-s3-subscriptions-sum3",
+          "point": "The balance view aggregates settled payment amounts and derives the remaining amount.",
+          "weight": 1
+        }
+      ],
+      "task": "codebase-summary",
+      "graderContext": [
+        {
+          "file": "README.md",
+          "range": [
+            1,
+            10
+          ]
+        }
+      ],
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s3-subscriptions-q10",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Explain how a change reaches the final reported result and describe one boundary case.",
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "sql-s3-subscriptions-flow1",
+          "point": "The caller binds cycle dates and the insert-select reads the active subscription amount for that cycle.",
+          "weight": 2
+        },
+        {
+          "id": "sql-s3-subscriptions-flow2",
+          "point": "The unique cycle key routes a conflict to an update, and RETURNING provides the invoice key and amount.",
+          "weight": 2
+        },
+        {
+          "id": "sql-s3-subscriptions-flow3",
+          "point": "The balance view groups settled payments by invoice and derives the balance with a left join.",
+          "weight": 1
+        }
+      ],
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "migrations/001_schema.sql",
+          "range": [
+            1,
+            24
+          ]
+        },
+        {
+          "file": "migrations/002_seed.sql",
+          "range": [
+            1,
+            8
+          ]
+        },
+        {
+          "file": "queries/create_invoice.sql",
+          "range": [
+            1,
+            9
+          ]
+        },
+        {
+          "file": "views/account_balance.sql",
+          "range": [
+            1,
+            13
+          ]
+        }
+      ],
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "sql-s3-events-q01",
+      "conceptIds": [
+        "sql-transactions"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "Which statement best describes the data flow in this project?",
+      "choices": [
+        "The view writes data back to its source table.",
+        "A seat reservation locks the seat row, creates a held order, and links the seat before returning the order id.",
+        "The availability view reserves a seat by inserting a new order whenever it is read.",
+        "The database chooses rows by physical storage order."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s3-events-q02",
+      "conceptIds": [
+        "sql-transactions"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which two statements are supported by the project files?",
+      "choices": [
+        "A seat reservation locks the seat row, creates a held order, and links the seat before returning the order id.",
+        "The confirmation query requires a settled payment and an unexpired hold before changing the order state.",
+        "A CTE always materializes once regardless of references.",
+        "Foreign keys automatically calculate derived totals."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s3-events-q04",
+      "conceptIds": [
+        "sql-transactions"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "Click the line that most directly establishes the reported behavior.",
+      "answerKey": {
+        "file": "functions/reserve_seats.sql",
+        "range": [
+          4,
+          4
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s3-events-q05",
+      "conceptIds": [
+        "sql-transactions"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace one recorded change from its initial storage through the routine or query that produces the reported view.",
+      "answerKey": {
+        "steps": [
+          {
+            "file": "migrations/001_schema.sql"
+          },
+          {
+            "file": "functions/reserve_seats.sql"
+          },
+          {
+            "file": "functions/record_payment.sql"
+          },
+          {
+            "file": "triggers/order_audit.sql"
+          },
+          {
+            "file": "views/available_seats.sql"
+          }
+        ]
+      },
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s3-events-q07",
+      "conceptIds": [
+        "sql-transactions"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Summarize this database project: identify its main relations, the write path, and the query or view consumed by a caller.",
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "sql-s3-events-sum1",
+          "point": "The schema connects events, seats, orders, order-seat rows, and payments with keys and foreign keys.",
+          "weight": 2
+        },
+        {
+          "id": "sql-s3-events-sum2",
+          "point": "The reservation function locks a seat, checks live orders, then writes a hold and its seat link.",
+          "weight": 2
+        },
+        {
+          "id": "sql-s3-events-sum3",
+          "point": "The availability view excludes seats attached to live held or confirmed orders.",
+          "weight": 1
+        }
+      ],
+      "task": "codebase-summary",
+      "graderContext": [
+        {
+          "file": "README.md",
+          "range": [
+            1,
+            12
+          ]
+        }
+      ],
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s3-events-q10",
+      "conceptIds": [
+        "sql-transactions"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Explain how a change reaches the final reported result and describe one boundary case.",
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "sql-s3-events-flow1",
+          "point": "The reservation function locks the requested seat and checks for a live hold or confirmation before insertion.",
+          "weight": 2
+        },
+        {
+          "id": "sql-s3-events-flow2",
+          "point": "The payment function upserts provider state and confirms a held order only when the incoming state is settled.",
+          "weight": 2
+        },
+        {
+          "id": "sql-s3-events-flow3",
+          "point": "The status trigger records state changes; the availability view then derives which seats remain selectable.",
+          "weight": 1
+        }
+      ],
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "migrations/001_schema.sql",
+          "range": [
+            1,
+            5
+          ]
+        },
+        {
+          "file": "functions/reserve_seats.sql",
+          "range": [
+            1,
+            12
+          ]
+        },
+        {
+          "file": "functions/record_payment.sql",
+          "range": [
+            1,
+            13
+          ]
+        },
+        {
+          "file": "triggers/order_audit.sql",
+          "range": [
+            1,
+            10
+          ]
+        },
+        {
+          "file": "views/available_seats.sql",
+          "range": [
+            1,
+            8
+          ]
+        }
+      ],
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "README.md"
+      },
+      "hints": [
+        "Follow the dependency between the stored rows and the consumer query.",
+        "Compare the write path with the final result path."
+      ],
+      "difficulty": 5
+    }
+  ],
+  "issues": [],
+  "repoIds": [
+    "sql-s2-member-rollup",
+    "sql-s2-unpaid-invoices",
+    "sql-s2-ledger-window",
+    "sql-s2-json-profile",
+    "sql-s2-payment-write",
+    "sql-s2-membership",
+    "sql-s3-stock",
+    "sql-s3-enrollment",
+    "sql-s3-subscriptions",
+    "sql-s3-events"
+  ]
+}

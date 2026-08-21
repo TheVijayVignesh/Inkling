@@ -1,0 +1,173 @@
+{
+  "id": "js-s3-monthly",
+  "language": "js",
+  "sizeTier": "small",
+  "symbols": [
+    {
+      "file": "src/clock.js",
+      "name": "parseInstant",
+      "kind": "function",
+      "range": [
+        1,
+        5
+      ]
+    },
+    {
+      "file": "src/clock.js",
+      "name": "utcDay",
+      "kind": "function",
+      "range": [
+        7,
+        9
+      ]
+    },
+    {
+      "file": "src/clock.js",
+      "name": "instantKey",
+      "kind": "function",
+      "range": [
+        11,
+        13
+      ]
+    },
+    {
+      "file": "src/clock.js",
+      "name": "sameInstant",
+      "kind": "function",
+      "range": [
+        15,
+        17
+      ]
+    },
+    {
+      "file": "src/events.js",
+      "name": "readEvents",
+      "kind": "function",
+      "range": [
+        1,
+        7
+      ]
+    },
+    {
+      "file": "src/events.js",
+      "name": "countEvents",
+      "kind": "function",
+      "range": [
+        9,
+        11
+      ]
+    },
+    {
+      "file": "src/events.js",
+      "name": "totalAmount",
+      "kind": "function",
+      "range": [
+        13,
+        15
+      ]
+    },
+    {
+      "file": "src/group.js",
+      "name": "byUtcDay",
+      "kind": "function",
+      "range": [
+        3,
+        12
+      ]
+    },
+    {
+      "file": "src/group.js",
+      "name": "totalsByDay",
+      "kind": "function",
+      "range": [
+        14,
+        19
+      ]
+    },
+    {
+      "file": "src/group.js",
+      "name": "groupCount",
+      "kind": "function",
+      "range": [
+        21,
+        23
+      ]
+    },
+    {
+      "file": "src/report.js",
+      "name": "monthlyReport",
+      "kind": "function",
+      "range": [
+        3,
+        7
+      ]
+    },
+    {
+      "file": "src/report.js",
+      "name": "formatMonthly",
+      "kind": "function",
+      "range": [
+        9,
+        11
+      ]
+    },
+    {
+      "file": "src/report.js",
+      "name": "reportTotal",
+      "kind": "function",
+      "range": [
+        13,
+        15
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "main",
+      "kind": "function",
+      "range": [
+        4,
+        10
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "reportFor",
+      "kind": "function",
+      "range": [
+        12,
+        14
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "name": "eventCount",
+      "kind": "function",
+      "range": [
+        16,
+        18
+      ]
+    }
+  ],
+  "summaryRubric": [
+    {
+      "id": "clock",
+      "point": "`parseInstant` validates timestamps, and `utcDay` derives a UTC date string from the instant.",
+      "weight": 3
+    },
+    {
+      "id": "group",
+      "point": "`byUtcDay` groups events by that UTC date and `totalsByDay` sums each group.",
+      "weight": 3
+    },
+    {
+      "id": "report",
+      "point": "`monthlyReport` keeps rows whose UTC day starts with `2024-02` and sorts them by day.",
+      "weight": 2
+    },
+    {
+      "id": "entry",
+      "point": "`main` obtains events, formats the monthly rows, logs the output, and returns totals.",
+      "weight": 2
+    }
+  ]
+}

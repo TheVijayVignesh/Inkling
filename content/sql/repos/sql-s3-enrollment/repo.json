@@ -1,0 +1,34 @@
+{
+  "id": "sql-s3-enrollment",
+  "language": "sql",
+  "sizeTier": "small",
+  "symbols": [
+    {
+      "file": "migrations/001_schema.sql",
+      "name": "application_record",
+      "kind": "table",
+      "range": [
+        1,
+        7
+      ]
+    },
+    {
+      "file": "migrations/001_schema.sql",
+      "name": "application_review",
+      "kind": "table",
+      "range": [
+        9,
+        17
+      ]
+    },
+    {
+      "file": "functions/record_review.sql",
+      "name": "record_application_review",
+      "kind": "function",
+      "range": [
+        1,
+        16
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4837 @@
+{
+  "language": "js",
+  "concepts": [
+    {
+      "id": "js-values-copy",
+      "language": "js",
+      "title": "Values, references, and shallow copies",
+      "prerequisites": [],
+      "stage": 1
+    },
+    {
+      "id": "js-types",
+      "language": "js",
+      "title": "Primitive types and typeof",
+      "prerequisites": [
+        "js-values-copy"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-equality",
+      "language": "js",
+      "title": "Equality and coercion",
+      "prerequisites": [
+        "js-types"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-numbers",
+      "language": "js",
+      "title": "Numbers and floating-point arithmetic",
+      "prerequisites": [
+        "js-types"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-strings",
+      "language": "js",
+      "title": "Strings and template literals",
+      "prerequisites": [
+        "js-types"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-scope",
+      "language": "js",
+      "title": "Bindings, scope, and hoisting",
+      "prerequisites": [
+        "js-types"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-functions",
+      "language": "js",
+      "title": "Function parameters, defaults, and rest",
+      "prerequisites": [
+        "js-scope"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-arrows",
+      "language": "js",
+      "title": "Arrow functions",
+      "prerequisites": [
+        "js-functions"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-closures",
+      "language": "js",
+      "title": "Closures",
+      "prerequisites": [
+        "js-scope",
+        "js-functions"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-this",
+      "language": "js",
+      "title": "`this`, methods, and binding",
+      "prerequisites": [
+        "js-functions",
+        "js-arrows"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-objects",
+      "language": "js",
+      "title": "Objects, descriptors, and accessors",
+      "prerequisites": [
+        "js-values-copy",
+        "js-this"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-prototypes",
+      "language": "js",
+      "title": "Prototypes and classes",
+      "prerequisites": [
+        "js-objects"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-arrays",
+      "language": "js",
+      "title": "Arrays and iteration methods",
+      "prerequisites": [
+        "js-functions",
+        "js-values-copy"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-collections",
+      "language": "js",
+      "title": "Map, Set, and WeakMap",
+      "prerequisites": [
+        "js-objects",
+        "js-arrays"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-destructuring",
+      "language": "js",
+      "title": "Destructuring, spread, and nullish operators",
+      "prerequisites": [
+        "js-objects",
+        "js-arrays"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-modules",
+      "language": "js",
+      "title": "Modules and live bindings",
+      "prerequisites": [
+        "js-scope",
+        "js-closures"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-errors",
+      "language": "js",
+      "title": "Errors, exceptions, and finally",
+      "prerequisites": [
+        "js-functions"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-iterators",
+      "language": "js",
+      "title": "Iterators and generators",
+      "prerequisites": [
+        "js-functions",
+        "js-arrays"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-event-loop",
+      "language": "js",
+      "title": "Event loop, tasks, and microtasks",
+      "prerequisites": [
+        "js-promises"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-promises",
+      "language": "js",
+      "title": "Promises and error propagation",
+      "prerequisites": [
+        "js-functions",
+        "js-errors"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-async",
+      "language": "js",
+      "title": "Async/await and concurrency",
+      "prerequisites": [
+        "js-promises",
+        "js-event-loop"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-higher-order",
+      "language": "js",
+      "title": "Higher-order functions and composition",
+      "prerequisites": [
+        "js-functions",
+        "js-arrows"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-immutability",
+      "language": "js",
+      "title": "Immutability patterns",
+      "prerequisites": [
+        "js-values-copy",
+        "js-arrays",
+        "js-destructuring"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-json",
+      "language": "js",
+      "title": "JSON and serialization pitfalls",
+      "prerequisites": [
+        "js-objects",
+        "js-types"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-regex",
+      "language": "js",
+      "title": "Reading regular expressions",
+      "prerequisites": [
+        "js-strings"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-dates",
+      "language": "js",
+      "title": "Dates, time zones, and instants",
+      "prerequisites": [
+        "js-types",
+        "js-numbers"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "js-bug-patterns",
+      "language": "js",
+      "title": "Common bugs in real code",
+      "prerequisites": [
+        "js-numbers",
+        "js-arrays",
+        "js-closures",
+        "js-async"
+      ],
+      "stage": 1
+    }
+  ],
+  "lessons": [
+    {
+      "id": "js-lesson-values-copy",
+      "conceptId": "js-values-copy",
+      "mentalModel": "A variable holding an object refers to that object; assigning it to another variable copies the reference. Object spread creates a new outer object, but nested objects remain shared references. A shallow copy therefore isolates top-level property assignments while nested mutations can still be observed through either object.",
+      "snippet": "const source = { score: 10, nested: { active: true } };\nconst copy = { ...source };\ncopy.score = 12;\ncopy.nested.active = false;\n\nconsole.log(source.score);\nconsole.log(copy.score);\nconsole.log(source.nested.active);\n",
+      "gotcha": "A spread copy can look independent because the outer object is new. It does not recursively copy nested objects, so mutating a nested object may also change what the source reference observes.",
+      "questionIds": [
+        "js-s1-values-copy-q01",
+        "js-s1-values-copy-q03",
+        "js-s1-values-copy-q04",
+        "js-s1-values-copy-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-types",
+      "conceptId": "js-types",
+      "mentalModel": "`typeof` reports a category for a value, but its categories are intentionally coarse. In particular, `typeof null` is `\"object\"`, arrays are objects, and functions report `\"function\"`. Use a more specific check when the distinction matters.",
+      "snippet": "const values = [null, [], () => 1];\nfor (const value of values) {\n  console.log(typeof value);\n}\nconsole.log(typeof undefined);\nconsole.log(Array.isArray(values[1]));\n",
+      "gotcha": "`typeof null` returns `\"object\"` for historical reasons, and `typeof` cannot tell an array from an ordinary object.",
+      "questionIds": [
+        "js-s1-types-q01",
+        "js-s1-types-q03",
+        "js-s1-types-q04",
+        "js-s1-types-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-equality",
+      "conceptId": "js-equality",
+      "mentalModel": "`===` compares without converting operand types first. `==` applies a set of coercion rules before comparing, which can make values of different types compare equal. When reading code, identify both the operator and the actual operand types.",
+      "snippet": "const count = 0;\nconst enabled = false;\nconsole.log(count == enabled);\nconsole.log(count === enabled);\nconsole.log(null == undefined);\nconsole.log(null === undefined);\n",
+      "gotcha": "Loose equality has special cases such as `null == undefined`; it is not simply “convert both sides to numbers.”",
+      "questionIds": [
+        "js-s1-equality-q01",
+        "js-s1-equality-q03",
+        "js-s1-equality-q04",
+        "js-s1-equality-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-numbers",
+      "conceptId": "js-numbers",
+      "mentalModel": "JavaScript uses binary floating-point for ordinary `Number` values. Many decimal fractions have no exact binary representation, so arithmetic can produce a nearby value rather than the decimal result a person expects. For currency, store integer minor units or use a decimal representation.",
+      "snippet": "const total = 0.1 + 0.2;\nconsole.log(total === 0.3);\nconsole.log(total);\nconsole.log(Number.isInteger(4));\nconsole.log(Number.isSafeInteger(2 ** 53));\nconsole.log(Number.isSafeInteger(2 ** 53 - 1));\n",
+      "gotcha": "Rounding the displayed value can hide the stored approximation; exact equality is often the wrong test for computed fractions.",
+      "questionIds": [
+        "js-s1-numbers-q01",
+        "js-s1-numbers-q03",
+        "js-s1-numbers-q04",
+        "js-s1-numbers-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-strings",
+      "conceptId": "js-strings",
+      "mentalModel": "Strings are immutable primitive values. Concatenation and template literals produce new strings; they do not alter their inputs. A template literal interpolates expressions inside `${...}` and preserves ordinary whitespace and line breaks in its source.",
+      "snippet": "const name = \"Mira\";\nconst greeting = `Hello, ${name}!`;\nconst padded = \"  note  \";\nconst trimmed = padded.trim();\nconsole.log(greeting);\nconsole.log(padded.length, trimmed.length);\n",
+      "gotcha": "`trim()` returns a new string; it does not remove whitespace from the original string variable.",
+      "questionIds": [
+        "js-s1-strings-q01",
+        "js-s1-strings-q03",
+        "js-s1-strings-q04",
+        "js-s1-strings-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-scope",
+      "conceptId": "js-scope",
+      "mentalModel": "A binding is visible only in the scope where it is declared and any nested scopes. `var` is function-scoped and initialized to `undefined` before its declaration runs; `let` and `const` are block-scoped and cannot be read before their declaration is initialized. Function declarations are available throughout their scope.",
+      "snippet": "function inspect(flag) {\n  if (flag) {\n    var legacy = \"function\";\n    let local = \"block\";\n  }\n  console.log(legacy);\n  console.log(typeof local);\n}\ninspect(true);\n",
+      "gotcha": "`typeof` is safe for an undeclared identifier, but it still throws for a lexical binding in its temporal dead zone.",
+      "questionIds": [
+        "js-s1-scope-q01",
+        "js-s1-scope-q03",
+        "js-s1-scope-q04",
+        "js-s1-scope-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-functions",
+      "conceptId": "js-functions",
+      "mentalModel": "A default parameter is used when the argument is omitted or `undefined`, not for every falsy value. A rest parameter gathers remaining arguments into a new array and must be last. Functions return `undefined` when execution reaches the end without a return value.",
+      "snippet": "function sumFrom(start = 0, ...values) {\n  return values.reduce((total, value) => total + value, start);\n}\nconsole.log(sumFrom(1, 2, 3));\nconsole.log(sumFrom(undefined, 4));\nconsole.log(sumFrom(null, 4));\n",
+      "gotcha": "`null` is an explicit argument, so it does not activate the default. In this example it becomes the reducer's initial value and numeric addition coerces it to zero.",
+      "questionIds": [
+        "js-s1-functions-q01",
+        "js-s1-functions-q03",
+        "js-s1-functions-q04",
+        "js-s1-functions-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-arrows",
+      "conceptId": "js-arrows",
+      "mentalModel": "Arrow functions are expressions with concise syntax, and a single-expression body returns that expression implicitly. They do not create their own `this`, `arguments`, or constructible function behavior; they use the surrounding lexical context for `this`.",
+      "snippet": "const scale = (value, factor) => value * factor;\nconst pairs = [[1, 2], [3, 4]];\nconst products = pairs.map(([left, right]) =>\n  scale(left, right)\n);\nconsole.log(products.join(\",\"));\nconsole.log(scale.length);\n",
+      "gotcha": "Changing an expression-bodied arrow to a brace-bodied arrow requires an explicit `return` if its value should be returned.",
+      "questionIds": [
+        "js-s1-arrows-q01",
+        "js-s1-arrows-q03",
+        "js-s1-arrows-q04",
+        "js-s1-arrows-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-closures",
+      "conceptId": "js-closures",
+      "mentalModel": "A closure is a function together with access to the lexical bindings where it was created. Those bindings remain available after the outer call returns. Each invocation of a factory creates a fresh set of local bindings, while functions returned from the same invocation share those bindings.",
+      "snippet": "function makeCounter(start = 0) {\n  let count = start;\n  return () => ++count;\n}\nconst first = makeCounter(2);\nconsole.log(first(), first());\nconsole.log(makeCounter()());\n",
+      "gotcha": "A closure preserves access to a binding, not a frozen snapshot of its current value.",
+      "questionIds": [
+        "js-s1-closures-q01",
+        "js-s1-closures-q03",
+        "js-s1-closures-q04",
+        "js-s1-closures-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-this",
+      "conceptId": "js-this",
+      "mentalModel": "For an ordinary function, `this` is determined by how the function is called. A method call such as `object.method()` supplies `object` as `this`; extracting the method loses that receiver. `call`, `apply`, and `bind` can provide a receiver explicitly, while arrow functions capture `this` lexically.",
+      "snippet": "const user = {\n  name: \"Ravi\",\n  label() { return this.name; },\n};\nconst detached = user.label;\nconsole.log(user.label());\nconsole.log(user.label.call({ name: \"Nia\" }));\n",
+      "gotcha": "A method is not permanently attached to its object; the call expression supplies its receiver.",
+      "questionIds": [
+        "js-s1-this-q01",
+        "js-s1-this-q03",
+        "js-s1-this-q04",
+        "js-s1-this-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-objects",
+      "conceptId": "js-objects",
+      "mentalModel": "An object property has a descriptor that controls whether it is writable, enumerable, or configurable. Accessor properties run getter or setter functions when read or assigned. A getter computes a value at access time, so it can reflect current state without storing a separate copy.",
+      "snippet": "const meter = { _value: 3 };\nObject.defineProperty(meter, \"value\", {\n  get() { return this._value; },\n  set(next) { this._value = next; },\n  enumerable: true,\n});\nmeter.value = 5;\nconsole.log(meter.value);\nconsole.log(Object.keys(meter).join(\",\"));\n",
+      "gotcha": "Defining a property with `Object.defineProperty` defaults omitted descriptor flags to false; the literal getter above is explicitly enumerable.",
+      "questionIds": [
+        "js-s1-objects-q01",
+        "js-s1-objects-q03",
+        "js-s1-objects-q04",
+        "js-s1-objects-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-prototypes",
+      "conceptId": "js-prototypes",
+      "mentalModel": "An object can inherit property lookup from another object through its prototype chain. Class methods are placed on the class prototype and shared by instances; constructors initialize each instance. `extends` links the subclass prototype to the parent prototype, while `super` calls the parent constructor or method. Private fields such as `#name` are accessible only inside the declaring class, and static members belong to the class itself rather than each instance.",
+      "snippet": "class Animal {\n  static kind = \"animal\";\n  #name;\n  constructor(name) { this.#name = name; }\n  speak() { return `${this.#name} sound`; }\n}\nclass Dog extends Animal {\n  speak() { return super.speak() + \" bark\"; }\n}\nconst pet = new Dog(\"Milo\");\nconsole.log(pet.speak());\nconsole.log(Object.getPrototypeOf(Dog.prototype) === Animal.prototype);\nconsole.log(Animal.kind);\n",
+      "gotcha": "A method found through the prototype is still called with the instance as `this` when invoked as `pet.method()`.",
+      "questionIds": [
+        "js-s1-prototypes-q01",
+        "js-s1-prototypes-q03",
+        "js-s1-prototypes-q04",
+        "js-s1-prototypes-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-arrays",
+      "conceptId": "js-arrays",
+      "mentalModel": "`map` transforms each element into a new array, `filter` keeps matching elements, and `reduce` accumulates a result. These methods do not mutate the source array by themselves, but callbacks can mutate shared values. A numeric sort needs a comparator because the default order is based on string representations.",
+      "snippet": "const scores = [8, 2, 11];\nconst doubled = scores.map((score) => score * 2);\nconst passing = doubled.filter((score) => score >= 10);\nconst total = passing.reduce((sum, score) => sum + score, 0);\nconsole.log(scores.join(\",\"));\nconsole.log(passing.join(\",\"), total);\n",
+      "gotcha": "Calling `sort()` without a comparator sorts values as strings, so numeric arrays can end up in an unexpected order.",
+      "questionIds": [
+        "js-s1-arrays-q01",
+        "js-s1-arrays-q03",
+        "js-s1-arrays-q04",
+        "js-s1-arrays-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-collections",
+      "conceptId": "js-collections",
+      "mentalModel": "`Map` stores key-value pairs with keys of any type and preserves insertion order. `Set` stores unique values. `WeakMap` keys must be objects and are weakly held, so entries do not keep their keys alive; it is not iterable and has no `size` property.",
+      "snippet": "const key = { id: 1 };\nconst map = new Map([[key, \"first\"]]);\nmap.set(key, \"updated\");\nconst tags = new Set([\"new\", \"new\", \"used\"]);\nconst weak = new WeakMap([[key, true]]);\nconsole.log(map.size, map.get(key));\nconsole.log(tags.size, weak.get(key));\n",
+      "gotcha": "A `Map` compares object keys by identity, not by matching their property contents.",
+      "questionIds": [
+        "js-s1-collections-q01",
+        "js-s1-collections-q03",
+        "js-s1-collections-q04",
+        "js-s1-collections-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-destructuring",
+      "conceptId": "js-destructuring",
+      "mentalModel": "Destructuring reads values from arrays or objects into bindings; rest collects remaining properties or elements. Optional chaining stops property access when its left side is nullish, and `??` uses its fallback only for `null` or `undefined`, unlike `||`, which also falls back for other falsy values.",
+      "snippet": "const settings = { retries: 0, theme: null, extra: true };\nconst { retries, ...rest } = settings;\nconst theme = settings.theme ?? \"light\";\nconst retryLimit = retries || 3;\nconsole.log(theme, retryLimit);\nconsole.log(rest.extra, settings.missing?.value);\n",
+      "gotcha": "`||` treats zero as missing, while `??` preserves zero and falls back only for nullish values.",
+      "questionIds": [
+        "js-s1-destructuring-q01",
+        "js-s1-destructuring-q03",
+        "js-s1-destructuring-q04",
+        "js-s1-destructuring-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-modules",
+      "conceptId": "js-modules",
+      "mentalModel": "An ES module has its own top-level scope. An exported binding is live: importers observe the current value of that binding rather than a one-time copied snapshot. Imports are read-only views, and cyclic imports can expose bindings before their initialization is complete.",
+      "snippet": "function createModule() {\n  let current = 1;\n  return {\n    read: () => current,\n    advance: () => { current += 1; },\n  };\n}\nconst counterModule = createModule();\nconsole.log(counterModule.read());\ncounterModule.advance();\nconsole.log(counterModule.read());\n",
+      "gotcha": "An exported `let` binding is live, but an importing module cannot assign to the imported name.",
+      "questionIds": [
+        "js-s1-modules-q01",
+        "js-s1-modules-q03",
+        "js-s1-modules-q04",
+        "js-s1-modules-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-errors",
+      "conceptId": "js-errors",
+      "mentalModel": "`throw` transfers control to the nearest matching `catch`, skipping the rest of the current `try` block. A `finally` block runs whether the try succeeds or throws, unless execution is terminated in an unusual way. Throwing a meaningful `Error` subtype lets callers distinguish failure categories.",
+      "snippet": "function parseCount(text) {\n  try {\n    if (text === \"\") throw new RangeError(\"empty\");\n    return Number(text);\n  } catch (error) {\n    console.log(error.name);\n  } finally {\n    console.log(\"checked\");\n  }\n}\nparseCount(\"\");\n",
+      "gotcha": "A `return` from `finally` can override a pending return or suppress a thrown error, so avoid control flow there.",
+      "questionIds": [
+        "js-s1-errors-q01",
+        "js-s1-errors-q03",
+        "js-s1-errors-q04",
+        "js-s1-errors-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-iterators",
+      "conceptId": "js-iterators",
+      "mentalModel": "An iterator returns an object with a `next()` method; each call yields an object with `value` and `done`. A generator function creates an iterator whose execution pauses at each `yield` and resumes on the next call. The sequence is produced lazily rather than all at once.",
+      "snippet": "function* ids() {\n  yield 4;\n  yield 7;\n}\nconst sequence = ids();\nconsole.log(sequence.next().value);\nconsole.log(sequence.next().done);\nconsole.log(sequence.next().done);\n",
+      "gotcha": "Calling a generator function creates an iterator; its body does not run through all yields immediately.",
+      "questionIds": [
+        "js-s1-iterators-q01",
+        "js-s1-iterators-q03",
+        "js-s1-iterators-q04",
+        "js-s1-iterators-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-event-loop",
+      "conceptId": "js-event-loop",
+      "mentalModel": "Synchronous code on the current call stack runs first. Promise reactions are queued as microtasks and are drained after the current stack empties. Timer callbacks are tasks, which run in a later event-loop turn after the microtask queue has been processed.",
+      "snippet": "console.log(\"sync\");\nsetTimeout(() => console.log(\"task\"), 0);\nPromise.resolve().then(() => console.log(\"microtask\"));\nconsole.log(\"end\");\n",
+      "gotcha": "A zero-delay timer does not run inline; it schedules a task after the current stack and queued microtasks.",
+      "questionIds": [
+        "js-s1-event-loop-q01",
+        "js-s1-event-loop-q03",
+        "js-s1-event-loop-q04",
+        "js-s1-event-loop-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-promises",
+      "conceptId": "js-promises",
+      "mentalModel": "A promise represents a result that may become fulfilled or rejected. A `then` handler returns a new promise, and its return value becomes the next fulfillment value; a thrown error or rejected promise moves the chain to rejection. `all`, `allSettled`, and `race` differ in how they combine input outcomes.",
+      "snippet": "const result = Promise.resolve(2)\n  .then((value) => value + 3)\n  .then((value) => value * 2);\nresult.then((value) => console.log(value));\nconsole.log(\"scheduled\");\n",
+      "gotcha": "Forgetting to return a value from a `then` handler makes the next handler receive `undefined`.",
+      "questionIds": [
+        "js-s1-promises-q01",
+        "js-s1-promises-q03",
+        "js-s1-promises-q04",
+        "js-s1-promises-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-async",
+      "conceptId": "js-async",
+      "mentalModel": "An `async` function always returns a promise. `await` pauses only that async function until the awaited value settles; it does not block the entire event loop. Sequential awaits wait one after another, while starting multiple promises before awaiting them can run independent work concurrently.",
+      "snippet": "async function readPair() {\n  const first = await Promise.resolve(\"A\");\n  const second = await Promise.resolve(\"B\");\n  return first + second;\n}\nreadPair().then(console.log);\nconsole.log(\"started\");\n",
+      "gotcha": "Calling an async function without awaiting or handling its returned promise can leave rejection unobserved by the caller.",
+      "questionIds": [
+        "js-s1-async-q01",
+        "js-s1-async-q03",
+        "js-s1-async-q04",
+        "js-s1-async-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-higher-order",
+      "conceptId": "js-higher-order",
+      "mentalModel": "A higher-order function accepts a function, returns one, or both. Composition connects small functions so the output of one becomes the input of another. Callbacks are values: they can be stored, passed, and invoked later by the receiving function.",
+      "snippet": "const addTax = (amount) => amount + 2;\nconst double = (amount) => amount * 2;\nconst compose = (outer, inner) => (value) => outer(inner(value));\nconst price = compose(double, addTax);\nconsole.log(price(3));\nconsole.log(typeof compose);\n",
+      "gotcha": "Composition order matters: `compose(outer, inner)` runs `inner` first, then passes its result to `outer`.",
+      "questionIds": [
+        "js-s1-higher-order-q01",
+        "js-s1-higher-order-q03",
+        "js-s1-higher-order-q04",
+        "js-s1-higher-order-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-immutability",
+      "conceptId": "js-immutability",
+      "mentalModel": "An immutable update creates new containers along the path to changed data while retaining unchanged values. This makes the state transition visible by identity and avoids surprising changes through shared references. A shallow copy still shares any nested objects that were not copied.",
+      "snippet": "const state = { user: { name: \"Ari\" }, count: 1 };\nconst next = { ...state, count: state.count + 1 };\nconsole.log(state.count, next.count);\nconsole.log(state === next);\nconsole.log(state.user === next.user);\n",
+      "gotcha": "A shallow immutable update can safely replace a top-level property while still sharing nested objects.",
+      "questionIds": [
+        "js-s1-immutability-q01",
+        "js-s1-immutability-q03",
+        "js-s1-immutability-q04",
+        "js-s1-immutability-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-json",
+      "conceptId": "js-json",
+      "mentalModel": "`JSON.stringify` serializes JSON-compatible data, not arbitrary JavaScript state. Object properties whose values are `undefined` are omitted, `NaN` becomes `null`, and dates serialize as ISO strings. Parsing JSON creates data values but does not restore custom prototypes, methods, or special numeric values.",
+      "snippet": "const record = { score: NaN, hidden: undefined, when: new Date(\"2024-01-02T00:00:00Z\") };\nconst text = JSON.stringify(record);\nconst restored = JSON.parse(text);\nconsole.log(text);\nconsole.log(Object.hasOwn(restored, \"hidden\"));\nconsole.log(restored.score);\n",
+      "gotcha": "A JSON round trip is lossy for values such as `undefined`, `NaN`, functions, and class instances.",
+      "questionIds": [
+        "js-s1-json-q01",
+        "js-s1-json-q03",
+        "js-s1-json-q04",
+        "js-s1-json-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-regex",
+      "conceptId": "js-regex",
+      "mentalModel": "A regular expression pattern describes text structure. Anchors such as `^` and `$` constrain a match to the start and end; groups capture portions of a match; quantifiers such as `+` require one or more repetitions. Flags change matching behavior, and `g`/`y` expressions carry mutable `lastIndex` state.",
+      "snippet": "const pattern = /^item-(\\d+)$/;\nconst match = pattern.exec(\"item-42\");\nconsole.log(match[0]);\nconsole.log(match[1]);\nconsole.log(pattern.test(\"item-x\"));\n",
+      "gotcha": "Global and sticky regular expressions are stateful across repeated `test` or `exec` calls because of `lastIndex`.",
+      "questionIds": [
+        "js-s1-regex-q01",
+        "js-s1-regex-q03",
+        "js-s1-regex-q04",
+        "js-s1-regex-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-dates",
+      "conceptId": "js-dates",
+      "mentalModel": "A JavaScript `Date` represents an instant as milliseconds from the Unix epoch; local-time getters interpret that instant in the host time zone. ISO strings with `Z` or an explicit offset identify an instant, while date-only strings have their own parsing rules. Store instants consistently and format for a named time zone at the presentation boundary.",
+      "snippet": "const instant = new Date(\"2024-01-02T00:00:00+05:30\");\nconsole.log(instant.toISOString());\nconsole.log(instant.getTime());\nconst sameInstant = new Date(\"2024-01-01T18:30:00Z\");\nconsole.log(instant.getTime() === sameInstant.getTime());\n",
+      "gotcha": "Local-time getters depend on the machine time zone, so their output is unsuitable for deterministic cross-zone checks.",
+      "questionIds": [
+        "js-s1-dates-q01",
+        "js-s1-dates-q03",
+        "js-s1-dates-q04",
+        "js-s1-dates-q06"
+      ]
+    },
+    {
+      "id": "js-lesson-bug-patterns",
+      "conceptId": "js-bug-patterns",
+      "mentalModel": "Many bugs come from a small mismatch between the programmer’s mental model and actual execution: inclusive bounds that visit one extra index, shared mutable state, stale captured values, floating-point currency, accidental string concatenation, or a missing return. Trace the concrete value through the exact path before proposing a fix.",
+      "snippet": "const prices = [125, 250];\nlet total = 0;\nfor (let index = 0; index <= prices.length; index++) {\n  total += prices[index];\n}\nconsole.log(total);\nconsole.log(Number.isNaN(total));\n",
+      "gotcha": "An out-of-range array read returns `undefined`; adding it to a number produces `NaN`, which can contaminate later calculations.",
+      "questionIds": [
+        "js-s1-bug-patterns-q01",
+        "js-s1-bug-patterns-q03",
+        "js-s1-bug-patterns-q04",
+        "js-s1-bug-patterns-q06"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "js-s1-values-copy-q01",
+      "conceptIds": [
+        "js-values-copy"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict the three lines printed by the snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Object spread creates a new outer object.",
+        "Check whether `nested` itself was copied."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-values-copy-q03",
+      "conceptIds": [
+        "js-values-copy"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true immediately after `const copy = { ...source }`?",
+      "choices": [
+        "`copy` and `source` refer to different outer objects.",
+        "`copy.nested` and `source.nested` refer to the same nested object.",
+        "Changing `copy.score` must change `source.score`.",
+        "Object spread recursively clones every nested object."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Separate the outer object's identity from the values of its properties.",
+        "A nested object property is itself a reference."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-values-copy-q04",
+      "conceptIds": [
+        "js-values-copy"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number does `source.score` contain after `copy.score = 12`?",
+      "answerKey": {
+        "accept": [
+          "10"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "`score` is a top-level property.",
+        "The spread copy has its own top-level `score` property."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-values-copy-q06",
+      "conceptIds": [
+        "js-values-copy"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The caller expects `source.score` to remain 10 after changing `copy.score`. Click the line that prevents that expectation.\n\n```js\nconst source = { score: 10 };\nconst copy = source;\ncopy.score = 12;\nconsole.log(source.score);\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Look at the operation that creates `copy`.",
+        "Does that operation create an object or another reference to the same object?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-types-q01",
+      "conceptIds": [
+        "js-types"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-types-q03",
+      "conceptIds": [
+        "js-types"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which `typeof` results match the values in this lesson?",
+      "choices": [
+        "`typeof null` is `\"object\"`.",
+        "`typeof []` is `\"object\"`.",
+        "`typeof (() => 1)` is `\"function\"`.",
+        "`typeof undefined` is `\"null\"`."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-types-q04",
+      "conceptIds": [
+        "js-types"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What exact string does `typeof undefined` produce?",
+      "answerKey": {
+        "accept": [
+          "undefined"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-types-q06",
+      "conceptIds": [
+        "js-types"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This branch should run only for arrays. Click the line with the unreliable check.\n\n```js\nfunction label(value) {\n  if (typeof value === \"object\") {\n    return \"list\";\n  }\n  return \"other\";\n}\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-equality-q01",
+      "conceptIds": [
+        "js-equality"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-equality-q03",
+      "conceptIds": [
+        "js-equality"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the comparisons shown?",
+      "choices": [
+        "`0 == false` is true.",
+        "`0 === false` is true.",
+        "`null == undefined` is true.",
+        "`null === undefined` is true."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-equality-q04",
+      "conceptIds": [
+        "js-equality"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What boolean value does `0 === false` produce?",
+      "answerKey": {
+        "accept": [
+          "false"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-equality-q06",
+      "conceptIds": [
+        "js-equality"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The condition should accept only the number zero, not other coercible values. Click the line to review.\n\n```js\nfunction isZero(value) {\n  return value == 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-numbers-q01",
+      "conceptIds": [
+        "js-numbers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-numbers-q03",
+      "conceptIds": [
+        "js-numbers"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements fit JavaScript `Number` behavior?",
+      "choices": [
+        "Some decimal fractions are approximate in binary floating-point.",
+        "`Number.isInteger(4)` returns true.",
+        "`2 ** 53` is a safe integer.",
+        "`Number.isSafeInteger(2 ** 53 - 1)` returns true."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-numbers-q04",
+      "conceptIds": [
+        "js-numbers"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What does `Number.isSafeInteger(2 ** 53)` return?",
+      "answerKey": {
+        "accept": [
+          "false"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-numbers-q06",
+      "conceptIds": [
+        "js-numbers"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A money total should use exact cents. Click the line that introduces a binary fraction.\n\n```js\nfunction totalDollars(price, quantity) {\n  return price * quantity + 0.1;\n}\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-strings-q01",
+      "conceptIds": [
+        "js-strings"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-strings-q03",
+      "conceptIds": [
+        "js-strings"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about this lesson are true?",
+      "choices": [
+        "The template literal inserts the value of `name`.",
+        "`trim()` mutates the original string.",
+        "The original `padded` string has length 8.",
+        "The trimmed result has length 4."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-strings-q04",
+      "conceptIds": [
+        "js-strings"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many characters are in `trimmed`?",
+      "answerKey": {
+        "accept": [
+          "4"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-strings-q06",
+      "conceptIds": [
+        "js-strings"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The code expects `padded` itself to lose its spaces. Click the line that makes that assumption.\n\n```js\nconst padded = \"  note  \";\npadded.trim();\nconsole.log(padded.length);\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-scope-q01",
+      "conceptIds": [
+        "js-scope"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-scope-q03",
+      "conceptIds": [
+        "js-scope"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements match the function shown?",
+      "choices": [
+        "`legacy` is visible after the `if` block.",
+        "`local` is visible after the `if` block.",
+        "`var` is scoped to the containing function.",
+        "`let` is scoped to the containing function."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-scope-q04",
+      "conceptIds": [
+        "js-scope"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What string does `console.log(legacy)` print?",
+      "answerKey": {
+        "accept": [
+          "function"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-scope-q06",
+      "conceptIds": [
+        "js-scope"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The value is needed after the conditional block. Click its declaration, which gives it a narrower scope than the caller expects.\n\n```js\nfunction getMessage(ready) {\n  if (ready) {\n    let message = \"go\";\n  }\n  return message;\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-functions-q01",
+      "conceptIds": [
+        "js-functions"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-functions-q03",
+      "conceptIds": [
+        "js-functions"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for `sumFrom`?",
+      "choices": [
+        "The default is used for `undefined`.",
+        "The default is used for `null`.",
+        "`values` is an array of the arguments after `start`.",
+        "A rest parameter may appear before another required parameter."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-functions-q04",
+      "conceptIds": [
+        "js-functions"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number does `sumFrom(1, 2, 3)` return?",
+      "answerKey": {
+        "accept": [
+          "6"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-functions-q06",
+      "conceptIds": [
+        "js-functions"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This function is intended to return the computed total. Click the line where execution finishes without returning it.\n\n```js\nfunction total(values) {\n  values.reduce((sum, value) => sum + value, 0);\n}\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-arrows-q01",
+      "conceptIds": [
+        "js-arrows"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-arrows-q03",
+      "conceptIds": [
+        "js-arrows"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about arrow functions are true?",
+      "choices": [
+        "An expression body returns its value implicitly.",
+        "An arrow function has its own `this` binding.",
+        "An arrow function can be called with `new`.",
+        "An arrow uses the surrounding lexical `this`."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-arrows-q04",
+      "conceptIds": [
+        "js-arrows"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What is the value of `scale.length`?",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-arrows-q06",
+      "conceptIds": [
+        "js-arrows"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The callback should return each doubled value. Click the line where the brace body omits that return.\n\n```js\nconst doubled = [1, 2, 3].map((value) => {\n  value * 2;\n});\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-closures-q01",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-closures-q03",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true about these counters?",
+      "choices": [
+        "The first counter starts at 2.",
+        "Each call to `first` uses the same closed-over binding.",
+        "The separately created counter shares the first counter's binding.",
+        "The returned function increments before returning."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-closures-q04",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number does the first call to `first()` return?",
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-closures-q06",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Each counter should keep an independent count. Click the declaration placed at a scope shared by all calls.\n\n```js\nlet count = 0;\nfunction makeCounter() {\n  return () => ++count;\n}\n```",
+      "answerKey": {
+        "lines": [
+          1
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-this-q01",
+      "conceptIds": [
+        "js-this"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-this-q03",
+      "conceptIds": [
+        "js-this"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about the code are true?",
+      "choices": [
+        "`user.label()` supplies `user` as `this`.",
+        "`user.label.call(x)` supplies `x` as `this`.",
+        "Assigning `user.label` to `detached` permanently binds `user`.",
+        "An arrow function creates its own dynamic `this`."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-this-q04",
+      "conceptIds": [
+        "js-this"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What string does the first `console.log` print?",
+      "answerKey": {
+        "accept": [
+          "Ravi"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-this-q06",
+      "conceptIds": [
+        "js-this"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The callback should keep `user` as its receiver after extraction. Click the line where it loses the method-call form.\n\n```js\nconst user = { name: \"Ravi\", label() { return this.name; } };\nconst show = user.label;\nconsole.log(show());\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-objects-q01",
+      "conceptIds": [
+        "js-objects"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-objects-q03",
+      "conceptIds": [
+        "js-objects"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements match the object in the snippet?",
+      "choices": [
+        "Reading `value` invokes its getter.",
+        "`value` is enumerable in this descriptor.",
+        "`value` is a data property that stores its own number.",
+        "The getter reads `_value` through `this`."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-objects-q04",
+      "conceptIds": [
+        "js-objects"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number does `meter.value` return after the increment?",
+      "answerKey": {
+        "accept": [
+          "5"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-objects-q06",
+      "conceptIds": [
+        "js-objects"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The property should be read-only by assignment. Click the descriptor setting that currently permits writes.\n\n```js\nObject.defineProperty(config, \"mode\", {\n  value: \"safe\",\n  writable: true,\n});\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-prototypes-q01",
+      "conceptIds": [
+        "js-prototypes"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-prototypes-q03",
+      "conceptIds": [
+        "js-prototypes"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about `Dog` and `Animal` are true?",
+      "choices": [
+        "`Dog` instances inherit from `Dog.prototype`.",
+        "`Dog.prototype` inherits from `Animal.prototype`.",
+        "Code outside `Animal` can read `pet.#name` directly.",
+        "`Animal.kind` is a static property on the class."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-prototypes-q04",
+      "conceptIds": [
+        "js-prototypes"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What string does `pet.speak()` return?",
+      "answerKey": {
+        "accept": [
+          "Milo sound bark"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-prototypes-q06",
+      "conceptIds": [
+        "js-prototypes"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The subclass should preserve the parent initialization. Click the constructor line that omits it.\n\n```js\nclass NamedDog extends Animal {\n  constructor(name) {\n    this.name = name;\n  }\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-arrays-q01",
+      "conceptIds": [
+        "js-arrays"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-arrays-q03",
+      "conceptIds": [
+        "js-arrays"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about this pipeline are true?",
+      "choices": [
+        "`doubled` is a new array.",
+        "`passing` keeps values at least 10.",
+        "`total` is the sum of the values in `passing`.",
+        "`scores` is sorted in place."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-arrays-q04",
+      "conceptIds": [
+        "js-arrays"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number is stored in `total`?",
+      "answerKey": {
+        "accept": [
+          "38"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-arrays-q06",
+      "conceptIds": [
+        "js-arrays"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The numbers should sort in ascending numeric order. Click the line that uses the default string ordering.\n\n```js\nconst values = [2, 10, 3];\nvalues.sort();\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-collections-q01",
+      "conceptIds": [
+        "js-collections"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-collections-q03",
+      "conceptIds": [
+        "js-collections"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about these collections are true?",
+      "choices": [
+        "The `Set` contains two unique strings.",
+        "`Map` can use an object as a key.",
+        "`WeakMap` can be iterated with `for...of`.",
+        "`WeakMap` keys must be objects."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-collections-q04",
+      "conceptIds": [
+        "js-collections"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many unique values are in `tags`?",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-collections-q06",
+      "conceptIds": [
+        "js-collections"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The caller expects the lookup to find the entry because the objects have matching fields. Click the line where identity differs.\n\n```js\nconst first = { id: 1 };\nconst second = { id: 1 };\nconst values = new Map([[first, \"a\"]]);\nconsole.log(values.get(second));\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-destructuring-q01",
+      "conceptIds": [
+        "js-destructuring"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-destructuring-q03",
+      "conceptIds": [
+        "js-destructuring"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the code?",
+      "choices": [
+        "`rest` contains the `extra` property.",
+        "`theme` becomes `\"light\"`.",
+        "`settings.missing?.value` throws when `missing` is undefined.",
+        "`retries` remains the number 0."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-destructuring-q04",
+      "conceptIds": [
+        "js-destructuring"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What string does the first `console.log` print?",
+      "answerKey": {
+        "accept": [
+          "light 3"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-destructuring-q06",
+      "conceptIds": [
+        "js-destructuring"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This access should safely produce undefined when `user.profile` is missing. Click the line that can throw.\n\n```js\nfunction city(user) {\n  return user.profile.city;\n}\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-modules-q01",
+      "conceptIds": [
+        "js-modules"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-modules-q03",
+      "conceptIds": [
+        "js-modules"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about ES modules are true?",
+      "choices": [
+        "Each module has its own top-level scope.",
+        "An import is a writable local copy of the exported binding.",
+        "An importer observes later updates to a live exported binding.",
+        "Circular dependencies can expose not-yet-initialized bindings."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-modules-q04",
+      "conceptIds": [
+        "js-modules"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number does the second `read()` return?",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-modules-q06",
+      "conceptIds": [
+        "js-modules"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The importer should only read this binding. Click the line that attempts to assign to an imported name.\n\n```js\nimport { status } from \"./state.js\";\nstatus = \"ready\";\nconsole.log(status);\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-errors-q01",
+      "conceptIds": [
+        "js-errors"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-errors-q03",
+      "conceptIds": [
+        "js-errors"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements match the function?",
+      "choices": [
+        "The thrown value is an instance of `RangeError`.",
+        "The `return Number(text)` runs for the empty string.",
+        "`finally` runs after the catch handler.",
+        "The catch handler logs the error name."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-errors-q04",
+      "conceptIds": [
+        "js-errors"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What error name is printed?",
+      "answerKey": {
+        "accept": [
+          "RangeError"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-errors-q06",
+      "conceptIds": [
+        "js-errors"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The caller needs the validation error to propagate. Click the line that returns instead of rethrowing it.\n\n```js\ntry {\n  validate(input);\n} catch (error) {\n  return null;\n}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-iterators-q01",
+      "conceptIds": [
+        "js-iterators"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-iterators-q03",
+      "conceptIds": [
+        "js-iterators"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about `sequence` are true?",
+      "choices": [
+        "The generator body starts when `next()` is called.",
+        "The first `next()` yields value 4.",
+        "The second `next()` has `done: true`.",
+        "The iterator can resume after a `yield`."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-iterators-q04",
+      "conceptIds": [
+        "js-iterators"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number is yielded by the first `next()` call?",
+      "answerKey": {
+        "accept": [
+          "4"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-iterators-q06",
+      "conceptIds": [
+        "js-iterators"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This generator should provide a value before it is exhausted. Click the line that reports completion immediately.\n\n```js\nfunction* values() {\n  return 9;\n}\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-event-loop-q01",
+      "conceptIds": [
+        "js-event-loop"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-event-loop-q03",
+      "conceptIds": [
+        "js-event-loop"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which ordering claims match the event loop?",
+      "choices": [
+        "Both synchronous logs occur before the microtask.",
+        "The promise callback is a microtask.",
+        "The timer callback is a task.",
+        "The timer callback runs before the current stack finishes."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-event-loop-q04",
+      "conceptIds": [
+        "js-event-loop"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which word is printed third?",
+      "answerKey": {
+        "accept": [
+          "microtask"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-event-loop-q06",
+      "conceptIds": [
+        "js-event-loop"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The developer expects this callback to run before the next synchronous statement. Click the line that schedules it for later.\n\n```js\nsetTimeout(() => console.log(\"later\"), 0);\nconsole.log(\"now\");\n```",
+      "answerKey": {
+        "lines": [
+          1
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-promises-q01",
+      "conceptIds": [
+        "js-promises"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-promises-q03",
+      "conceptIds": [
+        "js-promises"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about the chain are true?",
+      "choices": [
+        "The first handler returns 5.",
+        "The second handler returns 10.",
+        "The `result` promise is already fulfilled synchronously before the handlers run.",
+        "`scheduled` prints before the promise reactions."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-promises-q04",
+      "conceptIds": [
+        "js-promises"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number is printed by the final promise handler?",
+      "answerKey": {
+        "accept": [
+          "10"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-promises-q06",
+      "conceptIds": [
+        "js-promises"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The caller expects the error to reach its catch handler. Click the handler that swallows it by returning a normal value.\n\n```js\nloadData()\n  .then((data) => render(data))\n  .catch((error) => {\n    console.log(error);\n    return null;\n  })\n  .then(showSuccess);\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-async-q01",
+      "conceptIds": [
+        "js-async"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-async-q03",
+      "conceptIds": [
+        "js-async"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about `readPair` are true?",
+      "choices": [
+        "Calling it returns a promise.",
+        "The two awaits are sequential.",
+        "The function returns the string `AB` synchronously.",
+        "The outer synchronous code continues while it is suspended."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-async-q04",
+      "conceptIds": [
+        "js-async"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What string is passed to the final `console.log`?",
+      "answerKey": {
+        "accept": [
+          "AB"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-async-q06",
+      "conceptIds": [
+        "js-async"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The function intends to return the fetched value, not a promise that has not been resolved by it. Click the line missing the wait.\n\n```js\nasync function getValue() {\n  const value = loadValue();\n  return value;\n}\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-higher-order-q01",
+      "conceptIds": [
+        "js-higher-order"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-higher-order-q03",
+      "conceptIds": [
+        "js-higher-order"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about `compose` are true?",
+      "choices": [
+        "It returns a function.",
+        "It accepts two function arguments.",
+        "The inner function receives the final output.",
+        "The returned function passes its input through both functions."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-higher-order-q04",
+      "conceptIds": [
+        "js-higher-order"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number does `price(3)` return?",
+      "answerKey": {
+        "accept": [
+          "10"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-higher-order-q06",
+      "conceptIds": [
+        "js-higher-order"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The composed function should return the computed result. Click the line that omits a return.\n\n```js\nconst compose = (outer, inner) => (value) => {\n  outer(inner(value));\n};\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-immutability-q01",
+      "conceptIds": [
+        "js-immutability"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-immutability-q03",
+      "conceptIds": [
+        "js-immutability"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements match this update?",
+      "choices": [
+        "`next` is a different outer object from `state`.",
+        "`state.count` remains 1.",
+        "`next.count` is 2.",
+        "`state.user` and `next.user` are separate objects."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-immutability-q04",
+      "conceptIds": [
+        "js-immutability"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number is stored in `next.count`?",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-immutability-q06",
+      "conceptIds": [
+        "js-immutability"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The update should leave the original count unchanged. Click the line that mutates the original object.\n\n```js\nfunction increment(state) {\n  state.count += 1;\n  return state;\n}\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-json-q01",
+      "conceptIds": [
+        "js-json"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-json-q03",
+      "conceptIds": [
+        "js-json"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which transformations occur during this serialization?",
+      "choices": [
+        "The `hidden` property is omitted.",
+        "`NaN` is serialized as `null`.",
+        "The date becomes an ISO string.",
+        "The parsed `score` becomes `NaN` again."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-json-q04",
+      "conceptIds": [
+        "js-json"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What value does `restored.score` contain?",
+      "answerKey": {
+        "accept": [
+          "null"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-json-q06",
+      "conceptIds": [
+        "js-json"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The consumer expects the function to survive the JSON round trip. Click the serialization line that drops it.\n\n```js\nconst payload = { run() { return 1; }, id: 7 };\nconst text = JSON.stringify(payload);\nconst restored = JSON.parse(text);\nrestored.run();\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-regex-q01",
+      "conceptIds": [
+        "js-regex"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-regex-q03",
+      "conceptIds": [
+        "js-regex"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about this pattern are true?",
+      "choices": [
+        "`^` anchors the match at the start.",
+        "`$` anchors the match at the end.",
+        "`\\d+` captures one or more digits.",
+        "The pattern accepts `item-x`."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-regex-q04",
+      "conceptIds": [
+        "js-regex"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What string is captured in `match[1]`?",
+      "answerKey": {
+        "accept": [
+          "42"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-regex-q06",
+      "conceptIds": [
+        "js-regex"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The validation should require the whole string to match. Click the line missing the end anchor.\n\n```js\nconst pattern = /^item-\\d+/;\npattern.test(\"item-4-extra\");\n```",
+      "answerKey": {
+        "lines": [
+          1
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-dates-q01",
+      "conceptIds": [
+        "js-dates"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-dates-q03",
+      "conceptIds": [
+        "js-dates"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about these timestamps are true?",
+      "choices": [
+        "The first string includes an explicit UTC offset.",
+        "`toISOString()` formats the instant in UTC.",
+        "The date stores the original time-zone name.",
+        "Both dates have the same millisecond timestamp."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-dates-q04",
+      "conceptIds": [
+        "js-dates"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What is the final comparison result?",
+      "answerKey": {
+        "accept": [
+          "true"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-dates-q06",
+      "conceptIds": [
+        "js-dates"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The application needs a UTC representation independent of the machine zone. Click the line that uses local-time output.\n\n```js\nconst instant = new Date(\"2024-01-02T00:00:00Z\");\nconst label = instant.toString();\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-bug-patterns-q01",
+      "conceptIds": [
+        "js-bug-patterns"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict each line printed by the lesson snippet, in order.",
+      "answerKey": null,
+      "hints": [
+        "Track the value and its type at the first operation.",
+        "Follow each statement in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-bug-patterns-q03",
+      "conceptIds": [
+        "js-bug-patterns"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about the loop are true?",
+      "choices": [
+        "The last valid index is 1.",
+        "The loop runs with index 2.",
+        "Reading `prices[2]` returns `undefined`.",
+        "The `<=` condition stops before index 2."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Check each statement independently against JavaScript behavior.",
+        "Pay attention to the exact value and operator in each choice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-bug-patterns-q04",
+      "conceptIds": [
+        "js-bug-patterns"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What boolean value does `Number.isNaN(total)` return?",
+      "answerKey": {
+        "accept": [
+          "true"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Evaluate the expression before answering.",
+        "Use the value produced by the named operation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-bug-patterns-q06",
+      "conceptIds": [
+        "js-bug-patterns"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The loop should visit each array element exactly once. Click the condition that permits an extra iteration.\n\n```js\nfor (let index = 0; index <= prices.length; index++) {\n  total += prices[index];\n}\n```",
+      "answerKey": {
+        "lines": [
+          1
+        ]
+      },
+      "hints": [
+        "Compare the stated expectation with what the code actually does.",
+        "Inspect the operation most directly related to that difference."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s2-basket-q01",
+      "conceptIds": [
+        "js-values-copy"
+      ],
+      "stage": 2,
+      "prompt": "In `src/basket.js`, click the function that creates a new outer object while retaining unchanged nested references.",
+      "codeRef": {
+        "repoId": "js-s2-basket",
+        "file": "src/basket.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 1,
+      "type": "click_function",
+      "answerKey": {
+        "file": "src/basket.js",
+        "name": "copyLine"
+      }
+    },
+    {
+      "id": "js-s2-basket-q04",
+      "conceptIds": [
+        "js-values-copy"
+      ],
+      "stage": 2,
+      "prompt": "Which statements about `snapshot()` are true?",
+      "codeRef": {
+        "repoId": "js-s2-basket",
+        "file": "src/basket.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 3,
+      "type": "multi_select",
+      "choices": [
+        "It returns a new array.",
+        "Each line gets a new outer object.",
+        "Nested `product` objects are deep-cloned.",
+        "The saved basket lines are not replaced by the snapshots."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "id": "js-s2-basket-q05",
+      "conceptIds": [
+        "js-values-copy"
+      ],
+      "stage": 2,
+      "prompt": "If one tea is added and then two more are added, how many units does `countUnits()` return?",
+      "codeRef": {
+        "repoId": "js-s2-basket",
+        "file": "src/basket.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 3,
+      "type": "short_answer",
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      }
+    },
+    {
+      "id": "js-s2-basket-q06",
+      "conceptIds": [
+        "js-values-copy"
+      ],
+      "stage": 2,
+      "prompt": "A caller expects a copied line to have independent product details. Click the line that makes only a shallow copy.\n\n```js\nexport function copyLine(line) {\n  return { ...line };\n}\n```",
+      "codeRef": {
+        "repoId": "js-s2-basket",
+        "file": "src/basket.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 4,
+      "type": "spot_error",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "js-s2-scope-q01",
+      "conceptIds": [
+        "js-scope"
+      ],
+      "stage": 2,
+      "prompt": "In `src/roster.js`, click the function whose local cursor survives between calls through a returned function.",
+      "codeRef": {
+        "repoId": "js-s2-scope",
+        "file": "src/roster.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 1,
+      "type": "click_function",
+      "answerKey": {
+        "file": "src/roster.js",
+        "name": "makeRoster"
+      }
+    },
+    {
+      "id": "js-s2-scope-q04",
+      "conceptIds": [
+        "js-scope"
+      ],
+      "stage": 2,
+      "prompt": "Which statements about the scopes in `preview()` are true?",
+      "codeRef": {
+        "repoId": "js-s2-scope",
+        "file": "src/roster.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 3,
+      "type": "multi_select",
+      "choices": [
+        "`label` is scoped to the function.",
+        "`current` is available after the `if` block.",
+        "`var label` is visible throughout the function body.",
+        "`members` is a local variable of `preview()`."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      }
+    },
+    {
+      "id": "js-s2-scope-q05",
+      "conceptIds": [
+        "js-scope"
+      ],
+      "stage": 2,
+      "prompt": "What string does `preview()` return?",
+      "codeRef": {
+        "repoId": "js-s2-scope",
+        "file": "src/roster.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 3,
+      "type": "short_answer",
+      "answerKey": {
+        "accept": [
+          "Asha"
+        ],
+        "match": "exact"
+      }
+    },
+    {
+      "id": "js-s2-scope-q06",
+      "conceptIds": [
+        "js-scope"
+      ],
+      "stage": 2,
+      "prompt": "This code must return the block value after the conditional. Click the declaration that cannot be read from the return statement.\n\n```js\nfunction choose(flag) {\n  if (flag) {\n    let current = \"ready\";\n  }\n  return current;\n}\n```",
+      "codeRef": {
+        "repoId": "js-s2-scope",
+        "file": "src/roster.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 4,
+      "type": "spot_error",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      }
+    },
+    {
+      "id": "js-s2-fees-q01",
+      "conceptIds": [
+        "js-functions"
+      ],
+      "stage": 2,
+      "prompt": "In `src/fees.js`, click the function that gathers optional trailing adjustments.",
+      "codeRef": {
+        "repoId": "js-s2-fees",
+        "file": "src/fees.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 1,
+      "type": "click_function",
+      "answerKey": {
+        "file": "src/fees.js",
+        "name": "lineFee"
+      }
+    },
+    {
+      "id": "js-s2-fees-q04",
+      "conceptIds": [
+        "js-functions"
+      ],
+      "stage": 2,
+      "prompt": "Which statements about the function parameters are true?",
+      "codeRef": {
+        "repoId": "js-s2-fees",
+        "file": "src/fees.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 3,
+      "type": "multi_select",
+      "choices": [
+        "`adjustments` is an array.",
+        "The default `kind` is used when it is undefined.",
+        "The default `minimum` is used when it is 0.",
+        "The rest parameter must follow other parameters."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "id": "js-s2-fees-q05",
+      "conceptIds": [
+        "js-functions"
+      ],
+      "stage": 2,
+      "prompt": "What number does `feeForExample()` return?",
+      "codeRef": {
+        "repoId": "js-s2-fees",
+        "file": "src/fees.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 3,
+      "type": "short_answer",
+      "answerKey": {
+        "accept": [
+          "0.96"
+        ],
+        "match": "number"
+      }
+    },
+    {
+      "id": "js-s2-fees-q06",
+      "conceptIds": [
+        "js-functions"
+      ],
+      "stage": 2,
+      "prompt": "The caller expects a zero minimum to be preserved. Click the expression that replaces zero with the fallback.\n\n```js\nfunction withMinimum(fee, minimum = 1) {\n  return Math.max(fee, minimum || 1);\n}\n```",
+      "codeRef": {
+        "repoId": "js-s2-fees",
+        "file": "src/fees.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 4,
+      "type": "spot_error",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "js-s2-session-q01",
+      "conceptIds": [
+        "js-this"
+      ],
+      "stage": 2,
+      "prompt": "In `src/session.js`, click the method that returns a function using the surrounding method receiver later.",
+      "codeRef": {
+        "repoId": "js-s2-session",
+        "file": "src/session.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 1,
+      "type": "click_function",
+      "answerKey": {
+        "file": "src/session.js",
+        "name": "makeLabelReader"
+      }
+    },
+    {
+      "id": "js-s2-session-q04",
+      "conceptIds": [
+        "js-this"
+      ],
+      "stage": 2,
+      "prompt": "Which statements about the calls in this file are true?",
+      "codeRef": {
+        "repoId": "js-s2-session",
+        "file": "src/session.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 3,
+      "type": "multi_select",
+      "choices": [
+        "`session.record.call(session, event)` supplies `session` as the receiver.",
+        "`bindLabel` returns a function bound to `session`.",
+        "Extracting `session.label` automatically keeps `session` as its receiver.",
+        "Calling `session.label()` supplies `session` as its receiver."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "id": "js-s2-session-q05",
+      "conceptIds": [
+        "js-this"
+      ],
+      "stage": 2,
+      "prompt": "For a session with name `Ari` and no events, what string does `labelFrom(session)` return?",
+      "codeRef": {
+        "repoId": "js-s2-session",
+        "file": "src/session.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 3,
+      "type": "short_answer",
+      "answerKey": {
+        "accept": [
+          "Ari (0)"
+        ],
+        "match": "exact"
+      }
+    },
+    {
+      "id": "js-s2-session-q06",
+      "conceptIds": [
+        "js-this"
+      ],
+      "stage": 2,
+      "prompt": "The callback should record events on the provided session. Click the line where the method is passed without preserving its receiver.\n\n```js\nexport function recordMany(session, events) {\n  return events.map(session.record);\n}\n```",
+      "codeRef": {
+        "repoId": "js-s2-session",
+        "file": "src/session.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 4,
+      "type": "spot_error",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "js-s2-rankings-q01",
+      "conceptIds": [
+        "js-arrays"
+      ],
+      "stage": 2,
+      "prompt": "In `src/rankings.js`, click the function that creates a reordered copy before sorting.",
+      "codeRef": {
+        "repoId": "js-s2-rankings",
+        "file": "src/rankings.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 1,
+      "type": "click_function",
+      "answerKey": {
+        "file": "src/rankings.js",
+        "name": "rankEntries"
+      }
+    },
+    {
+      "id": "js-s2-rankings-q04",
+      "conceptIds": [
+        "js-arrays"
+      ],
+      "stage": 2,
+      "prompt": "Which statements about these helpers are true?",
+      "codeRef": {
+        "repoId": "js-s2-rankings",
+        "file": "src/rankings.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 3,
+      "type": "multi_select",
+      "choices": [
+        "`rankEntries` does not sort the input array itself.",
+        "`activeEntries` creates an array of matching entries.",
+        "`totalPoints` sums each entry once.",
+        "`podium` returns every entry name."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "js-s2-rankings-q05",
+      "conceptIds": [
+        "js-arrays"
+      ],
+      "stage": 2,
+      "prompt": "What is the total point count across all three entries?",
+      "codeRef": {
+        "repoId": "js-s2-rankings",
+        "file": "src/rankings.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 3,
+      "type": "short_answer",
+      "answerKey": {
+        "accept": [
+          "25"
+        ],
+        "match": "number"
+      }
+    },
+    {
+      "id": "js-s2-rankings-q06",
+      "conceptIds": [
+        "js-arrays"
+      ],
+      "stage": 2,
+      "prompt": "The numeric entries should sort from largest to smallest. Click the line that uses the default string comparison.\n\n```js\nexport function rankEntries(input) {\n  return [...input].sort();\n}\n```",
+      "codeRef": {
+        "repoId": "js-s2-rankings",
+        "file": "src/rankings.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 4,
+      "type": "spot_error",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "js-s2-registry-q01",
+      "conceptIds": [
+        "js-collections"
+      ],
+      "stage": 2,
+      "prompt": "In `src/registry.js`, click the function that creates the registry and its three collections.",
+      "codeRef": {
+        "repoId": "js-s2-registry",
+        "file": "src/registry.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 1,
+      "type": "click_function",
+      "answerKey": {
+        "file": "src/registry.js",
+        "name": "createRegistry"
+      }
+    },
+    {
+      "id": "js-s2-registry-q04",
+      "conceptIds": [
+        "js-collections"
+      ],
+      "stage": 2,
+      "prompt": "Which statements about the collections are true?",
+      "codeRef": {
+        "repoId": "js-s2-registry",
+        "file": "src/registry.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 3,
+      "type": "multi_select",
+      "choices": [
+        "`records` is keyed by record ID.",
+        "`labels` stores each label once.",
+        "`metadata` accepts primitive keys.",
+        "`records.get(id)` returns the stored record."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "id": "js-s2-registry-q05",
+      "conceptIds": [
+        "js-collections"
+      ],
+      "stage": 2,
+      "prompt": "How many unique labels remain after adding two records with the same label?",
+      "codeRef": {
+        "repoId": "js-s2-registry",
+        "file": "src/registry.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 3,
+      "type": "short_answer",
+      "answerKey": {
+        "accept": [
+          "1"
+        ],
+        "match": "number"
+      }
+    },
+    {
+      "id": "js-s2-registry-q06",
+      "conceptIds": [
+        "js-collections"
+      ],
+      "stage": 2,
+      "prompt": "The registry should retrieve metadata for the original object key. Click the lookup that substitutes a different object.\n\n```js\nconst record = { id: 3 };\nmetadata.set(record, { created: true });\nmetadata.get({ id: 3 });\n```",
+      "codeRef": {
+        "repoId": "js-s2-registry",
+        "file": "src/registry.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 4,
+      "type": "spot_error",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      }
+    },
+    {
+      "id": "js-s2-receipts-q01",
+      "conceptIds": [
+        "js-promises"
+      ],
+      "stage": 2,
+      "prompt": "In `src/receipts.js`, click the function that combines all inputs while rejecting if any one rejects.",
+      "codeRef": {
+        "repoId": "js-s2-receipts",
+        "file": "src/receipts.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 1,
+      "type": "click_function",
+      "answerKey": {
+        "file": "src/receipts.js",
+        "name": "loadMany"
+      }
+    },
+    {
+      "id": "js-s2-receipts-q04",
+      "conceptIds": [
+        "js-promises"
+      ],
+      "stage": 2,
+      "prompt": "Which statements about these helpers are true?",
+      "codeRef": {
+        "repoId": "js-s2-receipts",
+        "file": "src/receipts.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 3,
+      "type": "multi_select",
+      "choices": [
+        "`Promise.all` preserves input order in its fulfillment array.",
+        "`Promise.allSettled` reports each input outcome.",
+        "`Promise.race` waits for every input before settling.",
+        "`recover` turns a rejection into a fulfillment with 0."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "id": "js-s2-receipts-q05",
+      "conceptIds": [
+        "js-promises"
+      ],
+      "stage": 2,
+      "prompt": "What number does `recover` fulfill with when `totalFor` rejects?",
+      "codeRef": {
+        "repoId": "js-s2-receipts",
+        "file": "src/receipts.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 3,
+      "type": "short_answer",
+      "answerKey": {
+        "accept": [
+          "0"
+        ],
+        "match": "number"
+      }
+    },
+    {
+      "id": "js-s2-receipts-q06",
+      "conceptIds": [
+        "js-promises"
+      ],
+      "stage": 2,
+      "prompt": "The caller expects errors from the receipt lookup to remain rejected. Click the handler that converts them into a successful value.\n\n```js\nexport function recover(id, store) {\n  return totalFor(id, store).catch(() => 0);\n}\n```",
+      "codeRef": {
+        "repoId": "js-s2-receipts",
+        "file": "src/receipts.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 4,
+      "type": "spot_error",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "js-s2-calendar-q01",
+      "conceptIds": [
+        "js-dates"
+      ],
+      "stage": 2,
+      "prompt": "In `src/calendar.js`, click the function that validates and constructs a timestamp from input.",
+      "codeRef": {
+        "repoId": "js-s2-calendar",
+        "file": "src/calendar.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 1,
+      "type": "click_function",
+      "answerKey": {
+        "file": "src/calendar.js",
+        "name": "parseInstant"
+      }
+    },
+    {
+      "id": "js-s2-calendar-q04",
+      "conceptIds": [
+        "js-dates"
+      ],
+      "stage": 2,
+      "prompt": "Which statements about this file are true?",
+      "codeRef": {
+        "repoId": "js-s2-calendar",
+        "file": "src/calendar.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 3,
+      "type": "multi_select",
+      "choices": [
+        "`toISOString()` formats in UTC.",
+        "`getUTCDate()` is independent of the machine’s local zone.",
+        "The window includes its opening instant.",
+        "The window includes its closing instant."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "js-s2-calendar-q05",
+      "conceptIds": [
+        "js-dates"
+      ],
+      "stage": 2,
+      "prompt": "What UTC day-of-month does `dayOfMonth(\"2024-01-31T20:00:00-04:00\")` return?",
+      "codeRef": {
+        "repoId": "js-s2-calendar",
+        "file": "src/calendar.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 3,
+      "type": "short_answer",
+      "answerKey": {
+        "accept": [
+          "1"
+        ],
+        "match": "number"
+      }
+    },
+    {
+      "id": "js-s2-calendar-q06",
+      "conceptIds": [
+        "js-dates"
+      ],
+      "stage": 2,
+      "prompt": "The boundary should represent the first instant of the next month in UTC. Click the line using a local-time constructor.\n\n```js\nfunction monthStart(year, monthNumber) {\n  return new Date(year, monthNumber - 1, 1);\n}\n```",
+      "codeRef": {
+        "repoId": "js-s2-calendar",
+        "file": "src/calendar.js"
+      },
+      "hints": [
+        "Follow the values and calls involved in the described behavior.",
+        "Compare the relevant operation with the expected behavior."
+      ],
+      "difficulty": 4,
+      "type": "spot_error",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "js-s3-dispatch-q01",
+      "conceptIds": [
+        "js-promises"
+      ],
+      "stage": 3,
+      "prompt": "What line is printed by this driver?\n\n```js\nimport { main } from \"./src/index.js\";\nawait main();\n```",
+      "codeRef": {
+        "repoId": "js-s3-dispatch",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 2,
+      "type": "predict_output"
+    },
+    {
+      "id": "js-s3-dispatch-q02",
+      "conceptIds": [
+        "js-promises"
+      ],
+      "stage": 3,
+      "prompt": "Trace one requested job from the entry point through lookup, transformation, and formatting. Include the functions in the order they run.",
+      "codeRef": {
+        "repoId": "js-s3-dispatch",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/index.js",
+            "name": "main"
+          },
+          {
+            "file": "src/queue.js",
+            "name": "createQueue"
+          },
+          {
+            "file": "src/queue.js",
+            "name": "run"
+          },
+          {
+            "file": "src/jobs.js",
+            "name": "loadJob"
+          },
+          {
+            "file": "src/store.js",
+            "name": "fetchJob"
+          },
+          {
+            "file": "src/jobs.js",
+            "name": "executeJob"
+          },
+          {
+            "file": "src/report.js",
+            "name": "formatReport"
+          }
+        ]
+      },
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 2,
+      "type": "ordered_trace"
+    },
+    {
+      "id": "js-s3-dispatch-q03",
+      "conceptIds": [
+        "js-promises"
+      ],
+      "stage": 3,
+      "prompt": "Which function turns a loaded job into a copy that includes its derived outcome?",
+      "codeRef": {
+        "repoId": "js-s3-dispatch",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "file": "src/jobs.js",
+        "name": "executeJob"
+      },
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 2,
+      "type": "click_function"
+    },
+    {
+      "id": "js-s3-dispatch-q04",
+      "conceptIds": [
+        "js-promises"
+      ],
+      "stage": 3,
+      "prompt": "Click the condition that determines which outcome label a job receives.",
+      "codeRef": {
+        "repoId": "js-s3-dispatch",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "file": "src/jobs.js",
+        "range": [
+          9,
+          9
+        ]
+      },
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 3,
+      "type": "click_line"
+    },
+    {
+      "id": "js-s3-dispatch-q06",
+      "conceptIds": [
+        "js-promises"
+      ],
+      "stage": 3,
+      "prompt": "Which statements about `main()` are true?",
+      "codeRef": {
+        "repoId": "js-s3-dispatch",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 3,
+      "type": "multi_select",
+      "choices": [
+        "It calls `queue.run` with IDs 1 and 2.",
+        "It waits for the run promise before printing.",
+        "It prints in whichever request finishes first, regardless of input order.",
+        "It returns the reports array after logging."
+      ]
+    },
+    {
+      "id": "js-s3-dispatch-q10",
+      "conceptIds": [
+        "js-promises"
+      ],
+      "stage": 3,
+      "prompt": "Trace the data for job ID 2 from storage through the promise chain to the final report string. Explain how its outcome is chosen.",
+      "codeRef": {
+        "repoId": "js-s3-dispatch",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 4,
+      "type": "free_text",
+      "rubric": [
+        {
+          "id": "source",
+          "point": "States that each requested ID is looked up by `fetchJob`, which fulfills with the stored job or undefined.",
+          "weight": 2
+        },
+        {
+          "id": "validation",
+          "point": "Explains that `loadJob` awaits the lookup and rejects for an absent job before any transformation.",
+          "weight": 3
+        },
+        {
+          "id": "transform",
+          "point": "Explains that `executeJob` derives `outcome` from payload length and returns a new job object.",
+          "weight": 3
+        },
+        {
+          "id": "format",
+          "point": "Explains that `formatReport` converts the transformed job into the `id=outcome` string consumed by the queue.",
+          "weight": 2
+        }
+      ],
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "src/store.js",
+          "name": "fetchJob"
+        },
+        {
+          "file": "src/jobs.js",
+          "name": "loadJob"
+        },
+        {
+          "file": "src/jobs.js",
+          "name": "executeJob"
+        },
+        {
+          "file": "src/report.js",
+          "name": "formatReport"
+        },
+        {
+          "file": "src/queue.js",
+          "name": "run"
+        }
+      ]
+    },
+    {
+      "id": "js-s3-shift-q01",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "predict_output",
+      "prompt": "What line is printed by this driver?\n\n```js\nimport { main } from \"./src/index.js\";\nmain();\n```",
+      "codeRef": {
+        "repoId": "js-s3-shift",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s3-shift-q02",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace the first entry from the entry point into the stateful sequence and record operation.",
+      "codeRef": {
+        "repoId": "js-s3-shift",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/index.js",
+            "name": "main"
+          },
+          {
+            "file": "src/shift.js",
+            "name": "createShift"
+          },
+          {
+            "file": "src/policy.js",
+            "name": "normalizeEntries"
+          },
+          {
+            "file": "src/shift.js",
+            "name": "run"
+          },
+          {
+            "file": "src/shift.js",
+            "name": "advance"
+          },
+          {
+            "file": "src/ledger.js",
+            "name": "createLedger"
+          },
+          {
+            "file": "src/ledger.js",
+            "name": "record"
+          }
+        ]
+      },
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s3-shift-q03",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "click_function",
+      "prompt": "Click the function that owns the cursor and returns operations sharing its state.",
+      "codeRef": {
+        "repoId": "js-s3-shift",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "file": "src/shift.js",
+        "name": "createShift"
+      },
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s3-shift-q04",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "Click the line that advances the shared cursor before recording the entry.",
+      "codeRef": {
+        "repoId": "js-s3-shift",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "file": "src/shift.js",
+        "range": [
+          13,
+          13
+        ]
+      },
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s3-shift-q06",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements about this flow are true?",
+      "codeRef": {
+        "repoId": "js-s3-shift",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 3,
+      "choices": [
+        "`normalizeEntries` creates new entry objects.",
+        "`advance` increments the cursor before recording.",
+        "`run` returns a snapshot of the recorded history.",
+        "`record` replaces the factory's balance binding."
+      ]
+    },
+    {
+      "id": "js-s3-shift-q10",
+      "conceptIds": [
+        "js-closures"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Trace the amount `-2` from the input array until it changes the running balance. Explain how the shared state lets the next entry continue from that result.",
+      "codeRef": {
+        "repoId": "js-s3-shift",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 4,
+      "rubric": [
+        {
+          "id": "copy",
+          "point": "`normalizeEntries` makes a new entry object and converts the amount to the number -2.",
+          "weight": 2
+        },
+        {
+          "id": "filter",
+          "point": "`isUsable` keeps -2 because it is finite and nonzero.",
+          "weight": 2
+        },
+        {
+          "id": "advance",
+          "point": "`advance` reads the next queued entry, increments the closed-over cursor, and passes the entry to `ledger.record`.",
+          "weight": 3
+        },
+        {
+          "id": "balance",
+          "point": "`record` adds -2 to the prior balance of 5, producing 3, and stores that balance in history.",
+          "weight": 3
+        }
+      ],
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "src/policy.js",
+          "name": "normalizeEntries"
+        },
+        {
+          "file": "src/policy.js",
+          "name": "isUsable"
+        },
+        {
+          "file": "src/shift.js",
+          "name": "advance"
+        },
+        {
+          "file": "src/ledger.js",
+          "name": "record"
+        }
+      ]
+    },
+    {
+      "id": "js-s3-packets-q01",
+      "conceptIds": [
+        "js-arrays"
+      ],
+      "stage": 3,
+      "type": "predict_output",
+      "prompt": "What line is printed by this driver?\n\n```js\nimport { main } from \"./src/index.js\";\nmain();\n```",
+      "codeRef": {
+        "repoId": "js-s3-packets",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s3-packets-q02",
+      "conceptIds": [
+        "js-arrays"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace how the input records become the ready report, listing the cross-file calls in execution order.",
+      "codeRef": {
+        "repoId": "js-s3-packets",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/index.js",
+            "name": "main"
+          },
+          {
+            "file": "src/source.js",
+            "name": "readPackets"
+          },
+          {
+            "file": "src/source.js",
+            "name": "copyPackets"
+          },
+          {
+            "file": "src/report.js",
+            "name": "buildReport"
+          },
+          {
+            "file": "src/select.js",
+            "name": "readyPackets"
+          },
+          {
+            "file": "src/rank.js",
+            "name": "rankCodes"
+          }
+        ]
+      },
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s3-packets-q03",
+      "conceptIds": [
+        "js-arrays"
+      ],
+      "stage": 3,
+      "type": "click_function",
+      "prompt": "Click the function that sorts a copied array by numeric weight.",
+      "codeRef": {
+        "repoId": "js-s3-packets",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "file": "src/rank.js",
+        "name": "rankPackets"
+      },
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s3-packets-q04",
+      "conceptIds": [
+        "js-arrays"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "Click the filter condition that decides whether a packet enters the report.",
+      "codeRef": {
+        "repoId": "js-s3-packets",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "file": "src/select.js",
+        "range": [
+          2,
+          2
+        ]
+      },
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s3-packets-q06",
+      "conceptIds": [
+        "js-arrays"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements about this pipeline are true?",
+      "codeRef": {
+        "repoId": "js-s3-packets",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 3,
+      "choices": [
+        "The B2 packet is filtered out because it is not ready.",
+        "The ready weights sum to 12.",
+        "The output code order is based on descending weight.",
+        "The source array is sorted in place."
+      ]
+    },
+    {
+      "id": "js-s3-packets-q10",
+      "conceptIds": [
+        "js-arrays"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Trace packet A4 from the source through selection and ranking into the final report. Explain why its position in the result is determined by its weight.",
+      "codeRef": {
+        "repoId": "js-s3-packets",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 4,
+      "rubric": [
+        {
+          "id": "input",
+          "point": "`readPackets` supplies A4 with weight 7 and `ready: true`.",
+          "weight": 2
+        },
+        {
+          "id": "copy",
+          "point": "`copyPackets` creates a new outer record for the working array while preserving its values.",
+          "weight": 2
+        },
+        {
+          "id": "filter",
+          "point": "`readyPackets` keeps A4 because its ready flag is true.",
+          "weight": 2
+        },
+        {
+          "id": "rank",
+          "point": "`rankPackets` orders the selected records by descending numeric weight, so A4 precedes C9.",
+          "weight": 3
+        }
+      ],
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "src/source.js",
+          "name": "readPackets"
+        },
+        {
+          "file": "src/source.js",
+          "name": "copyPackets"
+        },
+        {
+          "file": "src/select.js",
+          "name": "readyPackets"
+        },
+        {
+          "file": "src/rank.js",
+          "name": "rankPackets"
+        },
+        {
+          "file": "src/report.js",
+          "name": "formatReport"
+        }
+      ]
+    },
+    {
+      "id": "js-s3-monthly-q01",
+      "conceptIds": [
+        "js-dates"
+      ],
+      "stage": 3,
+      "type": "predict_output",
+      "prompt": "What two lines are printed by this driver?\n\n```js\nimport { main } from \"./src/index.js\";\nconst result = main();\nconsole.log(result.monthTotal, result.allEvents);\n```",
+      "codeRef": {
+        "repoId": "js-s3-monthly",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s3-monthly-q02",
+      "conceptIds": [
+        "js-dates"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace one timestamp from the source data through grouping and into the monthly report.",
+      "codeRef": {
+        "repoId": "js-s3-monthly",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/index.js",
+            "name": "main"
+          },
+          {
+            "file": "src/events.js",
+            "name": "readEvents"
+          },
+          {
+            "file": "src/report.js",
+            "name": "monthlyReport"
+          },
+          {
+            "file": "src/group.js",
+            "name": "totalsByDay"
+          },
+          {
+            "file": "src/group.js",
+            "name": "byUtcDay"
+          },
+          {
+            "file": "src/clock.js",
+            "name": "utcDay"
+          },
+          {
+            "file": "src/clock.js",
+            "name": "parseInstant"
+          }
+        ]
+      },
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s3-monthly-q03",
+      "conceptIds": [
+        "js-dates"
+      ],
+      "stage": 3,
+      "type": "click_function",
+      "prompt": "Click the function that converts an input timestamp into a stable UTC calendar date.",
+      "codeRef": {
+        "repoId": "js-s3-monthly",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "file": "src/clock.js",
+        "name": "utcDay"
+      },
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s3-monthly-q04",
+      "conceptIds": [
+        "js-dates"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "Click the filter that excludes rows outside the requested month.",
+      "codeRef": {
+        "repoId": "js-s3-monthly",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "file": "src/report.js",
+        "range": [
+          5,
+          5
+        ]
+      },
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s3-monthly-q06",
+      "conceptIds": [
+        "js-dates"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements about the pipeline are true?",
+      "codeRef": {
+        "repoId": "js-s3-monthly",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 3,
+      "choices": [
+        "Events are grouped using a UTC date string.",
+        "Amounts from events grouped on one UTC day are summed.",
+        "The final report includes only February 2024 rows.",
+        "The grouping uses the machine’s local date getters."
+      ]
+    },
+    {
+      "id": "js-s3-monthly-q10",
+      "conceptIds": [
+        "js-dates"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Trace the first event’s timestamp to its bucket and explain how its amount affects the final month total.",
+      "codeRef": {
+        "repoId": "js-s3-monthly",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "hints": [
+        "Follow the values and calls across the repository.",
+        "Use the imports and return values to resolve the next step."
+      ],
+      "difficulty": 4,
+      "rubric": [
+        {
+          "id": "instant",
+          "point": "The timestamp `2024-01-31T20:00:00-04:00` resolves to `2024-02-01T00:00:00.000Z`.",
+          "weight": 3
+        },
+        {
+          "id": "key",
+          "point": "`utcDay` uses the ISO UTC date portion, so the event is grouped under `2024-02-01`.",
+          "weight": 3
+        },
+        {
+          "id": "sum",
+          "point": "`totalsByDay` adds the event amount 5 to the amount 7 in its UTC-day group, producing 12.",
+          "weight": 2
+        },
+        {
+          "id": "filter",
+          "point": "The February row remains in `monthlyReport` and contributes to the report total.",
+          "weight": 2
+        }
+      ],
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "src/events.js",
+          "name": "readEvents"
+        },
+        {
+          "file": "src/clock.js",
+          "name": "parseInstant"
+        },
+        {
+          "file": "src/clock.js",
+          "name": "utcDay"
+        },
+        {
+          "file": "src/group.js",
+          "name": "byUtcDay"
+        },
+        {
+          "file": "src/group.js",
+          "name": "totalsByDay"
+        },
+        {
+          "file": "src/report.js",
+          "name": "monthlyReport"
+        }
+      ]
+    },
+    {
+      "id": "js-s3-workshop-q01",
+      "conceptIds": [
+        "js-bug-patterns"
+      ],
+      "stage": 3,
+      "type": "predict_output",
+      "prompt": "What two lines are printed by this driver?\n\n```js\nimport { main } from \"./src/index.js\";\nmain();\n```",
+      "codeRef": {
+        "repoId": "js-s3-workshop",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "hints": [
+        "Follow the values and calls through the layers.",
+        "Check how state changes before the report or receipt is built."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s3-workshop-q02",
+      "conceptIds": [
+        "js-bug-patterns"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace the checkout request from the entry point through due-date calculation and receipt formatting.",
+      "codeRef": {
+        "repoId": "js-s3-workshop",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/index.js",
+            "name": "main"
+          },
+          {
+            "file": "src/routes/checkout.js",
+            "name": "routeCheckout"
+          },
+          {
+            "file": "src/services/checkout.js",
+            "name": "checkout"
+          },
+          {
+            "file": "src/config.js",
+            "name": "loanDaysFor"
+          },
+          {
+            "file": "src/policy/dates.js",
+            "name": "dueDate"
+          },
+          {
+            "file": "src/format/receipt.js",
+            "name": "checkoutReceipt"
+          }
+        ]
+      },
+      "hints": [
+        "Follow the values and calls through the layers.",
+        "Check how state changes before the report or receipt is built."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s3-workshop-q03",
+      "conceptIds": [
+        "js-bug-patterns"
+      ],
+      "stage": 3,
+      "type": "click_function",
+      "prompt": "Click the function that coordinates repositories, date policy, cache invalidation, and the receipt for a checkout.",
+      "codeRef": {
+        "repoId": "js-s3-workshop",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "file": "src/services/checkout.js",
+        "name": "checkout"
+      },
+      "hints": [
+        "Follow the values and calls through the layers.",
+        "Check how state changes before the report or receipt is built."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s3-workshop-q04",
+      "conceptIds": [
+        "js-bug-patterns"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "Click the line that invalidates the member summary after a new loan is created.",
+      "codeRef": {
+        "repoId": "js-s3-workshop",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "file": "src/services/checkout.js",
+        "range": [
+          16,
+          16
+        ]
+      },
+      "hints": [
+        "Follow the values and calls through the layers.",
+        "Check how state changes before the report or receipt is built."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s3-workshop-q06",
+      "conceptIds": [
+        "js-bug-patterns"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which state changes occur during a successful checkout?",
+      "codeRef": {
+        "repoId": "js-s3-workshop",
+        "file": "src/index.js"
+      },
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "choices": [
+        "A loan is added to the loan repository.",
+        "The selected book becomes unavailable.",
+        "The cached member summary is invalidated.",
+        "The member record is removed from its repository."
+      ],
+      "hints": [
+        "Follow the values and calls through the layers.",
+        "Check how state changes before the report or receipt is built."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s3-workshop-q10",
+      "conceptIds": [
+        "js-bug-patterns"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Trace member m2 and book b3 from the route through the service to the printed receipt. Explain how the due date is calculated and why the following report includes the new loan.",
+      "codeRef": {
+        "repoId": "js-s3-workshop",
+        "file": "src/index.js"
+      },
+      "answerKey": null,
+      "task": "data-flow",
+      "rubric": [
+        {
+          "id": "route",
+          "point": "`routeCheckout` passes the request and shared context to the checkout service.",
+          "weight": 2
+        },
+        {
+          "id": "member",
+          "point": "`checkout` retrieves the member and derives the allowed duration from the member kind.",
+          "weight": 2
+        },
+        {
+          "id": "date",
+          "point": "`dueDate` advances the fixed clock instant by the duration using UTC calendar days and returns the ISO date.",
+          "weight": 3
+        },
+        {
+          "id": "state",
+          "point": "`createLoan` stores the loan with a new sequential ID; checkout marks the book unavailable and invalidates the member cache.",
+          "weight": 3
+        }
+      ],
+      "graderContext": [
+        {
+          "file": "src/routes/checkout.js",
+          "name": "routeCheckout"
+        },
+        {
+          "file": "src/services/checkout.js",
+          "name": "checkout"
+        },
+        {
+          "file": "src/config.js",
+          "name": "loanDaysFor"
+        },
+        {
+          "file": "src/policy/dates.js",
+          "name": "dueDate"
+        },
+        {
+          "file": "src/policy/dates.js",
+          "name": "addUtcDays"
+        },
+        {
+          "file": "src/repositories/loans.js",
+          "name": "createLoan"
+        },
+        {
+          "file": "src/cache.js",
+          "name": "createMemberCache"
+        },
+        {
+          "file": "src/services/members.js",
+          "name": "readMemberReport"
+        },
+        {
+          "file": "src/format/receipt.js",
+          "name": "checkoutReceipt"
+        }
+      ],
+      "hints": [
+        "Follow the values and calls through the layers.",
+        "Check how state changes before the report or receipt is built."
+      ],
+      "difficulty": 5
+    }
+  ],
+  "issues": [
+    {
+      "id": "js-boss-multer-01",
+      "repoId": "js-boss-multer",
+      "title": "The Context That Dropped Away",
+      "text": "A request-local value is present before a file upload begins, but the handler reached after a multipart upload cannot read it. The same value survives an ordinary request, and the upload itself completes. We expected the downstream handler to continue with the request context that was active when the middleware started.",
+      "hints": [
+        "Compare an ordinary request with one that passes through multipart parsing.",
+        "Follow what signals that parsing and file writes have both finished before control moves to the next handler.",
+        "Inspect which asynchronous resource is active when the stream completion callback invokes the next handler."
+      ],
+      "tracePrompt": "Trace a single-file middleware call from its public setup through multipart completion to the downstream callback.",
+      "goldTrace": [
+        {
+          "file": "index.js",
+          "name": "single"
+        },
+        {
+          "file": "index.js",
+          "name": "_makeMiddleware"
+        },
+        {
+          "file": "lib/make-middleware.js",
+          "name": "makeMiddleware"
+        },
+        {
+          "file": "lib/make-middleware.js",
+          "name": "multerMiddleware"
+        },
+        {
+          "file": "lib/make-middleware.js",
+          "name": "indicateDone"
+        },
+        {
+          "file": "lib/make-middleware.js",
+          "name": "done"
+        }
+      ],
+      "goldFiles": [
+        "lib/make-middleware.js"
+      ],
+      "goldFunctions": [
+        {
+          "file": "lib/make-middleware.js",
+          "name": "makeMiddleware"
+        },
+        {
+          "file": "lib/make-middleware.js",
+          "name": "multerMiddleware"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "lib/make-middleware.js",
+          "range": [
+            1,
+            2
+          ]
+        },
+        {
+          "file": "lib/make-middleware.js",
+          "range": [
+            17,
+            18
+          ]
+        }
+      ],
+      "rootCauseRubric": [
+        {
+          "weight": 2,
+          "id": "js-boss-multer-rc1",
+          "point": "Multipart parsing and file-write completion run through stream/event callbacks after the middleware invocation has returned to the event loop."
+        },
+        {
+          "weight": 2,
+          "id": "js-boss-multer-rc2",
+          "point": "The completion path calls the downstream callback from that later asynchronous resource, so caller request-local context is no longer active."
+        },
+        {
+          "weight": 1,
+          "id": "js-boss-multer-rc3",
+          "point": "The non-multipart fast path calls the callback synchronously and therefore does not show the same context loss."
+        }
+      ],
+      "fixRubric": [
+        {
+          "weight": 2,
+          "id": "js-boss-multer-fx1",
+          "point": "Create an AsyncResource while entering each middleware invocation, before the parser event callbacks are installed."
+        },
+        {
+          "weight": 2,
+          "id": "js-boss-multer-fx2",
+          "point": "Run downstream callback calls inside that resource with runInAsyncScope so the caller context is restored."
+        },
+        {
+          "weight": 1,
+          "id": "js-boss-multer-fx3",
+          "point": "Forward the original error argument to the original downstream callback."
+        }
+      ],
+      "regressionRubric": [
+        {
+          "weight": 2,
+          "id": "js-boss-multer-rt1",
+          "point": "Start a single-file multipart upload inside an AsyncLocalStorage context and wait for the middleware continuation."
+        },
+        {
+          "weight": 2,
+          "id": "js-boss-multer-rt2",
+          "point": "Assert that the continuation observes the same context value after parsing completes."
+        },
+        {
+          "weight": 1,
+          "id": "js-boss-multer-rt3",
+          "point": "Retain a control path for an ordinary or non-multipart request so the test isolates the stream-driven boundary."
+        }
+      ],
+      "referenceDiff": "diff --git a/lib/make-middleware.js b/lib/make-middleware.js\n--- a/lib/make-middleware.js\n+++ b/lib/make-middleware.js\n@@ -1,4 +1,5 @@\n var is = require('type-is')\n+var AsyncResource = require('async_hooks').AsyncResource\n var Busboy = require('busboy')\n var appendField = require('append-field')\n \n@@ -15,6 +16,16 @@ function makeMiddleware (setup) {\n function makeMiddleware (setup) {\n   return function multerMiddleware (req, res, next) {\n+    // Preserve the caller's async context (AsyncLocalStorage, CLS) across the\n+    // busboy stream events that eventually call next(). runInAsyncScope exists\n+    // since Node 9 and passes arguments through on every version, unlike the\n+    // static AsyncResource.bind, which drops them on Node 14.\n+    var resource = new AsyncResource('multer')\n+    var originalNext = next\n+    next = function (err) {\n+      resource.runInAsyncScope(originalNext, null, err)\n+    }\n+\n     if (!is(req, ['multipart'])) return next()\n",
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "lib/make-middleware.js",
+            "name": "done",
+            "range": [
+              40,
+              71
+            ]
+          },
+          {
+            "file": "lib/make-middleware.js",
+            "range": [
+              252,
+              259
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "lib/make-middleware.js",
+            "name": "multerMiddleware",
+            "range": [
+              17,
+              28
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "test/functionality.js",
+            "range": [
+              138,
+              159
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "repoIds": [
+    "js-s2-basket",
+    "js-s2-scope",
+    "js-s2-fees",
+    "js-s2-session",
+    "js-s2-rankings",
+    "js-s2-registry",
+    "js-s2-receipts",
+    "js-s2-calendar",
+    "js-s3-dispatch",
+    "js-s3-shift",
+    "js-s3-packets",
+    "js-s3-monthly",
+    "js-s3-workshop",
+    "js-boss-multer"
+  ]
+}

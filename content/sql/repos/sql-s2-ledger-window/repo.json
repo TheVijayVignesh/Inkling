@@ -1,0 +1,16 @@
+{
+  "id": "sql-s2-ledger-window",
+  "language": "sql",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "queries/ledger.sql",
+      "name": "ledger_rows",
+      "kind": "query",
+      "range": [
+        1,
+        40
+      ]
+    }
+  ]
+}

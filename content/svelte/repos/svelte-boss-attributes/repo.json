@@ -1,0 +1,13 @@
+{
+  "id": "svelte-boss-attributes",
+  "language": "svelte",
+  "sizeTier": "medium",
+  "origin": {"url":"https://github.com/sveltejs/svelte","commit":"da98c894b82c9265c57f5a7a5d596369d7c1a05f","license":"MIT"},
+  "symbols": [
+    {"file":"packages/svelte/src/compiler/index.js","name":"compile","kind":"function","range":[22,55]},
+    {"file":"packages/svelte/src/compiler/phases/3-transform/index.js","name":"transform_component","kind":"function","range":[17,66]},
+    {"file":"packages/svelte/src/compiler/phases/3-transform/client/visitors/shared/element.js","name":"build_set_attributes","kind":"function","range":[23,114]},
+    {"file":"packages/svelte/src/internal/client/dom/elements/attributes.js","name":"set_attributes","kind":"function","range":[269,448]},
+    {"file":"packages/svelte/src/internal/client/dom/elements/class.js","name":"set_class","kind":"function","range":[13,48]}
+  ]
+}

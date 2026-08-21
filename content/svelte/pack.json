@@ -1,0 +1,4922 @@
+{
+  "language": "svelte",
+  "concepts": [
+    {
+      "id": "svelte-components",
+      "language": "svelte",
+      "title": "Components and markup",
+      "prerequisites": [],
+      "stage": 1
+    },
+    {
+      "id": "svelte-props",
+      "language": "svelte",
+      "title": "Props with `$props`, defaults, and rest",
+      "prerequisites": [
+        "svelte-components"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-bindable",
+      "language": "svelte",
+      "title": "Bindable props with `$bindable`",
+      "prerequisites": [
+        "svelte-props"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-state",
+      "language": "svelte",
+      "title": "Reactive state with `$state`",
+      "prerequisites": [
+        "svelte-components"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-state-proxies",
+      "language": "svelte",
+      "title": "Deep proxies, raw state, and snapshots",
+      "prerequisites": [
+        "svelte-state"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-derived",
+      "language": "svelte",
+      "title": "Derived values with `$derived`",
+      "prerequisites": [
+        "svelte-state"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-derived-by",
+      "language": "svelte",
+      "title": "Complex derivation with `$derived.by`",
+      "prerequisites": [
+        "svelte-derived"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-effects",
+      "language": "svelte",
+      "title": "Effects and tracked dependencies",
+      "prerequisites": [
+        "svelte-state",
+        "svelte-derived"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-effect-phases",
+      "language": "svelte",
+      "title": "Effect cleanup, `$effect.pre`, and untracked reads",
+      "prerequisites": [
+        "svelte-effects"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-events",
+      "language": "svelte",
+      "title": "Event attributes and callback props",
+      "prerequisites": [
+        "svelte-props",
+        "svelte-state"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-bindings",
+      "language": "svelte",
+      "title": "Bindings: value, element, and groups",
+      "prerequisites": [
+        "svelte-state",
+        "svelte-events"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-control",
+      "language": "svelte",
+      "title": "Conditional and list blocks with keyed each",
+      "prerequisites": [
+        "svelte-state"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-await",
+      "language": "svelte",
+      "title": "Await blocks and promise states",
+      "prerequisites": [
+        "svelte-control"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-snippets",
+      "language": "svelte",
+      "title": "Snippets, `{@render}`, and children",
+      "prerequisites": [
+        "svelte-props",
+        "svelte-components"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-attributes",
+      "language": "svelte",
+      "title": "Class/style directives and attributes",
+      "prerequisites": [
+        "svelte-components",
+        "svelte-state"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-context",
+      "language": "svelte",
+      "title": "Context and shared `.svelte.ts` state",
+      "prerequisites": [
+        "svelte-state",
+        "svelte-components"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-lifecycle",
+      "language": "svelte",
+      "title": "Lifecycle, teardown, and `tick`",
+      "prerequisites": [
+        "svelte-effects",
+        "svelte-bindings"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-stores",
+      "language": "svelte",
+      "title": "Stores and rune interop",
+      "prerequisites": [
+        "svelte-state"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-transitions",
+      "language": "svelte",
+      "title": "Transitions",
+      "prerequisites": [
+        "svelte-control"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-pitfalls",
+      "language": "svelte",
+      "title": "Reactivity pitfalls and effect loops",
+      "prerequisites": [
+        "svelte-derived",
+        "svelte-effects"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-composition",
+      "language": "svelte",
+      "title": "Component composition and data flow",
+      "prerequisites": [
+        "svelte-props",
+        "svelte-events",
+        "svelte-snippets"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-routing",
+      "language": "svelte",
+      "title": "SvelteKit file routes and params",
+      "prerequisites": [
+        "svelte-components"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-load",
+      "language": "svelte",
+      "title": "Pages, layouts, and load data flow",
+      "prerequisites": [
+        "svelte-routing"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-actions",
+      "language": "svelte",
+      "title": "Form actions and progressive enhancement",
+      "prerequisites": [
+        "svelte-load",
+        "svelte-events"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-server",
+      "language": "svelte",
+      "title": "Server-only code, endpoints, and hooks",
+      "prerequisites": [
+        "svelte-routing",
+        "svelte-load"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-errors",
+      "language": "svelte",
+      "title": "Errors and redirects",
+      "prerequisites": [
+        "svelte-load",
+        "svelte-server"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "svelte-invalidation",
+      "language": "svelte",
+      "title": "Invalidation and navigation",
+      "prerequisites": [
+        "svelte-load",
+        "svelte-actions"
+      ],
+      "stage": 1
+    }
+  ],
+  "lessons": [
+    {
+      "id": "svelte-lesson-components",
+      "conceptId": "svelte-components",
+      "mentalModel": "A `.svelte` component combines a script, markup, and optional styles into one reusable unit. Component boundaries define where local state lives and where data must cross through props, callbacks, or context.",
+      "snippet": "<script>\n  let name = \"Ari\";\n  const heading = \"Welcome\";\n</script>\n\n<h1>{heading}, {name}</h1>\n<p>Markup expressions read JavaScript values.</p>",
+      "gotcha": "A component instance has its own state; a local variable is not shared with other instances.",
+      "questionIds": [
+        "svelte-s1-components-q01",
+        "svelte-s1-components-q02",
+        "svelte-s1-components-q03",
+        "svelte-s1-components-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-props",
+      "conceptId": "svelte-props",
+      "mentalModel": "In runes mode, a component receives incoming values by destructuring `$props()`. Defaults apply when a prop is `undefined`, and a rest binding collects props that were not explicitly named.",
+      "snippet": "<script>\n  let { title = \"Untitled\", ...rest } = $props();\n</script>\n\n<h2>{title}</h2>\n<div {...rest}>Details</div>\n<!-- Remaining props are forwarded to this element. -->",
+      "gotcha": "A default does not replace an explicit `null`; it is used for an omitted or undefined prop.",
+      "questionIds": [
+        "svelte-s1-props-q01",
+        "svelte-s1-props-q02",
+        "svelte-s1-props-q03",
+        "svelte-s1-props-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-bindable",
+      "conceptId": "svelte-bindable",
+      "mentalModel": "Props are read-only from the child unless the child declares a prop bindable with `$bindable()`. Two-way binding is an explicit component contract that lets a parent and child update the same value.",
+      "snippet": "<script>\n  let { value = $bindable(\"\") } = $props();\n</script>\n\n<input bind:value />\n<p>Current value: {value}</p>\n<!-- The parent may use bind:value on this component. -->",
+      "gotcha": "Making a prop bindable does not mean every prop should be; use it only when child edits are part of the API.",
+      "questionIds": [
+        "svelte-s1-bindable-q01",
+        "svelte-s1-bindable-q02",
+        "svelte-s1-bindable-q03",
+        "svelte-s1-bindable-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-state",
+      "conceptId": "svelte-state",
+      "mentalModel": "`$state` marks a binding as reactive state so reads in the component can update when it changes. Assigning to the binding schedules the relevant UI update instead of changing a plain local value that markup will not observe.",
+      "snippet": "<script>\n  let count = $state(0);\n  function increment() {\n    count += 1;\n  }\n</script>\n\n<button onclick={increment}>{count}</button>\n<p>The displayed count follows the state.</p>",
+      "gotcha": "A normal `let` is not rune state in runes mode; changing it does not provide the same reactive contract.",
+      "questionIds": [
+        "svelte-s1-state-q01",
+        "svelte-s1-state-q02",
+        "svelte-s1-state-q03",
+        "svelte-s1-state-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-state-proxies",
+      "conceptId": "svelte-state-proxies",
+      "mentalModel": "`$state` deeply proxies simple objects and arrays, so nested property changes can be reactive. `$state.raw` opts out of deep proxying, while `$state.snapshot` creates a plain snapshot for passing state to APIs that need ordinary data.",
+      "snippet": "<script>\n  let profile = $state({ user: { name: \"Mina\" } });\n  let plain = $state.raw({ ready: true });\n  function rename() { profile.user.name = \"Nia\"; }\n  const copyForApi = $state.snapshot(profile);\n</script>\n\n<button onclick={rename}>{profile.user.name}</button>\n<p>{plain.ready}</p>",
+      "gotcha": "A snapshot is a value copy for external use; it is not a live reactive proxy.",
+      "questionIds": [
+        "svelte-s1-state-proxies-q01",
+        "svelte-s1-state-proxies-q02",
+        "svelte-s1-state-proxies-q03",
+        "svelte-s1-state-proxies-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-derived",
+      "conceptId": "svelte-derived",
+      "mentalModel": "`$derived(expression)` declares a value computed from reactive dependencies. It updates when those dependencies change, so the component does not need an effect to copy source state into a second variable.",
+      "snippet": "<script>\n  let quantity = $state(2);\n  let unitPrice = $state(5);\n  let total = $derived(quantity * unitPrice);\n  function addOne() { quantity += 1; }\n</script>\n\n<button onclick={addOne}>Add</button>\n<p>Total: {total}</p>",
+      "gotcha": "Do not use `$effect` merely to keep a second variable synchronized with a value that can be derived.",
+      "questionIds": [
+        "svelte-s1-derived-q01",
+        "svelte-s1-derived-q02",
+        "svelte-s1-derived-q03",
+        "svelte-s1-derived-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-derived-by",
+      "conceptId": "svelte-derived-by",
+      "mentalModel": "`$derived.by(() => ...)` is useful when a derived value needs a block with local variables, loops, or several steps. Svelte tracks reactive values read during the derivation and recomputes when those dependencies change.",
+      "snippet": "<script>\n  let values = $state([3, 5, 8]);\n  let total = $derived.by(() => {\n    let sum = 0;\n    for (const value of values) sum += value;\n    return sum;\n  });\n</script>\n\n<p>Sum: {total}</p>\n<button onclick={() => values.push(2)}>Add</button>",
+      "gotcha": "A block derivation must return the value; falling through returns `undefined`.",
+      "questionIds": [
+        "svelte-s1-derived-by-q01",
+        "svelte-s1-derived-by-q02",
+        "svelte-s1-derived-by-q03",
+        "svelte-s1-derived-by-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-effects",
+      "conceptId": "svelte-effects",
+      "mentalModel": "`$effect` runs after component updates when a reactive value read during its last run changes. Effects are intended for synchronizing with external systems, while values that can be computed from state belong in `$derived`.",
+      "snippet": "<script>\n  let query = $state(\"ink\");\n  let runs = $state(0);\n  $effect(() => {\n    console.log(\"query changed\", query);\n    runs += 1;\n  });\n</script>\n\n<input bind:value={query} />\n<p>Effect runs: {runs}</p>",
+      "gotcha": "Writing state that the same effect reads can create a feedback loop; avoid effects for ordinary state derivation.",
+      "questionIds": [
+        "svelte-s1-effects-q01",
+        "svelte-s1-effects-q02",
+        "svelte-s1-effects-q03",
+        "svelte-s1-effects-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-effect-phases",
+      "conceptId": "svelte-effect-phases",
+      "mentalModel": "`$effect.pre` runs before DOM updates, which is useful when work must inspect the previous DOM state. An effect can return cleanup work that runs before its next execution or when it is destroyed; `untrack` reads a value without adding it as a dependency.",
+      "snippet": "<script>\n  import { untrack } from \"svelte\";\n  let source = $state(1);\n  let label = $state(\"current\");\n  $effect(() => {\n    const currentLabel = untrack(() => label);\n    console.log(source, currentLabel);\n    return () => console.log(\"cleanup\");\n  });\n</script>\n\n<p>{source}: {label}</p>\n<button onclick={() => source++}>Next</button>",
+      "gotcha": "Cleanup runs before the effect re-runs and on teardown; it is not a success callback after the next run.",
+      "questionIds": [
+        "svelte-s1-effect-phases-q01",
+        "svelte-s1-effect-phases-q02",
+        "svelte-s1-effect-phases-q03",
+        "svelte-s1-effect-phases-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-events",
+      "conceptId": "svelte-events",
+      "mentalModel": "DOM events use event attributes such as `onclick`; the handler can be an inline expression or a function reference. Components communicate an event upward by receiving a callback prop and calling it with useful data.",
+      "snippet": "<script>\n  let { onselect } = $props();\n  let selected = $state(false);\n  function choose() {\n    selected = true;\n    onselect?.(\"maple\");\n  }\n</script>\n\n<button onclick={choose}>Choose</button>\n<p>{selected ? \"Selected\" : \"Waiting\"}</p>",
+      "gotcha": "A callback prop is an ordinary function value; Svelte does not synthesize a legacy component event from its name.",
+      "questionIds": [
+        "svelte-s1-events-q01",
+        "svelte-s1-events-q02",
+        "svelte-s1-events-q03",
+        "svelte-s1-events-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-bindings",
+      "conceptId": "svelte-bindings",
+      "mentalModel": "Bindings connect a DOM property or group of controls to component state. `bind:value` updates text and form values, `bind:this` exposes an element or component instance, and group bindings keep related inputs in one state value.",
+      "snippet": "<script>\n  let name = $state(\"\");\n  let input = $state();\n</script>\n\n<input bind:this={input} bind:value={name} />\n<p>Hello {name}</p>\n<button onclick={() => input?.focus()}>Focus</button>\n<!-- The input value and element reference are both bound. -->",
+      "gotcha": "A `bind:this` reference is available after the element is mounted; it is not a server-rendered DOM node.",
+      "questionIds": [
+        "svelte-s1-bindings-q01",
+        "svelte-s1-bindings-q02",
+        "svelte-s1-bindings-q03",
+        "svelte-s1-bindings-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-control",
+      "conceptId": "svelte-control",
+      "mentalModel": "`{#if}` selects markup from a condition, while `{#each}` repeats markup for a collection. A keyed each block associates rendered instances with stable item identity so inserts, deletes, and reordering preserve the right DOM/component instance.",
+      "snippet": "<script>\n  let tasks = $state([{ id: 1, text: \"Read\" }]);\n  let ready = $state(true);\n</script>\n\n{#if ready}<p>Tasks</p>{/if}\n<ul>\n  {#each tasks as task (task.id)}\n    <li>{task.text}</li>\n  {/each}\n</ul>",
+      "gotcha": "Use a stable unique key; an array index can associate old DOM state with a different item after reordering.",
+      "questionIds": [
+        "svelte-s1-control-q01",
+        "svelte-s1-control-q02",
+        "svelte-s1-control-q03",
+        "svelte-s1-control-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-await",
+      "conceptId": "svelte-await",
+      "mentalModel": "`{#await}` renders different branches while a promise is pending, fulfilled, or rejected. It makes async UI states explicit in markup and binds the fulfilled value or rejection reason for the corresponding branch.",
+      "snippet": "<script>\n  let result = Promise.resolve(\"ready\");\n</script>\n\n{#await result}\n  <p>Loading</p>\n{:then value}\n  <p>{value}</p>\n{:catch error}\n  <p>{error.message}</p>\n{/await}",
+      "gotcha": "The pending branch may be brief or skipped for an already fulfilled value; do not rely on a visible loading frame for every promise.",
+      "questionIds": [
+        "svelte-s1-await-q01",
+        "svelte-s1-await-q02",
+        "svelte-s1-await-q03",
+        "svelte-s1-await-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-snippets",
+      "conceptId": "svelte-snippets",
+      "mentalModel": "A snippet defines reusable markup that can accept parameters, and `{@render ...}` inserts its rendered result. The `children` prop is the conventional way to render markup supplied between a component’s opening and closing tags.",
+      "snippet": "<script>\n  let { title, children } = $props();\n</script>\n\n<section>\n  <h2>{title}</h2>\n  {@render children?.()}\n</section>\n<!-- Parent-provided content is rendered in this slot-like position. -->",
+      "gotcha": "A snippet is a renderable value; interpolating its name as ordinary text does not render its markup.",
+      "questionIds": [
+        "svelte-s1-snippets-q01",
+        "svelte-s1-snippets-q02",
+        "svelte-s1-snippets-q03",
+        "svelte-s1-snippets-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-attributes",
+      "conceptId": "svelte-attributes",
+      "mentalModel": "Svelte supports ordinary HTML attributes plus class and style directives that can be tied to expressions. Attribute values can also be computed from state, so the rendered element reflects the current component data.",
+      "snippet": "<script>\n  let active = $state(true);\n  let tone = $state(\"plum\");\n</script>\n\n<button class:active={active} style:color={tone}>\n  {active ? \"On\" : \"Off\"}\n</button>\n<p aria-live=\"polite\">Status is visible to assistive tech.</p>",
+      "gotcha": "Boolean HTML attributes and ARIA attributes do not all follow identical serialization rules; use the semantic attribute expected by the platform.",
+      "questionIds": [
+        "svelte-s1-attributes-q01",
+        "svelte-s1-attributes-q02",
+        "svelte-s1-attributes-q03",
+        "svelte-s1-attributes-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-context",
+      "conceptId": "svelte-context",
+      "mentalModel": "Context lets an ancestor provide a value that descendants can retrieve without threading it through every intermediate prop. Shared rune state can live in `.svelte.ts` modules or classes when the module is compiled in Svelte mode.",
+      "snippet": "<script>\n  import { getContext } from \"svelte\";\n  const theme = getContext(\"theme\");\n</script>\n\n<div class=\"panel\" data-theme={theme.name}>\n  <h2>{theme.title}</h2>\n  <p>Descendants can read provided context.</p>\n</div>",
+      "gotcha": "Context is scoped to the component tree; it is not a global singleton shared across every app instance.",
+      "questionIds": [
+        "svelte-s1-context-q01",
+        "svelte-s1-context-q02",
+        "svelte-s1-context-q03",
+        "svelte-s1-context-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-lifecycle",
+      "conceptId": "svelte-lifecycle",
+      "mentalModel": "`onMount` runs after a component is mounted in the browser and can return a teardown function. `tick()` resolves after pending state changes have been applied to the DOM, which is useful when code must inspect the updated element.",
+      "snippet": "<script>\n  import { onMount, tick } from \"svelte\";\n  let count = $state(0);\n  onMount(() => {\n    const id = setInterval(() => count++, 1000);\n    return () => clearInterval(id);\n  });\n  async function update() { count++; await tick(); }\n</script>\n\n<button onclick={update}>{count}</button>",
+      "gotcha": "`onMount` does not run during server-side rendering, so browser-only APIs belong inside it.",
+      "questionIds": [
+        "svelte-s1-lifecycle-q01",
+        "svelte-s1-lifecycle-q02",
+        "svelte-s1-lifecycle-q03",
+        "svelte-s1-lifecycle-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-stores",
+      "conceptId": "svelte-stores",
+      "mentalModel": "Stores expose a subscription contract and remain useful when consuming existing store-based libraries. In a component, the `$store` prefix subscribes to a store value and updates the UI; runes can coexist with stores at the component boundary.",
+      "snippet": "<script>\n  import { writable } from \"svelte/store\";\n  const status = writable(\"idle\");\n  let label = $state(\"Worker\");\n  function start() { status.set(\"running\"); }\n</script>\n\n<button onclick={start}>{label}: {$status}</button>\n<p>The prefix reads the current store value.</p>",
+      "gotcha": "`$status` is compiler syntax for subscribing to the store, not a variable named `$status` that you declare yourself.",
+      "questionIds": [
+        "svelte-s1-stores-q01",
+        "svelte-s1-stores-q02",
+        "svelte-s1-stores-q03",
+        "svelte-s1-stores-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-transitions",
+      "conceptId": "svelte-transitions",
+      "mentalModel": "Transitions animate an element as it enters or leaves the DOM, often when a conditional block changes. A transition directive can use a built-in transition function and configuration options.",
+      "snippet": "<script>\n  import { fade } from \"svelte/transition\";\n  let visible = $state(true);\n</script>\n\n<button onclick={() => visible = !visible}>Toggle</button>\n{#if visible}\n  <p transition:fade={{ duration: 180 }}>Notice me</p>\n{/if}\n<p>The transition follows block insertion and removal.</p>",
+      "gotcha": "Transitions apply to elements entering or leaving; they do not make hidden elements reactive or keep removed nodes permanently mounted.",
+      "questionIds": [
+        "svelte-s1-transitions-q01",
+        "svelte-s1-transitions-q02",
+        "svelte-s1-transitions-q03",
+        "svelte-s1-transitions-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-pitfalls",
+      "conceptId": "svelte-pitfalls",
+      "mentalModel": "Reactivity depends on rune boundaries and tracked reads. Destructuring a reactive prop into an ordinary local can capture a value instead of preserving a live relationship, and effects that read and write the same state can loop.",
+      "snippet": "<script>\n  let { user } = $props();\n  let count = $state(0);\n  let userName = $derived(user.name);\n  function increment() { count += 1; }\n</script>\n\n<p>{userName}: {count}</p>\n<button onclick={increment}>Add</button>\n<!-- Keep derived values tied to the reactive prop. -->",
+      "gotcha": "Avoid copying a prop into a plain local when later prop changes should be reflected; derive from the prop instead.",
+      "questionIds": [
+        "svelte-s1-pitfalls-q01",
+        "svelte-s1-pitfalls-q02",
+        "svelte-s1-pitfalls-q03",
+        "svelte-s1-pitfalls-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-composition",
+      "conceptId": "svelte-composition",
+      "mentalModel": "Composition combines components through explicit inputs, callbacks, and rendered children. Data generally flows down through props and events or callback calls flow up, which makes ownership and update paths easier to follow.",
+      "snippet": "<script>\n  import Row from \"./Row.svelte\";\n  let { records, onremove } = $props();\n</script>\n\n{#each records as record (record.id)}\n  <Row item={record} onremove={() => onremove(record.id)} />\n{/each}\n<p>Rows receive data and a callback.</p>\n<!-- The parent owns the collection. -->",
+      "gotcha": "Passing a callback does not transfer ownership of the parent collection; the parent decides how to update it.",
+      "questionIds": [
+        "svelte-s1-composition-q01",
+        "svelte-s1-composition-q02",
+        "svelte-s1-composition-q03",
+        "svelte-s1-composition-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-routing",
+      "conceptId": "svelte-routing",
+      "mentalModel": "SvelteKit maps files under `src/routes` to URL routes, and bracketed folder names define dynamic parameters. A `+page.svelte` file renders the page for that route and can read route data supplied by its load function.",
+      "snippet": "<script>\n  let { data } = $props();\n</script>\n\n<svelte:head>\n  <title>{data.project.name}</title>\n</svelte:head>\n<h1>{data.project.name}</h1>\n<p>Route params are read by a load function.</p>",
+      "gotcha": "Route parameters are strings from the URL; validate or parse them before treating them as trusted numeric identifiers.",
+      "questionIds": [
+        "svelte-s1-routing-q01",
+        "svelte-s1-routing-q02",
+        "svelte-s1-routing-q03",
+        "svelte-s1-routing-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-load",
+      "conceptId": "svelte-load",
+      "mentalModel": "A `load` function obtains data for a route, and SvelteKit passes its returned object to the page as `data`. Layout load data can be inherited by child pages, while universal and server load functions differ in where they run and what they may access.",
+      "snippet": "<script>\n  let { data } = $props();\n</script>\n\n<h1>{data.title}</h1>\n<ul>\n  {#each data.items as item (item.id)}\n    <li>{item.label}</li>\n  {/each}\n</ul>\n<p>Returned load data becomes the page prop.</p>",
+      "gotcha": "Server-only secrets and database access belong in server load modules, not universal code that may run in the browser.",
+      "questionIds": [
+        "svelte-s1-load-q01",
+        "svelte-s1-load-q02",
+        "svelte-s1-load-q03",
+        "svelte-s1-load-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-actions",
+      "conceptId": "svelte-actions",
+      "mentalModel": "Form actions handle submissions on the server and can work with ordinary HTML form posts. `use:enhance` progressively enhances the form when JavaScript is available while preserving the server action as the baseline.",
+      "snippet": "<script>\n  import { enhance } from \"$app/forms\";\n  let { form } = $props();\n</script>\n\n<form method=\"POST\" use:enhance>\n  <input name=\"title\" required />\n  <button>Save</button>\n</form>\n<p>{form?.message}</p>",
+      "gotcha": "An action result is exposed through form state; it is not the same as a page load result.",
+      "questionIds": [
+        "svelte-s1-actions-q01",
+        "svelte-s1-actions-q02",
+        "svelte-s1-actions-q03",
+        "svelte-s1-actions-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-server",
+      "conceptId": "svelte-server",
+      "mentalModel": "Server-only modules keep database access, credentials, and other private logic out of browser bundles. `+server.ts` endpoints return HTTP responses, hooks wrap request handling, and `$lib/server` is the convention for private library code.",
+      "snippet": "<script>\n  import { json } from \"@sveltejs/kit\";\n  function GET() {\n    return json({ status: \"ok\" });\n  }\n</script>\n\n<p>Endpoint handlers run on the server for their route.</p>\n<p>Private modules should stay on the server side.</p>",
+      "gotcha": "A filename alone does not make arbitrary code safe if it is imported into a client-side module graph.",
+      "questionIds": [
+        "svelte-s1-server-q01",
+        "svelte-s1-server-q02",
+        "svelte-s1-server-q03",
+        "svelte-s1-server-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-errors",
+      "conceptId": "svelte-errors",
+      "mentalModel": "SvelteKit load functions and actions can signal expected HTTP behavior by throwing framework-provided `error` or `redirect` results. These control flow outcomes are handled by the routing system and displayed or followed according to their status.",
+      "snippet": "<script>\n  import { error, redirect } from \"@sveltejs/kit\";\n  function load({ locals }) {\n    if (!locals.user) redirect(303, \"/login\");\n    if (!locals.project) error(404, \"Not found\");\n    return { project: locals.project };\n  }\n</script>\n\n<p>The router handles these outcomes.</p>",
+      "gotcha": "Expected route errors and redirects should use the framework helpers so SvelteKit can produce the appropriate response.",
+      "questionIds": [
+        "svelte-s1-errors-q01",
+        "svelte-s1-errors-q02",
+        "svelte-s1-errors-q03",
+        "svelte-s1-errors-q05"
+      ]
+    },
+    {
+      "id": "svelte-lesson-invalidation",
+      "conceptId": "svelte-invalidation",
+      "mentalModel": "SvelteKit navigation changes routes without a full document reload, and invalidation marks load data as stale so the relevant load function can run again. Use invalidation when a mutation changes data that a page’s load function reads.",
+      "snippet": "<script>\n  import { invalidate } from \"$app/navigation\";\n  async function refreshBoard() {\n    await invalidate(\"app:board\");\n  }\n</script>\n\n<button onclick={refreshBoard}>Refresh</button>\n<p>Loads that depend on this key can rerun.</p>\n<!-- Invalidation is targeted by dependency key. -->",
+      "gotcha": "Invalidation reruns dependent load functions; it does not itself mutate server data.",
+      "questionIds": [
+        "svelte-s1-invalidation-q01",
+        "svelte-s1-invalidation-q02",
+        "svelte-s1-invalidation-q03",
+        "svelte-s1-invalidation-q05"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "svelte-s1-components-q01",
+      "conceptIds": [
+        "svelte-components"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The `<h1>` expression inserts the current values of `heading` and `name` into the markup.",
+        "Markup expressions are literal text and never read script values.",
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-components-q02",
+      "conceptIds": [
+        "svelte-components"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "Each component instance has its own local state.",
+        "Expressions inside braces can read script bindings.",
+        "A local variable is automatically shared by every instance.",
+        "Markup braces always print their source text literally."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-components-q03",
+      "conceptIds": [
+        "svelte-components"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which component section declares `name`?",
+      "answerKey": {
+        "accept": [
+          "script"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-components-q05",
+      "conceptIds": [
+        "svelte-components"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  let name = \"Ari\";\n</script>\n<h1>name</h1>\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-props-q01",
+      "conceptIds": [
+        "svelte-props"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code.",
+        "`...rest` contains props other than the explicitly destructured `title`.",
+        "`...rest` contains only the `title` property."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-props-q02",
+      "conceptIds": [
+        "svelte-props"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "`$props()` reads the values passed by the parent.",
+        "The default is used when `title` is undefined.",
+        "The default also replaces an explicit null.",
+        "The rest binding duplicates every named prop."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-props-q03",
+      "conceptIds": [
+        "svelte-props"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What expression obtains the incoming component props?",
+      "answerKey": {
+        "accept": [
+          "$props()"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-props-q05",
+      "conceptIds": [
+        "svelte-props"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  let { title = \"Untitled\" } = $$props;\n</script>\n<h2>{title}</h2>\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-bindable-q01",
+      "conceptIds": [
+        "svelte-bindable"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "`$bindable()` marks `value` as a prop the parent may bind in both directions.",
+        "`$bindable()` creates a one-way event that cannot update the parent.",
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-bindable-q02",
+      "conceptIds": [
+        "svelte-bindable"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "A bindable prop is an explicit two-way component API.",
+        "The child can update `value` through the input binding.",
+        "Every prop is bindable by default.",
+        "`$bindable` is a DOM event handler."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-bindable-q03",
+      "conceptIds": [
+        "svelte-bindable"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which rune opts this prop into two-way binding?",
+      "answerKey": {
+        "accept": [
+          "$bindable"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-bindable-q05",
+      "conceptIds": [
+        "svelte-bindable"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  let { value = \"\" } = $props();\n</script>\n<input bind:value />\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-state-q01",
+      "conceptIds": [
+        "svelte-state"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code.",
+        "`$state(0)` makes `count` reactive when `increment` assigns to it.",
+        "The number is copied once into the button and never updates."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-state-q02",
+      "conceptIds": [
+        "svelte-state"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "Assignments to rune state can update dependent markup.",
+        "`$state` takes the initial value as its argument.",
+        "A `$state` variable can only be read, never assigned.",
+        "The UI update requires manually editing the DOM."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-state-q03",
+      "conceptIds": [
+        "svelte-state"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What is the initial value passed to `$state` here?",
+      "answerKey": {
+        "accept": [
+          "0"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-state-q05",
+      "conceptIds": [
+        "svelte-state"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  let count = 0;\n  function increment() { count += 1; }\n</script>\n<button onclick={increment}>{count}</button>\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-state-proxies-q01",
+      "conceptIds": [
+        "svelte-state-proxies"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The nested `profile.user.name` write is tracked because the object came from `$state`.",
+        "Nested properties are never reactive unless each one uses a separate rune.",
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-state-proxies-q02",
+      "conceptIds": [
+        "svelte-state-proxies"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "`$state` deeply proxies ordinary nested objects.",
+        "`$state.snapshot` is suitable when a plain data snapshot is needed.",
+        "`$state.raw` deeply proxies every nested field.",
+        "A snapshot remains linked to future changes as a live proxy."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-state-proxies-q03",
+      "conceptIds": [
+        "svelte-state-proxies"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which helper returns a plain snapshot of rune state?",
+      "answerKey": {
+        "accept": [
+          "$state.snapshot"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-state-proxies-q05",
+      "conceptIds": [
+        "svelte-state-proxies"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  let profile = $state.raw({ user: { name: \"Mina\" } });\n  function rename() { profile.user.name = \"Nia\"; }\n</script>\n<p>{profile.user.name}</p>\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-derived-q01",
+      "conceptIds": [
+        "svelte-derived"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code.",
+        "`total` recalculates from `quantity` and `unitPrice` when either dependency changes.",
+        "`total` is calculated once and cannot respond to later state changes."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-derived-q02",
+      "conceptIds": [
+        "svelte-derived"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "The expression reads reactive dependencies.",
+        "`$derived` is appropriate for computed values.",
+        "A derived value needs an effect to be manually refreshed.",
+        "`$derived` mutates `quantity` as a side effect."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-derived-q03",
+      "conceptIds": [
+        "svelte-derived"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which rune declares this computed total?",
+      "answerKey": {
+        "accept": [
+          "$derived"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-derived-q05",
+      "conceptIds": [
+        "svelte-derived"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  let quantity = $state(2);\n  let total = quantity * 5;\n</script>\n<p>{total}</p>\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-derived-by-q01",
+      "conceptIds": [
+        "svelte-derived-by"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The callback returns the accumulated sum after reading `values`.",
+        "The derived callback is run only once at component creation.",
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-derived-by-q02",
+      "conceptIds": [
+        "svelte-derived-by"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "A block body can contain local statements.",
+        "The final `return` is the value of the derivation.",
+        "`$derived.by` is an effect that writes into `values`.",
+        "The callback cannot read rune state."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-derived-by-q03",
+      "conceptIds": [
+        "svelte-derived-by"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What does the callback return in this example?",
+      "answerKey": {
+        "accept": [
+          "sum"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-derived-by-q05",
+      "conceptIds": [
+        "svelte-derived-by"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  let values = $state([3, 5]);\n  let total = $derived.by(() => {\n    let sum = values.reduce((a, b) => a + b, 0);\n  });\n</script>\n<p>{total}</p>\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-effects-q01",
+      "conceptIds": [
+        "svelte-effects"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code.",
+        "`query` is a tracked dependency because the effect reads it synchronously.",
+        "Every state value in the component becomes an effect dependency automatically."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-effects-q02",
+      "conceptIds": [
+        "svelte-effects"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "Dependencies are inferred from synchronous reads in the effect.",
+        "The effect is for work that synchronizes with an external system.",
+        "An effect must list dependencies in an array.",
+        "`$effect` runs before every JavaScript statement."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-effects-q03",
+      "conceptIds": [
+        "svelte-effects"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which state binding is read and tracked by this effect?",
+      "answerKey": {
+        "accept": [
+          "query"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-effects-q05",
+      "conceptIds": [
+        "svelte-effects"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  let total = $state(0);\n  $effect(() => { total = total + 1; });\n</script>\n<p>{total}</p>\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-effect-phases-q01",
+      "conceptIds": [
+        "svelte-effect-phases"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "`untrack` prevents the read of `label` from becoming a dependency of this effect.",
+        "`untrack` makes the `source` read stop being tracked too.",
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-effect-phases-q02",
+      "conceptIds": [
+        "svelte-effect-phases"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "The returned function is cleanup for the effect.",
+        "The direct read of `source` remains a dependency.",
+        "The effect tracks `label` because it appears in the callback.",
+        "Cleanup runs only when the component first mounts."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-effect-phases-q03",
+      "conceptIds": [
+        "svelte-effect-phases"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which function makes the `label` read untracked?",
+      "answerKey": {
+        "accept": [
+          "untrack"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-effect-phases-q05",
+      "conceptIds": [
+        "svelte-effect-phases"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  import { untrack } from \"svelte\";\n  let source = $state(1);\n  $effect(() => {\n    const current = untrack(() => source);\n    console.log(current);\n  });\n</script>\n<p>{source}</p>\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-events-q01",
+      "conceptIds": [
+        "svelte-events"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code.",
+        "`onselect` is a callback prop invoked by the child when `choose` runs.",
+        "`onselect` is automatically created as a DOM event by `$props()`."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-events-q02",
+      "conceptIds": [
+        "svelte-events"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "`onclick` is the DOM event attribute.",
+        "A callback prop can carry a value from child to parent.",
+        "The child must dispatch a legacy event for every callback prop.",
+        "The attribute is named `on:click` in this runes-mode example."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-events-q03",
+      "conceptIds": [
+        "svelte-events"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which handler is attached to the button click?",
+      "answerKey": {
+        "accept": [
+          "choose"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-events-q05",
+      "conceptIds": [
+        "svelte-events"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  function choose() { save(); }\n</script>\n<button onclick={choose()}>Choose</button>\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-bindings-q01",
+      "conceptIds": [
+        "svelte-bindings"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "`bind:value` keeps the input value and `name` synchronized.",
+        "`bind:value` sends changes only through a custom event and leaves `name` unchanged.",
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-bindings-q02",
+      "conceptIds": [
+        "svelte-bindings"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "`bind:this` provides a reference to the rendered element.",
+        "The binding updates the state as the user edits the input.",
+        "The DOM element exists during server rendering.",
+        "A binding is equivalent to a one-time attribute value."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-bindings-q03",
+      "conceptIds": [
+        "svelte-bindings"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which binding exposes the input element reference?",
+      "answerKey": {
+        "accept": [
+          "bind:this"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-bindings-q05",
+      "conceptIds": [
+        "svelte-bindings"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  let name = $state(\"\");\n</script>\n<input value={name} />\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-control-q01",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code.",
+        "`task.id` is the stable key used to identify each rendered row.",
+        "The key is the list length and is shared by every row."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-control-q02",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "The `if` block condition controls whether its paragraph is rendered.",
+        "A keyed each block uses the key to track item identity.",
+        "The key must change every time the component renders.",
+        "The each block renders only the first task."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-control-q03",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which field is used as the each-block key?",
+      "answerKey": {
+        "accept": [
+          "id"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-control-q05",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  let tasks = $state([{ id: 1, text: \"Read\" }]);\n</script>\n{#each tasks as task}\n  <li>{task.text}</li>\n{/each}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-await-q01",
+      "conceptIds": [
+        "svelte-await"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The `:then value` branch receives the fulfilled promise value.",
+        "The `:then` branch receives the original promise object.",
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-await-q02",
+      "conceptIds": [
+        "svelte-await"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "The first branch describes the pending state.",
+        "The `:catch` branch handles a rejection reason.",
+        "The `:then` branch runs only when the promise rejects.",
+        "An await block blocks the whole browser event loop."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-await-q03",
+      "conceptIds": [
+        "svelte-await"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What identifier receives the fulfilled value?",
+      "answerKey": {
+        "accept": [
+          "value"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-await-q05",
+      "conceptIds": [
+        "svelte-await"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n{#await result}\n  <p>Loading</p>\n{:then value}\n  <p>{result.message}</p>\n{/await}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-snippets-q01",
+      "conceptIds": [
+        "svelte-snippets"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code.",
+        "`{@render children?.()}` renders the children snippet when one was provided.",
+        "The children snippet is rendered by writing `{children}` as text."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-snippets-q02",
+      "conceptIds": [
+        "svelte-snippets"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "`children` arrives as a prop in this component.",
+        "The render tag invokes a snippet value.",
+        "`{@render}` is a JavaScript function declaration.",
+        "Every component receives children even when none are passed."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-snippets-q03",
+      "conceptIds": [
+        "svelte-snippets"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which directive renders the children snippet?",
+      "answerKey": {
+        "accept": [
+          "{@render}"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-snippets-q05",
+      "conceptIds": [
+        "svelte-snippets"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  let { children } = $props();\n</script>\n<section>{children}</section>\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-attributes-q01",
+      "conceptIds": [
+        "svelte-attributes"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "`class:active={active}` toggles the `active` class based on the state value.",
+        "The directive always adds the class regardless of `active`.",
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-attributes-q02",
+      "conceptIds": [
+        "svelte-attributes"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "The style directive sets the CSS `color` property from `tone`.",
+        "The button label is derived from `active`.",
+        "`aria-live` is a CSS property.",
+        "The class directive mutates `active` when the button renders."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-attributes-q03",
+      "conceptIds": [
+        "svelte-attributes"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which state value controls the active class?",
+      "answerKey": {
+        "accept": [
+          "active"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-attributes-q05",
+      "conceptIds": [
+        "svelte-attributes"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  let active = $state(false);\n</script>\n<button class:active={true}>Toggle</button>\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-context-q01",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code.",
+        "`getContext(\"theme\")` reads the value provided under the matching key by an ancestor.",
+        "`getContext` creates a global value that all unrelated trees share."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-context-q02",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "The context key must match the ancestor’s `setContext` key.",
+        "A component can read context during its initialization.",
+        "Context can only contain strings.",
+        "A descendant can replace the context of a sibling tree."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-context-q03",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which function reads an ancestor-provided context value?",
+      "answerKey": {
+        "accept": [
+          "getContext"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-context-q05",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  import { setContext } from \"svelte\";\n  const theme = getContext(\"theme\");\n</script>\n<p>{theme.name}</p>\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-lifecycle-q01",
+      "conceptIds": [
+        "svelte-lifecycle"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The function returned from `onMount` clears the interval when the component is destroyed.",
+        "The returned function runs immediately after `onMount` starts.",
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-lifecycle-q02",
+      "conceptIds": [
+        "svelte-lifecycle"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "`tick()` waits for pending DOM updates.",
+        "The interval cleanup is registered as teardown.",
+        "`onMount` runs on the server during SSR.",
+        "`tick()` delays the state assignment until the next second."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-lifecycle-q03",
+      "conceptIds": [
+        "svelte-lifecycle"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which lifecycle hook registers the interval here?",
+      "answerKey": {
+        "accept": [
+          "onMount"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-lifecycle-q05",
+      "conceptIds": [
+        "svelte-lifecycle"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  import { onMount } from \"svelte\";\n  onMount(() => setInterval(refresh, 1000));\n</script>\n<p>Timer</p>\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-stores-q01",
+      "conceptIds": [
+        "svelte-stores"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code.",
+        "`$status` reads the current value from the `status` store.",
+        "`status.set` assigns a new value to the local `label` rune."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-stores-q02",
+      "conceptIds": [
+        "svelte-stores"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "The store is created with `writable`.",
+        "Calling `status.set` publishes a new store value.",
+        "The store prefix unsubscribes before rendering.",
+        "A store must be converted to `$state` before it can be read."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-stores-q03",
+      "conceptIds": [
+        "svelte-stores"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which method changes the writable store value?",
+      "answerKey": {
+        "accept": [
+          "set"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-stores-q05",
+      "conceptIds": [
+        "svelte-stores"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  import { writable } from \"svelte/store\";\n  const status = writable(\"idle\");\n</script>\n<p>{$status}</p>\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-transitions-q01",
+      "conceptIds": [
+        "svelte-transitions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "`transition:fade` animates the paragraph as its conditional block enters or leaves.",
+        "The directive makes the paragraph render only once and ignore `visible`.",
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-transitions-q02",
+      "conceptIds": [
+        "svelte-transitions"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "The `fade` function is imported from Svelte transitions.",
+        "The `if` block controls whether the paragraph is present.",
+        "The transition directive is a DOM event handler.",
+        "A transition prevents the paragraph from being removed."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-transitions-q03",
+      "conceptIds": [
+        "svelte-transitions"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which directive applies the imported fade transition?",
+      "answerKey": {
+        "accept": [
+          "transition:fade"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-transitions-q05",
+      "conceptIds": [
+        "svelte-transitions"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  import { fade } from \"svelte/transition\";\n</script>\n<p transition:fade>Notice me</p>\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-pitfalls-q01",
+      "conceptIds": [
+        "svelte-pitfalls"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code.",
+        "`userName` is derived from the current `user.name` prop value.",
+        "`userName` is a writable two-way binding to the parent prop."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-pitfalls-q02",
+      "conceptIds": [
+        "svelte-pitfalls"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "`$derived` keeps the displayed name tied to the prop.",
+        "The button handler changes the state binding.",
+        "Every plain local automatically becomes rune state.",
+        "An effect is required to update `userName` manually."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-pitfalls-q03",
+      "conceptIds": [
+        "svelte-pitfalls"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which rune keeps `userName` computed from the prop?",
+      "answerKey": {
+        "accept": [
+          "$derived"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-pitfalls-q05",
+      "conceptIds": [
+        "svelte-pitfalls"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  let { user } = $props();\n  let userName = user.name;\n</script>\n<p>{userName}</p>\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-composition-q01",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The parent passes each `record` down and wraps `onremove` to send its id back up.",
+        "The child automatically owns and mutates the complete `records` collection.",
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-composition-q02",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "The each block renders one Row component per record.",
+        "The callback wrapper supplies the current record id.",
+        "The child import is a global component available without importing.",
+        "The callback is invoked during rendering."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-composition-q03",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which component receives each individual record?",
+      "answerKey": {
+        "accept": [
+          "Row"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-composition-q05",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  import Row from \"./Row.svelte\";\n  let { records } = $props();\n</script>\n{#each records as record}\n  <Row />\n{/each}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-routing-q01",
+      "conceptIds": [
+        "svelte-routing"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code.",
+        "The page receives its route-specific data through the `data` prop.",
+        "`data` is a global SvelteKit variable available without being passed to the page."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-routing-q02",
+      "conceptIds": [
+        "svelte-routing"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "Bracketed route segments represent dynamic parameters.",
+        "The page can render values supplied by load.",
+        "A `+page.svelte` file is only a server endpoint.",
+        "Route params are automatically converted to database records."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-routing-q03",
+      "conceptIds": [
+        "svelte-routing"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which prop carries the page load result?",
+      "answerKey": {
+        "accept": [
+          "data"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-routing-q05",
+      "conceptIds": [
+        "svelte-routing"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  let { data } = $props();\n</script>\n<h1>{params.project}</h1>\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-load-q01",
+      "conceptIds": [
+        "svelte-load"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The returned `title` and `items` are read from the page `data` prop.",
+        "A load function writes directly into component state without returning data.",
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-load-q02",
+      "conceptIds": [
+        "svelte-load"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "A page receives the load result through its `data` prop.",
+        "A layout can contribute data to nested routes.",
+        "Universal load can safely import server secrets.",
+        "Load runs only after the component is mounted in the browser."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-load-q03",
+      "conceptIds": [
+        "svelte-load"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What object does this page read the loaded values from?",
+      "answerKey": {
+        "accept": [
+          "data"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-load-q05",
+      "conceptIds": [
+        "svelte-load"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\nexport function load() {\n  const title = \"Board\";\n}\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-actions-q01",
+      "conceptIds": [
+        "svelte-actions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code.",
+        "`use:enhance` adds client-side enhancement to a POST form action.",
+        "`use:enhance` changes the form into a GET request."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-actions-q02",
+      "conceptIds": [
+        "svelte-actions"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "The form keeps its ordinary POST method.",
+        "The server action remains the baseline submission path.",
+        "The action runs only when JavaScript is enabled.",
+        "The input `name` is ignored by form submission."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-actions-q03",
+      "conceptIds": [
+        "svelte-actions"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which method does this form use?",
+      "answerKey": {
+        "accept": [
+          "POST"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-actions-q05",
+      "conceptIds": [
+        "svelte-actions"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<form method=\"GET\">\n  <input name=\"title\" required />\n  <button>Save</button>\n</form>\n```",
+      "answerKey": {
+        "lines": [
+          1
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-server-q01",
+      "conceptIds": [
+        "svelte-server"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The `GET` handler returns a JSON response for the endpoint route.",
+        "The `GET` function renders a Svelte page component.",
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-server-q02",
+      "conceptIds": [
+        "svelte-server"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "`+server.ts` defines an HTTP endpoint handler.",
+        "The JSON helper creates a response for the caller.",
+        "A private database credential belongs in a page component.",
+        "The handler only runs in the browser after hydration."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-server-q03",
+      "conceptIds": [
+        "svelte-server"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which HTTP method does the handler implement?",
+      "answerKey": {
+        "accept": [
+          "GET"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-server-q05",
+      "conceptIds": [
+        "svelte-server"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  function GET() {\n    return { status: \"ok\" };\n  }\n</script>\n<p>Status</p>\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-errors-q01",
+      "conceptIds": [
+        "svelte-errors"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code.",
+        "An unauthenticated request is redirected to `/login` with status 303.",
+        "The call to `redirect` returns page data and execution continues normally."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-errors-q02",
+      "conceptIds": [
+        "svelte-errors"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "The 404 helper signals a not-found route outcome.",
+        "A successful path returns project data.",
+        "The redirect helper is a browser navigation API.",
+        "`error(404, ...)` means the route succeeded with status 200."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-errors-q03",
+      "conceptIds": [
+        "svelte-errors"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which status is passed to the redirect helper?",
+      "answerKey": {
+        "accept": [
+          "303"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-errors-q05",
+      "conceptIds": [
+        "svelte-errors"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\n<script>\n  import { redirect } from \"@sveltejs/kit\";\n  function load() {\n    redirect(303, \"/login\");\n    return { ok: true };\n  }\n</script>\n<p>Login</p>\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-invalidation-q01",
+      "conceptIds": [
+        "svelte-invalidation"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior shown in the lesson?",
+      "choices": [
+        "`invalidate(\"app:board\")` reruns loads that declared that dependency.",
+        "The call directly edits every page’s `data` object.",
+        "The component compiler converts every value into a string before evaluation.",
+        "The behavior depends on the browser locale rather than component code."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Trace the named value through the markup or script.",
+        "Check which Svelte feature the lesson uses."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-invalidation-q02",
+      "conceptIds": [
+        "svelte-invalidation"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true for the lesson example?",
+      "choices": [
+        "A load function must declare the matching dependency.",
+        "Navigation APIs support client-side route changes.",
+        "Invalidation always forces a full browser reload.",
+        "The key is interpreted as a SQL table name automatically."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Evaluate each statement separately.",
+        "Use the code shown in the lesson as evidence."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-invalidation-q03",
+      "conceptIds": [
+        "svelte-invalidation"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which API is imported to mark load data stale?",
+      "answerKey": {
+        "accept": [
+          "invalidate"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Find the declaration or expression named in the question.",
+        "Answer with the exact identifier or value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-invalidation-q05",
+      "conceptIds": [
+        "svelte-invalidation"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A learner expects this example to follow the same rule as the lesson. Click the line that breaks that expectation.\n\n```svelte\nimport { invalidate } from \"$app/navigation\";\nasync function refresh() {\n  invalidate();\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Compare the example with the lesson behavior.",
+        "Look for the line that changes the relevant Svelte contract."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s2-invoices-q01",
+      "conceptIds": [
+        "svelte-props"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior of this component?",
+      "choices": [
+        "The default currency is used when the parent omits the currency prop.",
+        "The callback prop is called automatically while the row renders.",
+        "Its output is selected by a global browser locale.",
+        "Its styles create a database result set."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "difficulty": 1,
+      "codeRef": {
+        "repoId": "svelte-s2-invoices",
+        "file": "src/components/InvoiceRow.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-invoices-q02",
+      "conceptIds": [
+        "svelte-props"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which statements match this component?",
+      "choices": [
+        "The invoice value is received as a prop.",
+        "The currency prop defaults to USD when omitted.",
+        "onopen is a Svelte-created DOM event.",
+        "label is a rune that recomputes from every invoice change."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "difficulty": 2,
+      "codeRef": {
+        "repoId": "svelte-s2-invoices",
+        "file": "src/components/InvoiceRow.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-invoices-q05",
+      "conceptIds": [
+        "svelte-props"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Locate the lines that implement the main behavior described in the component.",
+      "answerKey": {
+        "file": "src/components/InvoiceRow.svelte",
+        "range": [
+          14,
+          17
+        ]
+      },
+      "difficulty": 3,
+      "codeRef": {
+        "repoId": "svelte-s2-invoices",
+        "file": "src/components/InvoiceRow.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-summary-q01",
+      "conceptIds": [
+        "svelte-derived"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior of this component?",
+      "choices": [
+        "Its styles create a database result set.",
+        "The subtotal is calculated by summing each line’s unit cents times its quantity.",
+        "The total is a fixed number unrelated to the provided lines.",
+        "Its output is selected by a global browser locale."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "difficulty": 1,
+      "codeRef": {
+        "repoId": "svelte-s2-summary",
+        "file": "src/components/OrderSummary.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-summary-q02",
+      "conceptIds": [
+        "svelte-derived"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which statements match this component?",
+      "choices": [
+        "The block derivation accumulates line amounts.",
+        "The fee is rounded from subtotal multiplied by feeRate.",
+        "The fee rate is multiplied by each label string.",
+        "The total is updated by an effect that assigns state."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "difficulty": 2,
+      "codeRef": {
+        "repoId": "svelte-s2-summary",
+        "file": "src/components/OrderSummary.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-summary-q05",
+      "conceptIds": [
+        "svelte-derived"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Locate the lines that implement the main behavior described in the component.",
+      "answerKey": {
+        "file": "src/components/OrderSummary.svelte",
+        "range": [
+          3,
+          8
+        ]
+      },
+      "difficulty": 3,
+      "codeRef": {
+        "repoId": "svelte-s2-summary",
+        "file": "src/components/OrderSummary.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-quantity-q01",
+      "conceptIds": [
+        "svelte-bindings"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior of this component?",
+      "choices": [
+        "Its output is selected by a global browser locale.",
+        "Its styles create a database result set.",
+        "The parent may bind to value because the component marks that prop with $bindable.",
+        "The parent can only read value and cannot receive its updates."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "difficulty": 1,
+      "codeRef": {
+        "repoId": "svelte-s2-quantity",
+        "file": "src/components/QuantityPicker.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-quantity-q02",
+      "conceptIds": [
+        "svelte-bindings"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which statements match this component?",
+      "choices": [
+        "The input value is bound to the component value.",
+        "The element reference is used to focus the input.",
+        "The input reference is available as a server DOM node.",
+        "The max prop is changed by the input binding."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "difficulty": 2,
+      "codeRef": {
+        "repoId": "svelte-s2-quantity",
+        "file": "src/components/QuantityPicker.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-quantity-q05",
+      "conceptIds": [
+        "svelte-bindings"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Locate the lines that implement the main behavior described in the component.",
+      "answerKey": {
+        "file": "src/components/QuantityPicker.svelte",
+        "range": [
+          13,
+          15
+        ]
+      },
+      "difficulty": 3,
+      "codeRef": {
+        "repoId": "svelte-s2-quantity",
+        "file": "src/components/QuantityPicker.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-queue-q01",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior of this component?",
+      "choices": [
+        "The queue renders tickets even when the busy branch is active.",
+        "Its output is selected by a global browser locale.",
+        "Its styles create a database result set.",
+        "Each ticket row is keyed by its stable ticket id."
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "difficulty": 1,
+      "codeRef": {
+        "repoId": "svelte-s2-queue",
+        "file": "src/components/SupportQueue.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-queue-q02",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which statements match this component?",
+      "choices": [
+        "The empty message appears when tickets has no items and busy is false.",
+        "The selected class reflects the selected ticket id.",
+        "Each row uses its array position as its key.",
+        "The assign callback runs when the component is created."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "difficulty": 2,
+      "codeRef": {
+        "repoId": "svelte-s2-queue",
+        "file": "src/components/SupportQueue.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-queue-q05",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Locate the lines that implement the main behavior described in the component.",
+      "answerKey": {
+        "file": "src/components/SupportQueue.svelte",
+        "range": [
+          17,
+          19
+        ]
+      },
+      "difficulty": 3,
+      "codeRef": {
+        "repoId": "svelte-s2-queue",
+        "file": "src/components/SupportQueue.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-theme-q01",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior of this component?",
+      "choices": [
+        "The theme object comes from the nearest ancestor that provides workspace-theme context.",
+        "The theme object is a browser global shared by unrelated app trees.",
+        "Its output is selected by a global browser locale.",
+        "Its styles create a database result set."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "difficulty": 1,
+      "codeRef": {
+        "repoId": "svelte-s2-theme",
+        "file": "src/components/ThemePanel.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-theme-q02",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which statements match this component?",
+      "choices": [
+        "The component reads context during initialization.",
+        "The data-theme attribute is set from theme.name.",
+        "The context key is inferred from the component filename.",
+        "The title is stored inside the context instead of a prop."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "difficulty": 2,
+      "codeRef": {
+        "repoId": "svelte-s2-theme",
+        "file": "src/components/ThemePanel.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-theme-q05",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Locate the lines that implement the main behavior described in the component.",
+      "answerKey": {
+        "file": "src/components/ThemePanel.svelte",
+        "range": [
+          2,
+          3
+        ]
+      },
+      "difficulty": 3,
+      "codeRef": {
+        "repoId": "svelte-s2-theme",
+        "file": "src/components/ThemePanel.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-notice-q01",
+      "conceptIds": [
+        "svelte-stores"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Which statement best describes the behavior of this component?",
+      "choices": [
+        "Its styles create a database result set.",
+        "Dismiss removes the matching notice by publishing a filtered array through update.",
+        "Dismiss changes a local array without notifying store subscribers.",
+        "Its output is selected by a global browser locale."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "difficulty": 1,
+      "codeRef": {
+        "repoId": "svelte-s2-notice",
+        "file": "src/components/NoticeCenter.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-notice-q02",
+      "conceptIds": [
+        "svelte-stores"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which statements match this component?",
+      "choices": [
+        "The component reads the current store value through $notices.",
+        "The list key is the notice id.",
+        "Calling update mutates the component heading prop.",
+        "The empty message is shown whenever there are more than zero notices."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "difficulty": 2,
+      "codeRef": {
+        "repoId": "svelte-s2-notice",
+        "file": "src/components/NoticeCenter.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s2-notice-q05",
+      "conceptIds": [
+        "svelte-stores"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Locate the lines that implement the main behavior described in the component.",
+      "answerKey": {
+        "file": "src/components/NoticeCenter.svelte",
+        "range": [
+          5,
+          6
+        ]
+      },
+      "difficulty": 3,
+      "codeRef": {
+        "repoId": "svelte-s2-notice",
+        "file": "src/components/NoticeCenter.svelte"
+      },
+      "hints": [
+        "Follow the values through this component.",
+        "Check the markup and script together."
+      ]
+    },
+    {
+      "id": "svelte-s3-intake-q01",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "What causes the visible list to change when the priority filter changes?",
+      "answerKey": {
+        "correct": 0
+      },
+      "codeRef": {
+        "repoId": "svelte-s3-intake",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 2,
+      "choices": [
+        "The derived value reads filter and tickets.",
+        "TicketRow owns the filter state.",
+        "CSS hides rows based on a database query.",
+        "The list is refreshed by a timer."
+      ]
+    },
+    {
+      "id": "svelte-s3-intake-q02",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements describe the flow through the intake desk?",
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "codeRef": {
+        "repoId": "svelte-s3-intake",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 2,
+      "choices": [
+        "App passes visible tickets to TicketList.",
+        "TicketList passes each ticket to TicketRow.",
+        "TicketRow replaces the parent tickets array directly.",
+        "QueueToolbar stores the shared ticket list."
+      ]
+    },
+    {
+      "id": "svelte-s3-intake-q07",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "Locate the statement that computes the subset shown by the list.",
+      "answerKey": {
+        "file": "src/App.svelte",
+        "range": [
+          7,
+          7
+        ]
+      },
+      "codeRef": {
+        "repoId": "svelte-s3-intake",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "svelte-s3-intake-q08",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace the selected priority from the toolbar click to the rows that are rendered.",
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/components/QueueToolbar.svelte"
+          },
+          {
+            "file": "src/App.svelte"
+          },
+          {
+            "file": "src/components/TicketList.svelte"
+          },
+          {
+            "file": "src/components/TicketRow.svelte"
+          }
+        ]
+      },
+      "codeRef": {
+        "repoId": "svelte-s3-intake",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "svelte-s3-intake-q09",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Summarize how filtering and closing a ticket travel through this component tree.",
+      "answerKey": null,
+      "codeRef": {
+        "repoId": "svelte-s3-intake",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 5,
+      "task": "codebase-summary",
+      "rubric": [
+        {
+          "id": "intake-q09-r1",
+          "point": "Identifies the entry component and the responsibilities delegated to child components.",
+          "weight": 2
+        },
+        {
+          "id": "intake-q09-r2",
+          "point": "Explains the state/data owner and the prop path to the rendered output.",
+          "weight": 2
+        },
+        {
+          "id": "intake-q09-r3",
+          "point": "Describes the key Svelte feature that coordinates the multi-file behavior.",
+          "weight": 2
+        }
+      ],
+      "graderContext": [
+        {
+          "file": "src/App.svelte"
+        },
+        {
+          "file": "src/components/QueueToolbar.svelte"
+        },
+        {
+          "file": "src/components/TicketList.svelte"
+        },
+        {
+          "file": "src/components/TicketRow.svelte"
+        },
+        {
+          "file": "src/components/QueueSummary.svelte"
+        }
+      ]
+    },
+    {
+      "id": "svelte-s3-intake-q10",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Trace how a ticket priority affects the displayed list and the footer count.",
+      "answerKey": null,
+      "codeRef": {
+        "repoId": "svelte-s3-intake",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 5,
+      "task": "data-flow",
+      "rubric": [
+        {
+          "id": "intake-q10-r1",
+          "point": "Names the files on the relevant value path in their correct order.",
+          "weight": 2
+        },
+        {
+          "id": "intake-q10-r2",
+          "point": "Explains how the value changes or is selected between the entry and rendering component.",
+          "weight": 2
+        },
+        {
+          "id": "intake-q10-r3",
+          "point": "Connects the final rendered result to the source value or callback.",
+          "weight": 2
+        }
+      ],
+      "graderContext": [
+        {
+          "file": "src/App.svelte"
+        },
+        {
+          "file": "src/components/QueueToolbar.svelte"
+        },
+        {
+          "file": "src/components/TicketList.svelte"
+        },
+        {
+          "file": "src/components/TicketRow.svelte"
+        },
+        {
+          "file": "src/components/QueueSummary.svelte"
+        }
+      ]
+    },
+    {
+      "id": "svelte-s3-workspace-q01",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "Where is the current theme mode owned?",
+      "answerKey": {
+        "correct": 0
+      },
+      "codeRef": {
+        "repoId": "svelte-s3-workspace",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 2,
+      "choices": [
+        "In App.svelte as rune state.",
+        "In each ThemeBadge instance independently.",
+        "In a browser global.",
+        "In a CSS custom property only."
+      ]
+    },
+    {
+      "id": "svelte-s3-workspace-q02",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements are true about context in this workspace?",
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "codeRef": {
+        "repoId": "svelte-s3-workspace",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 2,
+      "choices": [
+        "App provides the workspace context.",
+        "Descendants retrieve the same context key.",
+        "ThemeToggle creates a separate provider for its siblings.",
+        "WorkspaceFrame copies mode into local state."
+      ]
+    },
+    {
+      "id": "svelte-s3-workspace-q07",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "Locate the provider that makes workspace state available to descendants.",
+      "answerKey": {
+        "file": "src/App.svelte",
+        "range": [
+          5,
+          5
+        ]
+      },
+      "codeRef": {
+        "repoId": "svelte-s3-workspace",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "svelte-s3-workspace-q08",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace a button click through the shared context value to the rendered theme label.",
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/components/ThemeToggle.svelte"
+          },
+          {
+            "file": "src/App.svelte"
+          },
+          {
+            "file": "src/components/ThemeBadge.svelte"
+          }
+        ]
+      },
+      "codeRef": {
+        "repoId": "svelte-s3-workspace",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "svelte-s3-workspace-q09",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Summarize how the shared mode reaches the badge and panel without being passed through each intermediate component.",
+      "answerKey": null,
+      "codeRef": {
+        "repoId": "svelte-s3-workspace",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 5,
+      "task": "codebase-summary",
+      "rubric": [
+        {
+          "id": "workspace-q09-r1",
+          "point": "Identifies the entry component and the responsibilities delegated to child components.",
+          "weight": 2
+        },
+        {
+          "id": "workspace-q09-r2",
+          "point": "Explains the state/data owner and the prop path to the rendered output.",
+          "weight": 2
+        },
+        {
+          "id": "workspace-q09-r3",
+          "point": "Describes the key Svelte feature that coordinates the multi-file behavior.",
+          "weight": 2
+        }
+      ],
+      "graderContext": [
+        {
+          "file": "src/App.svelte"
+        },
+        {
+          "file": "src/components/WorkspaceFrame.svelte"
+        },
+        {
+          "file": "src/components/ThemeBadge.svelte"
+        },
+        {
+          "file": "src/components/ThemePanel.svelte"
+        },
+        {
+          "file": "src/components/ThemeToggle.svelte"
+        }
+      ]
+    },
+    {
+      "id": "svelte-s3-workspace-q10",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Trace what changes after the theme button is clicked and explain which component owns that state.",
+      "answerKey": null,
+      "codeRef": {
+        "repoId": "svelte-s3-workspace",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 5,
+      "task": "data-flow",
+      "rubric": [
+        {
+          "id": "workspace-q10-r1",
+          "point": "Names the files on the relevant value path in their correct order.",
+          "weight": 2
+        },
+        {
+          "id": "workspace-q10-r2",
+          "point": "Explains how the value changes or is selected between the entry and rendering component.",
+          "weight": 2
+        },
+        {
+          "id": "workspace-q10-r3",
+          "point": "Connects the final rendered result to the source value or callback.",
+          "weight": 2
+        }
+      ],
+      "graderContext": [
+        {
+          "file": "src/App.svelte"
+        },
+        {
+          "file": "src/components/WorkspaceFrame.svelte"
+        },
+        {
+          "file": "src/components/ThemeBadge.svelte"
+        },
+        {
+          "file": "src/components/ThemePanel.svelte"
+        },
+        {
+          "file": "src/components/ThemeToggle.svelte"
+        }
+      ]
+    },
+    {
+      "id": "svelte-s3-schedule-q01",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "Which list is passed to ShiftList after a day is selected?",
+      "answerKey": {
+        "correct": 0
+      },
+      "codeRef": {
+        "repoId": "svelte-s3-schedule",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 2,
+      "choices": [
+        "The derived shown array.",
+        "The complete shifts array regardless of day.",
+        "The list of day labels.",
+        "A copied value held inside DayFilter."
+      ]
+    },
+    {
+      "id": "svelte-s3-schedule-q02",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements match the schedule flow?",
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "codeRef": {
+        "repoId": "svelte-s3-schedule",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 2,
+      "choices": [
+        "DayFilter calls onchange with the chosen day.",
+        "App updates day and recomputes shown.",
+        "ShiftTotals receives only the filtered shifts.",
+        "ShiftRow owns the complete schedule."
+      ]
+    },
+    {
+      "id": "svelte-s3-schedule-q07",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "Locate the expression that narrows the schedule to the selected day.",
+      "answerKey": {
+        "file": "src/App.svelte",
+        "range": [
+          7,
+          7
+        ]
+      },
+      "codeRef": {
+        "repoId": "svelte-s3-schedule",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "svelte-s3-schedule-q08",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace the chosen day from the filter into the displayed shift row.",
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/components/DayFilter.svelte"
+          },
+          {
+            "file": "src/App.svelte"
+          },
+          {
+            "file": "src/components/ShiftList.svelte"
+          },
+          {
+            "file": "src/components/ShiftRow.svelte"
+          }
+        ]
+      },
+      "codeRef": {
+        "repoId": "svelte-s3-schedule",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "svelte-s3-schedule-q09",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Summarize how the filter changes the visible list while the footer still reflects the full schedule.",
+      "answerKey": null,
+      "codeRef": {
+        "repoId": "svelte-s3-schedule",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 5,
+      "task": "codebase-summary",
+      "rubric": [
+        {
+          "id": "schedule-q09-r1",
+          "point": "Identifies the entry component and the responsibilities delegated to child components.",
+          "weight": 2
+        },
+        {
+          "id": "schedule-q09-r2",
+          "point": "Explains the state/data owner and the prop path to the rendered output.",
+          "weight": 2
+        },
+        {
+          "id": "schedule-q09-r3",
+          "point": "Describes the key Svelte feature that coordinates the multi-file behavior.",
+          "weight": 2
+        }
+      ],
+      "graderContext": [
+        {
+          "file": "src/App.svelte"
+        },
+        {
+          "file": "src/components/DayFilter.svelte"
+        },
+        {
+          "file": "src/components/ShiftList.svelte"
+        },
+        {
+          "file": "src/components/ShiftRow.svelte"
+        },
+        {
+          "file": "src/components/ShiftTotals.svelte"
+        }
+      ]
+    },
+    {
+      "id": "svelte-s3-schedule-q10",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Trace a selected day value to the row markup and explain how the each block preserves row identity.",
+      "answerKey": null,
+      "codeRef": {
+        "repoId": "svelte-s3-schedule",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the component data from the entry point.",
+        "Use the imports and props to check the path."
+      ],
+      "difficulty": 5,
+      "task": "data-flow",
+      "rubric": [
+        {
+          "id": "schedule-q10-r1",
+          "point": "Names the files on the relevant value path in their correct order.",
+          "weight": 2
+        },
+        {
+          "id": "schedule-q10-r2",
+          "point": "Explains how the value changes or is selected between the entry and rendering component.",
+          "weight": 2
+        },
+        {
+          "id": "schedule-q10-r3",
+          "point": "Connects the final rendered result to the source value or callback.",
+          "weight": 2
+        }
+      ],
+      "graderContext": [
+        {
+          "file": "src/App.svelte"
+        },
+        {
+          "file": "src/components/DayFilter.svelte"
+        },
+        {
+          "file": "src/components/ShiftList.svelte"
+        },
+        {
+          "file": "src/components/ShiftRow.svelte"
+        },
+        {
+          "file": "src/components/ShiftTotals.svelte"
+        }
+      ]
+    },
+    {
+      "id": "svelte-s3-studio-q01",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "Which value controls the projects shown in the sidebar?",
+      "answerKey": {
+        "correct": 0
+      },
+      "codeRef": {
+        "repoId": "svelte-s3-studio",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the selected project and task values across components.",
+        "Check each prop boundary and derived expression."
+      ],
+      "difficulty": 3,
+      "choices": [
+        "The visible derived list based on query.",
+        "The active project only.",
+        "The toast message.",
+        "The task count from the overview."
+      ]
+    },
+    {
+      "id": "svelte-s3-studio-q02",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements accurately describe this data flow?",
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "codeRef": {
+        "repoId": "svelte-s3-studio",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the selected project and task values across components.",
+        "Check each prop boundary and derived expression."
+      ],
+      "difficulty": 3,
+      "choices": [
+        "SearchBox binding updates query in App.svelte.",
+        "App passes the filtered project list through AppShell to Sidebar.",
+        "Sidebar writes directly into the projects state.",
+        "TaskBoard receives every project in the application."
+      ]
+    },
+    {
+      "id": "svelte-s3-studio-q07",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "Locate the derived expression that filters projects by the search text.",
+      "answerKey": {
+        "file": "src/App.svelte",
+        "range": [
+          10,
+          10
+        ]
+      },
+      "codeRef": {
+        "repoId": "svelte-s3-studio",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the selected project and task values across components.",
+        "Check each prop boundary and derived expression."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "svelte-s3-studio-q09",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Trace a search string from the input to the project links that remain visible.",
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/components/SearchBox.svelte"
+          },
+          {
+            "file": "src/components/AppShell.svelte"
+          },
+          {
+            "file": "src/App.svelte"
+          },
+          {
+            "file": "src/components/Sidebar.svelte"
+          },
+          {
+            "file": "src/components/ProjectGroup.svelte"
+          },
+          {
+            "file": "src/components/ProjectLink.svelte"
+          }
+        ]
+      },
+      "codeRef": {
+        "repoId": "svelte-s3-studio",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the selected project and task values across components.",
+        "Check each prop boundary and derived expression."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "svelte-s3-studio-q11",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Summarize how search, selection, and the project detail panel are divided among the components.",
+      "answerKey": null,
+      "codeRef": {
+        "repoId": "svelte-s3-studio",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the selected project and task values across components.",
+        "Check each prop boundary and derived expression."
+      ],
+      "difficulty": 5,
+      "task": "codebase-summary",
+      "rubric": [
+        {
+          "id": "studio-summary-r1",
+          "point": "Identifies App.svelte as owner of projects, query, activeId, and notice state.",
+          "weight": 2
+        },
+        {
+          "id": "studio-summary-r2",
+          "point": "Explains how SearchBox binding updates query and how visible is passed to Sidebar.",
+          "weight": 2
+        },
+        {
+          "id": "studio-summary-r3",
+          "point": "Explains how activeId selects the project passed through AppShell into ProjectPanel.",
+          "weight": 2
+        }
+      ],
+      "graderContext": [
+        {
+          "file": "src/App.svelte"
+        },
+        {
+          "file": "src/components/AppShell.svelte"
+        },
+        {
+          "file": "src/components/SearchBox.svelte"
+        },
+        {
+          "file": "src/components/Sidebar.svelte"
+        },
+        {
+          "file": "src/components/ProjectGroup.svelte"
+        },
+        {
+          "file": "src/components/ProjectLink.svelte"
+        },
+        {
+          "file": "src/components/ProjectPanel.svelte"
+        },
+        {
+          "file": "src/components/ProjectHeader.svelte"
+        },
+        {
+          "file": "src/components/ProjectOverview.svelte"
+        },
+        {
+          "file": "src/components/TaskBoard.svelte"
+        },
+        {
+          "file": "src/components/TaskColumn.svelte"
+        },
+        {
+          "file": "src/components/TaskCard.svelte"
+        },
+        {
+          "file": "src/components/ActivityFeed.svelte"
+        },
+        {
+          "file": "src/components/Toast.svelte"
+        },
+        {
+          "file": "src/components/EmptyState.svelte"
+        },
+        {
+          "file": "src/components/ProjectFooter.svelte"
+        }
+      ]
+    },
+    {
+      "id": "svelte-s3-studio-q12",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Trace the selected task action through the component tree and explain why the toast changes without TaskCard owning the notice state.",
+      "answerKey": null,
+      "codeRef": {
+        "repoId": "svelte-s3-studio",
+        "file": "src/App.svelte"
+      },
+      "hints": [
+        "Follow the selected project and task values across components.",
+        "Check each prop boundary and derived expression."
+      ],
+      "difficulty": 5,
+      "task": "data-flow",
+      "rubric": [
+        {
+          "id": "studio-flow-r1",
+          "point": "Names the task callback path from TaskCard through its parent components to App.",
+          "weight": 2
+        },
+        {
+          "id": "studio-flow-r2",
+          "point": "Explains that App.announce updates the notice rune owned by App.svelte.",
+          "weight": 2
+        },
+        {
+          "id": "studio-flow-r3",
+          "point": "Connects the updated message prop to the conditional status paragraph in Toast.svelte.",
+          "weight": 2
+        }
+      ],
+      "graderContext": [
+        {
+          "file": "src/App.svelte"
+        },
+        {
+          "file": "src/components/AppShell.svelte"
+        },
+        {
+          "file": "src/components/SearchBox.svelte"
+        },
+        {
+          "file": "src/components/Sidebar.svelte"
+        },
+        {
+          "file": "src/components/ProjectGroup.svelte"
+        },
+        {
+          "file": "src/components/ProjectLink.svelte"
+        },
+        {
+          "file": "src/components/ProjectPanel.svelte"
+        },
+        {
+          "file": "src/components/ProjectHeader.svelte"
+        },
+        {
+          "file": "src/components/ProjectOverview.svelte"
+        },
+        {
+          "file": "src/components/TaskBoard.svelte"
+        },
+        {
+          "file": "src/components/TaskColumn.svelte"
+        },
+        {
+          "file": "src/components/TaskCard.svelte"
+        },
+        {
+          "file": "src/components/ActivityFeed.svelte"
+        },
+        {
+          "file": "src/components/Toast.svelte"
+        },
+        {
+          "file": "src/components/EmptyState.svelte"
+        },
+        {
+          "file": "src/components/ProjectFooter.svelte"
+        }
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "id": "svelte-boss-scope-01",
+      "repoId": "svelte-boss-scope",
+      "title": "The Chart That Would Not Start",
+      "text": "After a package upgrade, our route that renders a chart fails before any markup appears. The build reports a parse error in generated JavaScript, even though the same page worked in the previous release. We expected the chart page to render normally; instead the route cannot start.",
+      "hints": [
+        "Compare what happens when a helper contains a nested binding with the same name as the helper.",
+        "Follow how the compiler records the name of a function separately from its body scope.",
+        "Inspect scope assignment for named function expressions and declarations."
+      ],
+      "tracePrompt": "Trace the component from its public compiler entry through analysis to the code generation input where the nested name relationship affects output.",
+      "goldTrace": [
+        {
+          "file": "packages/svelte/src/compiler/index.js",
+          "name": "compile"
+        },
+        {
+          "file": "packages/svelte/src/compiler/phases/2-analyze/index.js",
+          "name": "analyze_component"
+        },
+        {
+          "file": "packages/svelte/src/compiler/phases/2-analyze/index.js",
+          "name": "js"
+        },
+        {
+          "file": "packages/svelte/src/compiler/phases/scope.js",
+          "name": "create_scopes"
+        }
+      ],
+      "goldFiles": [
+        "packages/svelte/src/compiler/phases/scope.js"
+      ],
+      "goldFunctions": [
+        {
+          "file": "packages/svelte/src/compiler/phases/scope.js",
+          "name": "create_scopes"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "packages/svelte/src/compiler/phases/scope.js",
+          "range": [
+            1104,
+            1104
+          ]
+        },
+        {
+          "file": "packages/svelte/src/compiler/phases/scope.js",
+          "range": [
+            1111,
+            1111
+          ]
+        }
+      ],
+      "rootCauseRubric": [
+        {
+          "weight": 2,
+          "id": "svelte-boss-scope-rc1",
+          "point": "The function identifier is assigned to its child function scope instead of the enclosing scope for function expressions and declarations."
+        },
+        {
+          "weight": 2,
+          "id": "svelte-boss-scope-rc2",
+          "point": "When a body declares a same-named local, the scope map associates the function identifier with the wrong binding and generated output can confuse the two names."
+        },
+        {
+          "weight": 1,
+          "id": "svelte-boss-scope-rc3",
+          "point": "Functions without a same-named nested binding do not trigger the collision, which is why the issue is specific to shadowing."
+        }
+      ],
+      "fixRubric": [
+        {
+          "weight": 2,
+          "id": "svelte-boss-scope-fx1",
+          "point": "Record each named function identifier in the enclosing scope before declaring the function binding."
+        },
+        {
+          "weight": 1,
+          "id": "svelte-boss-scope-fx2",
+          "point": "Keep parameter and body declarations in the function child scope so ordinary lexical scoping remains intact."
+        },
+        {
+          "id": "svelte-boss-scope-01-fx3",
+          "weight": 1,
+          "point": "Keep the change limited to resolving the collided identifier mapping; ordinary function parameters and body bindings retain their local scope."
+        }
+      ],
+      "regressionRubric": [
+        {
+          "weight": 2,
+          "id": "svelte-boss-scope-rt1",
+          "point": "Compile and render a module helper whose body declares a `$derived(42)` local with the same name as the helper and returns a callback reading that local."
+        },
+        {
+          "weight": 2,
+          "id": "svelte-boss-scope-rt2",
+          "point": "Assert the rendered output contains `42` and compilation produces valid JavaScript."
+        },
+        {
+          "id": "svelte-boss-scope-01-rt3",
+          "weight": 1,
+          "point": "Include a control case without the name collision or without the unchanged spread class, so the regression test distinguishes the faulty condition."
+        }
+      ],
+      "referenceDiff": "diff --git a/packages/svelte/src/compiler/phases/scope.js b/packages/svelte/src/compiler/phases/scope.js\nindex a320718..1e71494 100644\n--- a/packages/svelte/src/compiler/phases/scope.js\n+++ b/packages/svelte/src/compiler/phases/scope.js\n@@ -1101,14 +1101,20 @@ export function create_scopes(ast, root, allow_reactive_declarations, parent) {\n \t\t\tconst scope = state.scope.child();\n \t\t\tscopes.set(node, scope);\n \n-\t\t\tif (node.id) scope.declare(node.id, 'normal', 'function');\n+\t\t\tif (node.id) {\n+\t\t\t\tscopes.set(node.id, state.scope); // so that declarations within with the same name are not confused with the function name\n+\t\t\t\tscope.declare(node.id, 'normal', 'function');\n+\t\t\t}\n \n \t\t\tadd_params(scope, node.params);\n \t\t\tnext({ scope });\n \t\t},\n \n \t\tFunctionDeclaration(node, { state, next }) {\n-\t\t\tif (node.id) state.scope.declare(node.id, 'normal', 'function', node);\n+\t\t\tif (node.id) {\n+\t\t\t\tscopes.set(node.id, state.scope); // so that declarations within with the same name are not confused with the function name\n+\t\t\t\tstate.scope.declare(node.id, 'normal', 'function', node);\n+\t\t\t}\n \n \t\t\tconst scope = state.scope.child();\n \t\t\tscopes.set(node, scope);\n",
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "packages/svelte/src/compiler/phases/scope.js",
+            "name": "create_scopes",
+            "range": [
+              1095,
+              1125
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "packages/svelte/src/compiler/phases/scope.js",
+            "name": "create_scopes",
+            "range": [
+              1095,
+              1125
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "packages/svelte/tests/runtime-runes/samples/derived-name-shadowed/main.svelte",
+            "range": [
+              1,
+              9
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "svelte-boss-attributes-02",
+      "repoId": "svelte-boss-attributes",
+      "title": "The Color That Stayed Put",
+      "text": "When a component receives extra attributes and toggles a visual state, its text reflects the new state but the element keeps its old appearance. If the extra attributes are removed, the appearance updates as expected. We expected the visual state to follow the same toggle in both cases.",
+      "hints": [
+        "Compare an update where the ordinary class string stays the same with one where it changes.",
+        "Follow how spread attributes and directive-generated class state reach the DOM update.",
+        "Inspect whether equal attribute values bypass work needed for class changes."
+      ],
+      "tracePrompt": "Trace how a component class directive is transformed into the runtime update path that applies class changes to an element.",
+      "goldTrace": [
+        {
+          "file": "packages/svelte/src/compiler/index.js",
+          "name": "compile"
+        },
+        {
+          "file": "packages/svelte/src/compiler/phases/3-transform/index.js",
+          "name": "transform_component"
+        },
+        {
+          "file": "packages/svelte/src/compiler/phases/3-transform/client/visitors/shared/element.js",
+          "name": "build_set_attributes"
+        },
+        {
+          "file": "packages/svelte/src/internal/client/dom/elements/attributes.js",
+          "name": "set_attributes"
+        },
+        {
+          "file": "packages/svelte/src/internal/client/dom/elements/class.js",
+          "name": "set_class"
+        }
+      ],
+      "goldFiles": [
+        "packages/svelte/src/internal/client/dom/elements/attributes.js",
+        "packages/svelte/src/internal/client/dom/elements/class.js"
+      ],
+      "goldFunctions": [
+        {
+          "file": "packages/svelte/src/internal/client/dom/elements/attributes.js",
+          "name": "set_attributes"
+        },
+        {
+          "file": "packages/svelte/src/internal/client/dom/elements/class.js",
+          "name": "set_class"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "packages/svelte/src/internal/client/dom/elements/attributes.js",
+          "range": [
+            330,
+            330
+          ]
+        },
+        {
+          "file": "packages/svelte/src/internal/client/dom/elements/attributes.js",
+          "range": [
+            380,
+            382
+          ]
+        },
+        {
+          "file": "packages/svelte/src/internal/client/dom/elements/class.js",
+          "range": [
+            37,
+            37
+          ]
+        },
+        {
+          "file": "packages/svelte/src/internal/client/dom/elements/class.js",
+          "range": [
+            42,
+            42
+          ]
+        }
+      ],
+      "rootCauseRubric": [
+        {
+          "id": "svelte-boss-attributes-rc1",
+          "point": "The update shortcut compares the spread class string and exits before calling the class updater, even though directive-derived class state can change separately.",
+          "weight": 2
+        },
+        {
+          "id": "svelte-boss-attributes-rc2",
+          "point": "When the spread value remains equal, the changed directive state is not applied, so the DOM class stays stale while other reactive content can update.",
+          "weight": 2
+        },
+        {
+          "id": "svelte-boss-attributes-rc3",
+          "point": "If the class value itself changes, the equality shortcut is not taken, which explains why the issue depends on an unchanged spread class value.",
+          "weight": 1
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "svelte-boss-attributes-fx1",
+          "point": "Handle the class key before the equality shortcut and call set_class with both the string value and the current directive class map.",
+          "weight": 2
+        },
+        {
+          "id": "svelte-boss-attributes-fx2",
+          "point": "Store the new directive class map alongside the unchanged class string so the next update compares the right prior and next class states.",
+          "weight": 1
+        },
+        {
+          "id": "svelte-boss-attributes-02-fx3",
+          "weight": 1,
+          "point": "Keep the change limited to resolving the collided identifier mapping; ordinary function parameters and body bindings retain their local scope."
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "svelte-boss-attributes-rt1",
+          "point": "Render a component with a dynamic class directive and spread extra attributes, then toggle the directive state in both directions while the ordinary class string stays unchanged.",
+          "weight": 2
+        },
+        {
+          "id": "svelte-boss-attributes-rt2",
+          "point": "Assert the directive class is removed and restored in the DOM while the other reactive text also reflects each new state.",
+          "weight": 2
+        },
+        {
+          "id": "svelte-boss-attributes-02-rt3",
+          "weight": 1,
+          "point": "Include a control case without the name collision or without the unchanged spread class, so the regression test distinguishes the faulty condition."
+        }
+      ],
+      "referenceDiff": "diff --git a/packages/svelte/src/internal/client/dom/elements/attributes.js b/packages/svelte/src/internal/client/dom/elements/attributes.js\nindex 151024e..dd408dc 100644\n--- a/packages/svelte/src/internal/client/dom/elements/attributes.js\n+++ b/packages/svelte/src/internal/client/dom/elements/attributes.js\n@@ -326,8 +326,16 @@ export function set_attributes(\n \t\t\tcontinue;\n \t\t}\n \n+\t\tif (key === 'class') {\n+\t\t\tvar is_html = element.namespaceURI === 'http://www.w3.org/1999/xhtml';\n+\t\t\tset_class(element, is_html, value, css_hash, prev?.[CLASS], next[CLASS]);\n+\t\t\tcurrent[key] = value;\n+\t\t\tcurrent[CLASS] = next[CLASS];\n+\t\t\tcontinue;\n+\t\t}\n+\n \t\tvar prev_value = current[key];\n-\t\tif (value === prev_value && key !== 'class') continue;\n+\t\tif (value === prev_value) continue;\n \n \t\tcurrent[key] = value;\n \n@@ -377,9 +385,6 @@ export function set_attributes(\n \t\t\t\t// @ts-ignore\n \t\t\t\telement[`__${event_name}`] = undefined;\n \t\t\t}\n-\t\t} else if (key === 'class') {\n-\t\t\tvar is_html = element.namespaceURI === 'http://www.w3.org/1999/xhtml';\n-\t\t\tset_class(element, is_html, value, css_hash, prev?.[CLASS], next[CLASS]);\n \t\t} else if (key === 'style' && value != null) {\n \t\t\telement.style.cssText = value + '';\n \t\t} else if (key === 'autofocus') {\ndiff --git a/packages/svelte/src/internal/client/dom/elements/class.js b/packages/svelte/src/internal/client/dom/elements/class.js\nindex 3308709..7027c84 100644\n--- a/packages/svelte/src/internal/client/dom/elements/class.js\n+++ b/packages/svelte/src/internal/client/dom/elements/class.js\n@@ -6,8 +6,8 @@\n  * @param {boolean | number} is_html\n  * @param {string | null} value\n  * @param {string} [hash]\n- * @param {Record<string, boolean>} [prev_classes]\n- * @param {Record<string, boolean>} [next_classes]\n+ * @param {Record<string, any>} [prev_classes]\n+ * @param {Record<string, any>} [next_classes]\n  * @returns {Record<string, boolean> | undefined}\n  */\n export function set_class(dom, is_html, value, hash, prev_classes, next_classes) {\n@@ -34,12 +34,10 @@ export function set_class(dom, is_html, value, hash, prev_classes, next_classes) {\n \t\t// @ts-expect-error need to add __className to patched prototype\n \t\tdom.__className = value;\n \t} else if (next_classes) {\n-\t\tprev_classes ??= {};\n-\n \t\tfor (var key in next_classes) {\n \t\t\tvar is_present = !!next_classes[key];\n \n-\t\t\tif (is_present !== !!prev_classes[key]) {\n+\t\t\tif (prev_classes == null || is_present !== !!prev_classes[key]) {\n \t\t\t\tdom.classList.toggle(key, is_present);\n \t\t\t}\n \t\t}",
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "packages/svelte/src/internal/client/dom/elements/attributes.js",
+            "name": "set_attributes",
+            "range": [
+              325,
+              385
+            ]
+          },
+          {
+            "file": "packages/svelte/src/internal/client/dom/elements/class.js",
+            "name": "set_class",
+            "range": [
+              34,
+              45
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "packages/svelte/src/internal/client/dom/elements/attributes.js",
+            "name": "set_attributes",
+            "range": [
+              325,
+              385
+            ]
+          },
+          {
+            "file": "packages/svelte/src/internal/client/dom/elements/class.js",
+            "name": "set_class",
+            "range": [
+              34,
+              45
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "packages/svelte/tests/runtime-runes/samples/class-directive-mutations/main.svelte",
+            "range": [
+              1,
+              45
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "svelte-boss-assets-03",
+      "repoId": "svelte-boss-assets",
+      "title": "The Extra Style Sheet in the Static Build",
+      "text": "A static SPA build publishes a second copy of a layout stylesheet that should be needed only while rendering on the server. The page loads correctly, but the deployed asset folder contains an unexpected stylesheet with a different hash from the one used by the browser. We expected the public output to contain the client stylesheet only.",
+      "hints": [
+        "Compare the asset directories produced by the server and browser builds before the adapter writes the site.",
+        "Follow the manifest data that records stylesheet files emitted by the server build.",
+        "Inspect the copy step that moves server assets into the client asset directory."
+      ],
+      "tracePrompt": "Trace the build and adapter path that carries emitted assets into the static site, including the shared file-copy operation.",
+      "goldTrace": [
+        {
+          "file": "packages/kit/src/exports/vite/index.js",
+          "name": "kit"
+        },
+        {
+          "file": "packages/kit/src/core/adapt/index.js",
+          "name": "adapt"
+        },
+        {
+          "file": "packages/kit/src/core/adapt/builder.js",
+          "name": "create_builder"
+        },
+        {
+          "file": "packages/adapter-static/index.js",
+          "name": "adapt"
+        },
+        {
+          "file": "packages/kit/src/utils/filesystem.js",
+          "name": "copy"
+        }
+      ],
+      "goldFiles": [
+        "packages/kit/src/exports/vite/index.js"
+      ],
+      "goldFunctions": [
+        {
+          "file": "packages/kit/src/exports/vite/index.js",
+          "name": "kit"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "packages/kit/src/exports/vite/index.js",
+          "range": [
+            1067,
+            1069
+          ]
+        }
+      ],
+      "rootCauseRubric": [
+        {
+          "weight": 2,
+          "id": "svelte-boss-assets-rc1",
+          "point": "The server asset directory is copied into the client asset directory after the separate builds have emitted their files."
+        },
+        {
+          "weight": 2,
+          "id": "svelte-boss-assets-rc2",
+          "point": "The two builds can emit different hashed filenames for the same CSS import, so the unfiltered copy leaves a server-only stylesheet in public output."
+        },
+        {
+          "weight": 1,
+          "id": "svelte-boss-assets-rc3",
+          "point": "The issue is tied to CSS emitted during server rendering; other server-emitted assets still need the copy behavior."
+        }
+      ],
+      "fixRubric": [
+        {
+          "weight": 2,
+          "id": "svelte-boss-assets-fx1",
+          "point": "Collect stylesheet asset paths from the server manifest before copying server assets."
+        },
+        {
+          "weight": 2,
+          "id": "svelte-boss-assets-fx2",
+          "point": "Filter those server stylesheet paths from the copy while retaining other copied assets."
+        },
+        {
+          "weight": 1,
+          "id": "svelte-boss-assets-fx3",
+          "point": "Match the manifest CSS entries to their output-relative asset paths when applying the filter."
+        }
+      ],
+      "regressionRubric": [
+        {
+          "weight": 2,
+          "id": "svelte-boss-assets-rt1",
+          "point": "Build a static SPA fixture with a stylesheet imported by its root layout and SSR and prerendering disabled."
+        },
+        {
+          "weight": 2,
+          "id": "svelte-boss-assets-rt2",
+          "point": "Assert that the deployed client asset directory contains the browser stylesheet but not a second server stylesheet, while non-CSS server assets remain copied."
+        },
+        {
+          "weight": 1,
+          "id": "svelte-boss-assets-rt3",
+          "point": "Include a non-CSS asset in the server output and confirm the adapter still copies it."
+        }
+      ],
+      "referenceDiff": "diff --git a/packages/kit/src/exports/vite/index.js b/packages/kit/src/exports/vite/index.js\n--- a/packages/kit/src/exports/vite/index.js\n+++ b/packages/kit/src/exports/vite/index.js\n@@ -1064,11 +1064,25 @@ async function kit({ svelte_config }) {\n \t\t\t\t\tthrow stackless(error.stack ?? error.message);\n \t\t\t\t}\n \n-\t\t\t\tcopy(\n-\t\t\t\t\t`${out}/server/${kit.appDir}/immutable/assets`,\n-\t\t\t\t\t`${out}/client/${kit.appDir}/immutable/assets`\n+\t\t\t\t// We use `build.ssrEmitAssets` so that asset URLs created from\n+\t\t\t\t// imports in server-only modules correspond to files in the build,\n+\t\t\t\t// but we don't want to copy over CSS imports as these are already\n+\t\t\t\t// accounted for in the client bundle. In most cases it would be\n+\t\t\t\t// a no-op, but for SSR builds `url(...)` paths are handled\n+\t\t\t\t// differently (relative for client, absolute for server)\n+\t\t\t\t// resulting in different hashes, and thus duplication\n+\t\t\t\tconst ssr_stylesheets = new Set(\n+\t\t\t\t\tObject.values(server_manifest)\n+\t\t\t\t\t\t.map((chunk) => chunk.css ?? [])\n+\t\t\t\t\t\t.flat()\n \t\t\t\t);\n \n+\t\t\t\tconst assets_path = `${kit.appDir}/immutable/assets`;\n+\n+\t\t\t\tcopy(`${out}/server/${assets_path}`, `${out}/client/${assets_path}`, {\n+\t\t\t\t\tfilter: (basename) => !ssr_stylesheets.has(`${assets_path}/${basename}`)\n+\t\t\t\t});\n+\n \t\t\t\t/** @type {import('vite').Manifest} */\n \t\t\t\tconst client_manifest = JSON.parse(read(`${out}/client/.vite/manifest.json`));\n ",
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "packages/kit/src/exports/vite/index.js",
+            "name": "kit",
+            "range": [
+              1058,
+              1078
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "packages/kit/src/exports/vite/index.js",
+            "name": "kit",
+            "range": [
+              1064,
+              1089
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "fixtures/spa/src/routes/+layout.svelte",
+            "range": [
+              1,
+              5
+            ]
+          },
+          {
+            "file": "fixtures/spa/src/routes/+layout.js",
+            "range": [
+              1,
+              3
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "repoIds": [
+    "svelte-s2-invoices",
+    "svelte-s2-summary",
+    "svelte-s2-quantity",
+    "svelte-s2-queue",
+    "svelte-s2-theme",
+    "svelte-s2-notice",
+    "svelte-s3-intake",
+    "svelte-s3-workspace",
+    "svelte-s3-schedule",
+    "svelte-s3-studio",
+    "svelte-boss-scope",
+    "svelte-boss-attributes",
+    "svelte-boss-assets"
+  ]
+}

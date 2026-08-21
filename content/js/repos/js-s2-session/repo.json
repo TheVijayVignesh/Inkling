@@ -1,0 +1,124 @@
+{
+  "id": "js-s2-session",
+  "language": "js",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "src/session.js",
+      "name": "createSession",
+      "kind": "function",
+      "range": [
+        1,
+        17
+      ]
+    },
+    {
+      "file": "src/session.js",
+      "name": "record",
+      "kind": "method",
+      "range": [
+        5,
+        8
+      ]
+    },
+    {
+      "file": "src/session.js",
+      "name": "label",
+      "kind": "method",
+      "range": [
+        9,
+        11
+      ]
+    },
+    {
+      "file": "src/session.js",
+      "name": "makeLabelReader",
+      "kind": "method",
+      "range": [
+        12,
+        15
+      ]
+    },
+    {
+      "file": "src/session.js",
+      "name": "recordWith",
+      "kind": "function",
+      "range": [
+        19,
+        21
+      ]
+    },
+    {
+      "file": "src/session.js",
+      "name": "recordMany",
+      "kind": "function",
+      "range": [
+        23,
+        25
+      ]
+    },
+    {
+      "file": "src/session.js",
+      "name": "labelFrom",
+      "kind": "function",
+      "range": [
+        27,
+        29
+      ]
+    },
+    {
+      "file": "src/session.js",
+      "name": "bindLabel",
+      "kind": "function",
+      "range": [
+        31,
+        33
+      ]
+    },
+    {
+      "file": "src/session.js",
+      "name": "eventCount",
+      "kind": "function",
+      "range": [
+        35,
+        37
+      ]
+    },
+    {
+      "file": "src/session.js",
+      "name": "emptySession",
+      "kind": "function",
+      "range": [
+        39,
+        41
+      ]
+    },
+    {
+      "file": "src/session.js",
+      "name": "describe",
+      "kind": "function",
+      "range": [
+        43,
+        45
+      ]
+    },
+    {
+      "file": "src/session.js",
+      "name": "sessionName",
+      "kind": "function",
+      "range": [
+        47,
+        49
+      ]
+    },
+    {
+      "file": "src/session.js",
+      "name": "isSession",
+      "kind": "function",
+      "range": [
+        51,
+        53
+      ]
+    }
+  ]
+}
