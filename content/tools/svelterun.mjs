@@ -56,7 +56,7 @@ function inChild(req) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify(req));
   try {
-    const out = execFileSync(process.execPath, ['--conditions=browser', join(here, 'svelte-client.mjs'), file], { encoding: 'utf8', maxBuffer: 1 << 24 });
+    const out = execFileSync(process.execPath, ['--conditions=browser', join(here, 'svelte-client.mjs'), file], { encoding: 'utf8', maxBuffer: 1 << 24, timeout: 30_000 });
     const r = JSON.parse(out);
     if (!r.ok) throw new Error(r.error);
     return r.result;

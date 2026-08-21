@@ -17,14 +17,24 @@ let seq = 0;
 // macOS: the postmaster refuses to start without a valid locale in the environment.
 const env = { ...process.env, LC_ALL: 'C', LANG: 'C' };
 
+const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+const ready = () => spawnSync('pg_isready', ['-q', '-h', sock, '-p', PORT], { env }).status === 0;
+
+// Several processes may verify content at once (parallel authors): starting a cluster another process is already
+// starting fails, so on any failure wait for the server to accept connections instead.
 export function ensureCluster() {
   if (started) return;
   mkdirSync(sock, { recursive: true });
-  if (!existsSync(join(data, 'PG_VERSION')))
-    execFileSync('initdb', ['-D', data, '-U', 'postgres', '--auth=trust', '-E', 'UTF8', '--locale=C'], { stdio: 'ignore', env });
-  const status = spawnSync('pg_ctl', ['-D', data, 'status'], { encoding: 'utf8', env });
-  if (status.status !== 0)
-    execFileSync('pg_ctl', ['-D', data, '-l', join(base, 'log'), '-w', '-o', `-p ${PORT} -k ${sock} -c listen_addresses=''`, 'start'], { stdio: 'ignore', env });
+  try {
+    if (!existsSync(join(data, 'PG_VERSION')))
+      execFileSync('initdb', ['-D', data, '-U', 'postgres', '--auth=trust', '-E', 'UTF8', '--locale=C'], { stdio: 'ignore', env });
+    if (!ready() && spawnSync('pg_ctl', ['-D', data, 'status'], { env }).status !== 0)
+      execFileSync('pg_ctl', ['-D', data, '-l', join(base, 'log'), '-w', '-o', `-p ${PORT} -k ${sock} -c listen_addresses=''`, 'start'], { stdio: 'ignore', env });
+  } catch (e) {
+    if (!existsSync(join(data, 'PG_VERSION'))) throw e;
+  }
+  for (let i = 0; i < 100 && !ready(); i++) sleep(100);
+  if (!ready()) throw new Error('PostgreSQL did not start (see ' + join(base, 'log') + ')');
   started = true;
 }
 
@@ -51,7 +61,7 @@ export function runSql(sql, { setup = '' } = {}) {
     encoding: 'utf8',
     env,
   });
-  spawnSync('psql', ['-X', '-q', '-h', sock, '-p', PORT, '-U', 'postgres', '-d', 'postgres', '-c', `DROP SCHEMA IF EXISTS ${schema} CASCADE`], { stdio: 'ignore' });
+  spawnSync('psql', ['-X', '-q', '-h', sock, '-p', PORT, '-U', 'postgres', '-d', 'postgres', '-c', `DROP SCHEMA IF EXISTS ${schema} CASCADE`], { stdio: 'ignore', env });
   const error = (r.stderr.match(/ERROR:\s+(.*)/) ?? [])[1] ?? null;
   return { output: r.stdout.replace(/\n+$/, ''), error };
 }

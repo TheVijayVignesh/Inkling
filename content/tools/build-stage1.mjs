@@ -1,0 +1,298 @@
+#!/usr/bin/env node
+// Builds Stage 1 of a track from hand-written sources and verifies every answer key by execution.
+//
+//   node content/tools/build-stage1.mjs <js|svelte|sql>                     verify all groups, write pack.json + report
+//   node content/tools/build-stage1.mjs <track> --only <group> [--dry-run]  verify one group file, write nothing
+//   node content/tools/build-stage1.mjs <track> --dry-run                   verify all groups, write nothing
+//
+// Sources: content/<track>/src/stage1/<group>.mjs, each `export default [{ concept, lesson?, questions: [4] }]`.
+// The build replaces every Stage 1 question and each lesson's questionIds (and any lesson overrides) in
+// content/<track>/pack.json, leaving concepts, Stage 2–4 questions, issues and repoIds untouched. `verify` and `key`
+// never reach the pack. Fails (exit 1) on any structural problem or verification mismatch.
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { check, codeLines, codeOf, fillBlanks, replaceLine, withCode } from './verify.mjs';
+import { stopCluster } from './sqlrun.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const args = process.argv.slice(2);
+const track = args[0];
+const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
+const dryRun = args.includes('--dry-run') || only !== null;
+if (!['js', 'svelte', 'sql'].includes(track)) {
+  console.error('usage: build-stage1.mjs <js|svelte|sql> [--only <group>] [--dry-run]');
+  process.exit(2);
+}
+
+const EDITOR_FREE = ['mcq', 'multi_select', 'short_answer', 'fill_blank', 'spot_error', 'predict_output'];
+const BANNED = [/all of the above/i, /none of the above/i, /follow each statement/i, /which statements about the code are true/i];
+const KEYS = ['a', 'b', 'c', 'd'];
+
+const packPath = join(root, track, 'pack.json');
+const pack = JSON.parse(readFileSync(packPath, 'utf8'));
+const conceptIds = new Set(pack.concepts.map((c) => c.id));
+const srcDir = join(root, track, 'src', 'stage1');
+const groups = readdirSync(srcDir)
+  .filter((f) => f.endsWith('.mjs'))
+  .map((f) => f.replace(/\.mjs$/, ''))
+  .filter((g) => !only || g === only)
+  .sort();
+if (only && !groups.length) {
+  console.error(`no ${srcDir}/${only}.mjs`);
+  process.exit(2);
+}
+
+const problems = [];
+const warnings = [];
+const report = []; // { id, type, method, detail }
+const reasoning = []; // { id, text }
+const problem = (at, msg) => problems.push(`${at}: ${msg}`);
+
+const entries = [];
+for (const g of groups) {
+  const mod = await import(pathToFileURL(join(srcDir, `${g}.mjs`)).href + `?t=${Date.now()}`);
+  if (!Array.isArray(mod.default)) problem(g, 'default export must be an array');
+  else for (const e of mod.default) entries.push({ group: g, ...e });
+}
+
+const seen = new Set();
+for (const e of entries) {
+  if (e.snippetRuns === false && e.concept !== 'js-modules') problem(e.group, `snippetRuns: false is only allowed for js-modules`);
+  if (e.snippetRuns === false && !e.lesson?.verify) problem(e.group, `${e.concept}: a non-running snippet needs lesson.verify ({ files, driver, output })`);
+  if (!conceptIds.has(e.concept)) problem(e.group, `unknown concept ${e.concept}`);
+  if (seen.has(e.concept)) problem(e.group, `concept ${e.concept} authored twice`);
+  seen.add(e.concept);
+}
+if (!only) for (const c of pack.concepts) if (!seen.has(c.id)) problem('pack', `concept ${c.id} has no Stage 1 source`);
+
+const suffixOf = (conceptId) => conceptId.replace(new RegExp(`^${track}-`), '');
+const stripCode = (prompt) => prompt.replace(/```[\s\S]*?```/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+// ---- structure ----
+function lint(e, q, lesson, at) {
+  if (!KEYS.includes(q.key)) problem(at, `key must be one of ${KEYS.join(', ')}`);
+  if (!EDITOR_FREE.includes(q.type)) problem(at, `type ${q.type} is not allowed in Stage 1`);
+  if (q.type === 'predict_output' && track !== 'js') problem(at, `predict_output needs a runner (${track} has none in the app)`);
+  if (typeof q.prompt !== 'string' || q.prompt.trim().length < 10) problem(at, 'prompt missing');
+  for (const re of BANNED) if (re.test(q.prompt ?? '') || (q.choices ?? []).some((c) => re.test(c))) problem(at, `banned wording ${re}`);
+  if (!Number.isInteger(q.difficulty) || q.difficulty < 1 || q.difficulty > 5) problem(at, 'difficulty 1–5');
+  if (!Array.isArray(q.hints) || q.hints.length > 3 || q.hints.some((h) => typeof h !== 'string' || h.trim().length < 8))
+    problem(at, 'hints: [] or up to 3 specific strings');
+  const code = codeOf(q.prompt ?? '');
+  if ((q.prompt ?? '').split('```').length - 1 > 2) problem(at, 'at most one fenced code block');
+  // js-modules is the one JS lesson whose snippet is a two-file listing (decided 2026-10-13): no Predict-then-run.
+  if (track === 'js' && q.key === 'a' && e.snippetRuns === false) {
+    if (q.type === 'predict_output') problem(at, 'snippetRuns: false, so question a cannot predict the snippet');
+  } else if (track === 'js' && q.key === 'a') {
+    if (q.type !== 'predict_output' || code !== undefined) problem(at, 'JS question a predicts the lesson snippet: predict_output without its own code');
+  } else if (q.type === 'predict_output' && code === undefined) problem(at, 'predict_output needs its own fenced code (only question a uses the snippet)');
+  if ((q.type === 'spot_error' || q.type === 'fill_blank') && code === undefined) problem(at, `${q.type} needs its own fenced code`);
+  switch (q.type) {
+    case 'mcq':
+      if (!Array.isArray(q.choices) || q.choices.length < 3 || q.choices.length > 5) problem(at, 'mcq needs 3–5 choices');
+      if (!Number.isInteger(q.answerKey?.correct) || q.answerKey.correct < 0 || q.answerKey.correct >= (q.choices?.length ?? 0)) problem(at, 'mcq answerKey.correct out of range');
+      break;
+    case 'multi_select': {
+      const c = q.answerKey?.correct;
+      if (!Array.isArray(q.choices) || q.choices.length < 4 || q.choices.length > 6) problem(at, 'multi_select needs 4–6 choices');
+      if (!Array.isArray(c) || c.length < 2 || new Set(c).size !== c.length || c.some((i) => !Number.isInteger(i) || i < 0 || i >= (q.choices?.length ?? 0)))
+        problem(at, 'multi_select answerKey.correct: ≥ 2 distinct indexes in range');
+      else if ((q.choices?.length ?? 0) - c.length < 2) warnings.push(`${at}: multi_select has fewer than 2 wrong choices`);
+      break;
+    }
+    case 'short_answer':
+      if (!Array.isArray(q.answerKey?.accept) || !q.answerKey.accept.length || !['exact', 'text', 'number'].includes(q.answerKey.match))
+        problem(at, "short_answer answerKey { accept: string[], match: 'exact'|'text'|'number' }");
+      else if (q.answerKey.match === 'number' && q.answerKey.accept.some((x) => Number.isNaN(Number(x)))) problem(at, 'number match needs numeric accepts');
+      break;
+    case 'fill_blank': {
+      const n = (code ?? '').match(/_{3,}/g)?.length ?? 0;
+      if (!Array.isArray(q.answerKey?.blanks) || q.answerKey.blanks.length !== n || n === 0 || q.answerKey.blanks.some((b) => !Array.isArray(b) || !b.length))
+        problem(at, `fill_blank: ${n} blank(s) in the code, answerKey.blanks must match`);
+      break;
+    }
+    case 'spot_error':
+      if (!Array.isArray(q.answerKey?.lines) || !q.answerKey.lines.length) problem(at, 'spot_error answerKey { lines: [n] }');
+      else if (code !== undefined && q.answerKey.lines.some((l) => l < 1 || l > codeLines(code).length)) problem(at, 'spot_error line outside the code');
+      break;
+    case 'predict_output':
+      if (q.answerKey !== undefined && q.answerKey !== null) problem(at, 'predict_output answerKey must be null (or omitted)');
+      break;
+  }
+  if (!q.verify || typeof q.verify !== 'object') problem(at, 'verify missing');
+  // Engine error text differs between browsers (V8 vs JavaScriptCore): a learner must never have to type it.
+  if (q.type === 'predict_output' && /Uncaught|Error:/.test(q.verify?.output ?? '')) problem(at, 'predicted output must not contain an uncaught error');
+  if (q.type === 'short_answer' && (q.answerKey?.accept ?? []).some((a) => /is not (defined|a function)|Cannot read propert/.test(a)))
+    problem(at, 'accepted answers must not be engine error messages');
+}
+
+// ---- verification ----
+async function verify(q, lesson, at) {
+  const v = q.verify ?? {};
+  const code = codeOf(q.prompt) ?? (q.type === 'predict_output' ? lesson.snippet : undefined);
+  const runs = [];
+  const run = async (label, spec, want = true) => {
+    const r = await check(track, spec);
+    runs.push(label);
+    if (r.ok !== want) problem(at, want ? `${label}: ${r.why}` : `${label}: the faulty code already gives the intended result`);
+    return r;
+  };
+  if (q.type === 'predict_output') {
+    if (typeof v.output !== 'string') return problem(at, 'verify.output (the exact printed output) required');
+    await run('predicted output', { code, output: v.output });
+    return { method: 'execution', detail: 'output matches the run' };
+  }
+  if (q.type === 'spot_error') {
+    const { fix, intended, ...ctx } = v;
+    if (!fix || !Number.isInteger(fix.line) || typeof fix.text !== 'string') return problem(at, 'verify.fix { line, text } required');
+    if (intended === undefined) return problem(at, 'verify.intended required');
+    if (!q.answerKey.lines.includes(fix.line)) problem(at, `answerKey.lines must include the fixed line ${fix.line}`);
+    const expect = typeof intended === 'string' ? { output: intended } : intended;
+    await run('original code', withCode(track, { ...ctx, ...expect }, code), false);
+    await run(`fixed line ${fix.line}`, withCode(track, { ...ctx, ...expect }, replaceLine(code, fix.line, fix.text)));
+    return { method: 'execution', detail: `faulty ≠ intended; line ${fix.line} fixed = intended` };
+  }
+  if (q.type === 'fill_blank') {
+    const blanks = q.answerKey.blanks;
+    const base = blanks.map((b) => b[0]);
+    const { ...ctx } = v;
+    await run('first accepted answers', withCode(track, ctx, fillBlanks(code, base)));
+    let alts = 0;
+    for (let i = 0; i < blanks.length; i++)
+      for (const alt of blanks[i].slice(1)) {
+        alts++;
+        await run(`blank ${i + 1} = ${JSON.stringify(alt)}`, withCode(track, ctx, fillBlanks(code, base.map((b, j) => (j === i ? alt : b)))));
+      }
+    return { method: 'execution', detail: `filled code gives the expected result${alts ? ` (+${alts} alternative answers)` : ''}` };
+  }
+  // mcq, multi_select, short_answer: checks and/or reasoning
+  const checks = v.checks ?? [];
+  if (!checks.length && !v.reasoning) return problem(at, 'verify.checks (executable) or verify.reasoning required');
+  const defaults = track === 'sql' ? { setup: v.setup } : track === 'svelte' ? { files: v.files } : {};
+  const outs = [];
+  for (const [i, c] of checks.entries()) {
+    const spec = { ...Object.fromEntries(Object.entries(defaults).filter(([, x]) => x !== undefined)), ...c };
+    if (track === 'svelte' && c.files && v.files) spec.files = { ...v.files, ...c.files };
+    const r = await run(`check ${i + 1}`, spec);
+    outs.push(...['output', 'text', 'html', 'error', 'logs'].filter((k) => k in c).map((k) => String(c[k])), ...(c.texts ?? []));
+  }
+  if (q.type === 'short_answer' && checks.length) {
+    // Loose on purpose (a review signal, not a proof): an accepted answer appears as a token in some check's result.
+    const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const fold = (s) => (q.answerKey.match === 'exact' ? s : s.replace(/\s+/g, ' ').toLowerCase());
+    const tied = q.answerKey.accept.some((a) =>
+      q.answerKey.match === 'number'
+        ? outs.some((o) => (o.match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi) ?? []).some((n) => Number(n) === Number(a)))
+        : outs.some((o) => new RegExp(`(^|[^\\w])${esc(fold(a.trim()))}($|[^\\w])`).test(fold(o))),
+    );
+    if (!tied) warnings.push(`${at}: no check output equals an accepted answer (key tied by reasoning only)`);
+  }
+  if (v.reasoning) reasoning.push({ id: q.id, text: v.reasoning });
+  return {
+    method: checks.length ? (v.reasoning ? 'execution + reasoning' : 'execution') : 'reasoning',
+    detail: checks.length ? `${checks.length} check(s) pass` : 'see reasoning',
+  };
+}
+
+const lessonsByConcept = new Map(pack.lessons.map((l) => [l.conceptId, l]));
+const newQuestions = [];
+const promptsSeen = new Map();
+const hintsSeen = new Map();
+for (const e of entries) {
+  const lesson = lessonsByConcept.get(e.concept);
+  if (!lesson) {
+    problem(e.group, `no lesson for ${e.concept}`);
+    continue;
+  }
+  const override = e.lesson ?? {};
+  for (const k of ['mentalModel', 'snippet', 'gotcha']) if (override[k] !== undefined) lesson[k] = override[k];
+  if (override.verify) {
+    const r = await check(track, withCode(track, override.verify, lesson.snippet));
+    if (!r.ok) problem(`${e.concept} lesson`, `snippet check: ${r.why}`);
+  }
+  const qs = e.questions ?? [];
+  if (qs.length !== 4) problem(e.concept, `exactly 4 questions (has ${qs.length})`);
+  if (new Set(qs.map((q) => q.type)).size < 2) problem(e.concept, 'at least 2 question types');
+  if (new Set(qs.map((q) => q.key)).size !== qs.length) problem(e.concept, 'duplicate keys');
+  for (let i = 1; i < qs.length; i++) if (qs[i].difficulty < qs[i - 1].difficulty) problem(e.concept, 'difficulty must not decrease a → d');
+  const ids = [];
+  for (const src of qs) {
+    const id = `${track}-s1-${suffixOf(e.concept)}-${src.key}`;
+    const at = `${id} (${e.group})`;
+    const q = {
+      id,
+      conceptIds: [e.concept],
+      stage: 1,
+      type: src.type,
+      prompt: src.prompt,
+      ...(src.choices ? { choices: src.choices } : {}),
+      answerKey: src.type === 'predict_output' ? null : src.answerKey,
+      hints: src.hints ?? [],
+      difficulty: src.difficulty,
+    };
+    lint(e, src, lesson, at);
+    const p = stripCode(q.prompt ?? '');
+    if (promptsSeen.has(p)) problem(at, `prompt text (without code) repeats ${promptsSeen.get(p)}`);
+    promptsSeen.set(p, id);
+    for (const h of q.hints) {
+      const k = h.trim().toLowerCase();
+      if (hintsSeen.has(k)) problem(at, `hint repeats ${hintsSeen.get(k)}: ${JSON.stringify(h)}`);
+      hintsSeen.set(k, id);
+    }
+    if (problems.some((x) => x.startsWith(at))) {
+      ids.push(id);
+      continue;
+    }
+    const r = await verify({ ...src, id, answerKey: q.answerKey }, lesson, at);
+    if (r) report.push({ id, type: q.type, ...r });
+    ids.push(id);
+    newQuestions.push(q);
+  }
+  lesson.questionIds = ids;
+}
+
+// Correct-answer positions across the track (mcq only): no position should dominate.
+const positions = {};
+for (const e of entries) for (const q of e.questions ?? []) if (q.type === 'mcq') positions[q.answerKey.correct] = (positions[q.answerKey.correct] ?? 0) + 1;
+
+stopCluster();
+for (const w of warnings) console.log(`warn  ${w}`);
+for (const p of problems) console.log(`FAIL  ${p}`);
+const nq = entries.reduce((n, e) => n + (e.questions?.length ?? 0), 0);
+console.log(
+  `\n${track}${only ? ` (${only})` : ''}: ${entries.length} concepts, ${nq} questions, ${report.length} verified, ` +
+    `${problems.length} problem(s), ${warnings.length} warning(s). mcq correct positions: ${JSON.stringify(positions)}`,
+);
+if (problems.length) process.exit(1);
+if (dryRun) process.exit(0);
+
+// ---- write ----
+const order = new Map(pack.concepts.map((c, i) => [c.id, i]));
+newQuestions.sort((a, b) => order.get(a.conceptIds[0]) - order.get(b.conceptIds[0]) || a.id.localeCompare(b.id));
+pack.questions = [...newQuestions, ...pack.questions.filter((q) => q.stage !== 1)];
+writeFileSync(packPath, JSON.stringify(pack, null, 2) + '\n');
+
+const md = [
+  `# ${track}: Stage 1 verification`,
+  '',
+  `Generated by \`node content/tools/build-stage1.mjs ${track}\` from \`content/${track}/src/stage1/*.mjs\`. Every key below was`,
+  `checked when the pack was built; the build fails on any mismatch.`,
+  '',
+  `${newQuestions.length} questions over ${entries.length} concepts. mcq correct positions: ${JSON.stringify(positions)}.`,
+  '',
+  '| Question | Type | Verified by | Result |',
+  '|---|---|---|---|',
+  ...report.map((r) => `| \`${r.id}\` | ${r.type} | ${r.method} | ${r.detail} |`),
+  '',
+  '## Verified by reasoning (not executable)',
+  '',
+  ...(reasoning.length ? reasoning.map((r) => `- \`${r.id}\`: ${r.text}`) : ['None.']),
+  '',
+  '## Warnings',
+  '',
+  ...(warnings.length ? warnings.map((w) => `- ${w}`) : ['None.']),
+  '',
+];
+writeFileSync(join(root, track, 'VERIFICATION.stage1.md'), md.join('\n'));
+console.log(`wrote ${packPath} and VERIFICATION.stage1.md`);
