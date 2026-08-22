@@ -4,6 +4,9 @@ import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView, drawSelection, keymap } from '@codemirror/view';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { javascript } from '@codemirror/lang-javascript';
+import { html } from '@codemirror/lang-html';
+import { sql, PostgreSQL } from '@codemirror/lang-sql';
+import type { Language } from '../types';
 import { standardKeymap } from '@codemirror/commands';
 import { tags as t } from '@lezer/highlight';
 import { CODE_VARS as C } from './codeColors';
@@ -14,7 +17,31 @@ export const highlight = HighlightStyle.define([
   { tag: [t.number], color: C.number },
   { tag: [t.comment, t.lineComment, t.blockComment], color: C.comment },
   { tag: [t.function(t.variableName), t.function(t.definition(t.variableName)), t.function(t.propertyName)], color: C.function },
+  // Svelte markup and SQL (M9): element names like keywords, attribute names like functions, SQL types like keywords.
+  { tag: [t.tagName, t.typeName], color: C.keyword },
+  { tag: [t.attributeName], color: C.function },
 ]);
+
+/** Syntax for a repo file (by extension) or, without one, JavaScript. */
+export function languageFor(file: string): Extension {
+  if (/\.sql$/.test(file)) return sql({ dialect: PostgreSQL });
+  if (/\.svelte$/.test(file)) return svelteSyntax();
+  if (/\.ts$/.test(file)) return javascript({ typescript: true });
+  return javascript();
+}
+
+/** Svelte components as HTML: <script> as JavaScript (TypeScript with lang="ts"), <style> as CSS. */
+function svelteSyntax(): Extension {
+  const ts = javascript({ typescript: true }).language.parser;
+  return html({ nestedLanguages: [{ tag: 'script', attrs: (a) => a.lang === 'ts', parser: ts }], autoCloseTags: false });
+}
+
+/** Syntax for a lesson or question snippet in a track: SQL; Svelte when it is markup (SvelteKit files stay JS); JS. */
+export function snippetLanguage(code: string, track: Language = 'js'): Extension {
+  if (track === 'sql') return sql({ dialect: PostgreSQL });
+  if (track === 'svelte' && /^\s*</.test(code)) return svelteSyntax();
+  return javascript();
+}
 
 export const editorTheme = EditorView.theme({
   '&': { height: '100%', fontSize: 'var(--code-size)', backgroundColor: C.background, color: C.text },
@@ -49,12 +76,12 @@ export const editorTheme = EditorView.theme({
 });
 
 
-/** Read-only JS view: highlighting, theme, no cursor blink, standard cursor keys (edits blocked by readOnly). */
-export function readOnlyCode(): Extension[] {
+/** Read-only code view: highlighting (`syntax`, JavaScript by default), theme, no cursor blink, standard cursor keys. */
+export function readOnlyCode(syntax: Extension = javascript()): Extension[] {
   return [
     drawSelection({ cursorBlinkRate: 0 }),
     EditorState.readOnly.of(true),
-    javascript(),
+    syntax,
     syntaxHighlighting(highlight),
     editorTheme,
     keymap.of(standardKeymap),

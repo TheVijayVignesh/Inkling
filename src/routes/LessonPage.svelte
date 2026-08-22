@@ -1,5 +1,6 @@
 <script lang="ts">
   // Stage-1 lesson (spec §3): mental model, snippet, predict then run, gotcha, checks.
+  import { track, trackOf, TRACK_LABELS } from '../lib/track.svelte';
   import { InkButton, PaperPanel, ComicBadge, LockNote } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
@@ -10,6 +11,7 @@
   import { runSnippet } from '../lib/lesson/snippet';
   import QuestionCard from '../lib/lesson/QuestionCard.svelte';
   import RunOutput from '../lib/lesson/RunOutput.svelte';
+  import SnippetRun from '../lib/lesson/SnippetRun.svelte';
   import { createContentLoader } from '../lib/content/loader';
   import { createProgressStore } from '../lib/store/db';
   import type { RunResult } from '../lib/runner/sandbox';
@@ -25,6 +27,9 @@
   let pack = $state<ContentPack | null>(null);
   let error = $state<string | null>(null);
   let plainRun = $state<RunResult | null>(null);
+  // Svelte and SQL lessons run through SnippetRun (M9); a SvelteKit snippet counts as run once its note shows.
+  let otherRan = $state(false);
+  const lang = $derived(trackOf(router.query.id));
   /** One attempt per question, created after its saved status is loaded, so answers and results restore. */
   let attempts = $state<Record<string, QuestionAttempt>>({});
   let ready = $state(false);
@@ -42,7 +47,7 @@
   );
   const solvedCount = $derived(questions.filter((q) => attempts[q.id]?.solved).length);
   // The gotcha unlocks once the snippet has run: a predict attempt (now or earlier) or a plain run.
-  const ran = $derived(!!plainRun || (predict ? (attempts[predict.id]?.count ?? 0) > 0 : false));
+  const ran = $derived(otherRan || !!plainRun || (predict ? (attempts[predict.id]?.count ?? 0) > 0 : false));
 
   // Mastery gating: open, read only (prompt shown, no answer form) or hidden (only the lock line).
   const access = (q: Question): Access => (progress.snapshot ? questionAccess(progress.snapshot, q) : { kind: 'open' });
@@ -54,7 +59,9 @@
   async function init() {
     try {
       await progress.ensure();
-      pack = await createContentLoader().loadPack('js');
+      const t = trackOf(router.query.id);
+      track.set(t);
+      pack = await createContentLoader().loadPack(t);
       const l = pack.lessons.find((x) => x.id === router.query.id);
       if (l) {
         const status = await store.questionStatus(l.questionIds);
@@ -89,7 +96,7 @@
     </PaperPanel>
   {:else}
     <header class="lesson-head">
-      <p class="kicker">Stage {concept.stage} · {STAGE_TITLES[concept.stage]} · Lesson</p>
+      <p class="kicker">{TRACK_LABELS[lang]} · Stage {concept.stage} · {STAGE_TITLES[concept.stage]} · Lesson</p>
       <h1 class="display">{concept.title}</h1>
     </header>
 
@@ -101,7 +108,11 @@
       <SnippetView code={lesson.snippet} label="Lesson snippet" />
     </PaperPanel>
 
-    {#if predict && attempts[predict.id] && access(predict).kind === 'open'}
+    {#if lang !== 'js'}
+      <PaperPanel title={lang === 'sql' ? 'Run it' : 'Render it'} level={2} data-testid="snippet-run">
+        <SnippetRun language={lang} snippet={lesson.snippet} onran={() => (otherRan = true)} />
+      </PaperPanel>
+    {:else if predict && attempts[predict.id] && access(predict).kind === 'open'}
       <QuestionCard attempt={attempts[predict.id]} lessonSnippet={lesson.snippet} title="Predict, then run" />
     {:else}
       <PaperPanel title="Run it" level={2}>
@@ -114,13 +125,17 @@
       {#if ran}
         <p class="prose big" data-testid="gotcha">{lesson.gotcha}</p>
       {:else}
-        <p class="prose">Run the snippet first; the gotcha appears after you see the real output.</p>
+        <p class="prose">{lang === 'svelte' ? 'Render' : 'Run'} the snippet first; the gotcha appears after you see the real {lang === 'svelte' ? 'result' : 'output'}.</p>
       {/if}
     </PaperPanel>
 
     <PaperPanel title="Experiment" level={2} data-testid="lesson-console">
       <p class="prose">Change the snippet or try your own idea here before answering the checks. Runs are separate from your answers and never count.</p>
-      <ConsolePanel example={'// try a variation of the snippet\nconsole.log(typeof [])'} />
+      {#if lang === 'js'}
+        <ConsolePanel example={'// try a variation of the snippet\nconsole.log(typeof [])'} />
+      {:else}
+        <div class="lesson-console"><ConsolePanel language={lang} snippet={lesson.snippet} /></div>
+      {/if}
     </PaperPanel>
 
     <section class="checks" aria-labelledby="checks-h">
@@ -214,6 +229,9 @@
   }
   a {
     color: var(--ink);
+  }
+  .lesson-console {
+    min-height: 260px;
   }
   .study-link {
     font-weight: 700;

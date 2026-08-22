@@ -1,6 +1,7 @@
 <script lang="ts">
   // Due FSRS reviews, one concept at a time: a question from that concept (unsolved first, else least recently seen),
   // with a blank form. The first answer rates the concept's card; Try again afterwards is ordinary practice.
+  import { track } from '../lib/track.svelte';
   import { InkButton, PaperPanel } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
@@ -59,7 +60,7 @@
         title: pack.concepts.find((c) => c.id === conceptId)?.title ?? conceptId,
         question: q,
         attempt: new QuestionAttempt(q, store, undefined, { conceptId }),
-        repo: q.codeRef ? await loader.loadRepo('js', q.codeRef.repoId) : undefined,
+        repo: q.codeRef ? await loader.loadRepo(track.current, q.codeRef.repoId) : undefined,
         snippet: lesson?.snippet,
       };
       return;

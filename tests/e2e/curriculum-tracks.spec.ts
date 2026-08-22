@@ -1,0 +1,252 @@
+// M9: the Svelte and SQL curricula in the shipped app (public/content/<track>), the live track picker, their runners
+// and consoles (Svelte compiled and mounted in the sandbox; PostgreSQL in the browser via PGlite), npm packages in the
+// JavaScript console (Multer), the daily challenge, and the six new bosses' art. Runs in the curriculum-* projects
+// (app on 4174, proxy on 8789).
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import type { ContentPack, Language, Question } from '../../src/lib/types';
+
+test.use({ viewport: { width: 1280, height: 900 } });
+
+const packs = Object.fromEntries(
+  (['js', 'svelte', 'sql'] as Language[]).map((t) => [t, JSON.parse(readFileSync(`public/content/${t}/pack.json`, 'utf8')) as ContentPack]),
+) as Record<Language, ContentPack>;
+const shot = (name: string) =>
+  test.info().project.name === 'curriculum-chromium' ? `test-results/screenshots-${test.info().project.name}/${name}` : `test-results/screenshots-${test.info().project.name}/${name}`;
+const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
+const task = (page: Page) => page.locator('#ide-right');
+const gutterLine = (page: Page, n: number) => page.locator('.cm-lineNumbers .cm-gutterElement').filter({ hasText: new RegExp(`^${n}$`) });
+const deterministic = (q: Question) => q.type !== 'free_text';
+
+/** Stores fully correct attempts (and optional events) in IndexedDB, then reloads. */
+async function seed(page: Page, ids: string[], events: object[] = []) {
+  await page.goto('/#/');
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
+  await page.evaluate(
+    async ([ids, events]) => {
+      const db = await new Promise<IDBDatabase>((res, rej) => {
+        const r = indexedDB.open('learning');
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+      const tx = db.transaction(['attempts', 'events'], 'readwrite');
+      let ts = Date.now() - 60_000;
+      for (const questionId of ids as string[])
+        tx.objectStore('attempts').add({ questionId, answer: null, score: 1, hintsUsed: 0, timeMs: 1, gradedBy: 'deterministic', ts: ts++ });
+      for (const e of events as object[]) tx.objectStore('events').add(e);
+      await new Promise((r) => (tx.oncomplete = r));
+      db.close();
+    },
+    [ids, events] as const,
+  );
+  await page.reload();
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
+}
+const solvedUpTo = (t: Language, stage: number) => packs[t].questions.filter((q) => q.stage <= stage && deterministic(q)).map((q) => q.id);
+
+test('the track picker switches the whole home page and is remembered', async ({ page }) => {
+  await page.goto('/#/');
+  await expect(page.getByTestId('lang-js')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('lang-svelte')).toContainText('27 concepts · 157 questions · 3 bosses');
+  await expect(page.getByTestId('lang-sql')).toContainText('24 concepts · 145 questions · 3 bosses');
+
+  await page.getByTestId('lang-svelte').click();
+  await expect(page.getByTestId('lang-svelte')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('continue-title')).toHaveText('Start: Components and markup');
+  await expect(page.getByTestId('header-track')).toHaveText('Svelte');
+  const gallery = page.getByTestId('boss-gallery');
+  for (const t of ['The Missed Outside Click', 'The Toast That Vanishes', 'The Crashed Toast Stack']) await expect(gallery).toContainText(t);
+  await page.screenshot({ path: shot('m9-home-svelte.png'), fullPage: true });
+
+  await page.getByTestId('lang-sql').click();
+  await expect(page.getByTestId('continue-title')).toHaveText('Start: Relations, keys, and normalization');
+  await page.reload();
+  await expect(page.getByTestId('lang-sql')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('header-track')).toHaveText('SQL');
+  await page.screenshot({ path: shot('m9-home-sql.png'), fullPage: true });
+});
+
+test('a Svelte lesson: the snippet renders live (with a placeholder child), checks are graded, XP goes to Svelte', async ({ page }) => {
+  await page.goto('/#/lesson?id=svelte-lesson-components');
+  await expect(page.getByRole('heading', { name: 'Components and markup', level: 1 })).toBeVisible();
+  await expect(page.locator('.kicker')).toContainText('Svelte · Stage 1');
+  await page.getByRole('button', { name: 'Render the snippet' }).click();
+  const preview = page.frameLocator('[data-testid=snippet-preview] iframe');
+  await expect(preview.locator('[data-placeholder="Avatar"]')).toContainText('Avatar (placeholder');
+  await expect(page.getByTestId('snippet-run')).toContainText('Avatar is not part of the lesson');
+  await expect(page.getByTestId('gotcha')).toBeVisible();
+
+  const mcq = card(page, 'svelte-s1-components-a');
+  await mcq.getByLabel('`Cart: 3 items INK`', { exact: true }).check();
+  await mcq.getByRole('button', { name: 'Check' }).click();
+  await expect(mcq.getByTestId('verdict')).toContainText('Correct!');
+  await expect(page.getByTestId('header-track')).toHaveText('Svelte');
+  await expect(page.getByTestId('header-stats')).not.toContainText('XP 0 ·');
+  await page.screenshot({ path: shot('m9-svelte-lesson.png'), fullPage: true });
+
+  // The Experiment console compiles and mounts the learner's own component; console.log shows under the preview.
+  const box = page.getByTestId('lesson-console');
+  await box.getByLabel('Svelte component to run').fill('<script>\n  let n = $state(1);\n  $effect(() => console.log("n is", n));\n</script>\n<button onclick={() => n++}>{n}</button>');
+  await box.getByRole('button', { name: 'Run' }).click();
+  const frame = page.frameLocator('[data-testid=lesson-console] [data-testid=svelte-preview] iframe');
+  await frame.getByRole('button', { name: '1' }).click();
+  await expect(frame.getByRole('button', { name: '2' })).toBeVisible();
+  await expect(box.getByTestId('run-output')).toHaveText('n is 1\nn is 2');
+
+  // A SvelteKit snippet explains where it runs and opens the gotcha.
+  await page.goto('/#/lesson?id=svelte-lesson-load');
+  await expect(page.getByTestId('kit-note')).toContainText('SvelteKit 3');
+  await expect(page.getByTestId('gotcha')).toBeVisible();
+});
+
+test('Svelte Stage 2 in The Study: highlighted component, a locate graded, the console mounts the repo component', async ({ page }) => {
+  await seed(page, solvedUpTo('svelte', 1));
+  await page.goto('/#/ide?repo=svelte-s2-cart&q=svelte-s2-cart-q4');
+  await expect(task(page)).toContainText('coupon');
+  await expect(page.locator('.cm-content')).toContainText('let coupon = $state("");');
+  await gutterLine(page, 11).click();
+  await task(page).getByRole('button', { name: 'Submit answer' }).click();
+  await expect(task(page).getByTestId('verdict')).toContainText('Correct!');
+
+  await page.getByRole('tab', { name: 'Console' }).click();
+  const panel = page.locator('#bpanel-console');
+  await panel.getByLabel('Mount a repo component').selectOption('src/Checkout.svelte');
+  await panel
+    .getByLabel('Svelte component to run')
+    .fill("<script>\n  import Checkout from './src/Checkout.svelte';\n</script>\n\n<Checkout items={[{ id: 1, name: 'Pen', price: 2, quantity: 3 }]} />");
+  await panel.getByRole('button', { name: 'Run' }).click();
+  const frame = page.frameLocator('#bpanel-console [data-testid=svelte-preview] iframe');
+  await expect(frame.getByText('Subtotal: USD 6.00')).toBeVisible();
+  // Reproduce the reported symptom: a pasted leading space rejects the coupon.
+  await frame.locator('input[aria-label="Coupon"]').fill(' save10');
+  await frame.getByRole('button', { name: 'Apply coupon' }).click();
+  await expect(frame.getByText('Discount applied')).toHaveCount(0);
+  await frame.locator('input[aria-label="Coupon"]').fill('save10');
+  await frame.getByRole('button', { name: 'Apply coupon' }).click();
+  await expect(frame.getByText('Discount applied')).toBeVisible();
+  await page.screenshot({ path: shot('m9-svelte-study.png') });
+});
+
+test('a SQL lesson: the snippet runs in PostgreSQL and the console keeps state between runs until reset', async ({ page }) => {
+  await page.goto('/#/lesson?id=sql-null-lesson');
+  await page.getByRole('button', { name: 'Run the snippet' }).click();
+  const results = page.getByTestId('snippet-run').getByTestId('sql-results');
+  await expect(results).toContainText('3 rows');
+  await expect(results.locator('td .null')).toHaveCount(1);
+  await expect(page.getByTestId('gotcha')).toBeVisible();
+
+  const box = page.getByTestId('lesson-console');
+  const input = box.getByLabel('SQL to run');
+  await input.fill('CREATE TABLE t (n int); INSERT INTO t VALUES (1), (NULL);');
+  await box.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(box.getByTestId('sql-summary').last()).toHaveText('INSERT 2');
+  await input.fill('SELECT count(*), count(n) FROM t;');
+  await box.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(box.locator('tbody').last()).toHaveText(/2\s*1/);
+  await input.fill('SELECT nope FROM t;');
+  await box.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(box.getByTestId('sql-error')).toContainText('column "nope" does not exist');
+  await page.screenshot({ path: shot('m9-sql-lesson.png'), fullPage: true });
+  await box.getByTestId('sql-reset').click();
+  await input.fill('SELECT * FROM t;');
+  await box.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(box.getByTestId('sql-error')).toContainText('relation "t" does not exist');
+});
+
+test('SQL Stage 2 in The Study: highlighted SQL, a locate graded, the console starts with the repo database', async ({ page }) => {
+  await seed(page, solvedUpTo('sql', 1));
+  await page.goto('/#/ide?repo=sql-s2-catalog&q=sql-s2-catalog-q1');
+  await page.getByRole('tree', { name: 'Files' }).getByRole('treeitem', { name: 'report.sql' }).click();
+  await gutterLine(page, 12).click();
+  await task(page).getByRole('button', { name: 'Submit answer' }).click();
+  await expect(task(page).getByTestId('verdict')).toContainText('Correct!');
+
+  await page.getByRole('tab', { name: 'Console' }).click();
+  const panel = page.locator('#bpanel-console');
+  await panel.getByLabel('SQL to run').fill('\\dt\nSELECT title, attrs->>\'color\' AS color FROM product WHERE retired_at IS NOT NULL;');
+  await panel.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(panel.getByTestId('sql-results')).toContainText('product');
+  await expect(panel.getByTestId('sql-results').locator('tbody').last()).toContainText('Old mug');
+  await page.screenshot({ path: shot('m9-sql-study.png') });
+});
+
+test('daily challenge: one question a day, +25 XP for the first right answer, kept after reload', async ({ page }) => {
+  // Fix today's challenge to a known question (as the home page would), then answer it.
+  const q = packs.svelte.questions.find((x) => x.id === 'svelte-s1-components-a')!;
+  await page.goto('/#/');
+  const day = await page.evaluate(() => {
+    const d = new Date();
+    return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
+  });
+  await seed(page, [], [{ kind: 'daily', questionId: q.id, day, ts: Date.now() - 1000 }]);
+  await expect(page.getByTestId('daily-card')).toContainText('Understand the code · Svelte');
+  await page.getByRole('button', { name: "Take today's challenge" }).click();
+  const box = page.getByTestId('daily-question');
+  await box.getByLabel('`Cart: 3 items INK`', { exact: true }).check();
+  await box.getByRole('button', { name: 'Check' }).click();
+  await expect(box.getByTestId('verdict')).toContainText('Correct!');
+  await expect(box).toContainText('daily challenge +25');
+  await expect(box).toContainText('Done · +25 XP');
+  await page.screenshot({ path: shot('m9-daily.png'), fullPage: true });
+  await page.reload();
+  await expect(page.getByTestId('daily-question')).toContainText('Done · +25 XP');
+  await page.goto('/#/');
+  await expect(page.getByTestId('daily-card')).toContainText('Done today · +25 XP');
+});
+
+test('npm packages in the JavaScript console: Multer parses a real multipart upload', async ({ page }) => {
+  await seed(page, solvedUpTo('js', 3));
+  await page.goto('/#/boss?id=js-boss-multer-01');
+  await page.getByRole('button', { name: 'Start the fight' }).click();
+  await page.getByRole('tab', { name: 'Console' }).click();
+  const panel = page.locator('#bpanel-console');
+  await expect(panel.getByTestId('console-packages')).toContainText('busboy');
+  await panel.getByLabel('JavaScript to run').fill(
+    [
+      "const multer = require('./index.js');",
+      "const { Readable } = require('stream');",
+      "const body = '--X\\r\\nContent-Disposition: form-data; name=\"note\"\\r\\n\\r\\nhi\\r\\n--X\\r\\nContent-Disposition: form-data; name=\"file\"; filename=\"a.txt\"\\r\\nContent-Type: text/plain\\r\\n\\r\\nfile body\\r\\n--X--\\r\\n';",
+      'const req = new Readable({ read() { this.push(Buffer.from(body)); this.push(null); } });',
+      "req.headers = { 'content-type': 'multipart/form-data; boundary=X', 'content-length': String(body.length) };",
+      "multer({ storage: multer.memoryStorage() }).single('file')(req, {}, (err) => console.log(err ?? 'ok', req.body.note, req.file.originalname, req.file.buffer.toString()));",
+    ].join('\n'),
+  );
+  await panel.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(panel.getByTestId('run-output')).toHaveText('ok hi a.txt file body');
+});
+
+for (const [t, id, art, arena, title] of [
+  ['svelte', 'svelte-boss-sonner-178', 'snuffer', 'all-night-cafe', 'The Toast That Vanishes'],
+  ['svelte', 'svelte-boss-sonner-194', 'teetering-porter', 'grand-lobby', 'The Crashed Toast Stack'],
+  ['svelte', 'svelte-boss-bits-2141', 'late-latch', 'revolving-theatre', 'The Missed Outside Click'],
+  ['sql', 'sql-boss-worker-611', 'keyhole-clerk', 'locker-hall', 'The Stuck Worker Queue'],
+  ['sql', 'sql-boss-pgboss-535', 'twin-conductor', 'ghost-station', 'The Singleton Queue Duplicates Work'],
+  ['sql', 'sql-boss-pgboss-672', 'short-fuse-metronome', 'dispatch-office', 'The Retry Clock Runs Short'],
+] as const) {
+  test(`boss ${title} (${t}): its own art and arena`, async ({ page }) => {
+    await seed(page, solvedUpTo(t, 3));
+    await page.goto(`/#/boss?id=${id}`);
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await page.getByRole('button', { name: 'Start the fight' }).click();
+    const bar = page.getByTestId('boss-bar');
+    await expect(bar).toHaveAttribute('data-arena', arena);
+    await expect(bar.locator(`svg[data-scene="${arena}"]`)).toHaveCount(1);
+    expect(packs[t].issues.find((i) => i.id === id)!.art).toBe(art);
+    await page.screenshot({ path: shot(`m9-boss-${art}.png`) });
+  });
+}
+
+test('a Svelte boss console mounts the library with its bundled npm package (runed)', async ({ page }) => {
+  await seed(page, solvedUpTo('svelte', 3));
+  await page.goto('/#/boss?id=svelte-boss-sonner-178');
+  await page.getByRole('button', { name: 'Start the fight' }).click();
+  await page.getByRole('tab', { name: 'Console' }).click();
+  const panel = page.locator('#bpanel-console');
+  await panel
+    .getByLabel('Svelte component to run')
+    .fill("<script>\n  import Toaster from './src/lib/Toaster.svelte';\n  import { toast } from './src/lib/toast-state.svelte.ts';\n</script>\n<Toaster />\n<button onclick={() => toast('Saved')}>Toast</button>");
+  await panel.getByRole('button', { name: 'Run' }).click();
+  const frame = page.frameLocator('#bpanel-console [data-testid=svelte-preview] iframe');
+  await frame.getByRole('button', { name: 'Toast' }).click();
+  await expect(frame.getByText('Saved')).toBeVisible();
+});

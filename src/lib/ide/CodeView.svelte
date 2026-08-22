@@ -15,7 +15,7 @@
   import { openSearchPanel, search, searchKeymap } from '@codemirror/search';
   import type { Study } from './study.svelte';
   import { identifierAt } from './symbols';
-  import { readOnlyCode } from './editorSetup';
+  import { languageFor, readOnlyCode } from './editorSetup';
 
   let { study }: { study: Study } = $props();
 
@@ -113,11 +113,11 @@
     study.word = identifierAt(line.text, sel.head - line.from)?.name ?? null;
   }
 
-  const extensions = (): Extension[] => [
+  const extensions = (file: string): Extension[] => [
     lineClick,
     pinGutter,
     highlightActiveLineGutter(),
-    readOnlyCode(),
+    readOnlyCode(languageFor(file)),
     pinField,
     pinLayer,
     EditorView.contentAttributes.of({ 'aria-label': 'Code', 'aria-readonly': 'true' }),
@@ -155,7 +155,7 @@
       const doc = study.repo.files[file] ?? '';
       const saved = study.cursors[file];
       const selection = saved ? { anchor: Math.min(saved.anchor, doc.length), head: Math.min(saved.head, doc.length) } : undefined;
-      s = EditorState.create({ doc, selection, extensions: extensions() });
+      s = EditorState.create({ doc, selection, extensions: extensions(file) });
       states.set(file, s);
       fresh.add(file);
     }

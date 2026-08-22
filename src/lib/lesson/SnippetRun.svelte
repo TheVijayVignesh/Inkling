@@ -1,0 +1,107 @@
+<script lang="ts">
+  // "Run it" for Svelte and SQL lessons (M9). SQL: the snippet runs in a fresh PostgreSQL database and each statement's
+  // result shows. Svelte: the snippet is mounted live (a child component the lesson doesn't show becomes a labelled
+  // placeholder). SvelteKit snippets (route and server files) only run inside a SvelteKit app, so they say so and
+  // count as run. `onran` fires once the learner has seen the result.
+  import { onDestroy } from 'svelte';
+  import { InkButton } from '../ui';
+  import { SqlSession, type SqlRun } from '../runner/sql';
+  import SqlResults from '../ide/SqlResults.svelte';
+  import { compileApp, mountApp, svelteRuntime, SvelteCompileError, type MountHandle } from '../runner/svelte';
+  import type { RunLine } from '../runner/sandbox';
+
+  let { language, snippet, onran }: { language: 'svelte' | 'sql'; snippet: string; onran: () => void } = $props();
+
+  /** SvelteKit route/server files: the snippet starts with a `// src/...` file header instead of markup. */
+  const isKitSnippet = (s: string) => /^\s*\/\/\s*src\//.test(s);
+  const kit = $derived(language === 'svelte' && isKitSnippet(snippet));
+  $effect(() => {
+    if (kit) onran();
+  });
+
+  let busy = $state(false);
+  let sqlRun = $state<SqlRun | null>(null);
+  let lines = $state<RunLine[]>([]);
+  let note = $state<string | null>(null);
+  let preview = $state<HTMLDivElement>();
+  let handle: MountHandle | null = null;
+  let session: SqlSession | null = null;
+  onDestroy(() => {
+    handle?.stop();
+    session?.dispose();
+  });
+
+  async function run() {
+    busy = true;
+    try {
+      if (language === 'sql') {
+        session?.dispose();
+        session = new SqlSession();
+        sqlRun = await session.run(snippet);
+      } else {
+        handle?.stop();
+        lines = [];
+        const runtime = await svelteRuntime();
+        const app = await compileApp({ files: {}, entry: { path: 'App.svelte', source: snippet }, placeholders: true });
+        note = app.placeholders.length ? `${app.placeholders.join(', ')} is not part of the lesson, so a labelled placeholder stands in for it.` : null;
+        handle = mountApp(preview!, app, runtime.modules, undefined, (l) => (lines = [...lines, l]), (why) => (note = why));
+        const r = await handle.ready;
+        // A consumer of context mounted on its own has no ancestor providing it: say so, it's the lesson's point.
+        if ((r === 'error' || lines.some((l) => l.level === 'error')) && /getContext\(/.test(snippet))
+          note = 'Mounted on its own, this component has no ancestor that called setContext, so getContext returns undefined: context only reaches components inside the provider’s tree.';
+      }
+    } catch (e) {
+      const where = e instanceof SvelteCompileError && e.line ? ` (line ${e.line})` : '';
+      lines = [{ level: 'error', text: `${e instanceof Error ? e.message : String(e)}${where}` }];
+    } finally {
+      busy = false;
+      onran();
+    }
+  }
+</script>
+
+{#if kit}
+  <p class="prose" data-testid="kit-note">
+    This snippet is part of a SvelteKit 3 app (route and server files), so it runs inside SvelteKit, not on its own: the
+    framework calls these functions for a request. Every check in this lesson was verified in a real SvelteKit 3 app. Read
+    the code with the mental model above, then try the checks; the Experiment console below runs plain Svelte components.
+  </p>
+{:else}
+  <div><InkButton onclick={run} disabled={busy}>{busy ? 'Running…' : language === 'sql' ? 'Run the snippet' : 'Render the snippet'}</InkButton></div>
+  {#if language === 'sql' && sqlRun}
+    <SqlResults run={sqlRun} label="Snippet results" />
+  {:else if language === 'svelte'}
+    <div class="preview" bind:this={preview} data-testid="snippet-preview"></div>
+    {#if note}<p class="note" role="status">{note}</p>{/if}
+    {#if lines.length}
+      <pre class="out" data-testid="run-output">{#each lines as l, i (i)}{l.level === 'error' ? 'error ' : ''}{l.text}{i < lines.length - 1 ? '\n' : ''}{/each}</pre>
+    {/if}
+  {/if}
+{/if}
+
+<style>
+  .preview:not(:empty) {
+    border: var(--border-thin) solid var(--ink);
+    border-radius: 6px;
+    background: #fff;
+    margin-top: 8px;
+  }
+  .note {
+    margin: 6px 0 0;
+    font-size: 14px;
+    border-left: 4px solid var(--info);
+    padding: 2px 8px;
+  }
+  .out {
+    margin: 6px 0 0;
+    padding: 6px 10px;
+    border: var(--border-thin) solid var(--ink);
+    border-radius: 6px;
+    background: var(--code-background);
+    color: var(--code-text);
+    font-family: var(--font-code);
+    font-weight: 400;
+    font-size: 13px;
+    white-space: pre-wrap;
+  }
+</style>

@@ -1,5 +1,6 @@
 // A boss fight in progress: wraps the stored run, records the investigation, grades submissions, saves as it goes.
 import type { Issue, Language, Repo, TraceStep } from '../types';
+import { trackOf } from '../track.svelte';
 import type { ProgressStore } from '../store/db';
 import type { StudyEvent } from '../ide/study.svelte';
 import { sound } from '../sound/sound.svelte';
@@ -55,7 +56,7 @@ export class BossFight {
     readonly issue: Issue,
     readonly repo: Repo,
     private store: ProgressStore,
-    private issueLang: Language = 'js',
+    private issueLang: Language = trackOf(issue.id),
   ) {
     this.run = run;
   }

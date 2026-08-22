@@ -1,18 +1,35 @@
 <script lang="ts">
   // Console (spec §8.1): runs what you type in the sandbox. Each run starts fresh (no state carries over).
   // With "Import repo files" on, the code runs as an ES module at the repo root, so it can import './src/…' (or
-  // require it, for CommonJS repos). JavaScript only in M8: Svelte and SQL consoles arrive with their tracks (M9),
-  // and this panel says so rather than failing silently.
+  // require it, for CommonJS repos). Svelte and SQL repos and lessons get their own consoles (M9): SqlConsole
+  // (PostgreSQL in the browser) and SvelteConsole (components compiled and mounted in the sandbox).
   import { runCode, type RunResult } from '../runner/sandbox';
+  import type { Repo } from '../types';
+  import SqlConsole from './SqlConsole.svelte';
+  import SvelteConsole from './SvelteConsole.svelte';
   import RunOutput from '../lesson/RunOutput.svelte';
   import { consoleSupport } from './consoleSupport';
+  import { loadVendor } from '../runner/vendor';
 
   let {
     files,
     language = 'js',
     example,
-  }: { files?: Record<string, string>; language?: string; example?: string } = $props();
+    repo,
+    snippet,
+  }: {
+    files?: Record<string, string>;
+    language?: string;
+    example?: string;
+    /** The Study's repo: SQL setup files, npm packages, transpiled TypeScript. */
+    repo?: Repo;
+    /** A lesson's snippet, offered as a starting point (Svelte, SQL). */
+    snippet?: string;
+  } = $props();
   const support = $derived(files ? consoleSupport(files) : null);
+  // npm packages and Node stand-ins bundled for this repo (M9), and the ones it uses that still can't load here.
+  const bundled = $derived(repo?.packages ?? []);
+  const missing = $derived((support?.packages ?? []).filter((p) => !bundled.includes(p)));
   let useRepo = $state(true);
   let code = $state('');
   let running = $state(false);
@@ -23,7 +40,13 @@
     if (!code.trim() || running) return;
     running = true;
     const src = code;
-    const result = await runCode(src, useRepo && files ? { modules: files } : {});
+    let result: RunResult;
+    try {
+      const vendor = useRepo && files && bundled.length && repo ? await loadVendor(repo.language, repo.id) : undefined;
+      result = await runCode(src, useRepo && files ? { modules: files, vendor } : {});
+    } catch (e) {
+      result = { lines: [{ level: 'error', text: e instanceof Error ? e.message : String(e) }], output: '', status: 'error', ms: 0 };
+    }
     history = [...history, { code: src, result }].slice(-20);
     running = false;
   }
@@ -36,14 +59,10 @@
   }
 </script>
 
-{#if language !== 'js'}
-  <div class="console" data-testid="console-unavailable">
-    <p class="soon" role="status">
-      The {language === 'sql' ? 'SQL' : 'Svelte'} console arrives with the {language === 'sql' ? 'SQL' : 'Svelte'} track in M9:
-      {language === 'sql' ? 'a PostgreSQL engine in the page to run queries against the repo’s schema.' : 'components compiled and rendered in the sandbox.'}
-      Until then you can read and search the code here; nothing runs.
-    </p>
-  </div>
+{#if language === 'sql'}
+  <SqlConsole {files} setup={repo?.setup ?? []} {snippet} />
+{:else if language === 'svelte'}
+  <SvelteConsole {files} {repo} {snippet} />
 {:else}
   <div class="console">
     <details class="help" data-testid="console-help">
@@ -62,11 +81,15 @@
         <li>Runs are sandboxed: no network or storage, and a 3-second limit. Use the console to test a hypothesis before you answer.</li>
       </ul>
     </details>
-    {#if support?.packages.length}
+    {#if bundled.length}
+      <p class="limits" data-testid="console-packages">
+        Bundled for this console: {bundled.join(', ')} (Node built-ins are browser stand-ins: no file system, so use in-memory options;
+        <code>Buffer</code> and <code>process</code> are global). {#if missing.length}Not available here: {missing.join(', ')}, so files that need them won’t run.{/if}
+      </p>
+    {:else if support?.packages.length}
       <p class="limits" data-testid="console-limits">
         This repo also uses npm packages or Node built-ins ({support.packages.slice(0, 6).join(', ')}{support.packages.length > 6 ? ', …' : ''}) that the
-        console cannot load, so files that need them won’t run here; loading packages arrives in M9. Plain JavaScript and the
-        repo’s other files work.
+        console cannot load, so files that need them won’t run here. Plain JavaScript and the repo’s other files work.
       </p>
     {/if}
     <div class="runs" aria-live="polite">
@@ -145,8 +168,7 @@
     font-family: var(--font-code);
     font-weight: 400;
   }
-  .limits,
-  .soon {
+  .limits {
     margin: 0;
     font-size: 14px;
     border-left: 4px solid var(--info);

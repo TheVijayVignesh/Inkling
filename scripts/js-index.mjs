@@ -1,6 +1,7 @@
 // The app's JS symbol index (SymbolIndex in src/lib/types.ts), built with the TypeScript compiler's JS parser:
 // top-level functions, classes (and methods), variables, one level into top-level functions, factory-returned
-// methods; imports; identifier references. Shared by build-fixture-repo.mjs and publish-content.mjs.
+// methods; imports; identifier references. Shared by build-fixture-repo.mjs and publish-content.mjs. indexScript() also
+// indexes TypeScript files and the <script> blocks of Svelte components (lineOffset), for scripts/content-index.mjs.
 import { posix } from 'node:path';
 import ts from 'typescript';
 
@@ -10,8 +11,24 @@ export function buildSymbolIndex(files) {
 
   for (const [file, text] of Object.entries(files)) {
     if (!/\.(m?js|cjs)$/.test(file)) continue;
-    const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
-    const line = (pos) => sf.getLineAndCharacterOfPosition(pos).line + 1;
+    const { symbols, imports, refs } = indexScript(file, text, files);
+    index.files[file] = { symbols, imports, refs };
+    for (const s of symbols) if (!s.parent) (Object.hasOwn(index.defs, s.name) ? index.defs[s.name] : (index.defs[s.name] = [])).push({ file, range: s.range });
+  }
+
+  return index;
+}
+
+/**
+ * Symbols, imports and references of one script. `typescript`: parse as TypeScript; `lineOffset`: lines before the
+ * script in its file (a Svelte component's <script> block).
+ * @param {string} file @param {string} text @param {Record<string, string>} files
+ * @param {{ typescript?: boolean, lineOffset?: number }} [opts]
+ */
+export function indexScript(file, text, files, { typescript = false, lineOffset = 0 } = {}) {
+  {
+    const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, typescript ? ts.ScriptKind.TS : ts.ScriptKind.JS);
+    const line = (pos) => sf.getLineAndCharacterOfPosition(pos).line + 1 + lineOffset;
     const range = (node) => [line(node.getStart(sf)), line(node.end)];
     const isExported = (node) => !!node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
 
@@ -56,6 +73,7 @@ export function buildSymbolIndex(files) {
           }
         } else if (ts.isImportDeclaration(st) && !parent) {
           const source = st.moduleSpecifier.text;
+          if (st.importClause?.isTypeOnly) continue;
           const names = [];
           const clause = st.importClause;
           if (clause?.name) names.push(clause.name.text);
@@ -63,7 +81,10 @@ export function buildSymbolIndex(files) {
             for (const s of clause.namedBindings.elements) names.push(s.name.text);
           if (clause?.namedBindings && ts.isNamespaceImport(clause.namedBindings)) names.push(clause.namedBindings.name.text);
           const resolved = source.startsWith('.') ? posix.normalize(posix.join(posix.dirname(file), source)) : undefined;
-          imports.push({ source, names, ...(resolved && files[resolved] !== undefined && { resolvedFile: resolved }) });
+          // TypeScript sources import './x.js' meaning './x.ts' (or leave the extension out).
+          const target = !resolved ? undefined : !typescript ? (files[resolved] !== undefined ? resolved : undefined)
+            : [resolved, resolved.replace(/\.js$/, '.ts'), resolved + '.ts', resolved + '.js', resolved + '/index.ts'].find((p) => files[p] !== undefined);
+          imports.push({ source, names, ...(target && { resolvedFile: target }) });
         }
       }
     }
@@ -87,15 +108,11 @@ export function buildSymbolIndex(files) {
     (function visit(node) {
       if (ts.isIdentifier(node) && !declNames.has(node)) {
         const { line: l, character } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
-        refs.push({ name: node.text, line: l + 1, col: character + 1 });
+        refs.push({ name: node.text, line: l + 1 + lineOffset, col: character + 1 });
       }
       ts.forEachChild(node, visit);
     })(sf);
 
-    index.files[file] = { symbols, imports, refs };
-    for (const s of symbols) if (!s.parent) (index.defs[s.name] ??= []).push({ file, range: s.range });
+    return { symbols, imports, refs };
   }
-
-
-  return index;
 }

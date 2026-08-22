@@ -1,6 +1,7 @@
 // Content and progress schema. Source: Spec v1 §4, plus SymbolIndex (agreed 2026-10-12).
 
-export type Language = 'js' | 'svelte';
+export type Language = 'js' | 'svelte' | 'sql';
+export const LANGUAGES: readonly Language[] = ['js', 'svelte', 'sql'];
 export type Stage = 1 | 2 | 3 | 4;
 export type LineRange = [start: number, end: number]; // 1-based, inclusive
 
@@ -137,7 +138,8 @@ export interface CodeSpan {
   range?: LineRange;
 }
 
-export type SymbolKind = 'function' | 'class' | 'method' | 'variable' | 'component';
+/** (+) table, view, cte, trigger, column: SQL objects, also inside SQL strings in JS/TS (M9). */
+export type SymbolKind = 'function' | 'class' | 'method' | 'variable' | 'component' | 'table' | 'view' | 'cte' | 'trigger' | 'column';
 
 export interface FileSymbols {
   symbols: {
@@ -163,6 +165,12 @@ export interface Repo {
   files: Record<string, string>;
   symbolIndex: SymbolIndex; // precomputed at ingestion
   summaryRubric?: Rubric;
+  /** (+) SQL: repo files the console runs, in order, to build its database (schema, seed, routines) (M9). */
+  setup?: string[];
+  /** (+) specifiers the console can load from content/<language>/vendor/<id>.json: npm packages and Node stand-ins (M9). */
+  packages?: string[];
+  /** (+) TypeScript files as plain JavaScript, for the console only; the editor shows `files` (M9). */
+  transpiled?: Record<string, string>;
 }
 
 export interface Issue {
@@ -205,6 +213,8 @@ export interface Attempt {
   llm?: import('./grading/llm/types').LlmGrading;
   /** (+) Paid AI clarifications before this attempt, in hint units (they cap the score like hints do). */
   assist?: number;
+  /** (+) Answered as that local day's daily challenge (M9): the first fully correct one that day earns the bonus. */
+  daily?: { day: number };
 }
 
 /** (+) Whether an attempt counts toward XP, mastery and solved status: deterministic, or a final rubric grade (M7). */
@@ -216,6 +226,8 @@ export const attemptCounts = (a: { llm?: { status: string } }) => !a.llm || a.ll
  */
 export type ProgressEvent =
   | { kind: 'reveal'; questionId: string; ts: number }
+  /** (+) The daily challenge for that local day was fixed to this question (the first one recorded counts) (M9). */
+  | { kind: 'daily'; questionId: string; day: number; ts: number }
   | ({ kind: 'clarify'; questionId: string } & import('./grading/llm/types').Clarification);
 
 /** Spec §8.4: file + line range marked as suspect, with a one-line note. Also the boss location submission (M6). */

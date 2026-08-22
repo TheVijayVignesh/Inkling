@@ -20,6 +20,8 @@ export const RULES = {
   repeatShare: 0.2,
   /** ...up to this much per local day (per language). */
   repeatDailyCap: 50,
+  /** Daily challenge (M9): bonus for the first fully correct answer to that day's challenge. */
+  dailyBonus: 25,
   /** Level n → n+1 costs levelStep × n XP. */
   levelStep: 100,
 

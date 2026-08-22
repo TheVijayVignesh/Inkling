@@ -3,6 +3,7 @@
   // requests for it are refused (free). A conceptual reply is free; other replies show their cost and what they would
   // cover first, and are only shown (and charged) if you accept. Earlier clarifications stay listed here.
   import type { Language } from '../types';
+  import { trackOf } from '../track.svelte';
   import type { Clarification, ClarifyResponse, ClarifyTarget } from '../grading/llm/types';
   import { confirmClarify, declineClarify, requestClarify, unitsText } from '../grading/llm/client';
 
@@ -16,7 +17,7 @@
     disabled?: boolean;
     lang?: Language;
   }
-  let { target, history, costEffect, ondelivered, disabled = false, lang = 'js' }: Props = $props();
+  let { target, history, costEffect, ondelivered, disabled = false, lang = trackOf(target.kind === 'question' ? target.id : target.issueId) }: Props = $props();
 
   const uid = $props.id();
   let open = $state(false);

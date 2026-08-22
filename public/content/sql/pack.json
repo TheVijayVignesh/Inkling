@@ -1,0 +1,4305 @@
+{
+  "language": "sql",
+  "concepts": [
+    {
+      "id": "sql-relations",
+      "language": "sql",
+      "title": "Relations, keys, and normalization",
+      "prerequisites": [],
+      "stage": 1
+    },
+    {
+      "id": "sql-select",
+      "language": "sql",
+      "title": "SELECT, projection, and aliases",
+      "prerequisites": [
+        "sql-relations"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-filter",
+      "language": "sql",
+      "title": "Filtering, ordering, and pagination",
+      "prerequisites": [
+        "sql-select"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-null",
+      "language": "sql",
+      "title": "NULL and three-valued logic",
+      "prerequisites": [
+        "sql-filter"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-expressions",
+      "language": "sql",
+      "title": "Expressions, CASE, casts, and types",
+      "prerequisites": [
+        "sql-filter"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-time",
+      "language": "sql",
+      "title": "Numeric precision, time zones, and intervals",
+      "prerequisites": [
+        "sql-expressions"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-aggregate",
+      "language": "sql",
+      "title": "Aggregates, GROUP BY, and HAVING",
+      "prerequisites": [
+        "sql-select"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-joins",
+      "language": "sql",
+      "title": "Inner and outer joins",
+      "prerequisites": [
+        "sql-relations"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-join-patterns",
+      "language": "sql",
+      "title": "Self, cross, anti-, and semi-joins",
+      "prerequisites": [
+        "sql-joins"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-subqueries",
+      "language": "sql",
+      "title": "Scalar, set, EXISTS, and correlated subqueries",
+      "prerequisites": [
+        "sql-joins"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-set-ops",
+      "language": "sql",
+      "title": "UNION, INTERSECT, and EXCEPT",
+      "prerequisites": [
+        "sql-select"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-cte",
+      "language": "sql",
+      "title": "CTEs and recursive queries",
+      "prerequisites": [
+        "sql-subqueries"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-windows",
+      "language": "sql",
+      "title": "Window functions, partitions, and frames",
+      "prerequisites": [
+        "sql-aggregate"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-constraints",
+      "language": "sql",
+      "title": "Constraints and referential actions",
+      "prerequisites": [
+        "sql-relations"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-dml",
+      "language": "sql",
+      "title": "INSERT, UPDATE, DELETE, RETURNING, and upsert",
+      "prerequisites": [
+        "sql-constraints"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-transactions",
+      "language": "sql",
+      "title": "Transactions and isolation",
+      "prerequisites": [
+        "sql-dml"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-locks",
+      "language": "sql",
+      "title": "Locks, lost updates, and SELECT FOR UPDATE",
+      "prerequisites": [
+        "sql-transactions"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-indexes",
+      "language": "sql",
+      "title": "Indexes and EXPLAIN plans",
+      "prerequisites": [
+        "sql-filter"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-views",
+      "language": "sql",
+      "title": "Views and materialized views",
+      "prerequisites": [
+        "sql-select"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-routines",
+      "language": "sql",
+      "title": "PL/pgSQL functions and triggers",
+      "prerequisites": [
+        "sql-dml"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-jsonb",
+      "language": "sql",
+      "title": "JSONB operators and indexes",
+      "prerequisites": [
+        "sql-expressions"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-migrations",
+      "language": "sql",
+      "title": "Migrations and schema evolution",
+      "prerequisites": [
+        "sql-constraints"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-rls",
+      "language": "sql",
+      "title": "Privileges and row-level security",
+      "prerequisites": [
+        "sql-relations"
+      ],
+      "stage": 1
+    },
+    {
+      "id": "sql-app",
+      "language": "sql",
+      "title": "Parameterized queries, N+1, and app transactions",
+      "prerequisites": [
+        "sql-dml"
+      ],
+      "stage": 1
+    }
+  ],
+  "lessons": [
+    {
+      "id": "sql-relations-lesson",
+      "conceptId": "sql-relations",
+      "mentalModel": "A table is a relation: rows that all share one declared set of columns and types. A primary key identifies each row, and a foreign key stores another row's key instead of copying its data, so the database rejects a reference to a row that does not exist. Normalization means each fact lives in exactly one place: here a member's email is stored once in `member`, and `purchase` points at it by key.",
+      "snippet": "CREATE TABLE member (member_id bigint PRIMARY KEY, email text NOT NULL UNIQUE);\nCREATE TABLE purchase (\n  purchase_id bigint PRIMARY KEY,\n  member_id bigint NOT NULL REFERENCES member,\n  total numeric(8,2) NOT NULL CHECK (total >= 0)\n);\nINSERT INTO member VALUES (1, 'ada@x.io'), (2, 'bo@x.io');\nINSERT INTO purchase VALUES (10, 1, 25.00), (11, 1, 8.50);\nSELECT m.email, p.total\nFROM purchase p JOIN member m USING (member_id)\nORDER BY p.purchase_id;\n-- → ada@x.io|25.00 and ada@x.io|8.50: one stored email, two purchases pointing at it",
+      "gotcha": "A key only guarantees what it covers: a primary key on one column does not stop duplicate business facts (say, the same email twice) unless you also declare UNIQUE, CHECK or a composite key.",
+      "questionIds": [
+        "sql-s1-relations-a",
+        "sql-s1-relations-b",
+        "sql-s1-relations-c",
+        "sql-s1-relations-d"
+      ]
+    },
+    {
+      "id": "sql-select-lesson",
+      "conceptId": "sql-select",
+      "mentalModel": "SELECT builds each output row by evaluating its expressions against an input row, so it can compute new values as well as pick columns. An alias only names an output column. ORDER BY can refer to that name on its own, but WHERE and the other expressions in the same SELECT list are evaluated against the input row and cannot see it.",
+      "snippet": "CREATE TABLE product (sku text PRIMARY KEY, price numeric(6,2) NOT NULL, discount numeric(6,2) NOT NULL);\nINSERT INTO product VALUES ('lamp', 40.00, 5.00), ('desk', 120.00, 30.00);\nSELECT sku, price - discount AS net\nFROM product\nORDER BY net DESC;\n-- → desk|90.00 then lamp|35.00 (ORDER BY may use the alias; WHERE could not)",
+      "gotcha": "An alias is not visible to WHERE, nor inside another expression of the same SELECT list or inside an expression in ORDER BY; repeat the expression or wrap the query in a subquery.",
+      "questionIds": [
+        "sql-s1-select-a",
+        "sql-s1-select-b",
+        "sql-s1-select-c",
+        "sql-s1-select-d"
+      ]
+    },
+    {
+      "id": "sql-filter-lesson",
+      "conceptId": "sql-filter",
+      "mentalModel": "WHERE keeps only the rows for which its condition is true. ORDER BY then sorts the survivors, and OFFSET skips rows while LIMIT keeps the next n, both counted in that sorted order. Without ORDER BY the row order is unspecified, so a page boundary is only meaningful over a total order (add a unique column as the last sort key).",
+      "snippet": "CREATE TABLE chore (id int PRIMARY KEY, title text NOT NULL, done boolean NOT NULL);\nINSERT INTO chore VALUES (1, 'draft', true), (2, 'review', false), (3, 'ship', false),\n  (4, 'retro', false), (5, 'plan', false);\nSELECT id, title\nFROM chore\nWHERE NOT done\nORDER BY id\nLIMIT 2 OFFSET 1;\n-- → 3|ship and 4|retro (filter, sort, skip 1 of 4, keep 2)",
+      "gotcha": "LIMIT/OFFSET over an ORDER BY with ties (or no ORDER BY) can repeat or skip rows between pages; end the sort with a unique column.",
+      "questionIds": [
+        "sql-s1-filter-a",
+        "sql-s1-filter-b",
+        "sql-s1-filter-c",
+        "sql-s1-filter-d"
+      ]
+    },
+    {
+      "id": "sql-null-lesson",
+      "conceptId": "sql-null",
+      "mentalModel": "NULL means \"unknown\", not a value, so any comparison with it, including `= NULL`, yields unknown rather than true or false. WHERE, HAVING and join conditions keep a row only when the condition is true, so unknown acts like false there. AND, OR and NOT follow three-valued logic (true OR unknown is true, false AND unknown is false); test for NULL with IS NULL or IS DISTINCT FROM.",
+      "snippet": "CREATE TABLE member (member_id int PRIMARY KEY, nickname text);\nINSERT INTO member VALUES (1, 'ada'), (2, NULL), (3, 'cy');\nSELECT member_id,\n       nickname <> 'ada' AS differs,\n       nickname IS NULL AS missing\nFROM member\nORDER BY member_id;\n-- → 1|f|f, 2|∅|t, 3|t|f (the NULL row is neither equal nor unequal to 'ada')",
+      "gotcha": "NOT (x = 5) is still unknown when x is NULL, so it does not include that row.",
+      "questionIds": [
+        "sql-s1-null-a",
+        "sql-s1-null-b",
+        "sql-s1-null-c",
+        "sql-s1-null-d"
+      ]
+    },
+    {
+      "id": "sql-expressions-lesson",
+      "conceptId": "sql-expressions",
+      "mentalModel": "An expression computes one value per row, and the operand types decide the behavior: int / int truncates, while numeric / int keeps decimals. CASE returns the result of the first WHEN whose condition is true, and NULL when none matches and there is no ELSE. `::` converts a value to another type explicitly, and all branches of a CASE must be coercible to one result type.",
+      "snippet": "CREATE TABLE account (id int PRIMARY KEY, balance int NOT NULL);\nINSERT INTO account VALUES (1, 7), (2, 0);\nSELECT id,\n       balance / 2 AS half_int,\n       balance::numeric / 2 AS half,\n       CASE WHEN balance > 0 THEN 'open' END AS status\nFROM account\nORDER BY id;\n-- → 1|3|3.5000000000000000|open and 2|0|0.00000000000000000000|∅",
+      "gotcha": "Dividing two integers truncates, and a CASE with no ELSE silently yields NULL when no WHEN matches.",
+      "questionIds": [
+        "sql-s1-expressions-a",
+        "sql-s1-expressions-b",
+        "sql-s1-expressions-c",
+        "sql-s1-expressions-d"
+      ]
+    },
+    {
+      "id": "sql-time-lesson",
+      "conceptId": "sql-time",
+      "mentalModel": "numeric stores exact decimal digits, so 0.10 + 0.20 is exactly 0.30, whereas real and double precision keep binary approximations. A timestamptz stores one instant and is displayed in the session TimeZone; `value AT TIME ZONE zone` converts between a timestamptz and that zone's wall-clock timestamp. Interval arithmetic is calendar-aware: adding a month to January 31 lands on the last day of February.",
+      "snippet": "CREATE TABLE payment (id int PRIMARY KEY, amount numeric(8,2) NOT NULL, paid_at timestamptz NOT NULL);\nINSERT INTO payment VALUES (1, 0.10, '2024-03-10 12:00:00+00'), (2, 0.20, '2024-03-10 12:00:00+00');\nSELECT sum(amount) = 0.30 AS exact,\n       paid_at AT TIME ZONE 'Asia/Tokyo' AS tokyo_wall_clock\nFROM payment\nGROUP BY paid_at;\n-- → t|2024-03-10 21:00:00 (exact sum; the same instant read on Tokyo's clock)",
+      "gotcha": "A timestamp without time zone carries no zone: casting it to timestamptz silently assumes the session zone, so the same text can mean different instants.",
+      "questionIds": [
+        "sql-s1-time-a",
+        "sql-s1-time-b",
+        "sql-s1-time-c",
+        "sql-s1-time-d"
+      ]
+    },
+    {
+      "id": "sql-aggregate-lesson",
+      "conceptId": "sql-aggregate",
+      "mentalModel": "GROUP BY puts rows with equal grouping values into one group (all NULLs form a single group), and each aggregate returns one value per group. WHERE removes input rows before grouping; HAVING keeps or drops whole groups using aggregate results. Aggregates such as sum and count(col) skip NULL inputs, while count(*) counts rows.",
+      "snippet": "CREATE TABLE ledger (id int PRIMARY KEY, account text NOT NULL, amount numeric(8,2) NOT NULL);\nINSERT INTO ledger VALUES (1, 'food', 12), (2, 'food', 30), (3, 'food', -5), (4, 'rent', 900), (5, 'fun', 20);\nSELECT account, count(*) AS n, sum(amount) AS total\nFROM ledger\nWHERE amount > 0\nGROUP BY account\nHAVING count(*) >= 2;\n-- → food|2|42.00 (the -5 row is removed by WHERE before counting)",
+      "gotcha": "An aggregate is not allowed in WHERE (use HAVING), and every selected column that is not aggregated must appear in GROUP BY.",
+      "questionIds": [
+        "sql-s1-aggregate-a",
+        "sql-s1-aggregate-b",
+        "sql-s1-aggregate-c",
+        "sql-s1-aggregate-d"
+      ]
+    },
+    {
+      "id": "sql-joins-lesson",
+      "conceptId": "sql-joins",
+      "mentalModel": "A join pairs rows from two tables for which the ON condition is true, so one left row with k matches appears k times. An INNER JOIN drops left rows that have no match, while a LEFT JOIN keeps them once, with NULL in every right-hand column. ON decides what matches and WHERE filters the joined result afterwards, so a condition on the right table belongs in ON when unmatched left rows must survive.",
+      "snippet": "CREATE TABLE team (team_id int PRIMARY KEY, name text NOT NULL);\nCREATE TABLE player (player_id int PRIMARY KEY, team_id int NOT NULL REFERENCES team, name text NOT NULL);\nINSERT INTO team VALUES (1, 'Reds'), (2, 'Blues'), (3, 'Greens');\nINSERT INTO player VALUES (10, 1, 'Ana'), (11, 1, 'Bo'), (12, 3, 'Cy');\nSELECT t.name, p.name AS player\nFROM team t\nLEFT JOIN player p ON p.team_id = t.team_id\nORDER BY t.name, p.name;\n-- → Blues|∅, Greens|Cy, Reds|Ana, Reds|Bo (Blues kept, with NULL player)",
+      "gotcha": "A right-table predicate in WHERE can remove null-extended rows and make a left join behave like an inner join.",
+      "questionIds": [
+        "sql-s1-joins-a",
+        "sql-s1-joins-b",
+        "sql-s1-joins-c",
+        "sql-s1-joins-d"
+      ]
+    },
+    {
+      "id": "sql-join-patterns-lesson",
+      "conceptId": "sql-join-patterns",
+      "mentalModel": "A self join lists one table twice under two aliases to relate its rows to each other (an employee to a manager); a cross join pairs every row of one side with every row of the other. A semi-join keeps the left rows that have at least one match (EXISTS) and never multiplies them; an anti-join keeps the left rows with no match (NOT EXISTS, or LEFT JOIN ... WHERE right.key IS NULL).",
+      "snippet": "CREATE TABLE member (member_id int, name text);\nCREATE TABLE purchase (purchase_id int, member_id int);\nINSERT INTO member VALUES (1, 'Ada'), (2, 'Ben'), (3, 'Cy');\nINSERT INTO purchase VALUES (10, 1), (11, 1), (12, NULL);\nSELECT name FROM member m\nWHERE NOT EXISTS (SELECT 1 FROM purchase p WHERE p.member_id = m.member_id)\nORDER BY name;\n-- → Ben, Cy   (NOT IN would return no rows: the NULL makes every test unknown)",
+      "gotcha": "NOT IN can evaluate to unknown if its set contains NULL, unexpectedly removing candidate rows.",
+      "questionIds": [
+        "sql-s1-join-patterns-a",
+        "sql-s1-join-patterns-b",
+        "sql-s1-join-patterns-c",
+        "sql-s1-join-patterns-d"
+      ]
+    },
+    {
+      "id": "sql-subqueries-lesson",
+      "conceptId": "sql-subqueries",
+      "mentalModel": "A scalar subquery returns one row and one column and can stand wherever a value can; an IN subquery returns a set to test against; EXISTS only asks whether any row comes back. A correlated subquery refers to columns of the current outer row, so it can give a different answer for every outer row. A scalar subquery that returns more than one row is a runtime error, and one that returns no row yields NULL.",
+      "snippet": "CREATE TABLE emp (id int, name text, dept text, pay int);\nINSERT INTO emp VALUES (1, 'Ada', 'ops', 50), (2, 'Ben', 'ops', 70),\n  (3, 'Cy', 'dev', 90), (4, 'Dee', 'dev', 60);\nSELECT name FROM emp e\nWHERE pay > (SELECT avg(pay) FROM emp WHERE dept = e.dept)\nORDER BY name;\n-- → Ben, Cy   (each is above the average of their own department: 60 and 75)",
+      "gotcha": "A scalar subquery that returns two or more rows raises an error, while one that returns no rows silently becomes NULL, so a comparison against it matches nothing.",
+      "questionIds": [
+        "sql-s1-subqueries-a",
+        "sql-s1-subqueries-b",
+        "sql-s1-subqueries-c",
+        "sql-s1-subqueries-d"
+      ]
+    },
+    {
+      "id": "sql-set-ops-lesson",
+      "conceptId": "sql-set-ops",
+      "mentalModel": "UNION, INTERSECT and EXCEPT combine the results of two queries; columns are matched by position and the output column names come from the first query. They remove duplicate rows, while the ALL forms keep them (UNION ALL simply concatenates). EXCEPT is not symmetric: A EXCEPT B keeps the rows of A that are absent from B.",
+      "snippet": "CREATE TABLE trial (member_id int);\nCREATE TABLE paid (member_id int);\nINSERT INTO trial VALUES (1), (2), (2), (3);\nINSERT INTO paid VALUES (2), (3), (4);\nSELECT member_id FROM trial\nUNION\nSELECT member_id FROM paid\nORDER BY member_id;\n-- → 1, 2, 3, 4   (UNION ALL would keep all 7 rows)",
+      "gotcha": "ORDER BY after a set operation sorts the combined result, not each input independently.",
+      "questionIds": [
+        "sql-s1-set-ops-a",
+        "sql-s1-set-ops-b",
+        "sql-s1-set-ops-c",
+        "sql-s1-set-ops-d"
+      ]
+    },
+    {
+      "id": "sql-cte-lesson",
+      "conceptId": "sql-cte",
+      "mentalModel": "WITH names a query so the main statement can read it like a table; the name exists for that one statement only. A recursive CTE joins a seed query and a recursive term with UNION [ALL]: the seed runs once, then the recursive term runs on the rows produced by the previous round, and the CTE ends when a round produces no new rows.",
+      "snippet": "CREATE TABLE folder (id int, parent_id int, name text);\nINSERT INTO folder VALUES (1, NULL, 'root'), (2, 1, 'docs'), (3, 2, 'cv'), (4, 1, 'img');\nWITH RECURSIVE tree AS (\n  SELECT id, name, 0 AS depth FROM folder WHERE parent_id IS NULL\n  UNION ALL\n  SELECT f.id, f.name, t.depth + 1 FROM folder f JOIN tree t ON f.parent_id = t.id\n)\nSELECT name, depth FROM tree ORDER BY id;\n-- → root 0, docs 1, cv 2, img 1",
+      "gotcha": "If the data contains a cycle, a recursive term with UNION ALL keeps finding rows forever; bound it with a depth limit or track the visited path.",
+      "questionIds": [
+        "sql-s1-cte-a",
+        "sql-s1-cte-b",
+        "sql-s1-cte-c",
+        "sql-s1-cte-d"
+      ]
+    },
+    {
+      "id": "sql-windows-lesson",
+      "conceptId": "sql-windows",
+      "mentalModel": "A window function computes a value for each row from a window of related rows, without collapsing rows the way GROUP BY does. PARTITION BY splits the rows into independent groups, and ORDER BY inside OVER sequences them. With an ORDER BY and no frame clause, the frame runs from the start of the partition through the current row and all its peers (rows tied on the sort key), so tied rows share the same running total.",
+      "snippet": "CREATE TABLE payment (id int, day int, amount int);\nINSERT INTO payment VALUES (1, 1, 10), (2, 2, 20), (3, 2, 5), (4, 3, 10);\nSELECT id,\n  sum(amount) OVER (ORDER BY day) AS by_day,\n  sum(amount) OVER (ORDER BY day, id) AS by_row\nFROM payment ORDER BY id;\n-- → 1: 10 10 | 2: 35 30 | 3: 35 35 | 4: 45 45   (ids 2 and 3 are peers on day)",
+      "gotcha": "Rows tied on the ORDER BY key are peers and receive the same running total; add a unique tiebreaker column or a ROWS frame to get a row-by-row total.",
+      "questionIds": [
+        "sql-s1-windows-a",
+        "sql-s1-windows-b",
+        "sql-s1-windows-c",
+        "sql-s1-windows-d"
+      ]
+    },
+    {
+      "id": "sql-constraints-lesson",
+      "conceptId": "sql-constraints",
+      "mentalModel": "Constraints reject any write that would break an invariant: NOT NULL, UNIQUE, PRIMARY KEY, CHECK and FOREIGN KEY. A CHECK only fails when its condition is false, so a NULL value passes unless NOT NULL is also declared. A foreign key stops a child row from pointing at a missing parent, and its ON DELETE action decides what a parent delete does: reject it (the default), CASCADE to the children, or SET NULL on them.",
+      "snippet": "CREATE TABLE purchase (id int PRIMARY KEY);\nCREATE TABLE line_item (\n  purchase_id int REFERENCES purchase ON DELETE CASCADE,\n  qty int CHECK (qty > 0)\n);\nINSERT INTO purchase VALUES (1), (2);\nINSERT INTO line_item VALUES (1, 2), (1, NULL), (2, 5);\nDELETE FROM purchase WHERE id = 1;\nSELECT purchase_id, qty FROM line_item;\n-- → 2|5   (the NULL qty passed the CHECK; CASCADE removed both items of purchase 1)",
+      "gotcha": "A CHECK (value > 0) alone still permits NULL; pair it with NOT NULL when absence is forbidden.",
+      "questionIds": [
+        "sql-s1-constraints-a",
+        "sql-s1-constraints-b",
+        "sql-s1-constraints-c",
+        "sql-s1-constraints-d"
+      ]
+    },
+    {
+      "id": "sql-dml-lesson",
+      "conceptId": "sql-dml",
+      "mentalModel": "INSERT adds rows, UPDATE changes the rows its WHERE matches (every row if it has none), and DELETE removes them. RETURNING reports the affected rows: new values for INSERT and UPDATE, old values for DELETE. INSERT ... ON CONFLICT turns a duplicate-key insert into an update (DO UPDATE, where EXCLUDED is the row that was proposed) or skips it (DO NOTHING), all in one atomic statement.",
+      "snippet": "CREATE TABLE setting (key text PRIMARY KEY, val int);\nINSERT INTO setting VALUES ('a', 1), ('b', 2);\nINSERT INTO setting VALUES ('b', 20), ('c', 3)\nON CONFLICT (key) DO UPDATE SET val = EXCLUDED.val\nRETURNING key, val;\n-- → b|20, c|3   (b was updated in place, c was inserted)",
+      "gotcha": "An UPDATE FROM join that yields several source rows for one target row has an unpredictable chosen source row.",
+      "questionIds": [
+        "sql-s1-dml-a",
+        "sql-s1-dml-b",
+        "sql-s1-dml-c",
+        "sql-s1-dml-d"
+      ]
+    },
+    {
+      "id": "sql-transactions-lesson",
+      "conceptId": "sql-transactions",
+      "mentalModel": "A transaction groups statements into an all-or-nothing unit: COMMIT makes every change permanent together, ROLLBACK discards them all, and ROLLBACK TO a savepoint undoes only what came after it. Isolation decides which concurrent changes a transaction can see; under the default READ COMMITTED each statement sees whatever was committed before that statement started.",
+      "snippet": "CREATE TABLE account (account_id int PRIMARY KEY, balance int CHECK (balance >= 0));\nINSERT INTO account VALUES (1, 100), (2, 0);\nBEGIN;\nUPDATE account SET balance = balance - 30 WHERE account_id = 1;\nUPDATE account SET balance = balance + 30 WHERE account_id = 2;\nSAVEPOINT bonus;\nUPDATE account SET balance = balance + 5 WHERE account_id = 2;\nROLLBACK TO bonus;\nCOMMIT;\nSELECT account_id, balance FROM account ORDER BY account_id;\n-- → 1|70, 2|30   (the transfer committed together; only the +5 was undone)",
+      "gotcha": "A transaction does not automatically prevent every race; choose isolation or locking for the invariant.",
+      "questionIds": [
+        "sql-s1-transactions-a",
+        "sql-s1-transactions-b",
+        "sql-s1-transactions-c",
+        "sql-s1-transactions-d"
+      ]
+    },
+    {
+      "id": "sql-locks-lesson",
+      "conceptId": "sql-locks",
+      "mentalModel": "A plain SELECT takes no row lock, so two sessions can read the same balance, compute from it in application code and overwrite each other (a lost update). SELECT ... FOR UPDATE locks the rows it returns until COMMIT or ROLLBACK: a concurrent FOR UPDATE or UPDATE on those rows waits, then sees the committed values. A single UPDATE that computes from the current value (balance = balance - 5) is already safe; locks matter when you read, decide, then write.",
+      "snippet": "CREATE TABLE account (account_id int PRIMARY KEY, balance int);\nINSERT INTO account VALUES (1, 100), (2, 40);\nBEGIN;\nSELECT balance FROM account WHERE account_id = 1 FOR UPDATE;  -- row 1 stays locked until COMMIT\nUPDATE account SET balance = balance - 5 WHERE account_id = 1;\nCOMMIT;\nSELECT account_id, balance FROM account ORDER BY account_id;\n-- → 100 (the locked read), then 1|95 and 2|40",
+      "gotcha": "Two transactions that lock the same rows in opposite orders can deadlock (PostgreSQL aborts one of them). Lock rows in a consistent order, and be ready to retry an aborted transaction.",
+      "questionIds": [
+        "sql-s1-locks-a",
+        "sql-s1-locks-b",
+        "sql-s1-locks-c",
+        "sql-s1-locks-d"
+      ]
+    },
+    {
+      "id": "sql-indexes-lesson",
+      "conceptId": "sql-indexes",
+      "mentalModel": "An index is a separate sorted structure that lets PostgreSQL find rows by their indexed expression without reading the whole table, so the predicate has to be written in terms of that expression and, for a composite index, its leading columns. A composite index on (a, b) also hands rows back in (a, b) order, which can replace a sort. Every index must be updated on each INSERT, UPDATE and DELETE, and EXPLAIN shows which access path the planner picked.",
+      "snippet": "CREATE TABLE purchase (purchase_id int PRIMARY KEY, member_id int, created_at date);\nINSERT INTO purchase VALUES (1, 7, '2024-01-05'), (2, 7, '2024-02-01'), (3, 9, '2024-01-20');\nCREATE INDEX purchase_member_created_idx ON purchase (member_id, created_at DESC);\nSET enable_seqscan = off;  -- the table is tiny: make the planner show the index path\nEXPLAIN (COSTS OFF) SELECT * FROM purchase WHERE member_id = 7;\n-- → Index Scan using purchase_member_created_idx on purchase\n--     Index Cond: (member_id = 7)",
+      "gotcha": "The planner uses an index only when it looks cheaper than a sequential scan: a predicate on an expression of the column (lower(email), due_date + 30) cannot use a plain index on the column, and a query that matches most of a table is better served by reading the table.",
+      "questionIds": [
+        "sql-s1-indexes-a",
+        "sql-s1-indexes-b",
+        "sql-s1-indexes-c",
+        "sql-s1-indexes-d"
+      ]
+    },
+    {
+      "id": "sql-views-lesson",
+      "conceptId": "sql-views",
+      "mentalModel": "A view stores a query, not data: each time you read it, PostgreSQL runs the stored query against the current table rows. A materialized view stores the query's result when it is created and changes only on REFRESH MATERIALIZED VIEW, so reads are cheap but can be stale. A simple view over one table can also be written to, and WITH CHECK OPTION rejects writes that the view's WHERE clause would hide.",
+      "snippet": "CREATE TABLE purchase (purchase_id int PRIMARY KEY, total int, paid_at date);\nINSERT INTO purchase VALUES (1, 30, '2024-05-01'), (2, 50, NULL);\nCREATE VIEW paid_purchase AS SELECT purchase_id, total FROM purchase WHERE paid_at IS NOT NULL;\nCREATE MATERIALIZED VIEW paid_total AS SELECT sum(total) AS total FROM paid_purchase;\nUPDATE purchase SET paid_at = '2024-05-02' WHERE purchase_id = 2;\nSELECT count(*) FROM paid_purchase;  -- → 2: the view re-runs its query\nSELECT total FROM paid_total;        -- → 30: the stored result, not refreshed",
+      "gotcha": "A materialized view can be stale between refreshes; refresh strategy is part of correctness.",
+      "questionIds": [
+        "sql-s1-views-a",
+        "sql-s1-views-b",
+        "sql-s1-views-c",
+        "sql-s1-views-d"
+      ]
+    },
+    {
+      "id": "sql-routines-lesson",
+      "conceptId": "sql-routines",
+      "mentalModel": "A trigger runs a PL/pgSQL trigger function automatically when a row is inserted, updated or deleted. In a BEFORE ... FOR EACH ROW trigger the function may change NEW, and its return value decides the outcome: returning NEW stores the (modified) row, returning NULL silently skips the operation for that row. AFTER triggers see the finished change and their return value is ignored. A FOR EACH ROW trigger runs once for every affected row.",
+      "snippet": "CREATE TABLE note (note_id int PRIMARY KEY, body text, updated_at timestamptz);\nCREATE FUNCTION touch_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  NEW.updated_at := '2024-06-01 12:00+00';\n  RETURN NEW;\nEND;\n$$;\nCREATE TRIGGER note_touch BEFORE INSERT OR UPDATE ON note\n  FOR EACH ROW EXECUTE FUNCTION touch_updated_at();\nINSERT INTO note (note_id, body) VALUES (1, 'draft');\nSELECT note_id, updated_at FROM note;\n-- → 1|2024-06-01 12:00:00+00",
+      "gotcha": "A BEFORE row trigger that returns NULL (or forgets RETURN NEW) silently cancels the write for that row, with no error. Row triggers also run once per row, which adds up on bulk writes.",
+      "questionIds": [
+        "sql-s1-routines-a",
+        "sql-s1-routines-b",
+        "sql-s1-routines-c",
+        "sql-s1-routines-d"
+      ]
+    },
+    {
+      "id": "sql-jsonb-lesson",
+      "conceptId": "sql-jsonb",
+      "mentalModel": "jsonb stores parsed JSON, so operators work on its structure: -> returns jsonb, ->> returns text, and a missing key gives NULL. @> tests whether one jsonb value contains another. A GIN index on the column can speed up containment (@>) and key-existence (?) tests, but not comparisons on text extracted with ->>.",
+      "snippet": "CREATE TABLE member (member_id int PRIMARY KEY, profile jsonb);\nINSERT INTO member VALUES\n  (1, '{\"tier\": \"gold\", \"active\": true}'),\n  (2, '{\"tier\": \"free\", \"active\": true}'),\n  (3, '{\"tier\": \"gold\", \"active\": false}');\nSELECT member_id, profile ->> 'tier' AS tier\nFROM member\nWHERE profile @> '{\"active\": true}'\nORDER BY member_id;\n-- → 1|gold and 2|free",
+      "gotcha": "Text extraction changes the type; numeric comparisons need an explicit cast.",
+      "questionIds": [
+        "sql-s1-jsonb-a",
+        "sql-s1-jsonb-b",
+        "sql-s1-jsonb-c",
+        "sql-s1-jsonb-d"
+      ]
+    },
+    {
+      "id": "sql-migrations-lesson",
+      "conceptId": "sql-migrations",
+      "mentalModel": "A migration moves the schema from one known version to the next, and during a rollout the old and new application versions may both be running. Safe steps are additive: add a nullable column (or one with a DEFAULT), backfill existing rows, then tighten with SET NOT NULL once every row complies. SET DEFAULT only affects rows inserted later; it never rewrites existing ones. PostgreSQL DDL is transactional, so a failed step rolls back with the rest of its transaction.",
+      "snippet": "CREATE TABLE member (member_id int PRIMARY KEY, email text NOT NULL);\nINSERT INTO member VALUES (1, 'ada@example.com'), (2, 'bo@example.com');\nALTER TABLE member ADD COLUMN display_name text;\nUPDATE member SET display_name = split_part(email, '@', 1) WHERE display_name IS NULL;\nALTER TABLE member ALTER COLUMN display_name SET NOT NULL;\nSELECT member_id, display_name FROM member ORDER BY member_id;\n-- → 1|ada and 2|bo",
+      "gotcha": "ADD COLUMN ... NOT NULL without a DEFAULT fails on a table that already has rows, and SET NOT NULL fails while any row is still NULL: add the column, backfill, then tighten.",
+      "questionIds": [
+        "sql-s1-migrations-a",
+        "sql-s1-migrations-b",
+        "sql-s1-migrations-c",
+        "sql-s1-migrations-d"
+      ]
+    },
+    {
+      "id": "sql-rls-lesson",
+      "conceptId": "sql-rls",
+      "mentalModel": "Table privileges (GRANT) decide whether a role may touch a table at all; row-level security then filters which rows it sees and may write. Once RLS is enabled, a role that is subject to it sees no rows unless a policy allows them: USING filters existing rows, WITH CHECK validates rows being written. Superusers and, by default, the table owner bypass RLS.",
+      "snippet": "CREATE ROLE note_reader;\nCREATE TABLE note (note_id int PRIMARY KEY, owner_id int, body text);\nINSERT INTO note VALUES (1, 1, 'groceries'), (2, 2, 'taxes'), (3, 2, 'trip');\nALTER TABLE note ENABLE ROW LEVEL SECURITY;\nCREATE POLICY owner_reads ON note USING (owner_id = current_setting('app.user_id')::int);\nGRANT SELECT ON note TO note_reader;\nSET ROLE note_reader;\nSET app.user_id = '2';\nSELECT note_id, body FROM note ORDER BY note_id;\n-- → 2|taxes and 3|trip (note 1 belongs to user 1)",
+      "gotcha": "Table owners typically bypass RLS unless FORCE ROW LEVEL SECURITY is enabled; test with the application role.",
+      "questionIds": [
+        "sql-s1-rls-a",
+        "sql-s1-rls-b",
+        "sql-s1-rls-c",
+        "sql-s1-rls-d"
+      ]
+    },
+    {
+      "id": "sql-app-lesson",
+      "conceptId": "sql-app",
+      "mentalModel": "A query's SQL text and its values travel separately: placeholders ($1, $2) are filled in by the driver, so a value can never change the structure of the query. Placeholders stand for values only, never for table or column names. Fetching related rows with one query per parent (N+1) costs a round trip each; one query with = ANY($1) or a join fetches them together. Statements that must succeed or fail together belong in one transaction.",
+      "snippet": "CREATE TABLE purchase (purchase_id int PRIMARY KEY, member_id int, total int);\nINSERT INTO purchase VALUES (1, 7, 30), (2, 9, 45), (3, 7, 12);\nPREPARE member_purchases(int) AS\n  SELECT purchase_id, total FROM purchase WHERE member_id = $1 ORDER BY purchase_id;\nEXECUTE member_purchases(7);  -- → 1|30 and 3|12\nPREPARE purchases_of(int[]) AS\n  SELECT member_id, purchase_id FROM purchase WHERE member_id = ANY($1) ORDER BY member_id, purchase_id;\nEXECUTE purchases_of(ARRAY[7, 9]);  -- one query for both members: 7|1, 7|3, 9|2",
+      "gotcha": "Parameters represent values, not identifiers; dynamic table/column names require allowlisting or safe identifier quoting.",
+      "questionIds": [
+        "sql-s1-app-a",
+        "sql-s1-app-b",
+        "sql-s1-app-c",
+        "sql-s1-app-d"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "sql-s1-relations-a",
+      "conceptIds": [
+        "sql-relations"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Starting from the data in this script, exactly one of the statements below succeeds and the other three are rejected. Which one succeeds?\n\n```sql\nCREATE TABLE author (author_id int PRIMARY KEY, email text NOT NULL UNIQUE);\nCREATE TABLE book (book_id int PRIMARY KEY, author_id int NOT NULL REFERENCES author, title text NOT NULL);\nINSERT INTO author VALUES (1, 'ann@x.io'), (2, 'bo@x.io');\nINSERT INTO book VALUES (10, 1, 'Tides');\n```",
+      "choices": [
+        "`INSERT INTO book VALUES (10, 2, 'Dunes');`",
+        "`INSERT INTO author VALUES (3, 'ann@x.io');`",
+        "`INSERT INTO book VALUES (11, 1, 'Tides');`",
+        "`INSERT INTO book VALUES (12, 3, 'Reefs');`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-relations-b",
+      "conceptIds": [
+        "sql-relations"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many rows does invoice_line contain once the script finishes?\n\n```sql\nCREATE TABLE invoice (invoice_id int PRIMARY KEY, customer text NOT NULL);\nCREATE TABLE invoice_line (line_id int PRIMARY KEY, invoice_id int REFERENCES invoice ON DELETE CASCADE, qty int NOT NULL);\nINSERT INTO invoice VALUES (1, 'Ada'), (2, 'Ben');\nINSERT INTO invoice_line VALUES (1, 1, 3), (2, 1, 1), (3, 2, 5), (4, NULL, 2);\nDELETE FROM invoice WHERE invoice_id = 1;\nSELECT count(*) FROM invoice_line;\n```",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "A cascade follows references. Which `invoice_line` rows actually reference invoice 1?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-relations-c",
+      "conceptIds": [
+        "sql-relations"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A student may enroll in many courses, but must not be enrolled in the same course twice. Instead of returning 3, the script fails with a duplicate key error on the INSERT. Click the line responsible.\n\n```sql\nCREATE TABLE enrollment (student_id int, course_id int, PRIMARY KEY (student_id));\nINSERT INTO enrollment VALUES (1, 101), (1, 102), (2, 101);\nSELECT count(*) FROM enrollment;\n```",
+      "answerKey": {
+        "lines": [
+          1
+        ]
+      },
+      "hints": [
+        "Student 1 appears in two rows. Which combination of columns should identify one enrollment?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-relations-d",
+      "conceptIds": [
+        "sql-relations"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Customer 7 moves from Oslo to Bergen, and the shop runs `UPDATE ship_order SET customer_city = 'Bergen' WHERE order_id = 2;` on the table below. Select all statements that are true.\n\n```sql\nCREATE TABLE ship_order (order_id int PRIMARY KEY, customer_id int NOT NULL, customer_city text NOT NULL, item text NOT NULL);\nINSERT INTO ship_order VALUES (1, 7, 'Oslo', 'lamp'), (2, 7, 'Oslo', 'desk'), (3, 8, 'Rome', 'pen');\n```",
+      "choices": [
+        "Orders 1 and 2 now disagree about where customer 7 lives.",
+        "The primary key on `order_id` would have rejected that UPDATE.",
+        "Keeping the city in a `customer` table keyed by `customer_id`, which orders reference, leaves one row to update.",
+        "Adding `UNIQUE (customer_id)` to `ship_order` would prevent the disagreement without losing any orders."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-select-a",
+      "conceptIds": [
+        "sql-select"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which `item` does the query return? Type the item name.\n\n```sql\nCREATE TABLE cart_item (item text PRIMARY KEY, qty int NOT NULL, unit_price numeric(6,2) NOT NULL);\nINSERT INTO cart_item VALUES ('tea', 3, 4.50), ('mug', 2, 9.00), ('jar', 10, 1.20);\nSELECT item, qty * unit_price AS line_total\nFROM cart_item\nORDER BY line_total DESC\nLIMIT 1;\n```",
+      "answerKey": {
+        "accept": [
+          "mug"
+        ],
+        "match": "text"
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-select-b",
+      "conceptIds": [
+        "sql-select"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The query should list the rooms whose total cost (nights * rate) exceeds 300, which is only B2. It fails with: column \"total\" does not exist. Click the line responsible.\n\n```sql\nCREATE TABLE booking (room text, nights int, rate numeric(7,2));\nINSERT INTO booking VALUES ('A1', 2, 90.00), ('B2', 4, 120.00), ('C3', 1, 250.00);\nSELECT room, nights * rate AS total\nFROM booking\nWHERE total > 300\nORDER BY room;\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Which output name does this clause refer to, and is that output list computed before or after this clause runs?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-select-c",
+      "conceptIds": [
+        "sql-select"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "In which order does the final query return the items?\n\n```sql\nCREATE TABLE stock (item text PRIMARY KEY, qty int NOT NULL);\nINSERT INTO stock VALUES ('bolt', 40), ('nut', 5), ('gear', 12);\nSELECT item, -qty AS qty\nFROM stock\nORDER BY qty;\n```",
+      "choices": [
+        "bolt, gear, nut",
+        "nut, gear, bolt",
+        "bolt, nut, gear",
+        "gear, nut, bolt"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "`qty` names both a column of `stock` and an output column. Which one does a bare name in `ORDER BY` pick?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-select-d",
+      "conceptIds": [
+        "sql-select"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Select every query that runs without an error.\n\n```sql\nCREATE TABLE line_item (item text, price numeric(6,2), qty int);\nINSERT INTO line_item VALUES ('pen', 2.50, 6), ('ink', 7.00, 1), ('pad', 4.00, 4);\n```",
+      "choices": [
+        "`SELECT price * qty AS total FROM line_item WHERE total > 10;`",
+        "`SELECT price * qty AS total FROM line_item ORDER BY total;`",
+        "`SELECT price * qty AS total, total * 2 AS doubled FROM line_item;`",
+        "`SELECT price * qty AS total FROM line_item ORDER BY total + 1;`",
+        "`SELECT total FROM (SELECT price * qty AS total FROM line_item) AS t WHERE total > 10;`"
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          4
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-filter-a",
+      "conceptIds": [
+        "sql-filter"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the query returns the two most expensive rooms.\n\n```sql\nCREATE TABLE room_rate (room text PRIMARY KEY, nightly int NOT NULL);\nINSERT INTO room_rate VALUES ('A1', 90), ('B2', 140), ('C3', 75), ('D4', 210);\nSELECT room\nFROM room_rate\nORDER BY nightly ___\nLIMIT 2;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "DESC",
+            "desc"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-filter-b",
+      "conceptIds": [
+        "sql-filter"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many rooms does this query count?\n\n```sql\nCREATE TABLE room (id int PRIMARY KEY, floor int NOT NULL, has_view boolean NOT NULL, price int NOT NULL);\nINSERT INTO room VALUES (1, 1, true, 80), (2, 2, false, 60), (3, 2, true, 150), (4, 3, true, 90), (5, 3, false, 200), (6, 1, false, 50);\nSELECT count(*)\nFROM room\nWHERE floor = 3 OR has_view AND price < 100;\n```",
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "One of `AND` and `OR` binds tighter. Group the condition accordingly, then test each room."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-filter-c",
+      "conceptIds": [
+        "sql-filter"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The support page shows 3 tickets per page. Page 1 is ids 1 to 3, and this query is meant to return page 2 (ids 4 to 6). Instead it returns ids 3, 4 and 5, repeating the last ticket of page 1. Click the line responsible.\n\n```sql\nCREATE TABLE ticket (id int PRIMARY KEY, subject text NOT NULL);\nINSERT INTO ticket VALUES (1, 'login'), (2, 'refund'), (3, 'crash'), (4, 'typo'), (5, 'slow'), (6, 'export');\nSELECT id, subject\nFROM ticket\nORDER BY id\nLIMIT 3 OFFSET 2;\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "How many rows must be skipped to get past a full first page?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-filter-d",
+      "conceptIds": [
+        "sql-filter"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The board must list the most recently completed tasks first, with unfinished tasks (NULL `done_at`) at the bottom, ties broken by `id`. Which `ORDER BY` clause does that?\n\n```sql\nCREATE TABLE task (id int PRIMARY KEY, title text NOT NULL, done_at date);\nINSERT INTO task VALUES (1, 'draft', '2024-05-02'), (2, 'review', NULL), (3, 'ship', '2024-05-09'), (4, 'retro', NULL);\n```",
+      "choices": [
+        "`ORDER BY done_at DESC, id`",
+        "`ORDER BY done_at ASC NULLS LAST, id`",
+        "`ORDER BY done_at IS NULL DESC, done_at DESC, id`",
+        "`ORDER BY done_at DESC NULLS LAST, id`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-null-a",
+      "conceptIds": [
+        "sql-null"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number does the final query return?\n\n```sql\nCREATE TABLE support_ticket (id int PRIMARY KEY, title text NOT NULL, assignee text, priority int);\nINSERT INTO support_ticket VALUES (1, 'login bug', 'ana', 3), (2, 'typo', NULL, 1), (3, 'crash', 'ben', 3), (4, 'slow page', NULL, 3), (5, 'refund', 'ana', NULL);\nSELECT count(*) FROM support_ticket WHERE assignee <> 'ana';\n```",
+      "answerKey": {
+        "accept": [
+          "1"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "For the rows with no assignee, is `assignee <> 'ana'` true, false or unknown?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-null-b",
+      "conceptIds": [
+        "sql-null"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which ids does the final query return?\n\n```sql\nCREATE TABLE support_ticket (id int PRIMARY KEY, title text NOT NULL, assignee text, priority int);\nINSERT INTO support_ticket VALUES (1, 'login bug', 'ana', 3), (2, 'typo', NULL, 1), (3, 'crash', 'ben', 3), (4, 'slow page', NULL, 3), (5, 'refund', 'ana', NULL);\nSELECT id FROM support_ticket\nWHERE assignee = 'ana' OR priority >= 3\nORDER BY id;\n```",
+      "choices": [
+        "1, 3, 5",
+        "1, 3, 4, 5",
+        "1, 2, 3, 4, 5",
+        "1, 3"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-null-c",
+      "conceptIds": [
+        "sql-null"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The query should list the tickets that no other ticket was merged into (ids 3 and 4), but it returns no rows. Click the line responsible.\n\n```sql\nCREATE TABLE ticket_m (id int PRIMARY KEY, merged_into int);\nINSERT INTO ticket_m VALUES (1, NULL), (2, 1), (3, NULL), (4, 2);\nSELECT id\nFROM ticket_m\nWHERE id NOT IN (SELECT merged_into FROM ticket_m)\nORDER BY id;\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "What does the subquery return for tickets 1 and 3, and what is `4 NOT IN (…)` when that list contains such a value?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-null-d",
+      "conceptIds": [
+        "sql-null"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill both blanks so the query reports the total number of tickets, the number that have an assignee, and the number of different assignees.\n\n```sql\nCREATE TABLE support_ticket (id int PRIMARY KEY, title text NOT NULL, assignee text, priority int);\nINSERT INTO support_ticket VALUES (1, 'login bug', 'ana', 3), (2, 'typo', NULL, 1), (3, 'crash', 'ben', 3), (4, 'slow page', NULL, 3), (5, 'refund', 'ana', NULL);\nSELECT count(*) AS total,\n       count(___) AS assigned,\n       count(DISTINCT ___) AS people\nFROM support_ticket;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "assignee"
+          ],
+          [
+            "assignee"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-expressions-a",
+      "conceptIds": [
+        "sql-expressions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does the `result` column hold for Ada, Ben and Cy, in that order?\n\n```sql\nCREATE TABLE exam (student text PRIMARY KEY, score int NOT NULL);\nINSERT INTO exam VALUES ('Ada', 95), ('Ben', 72), ('Cy', 40);\nSELECT student,\n  CASE WHEN score >= 60 THEN 'pass'\n       WHEN score >= 90 THEN 'honors'\n       ELSE 'fail' END AS result\nFROM exam\nORDER BY student;\n```",
+      "choices": [
+        "honors, pass, fail",
+        "pass, pass, NULL",
+        "pass, pass, fail",
+        "honors, pass, pass"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-expressions-b",
+      "conceptIds": [
+        "sql-expressions"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Select every expression that evaluates to a value equal to 2.5.\n\n```sql\nCREATE TABLE pack (items int NOT NULL, boxes int NOT NULL);\nINSERT INTO pack VALUES (10, 4);\n```",
+      "choices": [
+        "`SELECT items::numeric / boxes FROM pack;`",
+        "`SELECT (items / boxes)::numeric FROM pack;`",
+        "`SELECT items / boxes::numeric FROM pack;`",
+        "`SELECT items / boxes * 1.0 FROM pack;`",
+        "`SELECT items * 1.0 / boxes FROM pack;`",
+        "`SELECT round(items / boxes, 1) FROM pack;`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-expressions-c",
+      "conceptIds": [
+        "sql-expressions"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The warehouse report should list the lots in numeric order: 9, 10, 11, 100. The query returns 10, 100, 11, 9 instead. Click the line responsible.\n\n```sql\nCREATE TABLE shipment_lot (lot text PRIMARY KEY, units int NOT NULL);\nINSERT INTO shipment_lot VALUES ('9', 50), ('10', 20), ('100', 5), ('11', 30);\nSELECT lot\nFROM shipment_lot\nORDER BY lot;\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Compare how the strings '9' and '10' sort, character by character."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-expressions-d",
+      "conceptIds": [
+        "sql-expressions"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that `paid_count` is the number of paid invoices per customer (Ada 1, Ben 2).\n\n```sql\nCREATE TABLE invoice_x (id int PRIMARY KEY, customer text NOT NULL, status text NOT NULL);\nINSERT INTO invoice_x VALUES (1, 'Ada', 'paid'), (2, 'Ada', 'open'), (3, 'Ben', 'open'), (4, 'Ben', 'paid'), (5, 'Ben', 'paid');\nSELECT customer, count(CASE WHEN status = 'paid' THEN ___ END) AS paid_count\nFROM invoice_x\nGROUP BY customer\nORDER BY customer;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "1",
+            "id",
+            "status"
+          ]
+        ]
+      },
+      "hints": [
+        "`count(x)` skips NULLs. What does this CASE produce for a row that is not paid?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-time-a",
+      "conceptIds": [
+        "sql-time"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Does the final query return `t` or `f`?\n\n```sql\nCREATE TABLE fee (code text PRIMARY KEY, amount double precision NOT NULL);\nINSERT INTO fee VALUES ('a', 0.1), ('b', 0.2);\nSELECT sum(amount) = 0.3 FROM fee;\n```",
+      "answerKey": {
+        "accept": [
+          "f",
+          "false"
+        ],
+        "match": "text"
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-time-b",
+      "conceptIds": [
+        "sql-time"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which date does `renews` show?\n\n```sql\nCREATE TABLE subscription (id int PRIMARY KEY, started date NOT NULL);\nINSERT INTO subscription VALUES (1, '2024-01-31');\nSELECT (started + interval '1 month')::date AS renews\nFROM subscription;\n```",
+      "choices": [
+        "2024-03-02",
+        "2024-03-01",
+        "2024-02-29",
+        "2024-02-28"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-time-c",
+      "conceptIds": [
+        "sql-time"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The session time zone is UTC. The report must count payments per calendar day in Tokyo (UTC+9), which gives one payment on 2024-03-01 and one on 2024-03-02. The query reports both payments on 2024-03-01. Click the line responsible.\n\n```sql\nCREATE TABLE payment (id int PRIMARY KEY, paid_at timestamptz NOT NULL);\nINSERT INTO payment VALUES (1, '2024-03-01 16:30:00+00'), (2, '2024-03-01 10:00:00+00');\nSELECT date_trunc('day', paid_at) AS tokyo_day, count(*)\nFROM payment\nGROUP BY 1\nORDER BY 1;\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Which clock decides where 'day' starts when `date_trunc` receives a timestamptz?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-time-d",
+      "conceptIds": [
+        "sql-time"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "`starts_local` holds 08:00 wall-clock time in New York on 1 July 2024 (daylight saving time is in force, UTC-4). The session TimeZone is UTC. Select every expression that evaluates to that meeting's real instant, 12:00 UTC.\n\n```sql\nCREATE TABLE meeting (city text, starts_local timestamp NOT NULL);\nINSERT INTO meeting VALUES ('New York', '2024-07-01 08:00:00');\n```",
+      "choices": [
+        "`starts_local::timestamptz`",
+        "`starts_local AT TIME ZONE 'America/New_York'`",
+        "`starts_local AT TIME ZONE 'EST'`",
+        "`(starts_local::text || '-04')::timestamptz`",
+        "`starts_local AT TIME ZONE 'UTC'`"
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-aggregate-a",
+      "conceptIds": [
+        "sql-aggregate"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the query returns only the regions whose total exceeds 100 (north and west).\n\n```sql\nCREATE TABLE sale (id int PRIMARY KEY, region text NOT NULL, amount numeric(8,2) NOT NULL);\nINSERT INTO sale VALUES (1, 'north', 120), (2, 'north', 80), (3, 'south', 60), (4, 'south', 30), (5, 'west', 500);\nSELECT region, sum(amount) AS total\nFROM sale\nGROUP BY region\n___ sum(amount) > 100\nORDER BY region;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "HAVING",
+            "having"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-aggregate-b",
+      "conceptIds": [
+        "sql-aggregate"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which rows does the final query return?\n\n```sql\nCREATE TABLE invoice (id int PRIMARY KEY, customer text NOT NULL, status text NOT NULL, amount int NOT NULL);\nINSERT INTO invoice VALUES (1, 'Ada', 'paid', 70), (2, 'Ada', 'open', 90), (3, 'Ben', 'paid', 30), (4, 'Ben', 'paid', 60), (5, 'Cy', 'paid', 120);\nSELECT customer, sum(amount)\nFROM invoice\nWHERE status = 'paid'\nGROUP BY customer\nHAVING sum(amount) > 80\nORDER BY customer;\n```",
+      "choices": [
+        "Ben 90, Cy 120",
+        "Ada 160, Ben 90, Cy 120",
+        "Ada 70, Ben 90, Cy 120",
+        "Ada 160, Cy 120"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-aggregate-c",
+      "conceptIds": [
+        "sql-aggregate"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The report should show how many visits each clinic had (east 2, west 2), but it prints east 1 and west 0. Click the line responsible.\n\n```sql\nCREATE TABLE visit (id int PRIMARY KEY, clinic text NOT NULL, referral text);\nINSERT INTO visit VALUES (1, 'east', NULL), (2, 'east', 'gp'), (3, 'west', NULL), (4, 'west', NULL);\nSELECT clinic, count(referral) AS visits\nFROM visit\nGROUP BY clinic\nORDER BY clinic;\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Look at the `referral` values of the west visits. What does `count(x)` do with a NULL `x`?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-aggregate-d",
+      "conceptIds": [
+        "sql-aggregate"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many rows does the query return?\n\n```sql\nCREATE TABLE parcel (id int PRIMARY KEY, carrier text, kg numeric(5,1) NOT NULL);\nINSERT INTO parcel VALUES (1, 'dhl', 2.0), (2, NULL, 1.5), (3, 'ups', 4.0), (4, NULL, 0.5), (5, 'dhl', 3.0), (6, NULL, 2.5);\nSELECT carrier, count(*)\nFROM parcel\nGROUP BY carrier\nHAVING count(*) >= 2\nORDER BY carrier;\n```",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Which group do the parcels with no carrier fall into, and how many of them are there?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-joins-a",
+      "conceptIds": [
+        "sql-joins"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so every product appears in the result, including the ones that were never sold.\n\n```sql\nCREATE TABLE product (sku text PRIMARY KEY, name text NOT NULL);\nCREATE TABLE sale (sale_id int PRIMARY KEY, sku text NOT NULL REFERENCES product, qty int NOT NULL);\nINSERT INTO product VALUES ('p1', 'lamp'), ('p2', 'desk'), ('p3', 'pen');\nINSERT INTO sale VALUES (1, 'p1', 2), (2, 'p1', 1), (3, 'p3', 5);\nSELECT p.name, s.qty\nFROM product p\n___ JOIN sale s ON s.sku = p.sku\nORDER BY p.name, s.qty;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "LEFT",
+            "LEFT OUTER"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-joins-b",
+      "conceptIds": [
+        "sql-joins"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which query returns the guests who have never made a booking (only Ben)?\n\n```sql\nCREATE TABLE guest (guest_id int PRIMARY KEY, name text NOT NULL);\nCREATE TABLE booking (booking_id int PRIMARY KEY, guest_id int NOT NULL REFERENCES guest, nights int NOT NULL);\nINSERT INTO guest VALUES (1, 'Ada'), (2, 'Ben'), (3, 'Cy');\nINSERT INTO booking VALUES (1, 1, 2), (2, 1, 1), (3, 3, 4);\n```",
+      "choices": [
+        "`SELECT g.name FROM guest g JOIN booking b ON b.guest_id = g.guest_id WHERE b.booking_id IS NULL ORDER BY g.name;`",
+        "`SELECT g.name FROM guest g LEFT JOIN booking b ON b.guest_id = g.guest_id WHERE b.booking_id IS NULL ORDER BY g.name;`",
+        "`SELECT g.name FROM guest g LEFT JOIN booking b ON b.guest_id = g.guest_id WHERE g.guest_id IS NULL ORDER BY g.name;`",
+        "`SELECT g.name FROM guest g LEFT JOIN booking b ON b.guest_id = g.guest_id AND b.booking_id IS NULL ORDER BY g.name;`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-joins-c",
+      "conceptIds": [
+        "sql-joins"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The query should list every customer with the id of their paid invoice, showing NULL for customers without one (Ada 10, Ben NULL, Cy 12). Ben is missing from the result. Click the line responsible.\n\n```sql\nCREATE TABLE customer (id int PRIMARY KEY, name text NOT NULL);\nCREATE TABLE invoice (id int PRIMARY KEY, customer_id int NOT NULL, status text NOT NULL);\nINSERT INTO customer VALUES (1, 'Ada'), (2, 'Ben'), (3, 'Cy');\nINSERT INTO invoice VALUES (10, 1, 'paid'), (11, 2, 'open'), (12, 3, 'paid');\nSELECT c.name, i.id AS paid_invoice\nFROM customer c\nLEFT JOIN invoice i ON i.customer_id = c.id\nWHERE i.status = 'paid'\nORDER BY c.name;\n```",
+      "answerKey": {
+        "lines": [
+          8
+        ]
+      },
+      "hints": [
+        "What is `i.status = 'paid'` for Ben's null-extended row, and which rows does WHERE keep?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-joins-d",
+      "conceptIds": [
+        "sql-joins"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Invoice 1 totals 100.00 and invoice 2 totals 50.00. What value does the query return? Give the number.\n\n```sql\nCREATE TABLE invoice (invoice_id int PRIMARY KEY, total numeric(8,2) NOT NULL);\nCREATE TABLE invoice_line (line_id int PRIMARY KEY, invoice_id int NOT NULL REFERENCES invoice, sku text NOT NULL);\nINSERT INTO invoice VALUES (1, 100.00), (2, 50.00);\nINSERT INTO invoice_line VALUES (1, 1, 'a'), (2, 1, 'b'), (3, 1, 'c'), (4, 2, 'a');\nSELECT sum(i.total)\nFROM invoice i\nJOIN invoice_line l ON l.invoice_id = i.invoice_id;\n```",
+      "answerKey": {
+        "accept": [
+          "350",
+          "350.00"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Count how many joined rows each invoice produces, then sum `total` over those rows."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-join-patterns-a",
+      "conceptIds": [
+        "sql-join-patterns"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many rows does the query count?\n\n```sql\nCREATE TABLE shirt_size (label text); CREATE TABLE shirt_color (name text);\nINSERT INTO shirt_size VALUES ('S'), ('M'), ('L');\nINSERT INTO shirt_color VALUES ('red'), ('blue'), ('green');\n\nSELECT count(*)\nFROM shirt_size CROSS JOIN shirt_color\nWHERE shirt_color.name <> 'red';\n```",
+      "answerKey": {
+        "accept": [
+          "6"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "A cross join first builds every size-color pair; the WHERE then removes the pairs whose color is red."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-join-patterns-b",
+      "conceptIds": [
+        "sql-join-patterns"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Every employee row stores the id of its manager; the founder has none. The report must list every employee with their manager's name, showing NULL for the founder. Which query does that?\n\n```sql\nCREATE TABLE staff (id int PRIMARY KEY, name text, manager_id int);\nINSERT INTO staff VALUES (1, 'Ada', NULL), (2, 'Ben', 1), (3, 'Cy', 1), (4, 'Dee', 2);\n```",
+      "choices": [
+        "`SELECT e.name, m.name FROM staff e JOIN staff m ON m.id = e.manager_id ORDER BY e.id, m.id;`",
+        "`SELECT e.name, m.name FROM staff e LEFT JOIN staff m ON m.manager_id = e.id ORDER BY e.id, m.id;`",
+        "`SELECT e.name, m.name FROM staff e LEFT JOIN staff m ON m.id = e.manager_id ORDER BY e.id, m.id;`",
+        "`SELECT e.name, m.name FROM staff e, staff m WHERE m.id = e.manager_id OR e.manager_id IS NULL ORDER BY e.id, m.id;`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "In each candidate, decide which alias plays the employee and which plays the manager, and what happens to the row whose `manager_id` is NULL."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-join-patterns-c",
+      "conceptIds": [
+        "sql-join-patterns"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The query should list each pair of teammates exactly once (Ada-Ben, Ada-Cy and Ben-Cy), but it returns six rows. Click the line responsible.\n\n```sql\nCREATE TABLE player (id int PRIMARY KEY, name text, team text);\nINSERT INTO player VALUES (1, 'Ada', 'red'), (2, 'Ben', 'red'), (3, 'Cy', 'red'), (4, 'Dee', 'blue');\n\nSELECT a.name, b.name\nFROM player a\nJOIN player b ON a.team = b.team AND a.id <> b.id\nORDER BY a.id, b.id;\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "List the (a, b) pairs the join condition lets through for the red team, in both directions."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-join-patterns-d",
+      "conceptIds": [
+        "sql-join-patterns"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the query lists each customer who has at least one invoice, once each (Ada has two invoices).\n\n```sql\nCREATE TABLE customer (id int PRIMARY KEY, name text);\nCREATE TABLE invoice (id int PRIMARY KEY, customer_id int);\nINSERT INTO customer VALUES (1, 'Ada'), (2, 'Ben'), (3, 'Cy');\nINSERT INTO invoice VALUES (10, 1), (11, 1), (12, 3);\n\nSELECT c.name\nFROM customer c\nWHERE ___ (SELECT 1 FROM invoice i WHERE i.customer_id = c.id)\nORDER BY c.name;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "EXISTS",
+            "exists"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-subqueries-a",
+      "conceptIds": [
+        "sql-subqueries"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which rows does the query return?\n\n```sql\nCREATE TABLE item (name text, cat text, price int);\nINSERT INTO item VALUES ('pen', 'office', 3), ('lamp', 'home', 25), ('ball', 'toy', 9), ('robot', 'toy', 40), ('desk', 'home', 120);\n\nSELECT name FROM item\nWHERE price > (SELECT max(price) FROM item WHERE cat = 'toy')\nORDER BY name;\n```",
+      "choices": [
+        "`desk`",
+        "`robot and desk`",
+        "`lamp, robot and desk`",
+        "`no rows`"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-subqueries-b",
+      "conceptIds": [
+        "sql-subqueries"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so each department shows how many employees it has (0 for hr).\n\n```sql\nCREATE TABLE dept (id int PRIMARY KEY, name text);\nCREATE TABLE emp (id int PRIMARY KEY, name text, dept_id int);\nINSERT INTO dept VALUES (1, 'ops'), (2, 'dev'), (3, 'hr');\nINSERT INTO emp VALUES (1, 'Ada', 1), (2, 'Ben', 1), (3, 'Cy', 2);\n\nSELECT d.name,\n  (SELECT count(*) FROM emp e WHERE e.dept_id = ___.id) AS staff\nFROM dept d\nORDER BY d.id;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "d"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-subqueries-c",
+      "conceptIds": [
+        "sql-subqueries"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The query should list the customers who have placed at least one order (Ada and Cy), but Ben is listed too. Click the line responsible.\n\n```sql\nCREATE TABLE customer (customer_id int PRIMARY KEY, name text);\nCREATE TABLE orders (order_id int PRIMARY KEY, customer_id int);\nINSERT INTO customer VALUES (1, 'Ada'), (2, 'Ben'), (3, 'Cy');\nINSERT INTO orders VALUES (10, 1), (11, 1), (12, 3);\n\nSELECT name\nFROM customer c\nWHERE EXISTS (\n  SELECT 1 FROM orders o WHERE customer_id = customer_id\n)\nORDER BY name;\n```",
+      "answerKey": {
+        "lines": [
+          9
+        ]
+      },
+      "hints": [
+        "Inside the subquery, which table does each unqualified `customer_id` belong to? A name is looked up in the innermost query first."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-subqueries-d",
+      "conceptIds": [
+        "sql-subqueries"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these statements raise an error when run? (Each one is run on its own against these tables.)\n\n```sql\nCREATE TABLE team (id int PRIMARY KEY, name text);\nCREATE TABLE player (id int PRIMARY KEY, name text, team_id int);\nINSERT INTO team VALUES (1, 'red'), (2, 'blue'), (3, 'green');\nINSERT INTO player VALUES (1, 'Ada', 1), (2, 'Ben', 1), (3, 'Cy', 2);\n```",
+      "choices": [
+        "`SELECT name FROM player WHERE team_id = (SELECT id FROM team WHERE name <> 'red');`",
+        "`SELECT name FROM player WHERE team_id = (SELECT id, name FROM team WHERE name = 'red');`",
+        "`SELECT name FROM player WHERE team_id = (SELECT id FROM team WHERE name = 'gold');`",
+        "`SELECT name FROM player WHERE team_id IN (SELECT id FROM team WHERE name <> 'red');`",
+        "`SELECT name FROM player WHERE team_id = (SELECT max(id) FROM team WHERE name <> 'red');`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-set-ops-a",
+      "conceptIds": [
+        "sql-set-ops"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The query returns a single number. What is it?\n\n```sql\nCREATE TABLE store (city text);\nCREATE TABLE warehouse (city text);\nINSERT INTO store VALUES ('Oslo'), ('Oslo'), ('Rome');\nINSERT INTO warehouse VALUES ('Rome'), ('Kyiv');\n\nSELECT count(*)\nFROM (\n  SELECT city FROM store\n  UNION\n  SELECT city FROM warehouse\n) AS places;\n```",
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Write out the rows of both tables, then drop every repeated city, including repeats inside one table."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-set-ops-b",
+      "conceptIds": [
+        "sql-set-ops"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which queries return exactly one row, pen, which is the only product sold in 2023 that was not sold in 2024?\n\n```sql\nCREATE TABLE sale (product text, yr int);\nINSERT INTO sale VALUES ('pen', 2023), ('pen', 2023), ('ink', 2023), ('ink', 2024), ('pad', 2024);\n```",
+      "choices": [
+        "`SELECT product FROM sale WHERE yr = 2024 EXCEPT SELECT product FROM sale WHERE yr = 2023`",
+        "`SELECT product FROM sale WHERE yr = 2023 EXCEPT SELECT product FROM sale WHERE yr = 2024`",
+        "`SELECT product FROM sale WHERE yr = 2023 INTERSECT SELECT product FROM sale WHERE yr = 2024`",
+        "`SELECT DISTINCT product FROM sale s WHERE yr = 2023 AND NOT EXISTS (SELECT 1 FROM sale t WHERE t.product = s.product AND t.yr = 2024)`",
+        "`SELECT product FROM sale WHERE yr = 2023 EXCEPT ALL SELECT product FROM sale WHERE yr = 2024`"
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-set-ops-c",
+      "conceptIds": [
+        "sql-set-ops"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the combined list of distinct addresses comes out in alphabetical order.\n\n```sql\nCREATE TABLE subscriber (email text);\nCREATE TABLE attendee (contact text);\nINSERT INTO subscriber VALUES ('zed@x.test'), ('amy@x.test');\nINSERT INTO attendee VALUES ('mia@x.test'), ('amy@x.test');\n\nSELECT email FROM subscriber\nUNION\nSELECT contact FROM attendee\nORDER BY ___;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "email",
+            "1",
+            "EMAIL"
+          ]
+        ]
+      },
+      "hints": [
+        "Whose column names does the combined result carry: the first query's, or the second's?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-set-ops-d",
+      "conceptIds": [
+        "sql-set-ops"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The two tables are separate ledgers, and the total should add up every sale in both, but the printed total comes out too low. Click the line responsible.\n\n```sql\nCREATE TABLE online_sale (amount int); CREATE TABLE store_sale (amount int);\nINSERT INTO online_sale VALUES (20), (35); INSERT INTO store_sale VALUES (20), (10);\n\nSELECT sum(amount) AS total\nFROM (\n  SELECT amount FROM online_sale\n  UNION\n  SELECT amount FROM store_sale\n) AS s;\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "Compare the rows that reach `sum` with all the rows in the two tables: which of them disappear before the sum?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-cte-a",
+      "conceptIds": [
+        "sql-cte"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What count does the final SELECT report?\n\n```sql\nCREATE TABLE invoice (id int PRIMARY KEY, customer text, total int);\nINSERT INTO invoice VALUES (1, 'Ada', 120), (2, 'Ada', 80), (3, 'Ben', 200), (4, 'Cy', 90);\n\nWITH big AS (\n  SELECT customer, total FROM invoice WHERE total > 100\n)\nSELECT count(*)\nFROM invoice i\nJOIN big b ON b.customer = i.customer;\n```",
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "First list the rows `big` holds, then count the invoices (not the customers) that find a match in it."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-cte-b",
+      "conceptIds": [
+        "sql-cte"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "The report must list exactly the categories toy and food. Which final SELECTs, placed directly after the WITH clause, return exactly those two rows?\n\n```sql\nCREATE TABLE sale (cat text, amount int);\nINSERT INTO sale VALUES ('toy', 10), ('toy', 30), ('book', 12), ('book', 12), ('food', 50);\n\nWITH totals AS (\n  SELECT cat, sum(amount) AS t FROM sale GROUP BY cat\n)\n```",
+      "choices": [
+        "`SELECT cat FROM totals WHERE t > (SELECT avg(t) FROM totals) ORDER BY cat;`",
+        "`SELECT cat FROM totals WHERE t > (SELECT avg(amount) FROM sale) ORDER BY cat;`",
+        "`SELECT cat FROM totals WHERE t > avg(t) ORDER BY cat;`",
+        "`SELECT cat FROM totals ORDER BY t DESC LIMIT 2;`",
+        "`SELECT cat FROM totals WHERE t > (SELECT max(t) FROM totals) ORDER BY cat;`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-cte-c",
+      "conceptIds": [
+        "sql-cte"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The query should list Ada and everyone who reports to her, directly or indirectly (Ada, Ben, Cy, Dee), but it returns only Ada. Click the line responsible.\n\n```sql\nCREATE TABLE staff (id int PRIMARY KEY, name text, boss_id int);\nINSERT INTO staff VALUES (1, 'Ada', NULL), (2, 'Ben', 1), (3, 'Cy', 2), (4, 'Dee', 2);\n\nWITH RECURSIVE team AS (\n  SELECT id, name, boss_id FROM staff WHERE name = 'Ada'\n  UNION ALL\n  SELECT s.id, s.name, s.boss_id FROM staff s JOIN team t ON s.id = t.boss_id\n)\nSELECT name FROM team ORDER BY id;\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "Each round feeds the rows found so far into the recursive term. Which `t` column should equal which `s` column to find the people one level further down?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-cte-d",
+      "conceptIds": [
+        "sql-cte"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the query returns exactly the rows 1, 2, 4 and 8.\n\n```sql\nWITH RECURSIVE pow(n) AS (\n  SELECT 1\n  UNION ALL\n  SELECT n * 2 FROM pow WHERE n < ___\n)\nSELECT n FROM pow ORDER BY n;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "8",
+            "5",
+            "6",
+            "7"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-windows-a",
+      "conceptIds": [
+        "sql-windows"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What value does the query show in the pos column for Dee?\n\n```sql\nCREATE TABLE score (player text, pts int);\nINSERT INTO score VALUES ('Ada', 90), ('Ben', 80), ('Cy', 80), ('Dee', 70);\n\nSELECT player, rank() OVER (ORDER BY pts DESC) AS pos\nFROM score\nORDER BY pts DESC, player;\n```",
+      "answerKey": {
+        "accept": [
+          "4"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Ben and Cy tie on points; consider which position the next lower score receives after a tie."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-windows-b",
+      "conceptIds": [
+        "sql-windows"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A report must keep one row per order and add a column with the total of all orders placed by the same customer. Which query does that?\n\n```sql\nCREATE TABLE orders (id int PRIMARY KEY, customer text, total int);\nINSERT INTO orders VALUES (1, 'Ada', 30), (2, 'Ben', 50), (3, 'Ada', 20);\n```",
+      "choices": [
+        "`SELECT id, customer, total, sum(total) FROM orders GROUP BY customer ORDER BY id;`",
+        "`SELECT id, customer, total, sum(total) OVER (ORDER BY customer) AS cust_total FROM orders ORDER BY id;`",
+        "`SELECT id, customer, total, sum(total) OVER () AS cust_total FROM orders ORDER BY id;`",
+        "`SELECT id, customer, total, sum(total) OVER (PARTITION BY customer) AS cust_total FROM orders ORDER BY id;`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-windows-c",
+      "conceptIds": [
+        "sql-windows"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so each row sums its own temp and the temp of the row just before it in day order (day 4 must show 60, even though there is no day 3).\n\n```sql\nCREATE TABLE reading (day int, temp int);\nINSERT INTO reading VALUES (1, 10), (2, 20), (4, 40), (7, 70);\n\nSELECT day, sum(temp) OVER (ORDER BY day ___ BETWEEN 1 PRECEDING AND CURRENT ROW) AS two_row_sum\nFROM reading\nORDER BY day;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "ROWS",
+            "rows"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-windows-d",
+      "conceptIds": [
+        "sql-windows"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "closing should show each account's balance on its last day (150 on both A rows, 20 on both B rows), but every row shows its own bal. Click the line responsible.\n\n```sql\nCREATE TABLE snap (acct text, day int, bal int);\nINSERT INTO snap VALUES ('A', 1, 100), ('A', 2, 150), ('B', 1, 70), ('B', 2, 20);\n\nSELECT acct, day, bal,\n  last_value(bal) OVER (PARTITION BY acct ORDER BY day) AS closing\nFROM snap\nORDER BY acct, day;\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Which rows does the default frame include for the current row when OVER has an ORDER BY? What would `last_value` see in that frame?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-constraints-a",
+      "conceptIds": [
+        "sql-constraints"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "After the DELETE, what number does the final query return?\n\n```sql\nCREATE TABLE club (id int PRIMARY KEY, name text);\nCREATE TABLE member (id int PRIMARY KEY, club_id int REFERENCES club ON DELETE SET NULL);\nINSERT INTO club VALUES (1, 'chess'), (2, 'rowing');\nINSERT INTO member VALUES (1, 1), (2, 1), (3, 2);\n\nDELETE FROM club WHERE id = 1;\nSELECT count(*) FROM member WHERE club_id IS NULL;\n```",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-constraints-b",
+      "conceptIds": [
+        "sql-constraints"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which INSERT is rejected with an error?\n\n```sql\nCREATE TABLE coupon (id int PRIMARY KEY, code text UNIQUE);\nINSERT INTO coupon VALUES (1, 'SAVE10'), (2, NULL);\n```",
+      "choices": [
+        "`INSERT INTO coupon VALUES (3, NULL);`",
+        "`INSERT INTO coupon VALUES (4, 'SAVE10');`",
+        "`INSERT INTO coupon VALUES (5, 'save10');`",
+        "`INSERT INTO coupon VALUES (6, 'SAVE10 ');`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-constraints-c",
+      "conceptIds": [
+        "sql-constraints"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Deleting a customer must also delete that customer's orders, leaving only order 12. Instead the DELETE fails with a foreign-key error and nothing changes. Click the line responsible.\n\n```sql\nCREATE TABLE customer (id int PRIMARY KEY, name text);\nCREATE TABLE orders (id int PRIMARY KEY, customer_id int REFERENCES customer(id), total int);\nINSERT INTO customer VALUES (1, 'Ada'), (2, 'Ben');\nINSERT INTO orders VALUES (10, 1, 40), (11, 1, 15), (12, 2, 20);\n\nDELETE FROM customer WHERE id = 1;\nSELECT id FROM orders ORDER BY id;\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "What does a foreign key do by default when a parent row still has child rows?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-constraints-d",
+      "conceptIds": [
+        "sql-constraints"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which INSERTs succeed? (Each one is run on its own against the table as shown.)\n\n```sql\nCREATE TABLE item (\n  sku text PRIMARY KEY,\n  price numeric CHECK (price > 0),\n  qty int NOT NULL DEFAULT 0\n);\nINSERT INTO item VALUES ('A1', 5, 10);\n```",
+      "choices": [
+        "`INSERT INTO item (sku, price) VALUES ('B1', 4);`",
+        "`INSERT INTO item (sku, price, qty) VALUES ('B2', 0, 1);`",
+        "`INSERT INTO item (sku, qty) VALUES ('B3', 3);`",
+        "`INSERT INTO item (sku, price, qty) VALUES ('B4', 2, NULL);`",
+        "`INSERT INTO item (sku, price) VALUES ('A1', 7);`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-dml-a",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What total does the final query print?\n\n```sql\nCREATE TABLE cart (item text, qty int);\nINSERT INTO cart VALUES ('pen', 2), ('ink', 1), ('pad', 4);\n\nUPDATE cart SET qty = qty + 1 WHERE qty < 3;\nSELECT sum(qty) FROM cart;\n```",
+      "answerKey": {
+        "accept": [
+          "9"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "The WHERE decides which rows the UPDATE touches; the rows that fail it keep their old qty."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-dml-b",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The statement must return only the keys that were actually inserted as new rows (here just tz) and must leave the existing settings unchanged. Which ending completes it?\n\n```sql\nCREATE TABLE setting (key text PRIMARY KEY, val text);\nINSERT INTO setting VALUES ('theme', 'dark'), ('lang', 'fr');\n\nINSERT INTO setting VALUES ('lang', 'en'), ('tz', 'UTC')\n```",
+      "choices": [
+        "`ON CONFLICT (key) DO UPDATE SET val = EXCLUDED.val RETURNING key;`",
+        "`ON CONFLICT (key) DO NOTHING;`",
+        "`ON CONFLICT (key) DO NOTHING RETURNING key;`",
+        "`RETURNING key;`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-dml-c",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so pen and pad receive their new prices while ink keeps its current price.\n\n```sql\nCREATE TABLE item (sku text PRIMARY KEY, price int);\nCREATE TABLE new_price (sku text, price int);\nINSERT INTO item VALUES ('pen', 3), ('ink', 8), ('pad', 5);\nINSERT INTO new_price VALUES ('pen', 4), ('pad', 6);\n\nUPDATE item\nSET price = new_price.price\nFROM new_price\nWHERE ___;\nSELECT sku, price FROM item ORDER BY sku;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "new_price.sku = item.sku",
+            "item.sku = new_price.sku",
+            "new_price.sku=item.sku",
+            "item.sku=new_price.sku"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-dml-d",
+      "conceptIds": [
+        "sql-dml"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Each tracked visit should add 1 to the counter of its path, so the counter should now read 6, but it reads 1. Click the line responsible.\n\n```sql\nCREATE TABLE page_view (path text PRIMARY KEY, hits int);\nINSERT INTO page_view VALUES ('/home', 5);\n\nINSERT INTO page_view VALUES ('/home', 1)\nON CONFLICT (path) DO UPDATE SET hits = EXCLUDED.hits;\nSELECT hits FROM page_view;\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "In `DO UPDATE SET hits = ...`, the right-hand side can use the stored row (by table name) and the proposed row (EXCLUDED). Which of the two does this line use?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-transactions-a",
+      "conceptIds": [
+        "sql-transactions"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many rows does the cart hold at the end of the script?\n\n```sql\nCREATE TABLE cart_item (id int PRIMARY KEY, sku text);\nINSERT INTO cart_item VALUES (1, 'pen'), (2, 'ink'), (3, 'pad');\n\nBEGIN;\nDELETE FROM cart_item WHERE sku <> 'pen';\nROLLBACK;\nSELECT count(*) FROM cart_item;\n```",
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-transactions-b",
+      "conceptIds": [
+        "sql-transactions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "After the savepoint is rolled back and the transaction commits, which rows does the final query return?\n\n```sql\nCREATE TABLE log (msg text);\n\nBEGIN;\nINSERT INTO log VALUES ('a');\nSAVEPOINT s1;\nINSERT INTO log VALUES ('b');\nROLLBACK TO s1;\nINSERT INTO log VALUES ('c');\nCOMMIT;\nSELECT msg FROM log ORDER BY msg;\n```",
+      "choices": [
+        "`a, b and c`",
+        "`a and c`",
+        "`c only`",
+        "`no rows`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-transactions-c",
+      "conceptIds": [
+        "sql-transactions"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The script must keep the change to A and undo only the change to B, so the last query should show A = 8 and B = 10. It shows 10 for both. Click the line responsible.\n\n```sql\nCREATE TABLE stock (sku text PRIMARY KEY, qty int);\nINSERT INTO stock VALUES ('A', 10), ('B', 10);\n\nBEGIN;\nUPDATE stock SET qty = qty - 2 WHERE sku = 'A';\nSAVEPOINT after_a;\nUPDATE stock SET qty = qty - 5 WHERE sku = 'B';\nROLLBACK;\nCOMMIT;\nSELECT sku, qty FROM stock ORDER BY sku;\n```",
+      "answerKey": {
+        "lines": [
+          8
+        ]
+      },
+      "hints": [
+        "What does a plain ROLLBACK undo, and is there still a transaction left for the COMMIT afterwards?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-transactions-d",
+      "conceptIds": [
+        "sql-transactions"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Two sessions run the same version of the work below at the same moment, each meant to add 1 to n, under the default isolation level and with no retry logic (a statement that raises an error is simply abandoned). Which versions always leave n = 2?\n\n```sql\nCREATE TABLE counter (id int PRIMARY KEY, n int);\nINSERT INTO counter VALUES (1, 0);\n```",
+      "choices": [
+        "A single statement: UPDATE counter SET n = n + 1 WHERE id = 1;",
+        "The app runs SELECT n FROM counter WHERE id = 1; then UPDATE counter SET n = (value read) + 1 WHERE id = 1; as two separate statements.",
+        "BEGIN; SELECT n FROM counter WHERE id = 1 FOR UPDATE; UPDATE counter SET n = (value read) + 1 WHERE id = 1; COMMIT;",
+        "BEGIN; SELECT n FROM counter WHERE id = 1; UPDATE counter SET n = (value read) + 1 WHERE id = 1; COMMIT;",
+        "BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT n FROM counter WHERE id = 1; UPDATE counter SET n = (value read) + 1 WHERE id = 1; COMMIT;"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-locks-a",
+      "conceptIds": [
+        "sql-locks"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Three withdrawals ran at the same moment. Each one first read the balance without locking (all three saw 100), computed the new balance in the application, and wrote it with the UPDATE shown. The writes are applied in the order shown. What does the final query return?\n\n```sql\nCREATE TABLE account (account_id int PRIMARY KEY, balance int);\nINSERT INTO account VALUES (1, 100);\nUPDATE account SET balance = 95 WHERE account_id = 1;  -- withdraw 5\nUPDATE account SET balance = 80 WHERE account_id = 1;  -- withdraw 20\nUPDATE account SET balance = 90 WHERE account_id = 1;  -- withdraw 10\nSELECT balance FROM account WHERE account_id = 1;\n```",
+      "answerKey": {
+        "accept": [
+          "90"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Each UPDATE assigns a fixed number; it does not look at what the previous UPDATE left in the row."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-locks-b",
+      "conceptIds": [
+        "sql-locks"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "A booking tool wants to lock seats with SELECT ... FOR UPDATE. Which of these statements are rejected with an error instead of locking rows?\n\n```sql\nCREATE TABLE seat (seat_id int PRIMARY KEY, row_no int, held boolean);\nINSERT INTO seat VALUES (1, 1, false), (2, 1, true), (3, 2, false);\n```",
+      "choices": [
+        "`SELECT count(*) FROM seat WHERE NOT held FOR UPDATE;`",
+        "`SELECT seat_id FROM seat WHERE NOT held ORDER BY seat_id LIMIT 1 FOR UPDATE;`",
+        "`SELECT row_no, count(*) FROM seat GROUP BY row_no FOR UPDATE;`",
+        "`SELECT seat_id FROM seat WHERE NOT held FOR UPDATE SKIP LOCKED;`",
+        "`SELECT DISTINCT row_no FROM seat FOR UPDATE;`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "A lock is placed on actual table rows. Ask which single table row each result row of the statement corresponds to."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-locks-c",
+      "conceptIds": [
+        "sql-locks"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Each worker must claim exactly one queued job: the lowest job_id, which its transaction locks first. After this worker commits, job 2 is also 'running' although it should still be 'queued'. Click the line responsible.\n\n```sql\nCREATE TABLE job (job_id int PRIMARY KEY, status text);\nINSERT INTO job VALUES (1, 'queued'), (2, 'queued'), (3, 'done');\nBEGIN;\nSELECT job_id FROM job WHERE status = 'queued' ORDER BY job_id LIMIT 1 FOR UPDATE;\nUPDATE job SET status = 'running' WHERE status = 'queued';\nCOMMIT;\nSELECT job_id, status FROM job ORDER BY job_id;\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Which rows does this UPDATE touch, and does the earlier locking SELECT limit that set?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-locks-d",
+      "conceptIds": [
+        "sql-locks"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Two transfers run at the same time: transfer(1, 2, 10) and transfer(2, 1, 5). Every so often one of them is aborted with \"deadlock detected\". Which change guarantees these two calls can no longer deadlock each other, while both still complete without an error?\n\n```sql\nCREATE TABLE account (account_id int PRIMARY KEY, balance int);\nINSERT INTO account VALUES (1, 100), (2, 100);\n-- transfer(from_id, to_id, amount) runs this in one transaction:\nBEGIN;\nSELECT balance FROM account WHERE account_id = from_id FOR UPDATE;\nSELECT balance FROM account WHERE account_id = to_id FOR UPDATE;\nUPDATE account SET balance = balance - amount WHERE account_id = from_id;\nUPDATE account SET balance = balance + amount WHERE account_id = to_id;\nCOMMIT;\n```",
+      "choices": [
+        "Run each transfer at SERIALIZABLE isolation so conflicting writes are ordered",
+        "Add NOWAIT to both FOR UPDATE reads so a transaction never waits for a lock",
+        "Replace both FOR UPDATE reads with plain SELECTs, because the UPDATEs lock the rows anyway",
+        "Lock both rows in one SELECT with ORDER BY account_id FOR UPDATE, always lowest id first"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Trace which row each transfer locks first, and which row it then waits for."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-indexes-a",
+      "conceptIds": [
+        "sql-indexes"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A report needs the invoices due in March 2024. Which WHERE clause lets PostgreSQL search the index below instead of checking every invoice?\n\n```sql\nCREATE TABLE invoice (invoice_id int PRIMARY KEY, due_date date, total numeric);\nINSERT INTO invoice VALUES (1, '2024-02-20', 90), (2, '2024-03-10', 45), (3, '2024-03-28', 12);\nCREATE INDEX invoice_due_idx ON invoice (due_date);\n```",
+      "choices": [
+        "`WHERE extract(month FROM due_date) = 3 AND extract(year FROM due_date) = 2024`",
+        "`WHERE due_date::text LIKE '2024-03%'`",
+        "`WHERE due_date >= '2024-03-01' AND due_date < '2024-04-01'`",
+        "`WHERE date_trunc('month', due_date) = '2024-03-01'`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-indexes-b",
+      "conceptIds": [
+        "sql-indexes"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Members must be found by email regardless of letter case, through an index. Fill the blank so the plan below searches `member_email_lower_idx`. (`enable_seqscan = off` only makes this tiny demo show the index when one is usable.)\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, email text);\nINSERT INTO member VALUES (1, 'Ada@Example.com'), (2, 'bo@example.com');\nSET enable_seqscan = off;\nCREATE INDEX member_email_lower_idx ON member (___);\nEXPLAIN (COSTS OFF) SELECT member_id FROM member WHERE lower(email) = 'ada@example.com';\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "lower(email)",
+            "LOWER(email)"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-indexes-c",
+      "conceptIds": [
+        "sql-indexes"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A member may have many cancelled subscriptions but at most one active one. Subscription 1 is cancelled, yet adding an active subscription for the same member fails with a duplicate-key error. Click the line responsible.\n\n```sql\nCREATE TABLE subscription (sub_id int PRIMARY KEY, member_id int, active boolean);\nINSERT INTO subscription VALUES (1, 7, false);\nCREATE UNIQUE INDEX subscription_member_idx ON subscription (member_id);\nINSERT INTO subscription VALUES (2, 7, true);\nSELECT sub_id, active FROM subscription ORDER BY sub_id;\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Which rows does this unique index cover, and should the cancelled row be one of them?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-indexes-d",
+      "conceptIds": [
+        "sql-indexes"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "With the index below, which queries can PostgreSQL answer by reading rows straight from the index in the requested order, so that the plan contains no Sort step?\n\n```sql\nCREATE TABLE purchase (purchase_id int PRIMARY KEY, member_id int, created_at date, total int);\nINSERT INTO purchase VALUES (1, 7, '2024-01-05', 30), (2, 7, '2024-02-01', 12), (3, 9, '2024-01-20', 45);\nCREATE INDEX purchase_member_created_idx ON purchase (member_id, created_at DESC);\n```",
+      "choices": [
+        "`WHERE member_id = 7 ORDER BY created_at DESC`",
+        "`WHERE member_id >= 7 ORDER BY created_at DESC`",
+        "`WHERE member_id = 7 ORDER BY created_at`",
+        "`WHERE created_at >= '2024-01-01' ORDER BY created_at DESC`",
+        "`WHERE member_id = 7 ORDER BY total`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [
+        "An index scan returns rows ordered by member_id first, and by created_at only among rows that share one member_id."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-views-a",
+      "conceptIds": [
+        "sql-views"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "After these changes, how many bookings does the view `held_booking` report in the final query?\n\n```sql\nCREATE TABLE booking (booking_id int PRIMARY KEY, room text, status text);\nINSERT INTO booking VALUES (1, 'A1', 'held'), (2, 'A1', 'confirmed'), (3, 'B2', 'held');\nCREATE VIEW held_booking AS SELECT booking_id, room FROM booking WHERE status = 'held';\nUPDATE booking SET status = 'confirmed' WHERE booking_id = 1;\nINSERT INTO booking VALUES (4, 'B2', 'held'), (5, 'C3', 'held');\nDELETE FROM booking WHERE booking_id = 3;\nSELECT count(*) FROM held_booking;\n```",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "The view holds no rows of its own: apply the three data changes to booking first, then run the view's filter once."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-views-b",
+      "conceptIds": [
+        "sql-views"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What do the two SELECT statements print, in order?\n\n```sql\nCREATE TABLE sale (sale_id int PRIMARY KEY, amount int);\nINSERT INTO sale VALUES (1, 10), (2, 20);\nCREATE MATERIALIZED VIEW sale_total AS SELECT sum(amount) AS total FROM sale;\nINSERT INTO sale VALUES (3, 30);\nSELECT total FROM sale_total;\nREFRESH MATERIALIZED VIEW sale_total;\nINSERT INTO sale VALUES (4, 40);\nSELECT total FROM sale_total;\n```",
+      "choices": [
+        "30, then 60",
+        "60, then 100",
+        "30, then 100",
+        "60, then 60"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "After the REFRESH, which sale rows are in the stored result, and does the later INSERT change that result?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-views-c",
+      "conceptIds": [
+        "sql-views"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Staff add members through the view `active_member`, which must only accept active members. The INSERT of the inactive member Bo should be rejected with an error, but it succeeds and Bo is stored. Click the line responsible.\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, name text, active boolean);\nINSERT INTO member VALUES (1, 'Ada', true);\nCREATE VIEW active_member AS SELECT member_id, name, active FROM member WHERE active;\nINSERT INTO active_member VALUES (2, 'Bo', false);\nSELECT member_id, name FROM member ORDER BY member_id;\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "The view's WHERE clause filters what you read through it, but nothing yet makes it apply to rows written through it."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-views-d",
+      "conceptIds": [
+        "sql-views"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "The dashboard must refresh `region_total` without blocking readers (REFRESH ... CONCURRENTLY), which requires a unique index whose columns identify each row of the materialized view. Fill the blank so the script ends by printing north|17, south|17 and west|9.\n\n```sql\nCREATE TABLE sale (sale_id int PRIMARY KEY, region text, amount int);\nINSERT INTO sale VALUES (1, 'north', 10), (2, 'north', 7), (3, 'south', 17);\nCREATE MATERIALIZED VIEW region_total AS SELECT region, sum(amount) AS total FROM sale GROUP BY region;\nCREATE UNIQUE INDEX region_total_idx ON region_total (___);\nINSERT INTO sale VALUES (4, 'west', 9);\nREFRESH MATERIALIZED VIEW CONCURRENTLY region_total;\nSELECT region, total FROM region_total ORDER BY region;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "region",
+            "region, total"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-routines-a",
+      "conceptIds": [
+        "sql-routines"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many characters long is the stored email according to the final query?\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, email text);\nCREATE FUNCTION normalize_email() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  NEW.email := lower(trim(NEW.email));\n  RETURN NEW;\nEND;\n$$;\nCREATE TRIGGER member_normalize BEFORE INSERT ON member\n  FOR EACH ROW EXECUTE FUNCTION normalize_email();\nINSERT INTO member VALUES (1, '  Ada@Example.COM ');\nSELECT length(email) FROM member WHERE member_id = 1;\n```",
+      "answerKey": {
+        "accept": [
+          "15"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-routines-b",
+      "conceptIds": [
+        "sql-routines"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Closing ticket 1 should leave it with the title 'Login fails [closed]' and status 'closed'. Instead the UPDATE seems to do nothing: the final query still shows the original title and status 'open'. Click the line responsible.\n\n```sql\nCREATE TABLE ticket (ticket_id int PRIMARY KEY, title text, status text);\nINSERT INTO ticket VALUES (1, 'Login fails', 'open');\nCREATE FUNCTION close_stamp() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  NEW.title := NEW.title || ' [closed]';\n  RETURN NULL;\nEND;\n$$;\nCREATE TRIGGER ticket_close BEFORE UPDATE OF status ON ticket\n  FOR EACH ROW WHEN (NEW.status = 'closed') EXECUTE FUNCTION close_stamp();\nUPDATE ticket SET status = 'closed' WHERE ticket_id = 1;\nSELECT title, status FROM ticket;\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "Look at what the trigger function hands back to PostgreSQL once it has changed the row, and what that value means for a BEFORE trigger."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-routines-c",
+      "conceptIds": [
+        "sql-routines"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "stock_log must record how much each item's quantity changed (negative for a decrease). Fill the blank so the final query prints ink|6 and pen|-3.\n\n```sql\nCREATE TABLE stock (item text PRIMARY KEY, qty int);\nCREATE TABLE stock_log (item text, delta int);\nINSERT INTO stock VALUES ('pen', 10), ('ink', 4);\nCREATE FUNCTION log_stock() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO stock_log VALUES (NEW.item, ___);\n  RETURN NULL;\nEND;\n$$;\nCREATE TRIGGER stock_audit AFTER UPDATE ON stock\n  FOR EACH ROW EXECUTE FUNCTION log_stock();\nUPDATE stock SET qty = qty - 3 WHERE item = 'pen';\nUPDATE stock SET qty = qty + 6 WHERE item = 'ink';\nSELECT item, delta FROM stock_log ORDER BY item;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "NEW.qty - OLD.qty",
+            "NEW.qty-OLD.qty",
+            "new.qty - old.qty",
+            "-(OLD.qty - NEW.qty)"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-routines-d",
+      "conceptIds": [
+        "sql-routines"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "How many rows does the final query count?\n\n```sql\nCREATE TABLE item (item_id int PRIMARY KEY, qty int);\nCREATE TABLE item_log (item_id int);\nINSERT INTO item VALUES (1, 3), (2, 12), (3, 25), (4, 10);\nCREATE FUNCTION log_change() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO item_log VALUES (NEW.item_id);\n  RETURN NEW;\nEND;\n$$;\nCREATE TRIGGER item_change AFTER UPDATE ON item\n  FOR EACH ROW WHEN (OLD.qty IS DISTINCT FROM NEW.qty) EXECUTE FUNCTION log_change();\nUPDATE item SET qty = least(qty, 10);\nSELECT count(*) FROM item_log;\n```",
+      "choices": [
+        "4: once for every row the UPDATE visited",
+        "2: once for each row whose qty actually changed",
+        "1: once for the whole statement",
+        "0: an AFTER trigger cannot write to another table"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Apply least(qty, 10) to each row, then keep only the rows where the new qty differs from the old one."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-jsonb-a",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many members does the final query count?\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, profile jsonb);\nINSERT INTO member VALUES (1, '{\"nick\": \"Ace\"}'), (2, '{\"nick\": null}'), (3, '{}'), (4, '{\"nick\": \"\"}');\nSELECT count(*) FROM member WHERE profile ->> 'nick' IS NULL;\n```",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "How does ->> report a key that is absent, and how does it report a key whose JSON value is null?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-jsonb-b",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which WHERE clause returns exactly the orders that have the 'rush' tag and ship to Germany (only order 1)?\n\n```sql\nCREATE TABLE orders (order_id int PRIMARY KEY, meta jsonb);\nINSERT INTO orders VALUES\n  (1, '{\"tags\": [\"gift\", \"rush\"], \"ship\": {\"country\": \"DE\", \"express\": false}}'),\n  (2, '{\"tags\": [\"rush\"], \"ship\": {\"country\": \"FR\", \"express\": true}}'),\n  (3, '{\"tags\": [\"gift\"], \"ship\": {\"country\": \"DE\", \"express\": true}}');\n```",
+      "choices": [
+        "`WHERE meta -> 'tags' = '[\"rush\"]' AND meta #>> '{ship,country}' = 'DE'`",
+        "`WHERE meta @> '{\"tags\": [\"rush\"]}' OR meta @> '{\"ship\": {\"country\": \"DE\"}}'`",
+        "`WHERE meta @> '{\"tags\": \"rush\", \"ship\": \"DE\"}'`",
+        "`WHERE meta @> '{\"tags\": [\"rush\"], \"ship\": {\"country\": \"DE\"}}'`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-jsonb-c",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The query should list the members aged 18 or over (Lu and Mo), but it returns Kai and Lu. Click the line responsible.\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, name text, profile jsonb);\nINSERT INTO member VALUES (1, 'Kai', '{\"age\": 9}'), (2, 'Lu', '{\"age\": 25}'), (3, 'Mo', '{\"age\": 100}');\nSELECT name\nFROM member\nWHERE profile ->> 'age' >= '18'\nORDER BY member_id;\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Compare the strings '100' and '18' one character at a time, from the left."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-jsonb-d",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "The table below has a default GIN index on `payload`. Which filters can PostgreSQL answer by searching that index?\n\n```sql\nCREATE TABLE event (event_id int PRIMARY KEY, payload jsonb);\nINSERT INTO event VALUES (1, '{\"type\": \"click\", \"user_id\": 4, \"qty\": 2}'), (2, '{\"type\": \"view\", \"qty\": 9}');\nCREATE INDEX event_payload_idx ON event USING gin (payload);\n```",
+      "choices": [
+        "`WHERE payload @> '{\"type\": \"click\"}'`",
+        "`WHERE payload ->> 'type' = 'click'`",
+        "`WHERE payload ? 'user_id'`",
+        "`WHERE payload -> 'type' = '\"click\"'`",
+        "`WHERE (payload ->> 'qty')::int > 5`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-migrations-a",
+      "conceptIds": [
+        "sql-migrations"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many members does the final query count on the free plan?\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, name text);\nINSERT INTO member VALUES (1, 'Ada'), (2, 'Bo'), (3, 'Cy');\nALTER TABLE member ADD COLUMN plan text;\nALTER TABLE member ALTER COLUMN plan SET DEFAULT 'free';\nINSERT INTO member (member_id, name) VALUES (4, 'Di');\nSELECT count(*) FROM member WHERE plan = 'free';\n```",
+      "answerKey": {
+        "accept": [
+          "1"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Does SET DEFAULT rewrite the three rows that already exist, or only rows inserted after it?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-migrations-b",
+      "conceptIds": [
+        "sql-migrations"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "The column `cents` holds numbers stored as text, and the migration converts it to int keeping the values. Fill the blank so the final query prints ink|1251 and pen|151.\n\n```sql\nCREATE TABLE price (item text PRIMARY KEY, cents text);\nINSERT INTO price VALUES ('pen', '150'), ('ink', '1250');\nALTER TABLE price ALTER COLUMN cents TYPE int USING ___;\nSELECT item, cents + 1 AS next FROM price ORDER BY item;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "cents::int",
+            "cents::integer",
+            "CAST(cents AS int)",
+            "CAST(cents AS integer)",
+            "cents::int4"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-migrations-c",
+      "conceptIds": [
+        "sql-migrations"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The migration should give every existing member a handle taken from the email, and then print them. Instead it aborts with a not-null error before the backfill UPDATE runs. Click the line responsible.\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, email text NOT NULL);\nINSERT INTO member VALUES (1, 'ada@example.com'), (2, 'bo@example.com');\nALTER TABLE member ADD COLUMN handle text NOT NULL;\nUPDATE member SET handle = split_part(email, '@', 1);\nSELECT member_id, handle FROM member ORDER BY member_id;\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "At the moment this ALTER runs, what value would the existing rows get for the new column?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-migrations-d",
+      "conceptIds": [
+        "sql-migrations"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "The running version of the app only ever executes the two statements at the end of the script below. A migration is applied to the populated table while that version is still serving traffic. Which single migration statements can be applied and leave both app statements working?\n\n```sql\nCREATE TABLE member (member_id serial PRIMARY KEY, name text NOT NULL, email text);\nINSERT INTO member (name, email) VALUES ('Ada', 'ada@example.com');\n-- old app:\nINSERT INTO member (name, email) VALUES ('Bo', 'bo@example.com');\nSELECT name, email FROM member ORDER BY name;\n```",
+      "choices": [
+        "`ALTER TABLE member ADD COLUMN phone text;`",
+        "`ALTER TABLE member RENAME COLUMN email TO contact_email;`",
+        "`ALTER TABLE member ADD COLUMN tier text NOT NULL DEFAULT 'free';`",
+        "`ALTER TABLE member ADD COLUMN tier text NOT NULL;`",
+        "`ALTER TABLE member DROP COLUMN email;`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-rls-a",
+      "conceptIds": [
+        "sql-rls"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "As report_app, how many documents with a title starting with Q does the final query count?\n\n```sql\n-- role report_app already exists\nCREATE TABLE document (doc_id int PRIMARY KEY, tenant_id int, title text);\nINSERT INTO document VALUES (1, 10, 'Q1 plan'), (2, 20, 'Q1 budget'), (3, 20, 'Hiring'), (4, 20, 'Q2 plan');\nALTER TABLE document ENABLE ROW LEVEL SECURITY;\nCREATE POLICY tenant_isolation ON document USING (tenant_id = current_setting('app.tenant')::int);\nGRANT SELECT ON document TO report_app;\nSET ROLE report_app;\nSET app.tenant = '20';\nSELECT count(*) FROM document WHERE title LIKE 'Q%';\n```",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Decide which documents the role can see at all before applying the title filter."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-rls-b",
+      "conceptIds": [
+        "sql-rls"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does the final query print?\n\n```sql\n-- role ledger_app already exists\nCREATE TABLE entry (entry_id int PRIMARY KEY, owner_id int, memo text);\nINSERT INTO entry VALUES (1, 5, 'rent'), (2, 5, 'power');\nALTER TABLE entry ENABLE ROW LEVEL SECURITY;\nCREATE POLICY own_insert ON entry FOR INSERT WITH CHECK (owner_id = 5);\nGRANT SELECT, INSERT ON entry TO ledger_app;\nSET ROLE ledger_app;\nINSERT INTO entry VALUES (3, 5, 'water');\nSELECT count(*) FROM entry;\n```",
+      "choices": [
+        "3: all rows, because the role was granted SELECT",
+        "1: only the row that passed the policy",
+        "0: the INSERT succeeded but no row is visible to the role",
+        "an error: permission denied for table entry"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Which commands does the only policy apply to, and what can the role see for a command with no policy?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-rls-c",
+      "conceptIds": [
+        "sql-rls"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Tenant 20 must see only its own invoices (2 and 3). The role tenant_owner owns the table (it runs the migrations) and is also the role the application connects as, and the application sees invoice 1 as well. Click the line responsible.\n\n```sql\n-- role tenant_owner already exists\nCREATE TABLE invoice (invoice_id int PRIMARY KEY, tenant_id int, total int);\nINSERT INTO invoice VALUES (1, 10, 90), (2, 20, 40), (3, 20, 15);\nALTER TABLE invoice OWNER TO tenant_owner;\nALTER TABLE invoice ENABLE ROW LEVEL SECURITY;\nCREATE POLICY tenant_only ON invoice USING (tenant_id = current_setting('app.tenant')::int);\nSET ROLE tenant_owner;\nSET app.tenant = '20';\nSELECT invoice_id FROM invoice ORDER BY invoice_id;\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Which kind of role is not restricted by the policies of the table it owns?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-rls-d",
+      "conceptIds": [
+        "sql-rls"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these statements raise an error when run as journal_app (each one on its own, right after the setup)?\n\n```sql\n-- role journal_app already exists\nCREATE TABLE journal (entry_id int PRIMARY KEY, owner_id int, body text);\nINSERT INTO journal VALUES (1, 1, 'groceries'), (2, 2, 'taxes');\nALTER TABLE journal ENABLE ROW LEVEL SECURITY;\nCREATE POLICY own_read ON journal FOR SELECT USING (owner_id = current_setting('app.user_id')::int);\nCREATE POLICY own_insert ON journal FOR INSERT WITH CHECK (owner_id = current_setting('app.user_id')::int);\nGRANT SELECT, INSERT, UPDATE ON journal TO journal_app;\nSET ROLE journal_app;\nSET app.user_id = '2';\n```",
+      "choices": [
+        "`INSERT INTO journal VALUES (3, 1, 'draft');`",
+        "`INSERT INTO journal VALUES (3, 2, 'draft');`",
+        "`UPDATE journal SET body = 'x' WHERE entry_id = 2;`",
+        "`DELETE FROM journal WHERE entry_id = 2;`",
+        "`SELECT body FROM journal;`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-app-a",
+      "conceptIds": [
+        "sql-app"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The text typed into a search box is passed to the prepared statement as a bound value. A visitor types  x' OR '1'='1  into the box (the call below shows exactly that text). What number does the final statement return?\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, name text, tier text);\nINSERT INTO member VALUES (1, 'Ada', 'gold'), (2, 'Bo', 'free'), (3, 'Cy', 'free');\nPREPARE find_member(text) AS SELECT count(*) FROM member WHERE name = $1;\nEXECUTE find_member('x'' OR ''1''=''1');\n```",
+      "answerKey": {
+        "accept": [
+          "0"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "A bound value is compared as one complete string. Does any member have exactly that name?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-app-b",
+      "conceptIds": [
+        "sql-app"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A page lists customers 1 and 3. Today the app runs `SELECT order_id, total FROM orders WHERE customer_id = $1` once per customer, two round trips. Which single prepared statement returns the same rows for the id array {1, 3} in one round trip?\n\n```sql\nCREATE TABLE orders (order_id int PRIMARY KEY, customer_id int, total int);\nINSERT INTO orders VALUES (10, 1, 30), (11, 3, 45), (12, 1, 12), (13, 2, 8);\n```",
+      "choices": [
+        "`PREPARE q(int[]) AS SELECT order_id, total FROM orders WHERE customer_id = ANY($1) ORDER BY order_id;`",
+        "`PREPARE q(int[]) AS SELECT order_id, total FROM orders WHERE customer_id = $1 ORDER BY order_id;`",
+        "`PREPARE q(int[]) AS SELECT order_id, total FROM orders WHERE customer_id = ALL($1) ORDER BY order_id;`",
+        "`PREPARE q(int[]) AS SELECT order_id, total FROM orders WHERE customer_id BETWEEN ($1)[1] AND ($1)[2] ORDER BY order_id;`"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-app-c",
+      "conceptIds": [
+        "sql-app"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The listing is supposed to come back sorted by the column named in the argument (here total, so rows 2, 1, 3). Instead the rows always come back in insertion order, whatever the argument is. Click the line responsible.\n\n```sql\nCREATE TABLE purchase (purchase_id int PRIMARY KEY, total int);\nINSERT INTO purchase VALUES (1, 30), (2, 12), (3, 45);\nPREPARE listing(text) AS\nSELECT purchase_id, total FROM purchase\nORDER BY $1;\nEXECUTE listing('total');\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "What does ORDER BY do with a value that is the same for every row?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-app-d",
+      "conceptIds": [
+        "sql-app"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "A developer tries to turn each of these statements into a prepared statement with a bound parameter. Which ones does PostgreSQL reject with an error?\n\n```sql\nCREATE TABLE purchase (purchase_id int PRIMARY KEY, total int);\nINSERT INTO purchase VALUES (1, 30), (2, 12), (3, 45);\n```",
+      "choices": [
+        "`PREPARE q(int) AS SELECT purchase_id FROM purchase LIMIT $1;`",
+        "`PREPARE q(text) AS SELECT purchase_id FROM $1;`",
+        "`PREPARE q(numeric) AS SELECT purchase_id FROM purchase WHERE total > $1;`",
+        "`PREPARE q(text) AS ALTER TABLE purchase RENAME COLUMN total TO $1;`",
+        "`PREPARE q(int, int) AS INSERT INTO purchase (purchase_id, total) VALUES ($1, $2);`"
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-catalog-q1",
+      "conceptIds": [
+        "sql-jsonb",
+        "sql-null"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "The old blue mug is cheaper than the current mug, yet it never appears in the catalog search. In report.sql, click the line responsible for its omission.",
+      "codeRef": {
+        "repoId": "sql-s2-catalog",
+        "file": "setup/seed.sql"
+      },
+      "answerKey": {
+        "file": "queries/report.sql",
+        "range": [
+          12,
+          12
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-catalog-q2",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Set product 2 (Lamp) to color blue with tags ['home','gift'] and price 14. What result position and tag count does it receive?",
+      "codeRef": {
+        "repoId": "sql-s2-catalog",
+        "file": "setup/seed.sql"
+      },
+      "choices": [
+        "2|2",
+        "1|2",
+        "No matching result",
+        "2|1"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-catalog-q3",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "What value does attrs->>'color' return for product 4, whose attrs object has no color key?",
+      "codeRef": {
+        "repoId": "sql-s2-catalog",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "∅",
+          "NULL",
+          "(null)"
+        ],
+        "match": "text"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-catalog-q4",
+      "conceptIds": [
+        "sql-jsonb",
+        "sql-null"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which product rows satisfy candidates before the price filter?",
+      "codeRef": {
+        "repoId": "sql-s2-catalog",
+        "file": "queries/report.sql"
+      },
+      "choices": [
+        "The active Mug.",
+        "The retired Old mug.",
+        "The active Lamp.",
+        "Only retired rows satisfy the active blue-product filter."
+      ],
+      "answerKey": {
+        "correct": [
+          0
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-catalog-q5",
+      "conceptIds": [
+        "sql-jsonb",
+        "sql-null"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Describe how JSONB containment, scalar extraction, the CASE expression, and SQL NULL handling shape this search result.",
+      "codeRef": {
+        "repoId": "sql-s2-catalog",
+        "file": "queries/report.sql"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "filter",
+          "point": "Explains how the active predicate and JSONB containment select matching products.",
+          "weight": 2
+        },
+        {
+          "id": "shape",
+          "point": "Explains the difference between text extraction for color and JSONB extraction for tags.",
+          "weight": 2
+        },
+        {
+          "id": "null",
+          "point": "Explains how the CASE labels an unknown price and how the later price predicate affects displayed rows.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 4,
+      "task": "explain-file"
+    },
+    {
+      "id": "sql-s2-ledger-q1",
+      "conceptIds": [
+        "sql-windows",
+        "sql-cte",
+        "sql-aggregate"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "An account has a 50.00 credit in the transaction feed, but that entry does not change the balance in the daily ledger. In report.sql, click the line responsible for the difference.",
+      "codeRef": {
+        "repoId": "sql-s2-ledger",
+        "file": "setup/seed.sql"
+      },
+      "answerKey": {
+        "file": "queries/report.sql",
+        "range": [
+          10,
+          10
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-ledger-q2",
+      "conceptIds": [
+        "sql-windows",
+        "sql-aggregate"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "After the pending entry is posted and corrected to 12.00, what balance does account 1 show for 2026-04-02?",
+      "codeRef": {
+        "repoId": "sql-s2-ledger",
+        "file": "queries/report.sql"
+      },
+      "choices": [
+        "82.00",
+        "150.00",
+        "70.00",
+        "120.00"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-ledger-q3",
+      "conceptIds": [
+        "sql-cte",
+        "sql-aggregate"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "How many account/day rows does the daily CTE produce?",
+      "codeRef": {
+        "repoId": "sql-s2-ledger",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-ledger-q4",
+      "conceptIds": [
+        "sql-windows"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which statements describe the window expressions?",
+      "codeRef": {
+        "repoId": "sql-s2-ledger",
+        "file": "queries/report.sql"
+      },
+      "choices": [
+        "Pending entry 3 participates in the denominator.",
+        "The day_share denominator is restricted to the current account.",
+        "The balance frame includes the current ledger day.",
+        "The balance restarts for each account."
+      ],
+      "answerKey": {
+        "correct": [
+          2,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-ledger-q5",
+      "conceptIds": [
+        "sql-windows",
+        "sql-cte"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "What balance_change does the report show for account 1 on 2026-04-02?",
+      "codeRef": {
+        "repoId": "sql-s2-ledger",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "-30.00"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-members-q1",
+      "conceptIds": [
+        "sql-joins",
+        "sql-null",
+        "sql-aggregate"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "A newly registered member with no activity still appears in the engagement export with zero event counts. In report.sql, click the line that allows this row to appear.",
+      "codeRef": {
+        "repoId": "sql-s2-members",
+        "file": "setup/seed.sql"
+      },
+      "answerKey": {
+        "file": "queries/report.sql",
+        "range": [
+          24,
+          24
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-members-q2",
+      "conceptIds": [
+        "sql-windows",
+        "sql-aggregate",
+        "sql-joins"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "After member 2 is moved to the gold tier and makes one purchase, how many gold members share rank 1?",
+      "codeRef": {
+        "repoId": "sql-s2-members",
+        "file": "queries/report.sql"
+      },
+      "choices": [
+        "2",
+        "3",
+        "1",
+        "∅"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-members-q3",
+      "conceptIds": [
+        "sql-null",
+        "sql-jsonb"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "What tier value does the report show for member 2?",
+      "codeRef": {
+        "repoId": "sql-s2-members",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "∅",
+          "NULL",
+          "(null)"
+        ],
+        "match": "text"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-members-q4",
+      "conceptIds": [
+        "sql-joins",
+        "sql-aggregate",
+        "sql-null",
+        "sql-windows",
+        "sql-jsonb"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which statements match the fixture and a new member with a missing tier and no activity?",
+      "codeRef": {
+        "repoId": "sql-s2-members",
+        "file": "queries/report.sql"
+      },
+      "choices": [
+        "A new no-tier member ties with member 2 at purchase_rank 1.",
+        "Member 2 remains in the report with zero counts.",
+        "Member 2 has a last_seen timestamp from the latest activity overall.",
+        "Member 1 rank is based on purchase count, not login count."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-members-q5",
+      "conceptIds": [
+        "sql-windows",
+        "sql-jsonb"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "How many members are placed in the NULL tier partition after JSON text extraction?",
+      "codeRef": {
+        "repoId": "sql-s2-members",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "1"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-monthly-q1",
+      "conceptIds": [
+        "sql-aggregate",
+        "sql-null",
+        "sql-joins"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Finance analysts say customers without invoices vanish; in report.sql, locate the report condition that removes their grouped row.",
+      "codeRef": {
+        "repoId": "sql-s2-monthly",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "file": "queries/report.sql",
+        "range": [
+          66,
+          66
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-monthly-q2",
+      "conceptIds": [
+        "sql-time",
+        "sql-aggregate"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "For customer 1 (Asha), insert a March 1, 2026 open invoice for 8.00 and correct it to 9.00. What invoice count and open total does March show?",
+      "codeRef": {
+        "repoId": "sql-s2-monthly",
+        "file": "queries/report.sql"
+      },
+      "choices": [
+        "1|8.00",
+        "1|9.00",
+        "1|0.00",
+        "2|9.00"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-monthly-q3",
+      "conceptIds": [
+        "sql-time",
+        "sql-null"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "For customer 1, what does the uncoalesced paid FILTER sum return for the UTC February bucket?",
+      "codeRef": {
+        "repoId": "sql-s2-monthly",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "∅",
+          "NULL",
+          "(null)"
+        ],
+        "match": "text"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-monthly-q4",
+      "conceptIds": [
+        "sql-time",
+        "sql-null",
+        "sql-aggregate",
+        "sql-joins"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which statements match the no-invoice customer, an open-only month, and the UTC month boundary?",
+      "codeRef": {
+        "repoId": "sql-s2-monthly",
+        "file": "queries/report.sql"
+      },
+      "choices": [
+        "The no-invoice row has count(invoice_id)=0 before the outer filter.",
+        "A month with only open invoices has paid_total displayed as 0.00.",
+        "The no-invoice row survives the outer WHERE.",
+        "A timestamp of 2026-03-01 00:30+01 falls in the 2026-02 UTC bucket."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-monthly-q5",
+      "conceptIds": [
+        "sql-joins",
+        "sql-aggregate",
+        "sql-time"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain how the report turns invoice rows into monthly customer totals, including how missing values and the time-zone boundary affect the result.",
+      "codeRef": {
+        "repoId": "sql-s2-monthly",
+        "file": "queries/report.sql"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "bucket",
+          "point": "Explains why timestamps are converted to UTC before truncating to a month.",
+          "weight": 2
+        },
+        {
+          "id": "grain",
+          "point": "Explains how the customer left join and invoice_id count shape a no-invoice customer group.",
+          "weight": 2
+        },
+        {
+          "id": "filter",
+          "point": "Explains why the outer month predicate removes that group and what the filtered sums display.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 4,
+      "task": "explain-file"
+    },
+    {
+      "id": "sql-s2-queue-q1",
+      "conceptIds": [
+        "sql-joins",
+        "sql-aggregate"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "A ticket assigned to a former staff member still adds to the queue backlog, but it is absent from that staff member’s claim total. In report.sql, click the line responsible for that difference.",
+      "codeRef": {
+        "repoId": "sql-s2-queue",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "file": "queries/report.sql",
+        "range": [
+          30,
+          30
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-queue-q2",
+      "conceptIds": [
+        "sql-joins",
+        "sql-aggregate"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "After ticket 20 is reprioritized to 7, what billing backlog count and maximum urgency does the dashboard show?",
+      "codeRef": {
+        "repoId": "sql-s2-queue",
+        "file": "queries/report.sql"
+      },
+      "choices": [
+        "2|5",
+        "1|5",
+        "2|7",
+        "1|7"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s2-queue-q3",
+      "conceptIds": [
+        "sql-null",
+        "sql-joins"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "How many rows does the final dashboard return for billing in the fixture?",
+      "codeRef": {
+        "repoId": "sql-s2-queue",
+        "file": "queries/report.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "1"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s2-queue-q4",
+      "conceptIds": [
+        "sql-null",
+        "sql-aggregate",
+        "sql-joins"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which statements are true about ticket 20, ticket 22, and the final join?",
+      "codeRef": {
+        "repoId": "sql-s2-queue",
+        "file": "queries/report.sql"
+      },
+      "choices": [
+        "The claims CTE counts closed tickets.",
+        "Ticket 22 contributes to sales open_count and to Rin’s active claim count.",
+        "A queue with no active claim is removed by the final join.",
+        "Ticket 20 contributes to billing open_count despite having no agent."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s2-queue-q5",
+      "conceptIds": [
+        "sql-aggregate",
+        "sql-null"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain why backlog totals and claim counts can disagree, tracing the rows through the two aggregations.",
+      "codeRef": {
+        "repoId": "sql-s2-queue",
+        "file": "queries/report.sql"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "backlog",
+          "point": "Explains that eligible filters closed tickets before queue_totals counts the backlog.",
+          "weight": 2
+        },
+        {
+          "id": "claims",
+          "point": "Explains that claims joins a ticket to an agent and applies the active-agent predicate at a separate grain.",
+          "weight": 2
+        },
+        {
+          "id": "display",
+          "point": "Explains how the final left join and coalesce preserve a queue without a staffed claim row.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 4,
+      "task": "explain-file"
+    },
+    {
+      "id": "sql-s3-enrollment-q1",
+      "conceptIds": [
+        "sql-aggregate",
+        "sql-joins"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "After the review migration and fixture rows are loaded, what audit summary is reported for the first application?",
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "reports/decision_audit.sql"
+      },
+      "choices": [
+        "pending|1|1|0",
+        "accepted|1|1|0",
+        "pending|2|1|0",
+        "pending|2|0|1"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s3-enrollment-q2",
+      "conceptIds": [
+        "sql-dml",
+        "sql-routines"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "The review routine adds a third reviewer to application 1 after the seed migration. What review_id does it return?",
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "functions/record_review.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "4"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s3-enrollment-q3",
+      "conceptIds": [
+        "sql-dml",
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which outcomes follow when an application is inserted and review integrity constraints are exercised?",
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "migrations/001_schema.sql"
+      },
+      "choices": [
+        "A review may reference an application id that does not exist.",
+        "A new application without an explicit state receives pending.",
+        "A recommendation outside accept, decline, or hold is rejected.",
+        "The same reviewer may submit twice for one application."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s3-enrollment-q4",
+      "conceptIds": [
+        "sql-routines",
+        "sql-aggregate",
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "A reviewer records a recommendation. Start at the table it is stored in and end at the audit report; add each object the data passes through, in order.",
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "reports/decision_audit.sql"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "migrations/001_schema.sql",
+            "name": "application_review"
+          },
+          {
+            "file": "functions/record_review.sql",
+            "name": "record_application_review"
+          },
+          {
+            "file": "reports/decision_audit.sql",
+            "name": "review_counts"
+          },
+          {
+            "file": "reports/decision_audit.sql",
+            "name": "decision_audit"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s3-enrollment-q5",
+      "conceptIds": [
+        "sql-routines",
+        "sql-aggregate",
+        "sql-joins",
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Explain how reviewer identity and recommendation constraints protect the write path and how the resulting grouped counts reach the audit view, including why zero-review applications are absent.",
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "reports/decision_audit.sql"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "integrity",
+          "point": "The review row points to an application and is unique per application and reviewer; recommendation is constrained to known values.",
+          "weight": 2
+        },
+        {
+          "id": "write",
+          "point": "The routine inserts a review and returns its generated review_id.",
+          "weight": 2
+        },
+        {
+          "id": "join",
+          "point": "The current inner join emits only applications with a grouped review row; changing to a left join with coalesced counts would retain zero-review applications.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "migrations/001_schema.sql",
+          "name": "application_review"
+        },
+        {
+          "file": "functions/record_review.sql",
+          "name": "record_application_review"
+        },
+        {
+          "file": "reports/decision_audit.sql",
+          "name": "review_counts"
+        }
+      ]
+    },
+    {
+      "id": "sql-s3-enrollment-q6",
+      "conceptIds": [
+        "sql-joins"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "A newly submitted application with no reviews is missing from the export. In the report query, click the join responsible.",
+      "codeRef": {
+        "repoId": "sql-s3-enrollment",
+        "file": "migrations/001_schema.sql"
+      },
+      "answerKey": {
+        "file": "reports/decision_audit.sql",
+        "range": [
+          15,
+          15
+        ]
+      },
+      "hints": [],
+      "difficulty": 5
+    },
+    {
+      "id": "sql-s3-events-q1",
+      "conceptIds": [
+        "sql-joins"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "With a search cutoff of 2026-11-01, which published event and seat count does the search query return?",
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "queries/search_events.sql"
+      },
+      "choices": [
+        "Night Market|1",
+        "Night Market|2",
+        "Night Market|0",
+        "No event|0"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s3-events-q2",
+      "conceptIds": [
+        "sql-dml",
+        "sql-routines"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "The expiry worker runs at 2026-10-14 12:20 UTC. How many seeded holds whose deadline is 12:10 UTC does it cancel?",
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "functions/expire_holds.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "1"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s3-events-q3",
+      "conceptIds": [
+        "sql-routines",
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which outcomes follow from the seeded hold expiry and status-audit trigger?",
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "triggers/order_audit.sql"
+      },
+      "choices": [
+        "The expiry worker cancels an order whose hold deadline has passed.",
+        "Updating an order to its existing status creates a status audit row.",
+        "The trigger records a status transition from held to cancelled.",
+        "A confirmed order may retain a non-NULL hold expiry."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s3-events-q4",
+      "conceptIds": [
+        "sql-routines",
+        "sql-dml",
+        "sql-views",
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "A provider settlement arrives for a held order. Start at the table that holds the order and end at the seat availability report; add each object it passes through, in order.",
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "triggers/order_audit.sql"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "migrations/001_schema.sql",
+            "name": "booking_order"
+          },
+          {
+            "file": "functions/record_payment.sql",
+            "name": "record_payment"
+          },
+          {
+            "file": "triggers/order_audit.sql",
+            "name": "audit_order_status"
+          },
+          {
+            "file": "views/available_seats.sql",
+            "name": "available_seats"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s3-events-q5",
+      "conceptIds": [
+        "sql-routines",
+        "sql-views",
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Explain the reservation and settlement path, then state what the availability view actually reports for a seat on a live hold as written.",
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "functions/record_payment.sql"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "hold",
+          "point": "Reservation locks a seat row, creates a held order with an expiry, and attaches the seat to that order.",
+          "weight": 2
+        },
+        {
+          "id": "settlement",
+          "point": "For p_state = settled, record_payment confirms a still-held order and clears hold_expires_at to satisfy the confirmed_has_no_expiry check; it does not compare the hold deadline with the current time.",
+          "weight": 2
+        },
+        {
+          "id": "audit",
+          "point": "The status trigger records distinct old/new states; as written, the availability view excludes confirmed orders but not live held orders, so a live held seat remains visible.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "functions/reserve_seats.sql",
+          "name": "reserve_seat"
+        },
+        {
+          "file": "functions/record_payment.sql",
+          "name": "record_payment"
+        },
+        {
+          "file": "triggers/order_audit.sql",
+          "name": "audit_order_status"
+        },
+        {
+          "file": "views/available_seats.sql",
+          "name": "available_seats"
+        }
+      ]
+    },
+    {
+      "id": "sql-s3-events-q6",
+      "conceptIds": [
+        "sql-joins",
+        "sql-views"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "A seat attached to a live reservation appears in the public export. In the availability query, click the line responsible.",
+      "codeRef": {
+        "repoId": "sql-s3-events",
+        "file": "queries/search_events.sql"
+      },
+      "answerKey": {
+        "file": "views/available_seats.sql",
+        "range": [
+          6,
+          6
+        ]
+      },
+      "hints": [],
+      "difficulty": 5
+    },
+    {
+      "id": "sql-s3-stock-q1",
+      "conceptIds": [
+        "sql-aggregate",
+        "sql-joins",
+        "sql-views"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "After the inventory migration and seed are loaded, which SKU appears in the reorder queue with its current quantity?",
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "views/reorder_queue.sql"
+      },
+      "choices": [
+        "PAD-02|4",
+        "Both SKUs|21",
+        "PEN-01|17",
+        "PAD-02|5"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s3-stock-q2",
+      "conceptIds": [
+        "sql-dml",
+        "sql-routines",
+        "sql-aggregate"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "A receiving clerk records a movement of -2 for item 2 through the database routine. What quantity does the queue view then expose for that item?",
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "functions/record_movement.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s3-stock-q3",
+      "conceptIds": [
+        "sql-aggregate",
+        "sql-joins",
+        "sql-constraints",
+        "sql-cte"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which outcomes match an active item with no ledger entries, movement aggregation, and the zero-delta integrity rule?",
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "views/reorder_queue.sql"
+      },
+      "choices": [
+        "Adding a movement of -1 to item 1 changes its quantity from 17 to 16.",
+        "An inactive item is included in the queue.",
+        "The table accepts a zero delta.",
+        "A new active item with reorder point 0 appears with quantity 0."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s3-stock-q4",
+      "conceptIds": [
+        "sql-dml",
+        "sql-routines",
+        "sql-views",
+        "sql-constraints",
+        "sql-cte"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "A clerk records a stock change. Start at the table it is stored in and end at the replenishment report; add each object it passes through, in order.",
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "views/reorder_queue.sql"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "migrations/001_schema.sql",
+            "name": "stock_event"
+          },
+          {
+            "file": "functions/record_movement.sql",
+            "name": "record_stock_movement"
+          },
+          {
+            "file": "views/reorder_queue.sql",
+            "name": "on_hand"
+          },
+          {
+            "file": "views/reorder_queue.sql",
+            "name": "reorder_queue"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s3-stock-q5",
+      "conceptIds": [
+        "sql-aggregate",
+        "sql-cte",
+        "sql-views"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Explain how one recorded movement reaches the reorder result. Include the row grain in the view and the effect of an active item with no movement rows.",
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "views/reorder_queue.sql"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "write",
+          "point": "The routine inserts a signed delta tied to the item key and returns the new event identifier.",
+          "weight": 2
+        },
+        {
+          "id": "grain",
+          "point": "The view groups event deltas at one row per active item and treats a missing sum as zero.",
+          "weight": 2
+        },
+        {
+          "id": "threshold",
+          "point": "The outer filter includes quantity equal to or below the item reorder point.",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "migrations/001_schema.sql",
+          "name": "stock_event"
+        },
+        {
+          "file": "functions/record_movement.sql",
+          "name": "record_stock_movement"
+        },
+        {
+          "file": "views/reorder_queue.sql",
+          "name": "on_hand"
+        }
+      ]
+    },
+    {
+      "id": "sql-s3-stock-q6",
+      "conceptIds": [
+        "sql-dml",
+        "sql-routines",
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "A pick of 30 units succeeds even though item 1 has only 17 on hand. In functions/record_movement.sql, click the line that records the delta without first guarding the available quantity.",
+      "codeRef": {
+        "repoId": "sql-s3-stock",
+        "file": "views/reorder_queue.sql"
+      },
+      "answerKey": {
+        "file": "functions/record_movement.sql",
+        "range": [
+          15,
+          15
+        ]
+      },
+      "hints": [],
+      "difficulty": 5
+    },
+    {
+      "id": "sql-s3-subscriptions-q1",
+      "conceptIds": [
+        "sql-aggregate",
+        "sql-views",
+        "sql-null"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "After an unsettled 5.00 payment is added beside the seeded settled payment, what balance does the view show?",
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "views/account_balance.sql"
+      },
+      "choices": [
+        "19.00|10.00|19.00",
+        "19.00|10.00|9.00",
+        "19.00|0.00|19.00",
+        "10.00|19.00|-9.00"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s3-subscriptions-q2",
+      "conceptIds": [
+        "sql-dml",
+        "sql-constraints"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "The invoice creation statement is retried for the same subscription and cycle start with a revised amount of 21. What amount is stored after conflict handling?",
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "queries/create_invoice.sql"
+      },
+      "answerKey": {
+        "accept": [
+          "21.00"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s3-subscriptions-q3",
+      "conceptIds": [
+        "sql-dml",
+        "sql-constraints",
+        "sql-null"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which cycle-boundary outcomes match the recurring-invoice eligibility rule?",
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "queries/create_invoice.sql"
+      },
+      "choices": [
+        "A duplicate invoice for the same subscription and cycle start is accepted.",
+        "A subscription starting on 2026-03-01 is excluded from a cycle ending that date.",
+        "A subscription ending on 2026-02-01 overlaps a cycle beginning that date.",
+        "A payment with settled_at NULL contributes to paid_amount."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s3-subscriptions-q4",
+      "conceptIds": [
+        "sql-joins",
+        "sql-dml",
+        "sql-views",
+        "sql-cte",
+        "sql-aggregate"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "A monthly charge is billed. Start at the table invoices are stored in and end at the account balance report; add each step it passes through, in order.",
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "views/account_balance.sql"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "migrations/001_schema.sql",
+            "name": "invoice"
+          },
+          {
+            "file": "queries/create_invoice.sql"
+          },
+          {
+            "file": "views/account_balance.sql",
+            "name": "paid"
+          },
+          {
+            "file": "views/account_balance.sql",
+            "name": "invoice_balance"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s3-subscriptions-q5",
+      "conceptIds": [
+        "sql-dml",
+        "sql-aggregate",
+        "sql-views",
+        "sql-cte",
+        "sql-null"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Explain how invoice creation and payment rows flow into the account balance, including the difference between settled and unsettled payments.",
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "views/account_balance.sql"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "eligibility",
+          "point": "The insert-select uses the requested cycle boundaries to include overlapping subscriptions and updates the existing cycle row on conflict.",
+          "weight": 2
+        },
+        {
+          "id": "paid",
+          "point": "Only payment rows with a non-NULL settled_at are summed by invoice_id.",
+          "weight": 2
+        },
+        {
+          "id": "balance",
+          "point": "The current inner join returns only invoices having at least one settled-payment aggregate row; COALESCE defaults a NULL amount only after a row joins and does not preserve invoices with no settled payment.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "migrations/001_schema.sql",
+          "name": "invoice"
+        },
+        {
+          "file": "queries/create_invoice.sql"
+        },
+        {
+          "file": "views/account_balance.sql",
+          "name": "paid"
+        }
+      ]
+    },
+    {
+      "id": "sql-s3-subscriptions-q6",
+      "conceptIds": [
+        "sql-null",
+        "sql-joins"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "An invoice with no settled payment is missing from the balance export. In views/account_balance.sql, click the join responsible.",
+      "codeRef": {
+        "repoId": "sql-s3-subscriptions",
+        "file": "migrations/001_schema.sql"
+      },
+      "answerKey": {
+        "file": "views/account_balance.sql",
+        "range": [
+          13,
+          13
+        ]
+      },
+      "hints": [],
+      "difficulty": 5
+    }
+  ],
+  "issues": [
+    {
+      "id": "sql-boss-pgboss-535",
+      "repoId": "sql-boss-pgboss-535",
+      "title": "The Singleton Queue Duplicates Work",
+      "art": "twin-conductor",
+      "text": "A worker requests a batch containing a retried job and a new job with singleton key `invoice:7`. Fetching the batch fails with a duplicate-key error instead of returning work; the queue allows only one job for that key at a time. A normal-policy job in the same batch should still be eligible.",
+      "hints": [
+        "Trace the batch selection before the update marks jobs active.",
+        "Follow how queue policy and the singleton key travel through the candidate rows.",
+        "Check whether the batch update filters duplicate keys before promoting the selected rows."
+      ],
+      "tracePrompt": "Start where the queue manager is set up and end where the batch-fetch SQL is executed. Add each step on the way, in the order it runs.",
+      "goldTrace": [
+        {
+          "file": "src/manager.js",
+          "name": "Manager"
+        },
+        {
+          "file": "src/plans.js",
+          "name": "fetchNextJob"
+        },
+        {
+          "file": "src/manager.js",
+          "name": "fetch"
+        },
+        {
+          "file": "src/db.js",
+          "name": "executeSql"
+        }
+      ],
+      "goldFiles": [
+        "src/plans.js"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/plans.js",
+          "name": "fetchNextJob"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/plans.js",
+          "range": [
+            509,
+            509
+          ]
+        },
+        {
+          "file": "src/plans.js",
+          "range": [
+            516,
+            516
+          ]
+        },
+        {
+          "file": "src/plans.js",
+          "range": [
+            522,
+            523
+          ]
+        }
+      ],
+      "referenceDiff": "diff --git a/src/plans.js b/src/plans.js\nindex 081b14c1e7dd452622e8a077315a07f13886ac9f..0e2f393ae9fff362dc115a6a417d4e7737bac566 100644\n--- a/src/plans.js\n+++ b/src/plans.js\n@@ -506,7 +506,7 @@ function insertVersion (schema, version) {\n function fetchNextJob (schema) {\n   return ({ includeMetadata, priority = true, ignoreStartAfter = false } = {}) => `\n     WITH next as (\n-      SELECT id\n+      SELECT id, singleton_key, policy\n       FROM ${schema}.job\n       WHERE name = $1\n         AND state < '${JOB_STATES.active}'\n@@ -514,13 +514,28 @@ function fetchNextJob (schema) {\n       ORDER BY ${priority ? 'priority desc, ' : ''}created_on, id\n       LIMIT $2\n       FOR UPDATE SKIP LOCKED\n+    ), grouped as (\n+      SELECT\n+        n.id,\n+        n.policy as grouped_policy,\n+        row_number() OVER (\n+          PARTITION BY CASE\n+            WHEN $2 > 1 AND n.policy in ('${QUEUE_POLICIES.singleton}', '${QUEUE_POLICIES.stately}') THEN n.singleton_key -- gate singleton/stately by key per batch\n+            ELSE n.id::text\n+          END\n+        ) as row_number\n+      FROM next n\n     )\n     UPDATE ${schema}.job j SET\n       state = '${JOB_STATES.active}',\n       started_on = now(),\n       retry_count = CASE WHEN started_on IS NOT NULL THEN retry_count + 1 ELSE retry_count END\n-    FROM next\n-    WHERE name = $1 AND j.id = next.id\n+    FROM grouped\n+    WHERE name = $1 AND j.id = grouped.id\n+      AND (\n+        (grouped.grouped_policy IN ('${QUEUE_POLICIES.singleton}', '${QUEUE_POLICIES.stately}') AND grouped.row_number = 1) -- only one per singleton key\n+        OR COALESCE(grouped.grouped_policy, '') NOT IN ('${QUEUE_POLICIES.singleton}', '${QUEUE_POLICIES.stately}') -- other policies unaffected\n+      )\n     RETURNING j.${includeMetadata ? allJobColumns : baseJobColumns}\n   `\n }\n",
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "The candidate query limits a batch of eligible jobs without carrying the singleton key and queue policy into a deduplication step.",
+          "weight": 3
+        },
+        {
+          "id": "rc2",
+          "point": "The update attempts to promote every candidate row, so same-key singleton jobs collide with the active-job uniqueness constraint.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "A retried job and a newer job can coexist in that candidate set even when each was individually eligible.",
+          "weight": 2
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "Carry policy and singleton key into a grouping step over the selected batch.",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Promote only the first row per singleton/stately key while leaving other policies unaffected.",
+          "weight": 3
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Seed the batch with two eligible rows sharing a singleton key and request a batch size greater than one.",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Assert the batch succeeds with one shared-key row active and unrelated standard-policy work still promoted.",
+          "weight": 3
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/plans.js",
+            "range": [
+              490,
+              540
+            ]
+          },
+          {
+            "file": "src/manager.js",
+            "range": [
+              1,
+              140
+            ]
+          },
+          {
+            "file": "src/db.js",
+            "range": [
+              1,
+              47
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/plans.js",
+            "range": [
+              490,
+              545
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "src/plans.js",
+            "range": [
+              490,
+              545
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sql-boss-pgboss-672",
+      "repoId": "sql-boss-pgboss-672",
+      "title": "The Retry Clock Runs Short",
+      "art": "short-fuse-metronome",
+      "text": "A queue is configured with a 10-second retry delay and exponential backoff. The first retry is scheduled after roughly 11–12 seconds instead of the expected 10–20 seconds, and later attempts do not grow at the expected rate.",
+      "hints": [
+        "Trace the retry scheduling expression used after a failed attempt.",
+        "Separate the configured base delay from the jittered multiplier.",
+        "Compare how the base delay combines with the exponential term."
+      ],
+      "tracePrompt": "Start where a job is reported as failed and end at the expression that schedules its next attempt. Add each step on the way, in the order it runs.",
+      "goldTrace": [
+        {
+          "file": "src/manager.ts",
+          "name": "fail"
+        },
+        {
+          "file": "src/plans.ts",
+          "name": "failJobsById"
+        },
+        {
+          "file": "src/plans.ts",
+          "name": "failJobs"
+        },
+        {
+          "file": "src/plans.ts",
+          "name": "retry_backoff"
+        }
+      ],
+      "goldFiles": [
+        "src/plans.ts"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/plans.ts",
+          "name": "failJobs"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/plans.ts",
+          "range": [
+            967,
+            967
+          ]
+        }
+      ],
+      "referenceDiff": "diff --git a/src/plans.ts b/src/plans.ts\n--- a/src/plans.ts\n+++ b/src/plans.ts\n@@ -964,7 +964,7 @@ function failJobs (schema: string, table: string, where: string, output: string) {\n              WHEN NOT retry_backoff THEN now() + retry_delay * interval '1'\n              ELSE now() + LEAST(\n                retry_delay_max,\n-               retry_delay + (\n+               retry_delay * (\n                 2 ^ LEAST(16, retry_count + 1) / 2 +\n                 2 ^ LEAST(16, retry_count + 1) / 2 * random()\n                )\n",
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "The retry planner derives an exponential multiplier and random jitter from the retry count.",
+          "weight": 3
+        },
+        {
+          "id": "rc2",
+          "point": "The planner adds that multiplier to the configured retry delay rather than multiplying the delay by it.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "With a 10-second base, the additive expression schedules about 11–12 seconds instead of the documented 10–20 second range.",
+          "weight": 2
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "Multiply the configured delay by the exponential-plus-jitter expression.",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Retain the jitter range and existing maximum-delay cap.",
+          "weight": 2
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Evaluate the planner’s original expression for retryDelay 10 and retryCount 0.",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Assert the fixed expression yields a first-retry interval in the expected 10–20 second range and later retries grow.",
+          "weight": 3
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/plans.ts",
+            "range": [
+              945,
+              980
+            ]
+          },
+          {
+            "file": "src/manager.ts",
+            "range": [
+              1,
+              120
+            ]
+          },
+          {
+            "file": "src/db.ts",
+            "range": [
+              1,
+              59
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/plans.ts",
+            "range": [
+              945,
+              980
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "src/plans.ts",
+            "range": [
+              945,
+              980
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sql-boss-worker-611",
+      "repoId": "sql-boss-worker-611",
+      "title": "The Stuck Worker Queue",
+      "art": "keyhole-clerk",
+      "text": "During shutdown, a worker releases a locked job whose sequence-generated id is `3000000000`. The release query errors before clearing the lock, leaving the job unavailable to other workers.",
+      "hints": [
+        "Trace the shutdown failure through the SQL used to release held jobs.",
+        "Compare the database column type with the type used for the supplied identifier list.",
+        "Check the explicit array cast in the predicate that selects locked jobs."
+      ],
+      "tracePrompt": "Start at the worker that held the job and end where the job queue’s lock is cleared. Add each step on the way, in the order it runs.",
+      "goldTrace": [
+        {
+          "file": "src/worker.ts",
+          "name": "makeNewWorker"
+        },
+        {
+          "file": "src/sql/failJobs.ts",
+          "name": "failJobs"
+        },
+        {
+          "file": "src/sql/failJobs.ts",
+          "name": "j"
+        },
+        {
+          "file": "src/sql/failJobs.ts",
+          "name": "queues"
+        }
+      ],
+      "goldFiles": [
+        "src/sql/failJobs.ts"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/sql/failJobs.ts",
+          "name": "failJobs"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/sql/failJobs.ts",
+          "range": [
+            126,
+            126
+          ]
+        }
+      ],
+      "referenceDiff": "diff --git a/src/sql/failJobs.ts b/src/sql/failJobs.ts\nindex 4d1a6864a540b9b187ef772c5e9ae4690caaee2f..281de35a8685d8b7cd6042a9a2e1a194ad3fd749 100644\n--- a/src/sql/failJobs.ts\n+++ b/src/sql/failJobs.ts\n@@ -123,7 +123,7 @@ last_error = $2::text,\n run_at = greatest(now(), run_at) + (exp(least(attempts, 10)) * interval '1 second'),\n locked_by = null,\n locked_at = null\n-where id = any($1::int[]) and locked_by = $3::text\n+where id = any($1::bigint[]) and locked_by = $3::text\n returning *\n ), queues as (\n update ${escapedWorkerSchema}._private_job_queues as job_queues\n",
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "The job id column and the driver-supplied identifiers are 64-bit values.",
+          "weight": 3
+        },
+        {
+          "id": "rc2",
+          "point": "The release query narrows that list to a 32-bit integer array.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "A post-2^31 identifier fails the query before the lock-clearing update can finish.",
+          "weight": 2
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "Cast the identifier list to a bigint array so it matches the schema column.",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Preserve the worker ownership predicate and existing update behavior.",
+          "weight": 2
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Insert a locked job with id 3000000000 and run the original query with that id.",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Verify the original cast errors, then apply the fix and assert the lock is cleared.",
+          "weight": 3
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/sql/failJobs.ts",
+            "range": [
+              105,
+              135
+            ]
+          },
+          {
+            "file": "src/sql/completeJobs.ts",
+            "range": [
+              1,
+              86
+            ]
+          },
+          {
+            "file": "src/sql/returnJobs.ts",
+            "range": [
+              1,
+              68
+            ]
+          },
+          {
+            "file": "__tests__/schema.sql",
+            "range": [
+              1,
+              100
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/sql/failJobs.ts",
+            "range": [
+              119,
+              128
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "src/sql/failJobs.ts",
+            "range": [
+              119,
+              128
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "repoIds": [
+    "sql-s3-stock",
+    "sql-s3-enrollment",
+    "sql-s3-subscriptions",
+    "sql-s3-events",
+    "sql-s2-catalog",
+    "sql-s2-ledger",
+    "sql-s2-members",
+    "sql-s2-monthly",
+    "sql-s2-queue",
+    "sql-boss-pgboss-535",
+    "sql-boss-pgboss-672",
+    "sql-boss-worker-611"
+  ]
+}

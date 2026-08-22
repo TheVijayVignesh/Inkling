@@ -14,7 +14,7 @@ export class Content {
   }
 
   pack(lang: Language): ContentPack {
-    if (lang !== 'js' && lang !== 'svelte') throw new Error(`unknown language ${String(lang)}`);
+    if (lang !== 'js' && lang !== 'svelte' && lang !== 'sql') throw new Error(`unknown language ${String(lang)}`);
     let p = this.packs.get(lang);
     if (!p) {
       p = JSON.parse(readFileSync(join(this.dir, lang, 'pack.json'), 'utf8')) as ContentPack;

@@ -5,33 +5,37 @@
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import { progress } from '../lib/progress/progress.svelte';
   import BossList from '../lib/boss/BossList.svelte';
-  import { createContentLoader } from '../lib/content/loader';
   import { createProgressStore, type StoredAttempt } from '../lib/store/db';
   import { continueTarget, mascotPose, stageCards, STAGE_TITLES } from '../lib/home/model';
   import { settingsDialog } from '../lib/settings.svelte';
+  import { LANGUAGES } from '../lib/types';
+  import { track, trackOf, TRACK_LABELS, TRACK_BLURBS } from '../lib/track.svelte';
+  import { todayDaily, type TodayDaily } from '../lib/progress/dailyChallenge';
+  import { RULES } from '../lib/progress/rules';
   import type { ContentPack } from '../lib/types';
 
-  // Real data: the content pack, stored attempts and the progress snapshot. Items marked "placeholder" wait on M6–M8.
-  let pack = $state<ContentPack | null>(null);
-  let recent = $state<StoredAttempt[]>([]);
+  // Real data for the active track (the track picker switches it): its pack, stored attempts and progress snapshot.
+  const pack = $derived(progress.pack);
+  let recentAll = $state<StoredAttempt[]>([]);
+  let daily = $state<TodayDaily | null>(null);
+  const recent = $derived(recentAll.filter((a) => trackOf(a.questionId) === track.current));
   let total = $state(0);
   let error = $state<string | null>(null);
 
   async function init() {
     try {
       const store = createProgressStore();
-      [pack, recent, total] = await Promise.all([
-        createContentLoader().loadPack('js'),
-        store.recentAttempts(20),
-        store.countAttempts(),
-      ]);
+      [recentAll, total] = await Promise.all([store.recentAttempts(200), store.countAttempts()]);
+      await progress.ensure();
+      if (progress.error) error = progress.error;
+      else if (progress.pack && progress.snapshot)
+        daily = await todayDaily(store, Object.values(progress.packs) as ContentPack[], { pack: progress.pack, snapshot: progress.snapshot });
       await store.close();
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     }
   }
   init();
-  progress.ensure();
 
   const snap = $derived(progress.snapshot);
   const target = $derived(pack ? continueTarget(pack, recent) : null);
@@ -51,10 +55,6 @@
     fighting: 'Ready for a fight.',
   } as const;
 </script>
-
-{#snippet soon(when: string)}
-  <ComicBadge tone="plain">Placeholder · {when}</ComicBadge>
-{/snippet}
 
 <TopBar>
   <HeaderProgress />
@@ -88,19 +88,30 @@
   </PaperPanel>
 
   <PaperPanel title="Language">
-    <div class="langs">
-      <button type="button" class="lang active" aria-pressed="true" data-testid="lang-js">
-        JavaScript
-        {#if pack}<span class="lang-size">{pack.concepts.length} concepts · {pack.questions.length} questions · {pack.issues.length} bosses</span>{/if}
-      </button>
-      <div class="lang locked" data-testid="lang-svelte">
-        <span>Svelte 5</span>
-        <LockNote requirement="Coming in M9" />
-      </div>
-      <div class="lang locked" data-testid="lang-sql">
-        <span>SQL (PostgreSQL)</span>
-        <LockNote requirement="Coming in M9" />
-      </div>
+    <div class="langs" role="group" aria-label="Choose a track">
+      {#each LANGUAGES as l (l)}
+        {@const p = progress.packs[l]}
+        {@const sn = progress.snapshots[l]}
+        {#if p}
+          <button
+            type="button"
+            class="lang"
+            class:active={track.current === l}
+            aria-pressed={track.current === l}
+            data-testid="lang-{l}"
+            onclick={() => track.set(l)}
+          >
+            <span class="lang-name">{TRACK_LABELS[l]}{#if sn}<span class="lang-level"> · LV {sn.xp.level}</span>{/if}</span>
+            <span class="lang-blurb">{TRACK_BLURBS[l]}</span>
+            <span class="lang-size">{p.concepts.length} concepts · {p.questions.length} questions · {p.issues.length} bosses</span>
+          </button>
+        {:else if progress.packs.js}
+          <div class="lang locked" data-testid="lang-{l}">
+            <span>{TRACK_LABELS[l]}</span>
+            <LockNote requirement="Not available in this build" />
+          </div>
+        {/if}
+      {/each}
     </div>
   </PaperPanel>
 
@@ -142,9 +153,19 @@
       {/if}
     </PaperPanel>
 
-    <PaperPanel title="Daily challenge" level={2}>
-      <div>{@render soon('M9')}</div>
-      <p class="prose">One small bug hunt or explain-a-function card, once seed content exists.</p>
+    <PaperPanel title="Daily challenge" level={2} data-testid="daily-card">
+      {#if daily}
+        <p class="prose daily-kind">{daily.kind.label} · {TRACK_LABELS[trackOf(daily.question.id)]}</p>
+        {#if daily.done}
+          <p><ComicBadge tone="reward">Done today · +{RULES.dailyBonus} XP</ComicBadge></p>
+          <p class="prose">A new one tomorrow.</p>
+        {:else}
+          <p class="prose">One short question from what you've unlocked. Optional; +{RULES.dailyBonus} XP for getting it right today.</p>
+          <InkButton onclick={() => (location.hash = '#/daily')}>{daily.tried ? 'Try again' : "Take today's challenge"}</InkButton>
+        {/if}
+      {:else}
+        <p class="prose">One short question a day from what you've unlocked, once you've opened a lesson.</p>
+      {/if}
     </PaperPanel>
 
     <PaperPanel title="Boss gallery" level={2} locked={!bossUnlocked} data-testid="boss-gallery">
@@ -243,16 +264,30 @@
     padding: 8px 14px;
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
-  }
-  .lang.active {
+    flex: 1 1 240px;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    gap: 2px;
+    text-align: left;
+  }
+  button.lang {
+    background: var(--panel);
+    cursor: pointer;
+  }
+  button.lang:hover {
+    box-shadow: var(--shadow-small);
+  }
+  .lang.active {
     color: var(--on-fill);
     background: var(--reward);
     box-shadow: var(--shadow-small);
-    font-size: 18px;
   }
+  .lang-name {
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .lang-blurb,
   .lang-size {
     font-size: 14px;
   }

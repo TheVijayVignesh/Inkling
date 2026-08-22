@@ -160,7 +160,7 @@
     {/if}
   </div>
   <div class="panel" role="tabpanel" id="bpanel-console" aria-labelledby="btab-console" hidden={study.bottomTab !== 'console'}>
-    <ConsolePanel files={study.repo.files} language={study.repo.language} />
+    <ConsolePanel files={study.repo.files} language={study.repo.language} repo={study.repo} />
   </div>
 </div>
 

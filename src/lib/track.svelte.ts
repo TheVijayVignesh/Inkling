@@ -1,0 +1,43 @@
+// Tracks (M9): JavaScript, Svelte and SQL, each its own pack, stages, XP and level. The active track is the one the
+// home page, stage and skill pages show; pages about one item (lesson, question, repo, boss) use that item's track,
+// read from its id prefix (every curriculum id starts with its track: js-…, svelte-…, sql-…).
+import { LANGUAGES, type Language } from './types';
+
+export const TRACK_LABELS: Record<Language, string> = { js: 'JavaScript', svelte: 'Svelte', sql: 'SQL' };
+export const TRACK_BLURBS: Record<Language, string> = {
+  js: 'Read and debug modern JavaScript: values, closures, async code and real repos.',
+  svelte: 'Svelte 5 components and SvelteKit 3 apps. Builds on JavaScript.',
+  sql: 'PostgreSQL schemas, queries and the application code that calls them.',
+};
+
+const KEY = 'inkling-track';
+
+/** The track an id belongs to. Ids without a track prefix (the engine-test fixtures) are JavaScript. */
+export function trackOf(id: string | undefined | null): Language {
+  const p = id?.split('-')[0];
+  return p === 'svelte' || p === 'sql' ? p : 'js';
+}
+
+function load(): Language {
+  try {
+    const v = localStorage.getItem(KEY);
+    return (LANGUAGES as readonly string[]).includes(v ?? '') ? (v as Language) : 'js';
+  } catch {
+    return 'js';
+  }
+}
+
+class TrackState {
+  current = $state<Language>(typeof localStorage === 'undefined' ? 'js' : load());
+
+  set(t: Language) {
+    this.current = t;
+    try {
+      localStorage.setItem(KEY, t);
+    } catch {
+      /* private mode: the choice lasts for this visit */
+    }
+  }
+}
+
+export const track = new TrackState();

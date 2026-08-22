@@ -37,11 +37,12 @@ async function seedSolved(page: Page, pick: (q: Question) => boolean, extra: str
 }
 const deterministic = (q: Question) => q.type !== 'free_text';
 
-test('home shows the JavaScript curriculum; Svelte and SQL are marked for M9', async ({ page }) => {
+test('home shows the JavaScript curriculum; Svelte and SQL are live tracks', async ({ page }) => {
   await page.goto('/#/');
   await expect(page.getByTestId('lang-js')).toContainText('27 concepts · 163 questions · 3 bosses');
-  await expect(page.getByTestId('lang-svelte')).toContainText('Coming in M9');
-  await expect(page.getByTestId('lang-sql')).toContainText('Coming in M9');
+  await expect(page.getByTestId('lang-js')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('lang-svelte')).toContainText('157 questions');
+  await expect(page.getByTestId('lang-sql')).toContainText('145 questions');
   await expect(page.getByTestId('continue-title')).toHaveText('Start: Values, references, and shallow copies');
   await expect(page.getByTestId('stage-1')).toContainText('Open');
   await expect(page.getByTestId('stage-2')).toContainText('Master Stage 1 at 80%');

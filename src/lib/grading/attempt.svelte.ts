@@ -4,6 +4,7 @@ import type { AnswerFor, Language, Question } from '../types';
 import type { ProgressStore, QuestionStatus } from '../store/db';
 import { gradeAnswer, type Grade, type GradeContext } from './graders';
 import { sound } from '../sound/sound.svelte';
+import { trackOf } from '../track.svelte';
 import { countedScore, requestGrade } from './llm/client';
 import type { Clarification, LlmGrading } from './llm/types';
 
@@ -65,6 +66,8 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
     private store: ProgressStore,
     prior?: QuestionStatus,
     private review?: { conceptId: string },
+    /** Answering that day's daily challenge (M9): every try that day is tagged; the engine pays the bonus once. */
+    private daily?: { day: number },
   ) {
     if (prior) {
       this.lastId = prior.last.id;
@@ -127,6 +130,7 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
         ts: Date.now(),
         ...(this.assist > 0 ? { assist: this.assist } : {}),
         ...(this.review ? { review: this.review } : {}),
+        ...(this.daily ? { daily: this.daily } : {}),
       });
       this.review = undefined;
       this.lastId = saved.id;
@@ -146,7 +150,7 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
   }
 
   /** Free text: send the answer to the rubric grader and record the attempt (pending if no provider can grade it). */
-  async submitFreeText(raw: string, lang: Language = 'js'): Promise<Grade | null> {
+  async submitFreeText(raw: string, lang: Language = trackOf(this.question.id)): Promise<Grade | null> {
     const q = this.question;
     if (!q.task) throw new Error(`${q.id} has no grading task`);
     this.submitting = true;
@@ -169,6 +173,7 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
         llm: g,
         ...(this.assist > 0 ? { assist: this.assist } : {}),
         ...(this.review ? { review: this.review } : {}),
+        ...(this.daily ? { daily: this.daily } : {}),
       });
       this.review = undefined;
       this.lastId = saved.id;
@@ -212,14 +217,14 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
   }
 
   /** One re-grade of a held grade on a different provider: final if it confidently agrees, otherwise unresolved. */
-  async regrade(lang: Language = 'js') {
+  async regrade(lang: Language = trackOf(this.question.id)) {
     const g = this.grading;
     if (g?.status !== 'held' || g.previous || typeof this.lastAnswer !== 'string') return;
     await this.call('regrading', lang, { provider: g.provider, score: g.score, flags: g.flags });
   }
 
   /** Try a pending grade again now. */
-  async gradeNow(lang: Language = 'js') {
+  async gradeNow(lang: Language = trackOf(this.question.id)) {
     if (this.grading?.status !== 'pending' || typeof this.lastAnswer !== 'string') return;
     await this.call('grading', lang);
   }

@@ -1,29 +1,78 @@
-// The real JavaScript curriculum as the app serves it (public/content/js, published from content/js by
-// scripts/publish-content.mjs): it validates, every reference resolves in the app's own symbol index, and the
-// progress engine opens the stages in order as it is mastered. Engine mechanics are tested on tests/fixtures.
+// The real curriculum of every track as the app serves it (public/content/<track>, published from content/<track> by
+// scripts/publish-content.mjs): it validates, every reference resolves in the app's own symbol index (and named
+// answers can be picked in The Study), and the progress engine opens the stages in order as it is mastered. Engine
+// mechanics are tested on tests/fixtures.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { validatePack, validateRepo } from '../../src/lib/content/validate';
 import { computeProgress, stageOverview, type AttemptInput } from '../../src/lib/progress/engine';
 import { gradeAnswer } from '../../src/lib/grading/graders';
 import { BOSS_ART } from '../../src/lib/boss/art';
-import type { ContentPack, Question, Repo } from '../../src/lib/types';
+import { enclosingSymbols } from '../../src/lib/ide/symbols';
+import type { ContentPack, Language, Question, Repo } from '../../src/lib/types';
 
 const read = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
-const pack = validatePack(read('public/content/js/pack.json')) as ContentPack;
-const repos = Object.fromEntries(pack.repoIds.map((id) => [id, validateRepo(read(`public/content/js/repos/${id}.json`), id) as Repo]));
 const T0 = Date.UTC(2026, 9, 1, 9);
 const att = (q: Question, i: number): AttemptInput => ({ id: i + 1, questionId: q.id, score: 1, hintsUsed: 0, ts: T0 + i * 60_000 });
 
-describe('published JavaScript curriculum', () => {
+// [concepts, lessons, bosses, repos], questions per stage 1-3, Stage 3 repos.
+const SHAPE: Record<Language, { counts: number[]; stages: number[]; s3: string[] }> = {
+  js: { counts: [27, 27, 3, 13], stages: [108, 25, 30], s3: ['js-s3-dispatch', 'js-s3-monthly', 'js-s3-packets', 'js-s3-shift', 'js-s3-workshop'] },
+  svelte: { counts: [27, 27, 3, 12], stages: [108, 25, 24], s3: ['svelte-s3-intake', 'svelte-s3-schedule', 'svelte-s3-studio', 'svelte-s3-workspace'] },
+  sql: { counts: [24, 24, 3, 12], stages: [96, 25, 24], s3: ['sql-s3-enrollment', 'sql-s3-events', 'sql-s3-stock', 'sql-s3-subscriptions'] },
+};
+
+describe.each(['js', 'svelte', 'sql'] as Language[])('published %s curriculum', (track) => {
+  const pack = validatePack(read(`public/content/${track}/pack.json`)) as ContentPack;
+  const repos = Object.fromEntries(pack.repoIds.map((id) => [id, validateRepo(read(`public/content/${track}/repos/${id}.json`), id) as Repo]));
+  const shape = SHAPE[track];
+
   it('matches the audited staging pack and has the agreed shape', () => {
-    expect(read('content/js/pack.json')).toEqual(read('public/content/js/pack.json'));
-    expect([pack.concepts.length, pack.lessons.length, pack.issues.length, pack.repoIds.length]).toEqual([27, 27, 3, 13]);
+    expect(read(`content/${track}/pack.json`)).toEqual(read(`public/content/${track}/pack.json`));
+    expect(pack.language).toBe(track);
+    expect([pack.concepts.length, pack.lessons.length, pack.issues.length, pack.repoIds.length]).toEqual(shape.counts);
     const byStage = [1, 2, 3].map((s) => pack.questions.filter((q) => q.stage === s).length);
-    expect(byStage).toEqual([108, 25, 30]);
-    // No fixture-era ids are left anywhere (the legacy reset relies on the js- prefix).
-    expect(pack.questions.every((q) => q.id.startsWith('js-'))).toBe(true);
-    expect(pack.issues.every((i) => i.id.startsWith('js-'))).toBe(true);
+    expect(byStage).toEqual(shape.stages);
+    // Every id names its track (the legacy reset and the track routing rely on the prefix).
+    expect(pack.questions.every((q) => q.id.startsWith(`${track}-`))).toBe(true);
+    expect(pack.issues.every((i) => i.id.startsWith(`${track}-`))).toBe(true);
+    expect(pack.repoIds.every((r) => r.startsWith(`${track}-`))).toBe(true);
+  });
+
+  it('no file lists the same symbol twice (the Outline keys symbols by name and line)', () => {
+    for (const r of Object.values(repos))
+      for (const [file, f] of Object.entries(r.symbolIndex.files)) {
+        const keys = f.symbols.map((s) => `${s.name}${s.range[0]}`);
+        expect(new Set(keys).size, `${r.id} ${file}`).toBe(keys.length);
+      }
+  });
+
+  it('named answers, trace steps and boss gold steps can be picked in The Study (innermost symbol at some line)', () => {
+    const pickable = (repo: string, file: string, name: string) => {
+      const lines = repos[repo].files[file].split('\n').length;
+      return Array.from({ length: lines }, (_, i) => enclosingSymbols(repos[repo], file, i + 1).at(-1)?.name).includes(name);
+    };
+    for (const q of pack.questions.filter((x) => x.codeRef)) {
+      const k = q.answerKey as never as { file: string; name?: string; steps?: { file: string; name?: string }[] };
+      if (q.type === 'click_function') expect(pickable(q.codeRef!.repoId, k.file, k.name!), q.id).toBe(true);
+      if (q.type === 'ordered_trace') for (const st of k.steps!) if (st.name) expect(pickable(q.codeRef!.repoId, st.file, st.name), `${q.id} ${st.name}`).toBe(true);
+    }
+    for (const i of pack.issues) for (const g of [...i.goldFunctions, ...i.goldTrace.filter((x) => x.name)]) expect(pickable(i.repoId, g.file, g.name!), `${i.id} ${g.name}`).toBe(true);
+  });
+
+  it('console metadata: SQL repos carry their setup files; bundled packages have a vendor module map', () => {
+    for (const r of Object.values(repos)) {
+      if (track === 'sql' && !r.id.includes('-boss-')) expect(r.setup?.length, r.id).toBeGreaterThan(0);
+      for (const f of r.setup ?? []) expect(r.files[f], `${r.id} ${f}`).toBeTypeOf('string');
+      if (r.packages) {
+        const modules = read(`public/content/${track}/vendor/${r.id}.json`).modules as Record<string, string>;
+        for (const p of r.packages) expect(modules[p], `${r.id} ${p}`).toBeTypeOf('string');
+        // Every bare import inside the bundle names another module of the map (or the Svelte runtime).
+        for (const code of Object.values(modules))
+          for (const m of code.matchAll(/(?:from|import)\s*\(?\s*["']([^"'./][^"']*)["']/g)) expect(m[1] in modules || /^svelte($|\/)/.test(m[1]), m[1]).toBe(true);
+      }
+      for (const f of Object.keys(r.transpiled ?? {})) expect(f.endsWith('.ts') && r.files[f] !== undefined, f).toBe(true);
+    }
   });
 
   it('every locate, trace and boss reference resolves in the app’s symbol index', () => {
@@ -80,15 +129,10 @@ describe('published JavaScript curriculum', () => {
 
   it('stage overviews list the lessons, the per-repo exercises and the bosses’ stage', () => {
     const s = computeProgress(pack, [], [], T0);
-    expect(stageOverview(pack, s, 1).lessons).toHaveLength(27);
-    expect(stageOverview(pack, s, 2).exercises.map((e) => e.repoId)).toEqual(['js-s2-agenda', 'js-s2-ingest', 'js-s2-orchard', 'js-s2-sessions', 'js-s2-tasks']);
+    expect(stageOverview(pack, s, 1).lessons).toHaveLength(shape.counts[1]);
+    expect(stageOverview(pack, s, 2).exercises).toHaveLength(5);
+    expect(stageOverview(pack, s, 2).exercises.every((e) => e.questions.length === 5)).toBe(true);
     expect(stageOverview(pack, s, 2).view).toBe('readonly');
-    expect(stageOverview(pack, s, 3).exercises.map((e) => [e.repoId, e.questions.length])).toEqual([
-      ['js-s3-dispatch', 6],
-      ['js-s3-monthly', 6],
-      ['js-s3-packets', 6],
-      ['js-s3-shift', 6],
-      ['js-s3-workshop', 6],
-    ]);
+    expect(stageOverview(pack, s, 3).exercises.map((e) => [e.repoId, e.questions.length])).toEqual(shape.s3.map((r) => [r, 6]));
   });
 });

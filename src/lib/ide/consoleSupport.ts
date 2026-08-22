@@ -1,5 +1,5 @@
 // What the console can do with a repo's files (pure, unit-tested): a sample import line for the help text, whether
-// the repo is CommonJS, and the npm packages / Node built-ins it uses, which the sandbox cannot load (M9).
+// the repo is CommonJS, and the npm packages / Node built-ins it uses (the console loads those a repo bundles, M9).
 const JS = /\.(m?js|cjs)$/;
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)(['"])([^'"]+)\1/g;
 const EXPORT = /\bexport\s+(?:async\s+)?(?:function\*?|const|let|class)\s+([A-Za-z_$][\w$]*)/;

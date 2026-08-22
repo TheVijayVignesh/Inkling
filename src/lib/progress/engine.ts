@@ -15,12 +15,16 @@ export interface AttemptInput {
   llm?: { status: string };
   /** Paid clarifications, in hint units. */
   assist?: number;
+  /** Tagged as the daily challenge of that local day. */
+  daily?: { day: number };
 }
 export interface EventInput {
-  /** Only 'reveal' affects progress; clarification costs arrive on the attempts (`assist`). */
-  kind: 'reveal' | 'clarify';
+  /** 'reveal' and 'daily' affect progress; clarification costs arrive on the attempts (`assist`). */
+  kind: 'reveal' | 'clarify' | 'daily';
   questionId: string;
   ts: number;
+  /** 'daily': the local day whose challenge this question is. */
+  day?: number;
 }
 
 export interface AttemptXp {
@@ -176,7 +180,13 @@ export function computeProgress(pack: ContentPack, attemptsIn: AttemptInput[], e
   // Pending, held and unresolved rubric grades never count (and never penalize) until they are final.
   const attempts = attemptsIn.filter((a) => questions.has(a.questionId) && attemptCounts(a)).sort((a, b) => a.ts - b.ts || a.id - b.id);
   const reveals = new Map<string, number[]>();
-  for (const e of [...eventsIn].sort((a, b) => a.ts - b.ts)) if (e.kind === 'reveal') reveals.set(e.questionId, [...(reveals.get(e.questionId) ?? []), e.ts]);
+  // The daily challenge of each day: the first 'daily' event for that day (one per day across tracks).
+  const dailyOf = new Map<number, string>();
+  for (const e of [...eventsIn].sort((a, b) => a.ts - b.ts)) {
+    if (e.kind === 'reveal') reveals.set(e.questionId, [...(reveals.get(e.questionId) ?? []), e.ts]);
+    if (e.kind === 'daily' && e.day !== undefined && !dailyOf.has(e.day)) dailyOf.set(e.day, e.questionId);
+  }
+  const dailyPaid = new Set<number>();
 
   const questionsOf = (conceptId: string, stage?: Stage) =>
     [...questions.values()].filter((q) => q.conceptIds.includes(conceptId) && (stage === undefined || q.stage === stage));
@@ -244,6 +254,12 @@ export function computeProgress(pack: ContentPack, attemptsIn: AttemptInput[], e
       xp = Math.floor(base * Math.max(0, e - prev) * (firstTry ? 1 + RULES.noveltyBonus : 1));
       if (firstTry) reasons.push(`first try +${pct(RULES.noveltyBonus)}`);
       else if (prev > 0) reasons.push('improvement only');
+    }
+    // Daily challenge: +bonus once per day, for a fully correct answer to that day's question, given that day.
+    if (a.daily && a.daily.day === day && dailyOf.get(day) === q.id && a.score === 1 && !dailyPaid.has(day)) {
+      dailyPaid.add(day);
+      xp += RULES.dailyBonus;
+      reasons.push(`daily challenge +${RULES.dailyBonus}`);
     }
     if (a.hintsUsed > 0 && !a.assist) reasons.push(`hint${a.hintsUsed > 1 ? 's' : ''}: max ${pct(hintCap(a.hintsUsed))}`);
     else if (a.assist) reasons.push(`${a.hintsUsed ? 'hints and ' : ''}clarifications: max ${pct(hintCap(help))}`);

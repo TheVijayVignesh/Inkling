@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { track, trackOf } from '../lib/track.svelte';
   import Workspace from '../lib/ide/Workspace.svelte';
   import TaskPanel from '../lib/ide/TaskPanel.svelte';
   import { Study } from '../lib/ide/study.svelte';
@@ -10,7 +11,8 @@
   import { router } from '../lib/router.svelte';
   import type { Question } from '../lib/types';
 
-  // The Study opens ?repo=<id>, defaulting to the multi-file fixture.
+  // The Study opens ?repo=<id>; without one, the active track's first repo (the engine tests' fixture pack keeps its
+  // multi-file default).
   const DEFAULT_REPO = 'sample-shop';
 
   const loader = createContentLoader();
@@ -21,30 +23,33 @@
   let study = $state<Study | null>(null);
   let error = $state<string | null>(null);
 
-  const repoId = $derived(router.query.repo ?? DEFAULT_REPO);
+  const repoId = $derived(router.query.repo ?? '');
 
   function selectQuestion(id: string | null) {
-    const params = new URLSearchParams({ repo: repoId, ...(id ? { q: id } : {}) });
+    const params = new URLSearchParams({ repo: study?.repo.id ?? repoId, ...(id ? { q: id } : {}) });
     location.hash = `#/ide?${params}`;
   }
 
-  async function load(id: string) {
+  async function load(requested: string) {
     study = null;
     error = null;
     try {
-      const pack = await loader.loadPack('js');
+      const t = requested ? trackOf(requested) : track.current;
+      track.set(t);
+      const pack = await loader.loadPack(t);
       // Boss repos are only explored inside their fight.
       const bossOnly = new Set(pack.issues.map((i) => i.repoId).filter((r) => !pack.questions.some((q) => q.codeRef?.repoId === r)));
       repoIds = pack.repoIds.filter((r) => !bossOnly.has(r));
+      const id = requested || (repoIds.includes(DEFAULT_REPO) ? DEFAULT_REPO : (repoIds[0] ?? ''));
       questions = pack.questions.filter((q) => q.codeRef?.repoId === id);
       if (!repoIds.includes(id)) throw new Error(`Unknown repo "${id}"`);
-      const s = new Study(await loader.loadRepo('js', id), store);
+      const s = new Study(await loader.loadRepo(t, id), store);
       await s.loadPins();
       const saved = loadSession(s.repo.id, s.repo.files);
       if (saved) s.restore(saved);
       else {
         const files = Object.keys(s.repo.files).sort();
-        const entry = files.find((f) => /(^|\/)(index|main)\.[jt]s$/.test(f)) ?? files[0];
+        const entry = files.find((f) => /(^|\/)(index|main)\.[jt]s$|(^|\/)App\.svelte$/.test(f)) ?? files[0];
         if (entry) s.goTo({ file: entry, line: 1 }, false);
       }
       study = s;

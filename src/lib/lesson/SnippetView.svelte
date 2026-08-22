@@ -4,7 +4,9 @@
   import { onMount, untrack } from 'svelte';
   import { Compartment, EditorState, type Extension } from '@codemirror/state';
   import { EditorView, lineNumbers, Decoration } from '@codemirror/view';
-  import { readOnlyCode } from '../ide/editorSetup';
+  import { readOnlyCode, snippetLanguage } from '../ide/editorSetup';
+  import { track } from '../track.svelte';
+  import type { Language } from '../types';
   import { CODE_VARS as C } from '../ide/codeColors';
 
   interface Props {
@@ -15,9 +17,11 @@
     markLines?: number[];
     /** A previously picked line to show (restored answer). */
     initialPick?: number | null;
+    /** The snippet's track (highlighting); defaults to the active track (pages make their item's track active). */
+    lang?: Language;
   }
 
-  let { code, label, pickLine, markLines = [], initialPick = null }: Props = $props();
+  let { code, label, pickLine, markLines = [], initialPick = null, lang }: Props = $props();
   let host: HTMLDivElement;
   let view: EditorView | undefined;
   // svelte-ignore state_referenced_locally
@@ -53,7 +57,7 @@
                 }
               : {},
           }),
-          readOnlyCode(),
+          readOnlyCode(snippetLanguage(code, lang ?? track.current)),
           EditorView.contentAttributes.of({ 'aria-label': label, 'aria-readonly': 'true' }),
           EditorView.theme({
             '&': { height: 'auto', maxHeight: '420px' },

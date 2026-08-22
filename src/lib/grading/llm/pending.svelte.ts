@@ -3,6 +3,7 @@
 // updated in place; written boss answers of finished runs too. A fight in progress retries its own (fight.svelte.ts),
 // so its run is never written from two places.
 import { createProgressStore, onProgressChange, type ProgressStore } from '../../store/db';
+import { trackOf } from '../../track.svelte';
 import { isWritten, resolveWritten, type BossRun, type WrittenSubmission } from '../../boss/engine';
 import { gradeOf } from '../attempt.svelte';
 import { BOSS_TASK, requestGrade } from './client';
@@ -48,7 +49,7 @@ class PendingGrades {
       let graded = 0;
       for (const a of await db.allAttempts()) {
         if (a.llm?.status !== 'pending' || typeof a.answer !== 'string') continue;
-        const g = await requestGrade({ lang: 'js', target: { kind: 'question', id: a.questionId }, answer: a.answer }, a.llm.task);
+        const g = await requestGrade({ lang: trackOf(a.questionId), target: { kind: 'question', id: a.questionId }, answer: a.answer }, a.llm.task);
         if (g.status === 'pending') {
           this.last = g.reason ?? null;
           return;
@@ -61,7 +62,7 @@ class PendingGrades {
         if (run.endedAt === null) continue;
         let next: BossRun = run;
         for (const s of run.submissions.filter((x): x is WrittenSubmission => isWritten(x) && x.grading.status === 'pending')) {
-          const g = await requestGrade({ lang: 'js', target: { kind: 'boss', issueId: run.issueId, objective: s.objective }, answer: s.answer }, BOSS_TASK[s.objective]);
+          const g = await requestGrade({ lang: trackOf(run.issueId), target: { kind: 'boss', issueId: run.issueId, objective: s.objective }, answer: s.answer }, BOSS_TASK[s.objective]);
           if (g.status === 'pending') {
             this.last = g.reason ?? null;
             if (next !== run) await db.saveBossRun(next);

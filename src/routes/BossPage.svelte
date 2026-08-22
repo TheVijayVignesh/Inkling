@@ -1,6 +1,7 @@
 <script lang="ts">
   // Boss fight (#/boss?id=<issue>): intro and past runs, the fight itself (The Study's workspace with the issue on
   // the right and HP/stamina on top), and the debrief (#/boss?id=<issue>&run=<run id>).
+  import { track, trackOf } from '../lib/track.svelte';
   import { InkButton, LockNote, PaperPanel } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
@@ -62,11 +63,12 @@
 
   async function init() {
     try {
+      track.set(trackOf(router.query.id));
       await progress.ensure();
       const pack = progress.pack!;
       issue = pack.issues.find((i) => i.id === router.query.id) ?? null;
       if (issue) {
-        repo = await loader.loadRepo('js', issue.repoId);
+        repo = await loader.loadRepo(track.current, issue.repoId);
         runs = await store.bossRuns(issue.id);
         const active = [...runs].reverse().find((r) => r.endedAt === null);
         if (active && runId === null && unlocked) openFight(active, false);

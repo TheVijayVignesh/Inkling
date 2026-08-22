@@ -34,10 +34,10 @@ addEventListener('message', (ev) => {
   w.onmessage = (m) => parent.postMessage(m.data, '*');
   w.onerror = (e) => {
     e.preventDefault();
-    parent.postMessage({ type: 'line', level: 'error', text: 'Uncaught ' + e.message, uncaught: true }, '*');
+    parent.postMessage({ type: 'line', level: 'error', text: 'Uncaught ' + String(e.message).replace(/^Uncaught /, ''), uncaught: true }, '*');
     parent.postMessage({ type: 'done' }, '*');
   };
-  w.postMessage({ code: ev.data.code, maxLines: ev.data.maxLines, modules: ev.data.modules });
+  w.postMessage({ code: ev.data.code, maxLines: ev.data.maxLines, modules: ev.data.modules, vendor: ev.data.vendor });
 });
 parent.postMessage({ type: 'ready' }, '*');
 </script>`;
@@ -47,11 +47,13 @@ export interface RunOptions {
   maxLines?: number;
   /** Repo files: `code` then runs as an ES module at the repo root and can import them ('./src/cart.js'). */
   modules?: Record<string, string>;
+  /** npm packages bundled for the repo (scripts/vendor-packages.mjs): imports and requires of them resolve (M9). */
+  vendor?: Record<string, string>;
 }
 
 export function runCode(
   code: string,
-  { timeoutMs = DEFAULT_TIMEOUT_MS, maxLines = DEFAULT_MAX_LINES, modules }: RunOptions = {},
+  { timeoutMs = DEFAULT_TIMEOUT_MS, maxLines = DEFAULT_MAX_LINES, modules, vendor }: RunOptions = {},
 ): Promise<RunResult> {
   return new Promise((resolve) => {
     const started = performance.now();
@@ -79,7 +81,7 @@ export function runCode(
       if (ev.source !== frame.contentWindow) return;
       const m = ev.data as { type: string; level?: RunLine['level']; text?: string; uncaught?: boolean };
       if (m.type === 'ready') {
-        frame.contentWindow!.postMessage({ type: 'run', code, maxLines, modules }, '*');
+        frame.contentWindow!.postMessage({ type: 'run', code, maxLines, modules, vendor }, '*');
         timer = setTimeout(() => end('timeout'), timeoutMs);
       } else if (m.type === 'line' && lines.length < maxLines) {
         lines.push({ level: m.level ?? 'log', text: String(m.text) });

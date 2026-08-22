@@ -12,6 +12,9 @@ export default defineConfig({
   publicDir: process.env.INKLING_PUBLIC_DIR ?? 'public',
   build: { outDir: process.env.INKLING_OUT_DIR ?? 'dist' },
   server: { proxy: api },
+  // PGlite loads its WASM and data files relative to its own module; pre-bundling would break those URLs.
+  optimizeDeps: { exclude: ['@electric-sql/pglite'] },
+  worker: { format: 'es' },
   preview: { proxy: api },
   test: {
     include: ['tests/unit/**/*.test.ts'],

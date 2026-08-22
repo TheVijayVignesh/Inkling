@@ -17,7 +17,8 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const isStrArr = (v: unknown): v is string[] => Array.isArray(v) && v.every(isStr);
 const isRange = (v: unknown): boolean =>
   Array.isArray(v) && v.length === 2 && v.every((n) => Number.isInteger(n) && n >= 1) && v[0] <= v[1];
-const isLang = (v: unknown) => v === 'js' || v === 'svelte';
+const isLang = (v: unknown) => v === 'js' || v === 'svelte' || v === 'sql';
+const LANGS = `'js' | 'svelte' | 'sql'`;
 const isStage = (v: unknown) => v === 1 || v === 2 || v === 3 || v === 4;
 const isSpans = (v: unknown) =>
   Array.isArray(v) && v.every((s) => isObj(s) && isStr(s.file) && (s.name === undefined || isStr(s.name)) && (s.range === undefined || isRange(s.range)));
@@ -41,7 +42,7 @@ function checkConcept(c: unknown, at: string, out: string[]): c is Concept {
   const n = out.length;
   if (!isObj(c)) return out.push(`${at}: not an object`), false;
   if (!isStr(c.id)) out.push(`${at}.id: string required`);
-  if (!isLang(c.language)) out.push(`${at}.language: 'js' | 'svelte'`);
+  if (!isLang(c.language)) out.push(`${at}.language: ${LANGS}`);
   if (!isStr(c.title)) out.push(`${at}.title: string required`);
   if (!isStrArr(c.prerequisites)) out.push(`${at}.prerequisites: string[] required`);
   if (!isStage(c.stage)) out.push(`${at}.stage: 1-4`);
@@ -174,7 +175,7 @@ function dupes(ids: string[], what: string, out: string[]) {
 export function validatePack(raw: unknown): ContentPack {
   const out: string[] = [];
   if (!isObj(raw)) throw new ContentError(['pack: not an object']);
-  if (!isLang(raw.language)) out.push(`pack.language: 'js' | 'svelte'`);
+  if (!isLang(raw.language)) out.push(`pack.language: ${LANGS}`);
   for (const k of ['concepts', 'lessons', 'questions', 'issues', 'repoIds'])
     if (!Array.isArray(raw[k])) out.push(`pack.${k}: array required`);
   if (out.length) throw new ContentError(out);
@@ -244,7 +245,7 @@ export function validateRepo(raw: unknown, expectedId?: string): Repo {
   if (!isObj(raw)) throw new ContentError(['repo: not an object']);
   if (!isStr(raw.id)) out.push('repo.id: string required');
   else if (expectedId && raw.id !== expectedId) out.push(`repo.id: expected ${expectedId}, got ${raw.id}`);
-  if (!isLang(raw.language)) out.push(`repo.language: 'js' | 'svelte'`);
+  if (!isLang(raw.language)) out.push(`repo.language: ${LANGS}`);
   if (!['file', 'small', 'medium'].includes(raw.sizeTier as string)) out.push('repo.sizeTier: file | small | medium');
   const files = raw.files;
   if (!isObj(files) || !Object.values(files).every(isStr)) out.push('repo.files: Record<path, string> required');
@@ -263,6 +264,11 @@ export function validateRepo(raw: unknown, expectedId?: string): Repo {
     }
   }
   if (raw.summaryRubric !== undefined) checkRubric(raw.summaryRubric, 'repo.summaryRubric', out);
+  if (raw.setup !== undefined && (!isStrArr(raw.setup) || (isObj(files) && raw.setup.some((f) => !(f in files)))))
+    out.push('repo.setup: paths of repo files');
+  if (raw.packages !== undefined && !isStrArr(raw.packages)) out.push('repo.packages: string[]');
+  if (raw.transpiled !== undefined && !(isObj(raw.transpiled) && Object.values(raw.transpiled).every(isStr)))
+    out.push('repo.transpiled: Record<path, string>');
   if (out.length) throw new ContentError(out);
   return raw as unknown as Repo;
 }
