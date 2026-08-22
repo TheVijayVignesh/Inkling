@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { createContentLoader, type FetchLike } from '../../src/lib/content/loader';
 import { ContentError, validatePack, validateRepo } from '../../src/lib/content/validate';
 
-const PUBLIC = join(import.meta.dirname, '../../public');
+// Engine tests read the stable fixture pack (tests/fixtures/content); the real curriculum has its own tests.
+const PUBLIC = join(import.meta.dirname, '../fixtures');
 
 const fsFetch: FetchLike = async (url) => {
   try {

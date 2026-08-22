@@ -17,9 +17,9 @@ import {
 import type { GradeStatus, LlmGrading } from '../../src/lib/grading/llm/types';
 import type { ContentPack, Repo } from '../../src/lib/types';
 
-const pack = JSON.parse(readFileSync('public/content/js/pack.json', 'utf8')) as ContentPack;
+const pack = JSON.parse(readFileSync('tests/fixtures/content/js/pack.json', 'utf8')) as ContentPack;
 const issue = pack.issues[0];
-const repo = JSON.parse(readFileSync(`public/content/js/repos/${issue.repoId}.json`, 'utf8')) as Repo;
+const repo = JSON.parse(readFileSync(`tests/fixtures/content/js/repos/${issue.repoId}.json`, 'utf8')) as Repo;
 const T = 1_000_000;
 const gold = issue.goldTrace;
 const open = (file: string, ts: number) => ({ kind: 'open' as const, file, ts });

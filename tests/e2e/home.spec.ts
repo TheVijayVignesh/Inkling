@@ -15,7 +15,8 @@ test('homepage shows the dashboard with Continue as the hero', async ({ page }) 
   await expect(hero.locator('svg[data-pose="idle"]')).toHaveCount(1);
 
   // Locked items: visible, dimmed, with lock + requirement.
-  await expect(page.getByTestId('lang-svelte')).toContainText('Locked: Content pack coming (M9)');
+  await expect(page.getByTestId('lang-svelte')).toContainText('Locked: Coming in M9');
+  await expect(page.getByTestId('lang-sql')).toContainText('Locked: Coming in M9');
   await expect(page.getByTestId('stage-1')).toContainText('Open');
   for (const n of [2, 3, 4]) {
     await expect(page.getByTestId(`stage-${n}`)).toContainText(`Locked: Master Stage ${n - 1} at 80%`);

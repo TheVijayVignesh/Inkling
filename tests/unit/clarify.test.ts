@@ -11,7 +11,7 @@ import type { ContentPack } from '../../src/lib/types.ts';
 import { readFileSync } from 'node:fs';
 import type { ClarifyRequest } from '../../src/lib/grading/llm/types.ts';
 
-const CONTENT = join(__dirname, '../../public/content');
+const CONTENT = join(__dirname, '../fixtures/content');
 const KEYS = { GROQ_API_KEY: 'k1', NVIDIA_API_KEY: 'k2', GEMINI_API_KEY: 'k3', OPENROUTER_API_KEY: 'k4' };
 
 type Draft = { onTopic?: boolean; answerSeeking?: boolean; level?: number; response?: string; summary?: string };
@@ -300,7 +300,7 @@ describe('context and cumulative safeguards', () => {
   });
 
   it('every question type gets a protected answer', async () => {
-    const pack = (await import('../../public/content/js/pack.json', { with: { type: 'json' } })).default as { questions: { id: string; type: string }[] };
+    const pack = (await import('../../tests/fixtures/content/js/pack.json', { with: { type: 'json' } })).default as { questions: { id: string; type: string }[] };
     for (const q of pack.questions) {
       const p = setup([{ level: 0, response: 'General idea.' }]);
       await p.clarifier.ask(ask('What is this about?', { kind: 'question', id: q.id }));

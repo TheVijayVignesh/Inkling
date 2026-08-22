@@ -199,6 +199,31 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
       await Promise.all([tx.objectStore('attempts').clear(), tx.objectStore('events').clear(), tx.objectStore('bossRuns').clear(), tx.done]);
       notify();
     },
+    /**
+     * One-time reset when the curriculum changes underneath saved progress (M8 replaced the test-fixture lessons):
+     * if any attempt, event or boss run belongs to the old content (`isLegacy`), everything is reset and pins on repos
+     * that no longer exist go too. Content-based, so it can never run twice. Returns whether it reset.
+     */
+    async resetLegacy(isLegacy: (kind: 'question' | 'issue', id: string) => boolean, repoIds: readonly string[]): Promise<boolean> {
+      const db = await dbPromise;
+      const [attempts, events, runs] = await Promise.all([db.getAll('attempts'), db.getAll('events'), db.getAll('bossRuns')]);
+      const legacy =
+        attempts.some((a) => isLegacy('question', a.questionId)) ||
+        events.some((e) => isLegacy('question', e.questionId)) ||
+        runs.some((r) => isLegacy('issue', r.issueId));
+      if (!legacy) return false;
+      const tx = db.transaction(['attempts', 'events', 'bossRuns', 'pins'], 'readwrite');
+      const pins = await tx.objectStore('pins').getAll();
+      await Promise.all([
+        tx.objectStore('attempts').clear(),
+        tx.objectStore('events').clear(),
+        tx.objectStore('bossRuns').clear(),
+        ...pins.filter((p) => !repoIds.includes(p.repoId)).map((p) => tx.objectStore('pins').delete(p.id)),
+        tx.done,
+      ]);
+      notify();
+      return true;
+    },
     /** Creates or updates a boss run (plain data only). */
     async saveBossRun(run: BossRun): Promise<StoredBossRun> {
       const db = await dbPromise;

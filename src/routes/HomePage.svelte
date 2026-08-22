@@ -89,10 +89,17 @@
 
   <PaperPanel title="Language">
     <div class="langs">
-      <button type="button" class="lang active" aria-pressed="true">JavaScript</button>
+      <button type="button" class="lang active" aria-pressed="true" data-testid="lang-js">
+        JavaScript
+        {#if pack}<span class="lang-size">{pack.concepts.length} concepts · {pack.questions.length} questions · {pack.issues.length} bosses</span>{/if}
+      </button>
       <div class="lang locked" data-testid="lang-svelte">
-        <span>Svelte</span>
-        <LockNote requirement="Content pack coming (M9)" />
+        <span>Svelte 5</span>
+        <LockNote requirement="Coming in M9" />
+      </div>
+      <div class="lang locked" data-testid="lang-sql">
+        <span>SQL (PostgreSQL)</span>
+        <LockNote requirement="Coming in M9" />
       </div>
     </div>
   </PaperPanel>
@@ -136,7 +143,7 @@
     </PaperPanel>
 
     <PaperPanel title="Daily challenge" level={2}>
-      <div>{@render soon('M8')}</div>
+      <div>{@render soon('M9')}</div>
       <p class="prose">One small bug hunt or explain-a-function card, once seed content exists.</p>
     </PaperPanel>
 
@@ -238,10 +245,16 @@
     border-radius: var(--radius);
   }
   .lang.active {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     color: var(--on-fill);
     background: var(--reward);
     box-shadow: var(--shadow-small);
     font-size: 18px;
+  }
+  .lang-size {
+    font-size: 14px;
   }
   .lang.locked {
     display: flex;

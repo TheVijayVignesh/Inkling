@@ -8,7 +8,7 @@ import { filterQuick, fuzzyScore, quickItems } from '../../src/lib/ide/quickopen
 import { ancestors, buildTree, visibleRows } from '../../src/lib/ide/tree';
 import type { Repo } from '../../src/lib/types';
 
-const repo = validateRepo(JSON.parse(readFileSync('public/content/js/repos/sample-shop.json', 'utf8'))) as Repo;
+const repo = validateRepo(JSON.parse(readFileSync('tests/fixtures/content/js/repos/sample-shop.json', 'utf8'))) as Repo;
 
 describe('sample-shop fixture', () => {
   it('is a valid multi-file repo whose ref positions match the source', () => {

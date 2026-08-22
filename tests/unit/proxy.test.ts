@@ -16,7 +16,7 @@ import { parseDuration, readRateHeaders, requestBody } from '../../proxy/provide
 import type { GradeRequest, LlmGrading } from '../../src/lib/grading/llm/types.ts';
 import type { Rubric } from '../../src/lib/types.ts';
 
-const CONTENT = join(__dirname, '../../public/content');
+const CONTENT = join(__dirname, '../fixtures/content');
 const ALL_KEYS = { GROQ_API_KEY: 'k1', NVIDIA_API_KEY: 'k2', GEMINI_API_KEY: 'k3', OPENROUTER_API_KEY: 'k4' };
 
 function testConfig(edit?: (c: ProxyConfig) => void): ProxyConfig {

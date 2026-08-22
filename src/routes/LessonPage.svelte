@@ -6,11 +6,13 @@
   import { progress } from '../lib/progress/progress.svelte';
   import { questionAccess, type Access } from '../lib/progress/engine';
   import SnippetView from '../lib/lesson/SnippetView.svelte';
+  import ConsolePanel from '../lib/ide/ConsolePanel.svelte';
+  import { runSnippet } from '../lib/lesson/snippet';
   import QuestionCard from '../lib/lesson/QuestionCard.svelte';
   import RunOutput from '../lib/lesson/RunOutput.svelte';
   import { createContentLoader } from '../lib/content/loader';
   import { createProgressStore } from '../lib/store/db';
-  import { runCode, type RunResult } from '../lib/runner/sandbox';
+  import type { RunResult } from '../lib/runner/sandbox';
   import { router } from '../lib/router.svelte';
   import { STAGE_TITLES } from '../lib/home/model';
   import type { Concept, ContentPack, Lesson, Question } from '../lib/types';
@@ -71,7 +73,7 @@
   init();
 
   async function runPlain() {
-    plainRun = await runCode(lesson!.snippet);
+    plainRun = await runSnippet(lesson!.snippet);
   }
 </script>
 
@@ -114,6 +116,11 @@
       {:else}
         <p class="prose">Run the snippet first; the gotcha appears after you see the real output.</p>
       {/if}
+    </PaperPanel>
+
+    <PaperPanel title="Experiment" level={2} data-testid="lesson-console">
+      <p class="prose">Change the snippet or try your own idea here before answering the checks. Runs are separate from your answers and never count.</p>
+      <ConsolePanel example={'// try a variation of the snippet\nconsole.log(typeof [])'} />
     </PaperPanel>
 
     <section class="checks" aria-labelledby="checks-h">

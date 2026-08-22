@@ -1,0 +1,207 @@
+// The real JavaScript curriculum (public/content/js) in the shipped app: lessons, grading and XP, persistence, stage
+// unlocking, The Study with its console, flexible short answers, the bosses with their own art, and the one-time
+// reset of fixture-era progress. Runs in the curriculum-* projects (app on 4174, its own proxy on 8789).
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import type { ContentPack, Question } from '../../src/lib/types';
+
+test.use({ viewport: { width: 1280, height: 900 } });
+
+const pack = JSON.parse(readFileSync('public/content/js/pack.json', 'utf8')) as ContentPack;
+const shot = (name: string) =>
+  test.info().project.name === 'curriculum-chromium' ? `test-results/screenshots-${test.info().project.name}/${name}` : `test-results/screenshots-${test.info().project.name}/${name}`;
+const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
+const task = (page: Page) => page.locator('#ide-right');
+const gutterLine = (page: Page, n: number) => page.locator('.cm-lineNumbers .cm-gutterElement').filter({ hasText: new RegExp(`^${n}$`) });
+
+/** Stores fully correct attempts for the chosen questions in IndexedDB, then reloads (unlocks later stages). */
+async function seedSolved(page: Page, pick: (q: Question) => boolean, extra: string[] = []) {
+  const ids = [...pack.questions.filter(pick).map((q) => q.id), ...extra];
+  await page.goto('/#/');
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
+  await page.evaluate(async (ids) => {
+    const db = await new Promise<IDBDatabase>((res, rej) => {
+      const r = indexedDB.open('learning');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const tx = db.transaction('attempts', 'readwrite');
+    let ts = Date.now() - 60_000;
+    for (const questionId of ids)
+      tx.objectStore('attempts').add({ questionId, answer: null, score: 1, hintsUsed: 0, timeMs: 1, gradedBy: 'deterministic', ts: ts++ });
+    await new Promise((r) => (tx.oncomplete = r));
+    db.close();
+  }, ids);
+  await page.reload();
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
+}
+const deterministic = (q: Question) => q.type !== 'free_text';
+
+test('home shows the JavaScript curriculum; Svelte and SQL are marked for M9', async ({ page }) => {
+  await page.goto('/#/');
+  await expect(page.getByTestId('lang-js')).toContainText('27 concepts · 163 questions · 3 bosses');
+  await expect(page.getByTestId('lang-svelte')).toContainText('Coming in M9');
+  await expect(page.getByTestId('lang-sql')).toContainText('Coming in M9');
+  await expect(page.getByTestId('continue-title')).toHaveText('Start: Values, references, and shallow copies');
+  await expect(page.getByTestId('stage-1')).toContainText('Open');
+  await expect(page.getByTestId('stage-2')).toContainText('Master Stage 1 at 80%');
+  const gallery = page.getByTestId('boss-gallery');
+  for (const t of ['The Missing Footnote', 'The Vanishing Context', 'The Flattened Choices']) await expect(gallery).toContainText(t);
+  await page.screenshot({ path: shot('m8-home.png'), fullPage: true });
+});
+
+test('a real lesson: predict then run, checks graded, XP earned, everything kept after reload', async ({ page }) => {
+  await page.goto('/#/');
+  await page.getByRole('button', { name: 'Start lesson' }).click();
+  await expect(page.getByRole('heading', { name: 'Values, references, and shallow copies', level: 1 })).toBeVisible();
+
+  // Predict wrong, read the real output, then predict it exactly: correct.
+  const predict = card(page, 'js-s1-values-copy-a');
+  await predict.getByLabel('Your prediction').fill('nothing');
+  await predict.getByRole('button', { name: 'Lock in and run' }).click();
+  await expect(predict.getByTestId('verdict')).toContainText('Not quite');
+  const real = (await predict.getByTestId('run-output').innerText()).trim();
+  expect(real.length).toBeGreaterThan(0);
+  await expect(page.getByTestId('gotcha')).toBeVisible();
+  await predict.getByRole('button', { name: 'Try again' }).click();
+  // Spacing within a line does not matter to the grader.
+  await predict.getByLabel('Your prediction').fill(real.replace(/ /g, '  '));
+  await predict.getByRole('button', { name: 'Lock in and run' }).click();
+  await expect(predict.getByTestId('verdict')).toContainText('Correct!');
+
+  const mcq = card(page, 'js-s1-values-copy-b');
+  await mcq.getByLabel('ana 2').check();
+  await mcq.getByRole('button', { name: 'Check' }).click();
+  await expect(mcq.getByTestId('verdict')).toContainText('Correct!');
+
+  const multi = card(page, 'js-s1-values-copy-d');
+  for (const label of ['structuredClone(original)', '{ ...original, address: { ...original.address } }', 'JSON.parse(JSON.stringify(original))'])
+    await multi.getByLabel(label, { exact: true }).check();
+  await multi.getByRole('button', { name: 'Check' }).click();
+  await expect(multi.getByTestId('verdict')).toContainText('Correct!');
+
+  await expect(page.getByTestId('header-stats')).not.toContainText('XP 0 ·');
+  const xp = await page.getByTestId('header-stats').innerText();
+  await page.screenshot({ path: shot('m8-lesson.png'), fullPage: true });
+
+  await page.reload();
+  await expect(card(page, 'js-s1-values-copy-b').getByTestId('verdict')).toContainText('Correct!');
+  await expect(page.getByTestId('header-stats')).toHaveText(xp);
+});
+
+test('lesson console and the two-file modules snippet run in the sandbox', async ({ page }) => {
+  await page.goto('/#/lesson?id=js-lesson-values-copy');
+  const box = page.getByTestId('lesson-console');
+  await box.getByLabel('JavaScript to run').fill('const a = { n: 1 }; const b = { ...a }; b.n = 2; console.log(a.n, b.n)');
+  await box.getByRole('button', { name: 'Run' }).click();
+  await expect(box.getByTestId('run-output')).toHaveText('1 2');
+  await box.getByText('How to use the console').click();
+  await expect(box.getByTestId('console-help')).toContainText('Each run starts fresh');
+
+  await page.goto('/#/lesson?id=js-lesson-modules');
+  await page.getByRole('button', { name: 'Run the snippet' }).click();
+  await expect(page.getByTestId('run-output').first()).toContainText('0 undefined');
+  await expect(page.getByTestId('run-output').first()).toContainText('TypeError');
+  await expect(page.getByTestId('gotcha')).toBeVisible();
+});
+
+test('mastering Stage 1 opens Stage 2 with its five files; a Stage 2 locate is graded in The Study', async ({ page }) => {
+  await seedSolved(page, (q) => q.stage === 1 && deterministic(q));
+  await expect(page.getByTestId('stage-1')).toContainText('Cleared');
+  await expect(page.getByTestId('stage-2')).toContainText('Open');
+  await expect(page.getByTestId('stage-3')).toContainText('Master Stage 2 at 80%');
+
+  await page.goto('/#/stage?n=2');
+  for (const r of ['js-s2-agenda', 'js-s2-ingest', 'js-s2-orchard', 'js-s2-sessions', 'js-s2-tasks']) await expect(page.getByRole('main')).toContainText(r);
+  await page.screenshot({ path: shot('m8-stage-2.png'), fullPage: true });
+
+  await page.goto('/#/ide?repo=js-s2-agenda&q=js-s2-agenda-q4');
+  await expect(task(page)).toContainText('displayed order');
+  await gutterLine(page, 20).click();
+  await task(page).getByRole('button', { name: 'Submit answer' }).click();
+  await expect(task(page).getByTestId('verdict')).toContainText('Close, but not that line.');
+  await task(page).getByRole('button', { name: 'Try again' }).click();
+  await gutterLine(page, 21).click();
+  await task(page).getByRole('button', { name: 'Submit answer' }).click();
+  await expect(task(page).getByTestId('verdict')).toContainText('Correct!');
+
+  // The console imports the repo's files and reproduces the symptom.
+  await page.getByRole('tab', { name: 'Console' }).click();
+  await page.getByLabel('JavaScript to run').fill(
+    "import { sortSlots } from './src/index.js';\nconsole.log(sortSlots([{ id: 'b', start: '2025-03-01T01:00:00+02:00' }, { id: 'a', start: '2025-02-28T23:30:00Z' }]).map((s) => s.id).join(','))",
+  );
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(page.locator('#bpanel-console').getByTestId('run-output')).toHaveText('a,b');
+  await page.screenshot({ path: shot('m8-study.png') });
+});
+
+test('short answers forgive spacing and line breaks (Stage 3)', async ({ page }) => {
+  await seedSolved(page, (q) => q.stage <= 2 && deterministic(q));
+  await page.goto('/#/ide?repo=js-s3-dispatch&q=js-s3-dispatch-q5');
+  await task(page).getByLabel('Your answer').fill('1=ready  1=undefined ready');
+  await task(page).getByRole('button', { name: 'Check' }).click();
+  await expect(task(page).getByTestId('verdict')).toContainText('Correct!');
+});
+
+for (const [id, art, arena, title] of [
+  ['js-boss-qs-01', 'knotmonger', 'noodle-mill', 'The Flattened Choices'],
+  ['js-boss-marked-01', 'unbound-folio', 'reading-room', 'The Missing Footnote'],
+  ['js-boss-multer-01', 'ronin', 'rain-station', 'The Vanishing Context'],
+] as const) {
+  test(`boss ${title}: its own art and arena`, async ({ page }) => {
+    await seedSolved(page, (q) => q.stage <= 3 && deterministic(q));
+    await page.goto(`/#/boss?id=${id}`);
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await page.getByRole('button', { name: 'Start the fight' }).click();
+    const bar = page.getByTestId('boss-bar');
+    await expect(bar).toHaveAttribute('data-arena', arena);
+    await expect(bar.locator(`svg[data-scene="${arena}"]`)).toHaveCount(1);
+    await expect(bar.getByTestId('boss-sprite')).toHaveAttribute('data-boss-state', 'idle');
+    expect(Object.keys(pack.issues.find((i) => i.id === id)!)).toContain('art');
+    expect(pack.issues.find((i) => i.id === id)!.art).toBe(art);
+    await page.screenshot({ path: shot(`m8-boss-${art}.png`) });
+  });
+}
+
+test('boss fight on real content: a right pin deals damage, a wrong one costs a life; the console runs CommonJS', async ({ page }) => {
+  await seedSolved(page, (q) => q.stage <= 3 && deterministic(q));
+  await page.goto('/#/boss?id=js-boss-qs-01');
+  await page.getByRole('button', { name: 'Start the fight' }).click();
+  const bar = page.getByTestId('boss-bar');
+  const tree = page.getByRole('tree', { name: 'Files' });
+  const pin = async (file: string, line: number) => {
+    await tree.getByRole('treeitem', { name: file }).first().click();
+    // Far lines are not rendered until scrolled to: scroll the editor until the line's gutter number exists.
+    const scroller = page.locator('.cm-scroller').first();
+    for (let i = 0; i < 40 && !(await gutterLine(page, line).count()); i++) await scroller.evaluate((el) => el.scrollBy(0, 250));
+    await gutterLine(page, line).click();
+    await page.keyboard.press('Alt+KeyP');
+    await task(page).getByRole('button', { name: 'Submit location' }).click();
+  };
+  await pin('formats.js', 3);
+  await expect(task(page).getByTestId('feedback-files')).toHaveText('The bug is not there. −1 life.');
+  await expect(bar.getByTestId('lives')).toHaveAttribute('aria-label', 'Lives: 2 of 3');
+  await pin('parse.js', 89);
+  await expect(task(page).getByTestId('feedback-files')).toHaveText("That's where it goes wrong.");
+  await expect(bar).toContainText('BOSS HP 85/100');
+
+  await page.getByRole('tab', { name: 'Console' }).click();
+  await expect(page.getByTestId('console-limits')).toContainText('npm packages');
+  await page.getByLabel('JavaScript to run').fill("const qs = require('./lib');\nconsole.log(JSON.stringify(qs.parse('foo[]=1,2,3&foo[]=4,5,6', { comma: true })))");
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(page.locator('#bpanel-console').getByTestId('run-output')).toHaveText('{"foo":["1","2","3","4","5","6"]}');
+
+  // Reload mid-fight: the run is kept.
+  await page.reload();
+  await expect(bar).toContainText('BOSS HP 85/100');
+  await expect(bar.getByTestId('lives')).toHaveAttribute('aria-label', 'Lives: 2 of 3');
+});
+
+test('progress saved on the old test lessons is reset once, with a note', async ({ page }) => {
+  await seedSolved(page, () => false, ['q-closures-mcq', 'q-shop-click-subtotal']);
+  await expect(page.getByTestId('toasts')).toContainText('has been reset once');
+  await expect(page.getByTestId('header-stats')).toContainText('XP 0 · LV 1');
+  await page.reload();
+  await expect(page.getByTestId('header-stats')).toContainText('XP 0 · LV 1');
+  await expect(page.getByTestId('toasts')).not.toContainText('has been reset once');
+});

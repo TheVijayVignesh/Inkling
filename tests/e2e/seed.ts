@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import type { ContentPack, Question } from '../../src/lib/types';
 
-export const fixturePack = JSON.parse(readFileSync('public/content/js/pack.json', 'utf8')) as ContentPack;
+export const fixturePack = JSON.parse(readFileSync('tests/fixtures/content/js/pack.json', 'utf8')) as ContentPack;
 
 /**
  * Stores fully correct attempts for the chosen questions straight into IndexedDB (as if answered a minute ago),

@@ -112,8 +112,12 @@
   });
 
   // Repo mode: every file becomes a blob module; relative import specifiers are rewritten to those blobs.
-  // The driver is a module at the repo root, so it imports e.g. './src/cart.js'.
+  // The driver is a module at the repo root, so it imports e.g. './src/cart.js'. Specifiers may leave out '.js' or
+  // '/index.js'. CommonJS files (require / module.exports) are wrapped as modules whose default export is
+  // module.exports; their relative requires are linked like imports, and requiring a package fails with a clear error.
   const SPEC = /(\b(?:import|export)\b[^'"`;]*?\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"]+)\2/g;
+  const REQUIRE = /\brequire\s*\(\s*(['"])([^'"]+)\1\s*\)/g;
+  const isCommonJs = (src) => /\bmodule\.exports\b|\bexports\.[\w$]+\s*=|\brequire\s*\(\s*['"]/.test(src) && !/^\s*(import|export)\s/m.test(src);
 
   function resolvePath(from, spec) {
     const parts = from.split('/').slice(0, -1);
@@ -127,20 +131,44 @@
   function linker(files) {
     const urls = {};
     const visiting = new Set();
+    const has = (p) => Object.prototype.hasOwnProperty.call(files, p);
+    const find = (path) => [path, path + '.js', path + '.mjs', path + '.cjs', path + '/index.js'].find(has);
     const blob = (src) => URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
     function rewrite(src, from) {
       return src.replace(SPEC, (m, pre, q, spec) => pre + q + urlFor(resolvePath(from, spec)) + q);
     }
-    function urlFor(path) {
-      if (urls[path]) return urls[path];
-      if (!Object.prototype.hasOwnProperty.call(files, path)) throw new Error("Cannot find module './" + path + "'");
-      if (visiting.has(path)) throw new Error('Circular imports are not supported: ' + path);
-      visiting.add(path);
-      const url = blob(rewrite(files[path], path));
-      visiting.delete(path);
-      return (urls[path] = url);
+    function wrapCommonJs(src, from) {
+      const deps = [];
+      const ids = {};
+      src.replace(REQUIRE, (m, q, spec) => {
+        if (spec.startsWith('.') && !(spec in ids)) {
+          ids[spec] = '__req' + deps.length;
+          deps.push('import ' + ids[spec] + ' from ' + JSON.stringify(urlFor(resolvePath(from, spec))) + ';');
+        }
+        return m;
+      });
+      const table = Object.entries(ids).map(([k, v]) => JSON.stringify(k) + ': ' + v).join(', ');
+      return (
+        deps.join('\n') +
+        '\nconst __linked = {' + table + '};\n' +
+        'const require = (s) => { if (s in __linked) return __linked[s]; throw new Error("Cannot find module \'" + s + "\': the console can load this repo\'s own files, not npm packages or Node built-ins"); };\n' +
+        'const module = { exports: {} }; let exports = module.exports;\n' +
+        src +
+        '\nexport default module.exports;\n'
+      );
     }
-    return (driver) => blob(rewrite(driver, '__driver__.js'));
+    function urlFor(path) {
+      const real = find(path);
+      if (!real) throw new Error("Cannot find module './" + path + "'");
+      if (urls[real]) return urls[real];
+      if (visiting.has(real)) throw new Error('Circular imports are not supported in the console: ' + real);
+      visiting.add(real);
+      const src = files[real];
+      const url = blob(isCommonJs(src) ? wrapCommonJs(src, real) : rewrite(src, real));
+      visiting.delete(real);
+      return (urls[real] = url);
+    }
+    return (driver) => blob(isCommonJs(driver) ? wrapCommonJs(driver, '__driver__.js') : rewrite(driver, '__driver__.js'));
   }
 
   self.onmessage = async (ev) => {

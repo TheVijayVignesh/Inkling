@@ -7,9 +7,9 @@ import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import type { ContentPack, Repo } from '../../src/lib/types';
 
-const pack = JSON.parse(readFileSync('public/content/js/pack.json', 'utf8')) as ContentPack;
+const pack = JSON.parse(readFileSync('tests/fixtures/content/js/pack.json', 'utf8')) as ContentPack;
 const issue = pack.issues.find((i) => i.id === 'boss-phantom-fine')!;
-const repo = JSON.parse(readFileSync(`public/content/js/repos/${issue.repoId}.json`, 'utf8')) as Repo;
+const repo = JSON.parse(readFileSync(`tests/fixtures/content/js/repos/${issue.repoId}.json`, 'utf8')) as Repo;
 
 /** Writes the repo to a temp dir (optionally transformed) and returns console output of main() and the call log. */
 async function run(transform: (file: string, text: string) => string = (_f, t) => t) {

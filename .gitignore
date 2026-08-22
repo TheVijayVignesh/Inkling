@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-fixtures/
 test-results/
 playwright-report/
 .DS_Store
@@ -9,3 +10,4 @@ playwright-report/
 proxy/.data/
 content/tools/node_modules/
 content/tools/.tmp-run/
+.e2e-fixture-public/

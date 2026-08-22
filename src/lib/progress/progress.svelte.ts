@@ -9,6 +9,8 @@ import { sound } from '../sound/sound.svelte';
 
 const TOAST_MS = 6000;
 const MAX_TOASTS = 3;
+export const LEGACY_RESET_TOAST =
+  'Your earlier progress was on the test lessons that the new JavaScript curriculum replaces, so it has been reset once. Welcome to the real course!';
 
 class ProgressState {
   snapshot = $state.raw<ProgressSnapshot | null>(null);
@@ -34,7 +36,14 @@ class ProgressState {
     const mine = ++this.seq;
     try {
       this.store ??= createProgressStore();
-      this.pack ??= await createContentLoader().loadPack('js');
+      if (!this.pack) {
+        this.pack = await createContentLoader().loadPack('js');
+        // M8 replaced the test-fixture curriculum: progress on ids that are neither in the pack nor named like the
+        // curriculum's (`js-…`) is from the old content, so it is reset once.
+        const known = new Set([...this.pack.questions.map((q) => q.id), ...this.pack.issues.map((i) => i.id)]);
+        const reset = await this.store.resetLegacy((_kind, id) => !known.has(id) && !id.startsWith('js-'), this.pack.repoIds);
+        if (reset) this.toast(LEGACY_RESET_TOAST);
+      }
       const [attempts, events] = await Promise.all([this.store.allAttempts(), this.store.allEvents()]);
       if (mine !== this.seq) return; // a newer refresh is on its way
       const raw = computeProgress(this.pack, attempts, events, Date.now());

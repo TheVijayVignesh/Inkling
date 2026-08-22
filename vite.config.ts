@@ -6,8 +6,11 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 const proxyTarget = process.env.INKLING_PROXY_URL ?? 'http://127.0.0.1:8787';
 const api = { '/api': { target: proxyTarget, changeOrigin: true } };
 
+// The e2e engine suite serves the stable fixture content from its own public dir and build (playwright.config.ts).
 export default defineConfig({
   plugins: [svelte()],
+  publicDir: process.env.INKLING_PUBLIC_DIR ?? 'public',
+  build: { outDir: process.env.INKLING_OUT_DIR ?? 'dist' },
   server: { proxy: api },
   preview: { proxy: api },
   test: {

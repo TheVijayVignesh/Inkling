@@ -257,7 +257,7 @@ describe('achievements and milestones', () => {
 
 describe('fixture pack', () => {
   it('answering every fixture question right clears Stages 1–3 and unlocks the boss stage', () => {
-    const fixture = JSON.parse(readFileSync('public/content/js/pack.json', 'utf8')) as ContentPack;
+    const fixture = JSON.parse(readFileSync('tests/fixtures/content/js/pack.json', 'utf8')) as ContentPack;
     const atts = fixture.questions.map((x, i) => att(x.id, 1, at(0, i)));
     const s = computeProgress(fixture, atts, [], at(0, 120));
     expect(s.stages.map((x) => x.unlocked)).toEqual([true, true, true, true]);
@@ -268,7 +268,7 @@ describe('fixture pack', () => {
 });
 
 describe('stage overview', () => {
-  const fixture = JSON.parse(readFileSync('public/content/js/pack.json', 'utf8')) as ContentPack;
+  const fixture = JSON.parse(readFileSync('tests/fixtures/content/js/pack.json', 'utf8')) as ContentPack;
   it('fresh: Stage 1 open with its lesson, Stage 2 readable with repo exercises, Stage 3 hidden, Stage 4 empty', async () => {
     const { stageOverview } = await import('../../src/lib/progress/engine');
     const s = computeProgress(fixture, [], [], at(0));
@@ -296,7 +296,7 @@ describe('stage overview', () => {
 });
 
 describe('AI clarifications', () => {
-  const fixture = JSON.parse(readFileSync('public/content/js/pack.json', 'utf8')) as ContentPack;
+  const fixture = JSON.parse(readFileSync('tests/fixtures/content/js/pack.json', 'utf8')) as ContentPack;
   it('paid clarification units cap the attempt like hints (XP and evidence), alone or with hints', () => {
     const plain = computeProgress(fixture, [att('q-closures-mcq', 1, at(0), { id: 9101 })], [], at(0, 5));
     const quarter = computeProgress(fixture, [att('q-closures-mcq', 1, at(0), { id: 9102, assist: 0.25 })], [], at(0, 5));
@@ -315,7 +315,7 @@ describe('AI clarifications', () => {
 });
 
 describe('free-text grades (M7)', () => {
-  const fixture = JSON.parse(readFileSync('public/content/js/pack.json', 'utf8')) as ContentPack;
+  const fixture = JSON.parse(readFileSync('tests/fixtures/content/js/pack.json', 'utf8')) as ContentPack;
   const llm = (status: string) => ({ llm: { status } });
   it('only final rubric grades earn XP and evidence; pending, held and unresolved ones never count or penalize', () => {
     const mcq = att('q-closures-mcq', 1, at(0), { id: 9001 });

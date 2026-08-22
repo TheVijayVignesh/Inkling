@@ -20,8 +20,8 @@ import { ContentError, validatePack, validateRepo } from '../../src/lib/content/
 import type { ContentPack, Question, Repo } from '../../src/lib/types';
 
 const read = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
-const pack = validatePack(read('public/content/js/pack.json')) as ContentPack;
-const shop = validateRepo(read('public/content/js/repos/sample-shop.json')) as Repo;
+const pack = validatePack(read('tests/fixtures/content/js/pack.json')) as ContentPack;
+const shop = validateRepo(read('tests/fixtures/content/js/repos/sample-shop.json')) as Repo;
 const q = (id: string) => pack.questions.find((x) => x.id === id)!;
 
 describe('mcq / fill_blank / spot_error', () => {
@@ -154,7 +154,7 @@ describe('question code and prompt text', () => {
 });
 
 describe('answer key validation', () => {
-  const base = read('public/content/js/pack.json');
+  const base = read('tests/fixtures/content/js/pack.json');
   const withQ = (patch: Record<string, unknown>) => {
     const p = structuredClone(base);
     p.questions = [{ ...p.questions.find((x: { id: string }) => x.id === 'q-closures-mcq'), ...patch }];

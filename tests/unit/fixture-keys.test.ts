@@ -4,9 +4,9 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { ContentPack, MultiSelectKey, ShortAnswerKey } from '../../src/lib/types';
 
-const pack = JSON.parse(readFileSync('public/content/js/pack.json', 'utf8')) as ContentPack;
+const pack = JSON.parse(readFileSync('tests/fixtures/content/js/pack.json', 'utf8')) as ContentPack;
 const key = <T>(id: string) => pack.questions.find((q) => q.id === id)!.answerKey as T;
-const mod = (f: string) => import(pathToFileURL(`fixtures/repos/sample-shop/src/${f}`).href);
+const mod = (f: string) => import(pathToFileURL(`tests/fixtures/repos/sample-shop/src/${f}`).href);
 
 describe('sample-shop answer keys match real behaviour', async () => {
   const { createCart } = await mod('cart.js');

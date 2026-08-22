@@ -81,11 +81,15 @@
             questions, with at least {RULES.masteryMinQuestions} different questions of {RULES.masteryMinTypes} or more kinds.
           </p>
           {#if prev.concepts.length}
-            <ul class="needs">
-              {#each prev.concepts as c (c.id)}
-                <li>{c.title}: {c.mastered || c.masteredAt !== null ? 'done' : needs(c)}</li>
-              {/each}
-            </ul>
+            {@const done = prev.concepts.filter((c) => c.mastered || c.masteredAt !== null).length}
+            <details class="needs-list">
+              <summary>{done} of {prev.concepts.length} concepts done: see what each still needs</summary>
+              <ul class="needs">
+                {#each prev.concepts as c (c.id)}
+                  <li>{c.title}: {c.mastered || c.masteredAt !== null ? 'done' : needs(c)}</li>
+                {/each}
+              </ul>
+            </details>
           {/if}
         {/if}
         {#if ov.view === 'readonly'}
@@ -251,6 +255,10 @@
   }
   .chip.dashed {
     border-style: dashed;
+  }
+  .needs-list summary {
+    cursor: pointer;
+    font-weight: 700;
   }
   .needs {
     margin: 0;
