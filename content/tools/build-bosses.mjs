@@ -68,7 +68,7 @@ for (const id of repoIds) {
     const hand = readJson(p, id);
     if (!Array.isArray(hand)) { fail(id, `${relative(dir, p)} must contain a symbol array`); continue; }
     for (const s of hand) {
-      if (typeof s.name !== 'string' || !s.name || !['function', 'class', 'method', 'variable', 'component'].includes(s.kind)) fail(id, 'hand symbol requires name and supported kind');
+      if (typeof s.name !== 'string' || !s.name || !['function', 'class', 'method', 'variable', 'component', 'table', 'view', 'cte', 'trigger', 'column'].includes(s.kind)) fail(id, 'hand symbol requires name and supported kind');
       else if (s.file?.endsWith('.js')) fail(id, `symbol ${s.name}: .js symbols must be generated`);
       else if (!validRange(files, s.file, s.range)) fail(id, `symbol ${s.name}: invalid file/range`);
       else if (!lines(files[s.file])[s.range[0] - 1].includes(s.name.replace(/^<|>$/g, ''))) fail(id, `symbol ${s.name}: first listed line must contain its name`);

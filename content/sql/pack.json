@@ -507,7 +507,7 @@
       "id": "sql-rls-lesson",
       "conceptId": "sql-rls",
       "mentalModel": "Table privileges (GRANT) decide whether a role may touch a table at all; row-level security then filters which rows it sees and may write. Once RLS is enabled, a role that is subject to it sees no rows unless a policy allows them: USING filters existing rows, WITH CHECK validates rows being written. Superusers and, by default, the table owner bypass RLS.",
-      "snippet": "-- role note_reader already exists\nCREATE TABLE note (note_id int PRIMARY KEY, owner_id int, body text);\nINSERT INTO note VALUES (1, 1, 'groceries'), (2, 2, 'taxes'), (3, 2, 'trip');\nALTER TABLE note ENABLE ROW LEVEL SECURITY;\nCREATE POLICY owner_reads ON note USING (owner_id = current_setting('app.user_id')::int);\nGRANT SELECT ON note TO note_reader;\nSET ROLE note_reader;\nSET app.user_id = '2';\nSELECT note_id, body FROM note ORDER BY note_id;\n-- → 2|taxes and 3|trip (note 1 belongs to user 1)",
+      "snippet": "CREATE ROLE note_reader;\nCREATE TABLE note (note_id int PRIMARY KEY, owner_id int, body text);\nINSERT INTO note VALUES (1, 1, 'groceries'), (2, 2, 'taxes'), (3, 2, 'trip');\nALTER TABLE note ENABLE ROW LEVEL SECURITY;\nCREATE POLICY owner_reads ON note USING (owner_id = current_setting('app.user_id')::int);\nGRANT SELECT ON note TO note_reader;\nSET ROLE note_reader;\nSET app.user_id = '2';\nSELECT note_id, body FROM note ORDER BY note_id;\n-- → 2|taxes and 3|trip (note 1 belongs to user 1)",
       "gotcha": "Table owners typically bypass RLS unless FORCE ROW LEVEL SECURITY is enabled; test with the application role.",
       "questionIds": [
         "sql-s1-rls-a",

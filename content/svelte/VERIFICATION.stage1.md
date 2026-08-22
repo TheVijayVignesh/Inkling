@@ -126,7 +126,7 @@ checked when the pack was built; the build fails on any mismatch.
 - `svelte-s1-actions-a`: A plain form POST goes to the default action; fail(400, data) returns the data as an action failure, and SvelteKit renders the page again with that data as the `form` prop (no error page, no redirect), with or without JavaScript.
 - `svelte-s1-actions-d`: After a successful action, use:enhance (default update) invalidates all load data, so the list re-reads the server array; the failed submission leaves it unchanged.
 - `svelte-s1-server-c`: `resolve(event)` is what renders the route, including running its server load; `event.locals` is created per request, so anything assigned after resolve returns is not visible to load.
-- `svelte-s1-errors-a`: In SvelteKit 2, error() throws an HttpError itself; the line after it never runs, so post.title is never read. SvelteKit renders the nearest +error.svelte with status 404 and the message.
+- `svelte-s1-errors-a`: In SvelteKit 3, error() throws an HttpError itself; the line after it never runs, so post.title is never read. SvelteKit renders the nearest +error.svelte with status 404 and the message.
 - `svelte-s1-errors-c`: error() works by throwing; inside try, the HttpError(404) is caught by the catch clause, which raises a new error(500).
 - `svelte-s1-errors-d`: redirect() and error() end the function when called, so the first matching guard decides the outcome; the redirect guard comes first.
 - `svelte-s1-invalidation-a`: invalidate(key) marks every load that registered that key with depends(key) as stale and reruns exactly those; loads that did not register it keep their previous result.

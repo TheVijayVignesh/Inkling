@@ -793,7 +793,7 @@ const rls = {
   lesson: {
     mentalModel:
       'Table privileges (GRANT) decide whether a role may touch a table at all; row-level security then filters which rows it sees and may write. Once RLS is enabled, a role that is subject to it sees no rows unless a policy allows them: USING filters existing rows, WITH CHECK validates rows being written. Superusers and, by default, the table owner bypass RLS.',
-    snippet: `-- role note_reader already exists
+    snippet: `CREATE ROLE note_reader;
 CREATE TABLE note (note_id int PRIMARY KEY, owner_id int, body text);
 INSERT INTO note VALUES (1, 1, 'groceries'), (2, 2, 'taxes'), (3, 2, 'trip');
 ALTER TABLE note ENABLE ROW LEVEL SECURITY;
@@ -803,7 +803,9 @@ SET ROLE note_reader;
 SET app.user_id = '2';
 SELECT note_id, body FROM note ORDER BY note_id;
 -- → 2|taxes and 3|trip (note 1 belongs to user 1)`,
-    verify: { setup: drop('note_reader'), output: '2|taxes\n3|trip' },
+    // The snippet creates the role itself (it runs as written in the app's console); the shared PG16 cluster only needs
+    // it gone first and the run's schema usable by any role.
+    verify: { setup: `DROP ROLE IF EXISTS note_reader;\nDO $$ BEGIN EXECUTE format('GRANT USAGE ON SCHEMA %I TO PUBLIC', current_schema()); END $$;`, output: '2|taxes\n3|trip' },
   },
   questions: [
     {

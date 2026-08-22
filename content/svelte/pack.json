@@ -548,7 +548,7 @@
       "id": "svelte-lesson-load",
       "conceptId": "svelte-load",
       "mentalModel": "A `load` function obtains data for a route, and SvelteKit passes its returned object to the page as `data`. Layout load data can be inherited by child pages, while universal and server load functions differ in where they run and what they may access.",
-      "snippet": "// src/routes/inventory/+page.server.js\nimport { db } from '$lib/server/db';\n\nexport async function load() {\n  return { title: 'Inventory', items: await db.items.all() };\n}\n\n// src/routes/inventory/+page.svelte\n<script>\n  let { data } = $props();\n</script>\n\n<h1>{data.title}</h1>\n<ul>\n  {#each data.items as item (item.id)}\n    <li>{item.label}</li>\n  {/each}\n</ul>",
+      "snippet": "// src/routes/inventory/+page.server.js\nimport { db } from '#lib/server/db.js';\n\nexport async function load() {\n  return { title: 'Inventory', items: await db.items.all() };\n}\n\n// src/routes/inventory/+page.svelte\n<script>\n  let { data } = $props();\n</script>\n\n<h1>{data.title}</h1>\n<ul>\n  {#each data.items as item (item.id)}\n    <li>{item.label}</li>\n  {/each}\n</ul>",
       "gotcha": "Server-only secrets and database access belong in server load modules, not universal code that may run in the browser.",
       "questionIds": [
         "svelte-s1-load-a",
@@ -573,9 +573,9 @@
     {
       "id": "svelte-lesson-server",
       "conceptId": "svelte-server",
-      "mentalModel": "Server-only modules keep database access, credentials, and other private logic out of browser bundles. `+server.ts` endpoints return HTTP responses, hooks wrap request handling, and `$lib/server` is the convention for private library code.",
-      "snippet": "// src/lib/server/db.js\nexport const db = { users: { count: async () => 3 } };\n\n// src/routes/api/health/+server.js\nimport { json } from '@sveltejs/kit';\nimport { db } from '$lib/server/db';\n\nexport async function GET() {\n  return json({ status: 'ok', users: await db.users.count() });\n}",
-      "gotcha": "The server-only guarantee holds only while client code never reaches the module: importing `$lib/server/...` from a `+page.svelte` or `+page.js` fails the build instead of leaking it.",
+      "mentalModel": "Server-only modules keep database access, credentials, and other private logic out of browser bundles. `+server.js` endpoints return HTTP responses, hooks wrap request handling, and `src/lib/server` (imported as `#lib/server/...`; SvelteKit 3 replaced `$lib` with the `#lib` subpath import) holds private library code. Private environment variables are declared in `src/env.js` and read from `$app/env/private`, which client code cannot import either.",
+      "snippet": "// src/lib/server/db.js\nexport const db = { users: { count: async () => 3 } };\n\n// src/routes/api/health/+server.js\nimport { json } from '@sveltejs/kit';\nimport { db } from '#lib/server/db.js';\n\nexport async function GET() {\n  return json({ status: 'ok', users: await db.users.count() });\n}",
+      "gotcha": "The server-only guarantee holds only while client code never reaches the module: importing `#lib/server/...` from a `+page.svelte` or `+page.js` fails the build instead of leaking it.",
       "questionIds": [
         "svelte-s1-server-a",
         "svelte-s1-server-b",
@@ -586,7 +586,7 @@
     {
       "id": "svelte-lesson-errors",
       "conceptId": "svelte-errors",
-      "mentalModel": "Inside a `load` function or an action, `error(status, message)` and `redirect(status, location)` end the function immediately; SvelteKit 2 throws them for you, so no `throw` keyword is needed. The framework then renders the nearest `+error.svelte` with that status, or sends the redirect response.",
+      "mentalModel": "Inside a `load` function or an action, `error(status, message)` and `redirect(status, location)` end the function immediately; SvelteKit throws them for you, so no `throw` keyword is needed. The framework then renders the nearest `+error.svelte` with that status, or sends the redirect response.",
       "snippet": "// src/routes/projects/[id]/+page.server.js\nimport { error, redirect } from '@sveltejs/kit';\n\nexport function load({ locals, params }) {\n  if (!locals.user) redirect(303, '/login');\n  const project = locals.user.projects.find((p) => p.id === params.id);\n  if (!project) error(404, 'Project not found');\n  return { project };\n}",
       "gotcha": "Because these helpers work by throwing, a surrounding `try/catch` swallows them unless it rethrows; use the helpers for expected outcomes, not for bugs you want to hide.",
       "questionIds": [
@@ -2440,9 +2440,9 @@
       "type": "multi_select",
       "prompt": "A route has both a src/routes/reports/+page.server.js and a src/routes/reports/+page.js, each exporting a `load` function. Which statements are true?",
       "choices": [
-        "The `load` in +page.server.js may import from `$lib/server` and read private environment variables",
+        "The `load` in +page.server.js may import from `#lib/server` and read private environment variables from `$app/env/private`",
         "When the user navigates to /reports from another page without a full reload, the `load` in +page.js runs in the browser",
-        "The `load` in +page.js may import from `$lib/server`, because it also runs on the server",
+        "The `load` in +page.js may import from `#lib/server`, because it also runs on the server",
         "When the user navigates to /reports without a full reload, the `load` in +page.server.js is bundled into the client and runs in the browser",
         "The `load` in +page.js never runs on the server, so it is safe to call browser-only APIs there"
       ],
@@ -2583,7 +2583,7 @@
       ],
       "stage": 1,
       "type": "multi_select",
-      "prompt": "The project has a module src/lib/server/db.js. Which of these files may import from `$lib/server/db` without breaking the build? (src/lib/format.js is also imported by src/routes/+page.svelte.)",
+      "prompt": "The project has a module src/lib/server/db.js. Which of these files may import from `#lib/server/db.js` without breaking the build? (src/lib/format.js is also imported by src/routes/+page.svelte.)",
       "choices": [
         "src/routes/orders/+page.server.js",
         "src/routes/orders/+page.svelte",
@@ -2648,7 +2648,7 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "A visitor opens /blog/missing, and no post has that slug. What happens?\n\n```js\n// src/routes/blog/[slug]/+page.server.js\nimport { error } from '@sveltejs/kit';\nimport { posts } from '$lib/server/posts';\n\nexport function load({ params }) {\n  const post = posts.find((p) => p.slug === params.slug);\n  if (!post) error(404, 'Post not found');\n  return { title: post.title };\n}\n```",
+      "prompt": "A visitor opens /blog/missing, and no post has that slug. What happens?\n\n```js\n// src/routes/blog/[slug]/+page.server.js\nimport { error } from '@sveltejs/kit';\nimport { posts } from '#lib/server/posts.js';\n\nexport function load({ params }) {\n  const post = posts.find((p) => p.slug === params.slug);\n  if (!post) error(404, 'Post not found');\n  return { title: post.title };\n}\n```",
       "choices": [
         "The page renders with `data.title` undefined",
         "A TypeError for `post.title` turns into a 500 response",
@@ -2688,7 +2688,7 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "findInvoice resolves to null for the id 999 (it finds nothing, and no database error occurs). Which HTTP status code does the visitor of /invoices/999 get?\n\n```js\n// src/routes/invoices/[id]/+page.server.js\nimport { error } from '@sveltejs/kit';\nimport { findInvoice } from '$lib/server/invoices';\n\nexport async function load({ params }) {\n  try {\n    const invoice = await findInvoice(params.id);\n    if (!invoice) error(404, 'Invoice not found');\n    return { invoice };\n  } catch {\n    error(500, 'Could not load invoice');\n  }\n}\n```",
+      "prompt": "findInvoice resolves to null for the id 999 (it finds nothing, and no database error occurs). Which HTTP status code does the visitor of /invoices/999 get?\n\n```js\n// src/routes/invoices/[id]/+page.server.js\nimport { error } from '@sveltejs/kit';\nimport { findInvoice } from '#lib/server/invoices.js';\n\nexport async function load({ params }) {\n  try {\n    const invoice = await findInvoice(params.id);\n    if (!invoice) error(404, 'Invoice not found');\n    return { invoice };\n  } catch {\n    error(500, 'Could not load invoice');\n  }\n}\n```",
       "answerKey": {
         "accept": [
           "500"
@@ -4218,8 +4218,7 @@
       "tracePrompt": "Start where the menu’s layer is created and end at the check that decides whether a pointer press landed outside. Add each step on the way, in the order it runs.",
       "goldTrace": [
         {
-          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/dismissible-layer.svelte",
-          "name": "dismissibleLayerState"
+          "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/dismissible-layer.svelte"
         },
         {
           "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",

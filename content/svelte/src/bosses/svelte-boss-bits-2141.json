@@ -12,8 +12,7 @@
   "tracePrompt": "Start where the menu’s layer is created and end at the check that decides whether a pointer press landed outside. Add each step on the way, in the order it runs.",
   "goldTrace": [
     {
-      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/dismissible-layer.svelte",
-      "name": "dismissibleLayerState"
+      "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/dismissible-layer.svelte"
     },
     {
       "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/use-dismissable-layer.svelte.ts",

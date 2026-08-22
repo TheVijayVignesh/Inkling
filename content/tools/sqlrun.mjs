@@ -3,10 +3,16 @@
 // one row per line, columns separated by "|", NULL as "∅".
 //   runSql(sql, { setup })  → { output, error }   (error: the server's ERROR line, or null)
 //   stopCluster()           stops the cluster (the data dir is reused next time)
+// INKLING_SQL_ENGINE=pglite runs the same script on PGlite (PostgreSQL 18, the app's console engine) through
+// pglite-psql.mjs instead, to check that every key holds on both engines (M9).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { tmpdir, userInfo } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PGLITE = process.env.INKLING_SQL_ENGINE === 'pglite';
+const PGLITE_PSQL = join(dirname(fileURLToPath(import.meta.url)), 'pglite-psql.mjs');
 
 const PORT = '55433';
 const base = join(tmpdir(), `inkling-pg-${userInfo().username}`);
@@ -23,7 +29,7 @@ const ready = () => spawnSync('pg_isready', ['-q', '-h', sock, '-p', PORT], { en
 // Several processes may verify content at once (parallel authors): starting a cluster another process is already
 // starting fails, so on any failure wait for the server to accept connections instead.
 export function ensureCluster() {
-  if (started) return;
+  if (started || PGLITE) return;
   mkdirSync(sock, { recursive: true });
   try {
     if (!existsSync(join(data, 'PG_VERSION')))
@@ -39,6 +45,7 @@ export function ensureCluster() {
 }
 
 export function stopCluster() {
+  if (PGLITE) return;
   spawnSync('pg_ctl', ['-D', data, '-m', 'fast', 'stop'], { stdio: 'ignore', env });
   started = false;
 }
@@ -56,6 +63,10 @@ export function runSql(sql, { setup = '' } = {}) {
     setup,
     sql,
   ].join('\n');
+  if (PGLITE) {
+    const r = spawnSync(process.execPath, [PGLITE_PSQL], { input: script, encoding: 'utf8', env });
+    return { output: r.stdout.replace(/\n+$/, ''), error: (r.stderr.match(/ERROR:\s+(.*)/) ?? [])[1] ?? null };
+  }
   const r = spawnSync('psql', ['-X', '-q', '-A', '-t', '-F', '|', '-v', 'ON_ERROR_STOP=1', '-h', sock, '-p', PORT, '-U', 'postgres', '-d', 'postgres'], {
     input: script,
     encoding: 'utf8',

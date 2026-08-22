@@ -20,7 +20,7 @@
   {
     "file": "src/sql/failJobs.ts",
     "name": "j",
-    "kind": "variable",
+    "kind": "cte",
     "range": [
       119,
       127
@@ -29,7 +29,7 @@
   {
     "file": "src/sql/failJobs.ts",
     "name": "queues",
-    "kind": "variable",
+    "kind": "cte",
     "range": [
       128,
       133

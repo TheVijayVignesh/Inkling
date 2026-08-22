@@ -609,7 +609,7 @@ export function load({ params }) {
     concept: 'svelte-load',
     lesson: {
       snippet: `// src/routes/inventory/+page.server.js
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db.js';
 
 export async function load() {
   return { title: 'Inventory', items: await db.items.all() };
@@ -663,9 +663,9 @@ export async function load() {
         type: 'multi_select',
         prompt: 'A route has both a src/routes/reports/+page.server.js and a src/routes/reports/+page.js, each exporting a `load` function. Which statements are true?',
         choices: [
-          'The `load` in +page.server.js may import from `$lib/server` and read private environment variables',
+          'The `load` in +page.server.js may import from `#lib/server` and read private environment variables from `$app/env/private`',
           'When the user navigates to /reports from another page without a full reload, the `load` in +page.js runs in the browser',
-          'The `load` in +page.js may import from `$lib/server`, because it also runs on the server',
+          'The `load` in +page.js may import from `#lib/server`, because it also runs on the server',
           'When the user navigates to /reports without a full reload, the `load` in +page.server.js is bundled into the client and runs in the browser',
           'The `load` in +page.js never runs on the server, so it is safe to call browser-only APIs there',
         ],
@@ -675,7 +675,7 @@ export async function load() {
         verify: {
           kit: true,
           reasoning:
-            'SvelteKit 2: +page.server.js load runs only on the server (client navigations request its data from the server) and may import $lib/server and private env; a universal +page.js load runs on the server for the first request and in the browser on client navigation, so importing $lib/server there is a build error and browser-only APIs are unavailable during server rendering.',
+            'SvelteKit 3: +page.server.js load runs only on the server (client navigations request its data from the server) and may import #lib/server and $app/env/private; a universal +page.js load runs on the server for the first request and in the browser on client navigation, so importing #lib/server there is a build error and browser-only APIs are unavailable during server rendering.',
         },
       },
       {
@@ -810,18 +810,20 @@ export const actions = {
   {
     concept: 'svelte-server',
     lesson: {
+      mentalModel:
+        'Server-only modules keep database access, credentials, and other private logic out of browser bundles. `+server.js` endpoints return HTTP responses, hooks wrap request handling, and `src/lib/server` (imported as `#lib/server/...`; SvelteKit 3 replaced `$lib` with the `#lib` subpath import) holds private library code. Private environment variables are declared in `src/env.js` and read from `$app/env/private`, which client code cannot import either.',
       snippet: `// src/lib/server/db.js
 export const db = { users: { count: async () => 3 } };
 
 // src/routes/api/health/+server.js
 import { json } from '@sveltejs/kit';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db.js';
 
 export async function GET() {
   return json({ status: 'ok', users: await db.users.count() });
 }`,
       gotcha:
-        'The server-only guarantee holds only while client code never reaches the module: importing `$lib/server/...` from a `+page.svelte` or `+page.js` fails the build instead of leaking it.',
+        'The server-only guarantee holds only while client code never reaches the module: importing `#lib/server/...` from a `+page.svelte` or `+page.js` fails the build instead of leaking it.',
     },
     questions: [
       {
@@ -839,13 +841,13 @@ export async function GET() {
         hints: [],
         verify: {
           kit: true,
-          reasoning: 'SvelteKit 2: a +server.js route only answers the HTTP methods it exports (GET, POST, ...); a request with any other method gets 405 Method Not Allowed (HEAD falls back to GET, OPTIONS is answered automatically).',
+          reasoning: 'SvelteKit 3: a +server.js route only answers the HTTP methods it exports (GET, POST, ...); a request with any other method gets 405 Method Not Allowed (HEAD falls back to GET, OPTIONS is answered automatically).',
         },
       },
       {
         key: 'b',
         type: 'multi_select',
-        prompt: 'The project has a module src/lib/server/db.js. Which of these files may import from `$lib/server/db` without breaking the build? (src/lib/format.js is also imported by src/routes/+page.svelte.)',
+        prompt: 'The project has a module src/lib/server/db.js. Which of these files may import from `#lib/server/db.js` without breaking the build? (src/lib/format.js is also imported by src/routes/+page.svelte.)',
         choices: [
           'src/routes/orders/+page.server.js',
           'src/routes/orders/+page.svelte',
@@ -860,7 +862,7 @@ export async function GET() {
         verify: {
           kit: true,
           reasoning:
-            'SvelteKit refuses to bundle $lib/server (and *.server.js modules) into code that can run in the browser. +page.server.js, +server.js and hooks.server.js are server-only entry points, so they may import it. +page.svelte and universal +page.js are in the client module graph, and so is src/lib/format.js here because +page.svelte imports it.',
+            'SvelteKit refuses to bundle modules in a server/ directory such as src/lib/server (and *.server.js modules, $app/env/private) into code that can run in the browser. +page.server.js, +server.js and hooks.server.js are server-only entry points, so they may import it. +page.svelte and universal +page.js are in the client module graph, and so is src/lib/format.js here because +page.svelte imports it.',
         },
       },
       {
@@ -910,7 +912,7 @@ export async function GET() {
     concept: 'svelte-errors',
     lesson: {
       mentalModel:
-        'Inside a `load` function or an action, `error(status, message)` and `redirect(status, location)` end the function immediately; SvelteKit 2 throws them for you, so no `throw` keyword is needed. The framework then renders the nearest `+error.svelte` with that status, or sends the redirect response.',
+        'Inside a `load` function or an action, `error(status, message)` and `redirect(status, location)` end the function immediately; SvelteKit throws them for you, so no `throw` keyword is needed. The framework then renders the nearest `+error.svelte` with that status, or sends the redirect response.',
       snippet: `// src/routes/projects/[id]/+page.server.js
 import { error, redirect } from '@sveltejs/kit';
 
@@ -927,7 +929,7 @@ export function load({ locals, params }) {
       {
         key: 'a',
         type: 'mcq',
-        prompt: `A visitor opens /blog/missing, and no post has that slug. What happens?\n\n${jsfence(`// src/routes/blog/[slug]/+page.server.js\nimport { error } from '@sveltejs/kit';\nimport { posts } from '$lib/server/posts';\n\nexport function load({ params }) {\n  const post = posts.find((p) => p.slug === params.slug);\n  if (!post) error(404, 'Post not found');\n  return { title: post.title };\n}`)}`,
+        prompt: `A visitor opens /blog/missing, and no post has that slug. What happens?\n\n${jsfence(`// src/routes/blog/[slug]/+page.server.js\nimport { error } from '@sveltejs/kit';\nimport { posts } from '#lib/server/posts.js';\n\nexport function load({ params }) {\n  const post = posts.find((p) => p.slug === params.slug);\n  if (!post) error(404, 'Post not found');\n  return { title: post.title };\n}`)}`,
         choices: [
           'The page renders with `data.title` undefined',
           'A TypeError for `post.title` turns into a 500 response',
@@ -938,7 +940,7 @@ export function load({ locals, params }) {
         difficulty: 1,
         hints: [],
         verify: {
-          reasoning: 'In SvelteKit 2, error() throws an HttpError itself; the line after it never runs, so post.title is never read. SvelteKit renders the nearest +error.svelte with status 404 and the message.',
+          reasoning: 'In SvelteKit 3, error() throws an HttpError itself; the line after it never runs, so post.title is never read. SvelteKit renders the nearest +error.svelte with status 404 and the message.',
           checks: [
             {
               js: `class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }\nconst error = (status, message) => { throw new HttpError(status, message); };\nconst posts = [{ slug: 'intro', title: 'Intro' }];\nfunction load({ params }) {\n  const post = posts.find((p) => p.slug === params.slug);\n  if (!post) error(404, 'Post not found');\n  return { title: post.title };\n}\ntry { load({ params: { slug: 'missing' } }); } catch (e) { console.log(e.status + ' ' + e.message); }`,
@@ -969,7 +971,7 @@ export function load({ locals, params }) {
       {
         key: 'c',
         type: 'short_answer',
-        prompt: `findInvoice resolves to null for the id 999 (it finds nothing, and no database error occurs). Which HTTP status code does the visitor of /invoices/999 get?\n\n${jsfence(`// src/routes/invoices/[id]/+page.server.js\nimport { error } from '@sveltejs/kit';\nimport { findInvoice } from '$lib/server/invoices';\n\nexport async function load({ params }) {\n  try {\n    const invoice = await findInvoice(params.id);\n    if (!invoice) error(404, 'Invoice not found');\n    return { invoice };\n  } catch {\n    error(500, 'Could not load invoice');\n  }\n}`)}`,
+        prompt: `findInvoice resolves to null for the id 999 (it finds nothing, and no database error occurs). Which HTTP status code does the visitor of /invoices/999 get?\n\n${jsfence(`// src/routes/invoices/[id]/+page.server.js\nimport { error } from '@sveltejs/kit';\nimport { findInvoice } from '#lib/server/invoices.js';\n\nexport async function load({ params }) {\n  try {\n    const invoice = await findInvoice(params.id);\n    if (!invoice) error(404, 'Invoice not found');\n    return { invoice };\n  } catch {\n    error(500, 'Could not load invoice');\n  }\n}`)}`,
         answerKey: { accept: ['500'], match: 'number' },
         difficulty: 3,
         hints: ['Follow where the 404 error goes after it is raised inside the `try` block.'],

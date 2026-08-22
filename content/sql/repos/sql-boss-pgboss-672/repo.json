@@ -42,10 +42,10 @@
     {
       "file": "src/plans.ts",
       "name": "retry_backoff",
-      "kind": "variable",
+      "kind": "column",
       "range": [
         961,
-        961
+        972
       ]
     }
   ]
