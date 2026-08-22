@@ -2516,9 +2516,9 @@
         "accept": [
           "∅",
           "NULL",
-          "null"
+          "(null)"
         ],
-        "match": "exact"
+        "match": "text"
       },
       "hints": [],
       "difficulty": 3
@@ -2772,9 +2772,9 @@
         "accept": [
           "∅",
           "NULL",
-          "null"
+          "(null)"
         ],
-        "match": "exact"
+        "match": "text"
       },
       "hints": [],
       "difficulty": 3
@@ -2899,9 +2899,9 @@
         "accept": [
           "∅",
           "NULL",
-          "null"
+          "(null)"
         ],
-        "match": "exact"
+        "match": "text"
       },
       "hints": [],
       "difficulty": 3
@@ -2989,8 +2989,8 @@
       "answerKey": {
         "file": "queries/report.sql",
         "range": [
-          29,
-          29
+          30,
+          30
         ]
       },
       "hints": [],
@@ -3191,7 +3191,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Trace a recommendation from its stored schema through the write path into the review-count report.",
+      "prompt": "A reviewer records a recommendation. Start at the table it is stored in and end at the audit report; add each object the data passes through, in order.",
       "codeRef": {
         "repoId": "sql-s3-enrollment",
         "file": "reports/decision_audit.sql"
@@ -3376,7 +3376,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Trace a provider settlement from the payment schema through the write routine and the order-status audit to the seat availability it affects.",
+      "prompt": "A provider settlement arrives for a held order. Start at the table that holds the order and end at the seat availability report; add each object it passes through, in order.",
       "codeRef": {
         "repoId": "sql-s3-events",
         "file": "triggers/order_audit.sql"
@@ -3571,7 +3571,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Trace how a call that records a stock change becomes visible in the replenishment report, from stored structure to displayed row.",
+      "prompt": "A clerk records a stock change. Start at the table it is stored in and end at the replenishment report; add each object it passes through, in order.",
       "codeRef": {
         "repoId": "sql-s3-stock",
         "file": "views/reorder_queue.sql"
@@ -3761,7 +3761,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Trace how a recurring charge is selected for a cycle, persisted under its uniqueness rule, and reflected in an account balance.",
+      "prompt": "A monthly charge is billed. Start at the table invoices are stored in and end at the account balance report; add each step it passes through, in order.",
       "codeRef": {
         "repoId": "sql-s3-subscriptions",
         "file": "views/account_balance.sql"
@@ -3875,7 +3875,7 @@
         "Follow how queue policy and the singleton key travel through the candidate rows.",
         "Check whether the batch update filters duplicate keys before promoting the selected rows."
       ],
-      "tracePrompt": "Trace candidate selection through the batch activation query and identify where per-key policy should constrain the returned set.",
+      "tracePrompt": "Start where the queue manager is set up and end where the batch-fetch SQL is executed. Add each step on the way, in the order it runs.",
       "goldTrace": [
         {
           "file": "src/manager.js",
@@ -4023,7 +4023,7 @@
         "Separate the configured base delay from the jittered multiplier.",
         "Compare how the base delay combines with the exponential term."
       ],
-      "tracePrompt": "Trace a failed job through its retry schedule calculation and explain how the configured delay influences the next start time.",
+      "tracePrompt": "Start where a job is reported as failed and end at the expression that schedules its next attempt. Add each step on the way, in the order it runs.",
       "goldTrace": [
         {
           "file": "src/manager.ts",
@@ -4157,7 +4157,7 @@
         "Compare the database column type with the type used for the supplied identifier list.",
         "Check the explicit array cast in the predicate that selects locked jobs."
       ],
-      "tracePrompt": "Trace the worker shutdown handoff into the job-release query, the row update that clears the lock, and the queue unlock that follows.",
+      "tracePrompt": "Start at the worker that held the job and end where the job queue’s lock is cleared. Add each step on the way, in the order it runs.",
       "goldTrace": [
         {
           "file": "src/worker.ts",

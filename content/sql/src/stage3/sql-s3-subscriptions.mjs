@@ -174,7 +174,7 @@ export default {
         "sql-cte",
         "sql-aggregate"
       ],
-      "prompt": "Trace how a recurring charge is selected for a cycle, persisted under its uniqueness rule, and reflected in an account balance.",
+      "prompt": "A monthly charge is billed. Start at the table invoices are stored in and end at the account balance report; add each step it passes through, in order.",
       "file": "views/account_balance.sql",
       "answerKey": {
         "steps": [
@@ -196,7 +196,7 @@ export default {
         ]
       },
       "verify": {
-        "reasoning": "The schema declares subscription and invoice keys; the insert-select applies date overlap and conflict update rules; the balance view aggregates settled payments and derives the remaining amount."
+        "flow": {"sql":"PREPARE ci(date, date) AS INSERT INTO invoice (subscription_id, cycle_start, cycle_end, amount)\nSELECT s.subscription_id, $1::date, $2::date, s.monthly_amount\nFROM subscription AS s\nWHERE s.started_on < $2::date\n  AND (s.ended_on IS NULL OR s.ended_on >= $1::date)\nON CONFLICT (subscription_id, cycle_start) DO UPDATE\nSET cycle_end = EXCLUDED.cycle_end,\n    amount = EXCLUDED.amount\nRETURNING invoice_id, subscription_id, cycle_start, amount;\nEXECUTE ci('2026-02-01', '2026-03-01');\nINSERT INTO payment(invoice_id, amount, settled_at) SELECT invoice_id, 5.00, '2026-02-10+00' FROM invoice WHERE cycle_start = '2026-02-01';\nSELECT string_agg(t::text, ' ' ORDER BY t::text) FROM invoice_balance t;","output":"2|1|2026-02-01|19.00\n(1,1,2026-01-01,19.00,10.00,9.00) (2,1,2026-02-01,19.00,5.00,14.00)"}
       },
       "difficulty": 4,
       "hints": []

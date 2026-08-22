@@ -3161,7 +3161,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Follow the entry point as requested jobs become printed reports. Put the listed operations in the order they occur.",
+      "prompt": "Start at the entry point, where requested job ids go in, and end where the reports are printed. Add each function on that path in the order it runs.",
       "codeRef": {
         "repoId": "js-s3-dispatch",
         "file": "src/index.js"
@@ -3369,7 +3369,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Trace the report from event loading through time normalization and day aggregation to its formatted output. Order these operations.",
+      "prompt": "Start where the monthly report is requested and end at its formatted text. Add each function on the way, in the order it runs.",
       "codeRef": {
         "repoId": "js-s3-monthly",
         "file": "src/index.js"
@@ -3415,18 +3415,21 @@
         "js-dates"
       ],
       "stage": 3,
-      "type": "click_function",
-      "prompt": "An event recorded before midnight locally appears under the next day’s column in the monthly report. While reviewing index.js, locate the step in the grouping pipeline that determines the bucket date.",
+      "type": "click_line",
+      "prompt": "An event recorded before midnight locally appears under the next day’s column in the monthly report. Click the line that turns an event’s timestamp into the day it is filed under.",
       "codeRef": {
         "repoId": "js-s3-monthly",
         "file": "src/index.js"
       },
       "answerKey": {
-        "file": "src/group.js",
-        "name": "byUtcDay"
+        "file": "src/clock.js",
+        "range": [
+          8,
+          8
+        ]
       },
       "hints": [
-        "The day label is obtained before rows are appended to the Map."
+        "Follow the day label used as the Map key back to where it is computed."
       ],
       "difficulty": 3
     },
@@ -3572,7 +3575,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Follow the report from source records to the returned text. Order the operations across the modules.",
+      "prompt": "Start at the report request and end at the returned text. Add each function on the way, in the order it runs, across the modules.",
       "codeRef": {
         "repoId": "js-s3-packets",
         "file": "src/index.js"
@@ -3785,7 +3788,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Trace one full shift from entry setup through normalization, ledger updates, and final formatting. Order these operations.",
+      "prompt": "Start at the entry point and end at the formatted history of one full shift. Add each function on the way, in the order it runs.",
       "codeRef": {
         "repoId": "js-s3-shift",
         "file": "src/index.js"
@@ -3999,7 +4002,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Trace the entry request through routing, service validation, repository access, date policy, loan storage, and receipt creation. Put the listed operations in call order.",
+      "prompt": "Start at the entry point’s request to borrow a book and end at the receipt text. Add each function on the way, in the order it runs.",
       "codeRef": {
         "repoId": "js-s3-workshop",
         "file": "src/index.js"
@@ -4232,7 +4235,7 @@
         "Compare their timing with reference definitions collected later in the document.",
         "Check how the deferred inline queue treats those cell tokens."
       ],
-      "tracePrompt": "Trace Markdown input through grid-cell tokenization and the later inline parse that resolves references.",
+      "tracePrompt": "Start where the guide’s Markdown is handed to the library and end where the HTML is produced. Add each function on the way, in the order it runs.",
       "goldTrace": [
         {
           "file": "src/marked.js",
@@ -4377,7 +4380,7 @@
         "Compare the request stream callbacks with the callback passed by the caller.",
         "Look at how completion reaches the downstream continuation."
       ],
-      "tracePrompt": "Trace the middleware setup through upload parsing and the successful completion path to the downstream callback.",
+      "tracePrompt": "Start where the app creates the upload middleware and end where the downstream callback is reached after a successful multipart upload. Add each function on the way, in the order it runs.",
       "goldTrace": [
         {
           "file": "storage/memory.js",
@@ -4537,7 +4540,7 @@
         "Look at how the parser combines values for a repeated key.",
         "Check what happens to a comma-split value when the parameter uses bracket notation."
       ],
-      "tracePrompt": "Trace the public parse call through value decoding and the merge that combines repeated keys.",
+      "tracePrompt": "Start where the service parses the failing query string and end where the values for a repeated key have been combined. Add each function on the way, in the order it runs.",
       "goldTrace": [
         {
           "file": "lib/parse.js",

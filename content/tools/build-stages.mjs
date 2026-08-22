@@ -14,9 +14,12 @@
 //                    '<file>'` runs a repo file as the query, the repo's `setup` files run first)
 //   click_line / click_function   verify.fix { file?, line, text } + verify.check: the check fails on the original
 //                    repo and passes with that one line replaced (symptom-driven locate); the line must lie in the
-//                    answer's range or function. Or verify.reasoning for a non-bug locate.
+//                    answer's range or function. A non-bug locate: verify.mutation { file?, line, text } + verify.check:
+//                    the check passes on the original and fails once the answer line is changed.
 //   ordered_trace    js: verify.driver runs with the step functions instrumented; the steps must appear in that order
-//                    among the real calls. svelte/sql: verify.reasoning.
+//                    among the real calls. svelte: verify.trace { entry, actions, probes: [{ file, from, to }] }: the
+//                    probes log "@@trace <file>"; the step files must first run in the answer's order. sql: verify.flow
+//                    { sql, output } runs the data path; each named step must exist (catalog object or CTE).
 //   free_text        rubric of 3–6 points (weights 1–3); verify.evidence { <rubric id>: '<file>:<lines> why' } for each.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -178,11 +181,23 @@ for (const src of sources) {
         await run('original repo', specFor(v.check, files), false);
         await run(`fixed ${file}:${v.fix.line}`, specFor(v.check, { ...files, [file]: replaceLine(files[file], v.fix.line, v.fix.text) }));
         detail = `symptom reproduced; fixing ${file}:${v.fix.line} removes it`;
+      } else if (v.mutation) {
+        // A non-bug locate: the check describes the real behaviour, and changing the answer line must change it.
+        const file = v.mutation.file ?? k.file;
+        const inAnswer =
+          q.type === 'click_line' ? file === k.file && v.mutation.line >= k.range[0] && v.mutation.line <= k.range[1] : (() => {
+            const s = hasSym(k.file, k.name);
+            return file === k.file && s && v.mutation.line >= s.range[0] && v.mutation.line <= s.range[1];
+          })();
+        if (!inAnswer) problem(at, `mutation line ${file}:${v.mutation.line} is outside the answer`);
+        await run('original repo', specFor(v.check, files));
+        await run(`mutated ${file}:${v.mutation.line}`, specFor(v.check, { ...files, [file]: replaceLine(files[file], v.mutation.line, v.mutation.text) }), false);
+        detail = `the behaviour holds; changing ${file}:${v.mutation.line} changes it`;
       } else if (v.reasoning) {
         method = 'reasoning';
         detail = 'see reasoning';
         reasoning.push({ id, text: v.reasoning });
-      } else problem(at, 'verify.fix + verify.check, or verify.reasoning');
+      } else problem(at, 'verify.fix + verify.check, verify.mutation + verify.check, or verify.reasoning');
     } else if (q.type === 'ordered_trace') {
       if (track === 'js' && v.driver) {
         const patched = { ...files };
@@ -191,11 +206,40 @@ for (const src of sources) {
         const { trace } = splitTrace(r.got.output ?? '');
         if (!isSubsequence(k.steps, trace)) problem(at, `steps are not in the real call order: ${trace.join(' > ')}`);
         detail = `steps follow the instrumented run (${trace.length} calls)`;
+      } else if (track === 'svelte' && v.trace) {
+        // Probes log "@@trace <file>" where each file's code runs; after the first step, the files must first run in
+        // exactly the answer's order.
+        const patched = { ...files };
+        for (const pr of v.trace.probes) {
+          const text = patched[pr.file];
+          if (!text || text.split(pr.from).length !== 2) { problem(at, `probe anchor not found once in ${pr.file}`); continue; }
+          patched[pr.file] = text.replace(pr.from, pr.to);
+        }
+        const marksOf = async (actions) => {
+          const r = await check('svelte', { files: patched, entry: v.trace.entry, actions, logs: '' });
+          if (r.got.error) problem(at, `trace run failed: ${r.got.error}`);
+          return String(r.got.logs ?? '').split('\n').map((l) => /^@@trace (.+)$/.exec(l.trim())?.[1]).filter(Boolean);
+        };
+        // Only what the actions cause counts: drop the marks the mount alone produces.
+        const mounted = await marksOf([]);
+        const marks = (await marksOf(v.trace.actions ?? [])).slice(mounted.length);
+        const order = [...new Set(marks.filter((f) => k.steps.some((s) => s.file === f)))];
+        if (order.join(' > ') !== k.steps.map((s) => s.file).join(' > ')) problem(at, `steps differ from the run: ${order.join(' > ') || '(no marks)'} (all: ${marks.join(' > ')})`);
+        detail = `steps follow the probed run (${marks.length} marks after the action)`;
+      } else if (track === 'sql' && v.flow) {
+        // The data path runs end to end, and every named step exists: tables/views/functions in the catalog after
+        // setup, CTEs in their file.
+        await run('flow', specFor({ sql: v.flow.sql, output: v.flow.output }, files));
+        for (const st of k.steps.filter((x) => x.name)) {
+          const cte = new RegExp(`\\b${st.name}\\s+AS\\s*\\(`, 'i').test(files[st.file] ?? '');
+          if (!cte) await run(`step ${st.name} exists`, specFor({ sql: `SELECT coalesce(to_regclass('${st.name}')::text, (SELECT proname::text FROM pg_proc WHERE proname = '${st.name}' LIMIT 1));`, output: st.name }, files));
+        }
+        detail = 'data path executed; every step exists';
       } else if (v.reasoning) {
         method = 'reasoning';
         detail = 'see reasoning';
         reasoning.push({ id, text: v.reasoning });
-      } else problem(at, track === 'js' ? 'verify.driver (instrumented run) required' : 'verify.reasoning required');
+      } else problem(at, track === 'js' ? 'verify.driver (instrumented run) required' : track === 'svelte' ? 'verify.trace (probed run) required' : 'verify.flow required');
     } else if (q.type === 'free_text') {
       method = 'rubric evidence';
       detail = `${q.rubric.length} points, each cited`;

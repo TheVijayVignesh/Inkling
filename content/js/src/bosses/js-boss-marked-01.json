@@ -9,7 +9,7 @@
     "Compare their timing with reference definitions collected later in the document.",
     "Check how the deferred inline queue treats those cell tokens."
   ],
-  "tracePrompt": "Trace Markdown input through grid-cell tokenization and the later inline parse that resolves references.",
+  "tracePrompt": "Start where the guide’s Markdown is handed to the library and end where the HTML is produced. Add each function on the way, in the order it runs.",
   "goldTrace": [
     {
       "file": "src/marked.js",

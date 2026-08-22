@@ -9,7 +9,7 @@
     "Compare the opening turn with a later pointer sequence on the same mounted layer.",
     "Trace which event phases reach the outside-interaction handler."
   ],
-  "tracePrompt": "Trace the opening registration and first outside-pointer attempt, then follow the same later attempt through the layer’s outside-click checks.",
+  "tracePrompt": "Start where the menu’s layer is created and end at the check that decides whether a pointer press landed outside. Add each step on the way, in the order it runs.",
   "goldTrace": [
     {
       "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/dismissible-layer.svelte",

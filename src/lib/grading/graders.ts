@@ -43,25 +43,47 @@ export function gradeMultiSelect(key: MultiSelectKey, picks: number[]): Grade {
   return grade(Math.round(score * 100) / 100, `Not all right: ${parts}.`);
 }
 
-const squash = (s: string) => s.trim().replace(/\s+/g, ' ');
+/** Curly quotes and the Unicode minus typed as their plain forms. */
+const plain = (s: string) => s.replace(/[\u2018\u2019\u201b\u2032]/g, "'").replace(/[\u201c\u201d\u2033]/g, '"').replace(/\u2212/g, '-');
+/** Strips one layer of matching quotes or backticks around the whole answer. */
+const unquote = (s: string) => (/^(["'`]).*\1$/s.test(s) && s.length >= 2 ? s.slice(1, -1).trim() : s);
 
-/** Short exact answers (a value, a name). Never fuzzy beyond the declared match mode. */
+/**
+ * How short answers are compared (agreed 2026-10-13: punctuation, spacing or case that doesn't change the meaning
+ * never costs a mark). exact (code values): case-sensitive; whitespace runs and line breaks collapse, a space after
+ * a comma is optional, curly quotes count as straight ones, one layer of wrapping quotes is ignored. text: also
+ * case-insensitive and a trailing . ! or ? is ignored.
+ */
+export function normalizeAnswer(s: string, mode: 'exact' | 'text'): string {
+  let a = unquote(plain(s).trim().replace(/\s+/g, ' ')).replace(/\s*,\s*/g, ',');
+  if (mode === 'text') a = a.toLowerCase().replace(/\s*[.!?]+$/, '');
+  return a;
+}
+
+/** A number as typed: a Unicode minus, thousands separators, a currency sign or a trailing unit word are allowed. */
+export function parseNumberAnswer(s: string): number {
+  const a = plain(s).trim().replace(/^[$€£]\s*/, '').replace(/_/g, '');
+  const m = /^([-+]?(?:\d{1,3}(?:,\d{3})+|\d*)(?:\.\d+)?(?:e[-+]?\d+)?)\s*(?:[a-z%]+\.?)?$/i.exec(a);
+  if (!m || !/\d/.test(m[1])) return NaN;
+  return Number(m[1].replace(/,/g, ''));
+}
+
+/** Short answers (a value, a name, a short phrase). Never fuzzy beyond the declared match mode. */
 export function gradeShortAnswer(key: ShortAnswerKey, answer: string): Grade {
-  const a = answer.trim();
   let ok: boolean;
   if (key.match === 'number') {
-    const n = a === '' ? NaN : Number(a.replace(/_/g, ''));
-    ok = key.accept.some((x) => Number(x) === n);
-  } else if (key.match === 'text') {
-    ok = key.accept.some((x) => squash(x).toLowerCase() === squash(a).toLowerCase());
+    const n = parseNumberAnswer(answer);
+    ok = key.accept.some((x) => parseNumberAnswer(x) === n);
   } else {
-    ok = key.accept.some((x) => x.trim() === a);
+    const mode = key.match;
+    const a = normalizeAnswer(answer, mode);
+    ok = key.accept.some((x) => normalizeAnswer(x, mode) === a);
   }
   return ok ? grade(1, 'Correct.') : grade(0, 'Not that value.');
 }
 
 export function gradeFillBlank(key: FillBlankKey, answers: string[]): Grade {
-  const results = key.blanks.map((accepted, i) => accepted.includes((answers[i] ?? '').trim()));
+  const results = key.blanks.map((accepted, i) => accepted.some((x) => normalizeAnswer(x, 'exact') === normalizeAnswer(answers[i] ?? '', 'exact')));
   const wrong = results.flatMap((ok, i) => (ok ? [] : [i + 1]));
   return wrong.length === 0
     ? grade(1, 'Correct.')
@@ -72,14 +94,17 @@ export function gradeSpotError(key: SpotErrorKey, line: number): Grade {
   return key.lines.includes(line) ? grade(1, 'Correct, that line causes it.') : grade(0, `Line ${line} is not the cause.`);
 }
 
-/** Line endings normalized, trailing spaces per line and trailing blank lines ignored. */
+/**
+ * Line endings normalized; spacing within a line, blank lines and curly quotes don't matter. Line order and the
+ * characters themselves still do.
+ */
 export function normalizeOutput(text: string): string {
-  return text
+  return plain(text)
     .replace(/\r\n?/g, '\n')
     .split('\n')
-    .map((l) => l.trimEnd())
-    .join('\n')
-    .replace(/\n+$/, '');
+    .map((l) => l.trim().replace(/[ \t]+/g, ' '))
+    .filter((l) => l !== '')
+    .join('\n');
 }
 
 export function gradePredictOutput(prediction: string, actualOutput: string): Grade {

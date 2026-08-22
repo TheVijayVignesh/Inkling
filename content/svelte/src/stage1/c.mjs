@@ -558,6 +558,7 @@ export function load({ params }) {
         difficulty: 1,
         hints: [],
         verify: {
+          kit: true,
           reasoning:
             'SvelteKit maps each URL segment to a directory under src/routes; a [id] directory matches any single segment, and the page is the +page.svelte of the directory that matches all segments: /projects/42/settings -> projects/[id]/settings/+page.svelte. The other candidates match /projects/42, /settings/42 and /projects respectively.',
         },
@@ -571,6 +572,7 @@ export function load({ params }) {
         difficulty: 2,
         hints: [],
         verify: {
+          kit: true,
           reasoning:
             'Each [param] directory matches exactly one non-empty path segment, so the route matches URLs of the form /shop/<category>/<id> with no further segments. /shop/shoes and /shop/17 have too few segments (no route exists for them, they give 404; /shop alone is the shop page), and /shop/shoes/17/reviews has one segment too many.',
         },
@@ -671,6 +673,7 @@ export async function load() {
         difficulty: 3,
         hints: [],
         verify: {
+          kit: true,
           reasoning:
             'SvelteKit 2: +page.server.js load runs only on the server (client navigations request its data from the server) and may import $lib/server and private env; a universal +page.js load runs on the server for the first request and in the browser on client navigation, so importing $lib/server there is a build error and browser-only APIs are unavailable during server rendering.',
         },
@@ -778,6 +781,7 @@ export const actions = {
         difficulty: 3,
         hints: [],
         verify: {
+          kit: true,
           reasoning:
             'With use:enhance the form is submitted with fetch; an ActionResult of type "failure" is applied to the page via applyAction, which updates the `form` prop (and page.form) and status without navigation. `data` comes from load functions, and failures are not routed to +error.svelte (only thrown errors / error() are).',
         },
@@ -834,6 +838,7 @@ export async function GET() {
         difficulty: 1,
         hints: [],
         verify: {
+          kit: true,
           reasoning: 'SvelteKit 2: a +server.js route only answers the HTTP methods it exports (GET, POST, ...); a request with any other method gets 405 Method Not Allowed (HEAD falls back to GET, OPTIONS is answered automatically).',
         },
       },
@@ -853,6 +858,7 @@ export async function GET() {
         difficulty: 2,
         hints: [],
         verify: {
+          kit: true,
           reasoning:
             'SvelteKit refuses to bundle $lib/server (and *.server.js modules) into code that can run in the browser. +page.server.js, +server.js and hooks.server.js are server-only entry points, so they may import it. +page.svelte and universal +page.js are in the client module graph, and so is src/lib/format.js here because +page.svelte imports it.',
         },
@@ -955,6 +961,7 @@ export function load({ locals, params }) {
         difficulty: 2,
         hints: [],
         verify: {
+          kit: true,
           reasoning:
             'For an error thrown while loading a page, SvelteKit renders the closest +error.svelte, searching from the failing route\'s directory upward: blog/[slug] has none, so src/routes/blog/+error.svelte is used. src/error.html is only the fallback when no +error.svelte can render (for example errors in the root layout or hooks).',
         },
@@ -1066,6 +1073,7 @@ export async function load({ fetch, depends }) {
         difficulty: 2,
         hints: [],
         verify: {
+          kit: true,
           reasoning:
             'A fetch made through the load function\'s `fetch` registers the full request URL as a dependency, and invalidate(url) reruns loads whose registered URL equals the given one (resolved against the current page), including the query string. No depends(\'app:tasks\') exists; /api/tasks and /tasks are different URLs.',
         },
@@ -1084,6 +1092,7 @@ export async function load({ fetch, depends }) {
         difficulty: 3,
         hints: [],
         verify: {
+          kit: true,
           reasoning:
             'invalidate(key) reruns the dependent loads immediately and resolves when they finish; it does not wait for or perform the mutation. The POST is not awaited, so the rerun can read the server before the card is stored. Keys of the form app:... are valid custom identifiers.',
         },

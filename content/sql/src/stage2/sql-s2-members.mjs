@@ -27,7 +27,8 @@ export default {
         ]
       },
       "verify": {
-        "reasoning": "The LEFT JOIN keeps all member rows and fills recent-side columns with NULL when there is no matching aggregate."
+        "mutation": {"line": 24, "text": "    JOIN recent_activity AS r USING (member_id)"},
+        "check": {"sql": "SELECT md5(string_agg(t::text, ';' ORDER BY t::text)) FROM member_lifecycle t;", "output": "9d8bd93f62c703acde670cb51ba57549"}
       }
     },
     {
@@ -70,9 +71,9 @@ export default {
         "accept": [
           "∅",
           "NULL",
-          "null"
+          "(null)"
         ],
-        "match": "exact"
+        "match": "text"
       },
       "verify": {
         "checks": [

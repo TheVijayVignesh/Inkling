@@ -42,12 +42,16 @@ describe('mcq / fill_blank / spot_error', () => {
 });
 
 describe('predict_output', () => {
-  it('ignores line endings, trailing spaces and trailing blank lines only', () => {
+  it('ignores line endings, spacing within lines, blank lines and curly quotes; keeps lines and characters', () => {
     expect(normalizeOutput('3 1  \r\n\n')).toBe('3 1');
     expect(gradePredictOutput('3 1\n', '3 1').score).toBe(1);
-    expect(gradePredictOutput('3  1', '3 1').score).toBe(0); // inner spacing matters
-    expect(gradePredictOutput(' 3 1', '3 1').score).toBe(0); // leading spaces matter
-    expect(gradePredictOutput('a\n\nb', 'a\nb').score).toBe(0);
+    expect(gradePredictOutput('3  1', '3 1').score).toBe(1);
+    expect(gradePredictOutput(' 3 1', '3 1').score).toBe(1);
+    expect(gradePredictOutput('a\n\nb', 'a\nb').score).toBe(1);
+    expect(gradePredictOutput('\u2018x\u2019', "'x'").score).toBe(1);
+    expect(gradePredictOutput('a b', 'a\nb').score).toBe(0); // line structure matters
+    expect(gradePredictOutput('3 2', '3 1').score).toBe(0);
+    expect(gradePredictOutput('True', 'true').score).toBe(0); // case matters in output
   });
 });
 
@@ -185,5 +189,31 @@ describe('answer key validation', () => {
     expect(problems(withQ({ type: 'spot_error', prompt: 'x\n\n```js\na\nb\n```', answerKey: { lines: [3] } }))).toContain(
       'question q-closures-mcq: spot_error line beyond the code (2 lines)',
     );
+  });
+});
+
+describe('flexible short answers (2026-10-13)', () => {
+  const sa = (accept: string[], match: 'exact' | 'text' | 'number', a: string) => gradeShortAnswer({ accept, match }, a).score;
+  it('exact: code values keep case; spacing, line breaks, comma spacing, quotes and wrapping quotes do not matter', () => {
+    expect(sa(['1=ready\n1=undefined\nready'], 'exact', '1=ready 1=undefined ready')).toBe(1);
+    expect(sa(['ok=1, hold=1'], 'exact', 'ok=1,hold=1')).toBe(1);
+    expect(sa(['undefined'], 'exact', '`undefined`')).toBe(1);
+    expect(sa(['RangeError'], 'exact', ' RangeError ')).toBe(1);
+    expect(sa(['RangeError'], 'exact', 'rangeerror')).toBe(0);
+    expect(sa(['x no failed true'], 'exact', 'x no failed false')).toBe(0);
+  });
+  it('text: also case and a trailing full stop do not matter', () => {
+    expect(sa(['Saved Cab fare for review.'], 'text', 'saved cab fare for review')).toBe(1);
+    expect(sa(['No notifications match.'], 'text', '\u201cNo notifications match\u201d')).toBe(1);
+    expect(sa(['Design, Research'], 'text', 'design,research')).toBe(1);
+    expect(sa(['Design, Research'], 'text', 'Research, Design')).toBe(0);
+  });
+  it('number: units, currency, Unicode minus and thousands separators are fine', () => {
+    expect(sa(['6'], 'number', '6 hours')).toBe(1);
+    expect(sa(['-30.00'], 'number', '\u221230')).toBe(1);
+    expect(sa(['21.00'], 'number', '$21')).toBe(1);
+    expect(sa(['3000000000'], 'number', '3,000,000,000')).toBe(1);
+    expect(sa(['6'], 'number', '6/10')).toBe(0);
+    expect(sa(['6'], 'number', '')).toBe(0);
   });
 });

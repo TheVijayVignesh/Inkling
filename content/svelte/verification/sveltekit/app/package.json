@@ -1,0 +1,6 @@
+{
+  "name": "inkling-sveltekit-check",
+  "private": true,
+  "type": "module",
+  "imports": { "#lib/*": "./src/lib/*" }
+}

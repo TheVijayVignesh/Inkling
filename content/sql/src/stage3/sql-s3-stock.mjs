@@ -173,7 +173,7 @@ export default {
         "sql-constraints",
         "sql-cte"
       ],
-      "prompt": "Trace how a call that records a stock change becomes visible in the replenishment report, from stored structure to displayed row.",
+      "prompt": "A clerk records a stock change. Start at the table it is stored in and end at the replenishment report; add each object it passes through, in order.",
       "file": "views/reorder_queue.sql",
       "answerKey": {
         "steps": [
@@ -196,7 +196,7 @@ export default {
         ]
       },
       "verify": {
-        "reasoning": "The schema stores each nonzero signed event against an item; the PL/pgSQL routine inserts one event; the view sums all events per active item and filters by its reorder threshold."
+        "flow": {"sql":"SELECT coalesce((SELECT t::text FROM reorder_queue t WHERE item_id = 1), 'not queued');\nSELECT record_stock_movement(1, -15, 'pick') > 0;\nSELECT coalesce((SELECT t::text FROM reorder_queue t WHERE item_id = 1), 'not queued');","output":"not queued\nt\n(1,PEN-01,\"Blue pen\",2,12)"}
       },
       "difficulty": 4,
       "hints": []

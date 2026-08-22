@@ -9,7 +9,7 @@
 // The build replaces every Stage 1 question and each lesson's questionIds (and any lesson overrides) in
 // content/<track>/pack.json, leaving concepts, Stage 2–4 questions, issues and repoIds untouched. `verify` and `key`
 // never reach the pack. Fails (exit 1) on any structural problem or verification mismatch.
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check, codeLines, codeOf, fillBlanks, replaceLine, withCode } from './verify.mjs';
@@ -166,7 +166,16 @@ async function verify(q, lesson, at) {
       }
     return { method: 'execution', detail: `filled code gives the expected result${alts ? ` (+${alts} alternative answers)` : ''}` };
   }
-  // mcq, multi_select, short_answer: checks and/or reasoning
+  // mcq, multi_select, short_answer: SvelteKit behaviour checked in a real SvelteKit app (verify.kit: see
+  // content/svelte/verification/sveltekit/verify.mjs, which writes results.json), or checks and/or reasoning
+  if (v.kit) {
+    const file = join(root, 'svelte', 'verification', 'sveltekit', 'results.json');
+    const r = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).results?.[q.id] : undefined;
+    if (!r) return problem(at, 'verify.kit: no result in svelte/verification/sveltekit/results.json (run its verify.mjs)');
+    const key = q.type === 'mcq' ? q.choices.map((_, i) => i === q.answerKey.correct) : q.choices.map((_, i) => q.answerKey.correct.includes(i));
+    if (!r.pass || JSON.stringify(r.observed) !== JSON.stringify(key)) return problem(at, `verify.kit: the SvelteKit run observed ${JSON.stringify(r.observed)}`);
+    return { method: 'execution (SvelteKit app)', detail: 'every choice observed in a running SvelteKit 3 app' };
+  }
   const checks = v.checks ?? [];
   if (!checks.length && !v.reasoning) return problem(at, 'verify.checks (executable) or verify.reasoning required');
   const defaults = track === 'sql' ? { setup: v.setup } : track === 'svelte' ? { files: v.files } : {};

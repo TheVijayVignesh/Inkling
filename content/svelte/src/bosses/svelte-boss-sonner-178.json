@@ -9,7 +9,7 @@
     "Compare timer reset behavior with the cases that intentionally have no timeout.",
     "Check the condition that decides whether a new timer is scheduled after an update."
   ],
-  "tracePrompt": "Trace a notification update from shared state into the rendered component and its timer-reset effect.",
+  "tracePrompt": "Start where the app updates the notification and end at the component code that reacts to the update. Add each step on the way, in the order it runs.",
   "goldTrace": [
     {
       "file": "src/lib/toast-state.svelte.ts",

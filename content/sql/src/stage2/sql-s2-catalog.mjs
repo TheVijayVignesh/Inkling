@@ -26,7 +26,8 @@ export default {
         ]
       },
       "verify": {
-        "reasoning": "The active_products CTE removes the retired row before JSONB containment is applied."
+        "mutation": {"line": 12, "text": "    WHERE true"},
+        "check": {"sql": "SELECT string_agg(product_id::text, ',' ORDER BY product_id) FROM catalog_search;", "output": "1"}
       }
     },
     {
@@ -66,9 +67,9 @@ export default {
         "accept": [
           "∅",
           "NULL",
-          "null"
+          "(null)"
         ],
-        "match": "exact"
+        "match": "text"
       },
       "verify": {
         "checks": [

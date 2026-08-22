@@ -168,7 +168,7 @@ export default {
         "sql-aggregate",
         "sql-constraints"
       ],
-      "prompt": "Trace a recommendation from its stored schema through the write path into the review-count report.",
+      "prompt": "A reviewer records a recommendation. Start at the table it is stored in and end at the audit report; add each object the data passes through, in order.",
       "file": "reports/decision_audit.sql",
       "answerKey": {
         "steps": [
@@ -191,7 +191,7 @@ export default {
         ]
       },
       "verify": {
-        "reasoning": "The migration creates keyed application and review rows with a unique reviewer per application; the routine inserts one row; the CTE counts recommendation values and the report joins those counts to each application."
+        "flow": {"sql":"SELECT t::text FROM decision_audit t WHERE application_id = 2;\nSELECT record_application_review(2, 'r3', 'hold') > 0;\nSELECT t::text FROM decision_audit t WHERE application_id = 2;","output":"(2,maya@example.test,accepted,1,1,0)\nt\n(2,maya@example.test,accepted,2,1,0)"}
       },
       "difficulty": 4,
       "hints": []

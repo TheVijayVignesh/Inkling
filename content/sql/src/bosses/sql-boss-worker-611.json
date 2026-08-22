@@ -9,7 +9,7 @@
     "Compare the database column type with the type used for the supplied identifier list.",
     "Check the explicit array cast in the predicate that selects locked jobs."
   ],
-  "tracePrompt": "Trace the worker shutdown handoff into the job-release query, the row update that clears the lock, and the queue unlock that follows.",
+  "tracePrompt": "Start at the worker that held the job and end where the job queue’s lock is cleared. Add each step on the way, in the order it runs.",
   "goldTrace": [
     {
       "file": "src/worker.ts",

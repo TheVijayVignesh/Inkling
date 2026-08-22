@@ -1,0 +1,28 @@
+build with #lib/server imported from src/routes/orders/+page.server.js: succeeds
+build with #lib/server imported from src/routes/orders/+page.svelte: fails (server_only_import)
+build with #lib/server imported from src/routes/api/orders/+server.js: succeeds
+build with #lib/server imported from src/routes/orders/+page.js: fails (server_only_import)
+build with #lib/server imported from src/hooks.server.js: succeeds
+build with #lib/server imported from src/lib/format.js: fails (server_only_import)
+/projects/42/settings renders projects/[id]/settings
+/shop/shoes/17 -> shop/[category]/[id]
+/shop/hats/blue-cap -> shop/[category]/[id]
+/shop/shoes -> 404
+/shop/shoes/17/reviews -> 404
+/shop/17 -> 404
+DELETE /api/notes -> 405
+/blog/missing -> 404, rendered by: blog error
+/reports SSR: universal load ran on the server: true; server load read secret-db s3cret
+client navigation: universal load ran in the browser; server load ran on the server: true; __data.json requests: 1
+enhanced failed submit: form={"email":"ana.example.com","error":"Invalid email"}; same document=true; data=page-data; error page=false
+invalidate reruns the load for: /api/tasks?status=open
+board: load reran without navigation: true; cards right after: 0; 0.95 s later: 0; after refresh: 1
+PASS svelte-s1-routing-a: observed [false,false,false,true]
+PASS svelte-s1-routing-b: observed [true,true,false,false,false]
+PASS svelte-s1-server-a: observed [false,false,true,false]
+PASS svelte-s1-errors-b: observed [false,true,false,false]
+PASS svelte-s1-load-c: observed [true,true,false,false,false]
+PASS svelte-s1-actions-c: observed [true,true,false,false,false]
+PASS svelte-s1-invalidation-b: observed [false,false,true,false]
+PASS svelte-s1-invalidation-c: observed [true,false,false,false]
+PASS svelte-s1-server-b: observed [true,false,true,false,true,false]

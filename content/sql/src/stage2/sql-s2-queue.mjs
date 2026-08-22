@@ -21,12 +21,13 @@ export default {
       "answerKey": {
         "file": "queries/report.sql",
         "range": [
-          29,
-          29
+          30,
+          30
         ]
       },
       "verify": {
-        "reasoning": "eligible includes all not-closed tickets; the active-agent predicate exists only in the claims CTE, after queue_totals is independently computed."
+        "mutation": {"line": 30, "text": "    WHERE true"},
+        "check": {"sql": "INSERT INTO ticket VALUES (24,'sales',2,3,'2026-03-02+00',NULL); SELECT open_count || '/' || count(*) FILTER (WHERE agent_name = 'Inactive') FROM queue_dashboard WHERE queue = 'sales' GROUP BY open_count;", "output": "2/0"}
       }
     },
     {

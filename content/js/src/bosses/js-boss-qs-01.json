@@ -9,7 +9,7 @@
     "Look at how the parser combines values for a repeated key.",
     "Check what happens to a comma-split value when the parameter uses bracket notation."
   ],
-  "tracePrompt": "Trace the public parse call through value decoding and the merge that combines repeated keys.",
+  "tracePrompt": "Start where the service parses the failing query string and end where the values for a repeated key have been combined. Add each function on the way, in the order it runs.",
   "goldTrace": [
     {
       "file": "lib/parse.js",

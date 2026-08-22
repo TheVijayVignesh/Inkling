@@ -2852,7 +2852,7 @@
         "accept": [
           "USD 10.00"
         ],
-        "match": "exact"
+        "match": "text"
       },
       "hints": [],
       "difficulty": 3
@@ -2987,7 +2987,7 @@
         "accept": [
           "4.00"
         ],
-        "match": "exact"
+        "match": "number"
       },
       "hints": [],
       "difficulty": 3
@@ -3061,7 +3061,7 @@
         "accept": [
           "Saved Cab fare for review."
         ],
-        "match": "exact"
+        "match": "text"
       },
       "hints": [],
       "difficulty": 5
@@ -3107,7 +3107,7 @@
         "accept": [
           "Read"
         ],
-        "match": "exact"
+        "match": "text"
       },
       "hints": [],
       "difficulty": 3
@@ -3131,7 +3131,7 @@
         "The read notice from the initial data becomes unread.",
         "The marked row disappears while Unread only is checked.",
         "The row is removed from the notices array.",
-        "After Unread only is unchecked, the retained row appears with Read status."
+        "After Unread only is unchecked, the retained row is listed again."
       ],
       "answerKey": {
         "correct": [
@@ -3182,7 +3182,7 @@
         "accept": [
           "No notifications match."
         ],
-        "match": "exact"
+        "match": "text"
       },
       "hints": [],
       "difficulty": 5
@@ -3230,7 +3230,7 @@
         "accept": [
           "Design, Research"
         ],
-        "match": "exact"
+        "match": "text"
       },
       "hints": [],
       "difficulty": 3
@@ -3367,7 +3367,7 @@
         "accept": [
           "2 visible"
         ],
-        "match": "exact"
+        "match": "text"
       },
       "hints": [],
       "difficulty": 3
@@ -3466,7 +3466,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Order the listed files along the static callback and prop path from a ticket’s Close button to the state owner and back to the rendered list.",
+      "prompt": "A teammate clicks Close on a ticket. Start at the code the click runs and end where the queue summary receives the shorter queue: add each file whose code runs, in the order it runs.",
       "codeRef": {
         "repoId": "svelte-s3-intake",
         "file": "src/components/TicketList.svelte"
@@ -3477,13 +3477,13 @@
             "file": "src/components/TicketRow.svelte"
           },
           {
-            "file": "src/components/TicketList.svelte"
-          },
-          {
             "file": "src/App.svelte"
           },
           {
             "file": "src/components/TicketList.svelte"
+          },
+          {
+            "file": "src/components/QueueSummary.svelte"
           }
         ]
       },
@@ -3587,7 +3587,7 @@
         "accept": [
           "1 shown"
         ],
-        "match": "exact"
+        "match": "text"
       },
       "hints": [],
       "difficulty": 4
@@ -3644,12 +3644,13 @@
     {
       "id": "svelte-s3-schedule-q1",
       "conceptIds": [
-        "svelte-events",
+        "svelte-bindings",
+        "svelte-derived",
         "svelte-state"
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Order the listed files along the static callback and prop path from choosing Tue to the state owner and onward to the rendered shift rows.",
+      "prompt": "A planner types a name into the search box. Start at the component that owns the box and end where the shift rows receive the narrowed list: add each file whose code runs, in the order it runs.",
       "codeRef": {
         "repoId": "svelte-s3-schedule",
         "file": "src/components/ShiftList.svelte"
@@ -3664,9 +3665,6 @@
           },
           {
             "file": "src/components/ShiftList.svelte"
-          },
-          {
-            "file": "src/components/ShiftRow.svelte"
           }
         ]
       },
@@ -3831,7 +3829,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Order the listed files along the static callback wiring from choosing Cedar to the state owner, then through the resulting panel branch and status message.",
+      "prompt": "A learner clicks Cedar in the sidebar. Start at the code the click runs and end with the status message: add each file whose code runs, in the order it runs.",
       "codeRef": {
         "repoId": "svelte-s3-studio",
         "file": "src/components/Sidebar.svelte"
@@ -3840,15 +3838,6 @@
         "steps": [
           {
             "file": "src/components/ProjectLink.svelte"
-          },
-          {
-            "file": "src/components/ProjectGroup.svelte"
-          },
-          {
-            "file": "src/components/Sidebar.svelte"
-          },
-          {
-            "file": "src/components/AppShell.svelte"
           },
           {
             "file": "src/App.svelte"
@@ -3963,7 +3952,7 @@
         "accept": [
           "Review copy"
         ],
-        "match": "exact"
+        "match": "text"
       },
       "hints": [],
       "difficulty": 4
@@ -4038,7 +4027,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Order the listed files along the data path from Switch theme through the context provider, then to the current-theme sentence and finally the badge. Treat the consumer order as this requested inspection path.",
+      "prompt": "A user clicks Set night. Start at the code the click runs and end with the last component that shows the new mode: add each file whose code runs, in the order it runs.",
       "codeRef": {
         "repoId": "svelte-s3-workspace",
         "file": "src/components/WorkspaceFrame.svelte"
@@ -4052,10 +4041,10 @@
             "file": "src/App.svelte"
           },
           {
-            "file": "src/components/ThemePanel.svelte"
+            "file": "src/components/ThemeBadge.svelte"
           },
           {
-            "file": "src/components/ThemeBadge.svelte"
+            "file": "src/components/ThemePanel.svelte"
           }
         ]
       },
@@ -4156,7 +4145,7 @@
         "accept": [
           "day"
         ],
-        "match": "exact"
+        "match": "text"
       },
       "hints": [],
       "difficulty": 4
@@ -4226,7 +4215,7 @@
         "Compare the opening turn with a later pointer sequence on the same mounted layer.",
         "Trace which event phases reach the outside-interaction handler."
       ],
-      "tracePrompt": "Trace the opening registration and first outside-pointer attempt, then follow the same later attempt through the layer’s outside-click checks.",
+      "tracePrompt": "Start where the menu’s layer is created and end at the check that decides whether a pointer press landed outside. Add each step on the way, in the order it runs.",
       "goldTrace": [
         {
           "file": "packages/bits-ui/src/lib/bits/utilities/dismissible-layer/dismissible-layer.svelte",
@@ -4866,7 +4855,7 @@
         "Compare timer reset behavior with the cases that intentionally have no timeout.",
         "Check the condition that decides whether a new timer is scheduled after an update."
       ],
-      "tracePrompt": "Trace a notification update from shared state into the rendered component and its timer-reset effect.",
+      "tracePrompt": "Start where the app updates the notification and end at the component code that reacts to the update. Add each step on the way, in the order it runs.",
       "goldTrace": [
         {
           "file": "src/lib/toast-state.svelte.ts",
@@ -5000,7 +4989,7 @@
         "Compare the independent collections that track visible items and their measurements.",
         "Check how the measurement update chooses a slot when those collections have drifted."
       ],
-      "tracePrompt": "Trace a mounted notification’s height measurement through the shared state update and the later offset calculation.",
+      "tracePrompt": "Start where a rendered notification is dismissed and end at the lookup that throws. Add each step on the way, in the order it runs.",
       "goldTrace": [
         {
           "file": "src/lib/Toaster.svelte",

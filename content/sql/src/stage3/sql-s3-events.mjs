@@ -216,7 +216,7 @@ export default {
         "sql-views",
         "sql-constraints"
       ],
-      "prompt": "Trace a provider settlement from the payment schema through the write routine and the order-status audit to the seat availability it affects.",
+      "prompt": "A provider settlement arrives for a held order. Start at the table that holds the order and end at the seat availability report; add each object it passes through, in order.",
       "file": "triggers/order_audit.sql",
       "answerKey": {
         "steps": [
@@ -239,7 +239,7 @@ export default {
         ]
       },
       "verify": {
-        "reasoning": "The booking_order status check forbids a confirmed row with a hold expiry; record_payment can upsert by provider_ref and, for a settled input, confirms a held order and clears expiry without checking deadline; the status trigger records distinct transitions; the availability view then evaluates the confirmed order."
+        "flow": {"sql":"SELECT count(*) FROM available_seats WHERE seat_id = 1;\nSELECT record_payment(10, 'prov-1', 25.00, 'settled', now()) > 0;\nSELECT status FROM booking_order WHERE order_id = 10;\nSELECT string_agg(old_status || '>' || new_status, ',') FROM order_audit WHERE order_id = 10;\nSELECT count(*) FROM available_seats WHERE seat_id = 1;","output":"1\nt\nconfirmed\nheld>confirmed\n0"}
       },
       "difficulty": 4,
       "hints": []

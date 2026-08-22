@@ -1,0 +1,150 @@
+{
+  "kit": "@sveltejs/kit 3.0.1",
+  "results": {
+    "svelte-s1-routing-a": {
+      "pass": true,
+      "observed": [
+        false,
+        false,
+        false,
+        true
+      ],
+      "key": [
+        false,
+        false,
+        false,
+        true
+      ]
+    },
+    "svelte-s1-routing-b": {
+      "pass": true,
+      "observed": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "key": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    "svelte-s1-server-a": {
+      "pass": true,
+      "observed": [
+        false,
+        false,
+        true,
+        false
+      ],
+      "key": [
+        false,
+        false,
+        true,
+        false
+      ]
+    },
+    "svelte-s1-errors-b": {
+      "pass": true,
+      "observed": [
+        false,
+        true,
+        false,
+        false
+      ],
+      "key": [
+        false,
+        true,
+        false,
+        false
+      ]
+    },
+    "svelte-s1-load-c": {
+      "pass": true,
+      "observed": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "key": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    "svelte-s1-actions-c": {
+      "pass": true,
+      "observed": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "key": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    "svelte-s1-invalidation-b": {
+      "pass": true,
+      "observed": [
+        false,
+        false,
+        true,
+        false
+      ],
+      "key": [
+        false,
+        false,
+        true,
+        false
+      ]
+    },
+    "svelte-s1-invalidation-c": {
+      "pass": true,
+      "observed": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "key": [
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    "svelte-s1-server-b": {
+      "pass": true,
+      "observed": [
+        true,
+        false,
+        true,
+        false,
+        true,
+        false
+      ],
+      "key": [
+        true,
+        false,
+        true,
+        false,
+        true,
+        false
+      ]
+    }
+  }
+}

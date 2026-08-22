@@ -1,6 +1,6 @@
 PASS: exact source query errors before the fix (integer out of range); patched bigint-array query clears the lock.
 RESULT 1
 1
-3000000000|∅|1|{}|0|2026-10-13 17:25:06.315322+00|0|25|shutdown|2026-10-13 17:25:05.314746+00|2026-10-13 17:25:05.314746+00|∅|∅|∅|0|∅|t
+3000000000|∅|1|{}|0|2026-10-13 17:43:54.768053+00|0|25|shutdown|2026-10-13 17:43:53.76758+00|2026-10-13 17:43:53.76758+00|∅|∅|∅|0|∅|t
 3000000000|∅
 TRACE src/worker.ts:makeNewWorker -> src/sql/failJobs.ts:failJobs -> src/sql/failJobs.ts:j -> src/sql/failJobs.ts:queues

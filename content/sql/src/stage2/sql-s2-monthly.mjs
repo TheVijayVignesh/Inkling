@@ -76,9 +76,9 @@ export default {
         "accept": [
           "∅",
           "NULL",
-          "null"
+          "(null)"
         ],
-        "match": "exact"
+        "match": "text"
       },
       "verify": {
         "checks": [

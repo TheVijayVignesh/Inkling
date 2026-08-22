@@ -9,7 +9,7 @@
     "Follow how queue policy and the singleton key travel through the candidate rows.",
     "Check whether the batch update filters duplicate keys before promoting the selected rows."
   ],
-  "tracePrompt": "Trace candidate selection through the batch activation query and identify where per-key policy should constrain the returned set.",
+  "tracePrompt": "Start where the queue manager is set up and end where the batch-fetch SQL is executed. Add each step on the way, in the order it runs.",
   "goldTrace": [
     {
       "file": "src/manager.js",

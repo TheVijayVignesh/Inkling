@@ -9,7 +9,7 @@
     "Separate the configured base delay from the jittered multiplier.",
     "Compare how the base delay combines with the exponential term."
   ],
-  "tracePrompt": "Trace a failed job through its retry schedule calculation and explain how the configured delay influences the next start time.",
+  "tracePrompt": "Start where a job is reported as failed and end at the expression that schedules its next attempt. Add each step on the way, in the order it runs.",
   "goldTrace": [
     {
       "file": "src/manager.ts",

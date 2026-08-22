@@ -27,7 +27,8 @@ export default {
         ]
       },
       "verify": {
-        "reasoning": "The posted CTE filters status to posted before daily aggregation and window calculations."
+        "mutation": {"line": 10, "text": "    WHERE true"},
+        "check": {"sql": "SELECT md5(string_agg(t::text, ';' ORDER BY t::text)) FROM ledger_daily t;", "output": "daa77f7e27d74d677c2636fd1d59bc65"}
       }
     },
     {

@@ -9,7 +9,7 @@
     "Compare the independent collections that track visible items and their measurements.",
     "Check how the measurement update chooses a slot when those collections have drifted."
   ],
-  "tracePrompt": "Trace a mounted notification’s height measurement through the shared state update and the later offset calculation.",
+  "tracePrompt": "Start where a rendered notification is dismissed and end at the lookup that throws. Add each step on the way, in the order it runs.",
   "goldTrace": [
     {
       "file": "src/lib/Toaster.svelte",
