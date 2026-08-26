@@ -1,20 +1,20 @@
 <script lang="ts">
-  import QuotaPanel from '../lib/ui/QuotaPanel.svelte';
+  // Home "Today" (M10 option A): the next lesson as the hero, today's checklist with the week strip, the chapter strip
+  // and stage cards, then bosses, the skill map and recent activity. Quotas and dev links live in Settings / the top bar.
   import { InkButton, PaperPanel, ComicBadge, Mascot, LockNote } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
+  import TrackTabs from '../lib/home/TrackTabs.svelte';
   import { progress } from '../lib/progress/progress.svelte';
   import BossList from '../lib/boss/BossList.svelte';
   import { createProgressStore, type StoredAttempt } from '../lib/store/db';
-  import { continueTarget, mascotPose, stageCards, STAGE_TITLES } from '../lib/home/model';
-  import { settingsDialog } from '../lib/settings.svelte';
-  import { LANGUAGES } from '../lib/types';
-  import { track, trackOf, TRACK_LABELS, TRACK_BLURBS } from '../lib/track.svelte';
+  import { chapterCards, continueTarget, mascotPose, sameLocalDay, stageCards, weekActivity } from '../lib/home/model';
+  import { track, trackOf, TRACK_LABELS } from '../lib/track.svelte';
   import { todayDaily, type TodayDaily } from '../lib/progress/dailyChallenge';
   import { RULES } from '../lib/progress/rules';
   import type { ContentPack } from '../lib/types';
 
-  // Real data for the active track (the track picker switches it): its pack, stored attempts and progress snapshot.
+  // Real data for the active track (the track tabs switch it): its pack, stored attempts and progress snapshot.
   const pack = $derived(progress.pack);
   let recentAll = $state<StoredAttempt[]>([]);
   let daily = $state<TodayDaily | null>(null);
@@ -37,14 +37,33 @@
   }
   init();
 
+  const now = Date.now();
   const snap = $derived(progress.snapshot);
-  const target = $derived(pack ? continueTarget(pack, recent) : null);
+  const target = $derived(pack ? continueTarget(pack, recent, snap?.concepts) : null);
+  const chapters = $derived(pack ? chapterCards(pack, snap?.concepts) : []);
+  const chapter = $derived(chapters.find((c) => c.n === target?.chapter));
   const stages = $derived(stageCards(snap?.stages));
   const reviewsDue = $derived(snap?.reviews.due.length ?? 0);
   const nextDue = $derived(snap?.reviews.nextDue ?? null);
   const bossUnlocked = $derived(!!snap?.stages[3]?.unlocked);
+  const week = $derived(weekActivity(recentAll.map((a) => a.ts), now));
+  const lessonToday = $derived(recent.some((a) => sameLocalDay(a.ts, now)));
+  const concepts = $derived(Object.values(snap?.concepts ?? {}));
+  const mastered = $derived(concepts.filter((c) => c.mastered).length);
+  const weakest = $derived(
+    concepts.filter((c) => !c.mastered && c.value !== null).sort((a, b) => (a.value ?? 0) - (b.value ?? 0))[0],
+  );
+  // The latest attempt's concept, and how that day went on it.
+  const last = $derived.by(() => {
+    const a = recent[0];
+    const lesson = a && pack?.lessons.find((l) => l.questionIds.includes(a.questionId));
+    if (!a || !lesson) return null;
+    const same = recent.filter((r) => sameLocalDay(r.ts, a.ts) && lesson.questionIds.includes(r.questionId));
+    const title = pack?.concepts.find((c) => c.id === lesson.conceptId)?.title ?? lesson.conceptId;
+    return { title, right: same.filter((r) => r.score >= 1).length, of: same.length, ts: a.ts };
+  });
   const pose = $derived(
-    mascotPose({ totalAttempts: total, lastAttemptTs: recent[0]?.ts, reviewsDue, celebrate: !!snap?.celebrate, now: Date.now() }),
+    mascotPose({ totalAttempts: total, lastAttemptTs: recent[0]?.ts, reviewsDue, celebrate: !!snap?.celebrate, now }),
   );
   const dateText = (ts: number) => new Date(ts).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   const poseText = {
@@ -54,9 +73,11 @@
     sleeping: 'Nothing done today yet.',
     fighting: 'Ready for a fight.',
   } as const;
+  const pctOf = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 </script>
 
 <TopBar>
+  <TrackTabs />
   <HeaderProgress />
 </TopBar>
 
@@ -67,68 +88,110 @@
     <p role="alert" class="error">Could not load content: {error}</p>
   {/if}
 
-  <PaperPanel title="Continue" class="hero" data-testid="continue">
-    <div class="hero-body">
-      <Mascot {pose} size={112} />
-      <div class="hero-text">
-        {#if target}
-          <p class="kicker">Stage {target.stage} · {STAGE_TITLES[target.stage]}</p>
-          <p class="hero-title display" data-testid="continue-title">
-            {target.kind === 'resume' ? 'Pick up' : 'Start'}: {target.title}
-          </p>
-          <p class="prose mascot-line">{poseText[pose]}</p>
-          <InkButton class="hero-button" onclick={() => (location.hash = `#/lesson?id=${target!.lessonId}`)}>
-            {target.kind === 'resume' ? 'Continue lesson' : 'Start lesson'}
-          </InkButton>
-        {:else if !error}
-          <p class="prose">Loading…</p>
-        {/if}
+  <div class="top">
+    <PaperPanel title="Continue" class="hero" data-testid="continue">
+      <div class="hero-body">
+        <Mascot {pose} size={104} />
+        <div class="hero-text">
+          {#if target}
+            <p class="bubble">
+              {#if chapter}{chapter.mastered} of {chapter.total} done in {chapter.title}.{/if}
+              {poseText[pose]}
+            </p>
+            <p class="kicker">
+              Stage {target.stage}{#if target.chapter !== undefined} · Chapter {target.chapter}{/if}{#if target.position} ·
+                Lesson {target.position.index} of {target.position.of}{/if}
+            </p>
+            <p class="hero-title display" data-testid="continue-title">{target.title}</p>
+            <div class="row">
+              <InkButton class="hero-button" onclick={() => (location.hash = `#/lesson?id=${target!.lessonId}`)}>
+                {target.kind === 'resume' ? 'Continue lesson' : 'Start lesson'}
+              </InkButton>
+              <a href="#/stage?n={target.stage}{target.chapter !== undefined ? `&ch=${target.chapter}` : ''}">or pick another lesson</a>
+            </div>
+          {:else if !error}
+            <p class="prose">Loading…</p>
+          {/if}
+        </div>
       </div>
-    </div>
-  </PaperPanel>
+      {#if chapter}
+        <div class="ch-progress">
+          <span>Chapter {chapter.n} · {chapter.title}</span><span>{chapter.mastered} of {chapter.total}</span>
+        </div>
+        <div class="bar" aria-hidden="true"><i style:width="{pctOf(chapter.mastered, chapter.total)}%"></i></div>
+      {/if}
+    </PaperPanel>
 
-  <PaperPanel title="Language">
-    <div class="langs" role="group" aria-label="Choose a track">
-      {#each LANGUAGES as l (l)}
-        {@const p = progress.packs[l]}
-        {@const sn = progress.snapshots[l]}
-        {#if p}
-          <button
-            type="button"
-            class="lang"
-            class:active={track.current === l}
-            aria-pressed={track.current === l}
-            data-testid="lang-{l}"
-            onclick={() => track.set(l)}
-          >
-            <span class="lang-name">{TRACK_LABELS[l]}{#if sn}<span class="lang-level"> · LV {sn.xp.level}</span>{/if}</span>
-            <span class="lang-blurb">{TRACK_BLURBS[l]}</span>
-            <span class="lang-size">{p.concepts.length} concepts · {p.questions.length} questions · {p.issues.length} bosses</span>
-          </button>
-        {:else if progress.packs.js}
-          <div class="lang locked" data-testid="lang-{l}">
-            <span>{TRACK_LABELS[l]}</span>
-            <LockNote requirement="Not available in this build" />
-          </div>
-        {/if}
-      {/each}
-    </div>
-  </PaperPanel>
+    <PaperPanel title="Today" class="today">
+      <ul class="checklist">
+        <li>
+          <span class="box" class:done={lessonToday} aria-hidden="true">{lessonToday ? '✓' : ''}</span>
+          <span>A lesson{#if lessonToday}<span class="muted"> · done</span>{/if}</span>
+        </li>
+        <li data-testid="daily-card">
+          <span class="box" class:done={daily?.done} aria-hidden="true">{daily?.done ? '✓' : ''}</span>
+          {#if daily}
+            <span class="item">
+              {#if daily.done}
+                <span>Daily challenge · <ComicBadge tone="reward">Done today · +{RULES.dailyBonus} XP</ComicBadge></span>
+              {:else}
+                <a href="#/daily">{daily.tried ? 'Try the daily challenge again' : 'Daily challenge'}</a>
+                <ComicBadge tone="reward">+{RULES.dailyBonus} XP</ComicBadge>
+              {/if}
+              <span class="muted small">{daily.kind.label} · {TRACK_LABELS[trackOf(daily.question.id)]}</span>
+            </span>
+          {:else}
+            <span class="item">Daily challenge <span class="muted small">opens once you've started a lesson</span></span>
+          {/if}
+        </li>
+        <li data-testid="reviews">
+          <span class="box" class:done={!reviewsDue && !!nextDue} aria-hidden="true"></span>
+          <span class="item">
+            {#if reviewsDue > 0}
+              <a href="#/review"><span data-testid="reviews-due">{reviewsDue}</span> {reviewsDue === 1 ? 'review' : 'reviews'} due</a>
+            {:else}
+              <span><span data-testid="reviews-due">0</span> reviews due</span>
+              <span class="muted small">
+                {nextDue ? `Nothing due. Next review ${dateText(nextDue)}.` : 'Practised concepts come back here.'}
+              </span>
+            {/if}
+          </span>
+        </li>
+      </ul>
+      <ol class="week" aria-label="This week">
+        {#each week as d (d.day)}
+          <li><span aria-hidden="true">{d.label}</span><i class:on={d.active}></i><span class="visually-hidden">{d.active ? 'active' : 'no activity'}</span></li>
+        {/each}
+      </ol>
+    </PaperPanel>
+  </div>
 
-  <section aria-labelledby="stages-h" class="section">
-    <div class="section-head">
-      <h2 id="stages-h" class="display">Stage path</h2>
-    </div>
+  <section aria-labelledby="path-h" class="path">
+    <h2 id="path-h" class="display">Your path</h2>
+    {#if chapters.length}
+      <PaperPanel title="Stage 1 · Chapters" level={3} compact>
+        <ol class="chapters">
+          {#each chapters as c (c.n)}
+            <li class="ch" class:now={c.n === target?.chapter}>
+              <a href="#/stage?n=1&ch={c.n}">
+                <span class="n">CH {c.n}</span>
+                <b class="display">{c.title}</b>
+                <span class="small">{c.mastered} of {c.total} mastered</span>
+                <span class="bar thin" aria-hidden="true"><i style:width="{pctOf(c.mastered, c.total)}%"></i></span>
+              </a>
+            </li>
+          {/each}
+        </ol>
+      </PaperPanel>
+    {/if}
     <ol class="stages">
       {#each stages as s (s.stage)}
         <li>
-          <PaperPanel title="Stage {s.stage}: {s.title}" level={3} locked={s.locked} data-testid="stage-{s.stage}">
+          <PaperPanel title="Stage {s.stage}: {s.title}" level={3} locked={s.locked} compact data-testid="stage-{s.stage}">
             {#if s.stage < 4}<p class="mastery">Mastery {s.mastery === null ? '—' : `${s.mastery}%`}</p>{/if}
             {#if s.locked && s.requirement}
               <LockNote requirement={s.requirement} />
-            {:else if s.stage === 4}
-              <ComicBadge tone="plain">Open</ComicBadge>
-            {:else if s.cleared}
+            {:else if s.cleared && s.stage < 4}
               <ComicBadge>Cleared</ComicBadge>
             {:else}
               <ComicBadge tone="plain">Open</ComicBadge>
@@ -142,33 +205,7 @@
   </section>
 
   <div class="cards">
-    <PaperPanel title="Reviews due" level={2} data-testid="reviews">
-      <p class="big display" data-testid="reviews-due">{reviewsDue}</p>
-      {#if reviewsDue > 0}
-        <InkButton onclick={() => (location.hash = '#/review')}>Start review</InkButton>
-      {:else if nextDue}
-        <p class="prose">Nothing due. Next review {dateText(nextDue)}.</p>
-      {:else}
-        <p class="prose">Concepts you've practised come back here when they're due.</p>
-      {/if}
-    </PaperPanel>
-
-    <PaperPanel title="Daily challenge" level={2} data-testid="daily-card">
-      {#if daily}
-        <p class="prose daily-kind">{daily.kind.label} · {TRACK_LABELS[trackOf(daily.question.id)]}</p>
-        {#if daily.done}
-          <p><ComicBadge tone="reward">Done today · +{RULES.dailyBonus} XP</ComicBadge></p>
-          <p class="prose">A new one tomorrow.</p>
-        {:else}
-          <p class="prose">One short question from what you've unlocked. Optional; +{RULES.dailyBonus} XP for getting it right today.</p>
-          <InkButton onclick={() => (location.hash = '#/daily')}>{daily.tried ? 'Try again' : "Take today's challenge"}</InkButton>
-        {/if}
-      {:else}
-        <p class="prose">One short question a day from what you've unlocked, once you've opened a lesson.</p>
-      {/if}
-    </PaperPanel>
-
-    <PaperPanel title="Boss gallery" level={2} locked={!bossUnlocked} data-testid="boss-gallery">
+    <PaperPanel title="Boss gallery" level={2} locked={!bossUnlocked} compact data-testid="boss-gallery">
       {#if pack?.issues.length}
         <BossList issues={pack.issues} unlocked={bossUnlocked} />
       {:else}
@@ -176,28 +213,21 @@
       {/if}
     </PaperPanel>
 
-    <PaperPanel title="Skill map" level={2} data-testid="skill-map-card">
-      <p class="prose">Every concept, what it needs, and how well you know it.</p>
+    <PaperPanel title="Skill map" level={2} compact data-testid="skill-map-card">
+      <p class="prose">
+        {mastered} of {concepts.length} concepts mastered.{#if weakest} Weakest: {weakest.title}.{/if}
+      </p>
       <InkButton variant="secondary" onclick={() => (location.hash = '#/skills')}>Open skill map</InkButton>
     </PaperPanel>
-  </div>
 
-  <footer>
-    <PaperPanel title="Provider quotas" level={2} compact data-testid="quota-card">
-      <QuotaPanel compact />
-      <p class="note">Full usage table in Settings.</p>
-    </PaperPanel>
-    <div class="footer-links">
-      <InkButton variant="secondary" onclick={() => (settingsDialog.open = true)}>Settings</InkButton>
-      {#if import.meta.env.DEV}
-        <nav aria-label="Developer">
-          <span class="note">Dev:</span>
-          <a href="#/gallery">Component gallery</a>
-          <a href="#/dev/m1">M1 harness</a>
-        </nav>
+    <PaperPanel title="Recent" level={2} compact data-testid="recent">
+      {#if last}
+        <p class="prose">{last.right} of {last.of} right on {last.title}, {dateText(last.ts)}.</p>
+      {:else}
+        <p class="prose">Your answers show up here.</p>
       {/if}
-    </div>
-  </footer>
+    </PaperPanel>
+  </div>
 </main>
 
 <style>
@@ -216,6 +246,11 @@
     padding: 8px 12px;
     margin: 0;
   }
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 20px;
+  }
   .hero-body {
     display: flex;
     align-items: center;
@@ -230,84 +265,173 @@
     align-items: flex-start;
     gap: 6px;
   }
-  .kicker {
+  .bubble {
+    position: relative;
     margin: 0;
+    padding: 3px 10px;
     font-size: 14px;
+    background: var(--panel);
+    border: var(--border-thin) solid var(--ink);
+    border-radius: 14px;
+  }
+  .kicker,
+  .muted {
+    margin: 0;
     color: var(--muted);
+  }
+  .kicker {
+    font-size: 14px;
+  }
+  .small {
+    font-size: 13px;
   }
   .hero-title {
     margin: 0;
-    font-size: 40px;
+    font-size: 36px;
     line-height: 1.05;
   }
-  .mascot-line {
-    margin: 0 0 6px;
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .row a,
+  .checklist a {
+    color: var(--ink);
   }
   :global(.hero-button) {
     font-size: 20px;
     padding: 10px 24px;
   }
-  .note {
-    margin: 0;
+  .ch-progress {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 14px;
     font-size: 14px;
-    color: var(--muted);
   }
-  .langs {
+  .bar {
+    display: block;
+    height: 12px;
+    margin-top: 4px;
+    border: var(--border-thin) solid var(--line);
+    border-radius: 3px;
+    background: var(--panel);
+    overflow: hidden;
+  }
+  .bar.thin {
+    height: 9px;
+  }
+  .bar i {
+    display: block;
+    height: 100%;
+    background: var(--reward);
+  }
+  .checklist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .checklist li {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 6px 0;
+    border-bottom: var(--border-thin) dashed var(--locked);
+  }
+  .checklist li:last-child {
+    border-bottom: 0;
+  }
+  .item {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 2px 8px;
+    align-items: center;
   }
-  .lang {
-    font: inherit;
-    color: var(--ink);
-    min-height: 44px;
-    padding: 8px 14px;
-    border: var(--border-thin) solid var(--ink);
-    border-radius: var(--radius);
-    flex: 1 1 240px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    text-align: left;
+  .item .small {
+    flex-basis: 100%;
   }
-  button.lang {
-    background: var(--panel);
-    cursor: pointer;
+  .box {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    border: var(--border-thin) solid var(--line);
+    border-radius: 3px;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    line-height: 1;
   }
-  button.lang:hover {
-    box-shadow: var(--shadow-small);
-  }
-  .lang.active {
+  .box.done {
     color: var(--on-fill);
     background: var(--reward);
-    box-shadow: var(--shadow-small);
   }
-  .lang-name {
-    font-size: 18px;
-    font-weight: 700;
+  .week {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+    font-size: 12px;
   }
-  .lang-blurb,
-  .lang-size {
-    font-size: 14px;
+  .week i {
+    display: block;
+    height: 18px;
+    margin-top: 2px;
+    border: var(--border-thin) solid var(--line);
+    border-radius: 3px;
   }
-  .lang.locked {
+  .week i.on {
+    background: var(--reward);
+  }
+  .path {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    color: var(--ink);
-    background: var(--locked);
-    border-style: dashed;
+    gap: 16px;
   }
-  .section-head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
-  .section-head h2 {
+  .path h2 {
     margin: 0;
     font-size: 28px;
+  }
+  .chapters {
+    list-style: none;
+    margin: 0;
+    padding: 2px 6px 8px 2px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px;
+  }
+  .ch a {
+    height: 100%;
+    display: grid;
+    gap: 4px;
+    align-content: start;
+    padding: 8px;
+    color: var(--ink);
+    text-decoration: none;
+    background: var(--panel);
+    border: 3px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 3px 3px 0 var(--line);
+    font-size: 13px;
+  }
+  .ch a:hover {
+    transform: translate(-1px, -1px);
+  }
+  .ch.now a {
+    color: var(--on-fill);
+    background: var(--reward);
+  }
+  .ch b {
+    font-weight: 400;
+    font-size: 17px;
+    line-height: 1.05;
+  }
+  .n {
+    font-size: 12px;
   }
   .stages {
     list-style: none;
@@ -322,12 +446,10 @@
   }
   .stages li > :global(*) {
     flex: 1;
+    position: relative;
   }
   .mastery {
     margin: 0;
-  }
-  .stages li > :global(*) {
-    position: relative;
   }
   .stage-link {
     margin-top: auto;
@@ -351,51 +473,20 @@
   }
   .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
     gap: 20px;
   }
   .cards :global(.prose) {
     margin: 0;
   }
-  .big {
-    font-size: 44px;
-    margin: 0;
-    line-height: 1;
-  }
-  footer {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 20px;
-    align-items: start;
-  }
-  .footer-links {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 10px;
-  }
-  .footer-links nav {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    color: var(--ink);
-    background: var(--panel);
-    border: var(--border-thin) solid var(--ink);
-    border-radius: var(--radius);
-    padding: 4px 10px;
-  }
-  .footer-links a {
-    color: var(--ink);
+  @media (max-width: 860px) {
+    .top {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   @media (max-width: 640px) {
-    footer {
-      grid-template-columns: 1fr;
-    }
-    .footer-links {
-      align-items: flex-start;
-    }
     .hero-title {
-      font-size: 32px;
+      font-size: 30px;
     }
   }
 </style>
