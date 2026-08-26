@@ -6,6 +6,9 @@
 //   node content/tools/build-stage1.mjs <track> --dry-run                   verify all groups, write nothing
 //
 // Sources: content/<track>/src/stage1/<group>.mjs, each `export default [{ concept, lesson?, questions: [4] }]`.
+// M10: content/<track>/src/chapters.mjs sets the chapters, the concept order and new concepts (a new concept's lesson
+// text comes from its entry's `lesson`); lesson steps come from `lesson.steps` or content/<track>/src/steps/*.mjs
+// (`export default { [conceptId]: steps }`) and are verified like questions (JS "watch" steps record a trace).
 // The build replaces every Stage 1 question and each lesson's questionIds (and any lesson overrides) in
 // content/<track>/pack.json, leaving concepts, Stage 2–4 questions, issues and repoIds untouched. `verify` and `key`
 // never reach the pack. Fails (exit 1) on any structural problem or verification mismatch.
@@ -13,7 +16,9 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check, codeLines, codeOf, fillBlanks, replaceLine, withCode } from './verify.mjs';
-import { stopCluster } from './sqlrun.mjs';
+import { runSql, stopCluster } from './sqlrun.mjs';
+import { runSnippet } from './jsrun.mjs';
+import { recordTrace } from './trace.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -31,6 +36,40 @@ const KEYS = ['a', 'b', 'c', 'd'];
 
 const packPath = join(root, track, 'pack.json');
 const pack = JSON.parse(readFileSync(packPath, 'utf8'));
+const problems = [];
+const warnings = [];
+const report = []; // { id, type, method, detail }
+const reasoning = []; // { id, text }
+const problem = (at, msg) => problems.push(`${at}: ${msg}`);
+
+// ---- chapters (M10): chapter list, concept order, new concepts ----
+const chaptersPath = join(root, track, 'src', 'chapters.mjs');
+const chapterSrc = existsSync(chaptersPath) ? await import(pathToFileURL(chaptersPath).href) : null;
+if (chapterSrc) {
+  const byId = new Map(pack.concepts.map((c) => [c.id, c]));
+  const listed = new Set(chapterSrc.concepts.map((c) => c.id));
+  for (const c of pack.concepts) if (c.stage === 1 && !listed.has(c.id)) problem('chapters', `Stage 1 concept ${c.id} is in no chapter`);
+  const chapterNs = new Set(chapterSrc.chapters.map((h) => h.n));
+  const stage1 = chapterSrc.concepts.map((src) => {
+    if (!chapterNs.has(src.chapter)) problem('chapters', `${src.id}: unknown chapter ${src.chapter}`);
+    const old = byId.get(src.id);
+    if (!old && !src.new) problem('chapters', `${src.id}: not in the pack (mark new concepts with new: true)`);
+    if (old && src.new) problem('chapters', `${src.id}: marked new but already in the pack`);
+    const base = old ?? { id: src.id, language: track, title: src.title, prerequisites: [], stage: 1 };
+    const c = { ...base, ...(src.title ? { title: src.title } : {}), ...(src.prerequisites ? { prerequisites: src.prerequisites } : {}), chapter: src.chapter };
+    if (src.buildsOn?.length) c.buildsOn = src.buildsOn;
+    else delete c.buildsOn;
+    return c;
+  });
+  // Prerequisites must come earlier in the order (a chapter never waits on a later one).
+  const pos = new Map(stage1.map((c, i) => [c.id, i]));
+  for (const c of stage1)
+    for (const p of [...c.prerequisites, ...(c.buildsOn ?? [])])
+      if (!pos.has(p)) problem('chapters', `${c.id}: unknown prerequisite ${p}`);
+      else if (pos.get(p) > pos.get(c.id)) problem('chapters', `${c.id}: prerequisite ${p} comes later`);
+  pack.chapters = chapterSrc.chapters.map((h) => ({ stage: 1, n: h.n, title: h.title, blurb: h.blurb }));
+  pack.concepts = [...stage1, ...pack.concepts.filter((c) => c.stage !== 1)];
+}
 const conceptIds = new Set(pack.concepts.map((c) => c.id));
 const srcDir = join(root, track, 'src', 'stage1');
 const groups = readdirSync(srcDir)
@@ -42,12 +81,6 @@ if (only && !groups.length) {
   console.error(`no ${srcDir}/${only}.mjs`);
   process.exit(2);
 }
-
-const problems = [];
-const warnings = [];
-const report = []; // { id, type, method, detail }
-const reasoning = []; // { id, text }
-const problem = (at, msg) => problems.push(`${at}: ${msg}`);
 
 const entries = [];
 for (const g of groups) {
@@ -204,6 +237,13 @@ async function verify(q, lesson, at) {
   };
 }
 
+const suffixOfId = (conceptId) => conceptId.replace(new RegExp(`^${track}-`), '');
+for (const e of entries)
+  if (!pack.lessons.some((l) => l.conceptId === e.concept) && conceptIds.has(e.concept)) {
+    const l = e.lesson ?? {};
+    if (!['mentalModel', 'snippet', 'gotcha'].every((k) => typeof l[k] === 'string')) problem(e.group, `${e.concept}: a new concept's lesson needs mentalModel, snippet and gotcha`);
+    else pack.lessons.push({ id: `${track}-lesson-${suffixOfId(e.concept)}`, conceptId: e.concept, mentalModel: l.mentalModel, snippet: l.snippet, gotcha: l.gotcha, questionIds: [] });
+  }
 const lessonsByConcept = new Map(pack.lessons.map((l) => [l.conceptId, l]));
 const newQuestions = [];
 const promptsSeen = new Map();
@@ -261,6 +301,113 @@ for (const e of entries) {
   lesson.questionIds = ids;
 }
 
+// ---- lesson steps (M10) ----
+const stepsDir = join(root, track, 'src', 'steps');
+const stepSources = new Map();
+if (existsSync(stepsDir))
+  for (const f of readdirSync(stepsDir).filter((n) => n.endsWith('.mjs')).sort()) {
+    const mod = await import(pathToFileURL(join(stepsDir, f)).href + `?t=${Date.now()}`);
+    for (const [conceptId, steps] of Object.entries(mod.default)) {
+      if (stepSources.has(conceptId)) problem(`steps/${f}`, `${conceptId} has steps twice`);
+      stepSources.set(conceptId, steps);
+    }
+  }
+for (const e of entries) if (e.lesson?.steps) {
+  if (stepSources.has(e.concept)) problem(e.group, `${e.concept}: steps in both the entry and steps/`);
+  stepSources.set(e.concept, e.lesson.steps);
+}
+for (const id of stepSources.keys()) if (!conceptIds.has(id)) problem('steps', `unknown concept ${id}`);
+
+/** Code in an explain step runs without an error (or gives its verify spec's result). */
+async function stepCodeRuns(at, st) {
+  if (st.verify) {
+    const r = await check(track, withCode(track, st.verify, st.code));
+    if (!r.ok) problem(at, `code: ${r.why}`);
+    return;
+  }
+  if (track === 'js') {
+    const out = await runSnippet(st.code);
+    if (/(^|\n)Uncaught |SyntaxError/.test(out)) problem(at, `code throws: ${out.split('\n').find((l) => /Uncaught|Error/.test(l))}`);
+  } else if (track === 'sql') {
+    const r = runSql(st.code);
+    if (r.error && !st.allowError) problem(at, `code fails on PostgreSQL: ${r.error}`);
+  } else {
+    const { compile } = await import('svelte/compiler');
+    try {
+      compile(st.code, { generate: 'client', filename: 'Step.svelte' });
+    } catch (err) {
+      problem(at, `code does not compile: ${err.message.split('\n')[0]}`);
+    }
+  }
+}
+
+const stepsVerified = [];
+for (const e of entries) {
+  const lesson = lessonsByConcept.get(e.concept);
+  const src = stepSources.get(e.concept);
+  if (!lesson || !src) continue;
+  const at = `${e.concept} steps`;
+  const kinds = src.map((st) => st.kind);
+  const count = (k) => kinds.filter((x) => x === k).length;
+  if (kinds[0] !== 'guess') problem(at, 'the first step is a guess');
+  if (kinds.at(-1) !== 'recap' || count('recap') !== 1) problem(at, 'the last step is the one recap');
+  if (count('explain') < 1 || count('explain') > 4) problem(at, '1–4 explain steps');
+  if (count('gotcha') !== 1) problem(at, 'exactly one gotcha step');
+  if (count('guess') !== 1) problem(at, 'exactly one guess step');
+  const watchable = !(track === 'js' && e.snippetRuns === false);
+  if (count('watch') !== (watchable ? 1 : 0)) problem(at, watchable ? 'exactly one watch step' : 'no watch step (the snippet does not run)');
+  const out = [];
+  for (const [i, st] of src.entries()) {
+    const sat = `${at}[${i}] ${st.kind}`;
+    for (const k of ['text', 'prompt', 'reveal', 'title']) if (st[k] !== undefined && (typeof st[k] !== 'string' || !st[k].trim())) problem(sat, `${k} must be text`);
+    if ((st.text ?? '').length > 700) problem(sat, 'text over 700 characters: split it');
+    if (st.code !== undefined && (typeof st.code !== 'string' || codeLines(st.code).length > 14)) problem(sat, 'code: up to 14 lines');
+    switch (st.kind) {
+      case 'guess': {
+        if (!Array.isArray(st.choices) || st.choices.length < 2 || st.choices.length > 4 || !Number.isInteger(st.correct) || st.correct < 0 || st.correct >= st.choices.length)
+          problem(sat, 'guess: 2–4 choices and correct index');
+        if (!st.reveal) problem(sat, 'guess: reveal text required');
+        const prompt = st.code ? `${st.prompt}\n\`\`\`\n${st.code}\n\`\`\`` : st.prompt;
+        const r = await verify({ id: `${e.concept}-guess`, type: 'mcq', prompt, choices: st.choices, answerKey: { correct: st.correct }, verify: st.verify }, lesson, sat);
+        if (r) stepsVerified.push(`${e.concept} guess: ${r.method}`);
+        out.push({ kind: 'guess', prompt: st.prompt, ...(st.code ? { code: st.code } : {}), choices: st.choices, correct: st.correct, reveal: st.reveal });
+        break;
+      }
+      case 'explain':
+        if (!st.title || !st.text) problem(sat, 'explain: title and text');
+        if (st.code) await stepCodeRuns(sat, st);
+        out.push({ kind: 'explain', title: st.title, text: st.text, ...(st.code ? { code: st.code } : {}) });
+        break;
+      case 'watch': {
+        const code = st.code ?? lesson.snippet;
+        const step = { kind: 'watch', text: st.text, ...(st.code ? { code: st.code } : {}) };
+        if (track === 'js') {
+          const trace = await recordTrace(code);
+          const plain = await runSnippet(code);
+          if (trace.output.join('\n') !== plain) problem(sat, 'the recorded trace prints something else than a plain run');
+          if (trace.steps.length < 2) problem(sat, 'the trace has fewer than 2 steps');
+          step.trace = trace;
+          stepsVerified.push(`${e.concept} watch: ${trace.steps.length} steps recorded`);
+        } else await stepCodeRuns(sat, { ...st, code });
+        out.push(step);
+        break;
+      }
+      case 'gotcha':
+        if (st.code) await stepCodeRuns(sat, st);
+        out.push({ kind: 'gotcha', text: st.text ?? lesson.gotcha, ...(st.code ? { code: st.code } : {}) });
+        break;
+      case 'recap':
+        if (!Array.isArray(st.points) || st.points.length < 2 || st.points.length > 4 || st.points.some((x) => typeof x !== 'string' || !x.trim()))
+          problem(sat, 'recap: 2–4 points');
+        out.push({ kind: 'recap', points: st.points });
+        break;
+      default:
+        problem(sat, `unknown step kind ${st.kind}`);
+    }
+  }
+  lesson.steps = out;
+}
+
 // Correct-answer positions across the track (mcq only): no position should dominate.
 const positions = {};
 for (const e of entries) for (const q of e.questions ?? []) if (q.type === 'mcq') positions[q.answerKey.correct] = (positions[q.answerKey.correct] ?? 0) + 1;
@@ -271,13 +418,14 @@ for (const p of problems) console.log(`FAIL  ${p}`);
 const nq = entries.reduce((n, e) => n + (e.questions?.length ?? 0), 0);
 console.log(
   `\n${track}${only ? ` (${only})` : ''}: ${entries.length} concepts, ${nq} questions, ${report.length} verified, ` +
-    `${problems.length} problem(s), ${warnings.length} warning(s). mcq correct positions: ${JSON.stringify(positions)}`,
+    `${stepSources.size} lessons with steps, ${problems.length} problem(s), ${warnings.length} warning(s). mcq correct positions: ${JSON.stringify(positions)}`,
 );
 if (problems.length) process.exit(1);
 if (dryRun) process.exit(0);
 
 // ---- write ----
 const order = new Map(pack.concepts.map((c, i) => [c.id, i]));
+pack.lessons.sort((a, b) => (order.get(a.conceptId) ?? 1e9) - (order.get(b.conceptId) ?? 1e9));
 newQuestions.sort((a, b) => order.get(a.conceptIds[0]) - order.get(b.conceptIds[0]) || a.id.localeCompare(b.id));
 pack.questions = [...newQuestions, ...pack.questions.filter((q) => q.stage !== 1)];
 writeFileSync(packPath, JSON.stringify(pack, null, 2) + '\n');
@@ -293,6 +441,10 @@ const md = [
   '| Question | Type | Verified by | Result |',
   '|---|---|---|---|',
   ...report.map((r) => `| \`${r.id}\` | ${r.type} | ${r.method} | ${r.detail} |`),
+  '',
+  '## Lesson steps',
+  '',
+  ...(stepsVerified.length ? stepsVerified.map((x) => `- ${x}`) : ['None yet.']),
   '',
   '## Verified by reasoning (not executable)',
   '',

@@ -1,7 +1,7 @@
 // Homepage view model. Pure, so it can be unit-tested without the DOM.
 // Stage locks and mastery come from the progress engine; bosses are placeholders until M6.
 import type { Attempt, ContentPack, Stage } from '../types';
-import { stageRequirement, type StageProgress } from '../progress/engine';
+import { dayNumber, stageRequirement, type ConceptProgress, type StageProgress } from '../progress/engine';
 
 export type MascotPose = 'idle' | 'cheering' | 'thinking' | 'sleeping' | 'fighting';
 
@@ -17,10 +17,14 @@ export interface StageCard {
 }
 
 export interface ContinueTarget {
-  kind: 'start' | 'resume';
+  /** start: nothing done yet; resume: the last lesson isn't finished; next: the last one is mastered, so the next. */
+  kind: 'start' | 'resume' | 'next';
   lessonId: string;
   title: string;
   stage: Stage;
+  /** (M10) The lesson's chapter and its place in it, when the pack has chapters. */
+  chapter?: number;
+  position?: { index: number; of: number };
 }
 
 export const STAGE_TITLES: Record<Stage, string> = {
@@ -46,17 +50,78 @@ export function stageCards(stages?: StageProgress[]): StageCard[] {
   });
 }
 
-/** Resume the lesson of the most recent attempt; otherwise start the first lesson. */
-export function continueTarget(pack: ContentPack, recent: Pick<Attempt, 'questionId'>[]): ContinueTarget | null {
-  const titleOf = (conceptId: string) => pack.concepts.find((c) => c.id === conceptId);
+/**
+ * Resume the lesson of the most recent attempt; once its concept is mastered (when progress is given), the next lesson
+ * in course order whose concept isn't mastered. Without history, the first lesson.
+ */
+export function continueTarget(
+  pack: ContentPack,
+  recent: Pick<Attempt, 'questionId'>[],
+  concepts?: Record<string, Pick<ConceptProgress, 'mastered'>>,
+): ContinueTarget | null {
+  const conceptOf = (conceptId: string) => pack.concepts.find((c) => c.id === conceptId);
+  const target = (kind: ContinueTarget['kind'], at: number): ContinueTarget | null => {
+    const lesson = pack.lessons[at];
+    const concept = lesson && conceptOf(lesson.conceptId);
+    if (!lesson || !concept) return null;
+    const t: ContinueTarget = { kind, lessonId: lesson.id, title: concept.title, stage: concept.stage };
+    if (concept.chapter !== undefined) {
+      const same = pack.lessons.filter((l) => {
+        const c = conceptOf(l.conceptId);
+        return c?.stage === concept.stage && c.chapter === concept.chapter;
+      });
+      t.chapter = concept.chapter;
+      t.position = { index: same.indexOf(lesson) + 1, of: same.length };
+    }
+    return t;
+  };
   for (const a of recent) {
-    const lesson = pack.lessons.find((l) => l.questionIds.includes(a.questionId));
-    const concept = lesson && titleOf(lesson.conceptId);
-    if (lesson && concept) return { kind: 'resume', lessonId: lesson.id, title: concept.title, stage: concept.stage };
+    const at = pack.lessons.findIndex((l) => l.questionIds.includes(a.questionId));
+    if (at < 0 || !conceptOf(pack.lessons[at].conceptId)) continue;
+    if (!concepts?.[pack.lessons[at].conceptId]?.mastered) return target('resume', at);
+    const order = [...pack.lessons.keys()];
+    const next = [...order.slice(at + 1), ...order.slice(0, at)].find((i) => !concepts[pack.lessons[i].conceptId]?.mastered);
+    return next === undefined ? target('resume', at) : target('next', next);
   }
-  const first = pack.lessons[0];
-  const concept = first && titleOf(first.conceptId);
-  return first && concept ? { kind: 'start', lessonId: first.id, title: concept.title, stage: concept.stage } : null;
+  return target('start', 0);
+}
+
+export interface ChapterCard {
+  n: number;
+  title: string;
+  blurb: string;
+  mastered: number;
+  /** Concepts with at least one answer. */
+  started: number;
+  total: number;
+}
+
+/** Stage 1 chapters with their progress (empty when the pack has no chapters). */
+export function chapterCards(pack: ContentPack, concepts?: Record<string, Pick<ConceptProgress, 'mastered' | 'answered'>>): ChapterCard[] {
+  return (pack.chapters ?? [])
+    .filter((h) => h.stage === 1)
+    .map((h) => {
+      const cs = pack.concepts.filter((c) => c.stage === 1 && c.chapter === h.n);
+      return {
+        n: h.n,
+        title: h.title,
+        blurb: h.blurb,
+        mastered: cs.filter((c) => concepts?.[c.id]?.mastered).length,
+        started: cs.filter((c) => (concepts?.[c.id]?.answered ?? 0) > 0).length,
+        total: cs.length,
+      };
+    });
+}
+
+/** The last 7 days, oldest first: whether anything was answered that day (local days, like the streak). */
+export function weekActivity(attemptTimes: number[], now: number): { day: number; label: string; active: boolean }[] {
+  const days = new Set(attemptTimes.map(dayNumber));
+  const today = dayNumber(now);
+  return Array.from({ length: 7 }, (_, k) => {
+    const day = today - 6 + k;
+    const date = new Date(now - (6 - k) * 86_400_000);
+    return { day, label: date.toLocaleDateString(undefined, { weekday: 'narrow' }), active: days.has(day) };
+  });
 }
 
 export function sameLocalDay(a: number, b: number): boolean {

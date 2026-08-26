@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Stage-1 lesson (spec §3): mental model, snippet, predict then run, gotcha, checks.
+  // Stage-1 lesson (spec §3): mental model, snippet, predict then run, gotcha, checks. Lessons with steps (M10) show
+  // guess, explain, watch it run, watch out and recap instead, with the predict-then-run question before the watch.
   import { track, trackOf, TRACK_LABELS } from '../lib/track.svelte';
   import { InkButton, PaperPanel, ComicBadge, LockNote } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
@@ -12,12 +13,13 @@
   import QuestionCard from '../lib/lesson/QuestionCard.svelte';
   import RunOutput from '../lib/lesson/RunOutput.svelte';
   import SnippetRun from '../lib/lesson/SnippetRun.svelte';
+  import StepLesson from '../lib/lesson/StepLesson.svelte';
   import { createContentLoader } from '../lib/content/loader';
   import { createProgressStore } from '../lib/store/db';
   import type { RunResult } from '../lib/runner/sandbox';
   import { router } from '../lib/router.svelte';
   import { STAGE_TITLES } from '../lib/home/model';
-  import type { Concept, ContentPack, Lesson, Question } from '../lib/types';
+  import type { Chapter, Concept, ContentPack, Lesson, LessonStep, Question } from '../lib/types';
   import { QuestionAttempt } from '../lib/grading/attempt.svelte';
 
   // Types answered on this page; repo-navigation types are answered in The Study.
@@ -36,6 +38,16 @@
 
   const lesson = $derived<Lesson | undefined>(pack?.lessons.find((l) => l.id === router.query.id));
   const concept = $derived<Concept | undefined>(lesson && pack?.concepts.find((c) => c.id === lesson.conceptId));
+  const chapter = $derived<Chapter | undefined>(concept && pack?.chapters?.find((h) => h.stage === concept.stage && h.n === concept.chapter));
+  const stepped = $derived(lesson?.steps?.length ? (lesson as Lesson & { steps: LessonStep[] }) : null);
+  // The next lesson in the course order, offered once this one is done.
+  const nextLesson = $derived.by(() => {
+    if (!pack || !lesson) return null;
+    const at = pack.lessons.findIndex((l) => l.id === lesson.id);
+    const n = pack.lessons[at + 1];
+    const c = n && pack.concepts.find((x) => x.id === n.conceptId);
+    return n && c ? { id: n.id, title: c.title } : null;
+  });
   const questions = $derived<Question[]>(
     lesson && pack ? lesson.questionIds.map((id) => pack!.questions.find((q) => q.id === id)).filter((q): q is Question => !!q) : [],
   );
@@ -84,6 +96,12 @@
   }
 </script>
 
+{#snippet predictCard()}
+  {#if predict && attempts[predict.id] && lesson}
+    <QuestionCard attempt={attempts[predict.id]} lessonSnippet={lesson.snippet} title="Predict, then watch" />
+  {/if}
+{/snippet}
+
 <TopBar><HeaderProgress /></TopBar>
 <main>
   {#if error}
@@ -96,10 +114,15 @@
     </PaperPanel>
   {:else}
     <header class="lesson-head">
-      <p class="kicker">{TRACK_LABELS[lang]} · Stage {concept.stage} · {STAGE_TITLES[concept.stage]} · Lesson</p>
+      <p class="kicker">
+        {TRACK_LABELS[lang]} · Stage {concept.stage} · {STAGE_TITLES[concept.stage]}{#if chapter} · Chapter {chapter.n}: {chapter.title}{/if} · Lesson
+      </p>
       <h1 class="display">{concept.title}</h1>
     </header>
 
+    {#if stepped}
+      <StepLesson lesson={stepped} {lang} predict={lang === 'js' && predict && attempts[predict.id] && access(predict).kind === 'open' ? predictCard : undefined} />
+    {:else}
     <PaperPanel title="Mental model" level={2}>
       <p class="prose big">{lesson.mentalModel}</p>
     </PaperPanel>
@@ -128,6 +151,8 @@
         <p class="prose">{lang === 'svelte' ? 'Render' : 'Run'} the snippet first; the gotcha appears after you see the real {lang === 'svelte' ? 'result' : 'output'}.</p>
       {/if}
     </PaperPanel>
+
+    {/if}
 
     <PaperPanel title="Experiment" level={2} data-testid="lesson-console">
       <p class="prose">Change the snippet or try your own idea here before answering the checks. Runs are separate from your answers and never count.</p>
@@ -164,7 +189,9 @@
     <PaperPanel title="Progress" level={2} compact>
       <p class="progress" aria-live="polite" data-testid="lesson-progress">
         <ComicBadge tone={solvedCount === questions.length ? 'reward' : 'plain'}>{solvedCount} of {questions.length} solved</ComicBadge>
-        <a href="#/">Back to the start page</a>
+        {#if nextLesson}<a href="#/lesson?id={nextLesson.id}" data-testid="next-lesson">Next lesson: {nextLesson.title} →</a>{/if}
+        <a href="#/stage?n={concept.stage}">Stage overview</a>
+        <a href="#/">Home</a>
       </p>
     </PaperPanel>
   {/if}
@@ -224,6 +251,7 @@
   .progress {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 16px;
     margin: 0;
   }

@@ -1,6 +1,8 @@
 import {
   FREE_TEXT_TASKS,
   QUESTION_TYPES,
+  STEP_KINDS,
+  type Chapter,
   type Concept,
   type ContentPack,
   type Issue,
@@ -46,7 +48,48 @@ function checkConcept(c: unknown, at: string, out: string[]): c is Concept {
   if (!isStr(c.title)) out.push(`${at}.title: string required`);
   if (!isStrArr(c.prerequisites)) out.push(`${at}.prerequisites: string[] required`);
   if (!isStage(c.stage)) out.push(`${at}.stage: 1-4`);
+  if (c.chapter !== undefined && !(Number.isInteger(c.chapter) && (c.chapter as number) >= 0)) out.push(`${at}.chapter: integer ≥ 0`);
+  if (c.buildsOn !== undefined && !isStrArr(c.buildsOn)) out.push(`${at}.buildsOn: string[]`);
   return out.length === n;
+}
+
+function checkChapter(c: unknown, at: string, out: string[]): c is Chapter {
+  const n = out.length;
+  if (!isObj(c)) return out.push(`${at}: not an object`), false;
+  if (!isStage(c.stage)) out.push(`${at}.stage: 1-4`);
+  if (!(Number.isInteger(c.n) && (c.n as number) >= 0)) out.push(`${at}.n: integer ≥ 0`);
+  if (!isStr(c.title) || !isStr(c.blurb)) out.push(`${at}: title and blurb required`);
+  return out.length === n;
+}
+
+function checkStep(st: unknown, at: string, out: string[]) {
+  if (!isObj(st) || !STEP_KINDS.includes(st.kind as never)) return out.push(`${at}.kind: ${STEP_KINDS.join(' | ')}`);
+  const opt = (k: string) => st[k] === undefined || isStr(st[k]);
+  if (!opt('code')) out.push(`${at}.code: string`);
+  switch (st.kind) {
+    case 'guess':
+      if (!isStr(st.prompt) || !isStr(st.reveal) || !isStrArr(st.choices) || st.choices.length < 2) out.push(`${at}: guess needs prompt, 2+ choices, reveal`);
+      else if (!Number.isInteger(st.correct) || (st.correct as number) < 0 || (st.correct as number) >= st.choices.length) out.push(`${at}.correct: index into choices`);
+      break;
+    case 'explain':
+      if (!isStr(st.title) || !isStr(st.text)) out.push(`${at}: explain needs title and text`);
+      break;
+    case 'watch':
+      if (!isStr(st.text)) out.push(`${at}.text: string required`);
+      if (st.trace !== undefined) {
+        const t = st.trace as Obj;
+        if (!isObj(t) || !Array.isArray(t.steps) || !isStrArr(t.output)) out.push(`${at}.trace: { steps, output }`);
+        else if (!t.steps.every((x) => isObj(x) && Number.isInteger(x.line) && (x.line as number) >= 0 && Number.isInteger(x.out) && Array.isArray(x.vars)))
+          out.push(`${at}.trace.steps: { line (0 = finished), vars, out }`);
+      }
+      break;
+    case 'gotcha':
+      if (!isStr(st.text)) out.push(`${at}.text: string required`);
+      break;
+    case 'recap':
+      if (!isStrArr(st.points) || !st.points.length) out.push(`${at}.points: string[] required`);
+      break;
+  }
 }
 
 function checkLesson(l: unknown, at: string, out: string[]): l is Lesson {
@@ -55,6 +98,10 @@ function checkLesson(l: unknown, at: string, out: string[]): l is Lesson {
   for (const k of ['id', 'conceptId', 'mentalModel', 'snippet', 'gotcha'])
     if (!isStr(l[k])) out.push(`${at}.${k}: string required`);
   if (!isStrArr(l.questionIds)) out.push(`${at}.questionIds: string[] required`);
+  if (l.steps !== undefined) {
+    if (!Array.isArray(l.steps)) out.push(`${at}.steps: array`);
+    else l.steps.forEach((st, i) => checkStep(st, `${at}.steps[${i}]`, out));
+  }
   return out.length === n;
 }
 
@@ -184,6 +231,8 @@ export function validatePack(raw: unknown): ContentPack {
   const lessons = (raw.lessons as unknown[]).filter((l, i) => checkLesson(l, `lessons[${i}]`, out));
   const questions = (raw.questions as unknown[]).filter((q, i) => checkQuestion(q, `questions[${i}]`, out));
   const issues = (raw.issues as unknown[]).filter((x, i) => checkIssue(x, `issues[${i}]`, out));
+  if (raw.chapters !== undefined && !Array.isArray(raw.chapters)) out.push('pack.chapters: array');
+  const chapters = Array.isArray(raw.chapters) ? raw.chapters.filter((c, i) => checkChapter(c, `chapters[${i}]`, out)) : undefined;
   if (!isStrArr(raw.repoIds)) out.push('pack.repoIds: string[] required');
   const repoIds = isStrArr(raw.repoIds) ? raw.repoIds : [];
 
@@ -200,7 +249,11 @@ export function validatePack(raw: unknown): ContentPack {
   for (const c of concepts) {
     if (c.language !== raw.language) out.push(`concept ${c.id}: language differs from pack`);
     for (const p of c.prerequisites) if (!conceptIds.has(p)) out.push(`concept ${c.id}: unknown prerequisite ${p}`);
+    for (const p of c.buildsOn ?? []) if (!conceptIds.has(p)) out.push(`concept ${c.id}: unknown buildsOn ${p}`);
+    if (c.chapter !== undefined && !chapters?.some((h) => h.stage === c.stage && h.n === c.chapter))
+      out.push(`concept ${c.id}: unknown chapter ${c.chapter} of stage ${c.stage}`);
   }
+  dupes((chapters ?? []).map((h) => `${h.stage}.${h.n}`), 'chapter', out);
   for (const l of lessons) {
     if (!conceptIds.has(l.conceptId)) out.push(`lesson ${l.id}: unknown concept ${l.conceptId}`);
     for (const q of l.questionIds) if (!questionIds.has(q)) out.push(`lesson ${l.id}: unknown question ${q}`);
@@ -236,7 +289,7 @@ export function validatePack(raw: unknown): ContentPack {
   for (const i of issues) if (!repoSet.has(i.repoId)) out.push(`issue ${i.id}: unknown repo ${i.repoId}`);
 
   if (out.length) throw new ContentError(out);
-  return { language: raw.language as ContentPack['language'], concepts, lessons, questions, issues, repoIds };
+  return { language: raw.language as ContentPack['language'], concepts, lessons, questions, issues, repoIds, ...(chapters ? { chapters } : {}) };
 }
 
 /** Validates a repo bundle, including that every symbol-index file exists in `files`. */

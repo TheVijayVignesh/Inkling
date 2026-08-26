@@ -21,7 +21,7 @@ export const normalizeOutput = (text) =>
     .join('\n')
     .replace(/\n+$/, '');
 
-function harness() {
+export function harness() {
   const lines = [];
   let done = false;
   const describe = (e) => (e instanceof Error ? (e.name || 'Error') + ': ' + e.message : formatArgs([e]));

@@ -19,19 +19,22 @@
     initialPick?: number | null;
     /** The snippet's track (highlighting); defaults to the active track (pages make their item's track active). */
     lang?: Language;
+    /** (M10) Lines about to run in "Watch it run": tinted, with a thick bar, and scrolled into view. */
+    runLines?: number[];
   }
 
-  let { code, label, pickLine, markLines = [], initialPick = null, lang }: Props = $props();
+  let { code, label, pickLine, markLines = [], initialPick = null, lang, runLines = [] }: Props = $props();
   let host: HTMLDivElement;
   let view: EditorView | undefined;
   // svelte-ignore state_referenced_locally
   let picked = $state<number | null>(initialPick);
   const marksSlot = new Compartment();
 
-  function lineMarks(answer: number[], pick: number | null): Extension {
+  function lineMarks(answer: number[], pick: number | null, run: number[] = []): Extension {
     return EditorView.decorations.of((v) => {
       const n = v.state.doc.lines;
       const ranges = [
+        ...run.filter((l) => l >= 1 && l <= n).map((l) => Decoration.line({ class: 'cm-run-line' }).range(v.state.doc.line(l).from)),
         ...(pick && pick <= n ? [Decoration.line({ class: 'cm-picked-line' }).range(v.state.doc.line(pick).from)] : []),
         ...answer.filter((l) => l <= n).map((l) => Decoration.line({ class: 'cm-answer-line' }).range(v.state.doc.line(l).from)),
       ];
@@ -64,6 +67,8 @@
             '.cm-answer-line': { backgroundColor: 'var(--highlight)', boxShadow: `inset 4px 0 0 ${C.text}` },
             // The picked line: selection blue plus an outline, not color alone.
             '.cm-picked-line': { backgroundColor: C.selection, outline: `2px solid ${C.text}`, outlineOffset: '-2px' },
+            // The line about to run: selection blue plus a thick bar, not color alone.
+            '.cm-run-line': { backgroundColor: C.selection, boxShadow: `inset 6px 0 0 ${C.text}` },
           }),
           marksSlot.of(lineMarks(markLines, picked)),
           EditorView.updateListener.of((u) => {
@@ -81,7 +86,17 @@
   $effect(() => {
     const answer = markLines;
     const pick = picked; // stays marked after submitting
-    untrack(() => view?.dispatch({ effects: marksSlot.reconfigure(lineMarks(answer, pick)) }));
+    const run = runLines;
+    untrack(() => {
+      if (!view) return;
+      const first = run.find((l) => l >= 1 && l <= view!.state.doc.lines);
+      view.dispatch({
+        effects: [
+          marksSlot.reconfigure(lineMarks(answer, pick, run)),
+          ...(first ? [EditorView.scrollIntoView(view.state.doc.line(first).from, { y: 'nearest' })] : []),
+        ],
+      });
+    });
   });
 </script>
 

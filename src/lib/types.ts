@@ -11,7 +11,43 @@ export interface Concept {
   title: string;
   prerequisites: string[]; // concept ids
   stage: Stage;
+  /** (+) Chapter within the stage (`ContentPack.chapters`), M10. */
+  chapter?: number;
+  /** (+) Concepts this one builds on without being locked by them (Chapter 0 basics), M10. */
+  buildsOn?: string[];
 }
+
+/** (+) A chapter of a stage: a short run of concepts ending in a checkpoint (M10). */
+export interface Chapter {
+  stage: Stage;
+  n: number;
+  title: string;
+  blurb: string;
+}
+
+/** (+) One recorded step of a JavaScript run (M10): the line about to run, visible variables, output so far. */
+export interface RunStep {
+  line: number;
+  /** [name, value as the console prints it; objects carry an identity tag like "#1"]; innermost scope first. */
+  vars: [string, string][];
+  /** Number of output lines printed before this step. */
+  out: number;
+}
+export interface JsTrace {
+  steps: RunStep[];
+  output: string[];
+  /** The run had more steps than were recorded. */
+  truncated?: boolean;
+}
+
+/** (+) Lesson steps (M10): guess first, explain, watch it run, watch out, recap. */
+export type LessonStep =
+  | { kind: 'guess'; prompt: string; code?: string; choices: string[]; correct: number; reveal: string }
+  | { kind: 'explain'; title: string; text: string; code?: string }
+  | { kind: 'watch'; text: string; code?: string; trace?: JsTrace }
+  | { kind: 'gotcha'; text: string; code?: string }
+  | { kind: 'recap'; points: string[] };
+export const STEP_KINDS: readonly LessonStep['kind'][] = ['guess', 'explain', 'watch', 'gotcha', 'recap'];
 
 export interface Lesson {
   id: string;
@@ -20,6 +56,8 @@ export interface Lesson {
   snippet: string;
   gotcha: string;
   questionIds: string[];
+  /** (+) The lesson as steps (M10); older lessons without steps show mental model, snippet and gotcha. */
+  steps?: LessonStep[];
 }
 
 export type QuestionType =
@@ -247,4 +285,6 @@ export interface ContentPack {
   questions: Question[];
   issues: Issue[];
   repoIds: string[]; // repos are loaded lazily via loadRepo()
+  /** (+) Chapters of Stage 1 (M10), in order. */
+  chapters?: Chapter[];
 }

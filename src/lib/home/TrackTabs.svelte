@@ -1,0 +1,69 @@
+<script lang="ts">
+  // Track switcher for the home page's top bar (M10): one tab per track with its level. A track whose pack is missing
+  // (the engine-test build ships only JavaScript) shows as locked.
+  import { progress } from '../progress/progress.svelte';
+  import { track, TRACK_LABELS, TRACK_BLURBS } from '../track.svelte';
+  import { LANGUAGES } from '../types';
+</script>
+
+<div class="tabs" role="group" aria-label="Choose a track">
+  {#each LANGUAGES as l (l)}
+    {@const p = progress.packs[l]}
+    {@const sn = progress.snapshots[l]}
+    {#if p}
+      <button
+        type="button"
+        class="tab"
+        class:on={track.current === l}
+        aria-pressed={track.current === l}
+        data-testid="lang-{l}"
+        title="{TRACK_BLURBS[l]} {p.concepts.length} concepts · {p.issues.length} bosses"
+        onclick={() => track.set(l)}
+      >
+        {TRACK_LABELS[l]}{#if sn}<span class="lv"> · LV {sn.xp.level}</span>{/if}
+      </button>
+    {:else if progress.packs.js}
+      <span class="tab locked" data-testid="lang-{l}" title="Not available in this build">
+        {TRACK_LABELS[l]}<span class="visually-hidden">Locked: Not available in this build</span>
+      </span>
+    {/if}
+  {/each}
+</div>
+
+<style>
+  .tabs {
+    display: inline-flex;
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-right: auto;
+  }
+  .tab {
+    font: inherit;
+    font-size: 15px;
+    color: var(--ink);
+    background: var(--panel);
+    border: 0;
+    border-left: var(--border-thin) solid var(--ink);
+    padding: 6px 12px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+  }
+  .tab:first-child {
+    border-left: 0;
+  }
+  .tab.on {
+    color: var(--on-fill);
+    background: var(--reward);
+  }
+  .tab.locked {
+    background: var(--locked);
+    cursor: default;
+    text-decoration: line-through;
+  }
+  .lv {
+    font-size: 13px;
+  }
+</style>
