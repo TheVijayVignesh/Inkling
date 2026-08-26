@@ -26,7 +26,7 @@ const REPOS = {
   'js-boss-multer': { track: 'js', deps: join(T, 'runtime-multer'), packages: ['busboy', 'append-field', 'concat-stream', 'type-is'], node: true },
   'svelte-boss-sonner-178': { track: 'svelte', deps: join(T, 'inkling-m8-sonner-deps'), packages: ['runed'] },
   'svelte-boss-sonner-194': { track: 'svelte', deps: join(T, 'inkling-m8-sonner-deps'), packages: ['runed'] },
-  'svelte-boss-bits-2141': { track: 'svelte', deps: join(T, 'inkling-m8-bits-deps'), packages: ['runed', 'svelte-toolbelt'] },
+  'svelte-boss-bits-2141': { track: 'svelte', deps: join(T, 'inkling-m8-bits-deps'), packages: ['runed', 'svelte-toolbelt', 'tabbable', '@floating-ui/dom', 'esm-env'] },
 };
 const BUILTINS = ['buffer', 'events', 'stream', 'string_decoder', 'util', 'path', 'os', 'fs', 'crypto'];
 

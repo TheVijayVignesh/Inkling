@@ -250,3 +250,46 @@ test('a Svelte boss console mounts the library with its bundled npm package (run
   await frame.getByRole('button', { name: 'Toast' }).click();
   await expect(frame.getByText('Saved')).toBeVisible();
 });
+
+test('the bits-ui boss console mounts a real dropdown menu (tabbable, floating-ui) that closes on an outside click', async ({ page }) => {
+  await seed(page, solvedUpTo('svelte', 3));
+  await page.goto('/#/boss?id=svelte-boss-bits-2141');
+  await page.getByRole('button', { name: 'Start the fight' }).click();
+  await page.getByRole('button', { name: /Hide arena/ }).click();
+  await page.getByRole('tab', { name: 'Console' }).click();
+  const panel = page.locator('#bpanel-console');
+  await expect(panel.locator('details')).toContainText('tabbable, @floating-ui/dom');
+  const dir = './packages/bits-ui/src/lib/bits';
+  await panel.getByLabel('Svelte component to run').fill(
+    `<script>\n  import Menu from '${dir}/menu/components/menu.svelte';\n  import Trigger from '${dir}/menu/components/menu-trigger.svelte';\n` +
+      `  import Content from '${dir}/dropdown-menu/components/dropdown-menu-content.svelte';\n  import Item from '${dir}/menu/components/menu-item.svelte';\n` +
+      `  let open = $state(false);\n</script>\n<Menu bind:open>\n  <Trigger>Actions</Trigger>\n  <Content>\n` +
+      `    <Item onSelect={() => console.log('picked Rename')}>Rename</Item>\n    <Item>Delete</Item>\n  </Content>\n</Menu>`,
+  );
+  await panel.getByRole('button', { name: 'Run' }).click();
+  const frame = page.frameLocator('#bpanel-console [data-testid=svelte-preview] iframe');
+  await frame.getByRole('button', { name: 'Actions' }).click();
+  await expect(frame.getByRole('menu')).toBeVisible();
+  await page.waitForTimeout(300); // let floating-ui place it and the opening turn pass
+  await frame.getByRole('menuitem', { name: 'Rename' }).click();
+  await expect(panel.getByTestId('run-output')).toContainText('picked Rename');
+  await expect(frame.getByRole('menu')).toHaveCount(0);
+  await frame.getByRole('button', { name: 'Actions' }).click();
+  await expect(frame.getByRole('menu')).toBeVisible();
+  await page.waitForTimeout(300); // past the opening turn the bug is about: a later outside click must close it
+  // The open menu sets pointer-events: none on the body (modal), so press the page as a user would: on the trigger's
+  // row, at the first spot that is visibly the preview (the console panel clips the frame) and not the menu, which
+  // floating-ui may flip beside the trigger in the short preview.
+  const iframe = page.locator('#bpanel-console [data-testid=svelte-preview] iframe');
+  await iframe.scrollIntoViewIfNeeded();
+  const t = (await frame.getByRole('button', { name: 'Actions' }).boundingBox())!;
+  const m = (await frame.getByRole('menu').boundingBox())!;
+  const y = t.y + t.height / 2;
+  const xs = Array.from({ length: 20 }, (_, i) => t.x + t.width + 30 + i * 25).filter((x) => x < m.x || x > m.x + m.width || y < m.y || y > m.y + m.height);
+  const hits = await page.evaluate(([xs, y]) => xs.map((x) => document.elementFromPoint(x, y)?.tagName), [xs, y] as const);
+  const x = xs[hits.indexOf('IFRAME')];
+  expect(x).toBeDefined();
+  await page.mouse.click(x, y);
+  await expect(frame.getByRole('menu')).toHaveCount(0);
+  await expect(panel.getByTestId('run-output')).not.toContainText('Cannot load');
+});
