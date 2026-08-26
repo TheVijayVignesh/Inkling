@@ -2,20 +2,73 @@
   "language": "sql",
   "concepts": [
     {
-      "id": "sql-relations",
+      "id": "sql-tables",
       "language": "sql",
-      "title": "Relations, keys, and normalization",
+      "title": "Tables, rows, and columns",
       "prerequisites": [],
-      "stage": 1
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "sql-first-select",
+      "language": "sql",
+      "title": "Your first SELECT … FROM",
+      "prerequisites": [
+        "sql-tables"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "sql-where",
+      "language": "sql",
+      "title": "WHERE with AND, OR, IN, and LIKE",
+      "prerequisites": [
+        "sql-first-select"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "sql-order-limit",
+      "language": "sql",
+      "title": "ORDER BY and LIMIT",
+      "prerequisites": [
+        "sql-first-select"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "sql-counting",
+      "language": "sql",
+      "title": "Counting with COUNT, SUM, and AVG",
+      "prerequisites": [
+        "sql-where"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "sql-create-insert",
+      "language": "sql",
+      "title": "Make a table: CREATE TABLE and INSERT",
+      "prerequisites": [
+        "sql-tables"
+      ],
+      "stage": 1,
+      "chapter": 0
     },
     {
       "id": "sql-select",
       "language": "sql",
       "title": "SELECT, projection, and aliases",
-      "prerequisites": [
-        "sql-relations"
-      ],
-      "stage": 1
+      "prerequisites": [],
+      "stage": 1,
+      "chapter": 1,
+      "buildsOn": [
+        "sql-first-select"
+      ]
     },
     {
       "id": "sql-filter",
@@ -24,7 +77,12 @@
       "prerequisites": [
         "sql-select"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 1,
+      "buildsOn": [
+        "sql-where",
+        "sql-order-limit"
+      ]
     },
     {
       "id": "sql-null",
@@ -33,7 +91,8 @@
       "prerequisites": [
         "sql-filter"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 1
     },
     {
       "id": "sql-expressions",
@@ -42,7 +101,8 @@
       "prerequisites": [
         "sql-filter"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 1
     },
     {
       "id": "sql-time",
@@ -51,7 +111,8 @@
       "prerequisites": [
         "sql-expressions"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 1
     },
     {
       "id": "sql-aggregate",
@@ -60,16 +121,21 @@
       "prerequisites": [
         "sql-select"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 2,
+      "buildsOn": [
+        "sql-counting"
+      ]
     },
     {
       "id": "sql-joins",
       "language": "sql",
       "title": "Inner and outer joins",
       "prerequisites": [
-        "sql-relations"
+        "sql-select"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 2
     },
     {
       "id": "sql-join-patterns",
@@ -78,7 +144,8 @@
       "prerequisites": [
         "sql-joins"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 2
     },
     {
       "id": "sql-subqueries",
@@ -87,7 +154,8 @@
       "prerequisites": [
         "sql-joins"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 2
     },
     {
       "id": "sql-set-ops",
@@ -96,7 +164,8 @@
       "prerequisites": [
         "sql-select"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 2
     },
     {
       "id": "sql-cte",
@@ -105,7 +174,8 @@
       "prerequisites": [
         "sql-subqueries"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 2
     },
     {
       "id": "sql-windows",
@@ -114,7 +184,21 @@
       "prerequisites": [
         "sql-aggregate"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 2
+    },
+    {
+      "id": "sql-relations",
+      "language": "sql",
+      "title": "Relations, keys, and normalization",
+      "prerequisites": [
+        "sql-joins"
+      ],
+      "stage": 1,
+      "chapter": 3,
+      "buildsOn": [
+        "sql-tables"
+      ]
     },
     {
       "id": "sql-constraints",
@@ -123,7 +207,11 @@
       "prerequisites": [
         "sql-relations"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 3,
+      "buildsOn": [
+        "sql-create-insert"
+      ]
     },
     {
       "id": "sql-dml",
@@ -132,34 +220,8 @@
       "prerequisites": [
         "sql-constraints"
       ],
-      "stage": 1
-    },
-    {
-      "id": "sql-transactions",
-      "language": "sql",
-      "title": "Transactions and isolation",
-      "prerequisites": [
-        "sql-dml"
-      ],
-      "stage": 1
-    },
-    {
-      "id": "sql-locks",
-      "language": "sql",
-      "title": "Locks, lost updates, and SELECT FOR UPDATE",
-      "prerequisites": [
-        "sql-transactions"
-      ],
-      "stage": 1
-    },
-    {
-      "id": "sql-indexes",
-      "language": "sql",
-      "title": "Indexes and EXPLAIN plans",
-      "prerequisites": [
-        "sql-filter"
-      ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 3
     },
     {
       "id": "sql-views",
@@ -168,16 +230,8 @@
       "prerequisites": [
         "sql-select"
       ],
-      "stage": 1
-    },
-    {
-      "id": "sql-routines",
-      "language": "sql",
-      "title": "PL/pgSQL functions and triggers",
-      "prerequisites": [
-        "sql-dml"
-      ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 3
     },
     {
       "id": "sql-jsonb",
@@ -186,7 +240,8 @@
       "prerequisites": [
         "sql-expressions"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 3
     },
     {
       "id": "sql-migrations",
@@ -195,7 +250,48 @@
       "prerequisites": [
         "sql-constraints"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 3
+    },
+    {
+      "id": "sql-transactions",
+      "language": "sql",
+      "title": "Transactions and isolation",
+      "prerequisites": [
+        "sql-dml"
+      ],
+      "stage": 1,
+      "chapter": 4
+    },
+    {
+      "id": "sql-locks",
+      "language": "sql",
+      "title": "Locks, lost updates, and SELECT FOR UPDATE",
+      "prerequisites": [
+        "sql-transactions"
+      ],
+      "stage": 1,
+      "chapter": 4
+    },
+    {
+      "id": "sql-indexes",
+      "language": "sql",
+      "title": "Indexes and EXPLAIN plans",
+      "prerequisites": [
+        "sql-filter"
+      ],
+      "stage": 1,
+      "chapter": 4
+    },
+    {
+      "id": "sql-routines",
+      "language": "sql",
+      "title": "PL/pgSQL functions and triggers",
+      "prerequisites": [
+        "sql-dml"
+      ],
+      "stage": 1,
+      "chapter": 4
     },
     {
       "id": "sql-rls",
@@ -204,7 +300,8 @@
       "prerequisites": [
         "sql-relations"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 4
     },
     {
       "id": "sql-app",
@@ -213,21 +310,372 @@
       "prerequisites": [
         "sql-dml"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 4
     }
   ],
   "lessons": [
     {
-      "id": "sql-relations-lesson",
-      "conceptId": "sql-relations",
-      "mentalModel": "A table is a relation: rows that all share one declared set of columns and types. A primary key identifies each row, and a foreign key stores another row's key instead of copying its data, so the database rejects a reference to a row that does not exist. Normalization means each fact lives in exactly one place: here a member's email is stored once in `member`, and `purchase` points at it by key.",
-      "snippet": "CREATE TABLE member (member_id bigint PRIMARY KEY, email text NOT NULL UNIQUE);\nCREATE TABLE purchase (\n  purchase_id bigint PRIMARY KEY,\n  member_id bigint NOT NULL REFERENCES member,\n  total numeric(8,2) NOT NULL CHECK (total >= 0)\n);\nINSERT INTO member VALUES (1, 'ada@x.io'), (2, 'bo@x.io');\nINSERT INTO purchase VALUES (10, 1, 25.00), (11, 1, 8.50);\nSELECT m.email, p.total\nFROM purchase p JOIN member m USING (member_id)\nORDER BY p.purchase_id;\n-- → ada@x.io|25.00 and ada@x.io|8.50: one stored email, two purchases pointing at it",
-      "gotcha": "A key only guarantees what it covers: a primary key on one column does not stop duplicate business facts (say, the same email twice) unless you also declare UNIQUE, CHECK or a composite key.",
+      "id": "sql-lesson-tables",
+      "conceptId": "sql-tables",
+      "mentalModel": "A database keeps its data in tables. A table has named columns, each with a type such as `text`, `int` or `numeric`, and any number of rows; each row has one value per column. A table has no built-in row order: it is a set of rows, not a list. You ask for data with queries, and the answer to every query is itself a small table.",
+      "snippet": "CREATE TABLE pet (name text, species text, age int);\nINSERT INTO pet VALUES ('Rex', 'dog', 3), ('Tom', 'cat', 5), ('Kiwi', 'bird', 1);\nSELECT * FROM pet;",
+      "gotcha": "Without `ORDER BY`, the order of the rows in an answer is not guaranteed. Small tables usually come back in the order they were inserted, which is exactly why it is easy to rely on it by accident.",
       "questionIds": [
-        "sql-s1-relations-a",
-        "sql-s1-relations-b",
-        "sql-s1-relations-c",
-        "sql-s1-relations-d"
+        "sql-s1-tables-a",
+        "sql-s1-tables-b",
+        "sql-s1-tables-c",
+        "sql-s1-tables-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A table has 3 columns and 4 rows. How many values does it hold?",
+          "choices": [
+            "7",
+            "12",
+            "4"
+          ],
+          "correct": 1,
+          "reveal": "Every row has exactly one value for every column, so 4 rows of 3 values make 12."
+        },
+        {
+          "kind": "explain",
+          "title": "Columns have names and types",
+          "text": "Creating a table names its columns and says what kind of value each holds: `text` for words, `int` for whole numbers, `numeric(5,2)` for numbers with two decimals.",
+          "code": "CREATE TABLE book (title text, pages int, price numeric(5,2));"
+        },
+        {
+          "kind": "explain",
+          "title": "Rows are the data",
+          "text": "Each row is one thing: one book, one pet, one order. It has a value for every column, in the order the columns were created.",
+          "code": "CREATE TABLE book (title text, pages int);\nINSERT INTO book VALUES ('Dune', 412), ('Emma', 474);\nSELECT * FROM book;"
+        },
+        {
+          "kind": "explain",
+          "title": "Every answer is a table",
+          "text": "A query reads tables and answers with a new table of its own, even when the answer is a single number.",
+          "code": "CREATE TABLE pet (name text, species text, age int);\nINSERT INTO pet VALUES ('Rex', 'dog', 3), ('Tom', 'cat', 5), ('Kiwi', 'bird', 1);\nSELECT name FROM pet;\nSELECT COUNT(*) FROM pet;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the statements: `CREATE TABLE` makes an empty table, `INSERT` adds three rows, and `SELECT` shows them as a table."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Without `ORDER BY`, the order of the rows in an answer is not guaranteed. Small tables usually come back in the order they were inserted, which is exactly why it is easy to rely on it by accident."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A table has named, typed columns and any number of rows.",
+            "Each row has one value per column.",
+            "Rows have no order of their own.",
+            "Every query answers with a table."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sql-lesson-first-select",
+      "conceptId": "sql-first-select",
+      "mentalModel": "`SELECT columns FROM table` reads the rows of a table and returns the columns you name, in the order you name them; `*` means every column. You can also compute a value for each row, such as `price * 2`, and name the result with `AS`. A query only reads: it never changes the table.",
+      "snippet": "CREATE TABLE menu (dish text, price numeric(5,2), vegan boolean);\nINSERT INTO menu VALUES ('Soup', 4.50, true), ('Burger', 9.00, false), ('Salad', 6.00, true);\nSELECT dish, price FROM menu;\nSELECT dish, price * 2 AS for_two FROM menu;",
+      "gotcha": "Text values go in single quotes: `'Soup'`. Double quotes mean a name, so `\"Soup\"` makes PostgreSQL look for a column called Soup and fail with: column \"Soup\" does not exist.",
+      "questionIds": [
+        "sql-s1-first-select-a",
+        "sql-s1-first-select-b",
+        "sql-s1-first-select-c",
+        "sql-s1-first-select-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What rows does the last query return?",
+          "code": "CREATE TABLE t (a int, b int);\nINSERT INTO t VALUES (1, 2), (3, 4);\nSELECT b, a FROM t;",
+          "choices": [
+            "`1, 2` and `3, 4`",
+            "`2, 1` and `4, 3`",
+            "`2, 4` and `1, 3`"
+          ],
+          "correct": 1,
+          "reveal": "SELECT returns the columns in the order you list them: `b` first, then `a`, for every row."
+        },
+        {
+          "kind": "explain",
+          "title": "Pick columns",
+          "text": "List the columns you want after SELECT, separated by commas, and the table after FROM. `SELECT *` returns every column.",
+          "code": "CREATE TABLE menu (dish text, price numeric(5,2), vegan boolean);\nINSERT INTO menu VALUES ('Soup', 4.50, true), ('Burger', 9.00, false), ('Salad', 6.00, true);\nSELECT dish FROM menu;\nSELECT * FROM menu;"
+        },
+        {
+          "kind": "explain",
+          "title": "Compute per row",
+          "text": "A column in SELECT can be a calculation. It is worked out once for each row, using that row's values. `AS` gives the new column a name.",
+          "code": "CREATE TABLE menu (dish text, price numeric(5,2), vegan boolean);\nINSERT INTO menu VALUES ('Soup', 4.50, true), ('Burger', 9.00, false), ('Salad', 6.00, true);\nSELECT dish, price * 2 AS for_two, price + 1 AS with_tip FROM menu;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the statements: both SELECTs read the same three rows; the second one computes a new column."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Text values go in single quotes: `'Soup'`. Double quotes mean a name, so `\"Soup\"` makes PostgreSQL look for a column called Soup and fail with: column \"Soup\" does not exist."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`SELECT a, b FROM t` returns those columns, in that order.",
+            "`*` means every column.",
+            "Calculations run per row; `AS` names them.",
+            "Text in single quotes; double quotes are for names."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sql-lesson-where",
+      "conceptId": "sql-where",
+      "mentalModel": "`WHERE condition` keeps only the rows for which the condition is true. Compare with `=`, `<>` (not equal), `<`, `>=` and so on, and combine conditions with `AND` (both must hold) and `OR` (either may). `IN ('FR', 'ES')` is short for several `=` joined by OR. `LIKE 'L%'` matches text patterns: `%` stands for any run of characters, `_` for exactly one.",
+      "snippet": "CREATE TABLE trip (city text, country text, days int);\nINSERT INTO trip VALUES ('Lisbon', 'PT', 4), ('Porto', 'PT', 2), ('Paris', 'FR', 3), ('Lyon', 'FR', 5);\nSELECT city FROM trip WHERE days >= 4;\nSELECT city FROM trip WHERE country = 'PT' AND days < 3;\nSELECT city FROM trip WHERE country IN ('FR', 'ES') OR city LIKE 'L%';",
+      "gotcha": "`AND` is worked out before `OR`, just as `*` comes before `+`. `WHERE country = 'PT' OR country = 'FR' AND days > 4` means: PT, or (FR and more than 4 days). Add parentheses whenever you mix the two.",
+      "questionIds": [
+        "sql-s1-where-a",
+        "sql-s1-where-b",
+        "sql-s1-where-c",
+        "sql-s1-where-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Which values does the query return?",
+          "code": "CREATE TABLE n (x int);\nINSERT INTO n VALUES (1), (2), (3), (4), (5);\nSELECT x FROM n WHERE x > 2 AND x < 5;",
+          "choices": [
+            "3 and 4",
+            "1, 2 and 5",
+            "3, 4 and 5"
+          ],
+          "correct": 0,
+          "reveal": "With AND, a row must pass both tests: more than 2 and less than 5 leaves 3 and 4."
+        },
+        {
+          "kind": "explain",
+          "title": "Keep the rows that pass",
+          "text": "WHERE tests each row. Rows where the condition is true are kept; the rest are left out of the answer (the table itself is unchanged).",
+          "code": "CREATE TABLE trip (city text, country text, days int);\nINSERT INTO trip VALUES ('Lisbon', 'PT', 4), ('Porto', 'PT', 2), ('Paris', 'FR', 3), ('Lyon', 'FR', 5);\nSELECT city FROM trip WHERE country = 'FR';\nSELECT city FROM trip WHERE days <> 4;"
+        },
+        {
+          "kind": "explain",
+          "title": "AND, OR and parentheses",
+          "text": "AND needs both sides to be true, OR needs at least one. When you use both, put parentheses around the part that belongs together.",
+          "code": "CREATE TABLE trip (city text, country text, days int);\nINSERT INTO trip VALUES ('Lisbon', 'PT', 4), ('Porto', 'PT', 2), ('Paris', 'FR', 3), ('Lyon', 'FR', 5);\nSELECT city FROM trip WHERE (country = 'PT' OR country = 'FR') AND days > 3;"
+        },
+        {
+          "kind": "explain",
+          "title": "IN and LIKE",
+          "text": "`IN` checks a value against a list. `LIKE` matches text with wildcards: `'P%'` is anything starting with P, `'_yon'` is any one character followed by yon.",
+          "code": "CREATE TABLE trip (city text, country text, days int);\nINSERT INTO trip VALUES ('Lisbon', 'PT', 4), ('Porto', 'PT', 2), ('Paris', 'FR', 3), ('Lyon', 'FR', 5);\nSELECT city FROM trip WHERE country IN ('PT', 'ES');\nSELECT city FROM trip WHERE city LIKE '_yon';"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the three SELECTs and check each kept row against its condition."
+        },
+        {
+          "kind": "gotcha",
+          "text": "`AND` is worked out before `OR`, just as `*` comes before `+`. `WHERE country = 'PT' OR country = 'FR' AND days > 4` means: PT, or (FR and more than 4 days). Add parentheses whenever you mix the two."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "WHERE keeps the rows whose condition is true.",
+            "AND: both; OR: either. AND goes first, so use parentheses.",
+            "`IN (…)` checks a list; `LIKE` matches `%` (any run) and `_` (one character)."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sql-lesson-order-limit",
+      "conceptId": "sql-order-limit",
+      "mentalModel": "`ORDER BY column` sorts the answer, smallest first; add `DESC` for largest first. List several columns to break ties: the second one only matters where the first is equal. `LIMIT n` then keeps the first n rows, which only means \"the top n\" after an ORDER BY. The clauses always come in this order: SELECT, FROM, WHERE, ORDER BY, LIMIT.",
+      "snippet": "CREATE TABLE runner (name text, team text, minutes int);\nINSERT INTO runner VALUES ('Ana', 'red', 42), ('Ben', 'blue', 38), ('Cleo', 'red', 38), ('Dev', 'blue', 51);\nSELECT name, minutes FROM runner ORDER BY minutes, name;\nSELECT name FROM runner ORDER BY minutes DESC LIMIT 2;",
+      "gotcha": "`LIMIT` without `ORDER BY` returns some rows, not the top ones: the database may hand back whichever rows it likes. And when rows tie on the sort column, their order is not defined unless you add another column to sort by.",
+      "questionIds": [
+        "sql-s1-order-limit-a",
+        "sql-s1-order-limit-b",
+        "sql-s1-order-limit-c",
+        "sql-s1-order-limit-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Which name does the query return?",
+          "code": "CREATE TABLE p (name text, price int);\nINSERT INTO p VALUES ('a', 30), ('b', 10), ('c', 20);\nSELECT name FROM p ORDER BY price DESC LIMIT 1;",
+          "choices": [
+            "a",
+            "b",
+            "c"
+          ],
+          "correct": 0,
+          "reveal": "DESC sorts the highest price first (a, 30), and LIMIT 1 keeps only that row."
+        },
+        {
+          "kind": "explain",
+          "title": "Sorting",
+          "text": "ORDER BY sorts numbers from small to large and text alphabetically. DESC reverses it.",
+          "code": "CREATE TABLE runner (name text, team text, minutes int);\nINSERT INTO runner VALUES ('Ana', 'red', 42), ('Ben', 'blue', 38), ('Cleo', 'red', 38), ('Dev', 'blue', 51);\nSELECT name FROM runner ORDER BY name DESC;"
+        },
+        {
+          "kind": "explain",
+          "title": "Breaking ties",
+          "text": "Ben and Cleo both ran 38 minutes. Adding `name` as a second sort column decides their order; without it, either could come first.",
+          "code": "CREATE TABLE runner (name text, team text, minutes int);\nINSERT INTO runner VALUES ('Ana', 'red', 42), ('Ben', 'blue', 38), ('Cleo', 'red', 38), ('Dev', 'blue', 51);\nSELECT name, minutes FROM runner ORDER BY minutes, name;"
+        },
+        {
+          "kind": "explain",
+          "title": "LIMIT keeps the first rows",
+          "text": "LIMIT goes last. Combined with WHERE and ORDER BY it answers questions such as \"the fastest runner in team red\".",
+          "code": "CREATE TABLE runner (name text, team text, minutes int);\nINSERT INTO runner VALUES ('Ana', 'red', 42), ('Ben', 'blue', 38), ('Cleo', 'red', 38), ('Dev', 'blue', 51);\nSELECT name FROM runner WHERE team = 'red' ORDER BY minutes LIMIT 1;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through both SELECTs: the first sorts every runner, the second keeps the two slowest."
+        },
+        {
+          "kind": "gotcha",
+          "text": "`LIMIT` without `ORDER BY` returns some rows, not the top ones: the database may hand back whichever rows it likes. And when rows tie on the sort column, their order is not defined unless you add another column to sort by."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`ORDER BY col` sorts small to large; `DESC` reverses.",
+            "Extra sort columns break ties.",
+            "`LIMIT n` keeps the first n rows: use it after ORDER BY.",
+            "Order of clauses: SELECT, FROM, WHERE, ORDER BY, LIMIT."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sql-lesson-counting",
+      "conceptId": "sql-counting",
+      "mentalModel": "Aggregate functions turn many rows into one value. `COUNT(*)` counts rows, `SUM(col)` adds a column up, `AVG(col)` gives the average, and `MIN` and `MAX` the smallest and largest. With a WHERE, they only see the rows that pass it. However many rows go in, the answer is a single row.",
+      "snippet": "CREATE TABLE sale (item text, qty int, price numeric(5,2));\nINSERT INTO sale VALUES ('tea', 2, 3.00), ('cake', 1, 4.50), ('tea', 3, 3.00);\nSELECT COUNT(*) FROM sale;\nSELECT SUM(qty), MAX(price) FROM sale;\nSELECT SUM(qty * price) AS revenue FROM sale WHERE item = 'tea';",
+      "gotcha": "`COUNT(*)` counts rows, but `COUNT(column)` counts only the rows where that column has a value (is not NULL). On a column with missing values the two give different answers.",
+      "questionIds": [
+        "sql-s1-counting-a",
+        "sql-s1-counting-b",
+        "sql-s1-counting-c",
+        "sql-s1-counting-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does the query return?",
+          "code": "CREATE TABLE t (n int);\nINSERT INTO t VALUES (4), (6), (8);\nSELECT COUNT(*), SUM(n) FROM t;",
+          "choices": [
+            "3 and 18",
+            "18 and 3",
+            "Three rows: 4, 6 and 8"
+          ],
+          "correct": 0,
+          "reveal": "COUNT(*) counts the three rows and SUM(n) adds 4 + 6 + 8. Both fit in a single answer row."
+        },
+        {
+          "kind": "explain",
+          "title": "Many rows, one value",
+          "text": "An aggregate reads a whole column (or all the rows) and returns one number. Several aggregates can share one SELECT.",
+          "code": "CREATE TABLE sale (item text, qty int, price numeric(5,2));\nINSERT INTO sale VALUES ('tea', 2, 3.00), ('cake', 1, 4.50), ('tea', 3, 3.00);\nSELECT COUNT(*), MIN(qty), MAX(qty), SUM(qty) FROM sale;"
+        },
+        {
+          "kind": "explain",
+          "title": "WHERE comes first",
+          "text": "WHERE removes rows before the aggregate sees them, so the same function answers a narrower question.",
+          "code": "CREATE TABLE sale (item text, qty int, price numeric(5,2));\nINSERT INTO sale VALUES ('tea', 2, 3.00), ('cake', 1, 4.50), ('tea', 3, 3.00);\nSELECT COUNT(*) FROM sale WHERE item = 'tea';"
+        },
+        {
+          "kind": "explain",
+          "title": "Aggregating a calculation",
+          "text": "The value inside the parentheses can be a calculation per row, such as `qty * price`, which is how you total up an order.",
+          "code": "CREATE TABLE sale (item text, qty int, price numeric(5,2));\nINSERT INTO sale VALUES ('tea', 2, 3.00), ('cake', 1, 4.50), ('tea', 3, 3.00);\nSELECT SUM(qty * price) AS revenue FROM sale;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the three queries: each turns all (or some) of the rows into a single answer row."
+        },
+        {
+          "kind": "gotcha",
+          "text": "`COUNT(*)` counts rows, but `COUNT(column)` counts only the rows where that column has a value (is not NULL). On a column with missing values the two give different answers."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "COUNT, SUM, AVG, MIN and MAX turn many rows into one value.",
+            "WHERE filters the rows first.",
+            "`COUNT(*)` counts rows; `COUNT(col)` skips empty values."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sql-lesson-create-insert",
+      "conceptId": "sql-create-insert",
+      "mentalModel": "`CREATE TABLE name (column type, …)` makes an empty table with those columns. `INSERT INTO name VALUES (…), (…)` adds rows, one parenthesised list per row, with the values in column order. To give values in another order, or leave some out, name the columns: `INSERT INTO name (b, a) VALUES (…)`. A column you leave out gets its default: NULL (no value) unless the table declared one with `DEFAULT`.",
+      "snippet": "CREATE TABLE task (title text, done boolean DEFAULT false, minutes int);\nINSERT INTO task VALUES ('Write report', false, 60);\nINSERT INTO task (minutes, title) VALUES (15, 'Call Sam');\nINSERT INTO task (title) VALUES ('Water plants');\nSELECT * FROM task;",
+      "gotcha": "Without a column list, INSERT needs a value for every column, in the table's column order. Add a column to the table later and every such INSERT breaks, so naming the columns is the safer habit.",
+      "questionIds": [
+        "sql-s1-create-insert-a",
+        "sql-s1-create-insert-b",
+        "sql-s1-create-insert-c",
+        "sql-s1-create-insert-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does the last query return for `pinned`?",
+          "code": "CREATE TABLE note (body text, pinned boolean DEFAULT true);\nINSERT INTO note (body) VALUES ('hi');\nSELECT pinned FROM note;",
+          "choices": [
+            "true",
+            "false",
+            "Nothing: it is empty (NULL)"
+          ],
+          "correct": 0,
+          "reveal": "The INSERT leaves `pinned` out, so it gets the column's DEFAULT, which is true."
+        },
+        {
+          "kind": "explain",
+          "title": "Make the table",
+          "text": "CREATE TABLE lists each column with its type, and optionally a DEFAULT to use when an INSERT gives no value.",
+          "code": "CREATE TABLE task (title text, done boolean DEFAULT false, minutes int);"
+        },
+        {
+          "kind": "explain",
+          "title": "Add rows",
+          "text": "Each parenthesised list after VALUES is one row. One INSERT can add several rows, separated by commas.",
+          "code": "CREATE TABLE task (title text, minutes int);\nINSERT INTO task VALUES ('Shop', 30), ('Cook', 45);\nSELECT * FROM task;"
+        },
+        {
+          "kind": "explain",
+          "title": "Name the columns",
+          "text": "With a column list, the values match those columns instead of the table's order, and any column not listed gets its default.",
+          "code": "CREATE TABLE task (title text, done boolean DEFAULT false, minutes int);\nINSERT INTO task (minutes, title) VALUES (15, 'Call Sam');\nSELECT * FROM task;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the statements and watch the table grow: the third row has no minutes, so that column shows ∅ (NULL)."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Without a column list, INSERT needs a value for every column, in the table's column order. Add a column to the table later and every such INSERT breaks, so naming the columns is the safer habit."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "CREATE TABLE names the columns and their types.",
+            "INSERT … VALUES adds one row per parenthesised list.",
+            "Name the columns to choose the order or skip some.",
+            "Skipped columns get their DEFAULT, or NULL."
+          ]
+        }
       ]
     },
     {
@@ -387,6 +835,19 @@
       ]
     },
     {
+      "id": "sql-relations-lesson",
+      "conceptId": "sql-relations",
+      "mentalModel": "A table is a relation: rows that all share one declared set of columns and types. A primary key identifies each row, and a foreign key stores another row's key instead of copying its data, so the database rejects a reference to a row that does not exist. Normalization means each fact lives in exactly one place: here a member's email is stored once in `member`, and `purchase` points at it by key.",
+      "snippet": "CREATE TABLE member (member_id bigint PRIMARY KEY, email text NOT NULL UNIQUE);\nCREATE TABLE purchase (\n  purchase_id bigint PRIMARY KEY,\n  member_id bigint NOT NULL REFERENCES member,\n  total numeric(8,2) NOT NULL CHECK (total >= 0)\n);\nINSERT INTO member VALUES (1, 'ada@x.io'), (2, 'bo@x.io');\nINSERT INTO purchase VALUES (10, 1, 25.00), (11, 1, 8.50);\nSELECT m.email, p.total\nFROM purchase p JOIN member m USING (member_id)\nORDER BY p.purchase_id;\n-- → ada@x.io|25.00 and ada@x.io|8.50: one stored email, two purchases pointing at it",
+      "gotcha": "A key only guarantees what it covers: a primary key on one column does not stop duplicate business facts (say, the same email twice) unless you also declare UNIQUE, CHECK or a composite key.",
+      "questionIds": [
+        "sql-s1-relations-a",
+        "sql-s1-relations-b",
+        "sql-s1-relations-c",
+        "sql-s1-relations-d"
+      ]
+    },
+    {
       "id": "sql-constraints-lesson",
       "conceptId": "sql-constraints",
       "mentalModel": "Constraints reject any write that would break an invariant: NOT NULL, UNIQUE, PRIMARY KEY, CHECK and FOREIGN KEY. A CHECK only fails when its condition is false, so a NULL value passes unless NOT NULL is also declared. A foreign key stops a child row from pointing at a missing parent, and its ON DELETE action decides what a parent delete does: reject it (the default), CASCADE to the children, or SET NULL on them.",
@@ -410,6 +871,45 @@
         "sql-s1-dml-b",
         "sql-s1-dml-c",
         "sql-s1-dml-d"
+      ]
+    },
+    {
+      "id": "sql-views-lesson",
+      "conceptId": "sql-views",
+      "mentalModel": "A view stores a query, not data: each time you read it, PostgreSQL runs the stored query against the current table rows. A materialized view stores the query's result when it is created and changes only on REFRESH MATERIALIZED VIEW, so reads are cheap but can be stale. A simple view over one table can also be written to, and WITH CHECK OPTION rejects writes that the view's WHERE clause would hide.",
+      "snippet": "CREATE TABLE purchase (purchase_id int PRIMARY KEY, total int, paid_at date);\nINSERT INTO purchase VALUES (1, 30, '2024-05-01'), (2, 50, NULL);\nCREATE VIEW paid_purchase AS SELECT purchase_id, total FROM purchase WHERE paid_at IS NOT NULL;\nCREATE MATERIALIZED VIEW paid_total AS SELECT sum(total) AS total FROM paid_purchase;\nUPDATE purchase SET paid_at = '2024-05-02' WHERE purchase_id = 2;\nSELECT count(*) FROM paid_purchase;  -- → 2: the view re-runs its query\nSELECT total FROM paid_total;        -- → 30: the stored result, not refreshed",
+      "gotcha": "A materialized view can be stale between refreshes; refresh strategy is part of correctness.",
+      "questionIds": [
+        "sql-s1-views-a",
+        "sql-s1-views-b",
+        "sql-s1-views-c",
+        "sql-s1-views-d"
+      ]
+    },
+    {
+      "id": "sql-jsonb-lesson",
+      "conceptId": "sql-jsonb",
+      "mentalModel": "jsonb stores parsed JSON, so operators work on its structure: -> returns jsonb, ->> returns text, and a missing key gives NULL. @> tests whether one jsonb value contains another. A GIN index on the column can speed up containment (@>) and key-existence (?) tests, but not comparisons on text extracted with ->>.",
+      "snippet": "CREATE TABLE member (member_id int PRIMARY KEY, profile jsonb);\nINSERT INTO member VALUES\n  (1, '{\"tier\": \"gold\", \"active\": true}'),\n  (2, '{\"tier\": \"free\", \"active\": true}'),\n  (3, '{\"tier\": \"gold\", \"active\": false}');\nSELECT member_id, profile ->> 'tier' AS tier\nFROM member\nWHERE profile @> '{\"active\": true}'\nORDER BY member_id;\n-- → 1|gold and 2|free",
+      "gotcha": "Text extraction changes the type; numeric comparisons need an explicit cast.",
+      "questionIds": [
+        "sql-s1-jsonb-a",
+        "sql-s1-jsonb-b",
+        "sql-s1-jsonb-c",
+        "sql-s1-jsonb-d"
+      ]
+    },
+    {
+      "id": "sql-migrations-lesson",
+      "conceptId": "sql-migrations",
+      "mentalModel": "A migration moves the schema from one known version to the next, and during a rollout the old and new application versions may both be running. Safe steps are additive: add a nullable column (or one with a DEFAULT), backfill existing rows, then tighten with SET NOT NULL once every row complies. SET DEFAULT only affects rows inserted later; it never rewrites existing ones. PostgreSQL DDL is transactional, so a failed step rolls back with the rest of its transaction.",
+      "snippet": "CREATE TABLE member (member_id int PRIMARY KEY, email text NOT NULL);\nINSERT INTO member VALUES (1, 'ada@example.com'), (2, 'bo@example.com');\nALTER TABLE member ADD COLUMN display_name text;\nUPDATE member SET display_name = split_part(email, '@', 1) WHERE display_name IS NULL;\nALTER TABLE member ALTER COLUMN display_name SET NOT NULL;\nSELECT member_id, display_name FROM member ORDER BY member_id;\n-- → 1|ada and 2|bo",
+      "gotcha": "ADD COLUMN ... NOT NULL without a DEFAULT fails on a table that already has rows, and SET NOT NULL fails while any row is still NULL: add the column, backfill, then tighten.",
+      "questionIds": [
+        "sql-s1-migrations-a",
+        "sql-s1-migrations-b",
+        "sql-s1-migrations-c",
+        "sql-s1-migrations-d"
       ]
     },
     {
@@ -452,19 +952,6 @@
       ]
     },
     {
-      "id": "sql-views-lesson",
-      "conceptId": "sql-views",
-      "mentalModel": "A view stores a query, not data: each time you read it, PostgreSQL runs the stored query against the current table rows. A materialized view stores the query's result when it is created and changes only on REFRESH MATERIALIZED VIEW, so reads are cheap but can be stale. A simple view over one table can also be written to, and WITH CHECK OPTION rejects writes that the view's WHERE clause would hide.",
-      "snippet": "CREATE TABLE purchase (purchase_id int PRIMARY KEY, total int, paid_at date);\nINSERT INTO purchase VALUES (1, 30, '2024-05-01'), (2, 50, NULL);\nCREATE VIEW paid_purchase AS SELECT purchase_id, total FROM purchase WHERE paid_at IS NOT NULL;\nCREATE MATERIALIZED VIEW paid_total AS SELECT sum(total) AS total FROM paid_purchase;\nUPDATE purchase SET paid_at = '2024-05-02' WHERE purchase_id = 2;\nSELECT count(*) FROM paid_purchase;  -- → 2: the view re-runs its query\nSELECT total FROM paid_total;        -- → 30: the stored result, not refreshed",
-      "gotcha": "A materialized view can be stale between refreshes; refresh strategy is part of correctness.",
-      "questionIds": [
-        "sql-s1-views-a",
-        "sql-s1-views-b",
-        "sql-s1-views-c",
-        "sql-s1-views-d"
-      ]
-    },
-    {
       "id": "sql-routines-lesson",
       "conceptId": "sql-routines",
       "mentalModel": "A trigger runs a PL/pgSQL trigger function automatically when a row is inserted, updated or deleted. In a BEFORE ... FOR EACH ROW trigger the function may change NEW, and its return value decides the outcome: returning NEW stores the (modified) row, returning NULL silently skips the operation for that row. AFTER triggers see the finished change and their return value is ignored. A FOR EACH ROW trigger runs once for every affected row.",
@@ -475,32 +962,6 @@
         "sql-s1-routines-b",
         "sql-s1-routines-c",
         "sql-s1-routines-d"
-      ]
-    },
-    {
-      "id": "sql-jsonb-lesson",
-      "conceptId": "sql-jsonb",
-      "mentalModel": "jsonb stores parsed JSON, so operators work on its structure: -> returns jsonb, ->> returns text, and a missing key gives NULL. @> tests whether one jsonb value contains another. A GIN index on the column can speed up containment (@>) and key-existence (?) tests, but not comparisons on text extracted with ->>.",
-      "snippet": "CREATE TABLE member (member_id int PRIMARY KEY, profile jsonb);\nINSERT INTO member VALUES\n  (1, '{\"tier\": \"gold\", \"active\": true}'),\n  (2, '{\"tier\": \"free\", \"active\": true}'),\n  (3, '{\"tier\": \"gold\", \"active\": false}');\nSELECT member_id, profile ->> 'tier' AS tier\nFROM member\nWHERE profile @> '{\"active\": true}'\nORDER BY member_id;\n-- → 1|gold and 2|free",
-      "gotcha": "Text extraction changes the type; numeric comparisons need an explicit cast.",
-      "questionIds": [
-        "sql-s1-jsonb-a",
-        "sql-s1-jsonb-b",
-        "sql-s1-jsonb-c",
-        "sql-s1-jsonb-d"
-      ]
-    },
-    {
-      "id": "sql-migrations-lesson",
-      "conceptId": "sql-migrations",
-      "mentalModel": "A migration moves the schema from one known version to the next, and during a rollout the old and new application versions may both be running. Safe steps are additive: add a nullable column (or one with a DEFAULT), backfill existing rows, then tighten with SET NOT NULL once every row complies. SET DEFAULT only affects rows inserted later; it never rewrites existing ones. PostgreSQL DDL is transactional, so a failed step rolls back with the rest of its transaction.",
-      "snippet": "CREATE TABLE member (member_id int PRIMARY KEY, email text NOT NULL);\nINSERT INTO member VALUES (1, 'ada@example.com'), (2, 'bo@example.com');\nALTER TABLE member ADD COLUMN display_name text;\nUPDATE member SET display_name = split_part(email, '@', 1) WHERE display_name IS NULL;\nALTER TABLE member ALTER COLUMN display_name SET NOT NULL;\nSELECT member_id, display_name FROM member ORDER BY member_id;\n-- → 1|ada and 2|bo",
-      "gotcha": "ADD COLUMN ... NOT NULL without a DEFAULT fails on a table that already has rows, and SET NOT NULL fails while any row is still NULL: add the column, backfill, then tighten.",
-      "questionIds": [
-        "sql-s1-migrations-a",
-        "sql-s1-migrations-b",
-        "sql-s1-migrations-c",
-        "sql-s1-migrations-d"
       ]
     },
     {
@@ -532,84 +993,509 @@
   ],
   "questions": [
     {
-      "id": "sql-s1-relations-a",
+      "id": "sql-s1-tables-a",
       "conceptIds": [
-        "sql-relations"
+        "sql-tables"
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "Starting from the data in this script, exactly one of the statements below succeeds and the other three are rejected. Which one succeeds?\n\n```sql\nCREATE TABLE author (author_id int PRIMARY KEY, email text NOT NULL UNIQUE);\nCREATE TABLE book (book_id int PRIMARY KEY, author_id int NOT NULL REFERENCES author, title text NOT NULL);\nINSERT INTO author VALUES (1, 'ann@x.io'), (2, 'bo@x.io');\nINSERT INTO book VALUES (10, 1, 'Tides');\n```",
+      "prompt": "How many rows does the final query return?\n\n```sql\nCREATE TABLE city (name text, country text, population int);\nINSERT INTO city VALUES ('Lyon', 'FR', 516000), ('Porto', 'PT', 232000);\nINSERT INTO city VALUES ('Graz', 'AT', 291000);\nSELECT * FROM city;\n```",
       "choices": [
-        "`INSERT INTO book VALUES (10, 2, 'Dunes');`",
-        "`INSERT INTO author VALUES (3, 'ann@x.io');`",
-        "`INSERT INTO book VALUES (11, 1, 'Tides');`",
-        "`INSERT INTO book VALUES (12, 3, 'Reefs');`"
+        "1",
+        "2",
+        "3",
+        "9"
       ],
       "answerKey": {
         "correct": 2
       },
-      "hints": [],
+      "hints": [
+        "Count the rows added by both INSERT statements."
+      ],
       "difficulty": 1
     },
     {
-      "id": "sql-s1-relations-b",
+      "id": "sql-s1-tables-b",
       "conceptIds": [
-        "sql-relations"
-      ],
-      "stage": 1,
-      "type": "short_answer",
-      "prompt": "How many rows does invoice_line contain once the script finishes?\n\n```sql\nCREATE TABLE invoice (invoice_id int PRIMARY KEY, customer text NOT NULL);\nCREATE TABLE invoice_line (line_id int PRIMARY KEY, invoice_id int REFERENCES invoice ON DELETE CASCADE, qty int NOT NULL);\nINSERT INTO invoice VALUES (1, 'Ada'), (2, 'Ben');\nINSERT INTO invoice_line VALUES (1, 1, 3), (2, 1, 1), (3, 2, 5), (4, NULL, 2);\nDELETE FROM invoice WHERE invoice_id = 1;\nSELECT count(*) FROM invoice_line;\n```",
-      "answerKey": {
-        "accept": [
-          "2"
-        ],
-        "match": "number"
-      },
-      "hints": [
-        "A cascade follows references. Which `invoice_line` rows actually reference invoice 1?"
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "sql-s1-relations-c",
-      "conceptIds": [
-        "sql-relations"
-      ],
-      "stage": 1,
-      "type": "spot_error",
-      "prompt": "A student may enroll in many courses, but must not be enrolled in the same course twice. Instead of returning 3, the script fails with a duplicate key error on the INSERT. Click the line responsible.\n\n```sql\nCREATE TABLE enrollment (student_id int, course_id int, PRIMARY KEY (student_id));\nINSERT INTO enrollment VALUES (1, 101), (1, 102), (2, 101);\nSELECT count(*) FROM enrollment;\n```",
-      "answerKey": {
-        "lines": [
-          1
-        ]
-      },
-      "hints": [
-        "Student 1 appears in two rows. Which combination of columns should identify one enrollment?"
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "sql-s1-relations-d",
-      "conceptIds": [
-        "sql-relations"
+        "sql-tables"
       ],
       "stage": 1,
       "type": "multi_select",
-      "prompt": "Customer 7 moves from Oslo to Bergen, and the shop runs `UPDATE ship_order SET customer_city = 'Bergen' WHERE order_id = 2;` on the table below. Select all statements that are true.\n\n```sql\nCREATE TABLE ship_order (order_id int PRIMARY KEY, customer_id int NOT NULL, customer_city text NOT NULL, item text NOT NULL);\nINSERT INTO ship_order VALUES (1, 7, 'Oslo', 'lamp'), (2, 7, 'Oslo', 'desk'), (3, 8, 'Rome', 'pen');\n```",
+      "prompt": "Select every true sentence about the `lake` table after these statements.\n\n```sql\nCREATE TABLE lake (name text, country text, depth_m int);\nINSERT INTO lake VALUES ('Bled', 'SI', 30), ('Garda', 'IT', 346);\n```",
       "choices": [
-        "Orders 1 and 2 now disagree about where customer 7 lives.",
-        "The primary key on `order_id` would have rejected that UPDATE.",
-        "Keeping the city in a `customer` table keyed by `customer_id`, which orders reference, leaves one row to update.",
-        "Adding `UNIQUE (customer_id)` to `ship_order` would prevent the disagreement without losing any orders."
+        "It has 3 columns",
+        "It has 3 rows",
+        "`depth_m` holds whole numbers",
+        "Every row has a value for `country`",
+        "Its rows are kept sorted by `name`"
       ],
       "answerKey": {
         "correct": [
           0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Columns are named in CREATE TABLE; rows are added by INSERT."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-tables-c",
+      "conceptIds": [
+        "sql-tables"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The INSERT fails. Type the name of the column whose value has the wrong type.\n\n```sql\nCREATE TABLE product (name text, stock int, price numeric(6,2));\nINSERT INTO product VALUES ('lamp', 'many', 19.99);\n```",
+      "answerKey": {
+        "accept": [
+          "stock"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Compare each value with its column's type: which one is text where a whole number belongs?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-tables-d",
+      "conceptIds": [
+        "sql-tables"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The script should create a table and add two guests, but it fails with: VALUES lists must all be the same length. Click the line responsible.\n\n```sql\nCREATE TABLE guest (name text, nights int);\nINSERT INTO guest VALUES ('Ana', 2), ('Raj', 3, 1);\nSELECT * FROM guest;\n```",
+      "answerKey": {
+        "lines": [
           2
         ]
       },
-      "hints": [],
-      "difficulty": 4
+      "hints": [
+        "Count the values in each parenthesised row and compare with the columns."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-first-select-a",
+      "conceptIds": [
+        "sql-first-select"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which columns does the result have, in order?\n\n```sql\nCREATE TABLE film (title text, year int, minutes int);\nINSERT INTO film VALUES ('Up', 2009, 96);\nSELECT minutes, title FROM film;\n```",
+      "choices": [
+        "title, year, minutes",
+        "minutes, title",
+        "title, minutes",
+        "minutes, year, title"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "SELECT decides both which columns come back and their order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-first-select-b",
+      "conceptIds": [
+        "sql-first-select"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number does the query return in its `total` column?\n\n```sql\nCREATE TABLE item (name text, price int, qty int);\nINSERT INTO item VALUES ('tape', 3, 4);\nSELECT price * qty AS total FROM item;\n```",
+      "answerKey": {
+        "accept": [
+          "12"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "The calculation uses the row's own price and qty."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-first-select-c",
+      "conceptIds": [
+        "sql-first-select"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This script should list the two dishes, but it fails with: column \"Soup\" does not exist. Click the line responsible.\n\n```sql\nCREATE TABLE menu (dish text, price int);\nINSERT INTO menu VALUES (\"Soup\", 4), ('Pie', 5);\nSELECT dish FROM menu;\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Which kind of quotes makes a text value?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-first-select-d",
+      "conceptIds": [
+        "sql-first-select"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Select every query that runs without an error on this table.\n\n```sql\nCREATE TABLE car (model text, seats int, price int);\n```",
+      "choices": [
+        "`SELECT * FROM car;`",
+        "`SELECT model, seats FROM car;`",
+        "`SELECT model price FROM car;`",
+        "`SELECT model, FROM car;`",
+        "`SELECT seats * 2 AS legroom FROM car;`",
+        "`SELECT colour FROM car;`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "A name right after an expression, without a comma, is read as an output name (an alias)."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-where-a",
+      "conceptIds": [
+        "sql-where"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which cities does the final query return?\n\n```sql\nCREATE TABLE trip (city text, country text, days int);\nINSERT INTO trip VALUES ('Lisbon', 'PT', 4), ('Porto', 'PT', 2), ('Paris', 'FR', 3), ('Lyon', 'FR', 5);\nSELECT city FROM trip WHERE days > 2 AND country = 'FR';\n```",
+      "choices": [
+        "Lisbon, Paris and Lyon",
+        "Paris and Lyon",
+        "Lyon only",
+        "Lisbon and Lyon"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "A row is kept only when both conditions hold."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-where-b",
+      "conceptIds": [
+        "sql-where"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the query returns exactly the books whose title starts with `The`.\n\n```sql\nCREATE TABLE book (title text);\nINSERT INTO book VALUES ('The Hobbit'), ('Dune'), ('The Road'), ('Emma');\nSELECT title FROM book WHERE title LIKE ___;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "'The%'",
+            "'The %'"
+          ]
+        ]
+      },
+      "hints": [
+        "A pattern is text in single quotes; `%` stands for whatever follows."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-where-c",
+      "conceptIds": [
+        "sql-where"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many cities does the final query return? Type the number.\n\n```sql\nCREATE TABLE trip (city text, country text, days int);\nINSERT INTO trip VALUES ('Lisbon', 'PT', 4), ('Porto', 'PT', 2), ('Paris', 'FR', 3), ('Lyon', 'FR', 5);\nSELECT city FROM trip WHERE country = 'PT' OR country = 'FR' AND days > 4;\n```",
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Put in the parentheses that AND-before-OR implies, then check each row."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-where-d",
+      "conceptIds": [
+        "sql-where"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The query should list the open orders from Oslo or Bergen (only order 2), but it returns all three orders. Click the line responsible.\n\n```sql\nCREATE TABLE orders (id int, city text, status text);\nINSERT INTO orders VALUES (1, 'Oslo', 'shipped'), (2, 'Bergen', 'open'), (3, 'Oslo', 'shipped');\nSELECT id\nFROM orders\nWHERE city = 'Oslo' OR city = 'Bergen' AND status = 'open';\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Which of AND and OR is applied first?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-order-limit-a",
+      "conceptIds": [
+        "sql-order-limit"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "In which order are the fruit names returned?\n\n```sql\nCREATE TABLE fruit (name text, kcal int);\nINSERT INTO fruit VALUES ('apple', 52), ('banana', 89), ('cherry', 50);\nSELECT name FROM fruit ORDER BY kcal DESC;\n```",
+      "choices": [
+        "cherry, apple, banana",
+        "apple, banana, cherry",
+        "banana, cherry, apple",
+        "banana, apple, cherry"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "DESC puts the largest kcal first."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-order-limit-b",
+      "conceptIds": [
+        "sql-order-limit"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which player's name does the query return? Type it.\n\n```sql\nCREATE TABLE player (name text, team text, goals int);\nINSERT INTO player VALUES ('Ola', 'A', 7), ('Ines', 'B', 9), ('Kai', 'A', 12), ('Mo', 'B', 4);\nSELECT name FROM player WHERE team = 'B' ORDER BY goals DESC LIMIT 1;\n```",
+      "answerKey": {
+        "accept": [
+          "Ines"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "WHERE first keeps team B; then sort by goals, highest first, and keep one."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-order-limit-c",
+      "conceptIds": [
+        "sql-order-limit"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This query should return the three cheapest hotels, cheapest first, but it fails with a syntax error. Click the line responsible.\n\n```sql\nCREATE TABLE hotel (name text, price int);\nINSERT INTO hotel VALUES ('Sol', 80), ('Mar', 120), ('Rio', 65), ('Luz', 95);\nSELECT name\nFROM hotel\nLIMIT 3 ORDER BY price;\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Clauses have a fixed order. Which comes last?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-order-limit-d",
+      "conceptIds": [
+        "sql-order-limit"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Select every query that returns exactly the two longest films, `Epic` and then `Saga`.\n\n```sql\nCREATE TABLE film (title text, minutes int);\nINSERT INTO film VALUES ('Short', 80), ('Epic', 190), ('Saga', 170), ('Mid', 120);\n```",
+      "choices": [
+        "`SELECT title FROM film ORDER BY minutes DESC LIMIT 2;`",
+        "`SELECT title FROM film ORDER BY minutes LIMIT 2;`",
+        "`SELECT title FROM film WHERE minutes > 150 ORDER BY minutes DESC;`",
+        "`SELECT title FROM film LIMIT 2;`",
+        "`SELECT title FROM film ORDER BY -minutes LIMIT 2;`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "Sorting by `-minutes` from small to large is the same as sorting by `minutes` from large to small."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-counting-a",
+      "conceptIds": [
+        "sql-counting"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What is the gap between the busiest and the quietest day, as returned by the query?\n\n```sql\nCREATE TABLE walk (day text, steps int);\nINSERT INTO walk VALUES ('mon', 4000), ('tue', 6000), ('wed', 5000);\nSELECT MAX(steps) - MIN(steps) FROM walk;\n```",
+      "choices": [
+        "6000",
+        "2000",
+        "15000",
+        "Three numbers, one per day"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Find the largest and the smallest step count, then subtract."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-counting-b",
+      "conceptIds": [
+        "sql-counting"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number does the SUM query return?\n\n```sql\nCREATE TABLE sale (item text, qty int, price numeric(5,2));\nINSERT INTO sale VALUES ('tea', 2, 3.00), ('cake', 1, 4.50), ('tea', 3, 3.00);\nSELECT SUM(qty) FROM sale WHERE price < 4;\n```",
+      "answerKey": {
+        "accept": [
+          "5"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Only the rows with a price under 4 are added."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-counting-c",
+      "conceptIds": [
+        "sql-counting"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the query returns how many members live in Oslo (2).\n\n```sql\nCREATE TABLE member (name text, city text);\nINSERT INTO member VALUES ('Ann', 'Oslo'), ('Bo', 'Rome'), ('Cy', 'Oslo');\nSELECT ___ FROM member WHERE city = 'Oslo';\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "COUNT(*)",
+            "count(*)",
+            "COUNT(name)",
+            "count(name)",
+            "COUNT(city)",
+            "count(city)"
+          ]
+        ]
+      },
+      "hints": [
+        "You want the number of rows that pass the WHERE."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-counting-d",
+      "conceptIds": [
+        "sql-counting"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The query should return the total of all payments (60), but it returns 3. Click the line responsible.\n\n```sql\nCREATE TABLE payment (id int, amount int);\nINSERT INTO payment VALUES (1, 10), (2, 20), (3, 30);\nSELECT COUNT(amount)\nFROM payment;\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Which aggregate adds values up rather than counting rows?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-create-insert-a",
+      "conceptIds": [
+        "sql-create-insert"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "How many rows does the `seat` table hold at the end?\n\n```sql\nCREATE TABLE seat (row_no int, seat text);\nINSERT INTO seat VALUES (1, 'A'), (1, 'B');\nINSERT INTO seat VALUES (2, 'A');\nSELECT COUNT(*) FROM seat;\n```",
+      "choices": [
+        "2",
+        "1",
+        "3",
+        "6"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The first INSERT adds two rows at once."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-create-insert-b",
+      "conceptIds": [
+        "sql-create-insert"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with one keyword so the INSERT adds a row for Ada, aged 36.\n\n```sql\nCREATE TABLE person (name text, age int);\nINSERT INTO person ___ ('Ada', 36);\nSELECT name, age FROM person;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "VALUES",
+            "values"
+          ]
+        ]
+      },
+      "hints": [
+        "It is the word that introduces the parenthesised row."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-create-insert-c",
+      "conceptIds": [
+        "sql-create-insert"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What value does the last query return for `stock`?\n\n```sql\nCREATE TABLE product (name text, stock int DEFAULT 0, note text);\nINSERT INTO product (name) VALUES ('lamp');\nSELECT stock FROM product;\n```",
+      "answerKey": {
+        "accept": [
+          "0"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Look at how the `stock` column was declared."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-create-insert-d",
+      "conceptIds": [
+        "sql-create-insert"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The script should store one city (Lima, 9.7 million people), but the INSERT fails with: invalid input syntax for type numeric: \"Lima\". Click the line responsible.\n\n```sql\nCREATE TABLE city (name text, population_m numeric(4,1));\nINSERT INTO city (population_m, name)\nVALUES ('Lima', 9.7);\nSELECT name, population_m FROM city;\n```",
+      "answerKey": {
+        "lines": [
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Compare the order of the named columns with the order of the values."
+      ],
+      "difficulty": 3
     },
     {
       "id": "sql-s1-select-a",
@@ -1565,6 +2451,86 @@
       "difficulty": 4
     },
     {
+      "id": "sql-s1-relations-a",
+      "conceptIds": [
+        "sql-relations"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Starting from the data in this script, exactly one of the statements below succeeds and the other three are rejected. Which one succeeds?\n\n```sql\nCREATE TABLE author (author_id int PRIMARY KEY, email text NOT NULL UNIQUE);\nCREATE TABLE book (book_id int PRIMARY KEY, author_id int NOT NULL REFERENCES author, title text NOT NULL);\nINSERT INTO author VALUES (1, 'ann@x.io'), (2, 'bo@x.io');\nINSERT INTO book VALUES (10, 1, 'Tides');\n```",
+      "choices": [
+        "`INSERT INTO book VALUES (10, 2, 'Dunes');`",
+        "`INSERT INTO author VALUES (3, 'ann@x.io');`",
+        "`INSERT INTO book VALUES (11, 1, 'Tides');`",
+        "`INSERT INTO book VALUES (12, 3, 'Reefs');`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-relations-b",
+      "conceptIds": [
+        "sql-relations"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many rows does invoice_line contain once the script finishes?\n\n```sql\nCREATE TABLE invoice (invoice_id int PRIMARY KEY, customer text NOT NULL);\nCREATE TABLE invoice_line (line_id int PRIMARY KEY, invoice_id int REFERENCES invoice ON DELETE CASCADE, qty int NOT NULL);\nINSERT INTO invoice VALUES (1, 'Ada'), (2, 'Ben');\nINSERT INTO invoice_line VALUES (1, 1, 3), (2, 1, 1), (3, 2, 5), (4, NULL, 2);\nDELETE FROM invoice WHERE invoice_id = 1;\nSELECT count(*) FROM invoice_line;\n```",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "A cascade follows references. Which `invoice_line` rows actually reference invoice 1?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-relations-c",
+      "conceptIds": [
+        "sql-relations"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A student may enroll in many courses, but must not be enrolled in the same course twice. Instead of returning 3, the script fails with a duplicate key error on the INSERT. Click the line responsible.\n\n```sql\nCREATE TABLE enrollment (student_id int, course_id int, PRIMARY KEY (student_id));\nINSERT INTO enrollment VALUES (1, 101), (1, 102), (2, 101);\nSELECT count(*) FROM enrollment;\n```",
+      "answerKey": {
+        "lines": [
+          1
+        ]
+      },
+      "hints": [
+        "Student 1 appears in two rows. Which combination of columns should identify one enrollment?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-relations-d",
+      "conceptIds": [
+        "sql-relations"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Customer 7 moves from Oslo to Bergen, and the shop runs `UPDATE ship_order SET customer_city = 'Bergen' WHERE order_id = 2;` on the table below. Select all statements that are true.\n\n```sql\nCREATE TABLE ship_order (order_id int PRIMARY KEY, customer_id int NOT NULL, customer_city text NOT NULL, item text NOT NULL);\nINSERT INTO ship_order VALUES (1, 7, 'Oslo', 'lamp'), (2, 7, 'Oslo', 'desk'), (3, 8, 'Rome', 'pen');\n```",
+      "choices": [
+        "Orders 1 and 2 now disagree about where customer 7 lives.",
+        "The primary key on `order_id` would have rejected that UPDATE.",
+        "Keeping the city in a `customer` table keyed by `customer_id`, which orders reference, leaves one row to update.",
+        "Adding `UNIQUE (customer_id)` to `ship_order` would prevent the disagreement without losing any orders."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
       "id": "sql-s1-constraints-a",
       "conceptIds": [
         "sql-constraints"
@@ -1719,6 +2685,248 @@
       "hints": [
         "In `DO UPDATE SET hits = ...`, the right-hand side can use the stored row (by table name) and the proposed row (EXCLUDED). Which of the two does this line use?"
       ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-views-a",
+      "conceptIds": [
+        "sql-views"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "After these changes, how many bookings does the view `held_booking` report in the final query?\n\n```sql\nCREATE TABLE booking (booking_id int PRIMARY KEY, room text, status text);\nINSERT INTO booking VALUES (1, 'A1', 'held'), (2, 'A1', 'confirmed'), (3, 'B2', 'held');\nCREATE VIEW held_booking AS SELECT booking_id, room FROM booking WHERE status = 'held';\nUPDATE booking SET status = 'confirmed' WHERE booking_id = 1;\nINSERT INTO booking VALUES (4, 'B2', 'held'), (5, 'C3', 'held');\nDELETE FROM booking WHERE booking_id = 3;\nSELECT count(*) FROM held_booking;\n```",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "The view holds no rows of its own: apply the three data changes to booking first, then run the view's filter once."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-views-b",
+      "conceptIds": [
+        "sql-views"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What do the two SELECT statements print, in order?\n\n```sql\nCREATE TABLE sale (sale_id int PRIMARY KEY, amount int);\nINSERT INTO sale VALUES (1, 10), (2, 20);\nCREATE MATERIALIZED VIEW sale_total AS SELECT sum(amount) AS total FROM sale;\nINSERT INTO sale VALUES (3, 30);\nSELECT total FROM sale_total;\nREFRESH MATERIALIZED VIEW sale_total;\nINSERT INTO sale VALUES (4, 40);\nSELECT total FROM sale_total;\n```",
+      "choices": [
+        "30, then 60",
+        "60, then 100",
+        "30, then 100",
+        "60, then 60"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "After the REFRESH, which sale rows are in the stored result, and does the later INSERT change that result?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-views-c",
+      "conceptIds": [
+        "sql-views"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Staff add members through the view `active_member`, which must only accept active members. The INSERT of the inactive member Bo should be rejected with an error, but it succeeds and Bo is stored. Click the line responsible.\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, name text, active boolean);\nINSERT INTO member VALUES (1, 'Ada', true);\nCREATE VIEW active_member AS SELECT member_id, name, active FROM member WHERE active;\nINSERT INTO active_member VALUES (2, 'Bo', false);\nSELECT member_id, name FROM member ORDER BY member_id;\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "The view's WHERE clause filters what you read through it, but nothing yet makes it apply to rows written through it."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-views-d",
+      "conceptIds": [
+        "sql-views"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "The dashboard must refresh `region_total` without blocking readers (REFRESH ... CONCURRENTLY), which requires a unique index whose columns identify each row of the materialized view. Fill the blank so the script ends by printing north|17, south|17 and west|9.\n\n```sql\nCREATE TABLE sale (sale_id int PRIMARY KEY, region text, amount int);\nINSERT INTO sale VALUES (1, 'north', 10), (2, 'north', 7), (3, 'south', 17);\nCREATE MATERIALIZED VIEW region_total AS SELECT region, sum(amount) AS total FROM sale GROUP BY region;\nCREATE UNIQUE INDEX region_total_idx ON region_total (___);\nINSERT INTO sale VALUES (4, 'west', 9);\nREFRESH MATERIALIZED VIEW CONCURRENTLY region_total;\nSELECT region, total FROM region_total ORDER BY region;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "region",
+            "region, total"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-jsonb-a",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many members does the final query count?\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, profile jsonb);\nINSERT INTO member VALUES (1, '{\"nick\": \"Ace\"}'), (2, '{\"nick\": null}'), (3, '{}'), (4, '{\"nick\": \"\"}');\nSELECT count(*) FROM member WHERE profile ->> 'nick' IS NULL;\n```",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "How does ->> report a key that is absent, and how does it report a key whose JSON value is null?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-jsonb-b",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which WHERE clause returns exactly the orders that have the 'rush' tag and ship to Germany (only order 1)?\n\n```sql\nCREATE TABLE orders (order_id int PRIMARY KEY, meta jsonb);\nINSERT INTO orders VALUES\n  (1, '{\"tags\": [\"gift\", \"rush\"], \"ship\": {\"country\": \"DE\", \"express\": false}}'),\n  (2, '{\"tags\": [\"rush\"], \"ship\": {\"country\": \"FR\", \"express\": true}}'),\n  (3, '{\"tags\": [\"gift\"], \"ship\": {\"country\": \"DE\", \"express\": true}}');\n```",
+      "choices": [
+        "`WHERE meta -> 'tags' = '[\"rush\"]' AND meta #>> '{ship,country}' = 'DE'`",
+        "`WHERE meta @> '{\"tags\": [\"rush\"]}' OR meta @> '{\"ship\": {\"country\": \"DE\"}}'`",
+        "`WHERE meta @> '{\"tags\": \"rush\", \"ship\": \"DE\"}'`",
+        "`WHERE meta @> '{\"tags\": [\"rush\"], \"ship\": {\"country\": \"DE\"}}'`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-jsonb-c",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The query should list the members aged 18 or over (Lu and Mo), but it returns Kai and Lu. Click the line responsible.\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, name text, profile jsonb);\nINSERT INTO member VALUES (1, 'Kai', '{\"age\": 9}'), (2, 'Lu', '{\"age\": 25}'), (3, 'Mo', '{\"age\": 100}');\nSELECT name\nFROM member\nWHERE profile ->> 'age' >= '18'\nORDER BY member_id;\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Compare the strings '100' and '18' one character at a time, from the left."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-jsonb-d",
+      "conceptIds": [
+        "sql-jsonb"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "The table below has a default GIN index on `payload`. Which filters can PostgreSQL answer by searching that index?\n\n```sql\nCREATE TABLE event (event_id int PRIMARY KEY, payload jsonb);\nINSERT INTO event VALUES (1, '{\"type\": \"click\", \"user_id\": 4, \"qty\": 2}'), (2, '{\"type\": \"view\", \"qty\": 9}');\nCREATE INDEX event_payload_idx ON event USING gin (payload);\n```",
+      "choices": [
+        "`WHERE payload @> '{\"type\": \"click\"}'`",
+        "`WHERE payload ->> 'type' = 'click'`",
+        "`WHERE payload ? 'user_id'`",
+        "`WHERE payload -> 'type' = '\"click\"'`",
+        "`WHERE (payload ->> 'qty')::int > 5`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-migrations-a",
+      "conceptIds": [
+        "sql-migrations"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many members does the final query count on the free plan?\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, name text);\nINSERT INTO member VALUES (1, 'Ada'), (2, 'Bo'), (3, 'Cy');\nALTER TABLE member ADD COLUMN plan text;\nALTER TABLE member ALTER COLUMN plan SET DEFAULT 'free';\nINSERT INTO member (member_id, name) VALUES (4, 'Di');\nSELECT count(*) FROM member WHERE plan = 'free';\n```",
+      "answerKey": {
+        "accept": [
+          "1"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Does SET DEFAULT rewrite the three rows that already exist, or only rows inserted after it?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "sql-s1-migrations-b",
+      "conceptIds": [
+        "sql-migrations"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "The column `cents` holds numbers stored as text, and the migration converts it to int keeping the values. Fill the blank so the final query prints ink|1251 and pen|151.\n\n```sql\nCREATE TABLE price (item text PRIMARY KEY, cents text);\nINSERT INTO price VALUES ('pen', '150'), ('ink', '1250');\nALTER TABLE price ALTER COLUMN cents TYPE int USING ___;\nSELECT item, cents + 1 AS next FROM price ORDER BY item;\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "cents::int",
+            "cents::integer",
+            "CAST(cents AS int)",
+            "CAST(cents AS integer)",
+            "cents::int4"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-migrations-c",
+      "conceptIds": [
+        "sql-migrations"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The migration should give every existing member a handle taken from the email, and then print them. Instead it aborts with a not-null error before the backfill UPDATE runs. Click the line responsible.\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, email text NOT NULL);\nINSERT INTO member VALUES (1, 'ada@example.com'), (2, 'bo@example.com');\nALTER TABLE member ADD COLUMN handle text NOT NULL;\nUPDATE member SET handle = split_part(email, '@', 1);\nSELECT member_id, handle FROM member ORDER BY member_id;\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "At the moment this ALTER runs, what value would the existing rows get for the new column?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-migrations-d",
+      "conceptIds": [
+        "sql-migrations"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "The running version of the app only ever executes the two statements at the end of the script below. A migration is applied to the populated table while that version is still serving traffic. Which single migration statements can be applied and leave both app statements working?\n\n```sql\nCREATE TABLE member (member_id serial PRIMARY KEY, name text NOT NULL, email text);\nINSERT INTO member (name, email) VALUES ('Ada', 'ada@example.com');\n-- old app:\nINSERT INTO member (name, email) VALUES ('Bo', 'bo@example.com');\nSELECT name, email FROM member ORDER BY name;\n```",
+      "choices": [
+        "`ALTER TABLE member ADD COLUMN phone text;`",
+        "`ALTER TABLE member RENAME COLUMN email TO contact_email;`",
+        "`ALTER TABLE member ADD COLUMN tier text NOT NULL DEFAULT 'free';`",
+        "`ALTER TABLE member ADD COLUMN tier text NOT NULL;`",
+        "`ALTER TABLE member DROP COLUMN email;`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [],
       "difficulty": 4
     },
     {
@@ -1970,84 +3178,6 @@
       "difficulty": 4
     },
     {
-      "id": "sql-s1-views-a",
-      "conceptIds": [
-        "sql-views"
-      ],
-      "stage": 1,
-      "type": "short_answer",
-      "prompt": "After these changes, how many bookings does the view `held_booking` report in the final query?\n\n```sql\nCREATE TABLE booking (booking_id int PRIMARY KEY, room text, status text);\nINSERT INTO booking VALUES (1, 'A1', 'held'), (2, 'A1', 'confirmed'), (3, 'B2', 'held');\nCREATE VIEW held_booking AS SELECT booking_id, room FROM booking WHERE status = 'held';\nUPDATE booking SET status = 'confirmed' WHERE booking_id = 1;\nINSERT INTO booking VALUES (4, 'B2', 'held'), (5, 'C3', 'held');\nDELETE FROM booking WHERE booking_id = 3;\nSELECT count(*) FROM held_booking;\n```",
-      "answerKey": {
-        "accept": [
-          "2"
-        ],
-        "match": "number"
-      },
-      "hints": [
-        "The view holds no rows of its own: apply the three data changes to booking first, then run the view's filter once."
-      ],
-      "difficulty": 1
-    },
-    {
-      "id": "sql-s1-views-b",
-      "conceptIds": [
-        "sql-views"
-      ],
-      "stage": 1,
-      "type": "mcq",
-      "prompt": "What do the two SELECT statements print, in order?\n\n```sql\nCREATE TABLE sale (sale_id int PRIMARY KEY, amount int);\nINSERT INTO sale VALUES (1, 10), (2, 20);\nCREATE MATERIALIZED VIEW sale_total AS SELECT sum(amount) AS total FROM sale;\nINSERT INTO sale VALUES (3, 30);\nSELECT total FROM sale_total;\nREFRESH MATERIALIZED VIEW sale_total;\nINSERT INTO sale VALUES (4, 40);\nSELECT total FROM sale_total;\n```",
-      "choices": [
-        "30, then 60",
-        "60, then 100",
-        "30, then 100",
-        "60, then 60"
-      ],
-      "answerKey": {
-        "correct": 0
-      },
-      "hints": [
-        "After the REFRESH, which sale rows are in the stored result, and does the later INSERT change that result?"
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "sql-s1-views-c",
-      "conceptIds": [
-        "sql-views"
-      ],
-      "stage": 1,
-      "type": "spot_error",
-      "prompt": "Staff add members through the view `active_member`, which must only accept active members. The INSERT of the inactive member Bo should be rejected with an error, but it succeeds and Bo is stored. Click the line responsible.\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, name text, active boolean);\nINSERT INTO member VALUES (1, 'Ada', true);\nCREATE VIEW active_member AS SELECT member_id, name, active FROM member WHERE active;\nINSERT INTO active_member VALUES (2, 'Bo', false);\nSELECT member_id, name FROM member ORDER BY member_id;\n```",
-      "answerKey": {
-        "lines": [
-          3
-        ]
-      },
-      "hints": [
-        "The view's WHERE clause filters what you read through it, but nothing yet makes it apply to rows written through it."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "sql-s1-views-d",
-      "conceptIds": [
-        "sql-views"
-      ],
-      "stage": 1,
-      "type": "fill_blank",
-      "prompt": "The dashboard must refresh `region_total` without blocking readers (REFRESH ... CONCURRENTLY), which requires a unique index whose columns identify each row of the materialized view. Fill the blank so the script ends by printing north|17, south|17 and west|9.\n\n```sql\nCREATE TABLE sale (sale_id int PRIMARY KEY, region text, amount int);\nINSERT INTO sale VALUES (1, 'north', 10), (2, 'north', 7), (3, 'south', 17);\nCREATE MATERIALIZED VIEW region_total AS SELECT region, sum(amount) AS total FROM sale GROUP BY region;\nCREATE UNIQUE INDEX region_total_idx ON region_total (___);\nINSERT INTO sale VALUES (4, 'west', 9);\nREFRESH MATERIALIZED VIEW CONCURRENTLY region_total;\nSELECT region, total FROM region_total ORDER BY region;\n```",
-      "answerKey": {
-        "blanks": [
-          [
-            "region",
-            "region, total"
-          ]
-        ]
-      },
-      "hints": [],
-      "difficulty": 4
-    },
-    {
       "id": "sql-s1-routines-a",
       "conceptIds": [
         "sql-routines"
@@ -2123,170 +3253,6 @@
       "hints": [
         "Apply least(qty, 10) to each row, then keep only the rows where the new qty differs from the old one."
       ],
-      "difficulty": 4
-    },
-    {
-      "id": "sql-s1-jsonb-a",
-      "conceptIds": [
-        "sql-jsonb"
-      ],
-      "stage": 1,
-      "type": "short_answer",
-      "prompt": "How many members does the final query count?\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, profile jsonb);\nINSERT INTO member VALUES (1, '{\"nick\": \"Ace\"}'), (2, '{\"nick\": null}'), (3, '{}'), (4, '{\"nick\": \"\"}');\nSELECT count(*) FROM member WHERE profile ->> 'nick' IS NULL;\n```",
-      "answerKey": {
-        "accept": [
-          "2"
-        ],
-        "match": "number"
-      },
-      "hints": [
-        "How does ->> report a key that is absent, and how does it report a key whose JSON value is null?"
-      ],
-      "difficulty": 1
-    },
-    {
-      "id": "sql-s1-jsonb-b",
-      "conceptIds": [
-        "sql-jsonb"
-      ],
-      "stage": 1,
-      "type": "mcq",
-      "prompt": "Which WHERE clause returns exactly the orders that have the 'rush' tag and ship to Germany (only order 1)?\n\n```sql\nCREATE TABLE orders (order_id int PRIMARY KEY, meta jsonb);\nINSERT INTO orders VALUES\n  (1, '{\"tags\": [\"gift\", \"rush\"], \"ship\": {\"country\": \"DE\", \"express\": false}}'),\n  (2, '{\"tags\": [\"rush\"], \"ship\": {\"country\": \"FR\", \"express\": true}}'),\n  (3, '{\"tags\": [\"gift\"], \"ship\": {\"country\": \"DE\", \"express\": true}}');\n```",
-      "choices": [
-        "`WHERE meta -> 'tags' = '[\"rush\"]' AND meta #>> '{ship,country}' = 'DE'`",
-        "`WHERE meta @> '{\"tags\": [\"rush\"]}' OR meta @> '{\"ship\": {\"country\": \"DE\"}}'`",
-        "`WHERE meta @> '{\"tags\": \"rush\", \"ship\": \"DE\"}'`",
-        "`WHERE meta @> '{\"tags\": [\"rush\"], \"ship\": {\"country\": \"DE\"}}'`"
-      ],
-      "answerKey": {
-        "correct": 3
-      },
-      "hints": [],
-      "difficulty": 2
-    },
-    {
-      "id": "sql-s1-jsonb-c",
-      "conceptIds": [
-        "sql-jsonb"
-      ],
-      "stage": 1,
-      "type": "spot_error",
-      "prompt": "The query should list the members aged 18 or over (Lu and Mo), but it returns Kai and Lu. Click the line responsible.\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, name text, profile jsonb);\nINSERT INTO member VALUES (1, 'Kai', '{\"age\": 9}'), (2, 'Lu', '{\"age\": 25}'), (3, 'Mo', '{\"age\": 100}');\nSELECT name\nFROM member\nWHERE profile ->> 'age' >= '18'\nORDER BY member_id;\n```",
-      "answerKey": {
-        "lines": [
-          5
-        ]
-      },
-      "hints": [
-        "Compare the strings '100' and '18' one character at a time, from the left."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "sql-s1-jsonb-d",
-      "conceptIds": [
-        "sql-jsonb"
-      ],
-      "stage": 1,
-      "type": "multi_select",
-      "prompt": "The table below has a default GIN index on `payload`. Which filters can PostgreSQL answer by searching that index?\n\n```sql\nCREATE TABLE event (event_id int PRIMARY KEY, payload jsonb);\nINSERT INTO event VALUES (1, '{\"type\": \"click\", \"user_id\": 4, \"qty\": 2}'), (2, '{\"type\": \"view\", \"qty\": 9}');\nCREATE INDEX event_payload_idx ON event USING gin (payload);\n```",
-      "choices": [
-        "`WHERE payload @> '{\"type\": \"click\"}'`",
-        "`WHERE payload ->> 'type' = 'click'`",
-        "`WHERE payload ? 'user_id'`",
-        "`WHERE payload -> 'type' = '\"click\"'`",
-        "`WHERE (payload ->> 'qty')::int > 5`"
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          2
-        ]
-      },
-      "hints": [],
-      "difficulty": 4
-    },
-    {
-      "id": "sql-s1-migrations-a",
-      "conceptIds": [
-        "sql-migrations"
-      ],
-      "stage": 1,
-      "type": "short_answer",
-      "prompt": "How many members does the final query count on the free plan?\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, name text);\nINSERT INTO member VALUES (1, 'Ada'), (2, 'Bo'), (3, 'Cy');\nALTER TABLE member ADD COLUMN plan text;\nALTER TABLE member ALTER COLUMN plan SET DEFAULT 'free';\nINSERT INTO member (member_id, name) VALUES (4, 'Di');\nSELECT count(*) FROM member WHERE plan = 'free';\n```",
-      "answerKey": {
-        "accept": [
-          "1"
-        ],
-        "match": "number"
-      },
-      "hints": [
-        "Does SET DEFAULT rewrite the three rows that already exist, or only rows inserted after it?"
-      ],
-      "difficulty": 1
-    },
-    {
-      "id": "sql-s1-migrations-b",
-      "conceptIds": [
-        "sql-migrations"
-      ],
-      "stage": 1,
-      "type": "fill_blank",
-      "prompt": "The column `cents` holds numbers stored as text, and the migration converts it to int keeping the values. Fill the blank so the final query prints ink|1251 and pen|151.\n\n```sql\nCREATE TABLE price (item text PRIMARY KEY, cents text);\nINSERT INTO price VALUES ('pen', '150'), ('ink', '1250');\nALTER TABLE price ALTER COLUMN cents TYPE int USING ___;\nSELECT item, cents + 1 AS next FROM price ORDER BY item;\n```",
-      "answerKey": {
-        "blanks": [
-          [
-            "cents::int",
-            "cents::integer",
-            "CAST(cents AS int)",
-            "CAST(cents AS integer)",
-            "cents::int4"
-          ]
-        ]
-      },
-      "hints": [],
-      "difficulty": 2
-    },
-    {
-      "id": "sql-s1-migrations-c",
-      "conceptIds": [
-        "sql-migrations"
-      ],
-      "stage": 1,
-      "type": "spot_error",
-      "prompt": "The migration should give every existing member a handle taken from the email, and then print them. Instead it aborts with a not-null error before the backfill UPDATE runs. Click the line responsible.\n\n```sql\nCREATE TABLE member (member_id int PRIMARY KEY, email text NOT NULL);\nINSERT INTO member VALUES (1, 'ada@example.com'), (2, 'bo@example.com');\nALTER TABLE member ADD COLUMN handle text NOT NULL;\nUPDATE member SET handle = split_part(email, '@', 1);\nSELECT member_id, handle FROM member ORDER BY member_id;\n```",
-      "answerKey": {
-        "lines": [
-          3
-        ]
-      },
-      "hints": [
-        "At the moment this ALTER runs, what value would the existing rows get for the new column?"
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "sql-s1-migrations-d",
-      "conceptIds": [
-        "sql-migrations"
-      ],
-      "stage": 1,
-      "type": "multi_select",
-      "prompt": "The running version of the app only ever executes the two statements at the end of the script below. A migration is applied to the populated table while that version is still serving traffic. Which single migration statements can be applied and leave both app statements working?\n\n```sql\nCREATE TABLE member (member_id serial PRIMARY KEY, name text NOT NULL, email text);\nINSERT INTO member (name, email) VALUES ('Ada', 'ada@example.com');\n-- old app:\nINSERT INTO member (name, email) VALUES ('Bo', 'bo@example.com');\nSELECT name, email FROM member ORDER BY name;\n```",
-      "choices": [
-        "`ALTER TABLE member ADD COLUMN phone text;`",
-        "`ALTER TABLE member RENAME COLUMN email TO contact_email;`",
-        "`ALTER TABLE member ADD COLUMN tier text NOT NULL DEFAULT 'free';`",
-        "`ALTER TABLE member ADD COLUMN tier text NOT NULL;`",
-        "`ALTER TABLE member DROP COLUMN email;`"
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          2
-        ]
-      },
-      "hints": [],
       "difficulty": 4
     },
     {
@@ -4301,5 +5267,37 @@
     "sql-boss-pgboss-535",
     "sql-boss-pgboss-672",
     "sql-boss-worker-611"
+  ],
+  "chapters": [
+    {
+      "stage": 1,
+      "n": 0,
+      "title": "First queries",
+      "blurb": "Read data before you design it: your first SELECT to your first table."
+    },
+    {
+      "stage": 1,
+      "n": 1,
+      "title": "Querying well",
+      "blurb": "The precise version of Chapter 0: NULL, types, time."
+    },
+    {
+      "stage": 1,
+      "n": 2,
+      "title": "Combining data",
+      "blurb": "Many tables and many rows, one answer."
+    },
+    {
+      "stage": 1,
+      "n": 3,
+      "title": "Designing data",
+      "blurb": "Keys, constraints and changing data, now that the queries make sense."
+    },
+    {
+      "stage": 1,
+      "n": 4,
+      "title": "PostgreSQL in production",
+      "blurb": "Correct and fast with real traffic and real applications."
+    }
   ]
 }

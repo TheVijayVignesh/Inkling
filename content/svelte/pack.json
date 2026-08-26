@@ -2,11 +2,64 @@
   "language": "svelte",
   "concepts": [
     {
+      "id": "svelte-file",
+      "language": "svelte",
+      "title": "What a .svelte file is",
+      "prerequisites": [],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "svelte-expressions",
+      "language": "svelte",
+      "title": "Expressions in markup",
+      "prerequisites": [
+        "svelte-file"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "svelte-styles",
+      "language": "svelte",
+      "title": "Scoped styles",
+      "prerequisites": [
+        "svelte-file"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "svelte-onclick",
+      "language": "svelte",
+      "title": "Handling a click",
+      "prerequisites": [
+        "svelte-expressions"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "svelte-counter",
+      "language": "svelte",
+      "title": "A counter with $state",
+      "prerequisites": [
+        "svelte-onclick"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
       "id": "svelte-components",
       "language": "svelte",
       "title": "Components and markup",
       "prerequisites": [],
-      "stage": 1
+      "stage": 1,
+      "chapter": 1,
+      "buildsOn": [
+        "svelte-file",
+        "svelte-expressions"
+      ]
     },
     {
       "id": "svelte-props",
@@ -15,7 +68,8 @@
       "prerequisites": [
         "svelte-components"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 1
     },
     {
       "id": "svelte-bindable",
@@ -24,7 +78,8 @@
       "prerequisites": [
         "svelte-props"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 1
     },
     {
       "id": "svelte-state",
@@ -33,53 +88,11 @@
       "prerequisites": [
         "svelte-components"
       ],
-      "stage": 1
-    },
-    {
-      "id": "svelte-state-proxies",
-      "language": "svelte",
-      "title": "Deep proxies, raw state, and snapshots",
-      "prerequisites": [
-        "svelte-state"
-      ],
-      "stage": 1
-    },
-    {
-      "id": "svelte-derived",
-      "language": "svelte",
-      "title": "Derived values with `$derived`",
-      "prerequisites": [
-        "svelte-state"
-      ],
-      "stage": 1
-    },
-    {
-      "id": "svelte-derived-by",
-      "language": "svelte",
-      "title": "Complex derivation with `$derived.by`",
-      "prerequisites": [
-        "svelte-derived"
-      ],
-      "stage": 1
-    },
-    {
-      "id": "svelte-effects",
-      "language": "svelte",
-      "title": "Effects and tracked dependencies",
-      "prerequisites": [
-        "svelte-state",
-        "svelte-derived"
-      ],
-      "stage": 1
-    },
-    {
-      "id": "svelte-effect-phases",
-      "language": "svelte",
-      "title": "Effect cleanup, `$effect.pre`, and untracked reads",
-      "prerequisites": [
-        "svelte-effects"
-      ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 1,
+      "buildsOn": [
+        "svelte-counter"
+      ]
     },
     {
       "id": "svelte-events",
@@ -89,93 +102,62 @@
         "svelte-props",
         "svelte-state"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 1,
+      "buildsOn": [
+        "svelte-onclick"
+      ]
     },
     {
-      "id": "svelte-bindings",
+      "id": "svelte-state-proxies",
       "language": "svelte",
-      "title": "Bindings: value, element, and groups",
+      "title": "Deep proxies, raw state, and snapshots",
+      "prerequisites": [
+        "svelte-state"
+      ],
+      "stage": 1,
+      "chapter": 2
+    },
+    {
+      "id": "svelte-derived",
+      "language": "svelte",
+      "title": "Derived values with `$derived`",
+      "prerequisites": [
+        "svelte-state"
+      ],
+      "stage": 1,
+      "chapter": 2
+    },
+    {
+      "id": "svelte-derived-by",
+      "language": "svelte",
+      "title": "Complex derivation with `$derived.by`",
+      "prerequisites": [
+        "svelte-derived"
+      ],
+      "stage": 1,
+      "chapter": 2
+    },
+    {
+      "id": "svelte-effects",
+      "language": "svelte",
+      "title": "Effects and tracked dependencies",
       "prerequisites": [
         "svelte-state",
-        "svelte-events"
+        "svelte-derived"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 2
     },
     {
-      "id": "svelte-control",
+      "id": "svelte-effect-phases",
       "language": "svelte",
-      "title": "Conditional and list blocks with keyed each",
+      "title": "Effect cleanup, `$effect.pre`, and untracked reads",
       "prerequisites": [
-        "svelte-state"
+        "svelte-effects"
       ],
-      "stage": 1
-    },
-    {
-      "id": "svelte-await",
-      "language": "svelte",
-      "title": "Await blocks and promise states",
-      "prerequisites": [
-        "svelte-control"
-      ],
-      "stage": 1
-    },
-    {
-      "id": "svelte-snippets",
-      "language": "svelte",
-      "title": "Snippets, `{@render}`, and children",
-      "prerequisites": [
-        "svelte-props",
-        "svelte-components"
-      ],
-      "stage": 1
-    },
-    {
-      "id": "svelte-attributes",
-      "language": "svelte",
-      "title": "Class/style directives and attributes",
-      "prerequisites": [
-        "svelte-components",
-        "svelte-state"
-      ],
-      "stage": 1
-    },
-    {
-      "id": "svelte-context",
-      "language": "svelte",
-      "title": "Context and shared `.svelte.ts` state",
-      "prerequisites": [
-        "svelte-state",
-        "svelte-components"
-      ],
-      "stage": 1
-    },
-    {
-      "id": "svelte-lifecycle",
-      "language": "svelte",
-      "title": "Lifecycle, teardown, and `tick`",
-      "prerequisites": [
-        "svelte-effects",
-        "svelte-bindings"
-      ],
-      "stage": 1
-    },
-    {
-      "id": "svelte-stores",
-      "language": "svelte",
-      "title": "Stores and rune interop",
-      "prerequisites": [
-        "svelte-state"
-      ],
-      "stage": 1
-    },
-    {
-      "id": "svelte-transitions",
-      "language": "svelte",
-      "title": "Transitions",
-      "prerequisites": [
-        "svelte-control"
-      ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 2
     },
     {
       "id": "svelte-pitfalls",
@@ -185,7 +167,64 @@
         "svelte-derived",
         "svelte-effects"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 2
+    },
+    {
+      "id": "svelte-control",
+      "language": "svelte",
+      "title": "Conditional and list blocks with keyed each",
+      "prerequisites": [
+        "svelte-state"
+      ],
+      "stage": 1,
+      "chapter": 3
+    },
+    {
+      "id": "svelte-await",
+      "language": "svelte",
+      "title": "Await blocks and promise states",
+      "prerequisites": [
+        "svelte-control"
+      ],
+      "stage": 1,
+      "chapter": 3
+    },
+    {
+      "id": "svelte-bindings",
+      "language": "svelte",
+      "title": "Bindings: value, element, and groups",
+      "prerequisites": [
+        "svelte-state",
+        "svelte-events"
+      ],
+      "stage": 1,
+      "chapter": 3
+    },
+    {
+      "id": "svelte-attributes",
+      "language": "svelte",
+      "title": "Class/style directives and attributes",
+      "prerequisites": [
+        "svelte-components",
+        "svelte-state"
+      ],
+      "stage": 1,
+      "chapter": 3,
+      "buildsOn": [
+        "svelte-styles"
+      ]
+    },
+    {
+      "id": "svelte-snippets",
+      "language": "svelte",
+      "title": "Snippets, `{@render}`, and children",
+      "prerequisites": [
+        "svelte-props",
+        "svelte-components"
+      ],
+      "stage": 1,
+      "chapter": 3
     },
     {
       "id": "svelte-composition",
@@ -196,7 +235,50 @@
         "svelte-events",
         "svelte-snippets"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 3
+    },
+    {
+      "id": "svelte-context",
+      "language": "svelte",
+      "title": "Context and shared `.svelte.ts` state",
+      "prerequisites": [
+        "svelte-state",
+        "svelte-components"
+      ],
+      "stage": 1,
+      "chapter": 4
+    },
+    {
+      "id": "svelte-lifecycle",
+      "language": "svelte",
+      "title": "Lifecycle, teardown, and `tick`",
+      "prerequisites": [
+        "svelte-effects",
+        "svelte-bindings"
+      ],
+      "stage": 1,
+      "chapter": 4
+    },
+    {
+      "id": "svelte-stores",
+      "language": "svelte",
+      "title": "Stores and rune interop",
+      "prerequisites": [
+        "svelte-state"
+      ],
+      "stage": 1,
+      "chapter": 4
+    },
+    {
+      "id": "svelte-transitions",
+      "language": "svelte",
+      "title": "Transitions",
+      "prerequisites": [
+        "svelte-control"
+      ],
+      "stage": 1,
+      "chapter": 4
     },
     {
       "id": "svelte-routing",
@@ -205,7 +287,8 @@
       "prerequisites": [
         "svelte-components"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 5
     },
     {
       "id": "svelte-load",
@@ -214,17 +297,8 @@
       "prerequisites": [
         "svelte-routing"
       ],
-      "stage": 1
-    },
-    {
-      "id": "svelte-actions",
-      "language": "svelte",
-      "title": "Form actions and progressive enhancement",
-      "prerequisites": [
-        "svelte-load",
-        "svelte-events"
-      ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 5
     },
     {
       "id": "svelte-server",
@@ -234,7 +308,19 @@
         "svelte-routing",
         "svelte-load"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 5
+    },
+    {
+      "id": "svelte-actions",
+      "language": "svelte",
+      "title": "Form actions and progressive enhancement",
+      "prerequisites": [
+        "svelte-load",
+        "svelte-events"
+      ],
+      "stage": 1,
+      "chapter": 5
     },
     {
       "id": "svelte-errors",
@@ -244,7 +330,8 @@
         "svelte-load",
         "svelte-server"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 5
     },
     {
       "id": "svelte-invalidation",
@@ -254,10 +341,311 @@
         "svelte-load",
         "svelte-actions"
       ],
-      "stage": 1
+      "stage": 1,
+      "chapter": 5
     }
   ],
   "lessons": [
+    {
+      "id": "svelte-lesson-file",
+      "conceptId": "svelte-file",
+      "mentalModel": "A `.svelte` file is one component: a piece of a page. It has up to three parts. A `<script>` block holds JavaScript, the markup is plain HTML that ends up on the page, and a `<style>` block holds CSS. All three are optional. The script runs once when the component is created, and the markup can show the script's values by putting their names in curly braces.",
+      "snippet": "<script>\n  const product = 'Lamp';\n  const price = 40;\n</script>\n\n<h1>{product}</h1>\n<p>Price: {price} EUR</p>\n\n<style>\n  h1 { color: teal; }\n</style>",
+      "gotcha": "The markup is not JavaScript and not a string: HTML tags go straight into the file, outside the `<script>` block. A name written in the markup without curly braces is just text, so `<p>price</p>` shows the word \"price\".",
+      "questionIds": [
+        "svelte-s1-file-a",
+        "svelte-s1-file-b",
+        "svelte-s1-file-c",
+        "svelte-s1-file-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A file `Hello.svelte` contains just one line. What does the component show?",
+          "code": "<p>Hi there</p>",
+          "choices": [
+            "Hi there",
+            "Nothing: a component needs a `<script>` block",
+            "An error: a component needs a `<style>` block"
+          ],
+          "correct": 0,
+          "reveal": "Every part is optional. A file with only markup is a complete component that shows that markup."
+        },
+        {
+          "kind": "explain",
+          "title": "Three parts",
+          "text": "Most components have a `<script>` block at the top, the markup in the middle and a `<style>` block at the end. Svelte reads the file and turns it into JavaScript that builds those elements on the page.",
+          "code": "<script>\n  const product = 'Lamp';\n  const price = 40;\n</script>\n\n<h1>{product}</h1>\n<p>Price: {price} EUR</p>\n\n<style>\n  h1 { color: teal; }\n</style>"
+        },
+        {
+          "kind": "explain",
+          "title": "The markup is HTML",
+          "text": "Anything you can write in an HTML page works in the markup: headings, lists, links, buttons. You don't need `<html>` or `<body>`: a component is a piece of a page, not a whole page.",
+          "code": "<h2>Menu</h2>\n<ul>\n  <li>Tea</li>\n  <li>Cake</li>\n</ul>\n<a href=\"/order\">Order now</a>"
+        },
+        {
+          "kind": "explain",
+          "title": "The script runs first",
+          "text": "The script runs once, when the component is created. Its variables can then be shown in the markup by putting their names in curly braces.",
+          "code": "<script>\n  const hour = 9;\n  const greeting = hour < 12 ? 'Good morning' : 'Hello';\n</script>\n\n<p>{greeting}!</p>"
+        },
+        {
+          "kind": "watch",
+          "text": "Run the lesson component. The script sets `product` and `price`, the markup shows them, and the `<style>` block colours the heading."
+        },
+        {
+          "kind": "gotcha",
+          "text": "The markup is not JavaScript and not a string: HTML tags go straight into the file, outside the `<script>` block. A name written in the markup without curly braces is just text, so `<p>price</p>` shows the word \"price\"."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A `.svelte` file is one component.",
+            "Up to three parts: `<script>`, markup, `<style>`; all optional.",
+            "The script runs once when the component is created.",
+            "Curly braces in the markup show a value from the script."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "svelte-lesson-expressions",
+      "conceptId": "svelte-expressions",
+      "mentalModel": "Curly braces in the markup hold a JavaScript expression: Svelte works it out and shows the result as text. Anything that produces a value works there: a name, a sum, a method call, a `condition ? a : b` choice. Braces also work inside attribute values, as in `src=\"/img/{name}.png\"`. Statements such as `let` or `if` don't go in braces; they belong in the script.",
+      "snippet": "<script>\n  const name = 'Ada';\n  const items = ['pen', 'ink'];\n  const price = 4;\n</script>\n\n<h1>Hello, {name.toUpperCase()}!</h1>\n<p>{items.length} items, {items.length * price} EUR</p>\n<p>{items.length > 1 ? 'Free delivery' : 'Delivery: 2 EUR'}</p>\n<img src=\"/avatars/{name}.png\" alt=\"{name}'s avatar\" />",
+      "gotcha": "Braces show a value; they don't run statements. `{let t = price * qty}` or `{if (a) b}` won't compile. Work the value out in the script, or use an expression such as `{a ? b : c}` in the markup.",
+      "questionIds": [
+        "svelte-s1-expressions-a",
+        "svelte-s1-expressions-b",
+        "svelte-s1-expressions-c",
+        "svelte-s1-expressions-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does the paragraph show?",
+          "code": "<script>\n  const a = 2;\n  const b = 3;\n</script>\n\n<p>a + b = {a + b}</p>",
+          "choices": [
+            "`a + b = 5`",
+            "`5 = 5`",
+            "`a + b = a + b`"
+          ],
+          "correct": 0,
+          "reveal": "Only the part inside the braces is worked out. Everything outside them is ordinary text."
+        },
+        {
+          "kind": "explain",
+          "title": "Any expression",
+          "text": "Whatever you could write on the right of `const x = …` can go in braces: maths, a property such as `.length`, a method call.",
+          "code": "<script>\n  const word = 'svelte';\n</script>\n\n<p>{word.length} letters</p>\n<p>{word[0].toUpperCase() + word.slice(1)}</p>"
+        },
+        {
+          "kind": "explain",
+          "title": "Choosing what to show",
+          "text": "`condition ? whenTrue : whenFalse` picks one of two values, which makes it handy for small choices such as singular or plural.",
+          "code": "<script>\n  const count = 1;\n</script>\n\n<p>{count} {count === 1 ? 'item' : 'items'}</p>"
+        },
+        {
+          "kind": "explain",
+          "title": "Inside attributes",
+          "text": "Braces also work in attribute values. Mix them with text in quotes, or use them alone, as in `href={url}`.",
+          "code": "<script>\n  const user = 'kim';\n</script>\n\n<a href=\"/users/{user}\">Profile of {user}</a>"
+        },
+        {
+          "kind": "watch",
+          "text": "Run the lesson component and match each piece of text to the expression that made it. The image has no text; its `src` and `alt` were built from `name`."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Braces show a value; they don't run statements. `{let t = price * qty}` or `{if (a) b}` won't compile. Work the value out in the script, or use an expression such as `{a ? b : c}` in the markup."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`{expression}` shows the expression's value as text.",
+            "Any value-producing JavaScript works: names, maths, method calls, `a ? b : c`.",
+            "Braces work in attribute values too.",
+            "Statements (`let`, `if`) belong in the script."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "svelte-lesson-styles",
+      "conceptId": "svelte-styles",
+      "mentalModel": "CSS in a component's `<style>` block applies only to that component's own markup. Svelte gives the matching elements an extra generated class and rewrites the selectors to use it, so `p { color: red }` in one component never colours a `<p>` in another, not even in a component it shows. To style the whole page on purpose, wrap a selector in `:global(...)`.",
+      "snippet": "<script>\n  const urgent = true;\n</script>\n\n<p class=\"note\">Remember the milk</p>\n<p class={urgent ? 'urgent' : ''}>Call the plumber</p>\n\n<style>\n  .note { font-style: italic; }\n  .urgent { color: crimson; font-weight: bold; }\n</style>",
+      "gotcha": "A selector that matches nothing in this component's own markup is dropped, and Svelte warns \"Unused CSS selector\". That includes elements inside child components: style those in the child itself.",
+      "questionIds": [
+        "svelte-s1-styles-a",
+        "svelte-s1-styles-b",
+        "svelte-s1-styles-c",
+        "svelte-s1-styles-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "`Card.svelte` has `<style> p { color: red; } </style>`. The page shows a `<p>` inside `Card` and another `<p>` in `App.svelte`. Which turn red?",
+          "choices": [
+            "Both paragraphs",
+            "Only the one inside `Card`",
+            "Neither: CSS needs a class"
+          ],
+          "correct": 1,
+          "reveal": "A component's styles are scoped to that component: Svelte marks Card's own `<p>` with a generated class, and only that element matches."
+        },
+        {
+          "kind": "explain",
+          "title": "Only this component",
+          "text": "Write ordinary CSS in the `<style>` block. It styles the elements in this file only, so you can use simple selectors such as `p` or `.note` without clashing with other components.",
+          "code": "<p class=\"note\">Saved</p>\n\n<style>\n  .note { color: green; }\n</style>"
+        },
+        {
+          "kind": "explain",
+          "title": "How it works",
+          "text": "When Svelte compiles the component, it adds a class like `svelte-1abc2de` to every element a selector could match, and turns `.note` into `.note.svelte-1abc2de`. That generated class exists only in this component."
+        },
+        {
+          "kind": "explain",
+          "title": "Classes from values",
+          "text": "The `class` attribute takes an expression like any other attribute, which lets the script decide which class an element gets.",
+          "code": "<script>\n  const done = true;\n</script>\n\n<p class={done ? 'done' : 'todo'}>Water the plants</p>\n\n<style>\n  .done { text-decoration: line-through; }\n  .todo { font-weight: bold; }\n</style>"
+        },
+        {
+          "kind": "watch",
+          "text": "Run the lesson component: the first paragraph is italic, the second bold crimson. Nothing outside this component changes."
+        },
+        {
+          "kind": "gotcha",
+          "text": "A selector that matches nothing in this component's own markup is dropped, and Svelte warns \"Unused CSS selector\". That includes elements inside child components: style those in the child itself."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`<style>` rules apply to this component's own markup only.",
+            "Svelte adds a generated class to keep them scoped.",
+            "They don't reach into child components; `:global(...)` styles the whole page.",
+            "Unused selectors are dropped with a warning."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "svelte-lesson-onclick",
+      "conceptId": "svelte-onclick",
+      "mentalModel": "`onclick={handler}` on an element calls `handler` every time the element is clicked. The value in braces must be a function: either the name of one (`onclick={save}`) or an arrow function written in place (`onclick={() => save('draft')}`), which is how you pass arguments. Writing `onclick={save()}` calls `save` once, while the component is being set up, and never on a click.",
+      "snippet": "<script>\n  function hello() {\n    console.log('Hello!');\n  }\n  function greet(name) {\n    console.log('Hi, ' + name);\n  }\n</script>\n\n<button onclick={hello}>Say hello</button>\n<button onclick={() => greet('Ada')}>Greet Ada</button>",
+      "gotcha": "`onclick={greet('Ada')}` runs `greet` straight away, while the page is built, and gives its result (`undefined`) to the button, so clicks do nothing. Wrap the call in an arrow function: `onclick={() => greet('Ada')}`.",
+      "questionIds": [
+        "svelte-s1-onclick-a",
+        "svelte-s1-onclick-b",
+        "svelte-s1-onclick-c",
+        "svelte-s1-onclick-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "The button is clicked three times. How many times is `ping` printed?",
+          "code": "<script>\n  function ping() {\n    console.log('ping');\n  }\n</script>\n\n<button onclick={ping}>Ping</button>",
+          "choices": [
+            "Once, when the page loads",
+            "Three times",
+            "Four times"
+          ],
+          "correct": 1,
+          "reveal": "`onclick={ping}` hands the function itself to the button, which calls it on each click and never before."
+        },
+        {
+          "kind": "explain",
+          "title": "A function, not a call",
+          "text": "The button needs something it can call later. A function name without parentheses is exactly that.",
+          "code": "<script>\n  function shout() {\n    console.log('HEY');\n  }\n</script>\n\n<button onclick={shout}>Shout</button>"
+        },
+        {
+          "kind": "explain",
+          "title": "Passing arguments",
+          "text": "To call a function with arguments on a click, wrap the call in an arrow function. The arrow function is what the button calls; it then calls yours.",
+          "code": "<script>\n  function greet(name) {\n    console.log('Hi, ' + name);\n  }\n</script>\n\n<button onclick={() => greet('Ada')}>Greet Ada</button>\n<button onclick={() => greet('Bo')}>Greet Bo</button>"
+        },
+        {
+          "kind": "explain",
+          "title": "The event",
+          "text": "The handler receives an event object describing the click. Most handlers ignore it, but it is there when you need it, for example `event.target` is the clicked element.",
+          "code": "<button onclick={(event) => console.log(event.type)}>Which event?</button>"
+        },
+        {
+          "kind": "watch",
+          "text": "Run the lesson component and click each button: the output shows what each handler printed."
+        },
+        {
+          "kind": "gotcha",
+          "text": "`onclick={greet('Ada')}` runs `greet` straight away, while the page is built, and gives its result (`undefined`) to the button, so clicks do nothing. Wrap the call in an arrow function: `onclick={() => greet('Ada')}`."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`onclick={fn}` calls `fn` on every click.",
+            "Pass a function, not a call: `{fn}`, not `{fn()}`.",
+            "For arguments, wrap the call: `{() => fn(x)}`."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "svelte-lesson-counter",
+      "conceptId": "svelte-counter",
+      "mentalModel": "To make the page follow a value, declare it with `$state`: `let count = $state(0);`. Svelte then tracks it, and every change, such as `count += 1` in a click handler, redraws the parts of the markup that use it. In a component that uses runes like `$state`, a plain `let` is shown once and never updates the page. `$state` is a rune: a keyword built into Svelte that works in `.svelte` files.",
+      "snippet": "<script>\n  let count = $state(0);\n\n  function add() {\n    count += 1;\n  }\n</script>\n\n<button onclick={add}>Clicked {count} times</button>\n<button onclick={() => (count = 0)}>Reset</button>\n<p>{count >= 3 ? 'That is a lot of clicks' : 'Keep going'}</p>",
+      "gotcha": "Without `$state`, `count += 1` still changes the variable, but the screen keeps showing the old number. If clicking \"does nothing\", check that the value you change was declared with `$state`.",
+      "questionIds": [
+        "svelte-s1-counter-a",
+        "svelte-s1-counter-b",
+        "svelte-s1-counter-c",
+        "svelte-s1-counter-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "The button is clicked twice. What does it show?",
+          "code": "<script>\n  let n = 0;\n  let label = $state('Clicks');\n</script>\n\n<button onclick={() => n++}>{label}: {n}</button>",
+          "choices": [
+            "`Clicks: 2`",
+            "`Clicks: 0`",
+            "An error"
+          ],
+          "correct": 1,
+          "reveal": "`n` does go up to 2, but it is a plain `let`, so the page never redraws. Only `$state` values update the screen."
+        },
+        {
+          "kind": "explain",
+          "title": "Declare it with $state",
+          "text": "Wrap the starting value in `$state(...)`. The variable still holds a normal number, string or boolean; Svelte just knows to watch it.",
+          "code": "<script>\n  let likes = $state(0);\n</script>\n\n<button onclick={() => likes++}>Likes: {likes}</button>"
+        },
+        {
+          "kind": "explain",
+          "title": "Change it like any variable",
+          "text": "Assign, add, flip: any change to a `$state` variable updates every place in the markup that uses it.",
+          "code": "<script>\n  let name = $state('');\n  let likes = $state(0);\n</script>\n\n<button onclick={() => (name = 'Ada')}>Set name</button>\n<button onclick={() => likes++}>Like</button>\n<p>{name || 'Nobody'} has {likes} likes</p>"
+        },
+        {
+          "kind": "watch",
+          "text": "Run the lesson component, click a few times, then press Reset. The button label and the paragraph both follow `count`."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Without `$state`, `count += 1` still changes the variable, but the screen keeps showing the old number. If clicking \"does nothing\", check that the value you change was declared with `$state`."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`let x = $state(start)` makes a value the page follows.",
+            "Change it normally (`x++`, `x = 0`); the markup updates.",
+            "A plain `let` next to runes never updates the page."
+          ]
+        }
+      ]
+    },
     {
       "id": "svelte-lesson-components",
       "conceptId": "svelte-components",
@@ -308,6 +696,19 @@
         "svelte-s1-state-b",
         "svelte-s1-state-c",
         "svelte-s1-state-d"
+      ]
+    },
+    {
+      "id": "svelte-lesson-events",
+      "conceptId": "svelte-events",
+      "mentalModel": "DOM events use event attributes such as `onclick`; the handler can be an inline expression or a function reference. Components communicate an event upward by receiving a callback prop and calling it with useful data.",
+      "snippet": "<script>\n  let { onselect } = $props();\n  let selected = $state(false);\n  function choose() {\n    selected = true;\n    onselect?.(\"maple\");\n  }\n</script>\n\n<button onclick={choose}>Choose</button>\n<p>{selected ? \"Selected\" : \"Waiting\"}</p>",
+      "gotcha": "A callback prop is an ordinary function value; Svelte does not synthesize a legacy component event from its name.",
+      "questionIds": [
+        "svelte-s1-events-a",
+        "svelte-s1-events-b",
+        "svelte-s1-events-c",
+        "svelte-s1-events-d"
       ]
     },
     {
@@ -376,29 +777,16 @@
       ]
     },
     {
-      "id": "svelte-lesson-events",
-      "conceptId": "svelte-events",
-      "mentalModel": "DOM events use event attributes such as `onclick`; the handler can be an inline expression or a function reference. Components communicate an event upward by receiving a callback prop and calling it with useful data.",
-      "snippet": "<script>\n  let { onselect } = $props();\n  let selected = $state(false);\n  function choose() {\n    selected = true;\n    onselect?.(\"maple\");\n  }\n</script>\n\n<button onclick={choose}>Choose</button>\n<p>{selected ? \"Selected\" : \"Waiting\"}</p>",
-      "gotcha": "A callback prop is an ordinary function value; Svelte does not synthesize a legacy component event from its name.",
+      "id": "svelte-lesson-pitfalls",
+      "conceptId": "svelte-pitfalls",
+      "mentalModel": "Reactivity is tracked where a rune-backed value is read. Copying a value out of reactive state (`let total = price * qty`, `$state(prop)`, destructuring a `$state` object) leaves a plain snapshot that never updates, while `$derived` keeps the relationship live. An `$effect` that writes state it also reads triggers itself again and loops.",
+      "snippet": "<script>\n  let { price } = $props();\n  let qty = $state(1);\n  let snapshot = price * qty;\n  let total = $derived(price * qty);\n</script>\n\n<button onclick={() => qty++}>Add</button>\n<p>{snapshot} vs {total}</p>",
+      "gotcha": "A plain `let` computed from state or props is evaluated once; use `$derived`. And an `$effect` such as `log = [...log, n]` reads and writes `log`, so it re-runs until Svelte aborts with an update-depth error.",
       "questionIds": [
-        "svelte-s1-events-a",
-        "svelte-s1-events-b",
-        "svelte-s1-events-c",
-        "svelte-s1-events-d"
-      ]
-    },
-    {
-      "id": "svelte-lesson-bindings",
-      "conceptId": "svelte-bindings",
-      "mentalModel": "Bindings connect a DOM property or group of controls to component state. `bind:value` updates text and form values, `bind:this` exposes an element or component instance, and group bindings keep related inputs in one state value.",
-      "snippet": "<script>\n  let name = $state(\"\");\n  let input = $state();\n</script>\n\n<input bind:this={input} bind:value={name} />\n<p>Hello {name}</p>\n<button onclick={() => input?.focus()}>Focus</button>",
-      "gotcha": "A `bind:this` reference is available after the element is mounted; it is not a server-rendered DOM node.",
-      "questionIds": [
-        "svelte-s1-bindings-a",
-        "svelte-s1-bindings-b",
-        "svelte-s1-bindings-c",
-        "svelte-s1-bindings-d"
+        "svelte-s1-pitfalls-a",
+        "svelte-s1-pitfalls-b",
+        "svelte-s1-pitfalls-c",
+        "svelte-s1-pitfalls-d"
       ]
     },
     {
@@ -428,16 +816,16 @@
       ]
     },
     {
-      "id": "svelte-lesson-snippets",
-      "conceptId": "svelte-snippets",
-      "mentalModel": "A snippet defines reusable markup that can accept parameters, and `{@render ...}` inserts its rendered result. The `children` prop is the conventional way to render markup supplied between a component’s opening and closing tags.",
-      "snippet": "<script>\n  let { title, children } = $props();\n</script>\n\n<section>\n  <h2>{title}</h2>\n  {@render children?.()}\n</section>",
-      "gotcha": "A snippet is a renderable value; interpolating its name as ordinary text does not render its markup.",
+      "id": "svelte-lesson-bindings",
+      "conceptId": "svelte-bindings",
+      "mentalModel": "Bindings connect a DOM property or group of controls to component state. `bind:value` updates text and form values, `bind:this` exposes an element or component instance, and group bindings keep related inputs in one state value.",
+      "snippet": "<script>\n  let name = $state(\"\");\n  let input = $state();\n</script>\n\n<input bind:this={input} bind:value={name} />\n<p>Hello {name}</p>\n<button onclick={() => input?.focus()}>Focus</button>",
+      "gotcha": "A `bind:this` reference is available after the element is mounted; it is not a server-rendered DOM node.",
       "questionIds": [
-        "svelte-s1-snippets-a",
-        "svelte-s1-snippets-b",
-        "svelte-s1-snippets-c",
-        "svelte-s1-snippets-d"
+        "svelte-s1-bindings-a",
+        "svelte-s1-bindings-b",
+        "svelte-s1-bindings-c",
+        "svelte-s1-bindings-d"
       ]
     },
     {
@@ -451,6 +839,32 @@
         "svelte-s1-attributes-b",
         "svelte-s1-attributes-c",
         "svelte-s1-attributes-d"
+      ]
+    },
+    {
+      "id": "svelte-lesson-snippets",
+      "conceptId": "svelte-snippets",
+      "mentalModel": "A snippet defines reusable markup that can accept parameters, and `{@render ...}` inserts its rendered result. The `children` prop is the conventional way to render markup supplied between a component’s opening and closing tags.",
+      "snippet": "<script>\n  let { title, children } = $props();\n</script>\n\n<section>\n  <h2>{title}</h2>\n  {@render children?.()}\n</section>",
+      "gotcha": "A snippet is a renderable value; interpolating its name as ordinary text does not render its markup.",
+      "questionIds": [
+        "svelte-s1-snippets-a",
+        "svelte-s1-snippets-b",
+        "svelte-s1-snippets-c",
+        "svelte-s1-snippets-d"
+      ]
+    },
+    {
+      "id": "svelte-lesson-composition",
+      "conceptId": "svelte-composition",
+      "mentalModel": "Composition combines components through explicit inputs, callbacks, and rendered children. Data generally flows down through props and events or callback calls flow up, which makes ownership and update paths easier to follow.",
+      "snippet": "<script>\n  import Row from \"./Row.svelte\";\n  let { records, onremove } = $props();\n</script>\n\n{#each records as record (record.id)}\n  <Row item={record} onremove={() => onremove(record.id)} />\n{/each}",
+      "gotcha": "Passing a callback does not transfer ownership of the parent collection; the parent decides how to update it.",
+      "questionIds": [
+        "svelte-s1-composition-a",
+        "svelte-s1-composition-b",
+        "svelte-s1-composition-c",
+        "svelte-s1-composition-d"
       ]
     },
     {
@@ -506,32 +920,6 @@
       ]
     },
     {
-      "id": "svelte-lesson-pitfalls",
-      "conceptId": "svelte-pitfalls",
-      "mentalModel": "Reactivity is tracked where a rune-backed value is read. Copying a value out of reactive state (`let total = price * qty`, `$state(prop)`, destructuring a `$state` object) leaves a plain snapshot that never updates, while `$derived` keeps the relationship live. An `$effect` that writes state it also reads triggers itself again and loops.",
-      "snippet": "<script>\n  let { price } = $props();\n  let qty = $state(1);\n  let snapshot = price * qty;\n  let total = $derived(price * qty);\n</script>\n\n<button onclick={() => qty++}>Add</button>\n<p>{snapshot} vs {total}</p>",
-      "gotcha": "A plain `let` computed from state or props is evaluated once; use `$derived`. And an `$effect` such as `log = [...log, n]` reads and writes `log`, so it re-runs until Svelte aborts with an update-depth error.",
-      "questionIds": [
-        "svelte-s1-pitfalls-a",
-        "svelte-s1-pitfalls-b",
-        "svelte-s1-pitfalls-c",
-        "svelte-s1-pitfalls-d"
-      ]
-    },
-    {
-      "id": "svelte-lesson-composition",
-      "conceptId": "svelte-composition",
-      "mentalModel": "Composition combines components through explicit inputs, callbacks, and rendered children. Data generally flows down through props and events or callback calls flow up, which makes ownership and update paths easier to follow.",
-      "snippet": "<script>\n  import Row from \"./Row.svelte\";\n  let { records, onremove } = $props();\n</script>\n\n{#each records as record (record.id)}\n  <Row item={record} onremove={() => onremove(record.id)} />\n{/each}",
-      "gotcha": "Passing a callback does not transfer ownership of the parent collection; the parent decides how to update it.",
-      "questionIds": [
-        "svelte-s1-composition-a",
-        "svelte-s1-composition-b",
-        "svelte-s1-composition-c",
-        "svelte-s1-composition-d"
-      ]
-    },
-    {
       "id": "svelte-lesson-routing",
       "conceptId": "svelte-routing",
       "mentalModel": "SvelteKit maps files under `src/routes` to URL routes, and bracketed folder names define dynamic parameters. A `+page.svelte` file renders the page for that route and can read route data supplied by its load function.",
@@ -558,19 +946,6 @@
       ]
     },
     {
-      "id": "svelte-lesson-actions",
-      "conceptId": "svelte-actions",
-      "mentalModel": "Form actions handle submissions on the server and can work with ordinary HTML form posts. `use:enhance` progressively enhances the form when JavaScript is available while preserving the server action as the baseline.",
-      "snippet": "// src/routes/comments/+page.server.js\nimport { fail } from '@sveltejs/kit';\n\nexport const actions = {\n  default: async ({ request }) => {\n    const data = await request.formData();\n    const text = data.get('text');\n    if (!text) return fail(400, { message: 'Write something first' });\n    return { message: 'Posted' };\n  }\n};\n\n// src/routes/comments/+page.svelte\n<script>\n  import { enhance } from '$app/forms';\n  let { form } = $props();\n</script>\n\n<form method=\"POST\" use:enhance>\n  <textarea name=\"text\"></textarea>\n  <button>Post</button>\n</form>\n<p>{form?.message}</p>",
-      "gotcha": "An action result is exposed through form state; it is not the same as a page load result.",
-      "questionIds": [
-        "svelte-s1-actions-a",
-        "svelte-s1-actions-b",
-        "svelte-s1-actions-c",
-        "svelte-s1-actions-d"
-      ]
-    },
-    {
       "id": "svelte-lesson-server",
       "conceptId": "svelte-server",
       "mentalModel": "Server-only modules keep database access, credentials, and other private logic out of browser bundles. `+server.js` endpoints return HTTP responses, hooks wrap request handling, and `src/lib/server` (imported as `#lib/server/...`; SvelteKit 3 replaced `$lib` with the `#lib` subpath import) holds private library code. Private environment variables are declared in `src/env.js` and read from `$app/env/private`, which client code cannot import either.",
@@ -581,6 +956,19 @@
         "svelte-s1-server-b",
         "svelte-s1-server-c",
         "svelte-s1-server-d"
+      ]
+    },
+    {
+      "id": "svelte-lesson-actions",
+      "conceptId": "svelte-actions",
+      "mentalModel": "Form actions handle submissions on the server and can work with ordinary HTML form posts. `use:enhance` progressively enhances the form when JavaScript is available while preserving the server action as the baseline.",
+      "snippet": "// src/routes/comments/+page.server.js\nimport { fail } from '@sveltejs/kit';\n\nexport const actions = {\n  default: async ({ request }) => {\n    const data = await request.formData();\n    const text = data.get('text');\n    if (!text) return fail(400, { message: 'Write something first' });\n    return { message: 'Posted' };\n  }\n};\n\n// src/routes/comments/+page.svelte\n<script>\n  import { enhance } from '$app/forms';\n  let { form } = $props();\n</script>\n\n<form method=\"POST\" use:enhance>\n  <textarea name=\"text\"></textarea>\n  <button>Post</button>\n</form>\n<p>{form?.message}</p>",
+      "gotcha": "An action result is exposed through form state; it is not the same as a page load result.",
+      "questionIds": [
+        "svelte-s1-actions-a",
+        "svelte-s1-actions-b",
+        "svelte-s1-actions-c",
+        "svelte-s1-actions-d"
       ]
     },
     {
@@ -611,6 +999,427 @@
     }
   ],
   "questions": [
+    {
+      "id": "svelte-s1-file-a",
+      "conceptIds": [
+        "svelte-file"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What text does this component show, top to bottom?\n\n```svelte\n<script>\n  const city = 'Oslo';\n</script>\n\n<p>Weather in city</p>\n<p>Weather in {city}</p>\n```",
+      "choices": [
+        "`Weather in Oslo Weather in Oslo`",
+        "`Weather in city Weather in Oslo`",
+        "`Weather in city Weather in city`",
+        "An error: `city` is used outside the script"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Only names inside curly braces are replaced by their value."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-file-b",
+      "conceptIds": [
+        "svelte-file"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Select every file content that is a complete component Svelte can compile and show without an error.",
+      "choices": [
+        "`<p>Hello</p>`",
+        "`<script>const n = 1;</script><p>{n}</p>`",
+        "`<style>p { color: red; }</style>`",
+        "`<p>{price}</p>` (and nothing else)",
+        "`<script>const n = 1;</script><script>const m = 2;</script><p>{n}</p>`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Every part of a component is optional, but a name in braces must exist, and there is only one top-level script."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-file-c",
+      "conceptIds": [
+        "svelte-file"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "This component is saved as `PriceTag.svelte`. Another component imports it with `import PriceTag from './PriceTag.svelte';`. What tag does it write in its markup to show it? Type the tag.\n\n```svelte\n<script>\n  const total = '12 EUR';\n</script>\n\n<span>{total}</span>\n```",
+      "answerKey": {
+        "accept": [
+          "<PriceTag />",
+          "<PriceTag/>",
+          "<PriceTag></PriceTag>"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "A component is used like an HTML element, under the name it was imported as, starting with a capital letter."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-file-d",
+      "conceptIds": [
+        "svelte-file"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This component should show a heading and a price, but Svelte refuses to compile it. Click the line responsible.\n\n```svelte\n<script>\n  const product = 'Lamp';\n  const price = 40;\n<script>\n\n<h1>{product}</h1>\n<p>{price} EUR</p>\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "Look at how the script block is closed."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-expressions-a",
+      "conceptIds": [
+        "svelte-expressions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does the paragraph show?\n\n```svelte\n<script>\n  const qty = 3;\n  const price = 2;\n</script>\n\n<p>{qty} x {price} = {qty * price}</p>\n```",
+      "choices": [
+        "`{qty} x {price} = {qty * price}`",
+        "`3 x 2 = 3 * 2`",
+        "`3 x 2 = 6`",
+        "`qty x price = 6`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Each pair of braces is replaced by the value of what is inside it."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-expressions-b",
+      "conceptIds": [
+        "svelte-expressions"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the paragraph shows `Sold out` when `stock` is 0 and `In stock` otherwise.\n\n```svelte\n<script>\n  const stock = 0;\n</script>\n\n<p>{stock === 0 ___ 'Sold out' : 'In stock'}</p>\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "?"
+          ]
+        ]
+      },
+      "hints": [
+        "You need the operator that goes between a condition and the value used when it is true."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-expressions-c",
+      "conceptIds": [
+        "svelte-expressions"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What text does this component show?\n\n```svelte\n<script>\n  const tags = ['a', 'b', 'c'];\n</script>\n\n<p>{tags.join('-')} ({tags.length})</p>\n```",
+      "answerKey": {
+        "accept": [
+          "a-b-c (3)"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "`join` puts the separator between the items; the parentheses are plain text."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-expressions-d",
+      "conceptIds": [
+        "svelte-expressions"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This component should show `Total: 12`, but it doesn't compile. Click the line responsible.\n\n```svelte\n<script>\n  const price = 4;\n  const qty = 3;\n</script>\n\n<p>Total: {let t = price * qty}</p>\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "What may go inside curly braces in the markup: a value, or a statement?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-styles-a",
+      "conceptIds": [
+        "svelte-styles"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "`Note.svelte` is the first file below and `App.svelte` the second. Which paragraphs on the page are bold?\n\n```svelte\n<p>From the note</p>\n\n<style>\n  p { font-weight: bold; }\n</style>\n\n<!-- App.svelte -->\n<script>\n  import Note from './Note.svelte';\n</script>\n\n<p>Intro</p>\n<Note />\n```",
+      "choices": [
+        "Both",
+        "Only \"Intro\"",
+        "Neither",
+        "Only \"From the note\""
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Which file is the `<style>` block in, and which paragraphs are in that file?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-styles-b",
+      "conceptIds": [
+        "svelte-styles"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Select every true sentence about a component's `<style>` block.",
+      "choices": [
+        "Its rules apply only to elements in this component's own markup",
+        "A `p` rule also styles paragraphs inside child components",
+        "`:global(p)` styles every paragraph on the page",
+        "It must come before the markup",
+        "A selector that matches nothing in this component is removed, with a warning"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "Scoping is per file. Think about where a child component's elements are written."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-styles-c",
+      "conceptIds": [
+        "svelte-styles"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with an expression so the paragraph gets the class `large`, taken from the variable.\n\n```svelte\n<script>\n  const size = 'large';\n</script>\n\n<p class={___}>Welcome</p>\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "size"
+          ]
+        ]
+      },
+      "hints": [
+        "The variable already holds the class name."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-styles-d",
+      "conceptIds": [
+        "svelte-styles"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The first paragraph should be italic, but it isn't, and Svelte warns `Unused CSS selector \".intros\"`. Click the line responsible.\n\n```svelte\n<p class=\"intro\">Welcome back</p>\n<p>Three new messages</p>\n\n<style>\n  .intros { font-style: italic; }\n</style>\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Compare the class in the markup with the selector, letter by letter."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-onclick-a",
+      "conceptIds": [
+        "svelte-onclick"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The user clicks the button twice. What is printed?\n\n```svelte\n<script>\n  function save(kind) {\n    console.log('saved ' + kind);\n  }\n</script>\n\n<button onclick={() => save('draft')}>Save draft</button>\n```",
+      "choices": [
+        "`saved draft` once",
+        "Nothing",
+        "`saved kind` twice",
+        "`saved draft` twice"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "The arrow function runs on each click and passes the text 'draft' as `kind`."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-onclick-b",
+      "conceptIds": [
+        "svelte-onclick"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Each click should print `bye`. Instead `bye` is printed once as the page loads and clicks do nothing. Click the line responsible.\n\n```svelte\n<script>\n  function leave() {\n    console.log('bye');\n  }\n</script>\n\n<button onclick={leave()}>Leave</button>\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "When does `leave()` with parentheses run?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-onclick-c",
+      "conceptIds": [
+        "svelte-onclick"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so each click prints `added 5`.\n\n```svelte\n<script>\n  function add(n) {\n    console.log('added ' + n);\n  }\n</script>\n\n<button onclick={___ add(5)}>Add 5</button>\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "() =>",
+            "()=>"
+          ]
+        ]
+      },
+      "hints": [
+        "The button needs a function that calls `add(5)`, not the result of calling it."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-onclick-d",
+      "conceptIds": [
+        "svelte-onclick"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "The script defines `function hi() { console.log('hi'); }`. Select every button that prints `hi` exactly twice when it is clicked twice.",
+      "choices": [
+        "`<button onclick={hi}>`",
+        "`<button onclick={hi()}>`",
+        "`<button onclick={() => hi()}>`",
+        "`<button onclick={(event) => hi()}>`",
+        "`<button onclick={() => hi}>`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "For each one, ask what the button receives: a function that calls `hi`, or something else."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-counter-a",
+      "conceptIds": [
+        "svelte-counter"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The user clicks `+1` three times. What does the paragraph show?\n\n```svelte\n<script>\n  let score = $state(10);\n</script>\n\n<button onclick={() => (score += 1)}>+1</button>\n<p>Score: {score}</p>\n```",
+      "choices": [
+        "`Score: 10`",
+        "`Score: 13`",
+        "`Score: 3`",
+        "`Score: 11`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The score starts at 10 and each click adds one."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-counter-b",
+      "conceptIds": [
+        "svelte-counter"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Clicking the button should count up, but the number stays at 0. Click the line responsible.\n\n```svelte\n<script>\n  let title = $state('Taps');\n  let taps = 0;\n</script>\n\n<button onclick={() => taps++}>{title}: {taps}</button>\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Which of the two variables can the page follow?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-counter-c",
+      "conceptIds": [
+        "svelte-counter"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the button switches between `Lights off` and `Lights on` on each click.\n\n```svelte\n<script>\n  let lights = ___(false);\n</script>\n\n<button onclick={() => (lights = !lights)}>Lights {lights ? 'on' : 'off'}</button>\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "$state"
+          ]
+        ]
+      },
+      "hints": [
+        "The page has to follow `lights` as it changes."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-counter-d",
+      "conceptIds": [
+        "svelte-counter"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The user clicks Add, Add, Reset, Add. What number does the paragraph show at the end?\n\n```svelte\n<script>\n  let total = $state(0);\n</script>\n\n<button onclick={() => (total += 5)}>Add</button>\n<button onclick={() => (total = 0)}>Reset</button>\n<p>{total}</p>\n```",
+      "answerKey": {
+        "accept": [
+          "5"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Reset sets the total back to 0; only what comes after it counts."
+      ],
+      "difficulty": 3
+    },
     {
       "id": "svelte-s1-components-a",
       "conceptIds": [
@@ -929,6 +1738,89 @@
         "Typing and ticking assign into the properties of `form`; what must `form` be for those writes to update the paragraph?"
       ],
       "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-events-a",
+      "conceptIds": [
+        "svelte-events"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The buttons are clicked in this order: Add, Bigger steps, Add, Add. What number does the paragraph show at the end?\n\n```svelte\n<script>\n  let count = $state(0);\n  let step = $state(2);\n</script>\n\n<button onclick={() => (count += step)}>Add</button>\n<button onclick={() => (step = 5)}>Bigger steps</button>\n<p>{count}</p>\n```",
+      "answerKey": {
+        "accept": [
+          "12"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "The second button does not change `count`; it changes what each later Add click contributes."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-events-b",
+      "conceptIds": [
+        "svelte-events"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Typing in the box should update the heading to `Results for` followed by the typed text, but typing leaves the heading unchanged. Click the line responsible.\n\n```svelte\n<script>\n  let query = $state('');\n</script>\n\n<input oninput={() => (query = e.target.value)} />\n<h2>Results for {query}</h2>\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Where does the handler on line 5 get the `e` it reads from?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-events-c",
+      "conceptIds": [
+        "svelte-events"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A Stepper child calls the callback it receives; the parent passes a function that doubles. The + button is clicked twice. What does the paragraph show?\n\n```svelte\n<!-- Stepper.svelte -->\n<script>\n  let { value, onchange } = $props();\n</script>\n\n<button onclick={() => onchange(value + 1)}>+</button>\n<span>{value}</span>\n\n<!-- App.svelte -->\n<script>\n  import Stepper from './Stepper.svelte';\n  let qty = $state(1);\n</script>\n\n<Stepper value={qty} onchange={(next) => (qty = next * 2)} />\n<p>Quantity: {qty}</p>\n```",
+      "choices": [
+        "`Quantity: 3`, because every click adds one to the quantity",
+        "`Quantity: 5`, because only the first click is doubled",
+        "`Quantity: 10`, because each click passes value + 1 and the parent doubles it",
+        "`Quantity: 4`, because the second click passes the same number again"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-events-d",
+      "conceptIds": [
+        "svelte-events"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "List calls `onremove(item.id)` when its Remove button is pressed. The parent below fills in the attribute marked `ATTR`. Which values for it make pressing the Remove button next to Cake remove only Cake from the list?\n\n```svelte\n<!-- List.svelte -->\n<script>\n  let { items, onremove } = $props();\n</script>\n\n{#each items as item (item.id)}\n  <span>{item.name}</span>\n  <button onclick={() => onremove(item.id)}>Remove</button>\n{/each}\n\n<!-- App.svelte -->\n<script>\n  import List from './List.svelte';\n  let items = $state([{ id: 1, name: 'Tea' }, { id: 2, name: 'Cake' }]);\n  function remove(id) {\n    items = items.filter((i) => i.id !== id);\n  }\n</script>\n\n<List {items} onremove={ATTR} />\n```",
+      "choices": [
+        "`remove`",
+        "`(id) => remove(id)`",
+        "`() => remove`",
+        "`() => remove()`",
+        "`(item) => remove(item.id)`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "A callback prop is only useful if the value passed in is itself a function that accepts the id and does the removal."
+      ],
+      "difficulty": 4
     },
     {
       "id": "svelte-s1-state-proxies-a",
@@ -1327,165 +2219,88 @@
       "difficulty": 4
     },
     {
-      "id": "svelte-s1-events-a",
+      "id": "svelte-s1-pitfalls-a",
       "conceptIds": [
-        "svelte-events"
-      ],
-      "stage": 1,
-      "type": "short_answer",
-      "prompt": "The buttons are clicked in this order: Add, Bigger steps, Add, Add. What number does the paragraph show at the end?\n\n```svelte\n<script>\n  let count = $state(0);\n  let step = $state(2);\n</script>\n\n<button onclick={() => (count += step)}>Add</button>\n<button onclick={() => (step = 5)}>Bigger steps</button>\n<p>{count}</p>\n```",
-      "answerKey": {
-        "accept": [
-          "12"
-        ],
-        "match": "number"
-      },
-      "hints": [
-        "The second button does not change `count`; it changes what each later Add click contributes."
-      ],
-      "difficulty": 1
-    },
-    {
-      "id": "svelte-s1-events-b",
-      "conceptIds": [
-        "svelte-events"
-      ],
-      "stage": 1,
-      "type": "spot_error",
-      "prompt": "Typing in the box should update the heading to `Results for` followed by the typed text, but typing leaves the heading unchanged. Click the line responsible.\n\n```svelte\n<script>\n  let query = $state('');\n</script>\n\n<input oninput={() => (query = e.target.value)} />\n<h2>Results for {query}</h2>\n```",
-      "answerKey": {
-        "lines": [
-          5
-        ]
-      },
-      "hints": [
-        "Where does the handler on line 5 get the `e` it reads from?"
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "svelte-s1-events-c",
-      "conceptIds": [
-        "svelte-events"
+        "svelte-pitfalls"
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "A Stepper child calls the callback it receives; the parent passes a function that doubles. The + button is clicked twice. What does the paragraph show?\n\n```svelte\n<!-- Stepper.svelte -->\n<script>\n  let { value, onchange } = $props();\n</script>\n\n<button onclick={() => onchange(value + 1)}>+</button>\n<span>{value}</span>\n\n<!-- App.svelte -->\n<script>\n  import Stepper from './Stepper.svelte';\n  let qty = $state(1);\n</script>\n\n<Stepper value={qty} onchange={(next) => (qty = next * 2)} />\n<p>Quantity: {qty}</p>\n```",
+      "prompt": "The button is clicked once. What does it show afterwards?\n\n```svelte\n<script>\n  let count = $state(0);\n  function makeLabel(n) {\n    return { get text() { return `Count: ${n}`; } };\n  }\n  const label = makeLabel(count);\n</script>\n\n<button onclick={() => count++}>{label.text}</button>\n```",
       "choices": [
-        "`Quantity: 3`, because every click adds one to the quantity",
-        "`Quantity: 5`, because only the first click is doubled",
-        "`Quantity: 10`, because each click passes value + 1 and the parent doubles it",
-        "`Quantity: 4`, because the second click passes the same number again"
-      ],
-      "answerKey": {
-        "correct": 2
-      },
-      "hints": [],
-      "difficulty": 3
-    },
-    {
-      "id": "svelte-s1-events-d",
-      "conceptIds": [
-        "svelte-events"
-      ],
-      "stage": 1,
-      "type": "multi_select",
-      "prompt": "List calls `onremove(item.id)` when its Remove button is pressed. The parent below fills in the attribute marked `ATTR`. Which values for it make pressing the Remove button next to Cake remove only Cake from the list?\n\n```svelte\n<!-- List.svelte -->\n<script>\n  let { items, onremove } = $props();\n</script>\n\n{#each items as item (item.id)}\n  <span>{item.name}</span>\n  <button onclick={() => onremove(item.id)}>Remove</button>\n{/each}\n\n<!-- App.svelte -->\n<script>\n  import List from './List.svelte';\n  let items = $state([{ id: 1, name: 'Tea' }, { id: 2, name: 'Cake' }]);\n  function remove(id) {\n    items = items.filter((i) => i.id !== id);\n  }\n</script>\n\n<List {items} onremove={ATTR} />\n```",
-      "choices": [
-        "`remove`",
-        "`(id) => remove(id)`",
-        "`() => remove`",
-        "`() => remove()`",
-        "`(item) => remove(item.id)`"
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "hints": [
-        "A callback prop is only useful if the value passed in is itself a function that accepts the id and does the removal."
-      ],
-      "difficulty": 4
-    },
-    {
-      "id": "svelte-s1-bindings-a",
-      "conceptIds": [
-        "svelte-bindings"
-      ],
-      "stage": 1,
-      "type": "mcq",
-      "prompt": "The user types 3 into the field. What does the paragraph show?\n\n```svelte\n<script>\n  let qty = $state(0);\n</script>\n\n<input type=\"number\" bind:value={qty} />\n<p>Next: {qty + 1}</p>\n```",
-      "choices": [
-        "`Next: 31`, because the typed value is a string and `+` concatenates",
-        "`Next: 4`, because `bind:value` on a number input stores a number",
-        "`Next: 1`, because the state only updates when the field loses focus",
-        "`Next: NaN`, because `qty` starts at 0 and no number was parsed"
+        "`Count: 1`, because a getter always reads the latest state",
+        "`Count: 0`, because `makeLabel` received the number 0, not the live `count`",
+        "An error, because `n` is not declared with `$state`",
+        "`Count: 1`, but only after the next click flushes the update"
       ],
       "answerKey": {
         "correct": 1
       },
       "hints": [],
-      "difficulty": 1
+      "difficulty": 2
     },
     {
-      "id": "svelte-s1-bindings-b",
+      "id": "svelte-s1-pitfalls-b",
       "conceptIds": [
-        "svelte-bindings"
+        "svelte-pitfalls"
       ],
       "stage": 1,
-      "type": "fill_blank",
-      "prompt": "The learner ticks Tue and then Mon. Fill the blanks so that `days` collects the values of whichever boxes are ticked and the paragraph lists them.\n\n```svelte\n<script>\n  let days = $state([]);\n</script>\n\n<label><input type=\"checkbox\" value=\"Mon\" bind:___={days} /> Mon</label>\n<label><input type=\"checkbox\" value=\"Tue\" bind:___={days} /> Tue</label>\n<p>Chosen: {days.join(', ')}</p>\n```",
+      "type": "spot_error",
+      "prompt": "The parent starts with plan \"Basic\" and the Upgrade button sets it to \"Pro\". The heading in Badge.svelte should then read PRO, but it keeps saying BASIC. Click the line responsible.\n\n```svelte\n<script>\n  let { plan } = $props();\n  let label = $state(plan.toUpperCase());\n</script>\n\n<h2>{label}</h2>\n```",
       "answerKey": {
-        "blanks": [
-          [
-            "group"
-          ],
-          [
-            "group"
-          ]
+        "lines": [
+          3
         ]
       },
       "hints": [
-        "One directive can link several checkboxes to a single array in state; it takes the checkboxes' own `value` attributes."
+        "Which declaration reads `plan` only once, at the moment the component is created?"
       ],
       "difficulty": 2
     },
     {
-      "id": "svelte-s1-bindings-c",
+      "id": "svelte-s1-pitfalls-c",
       "conceptIds": [
-        "svelte-bindings"
+        "svelte-pitfalls"
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "The button is clicked twice. What is the last line written to the console? (Answer with the exact text.)\n\n```svelte\n<script>\n  let panel = $state();\n  let open = $state(false);\n  $effect(() => {\n    console.log(panel ? panel.tagName : 'no panel');\n  });\n</script>\n\n<button onclick={() => (open = !open)}>Toggle</button>\n{#if open}<section bind:this={panel}>Details</section>{/if}\n```",
+      "prompt": "The Add button is clicked twice. What does the paragraph show? Give the four numbers in order, separated by spaces.\n\n```svelte\n<script>\n  let cart = $state({ qty: 1, price: 5 });\n  const { qty, price } = cart;\n  let total = $derived(cart.qty * cart.price);\n  let label = $derived(qty * price);\n</script>\n\n<button onclick={() => { cart.qty += 1; cart.price += 1; }}>Add</button>\n<p>{cart.qty} {qty} {total} {label}</p>\n```",
       "answerKey": {
         "accept": [
-          "no panel"
+          "3 1 21 5",
+          "3, 1, 21, 5"
         ],
         "match": "text"
       },
       "hints": [
-        "Consider what `panel` holds after the `<section>` has been removed from the page again."
+        "Two of the four values read `cart` at the moment they are displayed; the other two were taken from it once, when the component was created."
       ],
       "difficulty": 3
     },
     {
-      "id": "svelte-s1-bindings-d",
+      "id": "svelte-s1-pitfalls-d",
       "conceptIds": [
-        "svelte-bindings"
+        "svelte-pitfalls"
       ],
       "stage": 1,
-      "type": "spot_error",
-      "prompt": "A parent renders `<Field label=\"Name\" bind:value={name} />` next to `<p>Hello {name}</p>`, with `name` starting as `'Ada'`. Typing in the field should change the greeting, but the greeting stays `Hello Ada`. Below is Field.svelte. Click the line responsible.\n\n```svelte\n<script>\n  let { label, value } = $props();\n</script>\n\n<label>{label} <input bind:value={value} /></label>\n```",
+      "type": "multi_select",
+      "prompt": "A component declares the state below. Each choice is the full body of an `$effect` placed after these declarations. Which effects re-trigger themselves until Svelte aborts with an update-depth error?\n\n```svelte\n<script>\n  let items = $state([1, 2]);\n  let price = $state(3);\n  let total = $state(0);\n  let count = $state(0);\n  let latest = $state(0);\n  let history = $state([]);\n</script>\n```",
+      "choices": [
+        "total = items.length * price;",
+        "count = count + 1;",
+        "latest = count;",
+        "history = [...history, count];",
+        "if (count > 5) count = 5;",
+        "history.push(count);"
+      ],
       "answerKey": {
-        "lines": [
-          2
+        "correct": [
+          1,
+          3,
+          5
         ]
       },
       "hints": [
-        "The parent offers a two-way link; what must the child do in its `$props()` declaration to accept one?"
+        "An effect re-runs when state it reads changes; ask for each choice whether the state it assigns is also one it reads."
       ],
       "difficulty": 4
     },
@@ -1660,79 +2475,82 @@
       "difficulty": 4
     },
     {
-      "id": "svelte-s1-snippets-a",
+      "id": "svelte-s1-bindings-a",
       "conceptIds": [
-        "svelte-snippets"
+        "svelte-bindings"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The user types 3 into the field. What does the paragraph show?\n\n```svelte\n<script>\n  let qty = $state(0);\n</script>\n\n<input type=\"number\" bind:value={qty} />\n<p>Next: {qty + 1}</p>\n```",
+      "choices": [
+        "`Next: 31`, because the typed value is a string and `+` concatenates",
+        "`Next: 4`, because `bind:value` on a number input stores a number",
+        "`Next: 1`, because the state only updates when the field loses focus",
+        "`Next: NaN`, because `qty` starts at 0 and no number was parsed"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-bindings-b",
+      "conceptIds": [
+        "svelte-bindings"
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Fill the blank so each row renders like `Tea: 2` (name and quantity), using one of the two snippets.\n\n```svelte\n<script>\n  let { items } = $props();\n</script>\n\n{#snippet full(item)}\n  <li>{item.name}: {item.qty}</li>\n{/snippet}\n\n{#snippet short(item)}\n  <li>{item.name}</li>\n{/snippet}\n\n<ul>\n  {#each items as item}\n    {@render ___(item)}\n  {/each}\n</ul>\n```",
+      "prompt": "The learner ticks Tue and then Mon. Fill the blanks so that `days` collects the values of whichever boxes are ticked and the paragraph lists them.\n\n```svelte\n<script>\n  let days = $state([]);\n</script>\n\n<label><input type=\"checkbox\" value=\"Mon\" bind:___={days} /> Mon</label>\n<label><input type=\"checkbox\" value=\"Tue\" bind:___={days} /> Tue</label>\n<p>Chosen: {days.join(', ')}</p>\n```",
       "answerKey": {
         "blanks": [
           [
-            "full"
+            "group"
+          ],
+          [
+            "group"
           ]
         ]
       },
       "hints": [
-        "Look at what each snippet puts inside its `<li>`."
+        "One directive can link several checkboxes to a single array in state; it takes the checkboxes' own `value` attributes."
       ],
-      "difficulty": 1
-    },
-    {
-      "id": "svelte-s1-snippets-b",
-      "conceptIds": [
-        "svelte-snippets"
-      ],
-      "stage": 1,
-      "type": "mcq",
-      "prompt": "Panel renders a `header` snippet and its `children`. What text does App render?\n\n```svelte\n<!-- Panel.svelte -->\n<script>\n  let { header, children } = $props();\n</script>\n\n<section>\n  <h2>{@render header()}</h2>\n  {@render children?.()}\n</section>\n\n<!-- App.svelte -->\n<script>\n  import Panel from './Panel.svelte';\n</script>\n\n<Panel>\n  {#snippet header()}Inbox{/snippet}\n  <p>3 new</p>\n</Panel>\n```",
-      "choices": [
-        "`Inbox 3 new`: the snippet becomes the `header` prop and the paragraph becomes `children`",
-        "`Inbox`: declaring a snippet inside the tag leaves nothing for `children`",
-        "`3 new`: snippets only render when passed with an explicit attribute",
-        "An error: `header` is not a prop because it was not passed as an attribute"
-      ],
-      "answerKey": {
-        "correct": 0
-      },
-      "hints": [],
       "difficulty": 2
     },
     {
-      "id": "svelte-s1-snippets-c",
+      "id": "svelte-s1-bindings-c",
       "conceptIds": [
-        "svelte-snippets"
+        "svelte-bindings"
       ],
       "stage": 1,
-      "type": "spot_error",
-      "prompt": "Each row should read like `Tea: 4.50 EUR`, but rendering the list fails with `Cannot read properties of undefined (reading 'toFixed')`. Click the line responsible.\n\n```svelte\n<script>\n  let lines = $state([{ item: 'Tea', price: 4.5 }, { item: 'Cake', price: 6 }]);\n</script>\n\n{#snippet money(amount)}\n  <b>{amount.toFixed(2)} EUR</b>\n{/snippet}\n\n{#each lines as line}\n  <p>{line.item}: {@render money()}</p>\n{/each}\n```",
+      "type": "short_answer",
+      "prompt": "The button is clicked twice. What is the last line written to the console? (Answer with the exact text.)\n\n```svelte\n<script>\n  let panel = $state();\n  let open = $state(false);\n  $effect(() => {\n    console.log(panel ? panel.tagName : 'no panel');\n  });\n</script>\n\n<button onclick={() => (open = !open)}>Toggle</button>\n{#if open}<section bind:this={panel}>Details</section>{/if}\n```",
       "answerKey": {
-        "lines": [
-          10
-        ]
+        "accept": [
+          "no panel"
+        ],
+        "match": "text"
       },
       "hints": [
-        "A snippet's parameters only get a value from the arguments written where it is rendered."
+        "Consider what `panel` holds after the `<section>` has been removed from the page again."
       ],
       "difficulty": 3
     },
     {
-      "id": "svelte-s1-snippets-d",
+      "id": "svelte-s1-bindings-d",
       "conceptIds": [
-        "svelte-snippets"
+        "svelte-bindings"
       ],
       "stage": 1,
-      "type": "short_answer",
-      "prompt": "Meter renders the `price` snippet it receives. After Raise is clicked once, what number follows `Cost:`?\n\n```svelte\n<!-- Meter.svelte -->\n<script>\n  let { hours, price } = $props();\n  let rate = 5;\n</script>\n\n<p>Hours: {hours}</p>\n<p>Cost: {@render price(hours)}</p>\n\n<!-- App.svelte -->\n<script>\n  import Meter from './Meter.svelte';\n  let rate = $state(20);\n</script>\n\n{#snippet price(h)}{h * rate}{/snippet}\n\n<button onclick={() => (rate = 30)}>Raise</button>\n<Meter hours={2} {price} />\n```",
+      "type": "spot_error",
+      "prompt": "A parent renders `<Field label=\"Name\" bind:value={name} />` next to `<p>Hello {name}</p>`, with `name` starting as `'Ada'`. Typing in the field should change the greeting, but the greeting stays `Hello Ada`. Below is Field.svelte. Click the line responsible.\n\n```svelte\n<script>\n  let { label, value } = $props();\n</script>\n\n<label>{label} <input bind:value={value} /></label>\n```",
       "answerKey": {
-        "accept": [
-          "60"
-        ],
-        "match": "number"
+        "lines": [
+          2
+        ]
       },
       "hints": [
-        "A snippet reads variables from where it is written, not from where it is rendered."
+        "The parent offers a two-way link; what must the child do in its `$props()` declaration to accept one?"
       ],
       "difficulty": 4
     },
@@ -1814,6 +2632,163 @@
         "correct": 1
       },
       "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-snippets-a",
+      "conceptIds": [
+        "svelte-snippets"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so each row renders like `Tea: 2` (name and quantity), using one of the two snippets.\n\n```svelte\n<script>\n  let { items } = $props();\n</script>\n\n{#snippet full(item)}\n  <li>{item.name}: {item.qty}</li>\n{/snippet}\n\n{#snippet short(item)}\n  <li>{item.name}</li>\n{/snippet}\n\n<ul>\n  {#each items as item}\n    {@render ___(item)}\n  {/each}\n</ul>\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "full"
+          ]
+        ]
+      },
+      "hints": [
+        "Look at what each snippet puts inside its `<li>`."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-snippets-b",
+      "conceptIds": [
+        "svelte-snippets"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Panel renders a `header` snippet and its `children`. What text does App render?\n\n```svelte\n<!-- Panel.svelte -->\n<script>\n  let { header, children } = $props();\n</script>\n\n<section>\n  <h2>{@render header()}</h2>\n  {@render children?.()}\n</section>\n\n<!-- App.svelte -->\n<script>\n  import Panel from './Panel.svelte';\n</script>\n\n<Panel>\n  {#snippet header()}Inbox{/snippet}\n  <p>3 new</p>\n</Panel>\n```",
+      "choices": [
+        "`Inbox 3 new`: the snippet becomes the `header` prop and the paragraph becomes `children`",
+        "`Inbox`: declaring a snippet inside the tag leaves nothing for `children`",
+        "`3 new`: snippets only render when passed with an explicit attribute",
+        "An error: `header` is not a prop because it was not passed as an attribute"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-snippets-c",
+      "conceptIds": [
+        "svelte-snippets"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Each row should read like `Tea: 4.50 EUR`, but rendering the list fails with `Cannot read properties of undefined (reading 'toFixed')`. Click the line responsible.\n\n```svelte\n<script>\n  let lines = $state([{ item: 'Tea', price: 4.5 }, { item: 'Cake', price: 6 }]);\n</script>\n\n{#snippet money(amount)}\n  <b>{amount.toFixed(2)} EUR</b>\n{/snippet}\n\n{#each lines as line}\n  <p>{line.item}: {@render money()}</p>\n{/each}\n```",
+      "answerKey": {
+        "lines": [
+          10
+        ]
+      },
+      "hints": [
+        "A snippet's parameters only get a value from the arguments written where it is rendered."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-snippets-d",
+      "conceptIds": [
+        "svelte-snippets"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Meter renders the `price` snippet it receives. After Raise is clicked once, what number follows `Cost:`?\n\n```svelte\n<!-- Meter.svelte -->\n<script>\n  let { hours, price } = $props();\n  let rate = 5;\n</script>\n\n<p>Hours: {hours}</p>\n<p>Cost: {@render price(hours)}</p>\n\n<!-- App.svelte -->\n<script>\n  import Meter from './Meter.svelte';\n  let rate = $state(20);\n</script>\n\n{#snippet price(h)}{h * rate}{/snippet}\n\n<button onclick={() => (rate = 30)}>Raise</button>\n<Meter hours={2} {price} />\n```",
+      "answerKey": {
+        "accept": [
+          "60"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "A snippet reads variables from where it is written, not from where it is rendered."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-composition-a",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The learner clicks the first \"x\" button, next to \"draft\". Which tags are shown afterwards?\n\n```svelte\n<!-- Tag.svelte -->\n<script>\n  let { name, onremove } = $props();\n</script>\n\n<span>{name}</span>\n<button onclick={onremove}>x</button>\n\n<!-- App.svelte -->\n<script>\n  import Tag from './Tag.svelte';\n  let tags = $state(['draft', 'urgent', 'draft']);\n</script>\n\n{#each tags as tag}\n  <Tag name={tag} onremove={() => (tags = tags.filter((t) => t !== tag))} />\n{/each}\n```",
+      "choices": [
+        "`urgent` and `draft`",
+        "`draft` and `urgent`",
+        "`urgent` only",
+        "all three tags, because `Tag` cannot change the parent's list"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-composition-b",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "The parent renders `<Rating value={score} onrate={(n) => (score = n)} />` and shows `Score: {score}`. Fill the blanks in Rating.svelte so that clicking the fourth button sets the score to 4.\n\n```svelte\n<script>\n  let { value, ___ } = $props();\n</script>\n\n{#each [1, 2, 3, 4, 5] as star}\n  <button onclick={() => ___(star)}>{star <= value ? 'on' : 'off'}</button>\n{/each}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "onrate"
+          ],
+          [
+            "onrate"
+          ]
+        ]
+      },
+      "hints": [
+        "The name must match the attribute the parent puts on `<Rating>`, and the child calls it with the clicked star number."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-composition-c",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The parent renders `<Counter bind:count={total} />` followed by `<p>Total: {total}</p>`, with `total` declared as `$state(0)`. Clicking Add twice shows \"Mine: 2\" in Counter.svelte, but the parent still says \"Total: 0\" instead of \"Total: 2\". Click the line responsible.\n\n```svelte\n<script>\n  let { count } = $props();\n</script>\n\n<button onclick={() => (count += 1)}>Add</button>\n<span>Mine: {count}</span>\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Which part of the destructuring says whether the parent may receive the child's assignments to `count`?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-composition-d",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Stepper.svelte shows its `value` prop and has a \"+\" button that calls `onchange(value + 1)`. Starting with 2 guests, the learner clicks \"+\" three times. What number follows \"Total:\" afterwards?\n\n```svelte\n<script>\n  import Stepper from './Stepper.svelte';\n  let guests = $state(2);\n  let total = $derived(guests * 40);\n</script>\n\n<Stepper value={guests} onchange={(n) => (guests = Math.min(n, 4))} />\n<p>Total: {total}</p>\n```",
+      "answerKey": {
+        "accept": [
+          "160"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "The child only proposes a new value; work out what `Math.min(n, 4)` lets the parent store after each click."
+      ],
       "difficulty": 4
     },
     {
@@ -2143,172 +3118,6 @@
       "difficulty": 4
     },
     {
-      "id": "svelte-s1-pitfalls-a",
-      "conceptIds": [
-        "svelte-pitfalls"
-      ],
-      "stage": 1,
-      "type": "mcq",
-      "prompt": "The button is clicked once. What does it show afterwards?\n\n```svelte\n<script>\n  let count = $state(0);\n  function makeLabel(n) {\n    return { get text() { return `Count: ${n}`; } };\n  }\n  const label = makeLabel(count);\n</script>\n\n<button onclick={() => count++}>{label.text}</button>\n```",
-      "choices": [
-        "`Count: 1`, because a getter always reads the latest state",
-        "`Count: 0`, because `makeLabel` received the number 0, not the live `count`",
-        "An error, because `n` is not declared with `$state`",
-        "`Count: 1`, but only after the next click flushes the update"
-      ],
-      "answerKey": {
-        "correct": 1
-      },
-      "hints": [],
-      "difficulty": 2
-    },
-    {
-      "id": "svelte-s1-pitfalls-b",
-      "conceptIds": [
-        "svelte-pitfalls"
-      ],
-      "stage": 1,
-      "type": "spot_error",
-      "prompt": "The parent starts with plan \"Basic\" and the Upgrade button sets it to \"Pro\". The heading in Badge.svelte should then read PRO, but it keeps saying BASIC. Click the line responsible.\n\n```svelte\n<script>\n  let { plan } = $props();\n  let label = $state(plan.toUpperCase());\n</script>\n\n<h2>{label}</h2>\n```",
-      "answerKey": {
-        "lines": [
-          3
-        ]
-      },
-      "hints": [
-        "Which declaration reads `plan` only once, at the moment the component is created?"
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "svelte-s1-pitfalls-c",
-      "conceptIds": [
-        "svelte-pitfalls"
-      ],
-      "stage": 1,
-      "type": "short_answer",
-      "prompt": "The Add button is clicked twice. What does the paragraph show? Give the four numbers in order, separated by spaces.\n\n```svelte\n<script>\n  let cart = $state({ qty: 1, price: 5 });\n  const { qty, price } = cart;\n  let total = $derived(cart.qty * cart.price);\n  let label = $derived(qty * price);\n</script>\n\n<button onclick={() => { cart.qty += 1; cart.price += 1; }}>Add</button>\n<p>{cart.qty} {qty} {total} {label}</p>\n```",
-      "answerKey": {
-        "accept": [
-          "3 1 21 5",
-          "3, 1, 21, 5"
-        ],
-        "match": "text"
-      },
-      "hints": [
-        "Two of the four values read `cart` at the moment they are displayed; the other two were taken from it once, when the component was created."
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "svelte-s1-pitfalls-d",
-      "conceptIds": [
-        "svelte-pitfalls"
-      ],
-      "stage": 1,
-      "type": "multi_select",
-      "prompt": "A component declares the state below. Each choice is the full body of an `$effect` placed after these declarations. Which effects re-trigger themselves until Svelte aborts with an update-depth error?\n\n```svelte\n<script>\n  let items = $state([1, 2]);\n  let price = $state(3);\n  let total = $state(0);\n  let count = $state(0);\n  let latest = $state(0);\n  let history = $state([]);\n</script>\n```",
-      "choices": [
-        "total = items.length * price;",
-        "count = count + 1;",
-        "latest = count;",
-        "history = [...history, count];",
-        "if (count > 5) count = 5;",
-        "history.push(count);"
-      ],
-      "answerKey": {
-        "correct": [
-          1,
-          3,
-          5
-        ]
-      },
-      "hints": [
-        "An effect re-runs when state it reads changes; ask for each choice whether the state it assigns is also one it reads."
-      ],
-      "difficulty": 4
-    },
-    {
-      "id": "svelte-s1-composition-a",
-      "conceptIds": [
-        "svelte-composition"
-      ],
-      "stage": 1,
-      "type": "mcq",
-      "prompt": "The learner clicks the first \"x\" button, next to \"draft\". Which tags are shown afterwards?\n\n```svelte\n<!-- Tag.svelte -->\n<script>\n  let { name, onremove } = $props();\n</script>\n\n<span>{name}</span>\n<button onclick={onremove}>x</button>\n\n<!-- App.svelte -->\n<script>\n  import Tag from './Tag.svelte';\n  let tags = $state(['draft', 'urgent', 'draft']);\n</script>\n\n{#each tags as tag}\n  <Tag name={tag} onremove={() => (tags = tags.filter((t) => t !== tag))} />\n{/each}\n```",
-      "choices": [
-        "`urgent` and `draft`",
-        "`draft` and `urgent`",
-        "`urgent` only",
-        "all three tags, because `Tag` cannot change the parent's list"
-      ],
-      "answerKey": {
-        "correct": 2
-      },
-      "hints": [],
-      "difficulty": 2
-    },
-    {
-      "id": "svelte-s1-composition-b",
-      "conceptIds": [
-        "svelte-composition"
-      ],
-      "stage": 1,
-      "type": "fill_blank",
-      "prompt": "The parent renders `<Rating value={score} onrate={(n) => (score = n)} />` and shows `Score: {score}`. Fill the blanks in Rating.svelte so that clicking the fourth button sets the score to 4.\n\n```svelte\n<script>\n  let { value, ___ } = $props();\n</script>\n\n{#each [1, 2, 3, 4, 5] as star}\n  <button onclick={() => ___(star)}>{star <= value ? 'on' : 'off'}</button>\n{/each}\n```",
-      "answerKey": {
-        "blanks": [
-          [
-            "onrate"
-          ],
-          [
-            "onrate"
-          ]
-        ]
-      },
-      "hints": [
-        "The name must match the attribute the parent puts on `<Rating>`, and the child calls it with the clicked star number."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "svelte-s1-composition-c",
-      "conceptIds": [
-        "svelte-composition"
-      ],
-      "stage": 1,
-      "type": "spot_error",
-      "prompt": "The parent renders `<Counter bind:count={total} />` followed by `<p>Total: {total}</p>`, with `total` declared as `$state(0)`. Clicking Add twice shows \"Mine: 2\" in Counter.svelte, but the parent still says \"Total: 0\" instead of \"Total: 2\". Click the line responsible.\n\n```svelte\n<script>\n  let { count } = $props();\n</script>\n\n<button onclick={() => (count += 1)}>Add</button>\n<span>Mine: {count}</span>\n```",
-      "answerKey": {
-        "lines": [
-          2
-        ]
-      },
-      "hints": [
-        "Which part of the destructuring says whether the parent may receive the child's assignments to `count`?"
-      ],
-      "difficulty": 3
-    },
-    {
-      "id": "svelte-s1-composition-d",
-      "conceptIds": [
-        "svelte-composition"
-      ],
-      "stage": 1,
-      "type": "short_answer",
-      "prompt": "Stepper.svelte shows its `value` prop and has a \"+\" button that calls `onchange(value + 1)`. Starting with 2 guests, the learner clicks \"+\" three times. What number follows \"Total:\" afterwards?\n\n```svelte\n<script>\n  import Stepper from './Stepper.svelte';\n  let guests = $state(2);\n  let total = $derived(guests * 40);\n</script>\n\n<Stepper value={guests} onchange={(n) => (guests = Math.min(n, 4))} />\n<p>Total: {total}</p>\n```",
-      "answerKey": {
-        "accept": [
-          "160"
-        ],
-        "match": "number"
-      },
-      "hints": [
-        "The child only proposes a new value; work out what `Math.min(n, 4)` lets the parent store after each click."
-      ],
-      "difficulty": 4
-    },
-    {
       "id": "svelte-s1-routing-a",
       "conceptIds": [
         "svelte-routing"
@@ -2476,87 +3285,6 @@
       "difficulty": 4
     },
     {
-      "id": "svelte-s1-actions-a",
-      "conceptIds": [
-        "svelte-actions"
-      ],
-      "stage": 1,
-      "type": "mcq",
-      "prompt": "A visitor with JavaScript disabled submits the form with an empty title. What does the browser show afterwards?\n\n```js\n// src/routes/tickets/+page.server.js\nimport { fail } from '@sveltejs/kit';\n\nexport const actions = {\n  default: async ({ request }) => {\n    const data = await request.formData();\n    const title = data.get('title');\n    if (!title) return fail(400, { missing: true });\n    return { saved: title };\n  }\n};\n\n// src/routes/tickets/+page.svelte\n<script>\n  let { form } = $props();\n</script>\n\n<form method=\"POST\">\n  <input name=\"title\" />\n  <button>Save</button>\n</form>\n{#if form?.missing}<p>Title required</p>{/if}\n{#if form?.saved}<p>Saved {form.saved}</p>{/if}\n```",
-      "choices": [
-        "The form again, re-rendered from the POST response, with \"Title required\" below it",
-        "A 400 error page, because `fail(400, ...)` is an error status",
-        "The form again with no message, because `form` only exists when `use:enhance` is used",
-        "The form at the URL /tickets?missing=true, with \"Title required\" below it"
-      ],
-      "answerKey": {
-        "correct": 0
-      },
-      "hints": [],
-      "difficulty": 2
-    },
-    {
-      "id": "svelte-s1-actions-b",
-      "conceptIds": [
-        "svelte-actions"
-      ],
-      "stage": 1,
-      "type": "spot_error",
-      "prompt": "The default action reads `data.get('title')` from the submitted form data and returns `fail(400, { missing: true })` when it is empty. After the learner types a title and presses Save, the page always shows \"Title required\". Click the line responsible.\n\n```svelte\n<script>\n  let { form } = $props();\n</script>\n\n<form method=\"POST\">\n  <input id=\"title\" placeholder=\"Note title\" />\n  <button>Save</button>\n</form>\n{#if form?.missing}\n  <p>Title required</p>\n{/if}\n```",
-      "answerKey": {
-        "lines": [
-          6
-        ]
-      },
-      "hints": [
-        "Look at which attribute a browser uses as the key when it builds the form data for a submission."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "svelte-s1-actions-c",
-      "conceptIds": [
-        "svelte-actions"
-      ],
-      "stage": 1,
-      "type": "multi_select",
-      "prompt": "JavaScript is on. The visitor submits \"ana.example.com\" (no \"@\"). Which statements are true once the response arrives?\n\n```js\n// src/routes/subscribe/+page.server.js\nimport { fail } from '@sveltejs/kit';\n\nexport const actions = {\n  default: async ({ request }) => {\n    const data = await request.formData();\n    const email = String(data.get('email') ?? '');\n    if (!email.includes('@')) return fail(400, { email, error: 'Invalid email' });\n    return { success: true };\n  }\n};\n```\n\nThe page (+page.svelte) declares `let { form } = $props();` and renders `<form method=\"POST\" use:enhance>` with an input `name=\"email\"`, plus `{#if form?.error}<p>{form.error}</p>{/if}`.",
-      "choices": [
-        "`form` becomes `{ email: \"ana.example.com\", error: \"Invalid email\" }` and the error paragraph appears",
-        "The browser stays on the same document; the page is not reloaded",
-        "The page's `data` prop is replaced by the `fail` payload",
-        "The response is handed to the nearest `+error.svelte` because its status is 400",
-        "`use:enhance` ignores failed submissions, so the browser performs a full-page POST"
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1
-        ]
-      },
-      "hints": [],
-      "difficulty": 3
-    },
-    {
-      "id": "svelte-s1-actions-d",
-      "conceptIds": [
-        "svelte-actions"
-      ],
-      "stage": 1,
-      "type": "short_answer",
-      "prompt": "A form with action=\"?/add\" and use:enhance is submitted three times with the titles \"Tea\", \"   \" (spaces only) and \"Rice\". After the last response, how many todos does the page list?\n\n```js\n// src/routes/todos/+page.server.js\nimport { fail } from '@sveltejs/kit';\n\nconst todos = ['Buy milk', 'Call Ana'];\n\nexport function load() {\n  return { todos: [...todos] };\n}\n\nexport const actions = {\n  add: async ({ request }) => {\n    const data = await request.formData();\n    const title = data.get('title')?.trim();\n    if (!title) return fail(400, { title });\n    todos.push(title);\n    return { success: true };\n  }\n};\n```",
-      "answerKey": {
-        "accept": [
-          "4"
-        ],
-        "match": "number"
-      },
-      "hints": [
-        "Decide for each submission whether `todos.push` is reached, and remember that `use:enhance` re-runs load after a successful action."
-      ],
-      "difficulty": 4
-    },
-    {
       "id": "svelte-s1-server-a",
       "conceptIds": [
         "svelte-server"
@@ -2638,6 +3366,87 @@
       },
       "hints": [
         "JSON keeps the difference between the number 3 and the string \"3\"; check each body against `Number.isInteger`."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-actions-a",
+      "conceptIds": [
+        "svelte-actions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A visitor with JavaScript disabled submits the form with an empty title. What does the browser show afterwards?\n\n```js\n// src/routes/tickets/+page.server.js\nimport { fail } from '@sveltejs/kit';\n\nexport const actions = {\n  default: async ({ request }) => {\n    const data = await request.formData();\n    const title = data.get('title');\n    if (!title) return fail(400, { missing: true });\n    return { saved: title };\n  }\n};\n\n// src/routes/tickets/+page.svelte\n<script>\n  let { form } = $props();\n</script>\n\n<form method=\"POST\">\n  <input name=\"title\" />\n  <button>Save</button>\n</form>\n{#if form?.missing}<p>Title required</p>{/if}\n{#if form?.saved}<p>Saved {form.saved}</p>{/if}\n```",
+      "choices": [
+        "The form again, re-rendered from the POST response, with \"Title required\" below it",
+        "A 400 error page, because `fail(400, ...)` is an error status",
+        "The form again with no message, because `form` only exists when `use:enhance` is used",
+        "The form at the URL /tickets?missing=true, with \"Title required\" below it"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-actions-b",
+      "conceptIds": [
+        "svelte-actions"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The default action reads `data.get('title')` from the submitted form data and returns `fail(400, { missing: true })` when it is empty. After the learner types a title and presses Save, the page always shows \"Title required\". Click the line responsible.\n\n```svelte\n<script>\n  let { form } = $props();\n</script>\n\n<form method=\"POST\">\n  <input id=\"title\" placeholder=\"Note title\" />\n  <button>Save</button>\n</form>\n{#if form?.missing}\n  <p>Title required</p>\n{/if}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "Look at which attribute a browser uses as the key when it builds the form data for a submission."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-actions-c",
+      "conceptIds": [
+        "svelte-actions"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "JavaScript is on. The visitor submits \"ana.example.com\" (no \"@\"). Which statements are true once the response arrives?\n\n```js\n// src/routes/subscribe/+page.server.js\nimport { fail } from '@sveltejs/kit';\n\nexport const actions = {\n  default: async ({ request }) => {\n    const data = await request.formData();\n    const email = String(data.get('email') ?? '');\n    if (!email.includes('@')) return fail(400, { email, error: 'Invalid email' });\n    return { success: true };\n  }\n};\n```\n\nThe page (+page.svelte) declares `let { form } = $props();` and renders `<form method=\"POST\" use:enhance>` with an input `name=\"email\"`, plus `{#if form?.error}<p>{form.error}</p>{/if}`.",
+      "choices": [
+        "`form` becomes `{ email: \"ana.example.com\", error: \"Invalid email\" }` and the error paragraph appears",
+        "The browser stays on the same document; the page is not reloaded",
+        "The page's `data` prop is replaced by the `fail` payload",
+        "The response is handed to the nearest `+error.svelte` because its status is 400",
+        "`use:enhance` ignores failed submissions, so the browser performs a full-page POST"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-actions-d",
+      "conceptIds": [
+        "svelte-actions"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "A form with action=\"?/add\" and use:enhance is submitted three times with the titles \"Tea\", \"   \" (spaces only) and \"Rice\". After the last response, how many todos does the page list?\n\n```js\n// src/routes/todos/+page.server.js\nimport { fail } from '@sveltejs/kit';\n\nconst todos = ['Buy milk', 'Call Ana'];\n\nexport function load() {\n  return { todos: [...todos] };\n}\n\nexport const actions = {\n  add: async ({ request }) => {\n    const data = await request.formData();\n    const title = data.get('title')?.trim();\n    if (!title) return fail(400, { title });\n    todos.push(title);\n    return { success: true };\n  }\n};\n```",
+      "answerKey": {
+        "accept": [
+          "4"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Decide for each submission whether `todos.push` is reached, and remember that `use:enhance` re-runs load after a successful action."
       ],
       "difficulty": 4
     },
@@ -5157,5 +5966,43 @@
     "svelte-boss-bits-2141",
     "svelte-boss-sonner-178",
     "svelte-boss-sonner-194"
+  ],
+  "chapters": [
+    {
+      "stage": 1,
+      "n": 0,
+      "title": "Your first component",
+      "blurb": "Assumes JavaScript Chapter 0 and nothing more. Every lesson renders live."
+    },
+    {
+      "stage": 1,
+      "n": 1,
+      "title": "Components and state",
+      "blurb": "Splitting a page into parts, and giving them state and events."
+    },
+    {
+      "stage": 1,
+      "n": 2,
+      "title": "Reactivity",
+      "blurb": "What updates, when, and why."
+    },
+    {
+      "stage": 1,
+      "n": 3,
+      "title": "Template logic",
+      "blurb": "Branches, lists, forms and reusable markup."
+    },
+    {
+      "stage": 1,
+      "n": 4,
+      "title": "Sharing and lifecycle",
+      "blurb": "State across components, and across time."
+    },
+    {
+      "stage": 1,
+      "n": 5,
+      "title": "SvelteKit",
+      "blurb": "From component to app."
+    }
   ]
 }

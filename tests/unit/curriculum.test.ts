@@ -18,8 +18,8 @@ const att = (q: Question, i: number): AttemptInput => ({ id: i + 1, questionId: 
 // [concepts, lessons, bosses, repos], questions per stage 1-3, Stage 3 repos.
 const SHAPE: Record<Language, { counts: number[]; stages: number[]; s3: string[] }> = {
   js: { counts: [35, 35, 3, 13], stages: [140, 25, 30], s3: ['js-s3-dispatch', 'js-s3-monthly', 'js-s3-packets', 'js-s3-shift', 'js-s3-workshop'] },
-  svelte: { counts: [27, 27, 3, 12], stages: [108, 25, 24], s3: ['svelte-s3-intake', 'svelte-s3-schedule', 'svelte-s3-studio', 'svelte-s3-workspace'] },
-  sql: { counts: [24, 24, 3, 12], stages: [96, 25, 24], s3: ['sql-s3-enrollment', 'sql-s3-events', 'sql-s3-stock', 'sql-s3-subscriptions'] },
+  svelte: { counts: [32, 32, 3, 12], stages: [128, 25, 24], s3: ['svelte-s3-intake', 'svelte-s3-schedule', 'svelte-s3-studio', 'svelte-s3-workspace'] },
+  sql: { counts: [30, 30, 3, 12], stages: [120, 25, 24], s3: ['sql-s3-enrollment', 'sql-s3-events', 'sql-s3-stock', 'sql-s3-subscriptions'] },
 };
 
 describe.each(['js', 'svelte', 'sql'] as Language[])('published %s curriculum', (track) => {
