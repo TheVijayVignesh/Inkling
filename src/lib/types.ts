@@ -266,6 +266,8 @@ export type ProgressEvent =
   | { kind: 'reveal'; questionId: string; ts: number }
   /** (+) The daily challenge for that local day was fixed to this question (the first one recorded counts) (M9). */
   | { kind: 'daily'; questionId: string; day: number; ts: number }
+  /** (M10) A finished chapter checkpoint (`questionId` = `<track>-checkpoint-<chapter>`); no effect on XP or mastery. */
+  | { kind: 'checkpoint'; questionId: string; stars: number; right: number; of: number; ts: number }
   | ({ kind: 'clarify'; questionId: string } & import('./grading/llm/types').Clarification);
 
 /** Spec §8.4: file + line range marked as suspect, with a one-line note. Also the boss location submission (M6). */

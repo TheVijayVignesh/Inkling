@@ -19,8 +19,8 @@ export interface AttemptInput {
   daily?: { day: number };
 }
 export interface EventInput {
-  /** 'reveal' and 'daily' affect progress; clarification costs arrive on the attempts (`assist`). */
-  kind: 'reveal' | 'clarify' | 'daily';
+  /** 'reveal' and 'daily' affect progress; clarification costs arrive on the attempts (`assist`); 'checkpoint' is a record only. */
+  kind: 'reveal' | 'clarify' | 'daily' | 'checkpoint';
   questionId: string;
   ts: number;
   /** 'daily': the local day whose challenge this question is. */

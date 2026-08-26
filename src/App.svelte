@@ -19,6 +19,7 @@
   const loadLesson = () => import('./routes/LessonPage.svelte');
   const loadReview = () => import('./routes/ReviewPage.svelte');
   const loadDaily = () => import('./routes/DailyPage.svelte');
+  const loadCheckpoint = () => import('./routes/CheckpointPage.svelte');
   const loadBoss = () => import('./routes/BossPage.svelte');
 </script>
 
@@ -55,6 +56,14 @@
     <DailyPage />
   {:catch e}
     <p class="route-loading" role="alert">Could not load the daily challenge: {e.message}</p>
+  {/await}
+{:else if router.path === '/checkpoint'}
+  {#await loadCheckpoint()}
+    <p class="route-loading">Loading the checkpoint…</p>
+  {:then { default: CheckpointPage }}
+    {#key router.query.ch}<CheckpointPage />{/key}
+  {:catch e}
+    <p class="route-loading" role="alert">Could not load the checkpoint: {e.message}</p>
   {/await}
 {:else if router.path === '/boss'}
   {#await loadBoss()}

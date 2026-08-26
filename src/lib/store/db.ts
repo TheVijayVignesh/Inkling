@@ -105,7 +105,8 @@ function assertAttempt(a: Attempt) {
 }
 
 function assertEvent(e: ProgressEvent) {
-  if (e.kind !== 'reveal' && e.kind !== 'clarify' && e.kind !== 'daily') throw new Error('event.kind invalid');
+  if (!['reveal', 'clarify', 'daily', 'checkpoint'].includes(e.kind)) throw new Error('event.kind invalid');
+  if (e.kind === 'checkpoint' && !(Number.isInteger(e.stars) && e.stars >= 0 && e.stars <= 3)) throw new Error('checkpoint event needs stars 0-3');
   if (e.kind === 'daily' && !Number.isInteger(e.day)) throw new Error('daily event needs day');
   if (e.kind === 'clarify' && (!(e.units >= 0) || typeof e.text !== 'string' || typeof e.question !== 'string'))
     throw new Error('clarify event needs units, question and text');

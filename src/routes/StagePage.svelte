@@ -5,7 +5,7 @@
   import TopBar from '../lib/ui/TopBar.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import { progress } from '../lib/progress/progress.svelte';
-  import { questionAccess, stageOverview, stageRequirement, type StageConcept } from '../lib/progress/engine';
+  import { questionAccess, stageOverview, stageRequirement, type StageConcept, type StageOverview } from '../lib/progress/engine';
   import { RULES } from '../lib/progress/rules';
   import { STAGE_TITLES } from '../lib/home/model';
   import { TYPE_LABEL } from '../lib/content/labels';
@@ -13,10 +13,13 @@
   import { createProgressStore, type QuestionStatus } from '../lib/store/db';
   import { router } from '../lib/router.svelte';
   import BossList from '../lib/boss/BossList.svelte';
+  import { bestStars, checkpointQuestions } from '../lib/progress/checkpoint';
+  import { track } from '../lib/track.svelte';
   import type { Stage } from '../lib/types';
 
   const store = createProgressStore();
   let status = $state<Record<string, QuestionStatus>>({});
+  let stars = $state<Record<number, number>>({});
 
   const n = $derived(([1, 2, 3, 4].includes(Number(router.query.n)) ? Number(router.query.n) : 0) as Stage | 0);
   progress.ensure();
@@ -29,7 +32,32 @@
   $effect(() => {
     if (!snap || !pack) return;
     store.questionStatus(pack.questions.map((q) => q.id)).then((s) => (status = s));
+    store.allEvents().then((e) => (stars = bestStars(e, track.current)));
   });
+
+  // Stage 1 (M10): one list grouped by chapter (a single group for packs without chapters); one row per concept.
+  type Row = StageOverview['lessons'][number] & { c?: StageConcept; chapter?: number };
+  const groups = $derived.by(() => {
+    if (!ov || !pack || n !== 1) return [];
+    const rows: Row[] = ov.lessons.map((l) => ({
+      ...l,
+      c: ov.stage.concepts.find((c) => c.id === l.conceptId),
+      chapter: pack.concepts.find((c) => c.id === l.conceptId)?.chapter,
+    }));
+    const chs = (pack.chapters ?? []).filter((h) => h.stage === 1);
+    if (!chs.length) return [{ n: null, title: 'All concepts', rows, checks: 0 }];
+    return chs.map((h) => ({ n: h.n, title: h.title, rows: rows.filter((r) => r.chapter === h.n), checks: checkpointQuestions(pack, h.n).length }));
+  });
+  const nextId = $derived(groups.flatMap((g) => g.rows).find((r) => !r.c?.mastered && !r.lockedBy.length)?.id);
+  const openCh = $derived(
+    router.query.ch !== undefined ? Number(router.query.ch) : (groups.find((g) => g.rows.some((r) => r.id === nextId))?.n ?? groups[0]?.n),
+  );
+  const rowState = (r: Row) =>
+    r.c?.mastered ? { icon: '✓', word: 'Mastered', cls: 'done' }
+    : r.lockedBy.length ? { icon: '', word: 'Locked', cls: 'locked' }
+    : r.c?.answered ? { icon: '', word: 'In progress', cls: 'half' }
+    : r.id === nextId ? { icon: '▶', word: 'Up next', cls: 'next' }
+    : { icon: '', word: 'Not started', cls: '' };
 
   const solved = $derived(ov ? ov.questionIds.filter((id) => status[id]?.solved).length : 0);
   const pctText = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
@@ -116,6 +144,53 @@
       </PaperPanel>
     {/if}
 
+    {#if n === 1 && groups.length}
+      <div class="chapters" data-testid="stage-lessons">
+        {#each groups as g (g.n)}
+          {@const m = g.rows.filter((r) => r.c?.mastered).length}
+          <details class="acc" open={g.n === openCh} data-testid="chapter-{g.n ?? 'all'}">
+            <summary>
+              {#if g.n !== null}<span class="num display" aria-hidden="true">{g.n}</span>{/if}
+              <span class="acc-title display">{g.n !== null ? `Chapter ${g.n}: ` : ''}{g.title}</span>
+              <span class="bar" aria-hidden="true"><i style:width="{g.rows.length ? (m / g.rows.length) * 100 : 0}%"></i></span>
+              <span class="small">{m} of {g.rows.length} mastered{#if stars[g.n ?? -1]} · {'★'.repeat(stars[g.n ?? -1])}{/if}</span>
+            </summary>
+            <ul class="rows">
+              {#each g.rows as r (r.id)}
+                {@const rs = rowState(r)}
+                {@const done = r.questionIds.filter((id) => status[id]?.solved).length}
+                <li class="crow {rs.cls}">
+                  <span class="st" aria-hidden="true">{rs.icon}</span>
+                  <span class="ctitle">
+                    <strong>{r.title}</strong>
+                    <span class="small">{rs.word} · {done} of {r.questionIds.length} checks solved{#if r.c && !r.c.mastered && r.c.answered} · {needs(r.c)}{/if}</span>
+                    {#if r.lockedBy.length}<LockNote requirement={`Master ${r.lockedBy.join(' and ')} at ${threshold}`} />{/if}
+                  </span>
+                  <span class="pips" aria-hidden="true">{#each r.questionIds as id (id)}<i class:on={status[id]?.solved}></i>{/each}</span>
+                  <span class="pct">{pctText(r.c?.value ?? null)}</span>
+                  {#if ov.view !== 'hidden'}
+                    <a class="act" class:primary={rs.cls === 'next' || rs.cls === 'half'} href="#/lesson?id={r.id}">
+                      {ov.view !== 'open' || r.lockedBy.length ? 'Read' : r.c?.mastered ? 'Review' : r.c?.answered || done ? 'Continue' : 'Start'}<span class="visually-hidden">: {r.title}</span>
+                    </a>
+                  {/if}
+                </li>
+              {/each}
+              {#if g.n !== null && g.checks}
+                <li class="crow">
+                  <span class="st" aria-hidden="true">★</span>
+                  <span class="ctitle">
+                    <strong>Chapter checkpoint</strong>
+                    <span class="small">{g.checks} mixed checks · {stars[g.n] ? `best ${'★'.repeat(stars[g.n])}` : 'earns up to three stars'}{#if g.rows.some((r) => r.lockedBy.length)} · opens when every lesson in the chapter is open{/if}</span>
+                  </span>
+                  <span></span><span></span>
+                  {#if ov.view === 'open' && !g.rows.some((r) => r.lockedBy.length)}<a class="act" href="#/checkpoint?ch={g.n}">Try<span class="visually-hidden">: Chapter {g.n} checkpoint</span></a>{/if}
+                </li>
+              {/if}
+            </ul>
+          </details>
+        {/each}
+      </div>
+    {:else}
     {#if st.concepts.length}
       <PaperPanel title="Concepts in this stage" level={2} data-testid="stage-concepts">
         <ul class="concepts">
@@ -151,6 +226,8 @@
           {/each}
         </ul>
       </PaperPanel>
+    {/if}
+
     {/if}
 
     {#each ov.exercises as ex (ex.repoId)}
@@ -330,6 +407,135 @@
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
     padding: 6px 12px;
+  }
+  .chapters {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .acc {
+    background: var(--panel);
+    border: 3px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 3px 3px 0 var(--line);
+  }
+  .acc summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 140px auto;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 12px;
+    cursor: pointer;
+  }
+  .num {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    color: var(--on-fill);
+    background: var(--reward);
+    border: var(--border-thin) solid var(--line);
+    border-radius: 50%;
+  }
+  .acc-title {
+    font-size: 21px;
+  }
+  .bar {
+    height: 12px;
+    border: var(--border-thin) solid var(--line);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .bar i {
+    display: block;
+    height: 100%;
+    background: var(--reward);
+  }
+  .rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .crow {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) auto 48px auto;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 12px;
+    border-top: var(--border-thin) solid var(--locked);
+  }
+  .crow.next {
+    background: var(--blank);
+  }
+  .crow.locked {
+    background: var(--locked);
+  }
+  .ctitle {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .st {
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    border: var(--border-thin) solid var(--line);
+    border-radius: 50%;
+  }
+  .done .st {
+    color: var(--on-fill);
+    background: var(--reward);
+  }
+  .half .st {
+    background: linear-gradient(90deg, var(--reward) 50%, var(--panel) 50%);
+  }
+  .pips {
+    display: flex;
+    gap: 3px;
+  }
+  .pips i {
+    width: 11px;
+    height: 11px;
+    border: var(--border-thin) solid var(--line);
+    border-radius: 2px;
+  }
+  .pips i.on {
+    background: var(--reward);
+  }
+  .pct {
+    font-size: 13px;
+    text-align: right;
+  }
+  .act {
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--on-fill);
+    background: var(--info);
+    border: var(--border-thin) solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 2px 2px 0 var(--line);
+    padding: 3px 10px;
+  }
+  .act.primary {
+    background: var(--reward);
+  }
+  @media (max-width: 700px) {
+    .acc summary {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    .acc summary .bar,
+    .crow .pips,
+    .crow .pct {
+      display: none;
+    }
+    .crow {
+      grid-template-columns: 26px minmax(0, 1fr) auto;
+    }
   }
   @media (max-width: 560px) {
     .items li {
