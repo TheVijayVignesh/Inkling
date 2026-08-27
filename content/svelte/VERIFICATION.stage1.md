@@ -138,6 +138,33 @@ checked when the pack was built; the build fails on any mismatch.
 
 ## Lesson steps
 
+- svelte-components guess: execution
+- svelte-props guess: execution
+- svelte-bindable guess: execution
+- svelte-state guess: execution
+- svelte-state-proxies guess: execution
+- svelte-derived guess: execution
+- svelte-derived-by guess: execution
+- svelte-effects guess: execution
+- svelte-effect-phases guess: execution
+- svelte-events guess: execution
+- svelte-bindings guess: execution
+- svelte-control guess: execution
+- svelte-await guess: execution
+- svelte-snippets guess: execution
+- svelte-attributes guess: execution
+- svelte-context guess: execution
+- svelte-lifecycle guess: execution
+- svelte-stores guess: execution
+- svelte-transitions guess: reasoning
+- svelte-pitfalls guess: execution
+- svelte-composition guess: execution
+- svelte-routing guess: reasoning
+- svelte-load guess: reasoning
+- svelte-actions guess: reasoning
+- svelte-server guess: reasoning
+- svelte-errors guess: reasoning
+- svelte-invalidation guess: reasoning
 - svelte-file guess: execution
 - svelte-expressions guess: execution
 - svelte-styles guess: reasoning
@@ -162,6 +189,13 @@ checked when the pack was built; the build fails on any mismatch.
 - `svelte-s1-file-c`: The file name gives the component, imported under that name; a capitalised tag renders it (lower case would be an HTML element).
 - `svelte-s1-styles-a`: Only Note's own <p> carries Note's generated scope class, so only it matches `p.svelte-…`.
 - `svelte-s1-styles-b`: Svelte docs (Scoped styles): rules are scoped to the component via a hash class; :global(...) applies a selector globally; unused selectors are removed with a css_unused_selector warning. The style block may appear anywhere at the top level (the lesson puts it last). Child components' elements don't get the parent's scope class.
+- `svelte-transitions-guess`: Svelte docs (transition:): when the block is destroyed the element stays in the DOM until the outro completes.
+- `svelte-routing-guess`: SvelteKit routing docs: [param] directories define dynamic route parameters.
+- `svelte-load-guess`: SvelteKit docs (Loading data): the page receives the load result as `data`.
+- `svelte-actions-guess`: SvelteKit docs (Form actions, progressive enhancement).
+- `svelte-server-guess`: SvelteKit docs (Server-only modules): importing from lib/server in client code is a build error.
+- `svelte-errors-guess`: SvelteKit docs: error() and redirect() throw; a try/catch must rethrow them.
+- `svelte-invalidation-guess`: SvelteKit docs (Rerunning load functions).
 - `svelte-styles-guess`: Svelte scopes component CSS: the selector becomes p.svelte-HASH and only Card's own elements get that class (see question a's html check).
 
 ## Warnings

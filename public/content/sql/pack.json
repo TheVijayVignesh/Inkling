@@ -689,6 +689,48 @@
         "sql-s1-select-b",
         "sql-s1-select-c",
         "sql-s1-select-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does the last query do?",
+          "code": "CREATE TABLE item (name text, price int, qty int);\nINSERT INTO item VALUES ('pen', 2, 5), ('ink', 7, 1), ('pad', 4, 3);\nSELECT name, price * qty AS total FROM item WHERE total > 8;",
+          "choices": [
+            "Returns pen and pad",
+            "Fails: column \"total\" does not exist",
+            "Returns every row"
+          ],
+          "correct": 1,
+          "reveal": "WHERE runs on input rows, before the SELECT list names its outputs, so it cannot see the alias."
+        },
+        {
+          "kind": "explain",
+          "title": "Computing per row",
+          "text": "Each expression in the SELECT list is evaluated once per input row, so SELECT can compute new values, not just pick columns.",
+          "code": "CREATE TABLE item (name text, price int, qty int);\nINSERT INTO item VALUES ('pen', 2, 5), ('ink', 7, 1), ('pad', 4, 3);\nSELECT name, price * qty AS total, upper(name) AS shout FROM item ORDER BY name;"
+        },
+        {
+          "kind": "explain",
+          "title": "Where an alias is visible",
+          "text": "An alias names an output column. ORDER BY can use it on its own; WHERE and other SELECT expressions cannot, so repeat the expression there.",
+          "code": "CREATE TABLE item (name text, price int, qty int);\nINSERT INTO item VALUES ('pen', 2, 5), ('ink', 7, 1), ('pad', 4, 3);\nSELECT name, price * qty AS total FROM item WHERE price * qty > 8 ORDER BY total DESC;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: the SELECT computes `net` for each product, and ORDER BY sorts by that alias."
+        },
+        {
+          "kind": "gotcha",
+          "text": "An alias is not visible to WHERE, nor inside another expression of the same SELECT list or inside an expression in ORDER BY; repeat the expression or wrap the query in a subquery."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "SELECT evaluates expressions per input row.",
+            "An alias names an output column.",
+            "ORDER BY may use an alias; WHERE may not."
+          ]
+        }
       ]
     },
     {
@@ -702,6 +744,48 @@
         "sql-s1-filter-b",
         "sql-s1-filter-c",
         "sql-s1-filter-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Which titles does the last query return?",
+          "code": "CREATE TABLE chore (id int, title text, done boolean);\nINSERT INTO chore VALUES (1, 'draft', true), (2, 'review', false), (3, 'ship', false), (4, 'plan', false);\nSELECT title FROM chore WHERE NOT done ORDER BY id LIMIT 2 OFFSET 1;",
+          "choices": [
+            "review, ship",
+            "ship, plan",
+            "draft, review"
+          ],
+          "correct": 1,
+          "reveal": "WHERE keeps the 3 unfinished chores, ORDER BY sorts them by id, OFFSET 1 skips review, LIMIT 2 keeps the next two."
+        },
+        {
+          "kind": "explain",
+          "title": "The order of work",
+          "text": "PostgreSQL filters with WHERE first, then sorts with ORDER BY, then skips OFFSET rows and keeps LIMIT rows from what is left.",
+          "code": "CREATE TABLE chore (id int, title text, done boolean);\nINSERT INTO chore VALUES (1, 'draft', true), (2, 'review', false), (3, 'ship', false), (4, 'plan', false);\nSELECT id, title FROM chore WHERE NOT done ORDER BY title;"
+        },
+        {
+          "kind": "explain",
+          "title": "Pages need a total order",
+          "text": "For pages (LIMIT n OFFSET k) to line up, the sort must have no ties: finish it with a unique column such as `id`.",
+          "code": "CREATE TABLE chore (id int, title text, done boolean);\nINSERT INTO chore VALUES (1, 'draft', true), (2, 'review', false), (3, 'ship', false), (4, 'plan', false);\nSELECT id, title FROM chore ORDER BY done, id LIMIT 2;\nSELECT id, title FROM chore ORDER BY done, id LIMIT 2 OFFSET 2;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: four rows pass the filter, one is skipped, two are kept."
+        },
+        {
+          "kind": "gotcha",
+          "text": "LIMIT/OFFSET over an ORDER BY with ties (or no ORDER BY) can repeat or skip rows between pages; end the sort with a unique column."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "WHERE, then ORDER BY, then OFFSET and LIMIT.",
+            "Without ORDER BY the order is unspecified.",
+            "End a paging sort with a unique column."
+          ]
+        }
       ]
     },
     {
@@ -715,6 +799,48 @@
         "sql-s1-null-b",
         "sql-s1-null-c",
         "sql-s1-null-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "How many rows does the last query return?",
+          "code": "CREATE TABLE person (id int, name text, city text);\nINSERT INTO person VALUES (1, 'Ada', 'Oslo'), (2, 'Bo', NULL), (3, 'Cy', 'Rome');\nSELECT name FROM person WHERE city <> 'Oslo';",
+          "choices": [
+            "2",
+            "1",
+            "3"
+          ],
+          "correct": 1,
+          "reveal": "Bo's city is NULL, and NULL <> 'Oslo' is unknown, not true, so WHERE drops Bo."
+        },
+        {
+          "kind": "explain",
+          "title": "Unknown, not a value",
+          "text": "Any comparison with NULL, even `= NULL`, gives NULL (unknown). WHERE keeps only rows where the condition is true.",
+          "code": "CREATE TABLE person (id int, name text, city text);\nINSERT INTO person VALUES (1, 'Ada', 'Oslo'), (2, 'Bo', NULL), (3, 'Cy', 'Rome');\nSELECT name, city = NULL AS eq, city IS NULL AS missing FROM person ORDER BY id;"
+        },
+        {
+          "kind": "explain",
+          "title": "Testing for NULL",
+          "text": "Use `IS NULL` / `IS NOT NULL`, or `IS DISTINCT FROM`, which treats NULL as an ordinary comparable value.",
+          "code": "CREATE TABLE person (id int, name text, city text);\nINSERT INTO person VALUES (1, 'Ada', 'Oslo'), (2, 'Bo', NULL), (3, 'Cy', 'Rome');\nSELECT name FROM person WHERE city IS DISTINCT FROM 'Oslo' ORDER BY id;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: row 2 shows ∅ for `differs` but true for `missing`."
+        },
+        {
+          "kind": "gotcha",
+          "text": "NOT (x = 5) is still unknown when x is NULL, so it does not include that row."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "NULL means unknown; comparisons with it are unknown.",
+            "WHERE keeps only true rows.",
+            "Use IS NULL or IS DISTINCT FROM."
+          ]
+        }
       ]
     },
     {
@@ -728,6 +854,48 @@
         "sql-s1-expressions-b",
         "sql-s1-expressions-c",
         "sql-s1-expressions-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this return?",
+          "code": "SELECT 7 / 2, 7 / 2.0;",
+          "choices": [
+            "3.5 and 3.5",
+            "3 and 3.5000000000000000",
+            "3 and 3"
+          ],
+          "correct": 1,
+          "reveal": "Integer divided by integer truncates; once one side is numeric, the decimals stay."
+        },
+        {
+          "kind": "explain",
+          "title": "Types decide behaviour",
+          "text": "int / int drops the remainder. Cast one side with `::numeric` to keep decimals.",
+          "code": "SELECT 9 / 4 AS whole, 9::numeric / 4 AS exact, (9 / 4)::numeric AS too_late;"
+        },
+        {
+          "kind": "explain",
+          "title": "CASE",
+          "text": "CASE returns the result of the first WHEN that is true, the ELSE value otherwise, and NULL when there is no ELSE.",
+          "code": "CREATE TABLE t (n int);\nINSERT INTO t VALUES (-1), (0), (5);\nSELECT n, CASE WHEN n > 0 THEN 'pos' WHEN n < 0 THEN 'neg' END AS sign FROM t;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: `half_int` truncates 7 / 2 to 3, `half` keeps the decimals, and the CASE gives ∅ for the zero balance."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Dividing two integers truncates, and a CASE with no ELSE silently yields NULL when no WHEN matches."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "int / int truncates; cast to numeric for decimals.",
+            "CASE picks the first true WHEN.",
+            "No ELSE means NULL when nothing matches."
+          ]
+        }
       ]
     },
     {
@@ -741,6 +909,48 @@
         "sql-s1-time-b",
         "sql-s1-time-c",
         "sql-s1-time-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this return?",
+          "code": "SELECT 0.1::numeric + 0.2::numeric = 0.3, 0.1::float8 + 0.2::float8 = 0.3;",
+          "choices": [
+            "t and t",
+            "t and f",
+            "f and f"
+          ],
+          "correct": 1,
+          "reveal": "numeric stores exact decimals; double precision stores binary approximations, like JavaScript numbers."
+        },
+        {
+          "kind": "explain",
+          "title": "Instants and wall clocks",
+          "text": "A timestamptz is one instant, shown in the session time zone. `AT TIME ZONE` reads it on another zone's wall clock.",
+          "code": "SELECT '2024-03-10 12:00+00'::timestamptz AT TIME ZONE 'America/New_York' AS ny;"
+        },
+        {
+          "kind": "explain",
+          "title": "Calendar arithmetic",
+          "text": "Intervals follow the calendar: one month after 31 January is the last day of February.",
+          "code": "SELECT date '2024-01-31' + interval '1 month' AS next_month, date '2024-03-01' - date '2024-02-01' AS days;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: the exact sum compares true, and the same instant reads 21:00 in Tokyo."
+        },
+        {
+          "kind": "gotcha",
+          "text": "A timestamp without time zone carries no zone: casting it to timestamptz silently assumes the session zone, so the same text can mean different instants."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "numeric is exact; real and double are approximate.",
+            "timestamptz is an instant; `AT TIME ZONE` gives a wall clock.",
+            "Interval arithmetic follows the calendar."
+          ]
+        }
       ]
     },
     {
@@ -754,6 +964,48 @@
         "sql-s1-aggregate-b",
         "sql-s1-aggregate-c",
         "sql-s1-aggregate-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Which regions does the last query return?",
+          "code": "CREATE TABLE sale (region text, amount int);\nINSERT INTO sale VALUES ('north', 10), ('north', 30), ('south', 5), ('west', 50);\nSELECT region FROM sale GROUP BY region HAVING sum(amount) > 20 ORDER BY region;",
+          "choices": [
+            "north and west",
+            "west only",
+            "north, south and west"
+          ],
+          "correct": 0,
+          "reveal": "HAVING keeps whole groups: north totals 40 and west 50; south has only 5."
+        },
+        {
+          "kind": "explain",
+          "title": "One row per group",
+          "text": "GROUP BY gathers rows with equal values into a group; each aggregate then gives one value per group.",
+          "code": "CREATE TABLE sale (region text, amount int);\nINSERT INTO sale VALUES ('north', 10), ('north', 30), ('south', 5), ('west', 50);\nSELECT region, count(*), sum(amount) FROM sale GROUP BY region ORDER BY region;"
+        },
+        {
+          "kind": "explain",
+          "title": "WHERE versus HAVING",
+          "text": "WHERE removes rows before grouping; HAVING filters groups using aggregate results.",
+          "code": "CREATE TABLE sale (region text, amount int);\nINSERT INTO sale VALUES ('north', 10), ('north', 30), ('south', 5), ('west', 50);\nSELECT region, sum(amount) FROM sale WHERE amount >= 10 GROUP BY region HAVING count(*) >= 2;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: WHERE drops the -5 row, GROUP BY makes three groups, and HAVING keeps only food."
+        },
+        {
+          "kind": "gotcha",
+          "text": "An aggregate is not allowed in WHERE (use HAVING), and every selected column that is not aggregated must appear in GROUP BY."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "GROUP BY makes one row per group.",
+            "WHERE filters rows; HAVING filters groups.",
+            "Non-aggregated selected columns must be in GROUP BY."
+          ]
+        }
       ]
     },
     {
@@ -767,6 +1019,48 @@
         "sql-s1-joins-b",
         "sql-s1-joins-c",
         "sql-s1-joins-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "How many rows does the last query return?",
+          "code": "CREATE TABLE team (id int, name text);\nCREATE TABLE player (id int, team_id int, name text);\nINSERT INTO team VALUES (1, 'Reds'), (2, 'Blues');\nINSERT INTO player VALUES (10, 1, 'Ana'), (11, 1, 'Bo');\nSELECT t.name, p.name FROM team t LEFT JOIN player p ON p.team_id = t.id;",
+          "choices": [
+            "2",
+            "3",
+            "4"
+          ],
+          "correct": 1,
+          "reveal": "Reds matches two players (two rows); Blues has none, and LEFT JOIN keeps it once with NULL."
+        },
+        {
+          "kind": "explain",
+          "title": "Inner join",
+          "text": "An inner join returns one row per matching pair. A left row with no match disappears; one with three matches appears three times.",
+          "code": "CREATE TABLE team (id int, name text);\nCREATE TABLE player (id int, team_id int, name text);\nINSERT INTO team VALUES (1, 'Reds'), (2, 'Blues');\nINSERT INTO player VALUES (10, 1, 'Ana'), (11, 1, 'Bo');\nSELECT t.name, p.name FROM team t JOIN player p ON p.team_id = t.id ORDER BY p.name;"
+        },
+        {
+          "kind": "explain",
+          "title": "ON versus WHERE",
+          "text": "In a LEFT JOIN, a condition on the right table belongs in ON. In WHERE it removes the NULL-extended rows and turns the join into an inner one.",
+          "code": "CREATE TABLE team (id int, name text);\nCREATE TABLE player (id int, team_id int, name text);\nINSERT INTO team VALUES (1, 'Reds'), (2, 'Blues');\nINSERT INTO player VALUES (10, 1, 'Ana'), (11, 1, 'Bo');\nSELECT t.name, p.name FROM team t LEFT JOIN player p ON p.team_id = t.id AND p.name = 'Bo' ORDER BY t.name;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: Blues has no players and appears once with ∅; Reds appears twice."
+        },
+        {
+          "kind": "gotcha",
+          "text": "A right-table predicate in WHERE can remove null-extended rows and make a left join behave like an inner join."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A join pairs rows whose ON condition is true.",
+            "INNER drops unmatched left rows; LEFT keeps them with NULLs.",
+            "Right-table filters for a left join go in ON."
+          ]
+        }
       ]
     },
     {
@@ -780,6 +1074,48 @@
         "sql-s1-join-patterns-b",
         "sql-s1-join-patterns-c",
         "sql-s1-join-patterns-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "How many rows does the last query return?",
+          "code": "CREATE TABLE a (x int);\nCREATE TABLE b (y int);\nINSERT INTO a VALUES (1), (2), (3);\nINSERT INTO b VALUES (1), (NULL);\nSELECT x FROM a WHERE x NOT IN (SELECT y FROM b);",
+          "choices": [
+            "2",
+            "0",
+            "3"
+          ],
+          "correct": 1,
+          "reveal": "b contains NULL, so `x NOT IN (...)` is unknown for 2 and 3; WHERE keeps nothing."
+        },
+        {
+          "kind": "explain",
+          "title": "Semi- and anti-joins",
+          "text": "EXISTS keeps left rows with at least one match, never duplicating them. NOT EXISTS keeps those with none, and is safe with NULLs.",
+          "code": "CREATE TABLE a (x int);\nCREATE TABLE b (y int);\nINSERT INTO a VALUES (1), (2), (3);\nINSERT INTO b VALUES (1), (1), (NULL);\nSELECT x FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.y = a.x);\nSELECT x FROM a WHERE NOT EXISTS (SELECT 1 FROM b WHERE b.y = a.x) ORDER BY x;"
+        },
+        {
+          "kind": "explain",
+          "title": "Self and cross joins",
+          "text": "A self join uses one table twice under two aliases. A cross join pairs every row with every row.",
+          "code": "CREATE TABLE emp (id int, name text, boss_id int);\nINSERT INTO emp VALUES (1, 'Ann', NULL), (2, 'Bo', 1);\nSELECT e.name, b.name AS boss FROM emp e JOIN emp b ON b.id = e.boss_id;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: Ada has purchases; Ben and Cy have none and are kept by NOT EXISTS."
+        },
+        {
+          "kind": "gotcha",
+          "text": "NOT IN can evaluate to unknown if its set contains NULL, unexpectedly removing candidate rows."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "EXISTS: rows with a match, no duplicates.",
+            "NOT EXISTS: rows without a match, NULL-safe.",
+            "NOT IN with a NULL in the list returns nothing."
+          ]
+        }
       ]
     },
     {
@@ -793,6 +1129,48 @@
         "sql-s1-subqueries-b",
         "sql-s1-subqueries-c",
         "sql-s1-subqueries-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does the last query do?",
+          "code": "CREATE TABLE t (n int);\nINSERT INTO t VALUES (1), (2);\nSELECT (SELECT n FROM t) AS one;",
+          "choices": [
+            "Returns 1",
+            "Fails: more than one row returned",
+            "Returns 1 and 2"
+          ],
+          "correct": 1,
+          "reveal": "A scalar subquery must return at most one row; two rows is a runtime error."
+        },
+        {
+          "kind": "explain",
+          "title": "Scalar and set subqueries",
+          "text": "A scalar subquery stands in for one value; an IN subquery provides a set to test against.",
+          "code": "CREATE TABLE emp (name text, pay int);\nINSERT INTO emp VALUES ('Ada', 50), ('Ben', 70), ('Cy', 90);\nSELECT name FROM emp WHERE pay > (SELECT avg(pay) FROM emp);"
+        },
+        {
+          "kind": "explain",
+          "title": "Correlated subqueries",
+          "text": "A subquery that mentions the outer row runs per outer row, so it can compare each row with its own group.",
+          "code": "CREATE TABLE emp (name text, dept text, pay int);\nINSERT INTO emp VALUES ('Ada', 'ops', 50), ('Ben', 'ops', 70), ('Cy', 'dev', 90);\nSELECT name FROM emp e WHERE pay = (SELECT max(pay) FROM emp WHERE dept = e.dept) ORDER BY name;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: for each employee, the subquery averages their own department."
+        },
+        {
+          "kind": "gotcha",
+          "text": "A scalar subquery that returns two or more rows raises an error, while one that returns no rows silently becomes NULL, so a comparison against it matches nothing."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Scalar subqueries give one value (or NULL); more rows is an error.",
+            "IN tests against a set; EXISTS asks if any row exists.",
+            "Correlated subqueries run per outer row."
+          ]
+        }
       ]
     },
     {
@@ -806,6 +1184,48 @@
         "sql-s1-set-ops-b",
         "sql-s1-set-ops-c",
         "sql-s1-set-ops-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "How many rows does the last query return?",
+          "code": "CREATE TABLE a (x int);\nCREATE TABLE b (x int);\nINSERT INTO a VALUES (1), (2), (2);\nINSERT INTO b VALUES (2), (3);\nSELECT x FROM a EXCEPT SELECT x FROM b;",
+          "choices": [
+            "2",
+            "1",
+            "3"
+          ],
+          "correct": 1,
+          "reveal": "EXCEPT keeps rows of the first query that are absent from the second, without duplicates: only 1."
+        },
+        {
+          "kind": "explain",
+          "title": "UNION and UNION ALL",
+          "text": "UNION combines two results and removes duplicates; UNION ALL keeps every row.",
+          "code": "CREATE TABLE a (x int);\nCREATE TABLE b (x int);\nINSERT INTO a VALUES (1), (2);\nINSERT INTO b VALUES (2), (3);\nSELECT x FROM a UNION ALL SELECT x FROM b ORDER BY x;"
+        },
+        {
+          "kind": "explain",
+          "title": "INTERSECT and EXCEPT",
+          "text": "INTERSECT keeps rows in both; EXCEPT keeps rows of the first that are not in the second, so order matters.",
+          "code": "CREATE TABLE a (x int);\nCREATE TABLE b (x int);\nINSERT INTO a VALUES (1), (2);\nINSERT INTO b VALUES (2), (3);\nSELECT x FROM a INTERSECT SELECT x FROM b;\nSELECT x FROM b EXCEPT SELECT x FROM a;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: UNION merges both lists and drops the duplicates."
+        },
+        {
+          "kind": "gotcha",
+          "text": "ORDER BY after a set operation sorts the combined result, not each input independently."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Columns match by position; names come from the first query.",
+            "Plain forms remove duplicates; ALL keeps them.",
+            "EXCEPT is not symmetric."
+          ]
+        }
       ]
     },
     {
@@ -819,6 +1239,48 @@
         "sql-s1-cte-b",
         "sql-s1-cte-c",
         "sql-s1-cte-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does the last query return?",
+          "code": "WITH RECURSIVE n AS (\n  SELECT 1 AS i\n  UNION ALL\n  SELECT i + 1 FROM n WHERE i < 4\n)\nSELECT sum(i) FROM n;",
+          "choices": [
+            "4",
+            "10",
+            "15"
+          ],
+          "correct": 1,
+          "reveal": "The seed gives 1, each round adds the next number until i reaches 4: 1 + 2 + 3 + 4 = 10."
+        },
+        {
+          "kind": "explain",
+          "title": "Naming a query",
+          "text": "WITH gives a query a name that the main statement reads like a table, which keeps long queries readable.",
+          "code": "CREATE TABLE sale (region text, amount int);\nINSERT INTO sale VALUES ('north', 10), ('north', 30), ('south', 5), ('west', 50);\nWITH totals AS (SELECT region, sum(amount) AS t FROM sale GROUP BY region)\nSELECT region FROM totals WHERE t > 20 ORDER BY region;"
+        },
+        {
+          "kind": "explain",
+          "title": "Recursion",
+          "text": "WITH RECURSIVE has a seed query and a recursive term. The term runs on the previous round's rows until a round produces nothing.",
+          "code": "CREATE TABLE folder (id int, parent_id int, name text);\nINSERT INTO folder VALUES (1, NULL, 'root'), (2, 1, 'docs');\nWITH RECURSIVE up AS (\n  SELECT id, parent_id, name FROM folder WHERE id = 2\n  UNION ALL\n  SELECT f.id, f.parent_id, f.name FROM folder f JOIN up ON f.id = up.parent_id\n)\nSELECT name FROM up;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: the seed finds root, then each round finds the next level of folders."
+        },
+        {
+          "kind": "gotcha",
+          "text": "If the data contains a cycle, a recursive term with UNION ALL keeps finding rows forever; bound it with a depth limit or track the visited path."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "WITH names a query for one statement.",
+            "Recursive CTEs: seed, then rounds until no new rows.",
+            "Bound recursion when data may contain cycles."
+          ]
+        }
       ]
     },
     {
@@ -832,6 +1294,48 @@
         "sql-s1-windows-b",
         "sql-s1-windows-c",
         "sql-s1-windows-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does the last query return for each row?",
+          "code": "CREATE TABLE t (n int);\nINSERT INTO t VALUES (1), (2), (3);\nSELECT n, sum(n) OVER (ORDER BY n) FROM t ORDER BY n;",
+          "choices": [
+            "6 on every row",
+            "1, 3, 6 (a running total)",
+            "1, 2, 3"
+          ],
+          "correct": 1,
+          "reveal": "With ORDER BY inside OVER, the window runs from the first row to the current one: a running total."
+        },
+        {
+          "kind": "explain",
+          "title": "Keep every row",
+          "text": "A window function adds a value to each row without collapsing rows the way GROUP BY does.",
+          "code": "CREATE TABLE sale (region text, amount int);\nINSERT INTO sale VALUES ('north', 10), ('north', 30), ('south', 5), ('west', 50);\nSELECT region, amount, sum(amount) OVER () AS grand_total FROM sale ORDER BY amount;"
+        },
+        {
+          "kind": "explain",
+          "title": "Partitions",
+          "text": "PARTITION BY restarts the window for each group, like a GROUP BY that keeps the rows.",
+          "code": "CREATE TABLE sale (region text, amount int);\nINSERT INTO sale VALUES ('north', 10), ('north', 30), ('south', 5), ('west', 50);\nSELECT region, amount, rank() OVER (PARTITION BY region ORDER BY amount DESC) AS r FROM sale ORDER BY region, r;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: ids 2 and 3 tie on day, so `by_day` gives them the same total; `by_row` breaks the tie with id."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Rows tied on the ORDER BY key are peers and receive the same running total; add a unique tiebreaker column or a ROWS frame to get a row-by-row total."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Window functions compute per row from related rows.",
+            "PARTITION BY groups; ORDER BY inside OVER sequences.",
+            "Tied rows are peers and share a running total."
+          ]
+        }
       ]
     },
     {
@@ -845,6 +1349,48 @@
         "sql-s1-relations-b",
         "sql-s1-relations-c",
         "sql-s1-relations-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does the last statement do?",
+          "code": "CREATE TABLE member (id int PRIMARY KEY);\nCREATE TABLE purchase (id int PRIMARY KEY, member_id int REFERENCES member);\nINSERT INTO member VALUES (1);\nINSERT INTO purchase VALUES (10, 2);",
+          "choices": [
+            "Inserts the purchase",
+            "Fails: member 2 does not exist",
+            "Inserts it with member_id NULL"
+          ],
+          "correct": 1,
+          "reveal": "The foreign key makes PostgreSQL reject a reference to a member that isn't there."
+        },
+        {
+          "kind": "explain",
+          "title": "Keys",
+          "text": "A primary key identifies each row: unique and never NULL. A foreign key stores another table's key to point at its row.",
+          "code": "CREATE TABLE member (id int PRIMARY KEY, email text NOT NULL UNIQUE);\nCREATE TABLE purchase (id int PRIMARY KEY, member_id int NOT NULL REFERENCES member);"
+        },
+        {
+          "kind": "explain",
+          "title": "Each fact once",
+          "text": "Normalization keeps each fact in one place: the email lives only in `member`, and purchases point at it. A join brings them together when needed.",
+          "code": "CREATE TABLE member (id int PRIMARY KEY, email text);\nCREATE TABLE purchase (id int PRIMARY KEY, member_id int REFERENCES member);\nINSERT INTO member VALUES (1, 'ada@x.io');\nINSERT INTO purchase VALUES (10, 1), (11, 1);\nSELECT p.id, m.email FROM purchase p JOIN member m ON m.id = p.member_id;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: one email is stored, and both purchases point at it by key."
+        },
+        {
+          "kind": "gotcha",
+          "text": "A key only guarantees what it covers: a primary key on one column does not stop duplicate business facts (say, the same email twice) unless you also declare UNIQUE, CHECK or a composite key."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Primary keys identify rows.",
+            "Foreign keys reference rows and reject dangling references.",
+            "Store each fact once; join to combine."
+          ]
+        }
       ]
     },
     {
@@ -858,6 +1404,48 @@
         "sql-s1-constraints-b",
         "sql-s1-constraints-c",
         "sql-s1-constraints-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does the last statement do?",
+          "code": "CREATE TABLE stock (qty int CHECK (qty >= 0));\nINSERT INTO stock VALUES (NULL);\nSELECT count(*) FROM stock;",
+          "choices": [
+            "Returns 1: the NULL passed the CHECK",
+            "The INSERT fails the CHECK",
+            "Returns 0"
+          ],
+          "correct": 0,
+          "reveal": "A CHECK fails only when its condition is false; for NULL it is unknown, so the row is accepted."
+        },
+        {
+          "kind": "explain",
+          "title": "Rejecting bad writes",
+          "text": "NOT NULL, UNIQUE, PRIMARY KEY, CHECK and FOREIGN KEY constraints make PostgreSQL refuse any write that breaks them.",
+          "code": "CREATE TABLE product (sku text PRIMARY KEY, price int NOT NULL CHECK (price > 0));\nINSERT INTO product VALUES ('lamp', 40);"
+        },
+        {
+          "kind": "explain",
+          "title": "What a parent delete does",
+          "text": "A foreign key's ON DELETE decides: reject the delete (default), CASCADE to the children, or SET NULL on them.",
+          "code": "CREATE TABLE parent (id int PRIMARY KEY);\nCREATE TABLE child (parent_id int REFERENCES parent ON DELETE SET NULL);\nINSERT INTO parent VALUES (1);\nINSERT INTO child VALUES (1);\nDELETE FROM parent;\nSELECT parent_id IS NULL FROM child;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: the NULL quantity passes the CHECK, and deleting purchase 1 cascades to its items."
+        },
+        {
+          "kind": "gotcha",
+          "text": "A CHECK (value > 0) alone still permits NULL; pair it with NOT NULL when absence is forbidden."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Constraints reject writes that break invariants.",
+            "A CHECK lets NULL through; add NOT NULL.",
+            "ON DELETE: reject, CASCADE or SET NULL."
+          ]
+        }
       ]
     },
     {
@@ -871,6 +1459,48 @@
         "sql-s1-dml-b",
         "sql-s1-dml-c",
         "sql-s1-dml-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does the last statement change?",
+          "code": "CREATE TABLE price (item text, cents int);\nINSERT INTO price VALUES ('pen', 100), ('ink', 300);\nUPDATE price SET cents = cents * 2;\nSELECT sum(cents) FROM price;",
+          "choices": [
+            "Only the first row",
+            "Every row: the sum is 800",
+            "Nothing without a WHERE"
+          ],
+          "correct": 1,
+          "reveal": "An UPDATE without WHERE changes every row."
+        },
+        {
+          "kind": "explain",
+          "title": "RETURNING",
+          "text": "INSERT, UPDATE and DELETE can report the affected rows with RETURNING, saving a second query.",
+          "code": "CREATE TABLE task (id int, done boolean);\nINSERT INTO task VALUES (1, false), (2, false);\nUPDATE task SET done = true WHERE id = 2 RETURNING id, done;"
+        },
+        {
+          "kind": "explain",
+          "title": "Upsert",
+          "text": "INSERT … ON CONFLICT (key) DO UPDATE turns a duplicate-key insert into an update, using EXCLUDED for the proposed row. DO NOTHING skips it.",
+          "code": "CREATE TABLE counter (key text PRIMARY KEY, n int);\nINSERT INTO counter VALUES ('a', 1);\nINSERT INTO counter VALUES ('a', 1) ON CONFLICT (key) DO UPDATE SET n = counter.n + EXCLUDED.n RETURNING n;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: the upsert updates b and inserts c, and RETURNING shows both."
+        },
+        {
+          "kind": "gotcha",
+          "text": "An UPDATE FROM join that yields several source rows for one target row has an unpredictable chosen source row."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "UPDATE and DELETE affect every row their WHERE matches (all, without one).",
+            "RETURNING reports the affected rows.",
+            "ON CONFLICT makes an atomic upsert."
+          ]
+        }
       ]
     },
     {
@@ -884,6 +1514,48 @@
         "sql-s1-views-b",
         "sql-s1-views-c",
         "sql-s1-views-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does the last query return?",
+          "code": "CREATE TABLE t (n int);\nINSERT INTO t VALUES (1);\nCREATE VIEW v AS SELECT count(*) AS c FROM t;\nINSERT INTO t VALUES (2);\nSELECT c FROM v;",
+          "choices": [
+            "1",
+            "2",
+            "0"
+          ],
+          "correct": 1,
+          "reveal": "A view stores the query, not the result: reading it runs the query on today's rows."
+        },
+        {
+          "kind": "explain",
+          "title": "Views",
+          "text": "A view is a named query. Reading it always reflects the current table rows.",
+          "code": "CREATE TABLE t (n int);\nCREATE VIEW big AS SELECT n FROM t WHERE n > 10;\nINSERT INTO t VALUES (5), (50);\nSELECT * FROM big;"
+        },
+        {
+          "kind": "explain",
+          "title": "Materialized views",
+          "text": "A materialized view stores the result at creation and changes only on REFRESH, so reads are fast but can be stale.",
+          "code": "CREATE TABLE t (n int);\nINSERT INTO t VALUES (1);\nCREATE MATERIALIZED VIEW m AS SELECT count(*) AS c FROM t;\nINSERT INTO t VALUES (2);\nSELECT c FROM m;\nREFRESH MATERIALIZED VIEW m;\nSELECT c FROM m;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: after the UPDATE, the view counts 2 but the materialized view still says 30."
+        },
+        {
+          "kind": "gotcha",
+          "text": "A materialized view can be stale between refreshes; refresh strategy is part of correctness."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A view stores a query and re-runs it.",
+            "A materialized view stores a result until REFRESH.",
+            "Simple views can be written to; WITH CHECK OPTION guards their filter."
+          ]
+        }
       ]
     },
     {
@@ -897,6 +1569,48 @@
         "sql-s1-jsonb-b",
         "sql-s1-jsonb-c",
         "sql-s1-jsonb-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does the last query return?",
+          "code": "SELECT '{\"a\": {\"b\": 1}}'::jsonb -> 'a' ->> 'b', '{\"a\": 1}'::jsonb ->> 'z';",
+          "choices": [
+            "1 and an error",
+            "1 and ∅ (NULL)",
+            "\"1\" and \"z\""
+          ],
+          "correct": 1,
+          "reveal": "`->>` returns text; a missing key gives NULL rather than an error."
+        },
+        {
+          "kind": "explain",
+          "title": "-> and ->>",
+          "text": "`->` returns jsonb, so you can keep going; `->>` returns text, ready to compare with strings.",
+          "code": "SELECT '{\"user\": {\"name\": \"Ada\"}}'::jsonb -> 'user' AS obj, '{\"user\": {\"name\": \"Ada\"}}'::jsonb -> 'user' ->> 'name' AS name;"
+        },
+        {
+          "kind": "explain",
+          "title": "Containment",
+          "text": "`a @> b` is true when `a` contains everything in `b`. A GIN index on the column speeds it up.",
+          "code": "CREATE TABLE doc (id int, body jsonb);\nINSERT INTO doc VALUES (1, '{\"tags\": [\"x\", \"y\"]}'), (2, '{\"tags\": [\"y\"]}');\nCREATE INDEX doc_body_idx ON doc USING gin (body);\nSELECT id FROM doc WHERE body @> '{\"tags\": [\"x\"]}';"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: only active profiles pass `@>`, and `->>` extracts their tier as text."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Text extraction changes the type; numeric comparisons need an explicit cast."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`->` gives jsonb; `->>` gives text.",
+            "A missing key gives NULL.",
+            "`@>` tests containment and can use a GIN index."
+          ]
+        }
       ]
     },
     {
@@ -910,6 +1624,48 @@
         "sql-s1-migrations-b",
         "sql-s1-migrations-c",
         "sql-s1-migrations-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does the last statement do?",
+          "code": "CREATE TABLE member (id int);\nINSERT INTO member VALUES (1);\nALTER TABLE member ADD COLUMN nick text NOT NULL;",
+          "choices": [
+            "Adds the column, empty",
+            "Fails: existing rows would hold NULL",
+            "Adds it with an empty string"
+          ],
+          "correct": 1,
+          "reveal": "Existing rows would have NULL in a NOT NULL column, so PostgreSQL refuses."
+        },
+        {
+          "kind": "explain",
+          "title": "Additive steps",
+          "text": "Add the column nullable (or with a DEFAULT), backfill existing rows, then tighten with SET NOT NULL.",
+          "code": "CREATE TABLE member (id int, email text);\nINSERT INTO member VALUES (1, 'ada@x.io');\nALTER TABLE member ADD COLUMN nick text;\nUPDATE member SET nick = split_part(email, '@', 1);\nALTER TABLE member ALTER COLUMN nick SET NOT NULL;"
+        },
+        {
+          "kind": "explain",
+          "title": "Defaults apply later",
+          "text": "SET DEFAULT only affects rows inserted afterwards; existing rows keep their values.",
+          "code": "CREATE TABLE t (id int, flag boolean);\nINSERT INTO t VALUES (1, NULL);\nALTER TABLE t ALTER COLUMN flag SET DEFAULT false;\nINSERT INTO t (id) VALUES (2);\nSELECT id, flag FROM t ORDER BY id;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: add, backfill, then SET NOT NULL succeeds because every row has a name."
+        },
+        {
+          "kind": "gotcha",
+          "text": "ADD COLUMN ... NOT NULL without a DEFAULT fails on a table that already has rows, and SET NOT NULL fails while any row is still NULL: add the column, backfill, then tighten."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Migrate in additive steps: add, backfill, tighten.",
+            "SET DEFAULT affects only new rows.",
+            "DDL is transactional in PostgreSQL."
+          ]
+        }
       ]
     },
     {
@@ -923,6 +1679,48 @@
         "sql-s1-transactions-b",
         "sql-s1-transactions-c",
         "sql-s1-transactions-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does the last query return?",
+          "code": "CREATE TABLE t (n int);\nBEGIN;\nINSERT INTO t VALUES (1);\nROLLBACK;\nSELECT count(*) FROM t;",
+          "choices": [
+            "1",
+            "0",
+            "An error"
+          ],
+          "correct": 1,
+          "reveal": "ROLLBACK discards everything since BEGIN."
+        },
+        {
+          "kind": "explain",
+          "title": "All or nothing",
+          "text": "Statements between BEGIN and COMMIT take effect together; ROLLBACK undoes them all.",
+          "code": "CREATE TABLE account (id int, balance int);\nINSERT INTO account VALUES (1, 100), (2, 0);\nBEGIN;\nUPDATE account SET balance = balance - 40 WHERE id = 1;\nUPDATE account SET balance = balance + 40 WHERE id = 2;\nCOMMIT;\nSELECT sum(balance) FROM account;"
+        },
+        {
+          "kind": "explain",
+          "title": "Savepoints",
+          "text": "A SAVEPOINT marks a point inside a transaction; ROLLBACK TO it undoes only the later work.",
+          "code": "CREATE TABLE t (n int);\nBEGIN;\nINSERT INTO t VALUES (1);\nSAVEPOINT s;\nINSERT INTO t VALUES (2);\nROLLBACK TO s;\nCOMMIT;\nSELECT n FROM t;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: the transfer commits together, and only the +5 after the savepoint is undone."
+        },
+        {
+          "kind": "gotcha",
+          "text": "A transaction does not automatically prevent every race; choose isolation or locking for the invariant."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "BEGIN … COMMIT applies changes together.",
+            "ROLLBACK discards them; ROLLBACK TO undoes to a savepoint.",
+            "READ COMMITTED: each statement sees what was committed before it."
+          ]
+        }
       ]
     },
     {
@@ -936,6 +1734,47 @@
         "sql-s1-locks-b",
         "sql-s1-locks-c",
         "sql-s1-locks-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Two sessions both run `SELECT balance` (100), each subtracts 10 in application code and writes back 90. What is the final balance?",
+          "choices": [
+            "80",
+            "90",
+            "100"
+          ],
+          "correct": 1,
+          "reveal": "Both wrote 90 based on the same read: one update is lost. `SELECT … FOR UPDATE` would make the second session wait and read 90."
+        },
+        {
+          "kind": "explain",
+          "title": "Locking what you read",
+          "text": "SELECT … FOR UPDATE locks the returned rows until the transaction ends; other writers and lockers of those rows wait.",
+          "code": "CREATE TABLE account (id int, balance int);\nINSERT INTO account VALUES (1, 100);\nBEGIN;\nSELECT balance FROM account WHERE id = 1 FOR UPDATE;\nUPDATE account SET balance = 90 WHERE id = 1;\nCOMMIT;"
+        },
+        {
+          "kind": "explain",
+          "title": "Or compute in the UPDATE",
+          "text": "A single UPDATE that computes from the current value, like `balance = balance - 10`, is safe without an explicit lock.",
+          "code": "CREATE TABLE account (id int, balance int);\nINSERT INTO account VALUES (1, 100);\nUPDATE account SET balance = balance - 10 WHERE id = 1 RETURNING balance;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: the FOR UPDATE read holds row 1 until COMMIT, and the UPDATE computes from the current balance."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Two transactions that lock the same rows in opposite orders can deadlock (PostgreSQL aborts one of them). Lock rows in a consistent order, and be ready to retry an aborted transaction."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Plain SELECT takes no row lock.",
+            "Read-decide-write needs FOR UPDATE (or an atomic UPDATE).",
+            "Lock rows in a consistent order to avoid deadlocks."
+          ]
+        }
       ]
     },
     {
@@ -949,6 +1788,47 @@
         "sql-s1-indexes-b",
         "sql-s1-indexes-c",
         "sql-s1-indexes-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "There is an index on `email`. Can `WHERE lower(email) = 'ada@x.io'` use it?",
+          "choices": [
+            "Yes, always",
+            "No: the predicate is on lower(email), not email",
+            "Only with LIMIT"
+          ],
+          "correct": 1,
+          "reveal": "An index stores the indexed expression. A query on a different expression needs an index on that expression, such as `(lower(email))`."
+        },
+        {
+          "kind": "explain",
+          "title": "What an index is",
+          "text": "An index is a separate sorted structure that finds rows by the indexed expression without reading the whole table. Every write must update it too.",
+          "code": "CREATE TABLE member (id int, email text);\nCREATE INDEX member_email_idx ON member (email);\nCREATE INDEX member_email_lower_idx ON member (lower(email));"
+        },
+        {
+          "kind": "explain",
+          "title": "Reading a plan",
+          "text": "EXPLAIN shows how PostgreSQL will run a query: a Seq Scan reads every row, an Index Scan uses an index.",
+          "code": "CREATE TABLE t (n int);\nINSERT INTO t SELECT generate_series(1, 1000);\nCREATE INDEX t_n_idx ON t (n);\nANALYZE t;\nEXPLAIN (COSTS OFF) SELECT * FROM t WHERE n = 5;"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: with sequential scans switched off, EXPLAIN shows the composite index being used for `member_id = 7`."
+        },
+        {
+          "kind": "gotcha",
+          "text": "The planner uses an index only when it looks cheaper than a sequential scan: a predicate on an expression of the column (lower(email), due_date + 30) cannot use a plain index on the column, and a query that matches most of a table is better served by reading the table."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Indexes find rows by their indexed expression.",
+            "Composite indexes need their leading columns in the predicate.",
+            "EXPLAIN shows the chosen access path."
+          ]
+        }
       ]
     },
     {
@@ -962,6 +1842,47 @@
         "sql-s1-routines-b",
         "sql-s1-routines-c",
         "sql-s1-routines-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does the last query return?",
+          "code": "CREATE TABLE t (n int);\nCREATE FUNCTION skip() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  RETURN NULL;\nEND;\n$$;\nCREATE TRIGGER t_skip BEFORE INSERT ON t FOR EACH ROW EXECUTE FUNCTION skip();\nINSERT INTO t VALUES (1);\nSELECT count(*) FROM t;",
+          "choices": [
+            "1",
+            "0",
+            "An error"
+          ],
+          "correct": 1,
+          "reveal": "A BEFORE row trigger that returns NULL cancels the write for that row, silently."
+        },
+        {
+          "kind": "explain",
+          "title": "Trigger functions",
+          "text": "A trigger function returns `trigger`. In a BEFORE row trigger it may change `NEW`, and returning `NEW` stores the row.",
+          "code": "CREATE TABLE t (name text);\nCREATE FUNCTION tidy() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  NEW.name := trim(NEW.name);\n  RETURN NEW;\nEND;\n$$;\nCREATE TRIGGER t_tidy BEFORE INSERT ON t FOR EACH ROW EXECUTE FUNCTION tidy();\nINSERT INTO t VALUES ('  Ada  ');\nSELECT name FROM t;"
+        },
+        {
+          "kind": "explain",
+          "title": "Before and after",
+          "text": "BEFORE triggers can change or skip the row; AFTER triggers see the finished change and their return value is ignored. FOR EACH ROW runs once per affected row."
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: the insert leaves `updated_at` out, and the trigger fills it in before the row is stored."
+        },
+        {
+          "kind": "gotcha",
+          "text": "A BEFORE row trigger that returns NULL (or forgets RETURN NEW) silently cancels the write for that row, with no error. Row triggers also run once per row, which adds up on bulk writes."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Triggers run a function on INSERT, UPDATE or DELETE.",
+            "BEFORE row triggers return NEW to store, NULL to skip.",
+            "Row triggers run once per row."
+          ]
+        }
       ]
     },
     {
@@ -975,6 +1896,45 @@
         "sql-s1-rls-b",
         "sql-s1-rls-c",
         "sql-s1-rls-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "RLS is enabled on a table, and no policy exists yet. What does a role that is subject to RLS see?",
+          "choices": [
+            "Every row",
+            "No rows",
+            "An error on every query"
+          ],
+          "correct": 1,
+          "reveal": "With RLS on and no policy allowing them, rows are hidden: the default is deny."
+        },
+        {
+          "kind": "explain",
+          "title": "Two layers",
+          "text": "GRANT decides whether a role may use a table at all. Row-level security then decides which rows it sees (USING) and may write (WITH CHECK)."
+        },
+        {
+          "kind": "explain",
+          "title": "Owners and superusers",
+          "text": "Superusers and, by default, the table owner bypass RLS. Test policies with the role your application really uses, or add FORCE ROW LEVEL SECURITY."
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: as `note_reader` with user 2, the policy filters out note 1."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Table owners typically bypass RLS unless FORCE ROW LEVEL SECURITY is enabled; test with the application role."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "GRANT controls table access; RLS filters rows.",
+            "No matching policy means no rows.",
+            "Owners bypass RLS unless it is forced."
+          ]
+        }
       ]
     },
     {
@@ -988,6 +1948,48 @@
         "sql-s1-app-b",
         "sql-s1-app-c",
         "sql-s1-app-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does the last statement return?",
+          "code": "CREATE TABLE t (name text);\nINSERT INTO t VALUES ('x'' OR ''1''=''1'), ('a');\nPREPARE find(text) AS SELECT count(*) FROM t WHERE name = $1;\nEXECUTE find('a'' OR ''1''=''1');",
+          "choices": [
+            "2: the injection matched every row",
+            "0: the whole text is compared as one value",
+            "An error"
+          ],
+          "correct": 1,
+          "reveal": "A parameter is always a value: the quote characters are just part of the text, never SQL."
+        },
+        {
+          "kind": "explain",
+          "title": "Placeholders",
+          "text": "The SQL text and its values travel separately: `$1` is filled by the driver as a value, so it can't change the query's structure. Placeholders can't stand for table or column names.",
+          "code": "CREATE TABLE t (id int, name text);\nINSERT INTO t VALUES (1, 'Ada');\nPREPARE by_id(int) AS SELECT name FROM t WHERE id = $1;\nEXECUTE by_id(1);"
+        },
+        {
+          "kind": "explain",
+          "title": "Avoiding N+1",
+          "text": "One query per parent row costs a round trip each. Fetch the children for all parents at once with `= ANY($1)` or a join.",
+          "code": "CREATE TABLE p (member_id int, id int);\nINSERT INTO p VALUES (7, 1), (9, 2), (7, 3);\nPREPARE of(int[]) AS SELECT member_id, id FROM p WHERE member_id = ANY($1) ORDER BY member_id, id;\nEXECUTE of(ARRAY[7, 9]);"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: the first prepared query runs once per member, the second fetches both members in one go."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Parameters represent values, not identifiers; dynamic table/column names require allowlisting or safe identifier quoting."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Parameters are values, never SQL.",
+            "Identifiers can't be parameters: allowlist them.",
+            "Batch related reads to avoid N+1; group writes in a transaction."
+          ]
+        }
       ]
     }
   ],

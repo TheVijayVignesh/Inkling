@@ -1887,6 +1887,151 @@
         "js-s1-types-b",
         "js-s1-types-c",
         "js-s1-types-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "console.log(typeof null);",
+          "choices": [
+            "\"null\"",
+            "object",
+            "undefined"
+          ],
+          "correct": 1,
+          "reveal": "`typeof null` is \"object\": a historical mistake in JavaScript that can never be fixed without breaking old code."
+        },
+        {
+          "kind": "explain",
+          "title": "Coarse categories",
+          "text": "`typeof` sorts values into a handful of categories: \"number\", \"string\", \"boolean\", \"undefined\", \"object\", \"function\" and a few more. Arrays and `null` both land in \"object\".",
+          "code": "console.log(typeof 42, typeof \"hi\", typeof true);\nconsole.log(typeof [], typeof {});\nconsole.log(typeof (() => 1));"
+        },
+        {
+          "kind": "explain",
+          "title": "Checks that tell them apart",
+          "text": "When the difference matters, use a sharper check: `Array.isArray(x)` for arrays and `x === null` for null.",
+          "code": "const list = [];\nconsole.log(Array.isArray(list));\nconsole.log(list === null, null === null);"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the loop: `value` takes each of the three values in turn, and each `typeof` result is printed as it happens.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "values",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "values",
+                    "#1 [ null, [], [Function (anonymous)] ]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "value",
+                    "null"
+                  ],
+                  [
+                    "values",
+                    "#1 [ null, [], [Function (anonymous)] ]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "value",
+                    "#2 []"
+                  ],
+                  [
+                    "values",
+                    "#1 [ null, [], [Function (anonymous)] ]"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "value",
+                    "#3 [Function (anonymous)]"
+                  ],
+                  [
+                    "values",
+                    "#1 [ null, [], [Function (anonymous)] ]"
+                  ]
+                ],
+                "out": 2
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "values",
+                    "#1 [ null, [], [Function (anonymous)] ]"
+                  ]
+                ],
+                "out": 3
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "values",
+                    "#1 [ null, [], [Function (anonymous)] ]"
+                  ]
+                ],
+                "out": 4
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "values",
+                    "#1 [ null, [], [Function (anonymous)] ]"
+                  ]
+                ],
+                "out": 5
+              }
+            ],
+            "output": [
+              "object",
+              "object",
+              "function",
+              "undefined",
+              "true"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`typeof null` returns `\"object\"` for historical reasons, and `typeof` cannot tell an array from an ordinary object."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`typeof` gives a coarse category as a string.",
+            "`typeof null` and `typeof []` are both \"object\".",
+            "Use `Array.isArray` and `=== null` for precise checks."
+          ]
+        }
       ]
     },
     {
@@ -1900,6 +2045,156 @@
         "js-s1-equality-b",
         "js-s1-equality-c",
         "js-s1-equality-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "console.log(1 == '1');\nconsole.log(1 === '1');",
+          "choices": [
+            "true, then true",
+            "true, then false",
+            "false, then false"
+          ],
+          "correct": 1,
+          "reveal": "`==` converts the string to a number before comparing; `===` sees a number and a string and says false straight away."
+        },
+        {
+          "kind": "explain",
+          "title": "Strict equality",
+          "text": "`===` is true only when both sides have the same type and the same value. No conversion happens, which makes it predictable.",
+          "code": "console.log(0 === false, '' === 0);\nconsole.log(5 === 5);"
+        },
+        {
+          "kind": "explain",
+          "title": "Loose equality converts",
+          "text": "`==` applies conversion rules first, so values of different types can compare equal. Its rules have special cases, like `null == undefined` being true while `null == 0` is false.",
+          "code": "console.log(0 == false, '' == 0);\nconsole.log(null == undefined, null == 0);"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the four comparisons and compare each `==` line with the `===` line below it.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "count",
+                    "(not set yet)"
+                  ],
+                  [
+                    "enabled",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "count",
+                    "0"
+                  ],
+                  [
+                    "enabled",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "count",
+                    "0"
+                  ],
+                  [
+                    "enabled",
+                    "false"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "count",
+                    "0"
+                  ],
+                  [
+                    "enabled",
+                    "false"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "count",
+                    "0"
+                  ],
+                  [
+                    "enabled",
+                    "false"
+                  ]
+                ],
+                "out": 2
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "count",
+                    "0"
+                  ],
+                  [
+                    "enabled",
+                    "false"
+                  ]
+                ],
+                "out": 3
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "count",
+                    "0"
+                  ],
+                  [
+                    "enabled",
+                    "false"
+                  ]
+                ],
+                "out": 4
+              }
+            ],
+            "output": [
+              "true",
+              "false",
+              "true",
+              "false"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Loose equality has special cases such as `null == undefined`; it is not simply “convert both sides to numbers.”"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`===` compares type and value with no conversion.",
+            "`==` converts first, with special cases.",
+            "Prefer `===`; when reading `==`, work out both operand types."
+          ]
+        }
       ]
     },
     {
@@ -1913,6 +2208,129 @@
         "js-s1-numbers-b",
         "js-s1-numbers-c",
         "js-s1-numbers-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "console.log(0.1 + 0.2 === 0.3);",
+          "choices": [
+            "true",
+            "false",
+            "An error"
+          ],
+          "correct": 1,
+          "reveal": "0.1 and 0.2 have no exact binary form, so their sum is 0.30000000000000004, not 0.3."
+        },
+        {
+          "kind": "explain",
+          "title": "Close, not exact",
+          "text": "Numbers are stored in binary floating point. Most decimal fractions are stored as the nearest binary value, and small errors show up after arithmetic.",
+          "code": "console.log(0.1 + 0.2);\nconsole.log(1.1 * 3);"
+        },
+        {
+          "kind": "explain",
+          "title": "Comparing and counting money",
+          "text": "Compare computed fractions with a tolerance, and keep money in whole cents. Whole numbers are exact up to `2 ** 53 - 1`.",
+          "code": "const diff = Math.abs(0.1 + 0.2 - 0.3);\nconsole.log(diff < Number.EPSILON);\nconsole.log(10 + 20 === 30);"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet and watch `total`: it holds 0.30000000000000004, which is why the comparison prints false.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "total",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "total",
+                    "0.30000000000000004"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "total",
+                    "0.30000000000000004"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "total",
+                    "0.30000000000000004"
+                  ]
+                ],
+                "out": 2
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "total",
+                    "0.30000000000000004"
+                  ]
+                ],
+                "out": 3
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "total",
+                    "0.30000000000000004"
+                  ]
+                ],
+                "out": 4
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "total",
+                    "0.30000000000000004"
+                  ]
+                ],
+                "out": 5
+              }
+            ],
+            "output": [
+              "false",
+              "0.30000000000000004",
+              "true",
+              "false",
+              "true"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Rounding the displayed value can hide the stored approximation; exact equality is often the wrong test for computed fractions."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Numbers are binary floating point.",
+            "Many decimal fractions are approximations.",
+            "Avoid `===` on computed fractions; store money as integer cents."
+          ]
+        }
       ]
     },
     {
@@ -1926,6 +2344,210 @@
         "js-s1-strings-b",
         "js-s1-strings-c",
         "js-s1-strings-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "const word = 'ink';\nword.toUpperCase();\nconsole.log(word);",
+          "choices": [
+            "INK",
+            "ink",
+            "An error"
+          ],
+          "correct": 1,
+          "reveal": "Strings never change. `toUpperCase()` returned a new string, which this code threw away."
+        },
+        {
+          "kind": "explain",
+          "title": "New strings, never changed ones",
+          "text": "Every string method returns a new string. To keep the result, store it.",
+          "code": "const word = 'ink';\nconst loud = word.toUpperCase();\nconsole.log(word, loud);"
+        },
+        {
+          "kind": "explain",
+          "title": "Template literals",
+          "text": "Backtick strings can hold `${expression}` placeholders, filled in with the expression's value. Spaces and line breaks inside them are kept.",
+          "code": "const item = 'pen';\nconst price = 2;\nconsole.log(`${item}: ${price * 3} EUR`);"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: `greeting` is built from `name`, and `trimmed` is a new string while `padded` keeps its spaces.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "name",
+                    "(not set yet)"
+                  ],
+                  [
+                    "greeting",
+                    "(not set yet)"
+                  ],
+                  [
+                    "padded",
+                    "(not set yet)"
+                  ],
+                  [
+                    "trimmed",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "name",
+                    "'Mira'"
+                  ],
+                  [
+                    "greeting",
+                    "(not set yet)"
+                  ],
+                  [
+                    "padded",
+                    "(not set yet)"
+                  ],
+                  [
+                    "trimmed",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "name",
+                    "'Mira'"
+                  ],
+                  [
+                    "greeting",
+                    "'Hello, Mira!'"
+                  ],
+                  [
+                    "padded",
+                    "(not set yet)"
+                  ],
+                  [
+                    "trimmed",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "name",
+                    "'Mira'"
+                  ],
+                  [
+                    "greeting",
+                    "'Hello, Mira!'"
+                  ],
+                  [
+                    "padded",
+                    "'  note  '"
+                  ],
+                  [
+                    "trimmed",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "name",
+                    "'Mira'"
+                  ],
+                  [
+                    "greeting",
+                    "'Hello, Mira!'"
+                  ],
+                  [
+                    "padded",
+                    "'  note  '"
+                  ],
+                  [
+                    "trimmed",
+                    "'note'"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "name",
+                    "'Mira'"
+                  ],
+                  [
+                    "greeting",
+                    "'Hello, Mira!'"
+                  ],
+                  [
+                    "padded",
+                    "'  note  '"
+                  ],
+                  [
+                    "trimmed",
+                    "'note'"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "name",
+                    "'Mira'"
+                  ],
+                  [
+                    "greeting",
+                    "'Hello, Mira!'"
+                  ],
+                  [
+                    "padded",
+                    "'  note  '"
+                  ],
+                  [
+                    "trimmed",
+                    "'note'"
+                  ]
+                ],
+                "out": 2
+              }
+            ],
+            "output": [
+              "Hello, Mira!",
+              "8 4"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`trim()` returns a new string; it does not remove whitespace from the original string variable."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Strings are immutable: methods return new strings.",
+            "Store the result if you need it.",
+            "Template literals fill in `${...}` and keep whitespace."
+          ]
+        }
       ]
     },
     {
@@ -1939,6 +2561,169 @@
         "js-s1-values-copy-b",
         "js-s1-values-copy-c",
         "js-s1-values-copy-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "const a = { n: 1 };\nconst b = a;\nb.n = 2;\nconsole.log(a.n);",
+          "choices": [
+            "1",
+            "2",
+            "undefined"
+          ],
+          "correct": 1,
+          "reveal": "`b = a` copies the reference, not the object: both names point at the same object."
+        },
+        {
+          "kind": "explain",
+          "title": "Names point at objects",
+          "text": "A variable holds a reference to an object. Assigning it to another variable makes a second name for the same object.",
+          "code": "const team = { size: 3 };\nconst alias = team;\nalias.size = 4;\nconsole.log(team.size, team === alias);"
+        },
+        {
+          "kind": "explain",
+          "title": "Spread copies one level",
+          "text": "`{ ...obj }` makes a new outer object, but its nested objects are still the same objects as before.",
+          "code": "const src = { tags: [\"a\"] };\nconst copy = { ...src };\ncopy.tags.push(\"b\");\nconsole.log(src.tags.length, copy === src);"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet and watch `source` and `copy`: `copy.score` changes alone, but `nested` is shared, so `source.nested.active` changes too.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "source",
+                    "(not set yet)"
+                  ],
+                  [
+                    "copy",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "source",
+                    "#1 { score: 10, nested: { active: true } }"
+                  ],
+                  [
+                    "copy",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "source",
+                    "#1 { score: 10, nested: { active: true } }"
+                  ],
+                  [
+                    "copy",
+                    "#2 { score: 10, nested: { active: true } }"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "source",
+                    "#1 { score: 10, nested: { active: true } }"
+                  ],
+                  [
+                    "copy",
+                    "#2 { score: 12, nested: { active: true } }"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "source",
+                    "#1 { score: 10, nested: { active: false } }"
+                  ],
+                  [
+                    "copy",
+                    "#2 { score: 12, nested: { active: false } }"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "source",
+                    "#1 { score: 10, nested: { active: false } }"
+                  ],
+                  [
+                    "copy",
+                    "#2 { score: 12, nested: { active: false } }"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 8,
+                "vars": [
+                  [
+                    "source",
+                    "#1 { score: 10, nested: { active: false } }"
+                  ],
+                  [
+                    "copy",
+                    "#2 { score: 12, nested: { active: false } }"
+                  ]
+                ],
+                "out": 2
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "source",
+                    "#1 { score: 10, nested: { active: false } }"
+                  ],
+                  [
+                    "copy",
+                    "#2 { score: 12, nested: { active: false } }"
+                  ]
+                ],
+                "out": 3
+              }
+            ],
+            "output": [
+              "10",
+              "12",
+              "false"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A spread copy can look independent because the outer object is new. It does not recursively copy nested objects, so mutating a nested object may also change what the source reference observes."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Assignment copies a reference, not an object.",
+            "Spread creates a new outer object only.",
+            "Nested objects stay shared in a shallow copy."
+          ]
+        }
       ]
     },
     {
@@ -1952,6 +2737,144 @@
         "js-s1-scope-b",
         "js-s1-scope-c",
         "js-s1-scope-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "if (true) {\n  let inner = 1;\n}\nconsole.log(typeof inner);",
+          "choices": [
+            "number",
+            "undefined",
+            "An error"
+          ],
+          "correct": 1,
+          "reveal": "`let` lives only inside its block. Outside it, `inner` is undeclared, and `typeof` on an undeclared name gives \"undefined\"."
+        },
+        {
+          "kind": "explain",
+          "title": "Block scope",
+          "text": "`let` and `const` are visible only inside the `{ }` block that declares them, and in blocks nested inside it.",
+          "code": "const outer = \"o\";\n{\n  const inner = \"i\";\n  console.log(outer, inner);\n}\nconsole.log(typeof inner);"
+        },
+        {
+          "kind": "explain",
+          "title": "var and hoisting",
+          "text": "`var` ignores blocks: it belongs to the whole function, and it exists (as undefined) before its line runs. `let` and `const` throw if read before their line.",
+          "code": "function demo() {\n  console.log(early);\n  var early = 1;\n  console.log(early);\n}\ndemo();"
+        },
+        {
+          "kind": "watch",
+          "text": "Step into `inspect`: `legacy` exists for the whole function, while `local` disappears when the `if` block ends.",
+          "trace": {
+            "steps": [
+              {
+                "line": 9,
+                "vars": [],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "flag",
+                    "true"
+                  ],
+                  [
+                    "legacy",
+                    "undefined"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "local",
+                    "(not set yet)"
+                  ],
+                  [
+                    "flag",
+                    "true"
+                  ],
+                  [
+                    "legacy",
+                    "undefined"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "local",
+                    "(not set yet)"
+                  ],
+                  [
+                    "flag",
+                    "true"
+                  ],
+                  [
+                    "legacy",
+                    "'function'"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "flag",
+                    "true"
+                  ],
+                  [
+                    "legacy",
+                    "'function'"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "flag",
+                    "true"
+                  ],
+                  [
+                    "legacy",
+                    "'function'"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 0,
+                "vars": [],
+                "out": 2
+              }
+            ],
+            "output": [
+              "function",
+              "undefined"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`typeof` is safe for an undeclared identifier, but it still throws for a lexical binding in its temporal dead zone."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`let`/`const` are block-scoped; `var` is function-scoped.",
+            "`var` reads as undefined before its line; `let`/`const` throw.",
+            "Inner scopes can see outer names, not the other way round."
+          ]
+        }
       ]
     },
     {
@@ -1965,6 +2888,119 @@
         "js-s1-functions-b",
         "js-s1-functions-c",
         "js-s1-functions-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "function greet(name = \"guest\") {\n  return \"hi \" + name;\n}\nconsole.log(greet(\"\"));",
+          "choices": [
+            "hi guest",
+            "hi ",
+            "hi undefined"
+          ],
+          "correct": 1,
+          "reveal": "The default only applies when the argument is missing or `undefined`. An empty string is a real argument."
+        },
+        {
+          "kind": "explain",
+          "title": "Defaults",
+          "text": "A default value fills in a parameter that was left out or passed as `undefined`. Other values, even falsy ones like `0`, `\"\"` or `null`, are used as given.",
+          "code": "function pad(text, width = 5) {\n  return text.padStart(width, \".\");\n}\nconsole.log(pad(\"ab\"));\nconsole.log(pad(\"ab\", undefined), pad(\"ab\", 3));"
+        },
+        {
+          "kind": "explain",
+          "title": "Rest parameters",
+          "text": "`...rest` as the last parameter collects the remaining arguments into a new array.",
+          "code": "function first(head, ...tail) {\n  return head + \" then \" + tail.length + \" more\";\n}\nconsole.log(first(\"a\", \"b\", \"c\"));"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the three calls of `sumFrom` and watch `start` and `values` for each.",
+          "trace": {
+            "steps": [
+              {
+                "line": 4,
+                "vars": [],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "start",
+                    "1"
+                  ],
+                  [
+                    "values",
+                    "#1 [ 2, 3 ]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [],
+                "out": 1
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "start",
+                    "0"
+                  ],
+                  [
+                    "values",
+                    "#2 [ 4 ]"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 6,
+                "vars": [],
+                "out": 2
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "start",
+                    "null"
+                  ],
+                  [
+                    "values",
+                    "#3 [ 4 ]"
+                  ]
+                ],
+                "out": 2
+              },
+              {
+                "line": 0,
+                "vars": [],
+                "out": 3
+              }
+            ],
+            "output": [
+              "6",
+              "4",
+              "4"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`null` is an explicit argument, so it does not activate the default. In this example it becomes the reducer's initial value and numeric addition coerces it to zero."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Defaults apply only for missing or `undefined` arguments.",
+            "`...rest` gathers remaining arguments into an array.",
+            "A function without `return` gives `undefined`."
+          ]
+        }
       ]
     },
     {
@@ -1978,6 +3014,164 @@
         "js-s1-arrows-b",
         "js-s1-arrows-c",
         "js-s1-arrows-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "const add = (a, b) => { a + b; };\nconsole.log(add(2, 3));",
+          "choices": [
+            "5",
+            "undefined",
+            "An error"
+          ],
+          "correct": 1,
+          "reveal": "With braces, an arrow function body needs `return`. Without braces, the expression is returned automatically."
+        },
+        {
+          "kind": "explain",
+          "title": "Short syntax",
+          "text": "An arrow function with a single expression after `=>` returns that expression. Wrap the parameters in parentheses when there are none or several.",
+          "code": "const square = (n) => n * n;\nconst hello = () => \"hi\";\nconsole.log(square(4), hello());"
+        },
+        {
+          "kind": "explain",
+          "title": "Braces need return",
+          "text": "Add braces when the body needs several statements, and then `return` the value yourself.",
+          "code": "const describe = (n) => {\n  const kind = n % 2 === 0 ? \"even\" : \"odd\";\n  return n + \" is \" + kind;\n};\nconsole.log(describe(7));"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: `map` calls the arrow once per pair, and each call runs `scale`.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "scale",
+                    "(not set yet)"
+                  ],
+                  [
+                    "pairs",
+                    "(not set yet)"
+                  ],
+                  [
+                    "products",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "scale",
+                    "#1 [Function: scale]"
+                  ],
+                  [
+                    "pairs",
+                    "(not set yet)"
+                  ],
+                  [
+                    "products",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "scale",
+                    "#1 [Function: scale]"
+                  ],
+                  [
+                    "pairs",
+                    "#2 [ [ 1, 2 ], [ 3, 4 ] ]"
+                  ],
+                  [
+                    "products",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "scale",
+                    "#1 [Function: scale]"
+                  ],
+                  [
+                    "pairs",
+                    "#2 [ [ 1, 2 ], [ 3, 4 ] ]"
+                  ],
+                  [
+                    "products",
+                    "#3 [ 2, 12 ]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "scale",
+                    "#1 [Function: scale]"
+                  ],
+                  [
+                    "pairs",
+                    "#2 [ [ 1, 2 ], [ 3, 4 ] ]"
+                  ],
+                  [
+                    "products",
+                    "#3 [ 2, 12 ]"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "scale",
+                    "#1 [Function: scale]"
+                  ],
+                  [
+                    "pairs",
+                    "#2 [ [ 1, 2 ], [ 3, 4 ] ]"
+                  ],
+                  [
+                    "products",
+                    "#3 [ 2, 12 ]"
+                  ]
+                ],
+                "out": 2
+              }
+            ],
+            "output": [
+              "2,12",
+              "2"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Changing an expression-bodied arrow to a brace-bodied arrow requires an explicit `return` if its value should be returned."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`(x) => expr` returns `expr` automatically.",
+            "With `{ }`, write `return` explicitly.",
+            "Arrows take `this` from the surrounding code."
+          ]
+        }
       ]
     },
     {
@@ -1991,6 +3185,168 @@
         "js-s1-closures-b",
         "js-s1-closures-c",
         "js-s1-closures-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "function make() {\n  let n = 0;\n  return () => ++n;\n}\nconst next = make();\nnext();\nconsole.log(next());",
+          "choices": [
+            "1",
+            "2",
+            "0"
+          ],
+          "correct": 1,
+          "reveal": "The returned function keeps access to `n` after `make` has returned, so the second call sees the 1 left by the first."
+        },
+        {
+          "kind": "explain",
+          "title": "Functions remember where they were made",
+          "text": "A function can use the variables around it when it was created, even after the outer function has finished.",
+          "code": "function greeter(name) {\n  return () => \"hi \" + name;\n}\nconst hiAda = greeter(\"Ada\");\nconsole.log(hiAda());"
+        },
+        {
+          "kind": "explain",
+          "title": "Each call, fresh variables",
+          "text": "Every call of the outer function creates new local variables, so two counters made by two calls don't share a count.",
+          "code": "function counter() {\n  let c = 0;\n  return () => ++c;\n}\nconst a = counter();\nconst b = counter();\na();\nconsole.log(a(), b());"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet and watch `count`: `first` keeps its own `count`, and `makeCounter()()` starts a new one at 0.",
+          "trace": {
+            "steps": [
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "first",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "count",
+                    "(not set yet)"
+                  ],
+                  [
+                    "start",
+                    "2"
+                  ],
+                  [
+                    "first",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "count",
+                    "2"
+                  ],
+                  [
+                    "start",
+                    "2"
+                  ],
+                  [
+                    "first",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "first",
+                    "#1 [Function (anonymous)]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "first",
+                    "#1 [Function (anonymous)]"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "count",
+                    "(not set yet)"
+                  ],
+                  [
+                    "start",
+                    "0"
+                  ],
+                  [
+                    "first",
+                    "#1 [Function (anonymous)]"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "count",
+                    "0"
+                  ],
+                  [
+                    "start",
+                    "0"
+                  ],
+                  [
+                    "first",
+                    "#1 [Function (anonymous)]"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "first",
+                    "#1 [Function (anonymous)]"
+                  ]
+                ],
+                "out": 2
+              }
+            ],
+            "output": [
+              "3 4",
+              "1"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A closure preserves access to a binding, not a frozen snapshot of its current value."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A closure keeps access to the variables where it was created.",
+            "Each outer call creates fresh variables.",
+            "It sees the current value, not a snapshot."
+          ]
+        }
       ]
     },
     {
@@ -2004,6 +3360,183 @@
         "js-s1-this-b",
         "js-s1-this-c",
         "js-s1-this-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "const cat = {\n  name: \"Tom\",\n  hi() { return this.name; },\n};\nconst hi = cat.hi;\nconsole.log(hi());",
+          "choices": [
+            "Tom",
+            "undefined",
+            "hi"
+          ],
+          "correct": 1,
+          "reveal": "`this` comes from the call. `hi()` has no object before the dot, so `this` is not `cat`."
+        },
+        {
+          "kind": "explain",
+          "title": "The object before the dot",
+          "text": "In `obj.method()`, `this` is `obj`. The same function called through another object gets that object as `this`.",
+          "code": "function label() { return this.name; }\nconst a = { name: \"A\", label };\nconst b = { name: \"B\", label };\nconsole.log(a.label(), b.label());"
+        },
+        {
+          "kind": "explain",
+          "title": "Choosing this explicitly",
+          "text": "`fn.call(obj)` calls with `obj` as `this`, and `fn.bind(obj)` returns a function whose `this` is fixed to `obj`.",
+          "code": "function label() { return this.name; }\nconst bound = label.bind({ name: \"Fixed\" });\nconsole.log(label.call({ name: \"Once\" }), bound());"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the three calls: the same `label` function returns three different names because each call supplies a different `this`.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "user",
+                    "(not set yet)"
+                  ],
+                  [
+                    "holder",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "user",
+                    "#1 { name: 'Ravi', label: [Function: label] }"
+                  ],
+                  [
+                    "holder",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "user",
+                    "#1 { name: 'Ravi', label: [Function: label] }"
+                  ],
+                  [
+                    "holder",
+                    "#2 { name: 'Kai', label: [Function: label] }"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "user",
+                    "#1 { name: 'Ravi', label: [Function: label] }"
+                  ],
+                  [
+                    "holder",
+                    "#2 { name: 'Kai', label: [Function: label] }"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "user",
+                    "#1 { name: 'Ravi', label: [Function: label] }"
+                  ],
+                  [
+                    "holder",
+                    "#2 { name: 'Kai', label: [Function: label] }"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "user",
+                    "#1 { name: 'Ravi', label: [Function: label] }"
+                  ],
+                  [
+                    "holder",
+                    "#2 { name: 'Kai', label: [Function: label] }"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 8,
+                "vars": [
+                  [
+                    "user",
+                    "#1 { name: 'Ravi', label: [Function: label] }"
+                  ],
+                  [
+                    "holder",
+                    "#2 { name: 'Kai', label: [Function: label] }"
+                  ]
+                ],
+                "out": 2
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "user",
+                    "#1 { name: 'Ravi', label: [Function: label] }"
+                  ],
+                  [
+                    "holder",
+                    "#2 { name: 'Kai', label: [Function: label] }"
+                  ]
+                ],
+                "out": 2
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "user",
+                    "#1 { name: 'Ravi', label: [Function: label] }"
+                  ],
+                  [
+                    "holder",
+                    "#2 { name: 'Kai', label: [Function: label] }"
+                  ]
+                ],
+                "out": 3
+              }
+            ],
+            "output": [
+              "Ravi",
+              "Kai",
+              "Nia"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A method is not permanently attached to its object; the call expression supplies its receiver."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "For ordinary functions, `this` is set by the call.",
+            "`obj.m()` uses `obj`; a detached `m()` loses it.",
+            "`call`, `apply` and `bind` set it explicitly; arrows inherit it."
+          ]
+        }
       ]
     },
     {
@@ -2017,6 +3550,210 @@
         "js-s1-higher-order-b",
         "js-s1-higher-order-c",
         "js-s1-higher-order-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "const twice = (fn) => (x) => fn(fn(x));\nconst addOne = (x) => x + 1;\nconsole.log(twice(addOne)(5));",
+          "choices": [
+            "6",
+            "7",
+            "10"
+          ],
+          "correct": 1,
+          "reveal": "`twice(addOne)` returns a new function that applies `addOne` two times: 5 → 6 → 7."
+        },
+        {
+          "kind": "explain",
+          "title": "Functions as values",
+          "text": "A function can be passed to another function, which calls it later. Array methods such as `map` work this way.",
+          "code": "const shout = (s) => s.toUpperCase() + \"!\";\nconsole.log([\"hi\", \"yo\"].map(shout).join(\" \"));"
+        },
+        {
+          "kind": "explain",
+          "title": "Functions that return functions",
+          "text": "A function can also build and return a new function, often configured by its arguments.",
+          "code": "const multiplier = (k) => (x) => x * k;\nconst triple = multiplier(3);\nconsole.log(triple(4), multiplier(10)(2));"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through `price(3)`: `addTax` runs first and gives 5, then `double` turns it into 10.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "addTax",
+                    "(not set yet)"
+                  ],
+                  [
+                    "double",
+                    "(not set yet)"
+                  ],
+                  [
+                    "compose",
+                    "(not set yet)"
+                  ],
+                  [
+                    "price",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "addTax",
+                    "#1 [Function: addTax]"
+                  ],
+                  [
+                    "double",
+                    "(not set yet)"
+                  ],
+                  [
+                    "compose",
+                    "(not set yet)"
+                  ],
+                  [
+                    "price",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "addTax",
+                    "#1 [Function: addTax]"
+                  ],
+                  [
+                    "double",
+                    "#2 [Function: double]"
+                  ],
+                  [
+                    "compose",
+                    "(not set yet)"
+                  ],
+                  [
+                    "price",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "addTax",
+                    "#1 [Function: addTax]"
+                  ],
+                  [
+                    "double",
+                    "#2 [Function: double]"
+                  ],
+                  [
+                    "compose",
+                    "#3 [Function: compose]"
+                  ],
+                  [
+                    "price",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "addTax",
+                    "#1 [Function: addTax]"
+                  ],
+                  [
+                    "double",
+                    "#2 [Function: double]"
+                  ],
+                  [
+                    "compose",
+                    "#3 [Function: compose]"
+                  ],
+                  [
+                    "price",
+                    "#4 [Function (anonymous)]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "addTax",
+                    "#1 [Function: addTax]"
+                  ],
+                  [
+                    "double",
+                    "#2 [Function: double]"
+                  ],
+                  [
+                    "compose",
+                    "#3 [Function: compose]"
+                  ],
+                  [
+                    "price",
+                    "#4 [Function (anonymous)]"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "addTax",
+                    "#1 [Function: addTax]"
+                  ],
+                  [
+                    "double",
+                    "#2 [Function: double]"
+                  ],
+                  [
+                    "compose",
+                    "#3 [Function: compose]"
+                  ],
+                  [
+                    "price",
+                    "#4 [Function (anonymous)]"
+                  ]
+                ],
+                "out": 2
+              }
+            ],
+            "output": [
+              "10",
+              "function"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Composition order matters: `compose(outer, inner)` runs `inner` first, then passes its result to `outer`."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Higher-order functions take or return functions.",
+            "Callbacks are values you can pass and call later.",
+            "`compose(outer, inner)` runs `inner` first."
+          ]
+        }
       ]
     },
     {
@@ -2030,6 +3767,140 @@
         "js-s1-objects-b",
         "js-s1-objects-c",
         "js-s1-objects-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "const box = {\n  w: 2,\n  h: 3,\n  get area() { return this.w * this.h; },\n};\nbox.w = 5;\nconsole.log(box.area);",
+          "choices": [
+            "6",
+            "15",
+            "undefined"
+          ],
+          "correct": 1,
+          "reveal": "A getter runs every time the property is read, so it uses the current `w`."
+        },
+        {
+          "kind": "explain",
+          "title": "Getters and setters",
+          "text": "An accessor property runs a function when read (`get`) or assigned (`set`). Reading it looks like reading a plain property.",
+          "code": "const temp = {\n  c: 20,\n  get f() { return this.c * 9 / 5 + 32; },\n  set f(v) { this.c = (v - 32) * 5 / 9; },\n};\ntemp.f = 212;\nconsole.log(temp.c, temp.f);"
+        },
+        {
+          "kind": "explain",
+          "title": "Property flags",
+          "text": "Each property has flags: writable, enumerable (shows up in `Object.keys`) and configurable. `Object.defineProperty` sets them, and defaults every flag you leave out to false.",
+          "code": "const o = {};\nObject.defineProperty(o, \"id\", { value: 7 });\no.id = 8;\nconsole.log(o.id, Object.keys(o).length);"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: assigning `meter.value` runs the setter, and reading it runs the getter.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "meter",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "meter",
+                    "#1 { _value: 3 }"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "meter",
+                    "#1 { _value: 3, value: 3 }"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "next",
+                    "5"
+                  ],
+                  [
+                    "meter",
+                    "#1 { _value: 3, value: 3 }"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 8,
+                "vars": [
+                  [
+                    "meter",
+                    "#1 { _value: 5, value: 5 }"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "meter",
+                    "#1 { _value: 5, value: 5 }"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 9,
+                "vars": [
+                  [
+                    "meter",
+                    "#1 { _value: 5, value: 5 }"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "meter",
+                    "#1 { _value: 5, value: 5 }"
+                  ]
+                ],
+                "out": 2
+              }
+            ],
+            "output": [
+              "5",
+              "_value,value"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Object.defineProperty defaults every omitted flag to false, so a property you define this way is non-enumerable, non-configurable and (for a data property) read-only unless you opt in."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Accessors run functions on read and assignment.",
+            "Properties carry writable, enumerable and configurable flags.",
+            "`defineProperty` defaults omitted flags to false."
+          ]
+        }
       ]
     },
     {
@@ -2043,6 +3914,241 @@
         "js-s1-prototypes-b",
         "js-s1-prototypes-c",
         "js-s1-prototypes-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "class A { hi() { return \"A\"; } }\nclass B extends A {}\nconsole.log(new B().hi());",
+          "choices": [
+            "A",
+            "undefined",
+            "An error"
+          ],
+          "correct": 0,
+          "reveal": "`B` has no `hi` of its own, so lookup continues up the prototype chain and finds `A`'s method."
+        },
+        {
+          "kind": "explain",
+          "title": "Shared methods",
+          "text": "Methods defined in a class live on its prototype, shared by every instance. The constructor sets up each instance's own fields.",
+          "code": "class Point {\n  constructor(x) { this.x = x; }\n  double() { return this.x * 2; }\n}\nconst p = new Point(4);\nconsole.log(p.double(), Object.hasOwn(p, \"double\"));"
+        },
+        {
+          "kind": "explain",
+          "title": "extends and super",
+          "text": "`extends` makes the subclass prototype inherit from the parent's; `super.method()` calls the parent's version.",
+          "code": "class Base { name() { return \"base\"; } }\nclass Child extends Base {\n  name() { return super.name() + \"+child\"; }\n}\nconsole.log(new Child().name());"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through `pet.speak()`: `Dog`'s method runs first, then `super.speak()` runs `Animal`'s method with the same `this`.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "Animal",
+                    "(not set yet)"
+                  ],
+                  [
+                    "Dog",
+                    "(not set yet)"
+                  ],
+                  [
+                    "pet",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "Animal",
+                    "#1 [class Animal]"
+                  ],
+                  [
+                    "Dog",
+                    "(not set yet)"
+                  ],
+                  [
+                    "pet",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 10,
+                "vars": [
+                  [
+                    "Animal",
+                    "#1 [class Animal]"
+                  ],
+                  [
+                    "Dog",
+                    "#2 [class Dog]"
+                  ],
+                  [
+                    "pet",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "name",
+                    "'Milo'"
+                  ],
+                  [
+                    "Animal",
+                    "#1 [class Animal]"
+                  ],
+                  [
+                    "Dog",
+                    "#2 [class Dog]"
+                  ],
+                  [
+                    "pet",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 11,
+                "vars": [
+                  [
+                    "Animal",
+                    "#1 [class Animal]"
+                  ],
+                  [
+                    "Dog",
+                    "#2 [class Dog]"
+                  ],
+                  [
+                    "pet",
+                    "#3 Dog {}"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 8,
+                "vars": [
+                  [
+                    "Animal",
+                    "#1 [class Animal]"
+                  ],
+                  [
+                    "Dog",
+                    "#2 [class Dog]"
+                  ],
+                  [
+                    "pet",
+                    "#3 Dog {}"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "Animal",
+                    "#1 [class Animal]"
+                  ],
+                  [
+                    "Dog",
+                    "#2 [class Dog]"
+                  ],
+                  [
+                    "pet",
+                    "#3 Dog {}"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 12,
+                "vars": [
+                  [
+                    "Animal",
+                    "#1 [class Animal]"
+                  ],
+                  [
+                    "Dog",
+                    "#2 [class Dog]"
+                  ],
+                  [
+                    "pet",
+                    "#3 Dog {}"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 13,
+                "vars": [
+                  [
+                    "Animal",
+                    "#1 [class Animal]"
+                  ],
+                  [
+                    "Dog",
+                    "#2 [class Dog]"
+                  ],
+                  [
+                    "pet",
+                    "#3 Dog {}"
+                  ]
+                ],
+                "out": 2
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "Animal",
+                    "#1 [class Animal]"
+                  ],
+                  [
+                    "Dog",
+                    "#2 [class Dog]"
+                  ],
+                  [
+                    "pet",
+                    "#3 Dog {}"
+                  ]
+                ],
+                "out": 3
+              }
+            ],
+            "output": [
+              "Milo sound bark",
+              "true",
+              "animal"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A method found through the prototype is still called with the instance as `this` when invoked as `pet.method()`."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Instances inherit methods through the prototype chain.",
+            "`extends` links prototypes; `super` reaches the parent.",
+            "`#private` fields stay inside the class; `static` members belong to the class."
+          ]
+        }
       ]
     },
     {
@@ -2056,6 +4162,210 @@
         "js-s1-arrays-b",
         "js-s1-arrays-c",
         "js-s1-arrays-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "const nums = [10, 9, 1];\nnums.sort();\nconsole.log(nums.join(\",\"));",
+          "choices": [
+            "1,9,10",
+            "1,10,9",
+            "10,9,1"
+          ],
+          "correct": 1,
+          "reveal": "Without a comparator, `sort` compares the numbers as strings, and \"10\" comes before \"9\"."
+        },
+        {
+          "kind": "explain",
+          "title": "map, filter, reduce",
+          "text": "`map` makes a new array of transformed values, `filter` a new array of the values that pass, `reduce` combines everything into one result. The source array is untouched.",
+          "code": "const xs = [1, 2, 3, 4];\nconst evens = xs.filter((x) => x % 2 === 0);\nconst sum = evens.reduce((s, x) => s + x, 0);\nconsole.log(evens.join(\",\"), sum, xs.length);"
+        },
+        {
+          "kind": "explain",
+          "title": "Sorting numbers",
+          "text": "Pass a comparator to sort numerically: it returns a negative number when `a` should come first.",
+          "code": "const nums = [10, 9, 1];\nnums.sort((a, b) => a - b);\nconsole.log(nums.join(\",\"));"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the chain: `doubled`, `passing` and `total` are each new values, and `scores` never changes.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "scores",
+                    "(not set yet)"
+                  ],
+                  [
+                    "doubled",
+                    "(not set yet)"
+                  ],
+                  [
+                    "passing",
+                    "(not set yet)"
+                  ],
+                  [
+                    "total",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "scores",
+                    "#1 [ 8, 2, 11 ]"
+                  ],
+                  [
+                    "doubled",
+                    "(not set yet)"
+                  ],
+                  [
+                    "passing",
+                    "(not set yet)"
+                  ],
+                  [
+                    "total",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "scores",
+                    "#1 [ 8, 2, 11 ]"
+                  ],
+                  [
+                    "doubled",
+                    "#2 [ 16, 4, 22 ]"
+                  ],
+                  [
+                    "passing",
+                    "(not set yet)"
+                  ],
+                  [
+                    "total",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "scores",
+                    "#1 [ 8, 2, 11 ]"
+                  ],
+                  [
+                    "doubled",
+                    "#2 [ 16, 4, 22 ]"
+                  ],
+                  [
+                    "passing",
+                    "#3 [ 16, 22 ]"
+                  ],
+                  [
+                    "total",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "scores",
+                    "#1 [ 8, 2, 11 ]"
+                  ],
+                  [
+                    "doubled",
+                    "#2 [ 16, 4, 22 ]"
+                  ],
+                  [
+                    "passing",
+                    "#3 [ 16, 22 ]"
+                  ],
+                  [
+                    "total",
+                    "38"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "scores",
+                    "#1 [ 8, 2, 11 ]"
+                  ],
+                  [
+                    "doubled",
+                    "#2 [ 16, 4, 22 ]"
+                  ],
+                  [
+                    "passing",
+                    "#3 [ 16, 22 ]"
+                  ],
+                  [
+                    "total",
+                    "38"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "scores",
+                    "#1 [ 8, 2, 11 ]"
+                  ],
+                  [
+                    "doubled",
+                    "#2 [ 16, 4, 22 ]"
+                  ],
+                  [
+                    "passing",
+                    "#3 [ 16, 22 ]"
+                  ],
+                  [
+                    "total",
+                    "38"
+                  ]
+                ],
+                "out": 2
+              }
+            ],
+            "output": [
+              "8,2,11",
+              "16,22 38"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Calling `sort()` without a comparator sorts values as strings, so numeric arrays can end up in an unexpected order."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`map`, `filter`, `reduce` return new results.",
+            "They don't change the source array.",
+            "Sort numbers with `(a, b) => a - b`."
+          ]
+        }
       ]
     },
     {
@@ -2069,6 +4379,232 @@
         "js-s1-collections-b",
         "js-s1-collections-c",
         "js-s1-collections-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "const m = new Map();\nm.set({ id: 1 }, \"a\");\nconsole.log(m.get({ id: 1 }));",
+          "choices": [
+            "a",
+            "undefined",
+            "An error"
+          ],
+          "correct": 1,
+          "reveal": "The two `{ id: 1 }` objects look alike but are different objects, and Map keys match by identity."
+        },
+        {
+          "kind": "explain",
+          "title": "Map",
+          "text": "A Map stores key-value pairs. Keys can be any value, including objects, and the entries keep their insertion order.",
+          "code": "const ages = new Map([[\"ann\", 31]]);\nages.set(\"bo\", 25);\nconsole.log(ages.size, ages.get(\"bo\"), [...ages.keys()].join(\",\"));"
+        },
+        {
+          "kind": "explain",
+          "title": "Set",
+          "text": "A Set stores each value once, which makes removing duplicates easy.",
+          "code": "const tags = new Set([\"a\", \"b\", \"a\"]);\ntags.add(\"c\");\nconsole.log(tags.size, tags.has(\"a\"), [...tags].join(\",\"));"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: `set` on an existing key replaces its value, and the duplicate \"new\" is stored only once.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "key",
+                    "(not set yet)"
+                  ],
+                  [
+                    "map",
+                    "(not set yet)"
+                  ],
+                  [
+                    "tags",
+                    "(not set yet)"
+                  ],
+                  [
+                    "weak",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "key",
+                    "#1 { id: 1 }"
+                  ],
+                  [
+                    "map",
+                    "(not set yet)"
+                  ],
+                  [
+                    "tags",
+                    "(not set yet)"
+                  ],
+                  [
+                    "weak",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "key",
+                    "#1 { id: 1 }"
+                  ],
+                  [
+                    "map",
+                    "#2 Map(1) { { id: 1 } => 'first' }"
+                  ],
+                  [
+                    "tags",
+                    "(not set yet)"
+                  ],
+                  [
+                    "weak",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "key",
+                    "#1 { id: 1 }"
+                  ],
+                  [
+                    "map",
+                    "#2 Map(1) { { id: 1 } => 'updated' }"
+                  ],
+                  [
+                    "tags",
+                    "(not set yet)"
+                  ],
+                  [
+                    "weak",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "key",
+                    "#1 { id: 1 }"
+                  ],
+                  [
+                    "map",
+                    "#2 Map(1) { { id: 1 } => 'updated' }"
+                  ],
+                  [
+                    "tags",
+                    "#3 Set(2) { 'new', 'used' }"
+                  ],
+                  [
+                    "weak",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "key",
+                    "#1 { id: 1 }"
+                  ],
+                  [
+                    "map",
+                    "#2 Map(1) { { id: 1 } => 'updated' }"
+                  ],
+                  [
+                    "tags",
+                    "#3 Set(2) { 'new', 'used' }"
+                  ],
+                  [
+                    "weak",
+                    "#4 WeakMap {}"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "key",
+                    "#1 { id: 1 }"
+                  ],
+                  [
+                    "map",
+                    "#2 Map(1) { { id: 1 } => 'updated' }"
+                  ],
+                  [
+                    "tags",
+                    "#3 Set(2) { 'new', 'used' }"
+                  ],
+                  [
+                    "weak",
+                    "#4 WeakMap {}"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "key",
+                    "#1 { id: 1 }"
+                  ],
+                  [
+                    "map",
+                    "#2 Map(1) { { id: 1 } => 'updated' }"
+                  ],
+                  [
+                    "tags",
+                    "#3 Set(2) { 'new', 'used' }"
+                  ],
+                  [
+                    "weak",
+                    "#4 WeakMap {}"
+                  ]
+                ],
+                "out": 2
+              }
+            ],
+            "output": [
+              "1 updated",
+              "2 true"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A `Map` compares object keys by identity, not by matching their property contents."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Map: any keys, insertion order, `size`.",
+            "Set: unique values.",
+            "WeakMap: object keys, weakly held, not iterable."
+          ]
+        }
       ]
     },
     {
@@ -2082,6 +4618,238 @@
         "js-s1-destructuring-b",
         "js-s1-destructuring-c",
         "js-s1-destructuring-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "const count = 0;\nconsole.log(count || 10, count ?? 10);",
+          "choices": [
+            "10 10",
+            "10 0",
+            "0 0"
+          ],
+          "correct": 1,
+          "reveal": "`||` falls back for any falsy value, including 0. `??` falls back only for `null` or `undefined`."
+        },
+        {
+          "kind": "explain",
+          "title": "Destructuring",
+          "text": "Pull values out of objects and arrays into variables in one line; `...rest` collects what is left.",
+          "code": "const point = { x: 1, y: 2, z: 3 };\nconst { x, ...others } = point;\nconst [first, second] = [\"a\", \"b\", \"c\"];\nconsole.log(x, Object.keys(others).join(\",\"), first, second);"
+        },
+        {
+          "kind": "explain",
+          "title": "Optional chaining",
+          "text": "`a?.b` stops and gives `undefined` when `a` is `null` or `undefined`, instead of throwing.",
+          "code": "const user = { address: null };\nconsole.log(user.address?.city);\nconsole.log(user.profile?.name ?? \"anonymous\");"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet and watch `theme`, `retryLimit` and `rest`: `retries` is 0, so `||` replaces it but `??` would not.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "settings",
+                    "(not set yet)"
+                  ],
+                  [
+                    "retries",
+                    "(not set yet)"
+                  ],
+                  [
+                    "rest",
+                    "(not set yet)"
+                  ],
+                  [
+                    "theme",
+                    "(not set yet)"
+                  ],
+                  [
+                    "retryLimit",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "settings",
+                    "#1 { retries: 0, theme: null, extra: true }"
+                  ],
+                  [
+                    "retries",
+                    "(not set yet)"
+                  ],
+                  [
+                    "rest",
+                    "(not set yet)"
+                  ],
+                  [
+                    "theme",
+                    "(not set yet)"
+                  ],
+                  [
+                    "retryLimit",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "settings",
+                    "#1 { retries: 0, theme: null, extra: true }"
+                  ],
+                  [
+                    "retries",
+                    "0"
+                  ],
+                  [
+                    "rest",
+                    "#2 { theme: null, extra: true }"
+                  ],
+                  [
+                    "theme",
+                    "(not set yet)"
+                  ],
+                  [
+                    "retryLimit",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "settings",
+                    "#1 { retries: 0, theme: null, extra: true }"
+                  ],
+                  [
+                    "retries",
+                    "0"
+                  ],
+                  [
+                    "rest",
+                    "#2 { theme: null, extra: true }"
+                  ],
+                  [
+                    "theme",
+                    "'light'"
+                  ],
+                  [
+                    "retryLimit",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "settings",
+                    "#1 { retries: 0, theme: null, extra: true }"
+                  ],
+                  [
+                    "retries",
+                    "0"
+                  ],
+                  [
+                    "rest",
+                    "#2 { theme: null, extra: true }"
+                  ],
+                  [
+                    "theme",
+                    "'light'"
+                  ],
+                  [
+                    "retryLimit",
+                    "3"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "settings",
+                    "#1 { retries: 0, theme: null, extra: true }"
+                  ],
+                  [
+                    "retries",
+                    "0"
+                  ],
+                  [
+                    "rest",
+                    "#2 { theme: null, extra: true }"
+                  ],
+                  [
+                    "theme",
+                    "'light'"
+                  ],
+                  [
+                    "retryLimit",
+                    "3"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "settings",
+                    "#1 { retries: 0, theme: null, extra: true }"
+                  ],
+                  [
+                    "retries",
+                    "0"
+                  ],
+                  [
+                    "rest",
+                    "#2 { theme: null, extra: true }"
+                  ],
+                  [
+                    "theme",
+                    "'light'"
+                  ],
+                  [
+                    "retryLimit",
+                    "3"
+                  ]
+                ],
+                "out": 2
+              }
+            ],
+            "output": [
+              "light 3",
+              "true undefined"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`||` treats zero as missing, while `??` preserves zero and falls back only for nullish values."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Destructuring reads values into variables; `...rest` gathers the rest.",
+            "`?.` stops at null or undefined.",
+            "`??` falls back only for null/undefined; `||` for any falsy value."
+          ]
+        }
       ]
     },
     {
@@ -2095,6 +4863,141 @@
         "js-s1-immutability-b",
         "js-s1-immutability-c",
         "js-s1-immutability-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "const a = { list: [1] };\nconst b = { ...a };\nb.list = [...a.list, 2];\nconsole.log(a.list.length, b.list.length);",
+          "choices": [
+            "2 2",
+            "1 2",
+            "1 1"
+          ],
+          "correct": 1,
+          "reveal": "A new array was assigned to `b.list`, so `a.list` is untouched."
+        },
+        {
+          "kind": "explain",
+          "title": "Copy along the path",
+          "text": "To change nested data immutably, copy each container on the path to the change and keep everything else.",
+          "code": "const state = { user: { name: \"Ari\", age: 30 }, n: 1 };\nconst next = { ...state, user: { ...state.user, age: 31 } };\nconsole.log(state.user.age, next.user.age, state.n === next.n);"
+        },
+        {
+          "kind": "explain",
+          "title": "Changes visible by identity",
+          "text": "Because changed parts are new objects, a quick `===` tells you what changed.",
+          "code": "const before = { a: { v: 1 }, b: { v: 2 } };\nconst after = { ...before, b: { v: 3 } };\nconsole.log(before.a === after.a, before.b === after.b);"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: `next` is a new object, but `next.user` is the very same object as `state.user`.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "state",
+                    "(not set yet)"
+                  ],
+                  [
+                    "next",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "state",
+                    "#1 { user: { name: 'Ari' }, count: 1 }"
+                  ],
+                  [
+                    "next",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "state",
+                    "#1 { user: { name: 'Ari' }, count: 1 }"
+                  ],
+                  [
+                    "next",
+                    "#2 { user: { name: 'Ari' }, count: 2 }"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "state",
+                    "#1 { user: { name: 'Ari' }, count: 1 }"
+                  ],
+                  [
+                    "next",
+                    "#2 { user: { name: 'Ari' }, count: 2 }"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "state",
+                    "#1 { user: { name: 'Ari' }, count: 1 }"
+                  ],
+                  [
+                    "next",
+                    "#2 { user: { name: 'Ari' }, count: 2 }"
+                  ]
+                ],
+                "out": 2
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "state",
+                    "#1 { user: { name: 'Ari' }, count: 1 }"
+                  ],
+                  [
+                    "next",
+                    "#2 { user: { name: 'Ari' }, count: 2 }"
+                  ]
+                ],
+                "out": 3
+              }
+            ],
+            "output": [
+              "1 2",
+              "false",
+              "true"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A shallow immutable update can safely replace a top-level property while still sharing nested objects."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Immutable updates create new containers along the changed path.",
+            "Unchanged parts are shared.",
+            "Identity (`===`) shows what changed."
+          ]
+        }
       ]
     },
     {
@@ -2108,6 +5011,127 @@
         "js-s1-iterators-b",
         "js-s1-iterators-c",
         "js-s1-iterators-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "function* gen() {\n  console.log(\"start\");\n  yield 1;\n}\nconst it = gen();\nconsole.log(\"made\");",
+          "choices": [
+            "start, then made",
+            "made",
+            "made, then start"
+          ],
+          "correct": 1,
+          "reveal": "Calling a generator function only creates an iterator; its body waits for the first `next()`."
+        },
+        {
+          "kind": "explain",
+          "title": "next() and done",
+          "text": "Each `next()` runs the generator until the next `yield` and returns `{ value, done }`. After the last yield, `done` is true.",
+          "code": "function* two() {\n  yield \"a\";\n  yield \"b\";\n}\nconst it = two();\nconsole.log(it.next().value, it.next().value, it.next().done);"
+        },
+        {
+          "kind": "explain",
+          "title": "for...of uses iterators",
+          "text": "`for...of` calls `next()` for you until `done`, so generators plug straight into loops and spreads.",
+          "code": "function* upTo(n) {\n  for (let i = 1; i <= n; i++) yield i;\n}\nconsole.log([...upTo(3)].join(\",\"));"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: each `next()` resumes `ids` exactly as far as the next `yield`.",
+          "trace": {
+            "steps": [
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "sequence",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "sequence",
+                    "#1 {}"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "sequence",
+                    "#1 {}"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "sequence",
+                    "#1 {}"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "sequence",
+                    "#1 {}"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 8,
+                "vars": [
+                  [
+                    "sequence",
+                    "#1 {}"
+                  ]
+                ],
+                "out": 2
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "sequence",
+                    "#1 {}"
+                  ]
+                ],
+                "out": 3
+              }
+            ],
+            "output": [
+              "4",
+              "false",
+              "true"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Calling a generator function creates an iterator; its body does not run through all yields immediately."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "An iterator has `next()` returning `{ value, done }`.",
+            "A generator pauses at each `yield`.",
+            "Its body runs lazily, on demand."
+          ]
+        }
       ]
     },
     {
@@ -2121,6 +5145,120 @@
         "js-s1-errors-b",
         "js-s1-errors-c",
         "js-s1-errors-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "try {\n  console.log(\"a\");\n  throw new Error(\"x\");\n  console.log(\"b\");\n} catch (e) {\n  console.log(\"c\");\n}",
+          "choices": [
+            "a, b, c",
+            "a, c",
+            "a, b"
+          ],
+          "correct": 1,
+          "reveal": "`throw` jumps straight to `catch`; the rest of the `try` block is skipped."
+        },
+        {
+          "kind": "explain",
+          "title": "throw and catch",
+          "text": "`throw` stops the current code and jumps to the nearest `catch`. The caught value is usually an `Error` with a `name` and `message`.",
+          "code": "try {\n  throw new RangeError(\"too big\");\n} catch (error) {\n  console.log(error.name, error.message);\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "finally always runs",
+          "text": "A `finally` block runs whether the `try` finished normally or threw, which makes it the place for clean-up.",
+          "code": "function run(fail) {\n  try {\n    if (fail) throw new Error(\"no\");\n    return \"ok\";\n  } catch {\n    return \"caught\";\n  } finally {\n    console.log(\"cleanup\");\n  }\n}\nconsole.log(run(false), run(true));"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through `parseCount(\"\")`: the `throw` skips the `return`, the `catch` prints the error name, and `finally` runs last.",
+          "trace": {
+            "steps": [
+              {
+                "line": 11,
+                "vars": [],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "text",
+                    "''"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "text",
+                    "''"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "text",
+                    "''"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "error",
+                    "#1 RangeError: empty"
+                  ],
+                  [
+                    "text",
+                    "''"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 8,
+                "vars": [
+                  [
+                    "text",
+                    "''"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 0,
+                "vars": [],
+                "out": 2
+              }
+            ],
+            "output": [
+              "RangeError",
+              "checked"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A `return` from `finally` can override a pending return or suppress a thrown error, so avoid control flow there."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`throw` jumps to the nearest `catch`.",
+            "`finally` runs either way.",
+            "Throw specific Error types so callers can tell failures apart."
+          ]
+        }
       ]
     },
     {
@@ -2134,6 +5272,96 @@
         "js-s1-promises-b",
         "js-s1-promises-c",
         "js-s1-promises-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "In what order are the lines printed?",
+          "code": "Promise.resolve(1).then((v) => console.log(\"then\", v));\nconsole.log(\"after\");",
+          "choices": [
+            "then 1, after",
+            "after, then 1",
+            "only after"
+          ],
+          "correct": 1,
+          "reveal": "A `then` handler never runs immediately: it waits until the current code has finished."
+        },
+        {
+          "kind": "explain",
+          "title": "Chains pass values along",
+          "text": "Each `then` returns a new promise that fulfils with whatever the handler returns, so values flow down the chain.",
+          "code": "Promise.resolve(2)\n  .then((v) => v * 10)\n  .then((v) => console.log(v));"
+        },
+        {
+          "kind": "explain",
+          "title": "Errors skip to catch",
+          "text": "A throw (or a rejected promise) inside a handler skips the following `then` handlers until a `catch`.",
+          "code": "Promise.resolve()\n  .then(() => { throw new Error(\"boom\"); })\n  .then(() => console.log(\"skipped\"))\n  .catch((e) => console.log(\"caught\", e.message));"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: \"scheduled\" prints first, and the chained value arrives afterwards.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "result",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "result",
+                    "#1 Promise { <pending> }"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "result",
+                    "#1 Promise { <pending> }"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "result",
+                    "#1 Promise { <pending> }"
+                  ]
+                ],
+                "out": 2
+              }
+            ],
+            "output": [
+              "scheduled",
+              "10"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Forgetting to return a value from a `then` handler makes the next handler receive `undefined`."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`then` returns a new promise with the handler's return value.",
+            "A throw moves the chain to `catch`.",
+            "Handlers run after the current code finishes."
+          ]
+        }
       ]
     },
     {
@@ -2147,6 +5375,83 @@
         "js-s1-event-loop-b",
         "js-s1-event-loop-c",
         "js-s1-event-loop-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "In what order are the lines printed?",
+          "code": "setTimeout(() => console.log(\"timer\"), 0);\nPromise.resolve().then(() => console.log(\"promise\"));\nconsole.log(\"now\");",
+          "choices": [
+            "timer, promise, now",
+            "now, promise, timer",
+            "now, timer, promise"
+          ],
+          "correct": 1,
+          "reveal": "Synchronous code first, then microtasks (promise handlers), then tasks (timers)."
+        },
+        {
+          "kind": "explain",
+          "title": "Synchronous code first",
+          "text": "Everything on the current call stack finishes before any queued callback runs, however short the delay.",
+          "code": "setTimeout(() => console.log(\"later\"), 0);\nfor (let i = 0; i < 2; i++) console.log(\"loop\", i);"
+        },
+        {
+          "kind": "explain",
+          "title": "Microtasks before tasks",
+          "text": "When the stack empties, all queued promise reactions (microtasks) run before the next timer (task), even microtasks queued by other microtasks.",
+          "code": "setTimeout(() => console.log(\"task\"), 0);\nPromise.resolve()\n  .then(() => console.log(\"micro 1\"))\n  .then(() => console.log(\"micro 2\"));"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: the timer and the promise are queued, then \"end\" prints before either of them runs.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [],
+                "out": 1
+              },
+              {
+                "line": 0,
+                "vars": [],
+                "out": 4
+              }
+            ],
+            "output": [
+              "sync",
+              "end",
+              "microtask",
+              "task"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A zero-delay timer does not run inline; it schedules a task after the current stack and queued microtasks."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "The current code runs to completion first.",
+            "Then every microtask (promise reaction).",
+            "Then the next task (timer)."
+          ]
+        }
       ]
     },
     {
@@ -2160,6 +5465,113 @@
         "js-s1-async-b",
         "js-s1-async-c",
         "js-s1-async-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "In what order are the lines printed?",
+          "code": "async function go() {\n  console.log(\"in\");\n  await null;\n  console.log(\"resumed\");\n}\ngo();\nconsole.log(\"out\");",
+          "choices": [
+            "in, resumed, out",
+            "in, out, resumed",
+            "out, in, resumed"
+          ],
+          "correct": 1,
+          "reveal": "An async function runs synchronously until its first `await`, then pauses and lets the caller continue."
+        },
+        {
+          "kind": "explain",
+          "title": "Always a promise",
+          "text": "An `async` function returns a promise, even when it returns a plain value.",
+          "code": "async function two() {\n  return 2;\n}\nconst p = two();\nconsole.log(p instanceof Promise);\np.then((v) => console.log(v));"
+        },
+        {
+          "kind": "explain",
+          "title": "Sequential versus concurrent",
+          "text": "Awaiting one promise after another waits for each in turn. Start them first and await `Promise.all` to let independent work overlap.",
+          "code": "const wait = (v) => new Promise((r) => setTimeout(() => r(v), 10));\nasync function both() {\n  const [a, b] = await Promise.all([wait(\"a\"), wait(\"b\")]);\n  console.log(a + b);\n}\nboth();"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: `readPair` pauses at its first `await`, \"started\" prints, and \"AB\" arrives later.",
+          "trace": {
+            "steps": [
+              {
+                "line": 6,
+                "vars": [],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "first",
+                    "(not set yet)"
+                  ],
+                  [
+                    "second",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "first",
+                    "'A'"
+                  ],
+                  [
+                    "second",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "first",
+                    "'A'"
+                  ],
+                  [
+                    "second",
+                    "'B'"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 0,
+                "vars": [],
+                "out": 2
+              }
+            ],
+            "output": [
+              "started",
+              "AB"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Calling an async function without awaiting or handling its returned promise can leave rejection unobserved by the caller."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "An async function always returns a promise.",
+            "`await` pauses only that function.",
+            "Start independent work before awaiting it to run it concurrently."
+          ]
+        }
       ]
     },
     {
@@ -2173,6 +5585,41 @@
         "js-s1-modules-b",
         "js-s1-modules-c",
         "js-s1-modules-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A module imports `count` and then calls the exporter's `increment()`. Does it see the new value of `count`?",
+          "choices": [
+            "Yes: imports are live bindings",
+            "No: it keeps the value from import time",
+            "Only if it imports again"
+          ],
+          "correct": 0,
+          "reveal": "An import is a live view of the exported variable, so it always shows the current value."
+        },
+        {
+          "kind": "explain",
+          "title": "Each module has its own scope",
+          "text": "Top-level variables in a module are private unless exported. Another module sees only what it imports."
+        },
+        {
+          "kind": "explain",
+          "title": "Live, read-only bindings",
+          "text": "An imported name follows the exporting module's variable as it changes. The importer can read it but not assign to it: that throws a TypeError."
+        },
+        {
+          "kind": "gotcha",
+          "text": "An exported `let` binding is live, but an importing module cannot assign to the imported name."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Modules have their own top-level scope.",
+            "Imports are live views of exported variables.",
+            "Imported names are read-only for the importer."
+          ]
+        }
       ]
     },
     {
@@ -2186,6 +5633,183 @@
         "js-s1-json-b",
         "js-s1-json-c",
         "js-s1-json-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "console.log(JSON.stringify({ a: undefined, b: 1 }));",
+          "choices": [
+            "{\"a\":undefined,\"b\":1}",
+            "{\"b\":1}",
+            "{\"a\":null,\"b\":1}"
+          ],
+          "correct": 1,
+          "reveal": "JSON has no `undefined`, so properties holding it are left out entirely."
+        },
+        {
+          "kind": "explain",
+          "title": "Only JSON-shaped data",
+          "text": "JSON knows strings, numbers, booleans, null, arrays and plain objects. Other values are dropped or converted: `NaN` becomes `null`, a Date becomes an ISO string.",
+          "code": "console.log(JSON.stringify([NaN, undefined, () => 1]));\nconsole.log(JSON.stringify({ d: new Date(0) }));"
+        },
+        {
+          "kind": "explain",
+          "title": "Parsing gives plain data",
+          "text": "`JSON.parse` builds plain objects and arrays. Dates stay strings and class instances come back as plain objects without their methods.",
+          "code": "const back = JSON.parse(JSON.stringify({ d: new Date(0) }));\nconsole.log(typeof back.d, back.d);"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: `hidden` disappears from `text`, `score` becomes null, and `when` becomes a string.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "record",
+                    "(not set yet)"
+                  ],
+                  [
+                    "text",
+                    "(not set yet)"
+                  ],
+                  [
+                    "restored",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "record",
+                    "#1 { score: NaN, hidden: undefined, when: 2024-01-02T00:00:00.000Z }"
+                  ],
+                  [
+                    "text",
+                    "(not set yet)"
+                  ],
+                  [
+                    "restored",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "record",
+                    "#1 { score: NaN, hidden: undefined, when: 2024-01-02T00:00:00.000Z }"
+                  ],
+                  [
+                    "text",
+                    "'{\"score\":null,\"when\":\"2024-01-02T00:00:00.000Z\"}'"
+                  ],
+                  [
+                    "restored",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "record",
+                    "#1 { score: NaN, hidden: undefined, when: 2024-01-02T00:00:00.000Z }"
+                  ],
+                  [
+                    "text",
+                    "'{\"score\":null,\"when\":\"2024-01-02T00:00:00.000Z\"}'"
+                  ],
+                  [
+                    "restored",
+                    "#2 { score: null, when: '2024-01-02T00:00:00.000Z' }"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "record",
+                    "#1 { score: NaN, hidden: undefined, when: 2024-01-02T00:00:00.000Z }"
+                  ],
+                  [
+                    "text",
+                    "'{\"score\":null,\"when\":\"2024-01-02T00:00:00.000Z\"}'"
+                  ],
+                  [
+                    "restored",
+                    "#2 { score: null, when: '2024-01-02T00:00:00.000Z' }"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "record",
+                    "#1 { score: NaN, hidden: undefined, when: 2024-01-02T00:00:00.000Z }"
+                  ],
+                  [
+                    "text",
+                    "'{\"score\":null,\"when\":\"2024-01-02T00:00:00.000Z\"}'"
+                  ],
+                  [
+                    "restored",
+                    "#2 { score: null, when: '2024-01-02T00:00:00.000Z' }"
+                  ]
+                ],
+                "out": 2
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "record",
+                    "#1 { score: NaN, hidden: undefined, when: 2024-01-02T00:00:00.000Z }"
+                  ],
+                  [
+                    "text",
+                    "'{\"score\":null,\"when\":\"2024-01-02T00:00:00.000Z\"}'"
+                  ],
+                  [
+                    "restored",
+                    "#2 { score: null, when: '2024-01-02T00:00:00.000Z' }"
+                  ]
+                ],
+                "out": 3
+              }
+            ],
+            "output": [
+              "{\"score\":null,\"when\":\"2024-01-02T00:00:00.000Z\"}",
+              "false",
+              "null"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A JSON round trip is lossy for values such as `undefined`, `NaN`, functions, and class instances."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`JSON.stringify` keeps only JSON-compatible values.",
+            "`undefined` properties vanish; `NaN` becomes null.",
+            "Parsing returns plain data: no dates, methods or prototypes."
+          ]
+        }
       ]
     },
     {
@@ -2199,6 +5823,141 @@
         "js-s1-regex-b",
         "js-s1-regex-c",
         "js-s1-regex-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "console.log(/^\\d+$/.test(\"123\"));\nconsole.log(/^\\d+$/.test(\"12a\"));",
+          "choices": [
+            "true, then true",
+            "true, then false",
+            "false, then false"
+          ],
+          "correct": 1,
+          "reveal": "`^` and `$` force the whole string to match `\\d+` (one or more digits), and \"12a\" ends with a letter."
+        },
+        {
+          "kind": "explain",
+          "title": "Anchors and quantifiers",
+          "text": "`^` matches the start and `$` the end. `\\d` is a digit and `+` means one or more, so `^\\d+$` is \"only digits\".",
+          "code": "const onlyDigits = /^\\d+$/;\nconsole.log(onlyDigits.test(\"2024\"), /\\d+/.test(\"year 2024\"));"
+        },
+        {
+          "kind": "explain",
+          "title": "Groups capture",
+          "text": "Parentheses capture part of the match: `exec` returns the whole match at index 0 and each group after it.",
+          "code": "const m = /(\\w+)@(\\w+)\\.com/.exec(\"ada@mail.com\");\nconsole.log(m[1], m[2]);"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: `match` holds the whole string and the captured digits, and \"item-x\" fails the pattern.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "pattern",
+                    "(not set yet)"
+                  ],
+                  [
+                    "match",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "pattern",
+                    "#1 /^item-(\\d+)$/"
+                  ],
+                  [
+                    "match",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "pattern",
+                    "#1 /^item-(\\d+)$/"
+                  ],
+                  [
+                    "match",
+                    "#2 [ 'item-42', '42' ]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "pattern",
+                    "#1 /^item-(\\d+)$/"
+                  ],
+                  [
+                    "match",
+                    "#2 [ 'item-42', '42' ]"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "pattern",
+                    "#1 /^item-(\\d+)$/"
+                  ],
+                  [
+                    "match",
+                    "#2 [ 'item-42', '42' ]"
+                  ]
+                ],
+                "out": 2
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "pattern",
+                    "#1 /^item-(\\d+)$/"
+                  ],
+                  [
+                    "match",
+                    "#2 [ 'item-42', '42' ]"
+                  ]
+                ],
+                "out": 3
+              }
+            ],
+            "output": [
+              "item-42",
+              "42",
+              "false"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Global and sticky regular expressions are stateful across repeated `test` or `exec` calls because of `lastIndex`."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`^` and `$` anchor the start and end.",
+            "`+` means one or more; `\\d` is a digit.",
+            "Groups capture parts; `g`/`y` regexes keep `lastIndex` state."
+          ]
+        }
       ]
     },
     {
@@ -2212,6 +5971,141 @@
         "js-s1-dates-b",
         "js-s1-dates-c",
         "js-s1-dates-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "console.log(new Date(\"2024-01-01T00:00:00Z\").getTime() === new Date(\"2024-01-01T01:00:00+01:00\").getTime());",
+          "choices": [
+            "true",
+            "false",
+            "An error"
+          ],
+          "correct": 0,
+          "reveal": "Both strings name the same instant: midnight UTC is 01:00 at +01:00."
+        },
+        {
+          "kind": "explain",
+          "title": "A Date is an instant",
+          "text": "Inside, a Date is just a number of milliseconds since 1 January 1970 UTC. Strings with `Z` or an offset say exactly which instant they mean.",
+          "code": "const d = new Date(\"1970-01-01T00:00:01Z\");\nconsole.log(d.getTime());\nconsole.log(new Date(0).toISOString());"
+        },
+        {
+          "kind": "explain",
+          "title": "Show it in a named zone",
+          "text": "`toISOString()` always prints UTC. To show local time for a specific place, format with a named time zone instead of relying on the machine's.",
+          "code": "const d = new Date(\"2024-06-01T12:00:00Z\");\nconsole.log(d.toLocaleString(\"en-GB\", { timeZone: \"Asia/Tokyo\" }));"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: the +05:30 time and the Z time give the same millisecond count.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "instant",
+                    "(not set yet)"
+                  ],
+                  [
+                    "sameInstant",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "instant",
+                    "#1 2024-01-01T18:30:00.000Z"
+                  ],
+                  [
+                    "sameInstant",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "instant",
+                    "#1 2024-01-01T18:30:00.000Z"
+                  ],
+                  [
+                    "sameInstant",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "instant",
+                    "#1 2024-01-01T18:30:00.000Z"
+                  ],
+                  [
+                    "sameInstant",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 2
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "instant",
+                    "#1 2024-01-01T18:30:00.000Z"
+                  ],
+                  [
+                    "sameInstant",
+                    "#2 2024-01-01T18:30:00.000Z"
+                  ]
+                ],
+                "out": 2
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "instant",
+                    "#1 2024-01-01T18:30:00.000Z"
+                  ],
+                  [
+                    "sameInstant",
+                    "#2 2024-01-01T18:30:00.000Z"
+                  ]
+                ],
+                "out": 3
+              }
+            ],
+            "output": [
+              "2024-01-01T18:30:00.000Z",
+              "1704133800000",
+              "true"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Local-time getters depend on the machine time zone, so their output is unsuitable for deterministic cross-zone checks."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A Date stores an instant as milliseconds since the epoch.",
+            "`Z` or an offset identifies the instant.",
+            "Format for a named time zone; avoid machine-local getters in checks."
+          ]
+        }
       ]
     },
     {
@@ -2225,6 +6119,194 @@
         "js-s1-bug-patterns-b",
         "js-s1-bug-patterns-c",
         "js-s1-bug-patterns-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "const xs = [1, 2];\nlet sum = 0;\nfor (let i = 0; i <= xs.length; i++) sum += xs[i];\nconsole.log(sum);",
+          "choices": [
+            "3",
+            "NaN",
+            "An error"
+          ],
+          "correct": 1,
+          "reveal": "`<=` visits index 2, which doesn't exist; `xs[2]` is undefined, and adding undefined gives NaN."
+        },
+        {
+          "kind": "explain",
+          "title": "Off by one",
+          "text": "Arrays run from index 0 to `length - 1`. A loop with `<=` reads one element past the end.",
+          "code": "const xs = [\"a\", \"b\"];\nconsole.log(xs[xs.length], xs[xs.length - 1]);"
+        },
+        {
+          "kind": "explain",
+          "title": "Strings that look like numbers",
+          "text": "Values read from forms or URLs are strings, and `+` on a string joins instead of adding. Convert first.",
+          "code": "const qty = \"2\";\nconsole.log(qty + 1, Number(qty) + 1);"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the loop and watch `total`: the last round adds `prices[2]`, which is undefined, and `total` turns into NaN.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "prices",
+                    "(not set yet)"
+                  ],
+                  [
+                    "total",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "prices",
+                    "#1 [ 125, 250 ]"
+                  ],
+                  [
+                    "total",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "prices",
+                    "#1 [ 125, 250 ]"
+                  ],
+                  [
+                    "total",
+                    "0"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "index",
+                    "0"
+                  ],
+                  [
+                    "prices",
+                    "#1 [ 125, 250 ]"
+                  ],
+                  [
+                    "total",
+                    "0"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "index",
+                    "1"
+                  ],
+                  [
+                    "prices",
+                    "#1 [ 125, 250 ]"
+                  ],
+                  [
+                    "total",
+                    "125"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "index",
+                    "2"
+                  ],
+                  [
+                    "prices",
+                    "#1 [ 125, 250 ]"
+                  ],
+                  [
+                    "total",
+                    "375"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "prices",
+                    "#1 [ 125, 250 ]"
+                  ],
+                  [
+                    "total",
+                    "NaN"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "prices",
+                    "#1 [ 125, 250 ]"
+                  ],
+                  [
+                    "total",
+                    "NaN"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "prices",
+                    "#1 [ 125, 250 ]"
+                  ],
+                  [
+                    "total",
+                    "NaN"
+                  ]
+                ],
+                "out": 2
+              }
+            ],
+            "output": [
+              "NaN",
+              "true"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "An out-of-range array read returns `undefined`; adding it to a number produces `NaN`, which can contaminate later calculations."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Check loop bounds: `<` length, not `<=`.",
+            "Missing elements are undefined; undefined in arithmetic gives NaN.",
+            "Trace the actual values before fixing."
+          ]
+        }
       ]
     }
   ],

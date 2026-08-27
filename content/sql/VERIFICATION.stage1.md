@@ -130,6 +130,30 @@ checked when the pack was built; the build fails on any mismatch.
 
 ## Lesson steps
 
+- sql-relations guess: execution
+- sql-select guess: execution
+- sql-filter guess: execution
+- sql-null guess: execution
+- sql-expressions guess: execution
+- sql-time guess: execution
+- sql-aggregate guess: execution
+- sql-joins guess: execution
+- sql-join-patterns guess: execution
+- sql-subqueries guess: execution
+- sql-set-ops guess: execution
+- sql-cte guess: execution
+- sql-windows guess: execution
+- sql-constraints guess: execution
+- sql-dml guess: execution
+- sql-transactions guess: execution
+- sql-locks guess: reasoning
+- sql-indexes guess: reasoning
+- sql-views guess: execution
+- sql-routines guess: execution
+- sql-jsonb guess: execution
+- sql-migrations guess: execution
+- sql-rls guess: reasoning
+- sql-app guess: execution
 - sql-tables guess: execution + reasoning
 - sql-first-select guess: execution
 - sql-where guess: execution
@@ -147,6 +171,9 @@ checked when the pack was built; the build fails on any mismatch.
 - `sql-s1-tables-b`: A table has no stored row order; only ORDER BY sorts an answer.
 - `sql-s1-tables-c`: 'many' is the second value, so it goes into the second column, stock, which is int.
 - `sql-s1-order-limit-d`: Without ORDER BY, LIMIT 2 returns two arbitrary rows; it is not guaranteed to be Epic then Saga.
+- `sql-locks-guess`: Lost update under READ COMMITTED without row locks (PostgreSQL docs, Explicit Locking).
+- `sql-indexes-guess`: PostgreSQL docs (Indexes on Expressions).
+- `sql-rls-guess`: PostgreSQL docs (Row Security Policies): if no policy exists, a default-deny policy is used.
 - `sql-tables-guess`: Rows × columns: each row holds one value per column.
 
 ## Warnings

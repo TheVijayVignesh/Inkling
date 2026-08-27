@@ -54,7 +54,8 @@ if (chapterSrc) {
     if (!chapterNs.has(src.chapter)) problem('chapters', `${src.id}: unknown chapter ${src.chapter}`);
     const old = byId.get(src.id);
     if (!old && !src.new) problem('chapters', `${src.id}: not in the pack (mark new concepts with new: true)`);
-    if (old && src.new) problem('chapters', `${src.id}: marked new but already in the pack`);
+    // A new concept already in the pack from an earlier build has its chapter; one without is an older concept.
+    if (old && src.new && old.chapter === undefined) problem('chapters', `${src.id}: marked new but already in the pack`);
     const base = old ?? { id: src.id, language: track, title: src.title, prerequisites: [], stage: 1 };
     const c = { ...base, ...(src.title ? { title: src.title } : {}), ...(src.prerequisites ? { prerequisites: src.prerequisites } : {}), chapter: src.chapter };
     if (src.buildsOn?.length) c.buildsOn = src.buildsOn;

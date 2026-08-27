@@ -150,6 +150,59 @@ checked when the pack was built; the build fails on any mismatch.
 
 ## Lesson steps
 
+- js-values-copy guess: execution
+- js-values-copy watch: 8 steps recorded
+- js-types guess: execution
+- js-types watch: 8 steps recorded
+- js-equality guess: execution
+- js-equality watch: 7 steps recorded
+- js-numbers guess: execution
+- js-numbers watch: 7 steps recorded
+- js-strings guess: execution
+- js-strings watch: 7 steps recorded
+- js-scope guess: execution
+- js-scope watch: 7 steps recorded
+- js-functions guess: execution
+- js-functions watch: 7 steps recorded
+- js-arrows guess: execution
+- js-arrows watch: 6 steps recorded
+- js-closures guess: execution
+- js-closures watch: 8 steps recorded
+- js-this guess: execution
+- js-this watch: 9 steps recorded
+- js-objects guess: execution
+- js-objects watch: 8 steps recorded
+- js-prototypes guess: execution
+- js-prototypes watch: 10 steps recorded
+- js-arrays guess: execution
+- js-arrays watch: 7 steps recorded
+- js-collections guess: execution
+- js-collections watch: 8 steps recorded
+- js-destructuring guess: execution
+- js-destructuring watch: 7 steps recorded
+- js-modules guess: reasoning
+- js-errors guess: execution
+- js-errors watch: 7 steps recorded
+- js-iterators guess: execution
+- js-iterators watch: 7 steps recorded
+- js-event-loop guess: execution
+- js-event-loop watch: 5 steps recorded
+- js-promises guess: execution
+- js-promises watch: 4 steps recorded
+- js-async guess: execution
+- js-async watch: 6 steps recorded
+- js-higher-order guess: execution
+- js-higher-order watch: 7 steps recorded
+- js-immutability guess: execution
+- js-immutability watch: 6 steps recorded
+- js-json guess: execution
+- js-json watch: 7 steps recorded
+- js-regex guess: execution
+- js-regex watch: 6 steps recorded
+- js-dates guess: execution
+- js-dates watch: 6 steps recorded
+- js-bug-patterns guess: execution
+- js-bug-patterns watch: 9 steps recorded
 - js-run guess: execution
 - js-run watch: 5 steps recorded
 - js-variables guess: execution
@@ -170,6 +223,7 @@ checked when the pack was built; the build fails on any mismatch.
 ## Verified by reasoning (not executable)
 
 - `js-s1-booleans-d`: Only the second rule gives free delivery at exactly 50 (true), to a member with a small order (true), and not to a non-member with a small order (false).
+- `js-modules-guess`: ES modules export bindings, not values (ECMA-262 module environment records); the lesson question a runs this exact case.
 
 ## Warnings
 
