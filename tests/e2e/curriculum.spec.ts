@@ -67,21 +67,32 @@ test('home shows the JavaScript curriculum; Svelte and SQL are live tracks; Stag
   await expect(page.getByTestId('checkpoint-result')).toContainText('0 of 5 answered');
 });
 
-test('a step lesson: guess first, explain, predict then watch it run, recap; checks graded, XP kept after reload', async ({ page }) => {
+test('a step lesson: intro, warm-up guess, explanations, predict then watch it run, recap, sources; resumes; checks open after the lesson', async ({ page }) => {
   await page.goto('/#/');
   await page.getByRole('button', { name: 'Start lesson' }).click();
   await expect(page.getByRole('heading', { name: 'Running code and console.log', level: 1 })).toBeVisible();
 
-  // Guess first: the next step waits for an answer, then the reveal explains it.
+  // Chapter 0 opens with an introduction; the checks wait until the lesson has been read.
   const steps = page.getByTestId('lesson-steps');
+  await expect(page.getByTestId('step-explain').first()).toContainText('What a program is');
+  await expect(page.getByTestId('checks-waiting')).toBeVisible();
+  await expect(card(page, 'js-s1-run-b')).toHaveCount(0);
+  await page.getByTestId('step-next').click();
+  // The warm-up guess is not scored; the next part waits for an answer, then the reveal explains it.
+  await expect(page.getByTestId('step-guess')).toContainText('Not scored');
   await expect(page.getByTestId('step-next')).toHaveText('Pick an answer first');
   await steps.getByRole('button', { name: '6, then 10 - 4' }).click();
   await expect(page.getByTestId('guess-verdict')).toContainText('You got it!');
   await page.getByTestId('step-next').click();
-  await expect(page.getByTestId('step-explain').first()).toContainText('Top to bottom');
+  await expect(page.getByTestId('step-explain').nth(1)).toContainText('Top to bottom');
+
+  // Coming back resumes at the part reached.
+  await page.reload();
+  await expect(page.getByTestId('resume-note')).toContainText('you stopped at part 3');
+  await expect(page.getByTestId('step-explain').nth(1)).toContainText('Top to bottom');
 
   // Show the rest: the predict-then-run card comes right before "Watch it run".
-  await steps.getByRole('button', { name: 'Show all steps' }).click();
+  await steps.getByRole('button', { name: 'Show all parts' }).click();
   const predict = card(page, 'js-s1-run-a');
   await predict.getByLabel('Your prediction').fill('nothing');
   await predict.getByRole('button', { name: 'Lock in and run' }).click();
@@ -94,12 +105,23 @@ test('a step lesson: guess first, explain, predict then watch it run, recap; che
   await expect(predict.getByTestId('verdict')).toContainText('Correct!');
   await expect(page.getByTestId('step-watch')).toBeVisible();
   await expect(page.getByTestId('step-gotcha')).toContainText('Quotes change everything');
-  await expect(page.getByTestId('step-recap')).toContainText('`//` comments never run.'.replace(/`/g, ''));
+  await expect(page.getByTestId('step-recap')).toContainText('// comments never run.');
+  await expect(page.getByTestId('lesson-sources').getByRole('link', { name: /MDN: What is JavaScript\?/ })).toHaveAttribute('href', /developer\.mozilla\.org/);
+  await expect(page.getByTestId('checks-waiting')).toHaveCount(0);
 
   const mcq = card(page, 'js-s1-run-b');
+  await expect(mcq).toContainText('Check 2 of 4');
   await mcq.getByLabel('2', { exact: true }).check();
   await mcq.getByRole('button', { name: 'Check' }).click();
   await expect(mcq.getByTestId('verdict')).toContainText('Correct!');
+
+  // The stage page and the home skill map show the progress straight away.
+  await page.goto('/#/stage?n=1&ch=0');
+  await expect(page.getByTestId('chapter-0').locator('.crow').first()).toContainText('2 of 4 checks solved');
+  await expect(page.getByTestId('chapter-0').locator('.crow').first().locator('.pips i.on')).toHaveCount(2);
+  await page.goto('/#/');
+  await expect(page.getByTestId('skill-map-card').getByTestId('node-js-run').locator('.dot')).not.toHaveAttribute('style', /--fill: 0%/);
+  await page.goto('/#/lesson?id=js-lesson-run');
 
   await expect(page.getByTestId('header-stats')).not.toContainText('XP 0 ·');
   const xp = await page.getByTestId('header-stats').innerText();
@@ -120,7 +142,7 @@ test('lesson console runs in the sandbox; the two-file modules lesson has no wat
   await expect(box.getByTestId('console-help')).toContainText('Each run starts fresh');
 
   await page.goto('/#/lesson?id=js-lesson-modules');
-  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all steps' }).click();
+  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all parts' }).click();
   await expect(page.getByTestId('step-recap')).toBeVisible();
   await expect(page.getByTestId('step-watch')).toHaveCount(0);
   await expect(page.getByTestId('step-gotcha')).toContainText('cannot assign');
