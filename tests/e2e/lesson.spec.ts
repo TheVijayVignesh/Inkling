@@ -112,7 +112,7 @@ test('a lesson: predict then run, harder checks, retry/answer, and everything re
 
   // Navigating away and back keeps it too.
   await page.goto('/#/');
-  await expect(page.getByTestId('continue-title')).toHaveText('Pick up: Closures');
+  await expect(page.getByTestId('continue-title')).toHaveText('Closures');
   await page.getByRole('button', { name: 'Continue lesson' }).click();
   await expect(page.getByTestId('lesson-progress')).toContainText('7 of 9 solved');
 });

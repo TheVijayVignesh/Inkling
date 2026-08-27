@@ -100,7 +100,13 @@ test('XP, hint and Show-answer rules, toasts, mastery unlocking Stage 2, skill m
   await expect(ach.locator('li', { hasText: '7-day streak' })).toContainText('Not yet');
   await expect(page.getByRole('list', { name: 'Concepts' }).getByRole('listitem')).toHaveCount(2);
   await page.screenshot({ path: shot('skill-map.png'), fullPage: true });
-  await closures.getByRole('link', { name: 'Closures' }).click();
+  // A station opens its details: mastery, needs and unlocks, and a link to the lesson.
+  await closures.getByRole('button', { name: 'Closures' }).click();
+  const detail = page.getByTestId('station-detail');
+  await expect(detail).toContainText('Mastery 84%');
+  await expect(detail).toContainText('Needs:');
+  await expect(detail).toContainText('Unlocks:');
+  await detail.getByRole('link', { name: /lesson.*Closures/ }).click();
   await expect(page.getByRole('heading', { name: 'Closures', level: 1 })).toBeVisible();
 
   // ---- The Study: Stage 2 answerable now, Stage 3 readable only.
@@ -156,7 +162,7 @@ test('a missed concept comes back the next day as a review with a fresh question
   await page.reload();
   await expect(page.getByTestId('reviews-due')).toHaveText('1');
   await expect(page.getByTestId('continue').locator('svg[data-pose="thinking"]')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Start review' }).click();
+  await page.getByTestId('reviews').getByRole('link', { name: '1 review due' }).click();
   await expect(page.getByTestId('review-position')).toHaveText('Review 1 of 1 · Closures');
   // Unsolved and never seen first: the easiest such question (the MCQ), with a blank form and the snippet above.
   const q = page.getByTestId('review-question');

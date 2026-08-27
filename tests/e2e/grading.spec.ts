@@ -97,16 +97,17 @@ test('fallback across providers on 503 and invalid JSON (429s: unit tests); ever
   await expect(detail).toHaveAttribute('data-status', 'pending');
   await expect(detail).toContainText('No grading provider is available right now (Groq: unavailable (HTTP 503); NVIDIA NIM: unavailable (HTTP 503)');
   await expect(c.getByTestId('xp-earned')).toHaveCount(0);
-  await page.goto('/#/');
-  await expect(page.getByTestId('pending-count')).toContainText('1 answer pending grading.');
+  await page.getByRole('banner').getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('dialog').getByTestId('pending-count')).toContainText('1 answer pending grading.');
+  await page.keyboard.press('Escape');
   await page.goto(LESSON);
   await expect(card(page).getByTestId('grade-detail')).toHaveAttribute('data-status', /pending|final/); // the background grader may get there first
   if ((await card(page).getByTestId('grade-detail').getAttribute('data-status')) === 'pending')
     await card(page).getByRole('button', { name: 'Grade now' }).click();
   await expect(card(page).getByTestId('grade-detail')).toHaveAttribute('data-status', 'final');
   await expect(card(page).getByTestId('verdict')).toContainText('Partly right · 50%');
-  await page.goto('/#/');
-  await expect(page.getByTestId('pending-count')).toContainText('No answers waiting for a grade.');
+  await page.getByRole('banner').getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('dialog').getByTestId('pending-count')).toContainText('No answers waiting for a grade.');
 });
 
 test('an answer that addresses the grader is flagged and held, even if the model is fooled', async ({ page }) => {
@@ -123,19 +124,17 @@ test('the grading proxy offline: the answer is kept as pending, the quota panel 
   await page.goto(LESSON);
   await answer(page, `Two methods share one count +shape. ${tag()}`);
   await expect(card(page).getByTestId('grade-detail')).toContainText("The grading proxy isn't reachable. Start it with pnpm dev");
-  await page.goto('/#/');
-  await expect(page.getByTestId('quota-offline')).toContainText("The grading proxy isn't running");
-  await expect(page.getByTestId('pending-count')).toContainText('1 answer pending grading.');
+  await page.getByRole('banner').getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('dialog').getByTestId('quota-offline')).toContainText("The grading proxy isn't running");
+  await expect(page.getByRole('dialog').getByTestId('pending-count')).toContainText('1 answer pending grading.');
 });
 
-test('quota panel: providers in fallback order with usage against limits, on the homepage and in Settings', async ({ page }) => {
+test('quota panel in Settings: providers in fallback order with usage against limits', async ({ page }) => {
   await page.goto(LESSON);
   await answer(page, `Two methods share one count +shape. ${tag()}`);
   await expect(card(page).getByTestId('grade-detail')).toBeVisible();
   await page.goto('/#/');
-  const quota = page.getByTestId('quota-card');
-  await expect(quota.getByRole('listitem')).toHaveText([/^Groq\s+Ready/, /^NVIDIA NIM\s+Ready/, /^Gemini\s+Ready/, /^OpenRouter\s+Ready/]);
-  await expect(quota.getByTestId('quota-groq')).toContainText(/today \d+ \/ 100k requests/);
+  await expect(page.getByTestId('quota-card')).toHaveCount(0); // quotas moved off the home page (M10)
   await page.getByRole('banner').getByRole('button', { name: 'Settings' }).click();
   const table = page.getByRole('dialog').getByRole('table');
   await expect(table.getByRole('row')).toHaveCount(5);

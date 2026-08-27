@@ -47,34 +47,36 @@ const solvedUpTo = (t: Language, stage: number) => packs[t].questions.filter((q)
 test('the track picker switches the whole home page and is remembered', async ({ page }) => {
   await page.goto('/#/');
   await expect(page.getByTestId('lang-js')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('lang-svelte')).toContainText('27 concepts · 157 questions · 3 bosses');
-  await expect(page.getByTestId('lang-sql')).toContainText('24 concepts · 145 questions · 3 bosses');
+  await expect(page.getByTestId('lang-svelte')).toHaveAttribute('title', /32 concepts · 3 bosses/);
+  await expect(page.getByTestId('lang-sql')).toHaveAttribute('title', /30 concepts · 3 bosses/);
 
   await page.getByTestId('lang-svelte').click();
   await expect(page.getByTestId('lang-svelte')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('continue-title')).toHaveText('Start: Components and markup');
+  await expect(page.getByTestId('continue-title')).toHaveText('What a .svelte file is');
   await expect(page.getByTestId('header-track')).toHaveText('Svelte');
   const gallery = page.getByTestId('boss-gallery');
   for (const t of ['The Missed Outside Click', 'The Toast That Vanishes', 'The Crashed Toast Stack']) await expect(gallery).toContainText(t);
   await page.screenshot({ path: shot('m9-home-svelte.png'), fullPage: true });
 
   await page.getByTestId('lang-sql').click();
-  await expect(page.getByTestId('continue-title')).toHaveText('Start: Relations, keys, and normalization');
+  await expect(page.getByTestId('continue-title')).toHaveText('Tables, rows, and columns');
   await page.reload();
   await expect(page.getByTestId('lang-sql')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('header-track')).toHaveText('SQL');
   await page.screenshot({ path: shot('m9-home-sql.png'), fullPage: true });
 });
 
-test('a Svelte lesson: the snippet renders live (with a placeholder child), checks are graded, XP goes to Svelte', async ({ page }) => {
+test('a Svelte step lesson: the watch step renders live, checks are graded, XP goes to Svelte', async ({ page }) => {
   await page.goto('/#/lesson?id=svelte-lesson-components');
   await expect(page.getByRole('heading', { name: 'Components and markup', level: 1 })).toBeVisible();
   await expect(page.locator('.kicker')).toContainText('Svelte · Stage 1');
-  await page.getByRole('button', { name: 'Render the snippet' }).click();
-  const preview = page.frameLocator('[data-testid=snippet-preview] iframe');
-  await expect(preview.locator('[data-placeholder="Avatar"]')).toContainText('Avatar (placeholder');
-  await expect(page.getByTestId('snippet-run')).toContainText('Avatar is not part of the lesson');
-  await expect(page.getByTestId('gotcha')).toBeVisible();
+  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all steps' }).click();
+  const watch = page.getByTestId('step-watch');
+  await watch.getByRole('button', { name: 'Render the snippet' }).click();
+  const preview = page.frameLocator('[data-testid=step-watch] [data-testid=snippet-preview] iframe');
+  await preview.getByRole('button', { name: 'Likes: 0' }).first().click();
+  await expect(preview.getByRole('button', { name: 'Likes: 1' })).toHaveCount(2);
+  await expect(page.getByTestId('step-gotcha')).toContainText('own state');
 
   const mcq = card(page, 'svelte-s1-components-a');
   await mcq.getByLabel('`Cart: 3 items INK`', { exact: true }).check();
@@ -95,8 +97,9 @@ test('a Svelte lesson: the snippet renders live (with a placeholder child), chec
 
   // A SvelteKit snippet explains where it runs and opens the gotcha.
   await page.goto('/#/lesson?id=svelte-lesson-load');
-  await expect(page.getByTestId('kit-note')).toContainText('SvelteKit 3');
-  await expect(page.getByTestId('gotcha')).toBeVisible();
+  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all steps' }).click();
+  await expect(page.getByTestId('step-watch')).toContainText('stands in for the page');
+  await expect(page.getByTestId('step-gotcha')).toContainText('Server-only secrets');
 });
 
 test('Svelte Stage 2 in The Study: highlighted component, a locate graded, the console mounts the repo component', async ({ page }) => {
@@ -127,13 +130,16 @@ test('Svelte Stage 2 in The Study: highlighted component, a locate graded, the c
   await page.screenshot({ path: shot('m9-svelte-study.png') });
 });
 
-test('a SQL lesson: the snippet runs in PostgreSQL and the console keeps state between runs until reset', async ({ page }) => {
+test('a SQL step lesson: watch it run statement by statement; the console keeps state until reset', async ({ page }) => {
   await page.goto('/#/lesson?id=sql-null-lesson');
-  await page.getByRole('button', { name: 'Run the snippet' }).click();
-  const results = page.getByTestId('snippet-run').getByTestId('sql-results');
+  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all steps' }).click();
+  const watch = page.getByTestId('watch-sql');
+  for (let i = 0; i < 3; i++) await watch.getByTestId('watch-step').click();
+  await expect(watch.getByTestId('watch-status')).toContainText('Finished.');
+  const results = watch.getByTestId('sql-results').first();
   await expect(results).toContainText('3 rows');
   await expect(results.locator('td .null')).toHaveCount(1);
-  await expect(page.getByTestId('gotcha')).toBeVisible();
+  await expect(page.getByTestId('step-gotcha')).toContainText('NOT (x = 5)');
 
   const box = page.getByTestId('lesson-console');
   const input = box.getByLabel('SQL to run');
@@ -180,7 +186,7 @@ test('daily challenge: one question a day, +25 XP for the first right answer, ke
   });
   await seed(page, [], [{ kind: 'daily', questionId: q.id, day, ts: Date.now() - 1000 }]);
   await expect(page.getByTestId('daily-card')).toContainText('Understand the code · Svelte');
-  await page.getByRole('button', { name: "Take today's challenge" }).click();
+  await page.getByTestId('daily-card').getByRole('link', { name: 'Daily challenge' }).click();
   const box = page.getByTestId('daily-question');
   await box.getByLabel('`Cart: 3 items INK`', { exact: true }).check();
   await box.getByRole('button', { name: 'Check' }).click();

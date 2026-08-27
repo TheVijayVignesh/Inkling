@@ -13,7 +13,9 @@ test('stage cards open stage overviews: lessons, exercises, status and unlock re
   await expect(page.getByTestId('stage-status')).toContainText('0 of 9 questions solved');
   await expect(page.getByTestId('stage-lessons')).toContainText('Closures');
   await expect(page.getByTestId('stage-lessons')).toContainText('0 of 9 checks solved');
-  await page.getByTestId('stage-lessons').getByRole('button', { name: 'Start lesson' }).click();
+  await expect(page.getByTestId('chapter-all')).toHaveAttribute('open', '');
+  await expect(page.getByTestId('stage-lessons')).toContainText('Up next');
+  await page.getByTestId('stage-lessons').getByRole('link', { name: /^Start\b.*Closures/ }).click();
   await expect(page.getByRole('heading', { name: 'Closures', level: 1 })).toBeVisible();
 
   // A locked stage explains how to unlock it; its questions can be read, not answered.
@@ -97,7 +99,7 @@ test('Reset progress: confirmation, wipes XP, mastery, attempts, streak, achieve
   await expect(page.getByTestId('stage-1')).toContainText('Mastery —');
   await expect(page.getByTestId('stage-2')).toContainText('Locked: Master Stage 1 at 80%');
   await expect(page.getByTestId('reviews-due')).toHaveText('0');
-  await expect(page.getByTestId('continue-title')).toHaveText('Start: Closures');
+  await expect(page.getByTestId('continue-title')).toHaveText('Closures');
   await page.reload();
   await expect(page.getByTestId('header-stats')).toContainText('XP 0 · LV 1');
   await page.goto('/#/skills');

@@ -73,6 +73,13 @@
     sleeping: 'Nothing done today yet.',
     fighting: 'Ready for a fight.',
   } as const;
+  const kicker = $derived(
+    target
+      ? [`Stage ${target.stage}`, target.chapter !== undefined && `Chapter ${target.chapter}`, target.position && `Lesson ${target.position.index} of ${target.position.of}`]
+          .filter(Boolean)
+          .join(' · ')
+      : '',
+  );
   const pctOf = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 </script>
 
@@ -98,10 +105,7 @@
               {#if chapter}{chapter.mastered} of {chapter.total} done in {chapter.title}.{/if}
               {poseText[pose]}
             </p>
-            <p class="kicker">
-              Stage {target.stage}{#if target.chapter !== undefined} · Chapter {target.chapter}{/if}{#if target.position} ·
-                Lesson {target.position.index} of {target.position.of}{/if}
-            </p>
+            <p class="kicker">{kicker}</p>
             <p class="hero-title display" data-testid="continue-title">{target.title}</p>
             <div class="row">
               <InkButton class="hero-button" onclick={() => (location.hash = `#/lesson?id=${target!.lessonId}`)}>

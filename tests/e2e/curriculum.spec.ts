@@ -37,60 +37,80 @@ async function seedSolved(page: Page, pick: (q: Question) => boolean, extra: str
 }
 const deterministic = (q: Question) => q.type !== 'free_text';
 
-test('home shows the JavaScript curriculum; Svelte and SQL are live tracks', async ({ page }) => {
+test('home shows the JavaScript curriculum; Svelte and SQL are live tracks; Stage 1 is a chapter list', async ({ page }) => {
   await page.goto('/#/');
-  await expect(page.getByTestId('lang-js')).toContainText('27 concepts · 163 questions · 3 bosses');
+  await expect(page.getByTestId('lang-js')).toHaveAttribute('title', /35 concepts · 3 bosses/);
   await expect(page.getByTestId('lang-js')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('lang-svelte')).toContainText('157 questions');
-  await expect(page.getByTestId('lang-sql')).toContainText('145 questions');
-  await expect(page.getByTestId('continue-title')).toHaveText('Start: Values, references, and shallow copies');
+  await expect(page.getByTestId('lang-svelte')).toHaveAttribute('title', /32 concepts/);
+  await expect(page.getByTestId('lang-sql')).toHaveAttribute('title', /30 concepts/);
+  // New learners start at Chapter 0.
+  await expect(page.getByTestId('continue-title')).toHaveText('Running code and console.log');
+  await expect(page.getByTestId('continue')).toContainText('Stage 1 · Chapter 0 · Lesson 1 of 8');
+  await expect(page.getByRole('link', { name: /CH 0\s*First steps/ })).toBeVisible();
   await expect(page.getByTestId('stage-1')).toContainText('Open');
   await expect(page.getByTestId('stage-2')).toContainText('Master Stage 1 at 80%');
   const gallery = page.getByTestId('boss-gallery');
   for (const t of ['The Missing Footnote', 'The Vanishing Context', 'The Flattened Choices']) await expect(gallery).toContainText(t);
-  await page.screenshot({ path: shot('m8-home.png'), fullPage: true });
+  await page.screenshot({ path: shot('m10-home.png'), fullPage: true });
+
+  // The stage page: one row per concept, grouped by chapter; ?ch= opens a chapter; each chapter ends in a checkpoint.
+  await page.getByRole('link', { name: /CH 1\s*Values and types/ }).click();
+  await expect(page).toHaveURL(/#\/stage\?n=1&ch=1$/);
+  await expect(page.getByTestId('chapter-1')).toHaveAttribute('open', '');
+  await expect(page.getByTestId('chapter-0')).not.toHaveAttribute('open', '');
+  await expect(page.getByTestId('chapter-1')).toContainText('Primitive types and typeof');
+  await expect(page.getByTestId('chapter-1')).toContainText('Chapter checkpoint');
+  await page.screenshot({ path: shot('m10-stage-1.png'), fullPage: true });
+  await page.goto('/#/checkpoint?ch=1');
+  await expect(page.getByRole('heading', { name: 'Values and types', level: 1 })).toBeVisible();
+  await expect(page.locator('[data-testid^="checkpoint-q"]')).toHaveCount(5);
+  await expect(page.getByTestId('checkpoint-result')).toContainText('0 of 5 answered');
 });
 
-test('a real lesson: predict then run, checks graded, XP earned, everything kept after reload', async ({ page }) => {
+test('a step lesson: guess first, explain, predict then watch it run, recap; checks graded, XP kept after reload', async ({ page }) => {
   await page.goto('/#/');
   await page.getByRole('button', { name: 'Start lesson' }).click();
-  await expect(page.getByRole('heading', { name: 'Values, references, and shallow copies', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Running code and console.log', level: 1 })).toBeVisible();
 
-  // Predict wrong, read the real output, then predict it exactly: correct.
-  const predict = card(page, 'js-s1-values-copy-a');
+  // Guess first: the next step waits for an answer, then the reveal explains it.
+  const steps = page.getByTestId('lesson-steps');
+  await expect(page.getByTestId('step-next')).toHaveText('Pick an answer first');
+  await steps.getByRole('button', { name: '6, then 10 - 4' }).click();
+  await expect(page.getByTestId('guess-verdict')).toContainText('You got it!');
+  await page.getByTestId('step-next').click();
+  await expect(page.getByTestId('step-explain').first()).toContainText('Top to bottom');
+
+  // Show the rest: the predict-then-run card comes right before "Watch it run".
+  await steps.getByRole('button', { name: 'Show all steps' }).click();
+  const predict = card(page, 'js-s1-run-a');
   await predict.getByLabel('Your prediction').fill('nothing');
   await predict.getByRole('button', { name: 'Lock in and run' }).click();
   await expect(predict.getByTestId('verdict')).toContainText('Not quite');
-  const real = (await predict.getByTestId('run-output').innerText()).trim();
-  expect(real.length).toBeGreaterThan(0);
-  await expect(page.getByTestId('gotcha')).toBeVisible();
+  await expect(predict.getByTestId('run-output')).toHaveText('Hello!\n5\n2 + 3\nTotal: 40');
   await predict.getByRole('button', { name: 'Try again' }).click();
   // Spacing within a line does not matter to the grader.
-  await predict.getByLabel('Your prediction').fill(real.replace(/ /g, '  '));
+  await predict.getByLabel('Your prediction').fill('Hello!\n5\n2  +  3\nTotal: 40');
   await predict.getByRole('button', { name: 'Lock in and run' }).click();
   await expect(predict.getByTestId('verdict')).toContainText('Correct!');
+  await expect(page.getByTestId('step-watch')).toBeVisible();
+  await expect(page.getByTestId('step-gotcha')).toContainText('Quotes change everything');
+  await expect(page.getByTestId('step-recap')).toContainText('`//` comments never run.'.replace(/`/g, ''));
 
-  const mcq = card(page, 'js-s1-values-copy-b');
-  await mcq.getByLabel('ana 2').check();
+  const mcq = card(page, 'js-s1-run-b');
+  await mcq.getByLabel('2', { exact: true }).check();
   await mcq.getByRole('button', { name: 'Check' }).click();
   await expect(mcq.getByTestId('verdict')).toContainText('Correct!');
 
-  const multi = card(page, 'js-s1-values-copy-d');
-  for (const label of ['structuredClone(original)', '{ ...original, address: { ...original.address } }', 'JSON.parse(JSON.stringify(original))'])
-    await multi.getByLabel(label, { exact: true }).check();
-  await multi.getByRole('button', { name: 'Check' }).click();
-  await expect(multi.getByTestId('verdict')).toContainText('Correct!');
-
   await expect(page.getByTestId('header-stats')).not.toContainText('XP 0 ·');
   const xp = await page.getByTestId('header-stats').innerText();
-  await page.screenshot({ path: shot('m8-lesson.png'), fullPage: true });
+  await page.screenshot({ path: shot('m10-lesson.png'), fullPage: true });
 
   await page.reload();
-  await expect(card(page, 'js-s1-values-copy-b').getByTestId('verdict')).toContainText('Correct!');
+  await expect(card(page, 'js-s1-run-b').getByTestId('verdict')).toContainText('Correct!');
   await expect(page.getByTestId('header-stats')).toHaveText(xp);
 });
 
-test('lesson console and the two-file modules snippet run in the sandbox', async ({ page }) => {
+test('lesson console runs in the sandbox; the two-file modules lesson has no watch step', async ({ page }) => {
   await page.goto('/#/lesson?id=js-lesson-values-copy');
   const box = page.getByTestId('lesson-console');
   await box.getByLabel('JavaScript to run').fill('const a = { n: 1 }; const b = { ...a }; b.n = 2; console.log(a.n, b.n)');
@@ -100,10 +120,10 @@ test('lesson console and the two-file modules snippet run in the sandbox', async
   await expect(box.getByTestId('console-help')).toContainText('Each run starts fresh');
 
   await page.goto('/#/lesson?id=js-lesson-modules');
-  await page.getByRole('button', { name: 'Run the snippet' }).click();
-  await expect(page.getByTestId('run-output').first()).toContainText('0 undefined');
-  await expect(page.getByTestId('run-output').first()).toContainText('TypeError');
-  await expect(page.getByTestId('gotcha')).toBeVisible();
+  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all steps' }).click();
+  await expect(page.getByTestId('step-recap')).toBeVisible();
+  await expect(page.getByTestId('step-watch')).toHaveCount(0);
+  await expect(page.getByTestId('step-gotcha')).toContainText('cannot assign');
 });
 
 test('mastering Stage 1 opens Stage 2 with its five files; a Stage 2 locate is graded in The Study', async ({ page }) => {
