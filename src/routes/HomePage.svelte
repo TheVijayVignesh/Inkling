@@ -7,6 +7,7 @@
   import TrackTabs from '../lib/home/TrackTabs.svelte';
   import { progress } from '../lib/progress/progress.svelte';
   import BossList from '../lib/boss/BossList.svelte';
+  import MetroMap from '../lib/skills/MetroMap.svelte';
   import { createProgressStore, type StoredAttempt } from '../lib/store/db';
   import { chapterCards, continueTarget, mascotPose, sameLocalDay, stageCards, weekActivity } from '../lib/home/model';
   import { track, trackOf, TRACK_LABELS } from '../lib/track.svelte';
@@ -208,6 +209,16 @@
     </ol>
   </section>
 
+  <PaperPanel title="Skill map" level={2} data-testid="skill-map-card">
+    {#snippet actions()}
+      <InkButton variant="secondary" onclick={() => (location.hash = '#/skills')}>Open skill map</InkButton>
+    {/snippet}
+    <p class="prose">
+      {mastered} of {concepts.length} concepts mastered.{#if weakest}{' '}Weakest so far: {weakest.title}.{/if}{' '}Achievements are on the skill map page.
+    </p>
+    <MetroMap />
+  </PaperPanel>
+
   <div class="cards">
     <PaperPanel title="Boss gallery" level={2} locked={!bossUnlocked} compact data-testid="boss-gallery">
       {#if pack?.issues.length}
@@ -217,12 +228,6 @@
       {/if}
     </PaperPanel>
 
-    <PaperPanel title="Skill map" level={2} compact data-testid="skill-map-card">
-      <p class="prose">
-        {mastered} of {concepts.length} concepts mastered.{#if weakest} Weakest: {weakest.title}.{/if}
-      </p>
-      <InkButton variant="secondary" onclick={() => (location.hash = '#/skills')}>Open skill map</InkButton>
-    </PaperPanel>
 
     <PaperPanel title="Recent" level={2} compact data-testid="recent">
       {#if last}

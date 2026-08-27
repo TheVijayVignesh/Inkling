@@ -102,6 +102,8 @@ function checkLesson(l: unknown, at: string, out: string[]): l is Lesson {
     if (!Array.isArray(l.steps)) out.push(`${at}.steps: array`);
     else l.steps.forEach((st, i) => checkStep(st, `${at}.steps[${i}]`, out));
   }
+  if (l.sources !== undefined && (!Array.isArray(l.sources) || !l.sources.every((x) => isObj(x) && isStr(x.title) && isStr(x.url) && /^https:\/\//.test(x.url))))
+    out.push(`${at}.sources: { title, url (https) }[]`);
   return out.length === n;
 }
 

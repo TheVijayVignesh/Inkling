@@ -1,7 +1,9 @@
 <script lang="ts">
-  // A lesson in steps (M10): guess first, explain, watch it run, watch out, recap. Steps appear one at a time; a guess
-  // must be answered before moving on. How far you got (and your guess) is remembered per lesson in this browser.
-  import type { Snippet } from 'svelte';
+  // A lesson in parts (M10): an optional intro, a warm-up guess (not scored), explanations, watch it run, watch out,
+  // recap with further reading. Parts appear one at a time; the guess must be answered before moving on. How far you
+  // got (and your guess) is remembered per lesson in this browser, and the lesson reopens at that part.
+  import { onMount, type Snippet } from 'svelte';
+  import { loadStepProgress, saveStepProgress } from './stepProgress';
   import { PaperPanel, InkButton } from '../ui';
   import InlineText from './InlineText.svelte';
   import GuessStep from './GuessStep.svelte';
@@ -22,29 +24,9 @@
   }
   let { lesson, lang, predict, oncomplete }: Props = $props();
 
-  const KEY = 'inkling.lessonSteps.v1';
-  type Saved = { reached: number; guess: number | null };
-  function load(): Saved {
-    try {
-      const all = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-      const s = all[lesson.id];
-      if (s && Number.isInteger(s.reached)) return { reached: s.reached, guess: Number.isInteger(s.guess) ? s.guess : null };
-    } catch {
-      /* storage unavailable: start at the first step */
-    }
-    return { reached: 0, guess: null };
-  }
-  function save() {
-    try {
-      const all = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-      all[lesson.id] = { reached, guess };
-      localStorage.setItem(KEY, JSON.stringify(all));
-    } catch {
-      /* not remembered: fine */
-    }
-  }
-
-  const saved = load();
+  // svelte-ignore state_referenced_locally
+  const saved = loadStepProgress(lesson.id);
+  const save = () => saveStepProgress(lesson.id, { reached, guess });
   const steps = $derived(lesson.steps);
   const last = $derived(steps.length - 1);
   let reached = $state(saved.reached);
@@ -56,6 +38,13 @@
     if (reached >= last) oncomplete?.();
   });
 
+  // Resuming: bring the part the learner stopped at into view.
+  // svelte-ignore state_referenced_locally
+  const resumed = saved.reached > 0 && saved.reached < lesson.steps.length - 1;
+  onMount(() => {
+    if (resumed) document.getElementById(`step-${lesson.id}-${saved.reached}`)?.scrollIntoView({ block: 'center' });
+  });
+
   function advance(to = reached + 1) {
     reached = Math.min(to, last);
     save();
@@ -64,7 +53,7 @@
   }
 
   const CAPTION: Record<LessonStep['kind'], string> = {
-    guess: 'Guess first',
+    guess: 'Warm-up guess',
     explain: 'How it works',
     watch: 'Watch it run',
     gotcha: 'Watch out',
@@ -78,11 +67,12 @@
     {#each steps as s, i (i)}
       <span class="pip" class:on={i <= reached} title={titleOf(s)}></span>
     {/each}
-    <span class="pips-text">Step {Math.min(reached, last) + 1} of {steps.length}</span>
+    <span class="pips-text">Lesson part {Math.min(reached, last) + 1} of {steps.length}</span>
     {#if reached < last}
-      <button type="button" class="link" onclick={() => advance(last)}>Show all steps</button>
+      <button type="button" class="link" onclick={() => advance(last)}>Show all parts</button>
     {/if}
   </div>
+  {#if resumed}<p class="resume prose" data-testid="resume-note">Welcome back: you stopped at part {saved.reached + 1}.</p>{/if}
 
   {#each shown as s, i (i)}
     {#if s.kind === 'watch' && predict}{@render predict()}{/if}
@@ -90,6 +80,7 @@
       <p class="cap" aria-hidden="true"><span class="num">{i + 1}</span>{#if s.kind === 'explain'}How it works{/if}</p>
       <h2 class="display step-title" id="step-{lesson.id}-{i}" tabindex="-1"><InlineText text={titleOf(s)} /></h2>
       {#if s.kind === 'guess'}
+        <p class="prose unscored">Not scored: nobody expects you to know yet. Pick what feels right; the answer explains itself.</p>
         <GuessStep
           prompt={s.prompt}
           code={s.code}
@@ -123,6 +114,17 @@
         <ul class="prose recap">
           {#each s.points as p, j (j)}<li><InlineText text={p} /></li>{/each}
         </ul>
+        {#if lesson.sources?.length}
+          <div class="sources" data-testid="lesson-sources">
+            <h3 class="display">Learn more</h3>
+            <ul class="prose">
+              {#each lesson.sources as src (src.url)}
+                <li><a href={src.url} target="_blank" rel="noopener noreferrer">{src.title}<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+              {/each}
+            </ul>
+          </div>
+        {/if}
+        <p class="prose done-note">That's the lesson. The checks below are where your answers count.</p>
       {/if}
       {#if i === reached && i < last}
         <div class="next">
@@ -136,6 +138,31 @@
 </div>
 
 <style>
+  .unscored,
+  .resume,
+  .done-note {
+    margin: 0;
+    font-size: 15px;
+  }
+  .resume {
+    align-self: flex-start;
+    color: var(--ink);
+    background: var(--panel);
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    padding: 4px 10px;
+  }
+  .sources h3 {
+    margin: 8px 0 4px;
+    font-size: 20px;
+  }
+  .sources ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+  .sources a {
+    color: var(--ink);
+  }
   .steps {
     display: flex;
     flex-direction: column;

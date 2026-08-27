@@ -58,6 +58,8 @@ export interface Lesson {
   questionIds: string[];
   /** (+) The lesson as steps (M10); older lessons without steps show mental model, snippet and gotcha. */
   steps?: LessonStep[];
+  /** (+) Further reading from reputable references (MDN, javascript.info, svelte.dev, postgresql.org), M10. */
+  sources?: { title: string; url: string }[];
 }
 
 export type QuestionType =

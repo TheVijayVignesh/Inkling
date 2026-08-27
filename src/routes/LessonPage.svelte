@@ -58,6 +58,13 @@
     questions.filter((q) => q !== predict).sort((x, y) => x.stage - y.stage || x.difficulty - y.difficulty),
   );
   const solvedCount = $derived(questions.filter((q) => attempts[q.id]?.solved).length);
+  // Step lessons teach first: the checks open once every part has been reached, or straight away when one was
+  // already answered (resuming) or the learner asks for them.
+  let stepsDone = $state(false);
+  let showChecks = $state(false);
+  const checksOpen = $derived(!stepped || stepsDone || showChecks || questions.some((q) => (attempts[q.id]?.count ?? 0) > 0));
+  // Checks are numbered across the whole lesson; the predict-then-watch card is check 1 when there is one.
+  const firstCheck = $derived(predict ? 2 : 1);
   // The gotcha unlocks once the snippet has run: a predict attempt (now or earlier) or a plain run.
   const ran = $derived(otherRan || !!plainRun || (predict ? (attempts[predict.id]?.count ?? 0) > 0 : false));
 
@@ -98,7 +105,7 @@
 
 {#snippet predictCard()}
   {#if predict && attempts[predict.id] && lesson}
-    <QuestionCard attempt={attempts[predict.id]} lessonSnippet={lesson.snippet} title="Predict, then watch" />
+    <QuestionCard attempt={attempts[predict.id]} lessonSnippet={lesson.snippet} title="Check 1 of {questions.length}: predict, then watch" />
   {/if}
 {/snippet}
 
@@ -121,7 +128,7 @@
     </header>
 
     {#if stepped}
-      <StepLesson lesson={stepped} {lang} predict={lang === 'js' && predict && attempts[predict.id] && access(predict).kind === 'open' ? predictCard : undefined} />
+      <StepLesson lesson={stepped} {lang} oncomplete={() => (stepsDone = true)} predict={lang === 'js' && predict && attempts[predict.id] && access(predict).kind === 'open' ? predictCard : undefined} />
     {:else}
     <PaperPanel title="Mental model" level={2}>
       <p class="prose big">{lesson.mentalModel}</p>
@@ -165,16 +172,26 @@
 
     <section class="checks" aria-labelledby="checks-h">
       <h2 id="checks-h" class="display section-title">Checks</h2>
-      {#each checks as q, i (q.id)}
+      {#if !checksOpen}
+        <PaperPanel title="Read the lesson first" level={2} data-testid="checks-waiting">
+          <p class="prose">
+            {questions.length} checks test what the lesson teaches. They open when you reach the last part of the lesson
+            (or after your first answer, when you come back). Your answers here count toward mastery.
+          </p>
+          <InkButton variant="secondary" onclick={() => (showChecks = true)}>Show the checks now</InkButton>
+        </PaperPanel>
+      {:else}
+      {#each checks as q, j (q.id)}
+        {@const i = j + firstCheck - 1}
         {@const acc = access(q)}
         {#if acc.kind === 'hidden'}
-          <PaperPanel title="Check {i + 1}" level={2} locked data-testid="check-{q.id}">
+          <PaperPanel title="Check {i + 1} of {questions.length}" level={2} locked data-testid="check-{q.id}">
             <LockNote requirement={acc.requirement} />
           </PaperPanel>
         {:else if LESSON_TYPES.has(q.type) && !q.codeRef && attempts[q.id]}
-          <QuestionCard attempt={attempts[q.id]} lessonSnippet={lesson.snippet} title="Check {i + 1}" showLessonSnippet lockedReason={lockOf(q)} />
+          <QuestionCard attempt={attempts[q.id]} lessonSnippet={lesson.snippet} title="Check {i + 1} of {questions.length}" showLessonSnippet lockedReason={lockOf(q)} />
         {:else if q.codeRef}
-          <PaperPanel title="Check {i + 1}" level={2} locked={acc.kind !== 'open'}>
+          <PaperPanel title="Check {i + 1} of {questions.length}" level={2} locked={acc.kind !== 'open'}>
             <p class="prose">{q.prompt.replace(/```[\s\S]*?```/, '').trim()}</p>
             {#if acc.kind === 'readonly'}<LockNote requirement={acc.requirement} />{/if}
             <p>
@@ -184,6 +201,7 @@
           </PaperPanel>
         {/if}
       {/each}
+      {/if}
     </section>
 
     <PaperPanel title="Progress" level={2} compact>

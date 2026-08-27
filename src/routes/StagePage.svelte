@@ -15,11 +15,13 @@
   import BossList from '../lib/boss/BossList.svelte';
   import { bestStars, checkpointQuestions } from '../lib/progress/checkpoint';
   import { track } from '../lib/track.svelte';
+  import { partsReached } from '../lib/lesson/stepProgress';
   import type { Stage } from '../lib/types';
 
   const store = createProgressStore();
   let status = $state<Record<string, QuestionStatus>>({});
   let stars = $state<Record<number, number>>({});
+  let parts = $state<Record<string, number>>({});
 
   const n = $derived(([1, 2, 3, 4].includes(Number(router.query.n)) ? Number(router.query.n) : 0) as Stage | 0);
   progress.ensure();
@@ -33,16 +35,18 @@
     if (!snap || !pack) return;
     store.questionStatus(pack.questions.map((q) => q.id)).then((s) => (status = s));
     store.allEvents().then((e) => (stars = bestStars(e, track.current)));
+    parts = partsReached(pack.lessons.map((l) => l.id));
   });
 
   // Stage 1 (M10): one list grouped by chapter (a single group for packs without chapters); one row per concept.
-  type Row = StageOverview['lessons'][number] & { c?: StageConcept; chapter?: number };
+  type Row = StageOverview['lessons'][number] & { c?: StageConcept; chapter?: number; steps: number };
   const groups = $derived.by(() => {
     if (!ov || !pack || n !== 1) return [];
     const rows: Row[] = ov.lessons.map((l) => ({
       ...l,
       c: ov.stage.concepts.find((c) => c.id === l.conceptId),
       chapter: pack.concepts.find((c) => c.id === l.conceptId)?.chapter,
+      steps: pack.lessons.find((x) => x.id === l.id)?.steps?.length ?? 0,
     }));
     const chs = (pack.chapters ?? []).filter((h) => h.stage === 1);
     if (!chs.length) return [{ n: null, title: 'All concepts', rows, checks: 0 }];
@@ -61,6 +65,9 @@
 
   const solved = $derived(ov ? ov.questionIds.filter((id) => status[id]?.solved).length : 0);
   const pctText = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
+  /** Mastery %, shown once there is enough evidence for it to mean something (one right answer is not "100%"). */
+  const shownPct = (c: Pick<StageConcept, 'mastered' | 'questions' | 'value'>) =>
+    c.mastered || c.questions >= RULES.masteryMinQuestions ? pctText(c.value) : '—';
   const threshold = `${Math.round(RULES.masteryThreshold * 100)}%`;
   const needs = (c: StageConcept) =>
     c.mastered
@@ -163,11 +170,11 @@
                   <span class="st" aria-hidden="true">{rs.icon}</span>
                   <span class="ctitle">
                     <strong>{r.title}</strong>
-                    <span class="small">{rs.word} · {done} of {r.questionIds.length} checks solved{#if r.c && !r.c.mastered && r.c.answered} · {needs(r.c)}{/if}</span>
+                    <span class="small">{rs.word}{#if parts[r.id] && !r.c?.mastered} · lesson part {parts[r.id]} of {r.steps}{/if} · {done} of {r.questionIds.length} checks solved{#if r.c && !r.c.mastered && r.c.answered} · {needs(r.c)}{/if}</span>
                     {#if r.lockedBy.length}<LockNote requirement={`Master ${r.lockedBy.join(' and ')} at ${threshold}`} />{/if}
                   </span>
                   <span class="pips" aria-hidden="true">{#each r.questionIds as id (id)}<i class:on={status[id]?.solved}></i>{/each}</span>
-                  <span class="pct">{pctText(r.c?.value ?? null)}</span>
+                  <span class="pct">{r.c ? shownPct(r.c) : '—'}</span>
                   {#if ov.view !== 'hidden'}
                     <a class="act" class:primary={rs.cls === 'next' || rs.cls === 'half'} href="#/lesson?id={r.id}">
                       {ov.view !== 'open' || r.lockedBy.length ? 'Read' : r.c?.mastered ? 'Review' : r.c?.answered || done ? 'Continue' : 'Start'}<span class="visually-hidden">: {r.title}</span>
@@ -191,73 +198,68 @@
         {/each}
       </div>
     {:else}
+    <!-- Stages 2–3 (M10): the same row format as Stage 1, grouped by what you practise on. -->
     {#if st.concepts.length}
-      <PaperPanel title="Concepts in this stage" level={2} data-testid="stage-concepts">
-        <ul class="concepts">
+      {@const m = st.concepts.filter((c) => c.mastered).length}
+      <details class="acc" data-testid="stage-concepts">
+        <summary>
+          <span class="num display" aria-hidden="true">★</span>
+          <span class="acc-title display">Concepts measured here</span>
+          <span class="bar" aria-hidden="true"><i style:width="{(m / st.concepts.length) * 100}%"></i></span>
+          <span class="small">{m} of {st.concepts.length} mastered</span>
+        </summary>
+        <ul class="rows">
           {#each st.concepts as c (c.id)}
-            <li>
-              <strong>{c.title}</strong>
-              <span>Mastery {pctText(c.value)}</span>
-              <span class="small">{c.answered} of {c.total} questions answered</span>
-              {#if c.mastered}<ComicBadge>★ Mastered</ComicBadge>{:else}<span class="small">{needs(c)}</span>{/if}
+            <li class="crow {c.mastered ? 'done' : c.answered ? 'half' : ''}">
+              <span class="st" aria-hidden="true">{c.mastered ? '✓' : ''}</span>
+              <span class="ctitle">
+                <strong>{c.title}</strong>
+                <span class="small">{c.mastered ? 'Mastered' : c.answered ? 'In progress' : 'Not started'} · {c.answered} of {c.total} questions answered{#if !c.mastered && c.answered} · {needs(c)}{/if}</span>
+              </span>
+              <span></span>
+              <span class="pct">{shownPct(c)}</span>
+              <span></span>
             </li>
           {/each}
         </ul>
-      </PaperPanel>
+      </details>
+    {/if}
     {/if}
 
-    {#if ov.lessons.length}
-      <PaperPanel title="Lessons" level={2} data-testid="stage-lessons">
-        <ul class="items">
-          {#each ov.lessons as l (l.id)}
-            {@const done = l.questionIds.filter((id) => status[id]?.solved).length}
-            <li class:locked={l.lockedBy.length > 0}>
-              <div class="item-text">
-                <strong>{l.title}</strong>
-                <span class="small">{done} of {l.questionIds.length} checks solved</span>
-                {#if l.lockedBy.length}<LockNote requirement={`Master ${l.lockedBy.join(' and ')} at ${threshold}`} />{/if}
-              </div>
-              {#if ov.view !== 'hidden'}
-                <InkButton variant={ov.view === 'open' ? 'primary' : 'secondary'} onclick={() => (location.hash = `#/lesson?id=${l.id}`)}>
-                  {ov.view === 'open' && !l.lockedBy.length ? (done ? 'Continue lesson' : 'Start lesson') : 'Read lesson'}
-                </InkButton>
-              {/if}
-            </li>
-          {/each}
-        </ul>
-      </PaperPanel>
-    {/if}
-
-    {/if}
-
-    {#each ov.exercises as ex (ex.repoId)}
-      <PaperPanel title="Exercises · {ex.repoId}" level={2} data-testid="stage-exercises-{ex.repoId}">
-        {#snippet actions()}
-          {#if ov.view !== 'hidden'}<a class="study" href="#/ide?repo={ex.repoId}">Open in The Study</a>{/if}
-        {/snippet}
-        <ul class="items">
+    {#each ov.exercises as ex, ei (ex.repoId)}
+      {@const solvedN = ex.questions.filter((q) => status[q.id]?.solved).length}
+      <details class="acc" open data-testid="stage-exercises-{ex.repoId}">
+        <summary>
+          <span class="num display" aria-hidden="true">{ei + 1}</span>
+          <span class="acc-title display">Exercises · {ex.repoId}</span>
+          <span class="bar" aria-hidden="true"><i style:width="{(solvedN / ex.questions.length) * 100}%"></i></span>
+          <span class="small">{solvedN} of {ex.questions.length} solved</span>
+        </summary>
+        {#if ov.view !== 'hidden'}<p class="study-row"><a class="act" href="#/ide?repo={ex.repoId}">Open in The Study</a></p>{/if}
+        <ul class="rows">
           {#each ex.questions as q (q.id)}
             {@const acc = questionAccess(snap, q)}
-            <li class:locked={acc.kind !== 'open'}>
-              <div class="item-text">
-                <span class="meta">
-                  <span class="kind">{TYPE_LABEL[q.type] ?? q.type}</span>
-                  <span class="chip">Difficulty {q.difficulty}/5</span>
-                  {#if status[q.id]?.solved}<ComicBadge>Solved</ComicBadge>{:else if status[q.id]}<span class="chip dashed">Tried</span>{/if}
-                </span>
+            {@const solved = !!status[q.id]?.solved}
+            <li class="crow {solved ? 'done' : status[q.id] ? 'half' : acc.kind !== 'open' ? 'locked' : ''}">
+              <span class="st" aria-hidden="true">{solved ? '✓' : ''}</span>
+              <span class="ctitle">
+                <strong>{TYPE_LABEL[q.type] ?? q.type}</strong>
                 {#if acc.kind === 'hidden'}
                   <LockNote requirement={acc.requirement} />
                 {:else}
-                  <span class="prose">{firstLine(q)}</span>
+                  <span class="small prose">{firstLine(q)}</span>
+                  {#if acc.kind === 'readonly'}<span class="small">Read only for now</span>{/if}
                 {/if}
-              </div>
+              </span>
+              <span class="pips" aria-hidden="true" title="Difficulty {q.difficulty} of 5">{#each [1, 2, 3, 4, 5] as d (d)}<i class:on={d <= q.difficulty}></i>{/each}</span>
+              <span class="pct">{solved ? 'Solved' : status[q.id] ? 'Tried' : ''}<span class="visually-hidden">Difficulty {q.difficulty} of 5</span></span>
               {#if acc.kind !== 'hidden'}
-                <a class="go" href="#/ide?repo={ex.repoId}&q={q.id}">{acc.kind === 'open' ? 'Answer' : 'Read'}<span class="visually-hidden">: {firstLine(q)}</span></a>
-              {/if}
+                <a class="act" class:primary={acc.kind === 'open' && !solved} href="#/ide?repo={ex.repoId}&q={q.id}">{acc.kind === 'open' ? 'Answer' : 'Read'}<span class="visually-hidden">: {firstLine(q)}</span></a>
+              {:else}<span></span>{/if}
             </li>
           {/each}
         </ul>
-      </PaperPanel>
+      </details>
     {/each}
 
     {#if n < 4 && !ov.lessons.length && !ov.exercises.length}
@@ -341,7 +343,6 @@
     margin: 0;
     padding-left: 22px;
   }
-  .concepts,
   .items {
     list-style: none;
     margin: 0;
@@ -349,28 +350,6 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-  }
-  .concepts li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 14px;
-    padding: 8px 10px;
-    border: var(--border-thin) solid var(--ink);
-    border-radius: var(--radius);
-  }
-  .items li {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 10px;
-    border: var(--border-thin) solid var(--ink);
-    border-radius: var(--radius);
-  }
-  .items li.locked {
-    color: var(--ink);
-    background: var(--locked);
-    border-style: dashed;
   }
   .item-text {
     flex: 1;
@@ -418,6 +397,14 @@
     border: 3px solid var(--line);
     border-radius: var(--radius);
     box-shadow: 3px 3px 0 var(--line);
+  }
+  .study-row {
+    margin: 0;
+    padding: 0 12px 10px;
+  }
+  .crow.done strong,
+  .crow.half strong {
+    color: var(--ink);
   }
   .acc summary {
     display: grid;
@@ -525,7 +512,15 @@
     background: var(--reward);
   }
   @media (max-width: 700px) {
-    .acc summary {
+    .study-row {
+    margin: 0;
+    padding: 0 12px 10px;
+  }
+  .crow.done strong,
+  .crow.half strong {
+    color: var(--ink);
+  }
+  .acc summary {
       grid-template-columns: auto minmax(0, 1fr) auto;
     }
     .acc summary .bar,
@@ -535,12 +530,6 @@
     }
     .crow {
       grid-template-columns: 26px minmax(0, 1fr) auto;
-    }
-  }
-  @media (max-width: 560px) {
-    .items li {
-      flex-direction: column;
-      align-items: flex-start;
     }
   }
 </style>
