@@ -1,6 +1,9 @@
 // Chapter 0 · Your first component (M10): Svelte for someone who knows JavaScript Chapter 0 and nothing more. Lessons
 // are in the step format (guess, explain, watch, gotcha, recap); every guess, code sample and check is verified by
 // build-stage1.mjs (components are mounted in jsdom; see content/tools/verify.mjs).
+import theory from '../ch0-theory.mjs';
+import { withTheory } from '../../../tools/theory.mjs';
+
 const L = (...lines) => lines.join('\n');
 const F = (code) => '```svelte\n' + code + '\n```';
 const app = (code) => ({ 'App.svelte': code });
@@ -109,7 +112,7 @@ const counterD = L(
   '<p>{total}</p>',
 );
 
-export default [
+const entries = [
   {
     concept: 'svelte-file',
     lesson: {
@@ -613,3 +616,5 @@ export default [
     ],
   },
 ];
+
+export default withTheory(entries, theory);

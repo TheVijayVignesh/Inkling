@@ -257,6 +257,11 @@ for (const e of entries) {
   }
   const override = e.lesson ?? {};
   for (const k of ['mentalModel', 'snippet', 'gotcha']) if (override[k] !== undefined) lesson[k] = override[k];
+  if (override.sources !== undefined) {
+    if (!Array.isArray(override.sources) || !override.sources.every((x) => typeof x?.title === 'string' && /^https:\/\//.test(x?.url ?? '')))
+      problem(e.concept, 'lesson.sources: { title, url (https) }[]');
+    else lesson.sources = override.sources;
+  }
   if (override.verify) {
     const r = await check(track, withCode(track, override.verify, lesson.snippet));
     if (!r.ok) problem(`${e.concept} lesson`, `snippet check: ${r.why}`);
@@ -350,9 +355,11 @@ for (const e of entries) {
   const at = `${e.concept} steps`;
   const kinds = src.map((st) => st.kind);
   const count = (k) => kinds.filter((x) => x === k).length;
-  if (kinds[0] !== 'guess') problem(at, 'the first step is a guess');
+  // A guess comes first, or second after one introductory explain step (Chapter 0 lessons for beginners).
+  const g = kinds[0] === 'explain' ? 1 : 0;
+  if (kinds[g] !== 'guess') problem(at, 'the first step is a guess (optionally after one intro explain step)');
   if (kinds.at(-1) !== 'recap' || count('recap') !== 1) problem(at, 'the last step is the one recap');
-  if (count('explain') < 1 || count('explain') > 4) problem(at, '1–4 explain steps');
+  if (count('explain') < 1 || count('explain') > 6) problem(at, '1–6 explain steps');
   if (count('gotcha') !== 1) problem(at, 'exactly one gotcha step');
   if (count('guess') !== 1) problem(at, 'exactly one guess step');
   const watchable = !(track === 'js' && e.snippetRuns === false);

@@ -360,6 +360,12 @@
       ],
       "steps": [
         {
+          "kind": "explain",
+          "title": "What Svelte is for",
+          "text": "A web page is built from HTML (what is on the page), CSS (how it looks) and JavaScript (what it does). As pages grow, keeping those three in step gets hard. Svelte lets you build a page from components: small, self-contained pieces such as a button, a card or a menu, each written in one `.svelte` file that holds its own HTML, CSS and JavaScript. Svelte is a compiler: before the page reaches the browser, it turns each component into plain, efficient JavaScript.",
+          "code": "<h1>Hello, world!</h1>\n<p>This whole file is a component.</p>"
+        },
+        {
           "kind": "guess",
           "prompt": "A file `Hello.svelte` contains just one line. What does the component show?",
           "code": "<p>Hi there</p>",
@@ -390,6 +396,17 @@
           "code": "<script>\n  const hour = 9;\n  const greeting = hour < 12 ? 'Good morning' : 'Hello';\n</script>\n\n<p>{greeting}!</p>"
         },
         {
+          "kind": "explain",
+          "title": "Components build pages",
+          "text": "A page is a tree of components: an `App` component might contain a `Header`, a `ProductList` and a `Footer`, and the list contains many `ProductCard`s. Each component looks after one part of the page. You will learn to combine them in Chapter 1; for now every example is a single component, the whole page."
+        },
+        {
+          "kind": "explain",
+          "title": "What the compiler checks",
+          "text": "Because Svelte compiles your component, it catches some mistakes before anything runs: an unclosed tag, two `<script>` blocks, or a `{` without a matching `}` stop the build with an error that points at the line. Other mistakes, such as using a name the script never declared, only show up when the component runs.",
+          "code": "<script>\n  const site = 'Inkling';\n</script>\n\n<footer>Made with Svelte for {site}</footer>"
+        },
+        {
           "kind": "watch",
           "text": "Run the lesson component. The script sets `product` and `price`, the markup shows them, and the `<style>` block colours the heading."
         },
@@ -406,6 +423,20 @@
             "Curly braces in the markup show a value from the script."
           ]
         }
+      ],
+      "sources": [
+        {
+          "title": "Svelte tutorial: Welcome to Svelte",
+          "url": "https://svelte.dev/tutorial/svelte/welcome-to-svelte"
+        },
+        {
+          "title": "Svelte tutorial: Your first component",
+          "url": "https://svelte.dev/tutorial/svelte/your-first-component"
+        },
+        {
+          "title": "Svelte docs: .svelte files",
+          "url": "https://svelte.dev/docs/svelte/svelte-files"
+        }
       ]
     },
     {
@@ -421,6 +452,12 @@
         "svelte-s1-expressions-d"
       ],
       "steps": [
+        {
+          "kind": "explain",
+          "title": "Data in the markup",
+          "text": "A page that only ever shows fixed text is not very useful: you want to show the user's name, today's total, the number of unread messages. In Svelte, curly braces in the markup are a hole you fill with JavaScript. Write `{name}` and Svelte puts the current value of `name` there as text. This is how the script and the markup talk to each other.",
+          "code": "<script>\n  const name = 'world';\n</script>\n\n<h1>Hello {name}!</h1>"
+        },
         {
           "kind": "guess",
           "prompt": "What does the paragraph show?",
@@ -452,6 +489,18 @@
           "code": "<script>\n  const user = 'kim';\n</script>\n\n<a href=\"/users/{user}\">Profile of {user}</a>"
         },
         {
+          "kind": "explain",
+          "title": "Text is escaped",
+          "text": "Whatever you put in braces is shown as text, never run as HTML. If `name` holds `<b>Ann</b>`, the page shows those angle brackets literally. That protects your page from text a user typed. (Svelte has a special `{@html ...}` tag for the rare cases where you really need HTML; avoid it with user data.)",
+          "code": "<script>\n  const name = '<b>Ann</b>';\n</script>\n\n<p>Hello {name}</p>"
+        },
+        {
+          "kind": "explain",
+          "title": "Shorthand attributes",
+          "text": "When an attribute and a variable have the same name, `src={src}` can be written as just `{src}`. It is a small saving you will see a lot in Svelte code.",
+          "code": "<script>\n  const src = '/images/logo.png';\n  const alt = 'Inkling logo';\n</script>\n\n<img {src} {alt} />"
+        },
+        {
           "kind": "watch",
           "text": "Run the lesson component and match each piece of text to the expression that made it. The image has no text; its `src` and `alt` were built from `name`."
         },
@@ -468,6 +517,20 @@
             "Statements (`let`, `if`) belong in the script."
           ]
         }
+      ],
+      "sources": [
+        {
+          "title": "Svelte tutorial: Your first component",
+          "url": "https://svelte.dev/tutorial/svelte/your-first-component"
+        },
+        {
+          "title": "Svelte tutorial: Dynamic attributes",
+          "url": "https://svelte.dev/tutorial/svelte/dynamic-attributes"
+        },
+        {
+          "title": "Svelte docs: Basic markup",
+          "url": "https://svelte.dev/docs/svelte/basic-markup"
+        }
       ]
     },
     {
@@ -483,6 +546,12 @@
         "svelte-s1-styles-d"
       ],
       "steps": [
+        {
+          "kind": "explain",
+          "title": "CSS in one paragraph",
+          "text": "CSS describes how things look. A rule has a selector, which picks elements, and declarations, which set properties: `p { color: teal; }` makes paragraphs teal. Selectors can pick by tag (`p`), by class (`.note` matches `class=\"note\"`) or by id. On a normal web page every rule applies to the whole page, so two people styling different parts can easily clash. Svelte solves that by scoping each component's styles to that component.",
+          "code": "<p class=\"note\">A note</p>\n<p>Plain text</p>\n\n<style>\n  .note { font-style: italic; color: teal; }\n</style>"
+        },
         {
           "kind": "guess",
           "prompt": "`Card.svelte` has `<style> p { color: red; } </style>`. The page shows a `<p>` inside `Card` and another `<p>` in `App.svelte`. Which turn red?",
@@ -512,6 +581,18 @@
           "code": "<script>\n  const done = true;\n</script>\n\n<p class={done ? 'done' : 'todo'}>Water the plants</p>\n\n<style>\n  .done { text-decoration: line-through; }\n  .todo { font-weight: bold; }\n</style>"
         },
         {
+          "kind": "explain",
+          "title": "Classes describe roles",
+          "text": "Prefer classes that describe what an element is (`.warning`, `.price`) over styling bare tags. An element can have several classes separated by spaces (`class=\"price sale\"`), and a rule like `.price.sale` matches only elements with both.",
+          "code": "<p class=\"price\">10 EUR</p>\n<p class=\"price sale\">8 EUR</p>\n\n<style>\n  .price { font-weight: bold; }\n  .price.sale { color: crimson; }\n</style>"
+        },
+        {
+          "kind": "explain",
+          "title": "Global on purpose",
+          "text": "Sometimes you do want a page-wide rule, for example a default font. Wrap the selector in `:global(...)` and Svelte leaves it unscoped. Use it rarely: scoped styles are what keep components from interfering with each other.",
+          "code": "<p>Text</p>\n\n<style>\n  :global(body) { margin: 0; }\n  p { line-height: 1.5; }\n</style>"
+        },
+        {
           "kind": "watch",
           "text": "Run the lesson component: the first paragraph is italic, the second bold crimson. Nothing outside this component changes."
         },
@@ -528,6 +609,16 @@
             "Unused selectors are dropped with a warning."
           ]
         }
+      ],
+      "sources": [
+        {
+          "title": "Svelte tutorial: Styling",
+          "url": "https://svelte.dev/tutorial/svelte/styling"
+        },
+        {
+          "title": "Svelte docs: Scoped styles",
+          "url": "https://svelte.dev/docs/svelte/scoped-styles"
+        }
       ]
     },
     {
@@ -543,6 +634,12 @@
         "svelte-s1-onclick-d"
       ],
       "steps": [
+        {
+          "kind": "explain",
+          "title": "Events: the user did something",
+          "text": "Pages react to people: a click, a key press, typing in a box. The browser reports each of these as an event, and your code can listen for it. In Svelte you attach a listener with an attribute named after the event, such as `onclick` or `oninput`, and give it a function. When the event happens, the browser calls your function. This is the first time code runs later, in response to the user, rather than top to bottom.",
+          "code": "<button onclick={() => console.log('clicked!')}>Click me</button>"
+        },
         {
           "kind": "guess",
           "prompt": "The button is clicked three times. How many times is `ping` printed?",
@@ -574,6 +671,18 @@
           "code": "<button onclick={(event) => console.log(event.type)}>Which event?</button>"
         },
         {
+          "kind": "explain",
+          "title": "Other events",
+          "text": "`onclick` is one of many: `oninput` fires as the user types in a text box, `onkeydown` on a key press, `onsubmit` when a form is sent, `onmouseenter` when the pointer moves over an element. They all work the same way: the attribute takes a function.",
+          "code": "<input oninput={(event) => console.log(event.target.value)} placeholder=\"Type here\" />"
+        },
+        {
+          "kind": "explain",
+          "title": "Buttons for actions",
+          "text": "Put click handlers on `<button>` elements, not on paragraphs or `<div>`s. Buttons can be reached with the Tab key and pressed with Enter or Space, so keyboard and screen-reader users can use them too; a clickable `<div>` can't.",
+          "code": "<script>\n  function save() {\n    console.log('saved');\n  }\n</script>\n\n<button onclick={save}>Save</button>"
+        },
+        {
           "kind": "watch",
           "text": "Run the lesson component and click each button: the output shows what each handler printed."
         },
@@ -588,6 +697,16 @@
             "Pass a function, not a call: `{fn}`, not `{fn()}`.",
             "For arguments, wrap the call: `{() => fn(x)}`."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "Svelte tutorial: DOM events",
+          "url": "https://svelte.dev/tutorial/svelte/dom-events"
+        },
+        {
+          "title": "Svelte docs: Basic markup: events",
+          "url": "https://svelte.dev/docs/svelte/basic-markup"
         }
       ]
     },
@@ -604,6 +723,12 @@
         "svelte-s1-counter-d"
       ],
       "steps": [
+        {
+          "kind": "explain",
+          "title": "State: what the page remembers",
+          "text": "Most pages change while you use them: a counter goes up, a menu opens, a form shows an error. The values that change over time and decide what is on screen are called state. Svelte's job is to keep the screen in step with your state, so you change a variable and the page follows, without writing code to find and update the right element yourself. You tell Svelte which variables are state with the `$state` rune.",
+          "code": "<script>\n  let open = $state(false);\n</script>\n\n<button onclick={() => (open = !open)}>{open ? 'Close' : 'Open'} menu</button>"
+        },
         {
           "kind": "guess",
           "prompt": "The button is clicked twice. What does it show?",
@@ -629,6 +754,17 @@
           "code": "<script>\n  let name = $state('');\n  let likes = $state(0);\n</script>\n\n<button onclick={() => (name = 'Ada')}>Set name</button>\n<button onclick={() => likes++}>Like</button>\n<p>{name || 'Nobody'} has {likes} likes</p>"
         },
         {
+          "kind": "explain",
+          "title": "What a rune is",
+          "text": "Runes are keywords that start with `$` and look like function calls: `$state`, `$derived`, `$effect`. They are instructions to the Svelte compiler, not ordinary functions, so they only work inside `.svelte` files (and `.svelte.js` modules). You will meet `$derived` and `$effect` in Chapter 2."
+        },
+        {
+          "kind": "explain",
+          "title": "Several pieces of state",
+          "text": "A component can have as many state variables as it needs, of any type: numbers, text, booleans, lists. Each change updates only the parts of the markup that use that variable.",
+          "code": "<script>\n  let likes = $state(0);\n  let comment = $state('');\n</script>\n\n<button onclick={() => likes++}>♥ {likes}</button>\n<input oninput={(e) => (comment = e.target.value)} />\n<p>{comment.length} characters</p>"
+        },
+        {
           "kind": "watch",
           "text": "Run the lesson component, click a few times, then press Reset. The button label and the paragraph both follow `count`."
         },
@@ -643,6 +779,16 @@
             "Change it normally (`x++`, `x = 0`); the markup updates.",
             "A plain `let` next to runes never updates the page."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "Svelte tutorial: Your first rune: $state",
+          "url": "https://svelte.dev/tutorial/svelte/state"
+        },
+        {
+          "title": "Svelte docs: $state",
+          "url": "https://svelte.dev/docs/svelte/$state"
         }
       ]
     },

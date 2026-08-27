@@ -1,5 +1,8 @@
 // Chapter 0 · First steps (M10): JavaScript for someone who has never written it. Lessons are in the step format
 // (guess, explain, watch, gotcha, recap); every guess, code sample and check is verified by build-stage1.mjs.
+import theory from '../ch0-theory.mjs';
+import { withTheory } from '../../../tools/theory.mjs';
+
 const L = (...lines) => lines.join('\n');
 const fence = (code) => '```js\n' + code + '\n```';
 const out = (code, output) => ({ checks: [{ code, output }] });
@@ -177,7 +180,7 @@ const colD = L(
   'console.log(order.items.length, order.paid, order.total);',
 );
 
-export default [
+const entries = [
   {
     concept: 'js-run',
     lesson: {
@@ -881,3 +884,5 @@ export default [
     ],
   },
 ];
+
+export default withTheory(entries, theory);

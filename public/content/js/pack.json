@@ -398,6 +398,12 @@
       ],
       "steps": [
         {
+          "kind": "explain",
+          "title": "What a program is",
+          "text": "A program is a list of instructions for the computer, written in a language it can follow exactly. JavaScript is the language every web browser understands, and it also runs on servers (Node.js). The computer does nothing clever on its own: it follows each instruction precisely, in order. Most of learning to program is learning to predict what those instructions will do. `console.log(...)` is your window into a running program: it prints a value so you can see it.",
+          "code": "console.log('I am running');\nconsole.log(1 + 1);"
+        },
+        {
           "kind": "guess",
           "prompt": "Before anything else: what do these two lines print?",
           "code": "console.log(10 - 4);\nconsole.log('10 - 4');",
@@ -426,6 +432,18 @@
           "title": "Comments",
           "text": "`//` starts a comment that lasts until the end of the line. Comments are notes for people; the computer ignores them.",
           "code": "// This line is a note for humans.\nconsole.log('only this prints'); // a note at the end works too"
+        },
+        {
+          "kind": "explain",
+          "title": "Statements and semicolons",
+          "text": "Each instruction is called a statement. By convention each one sits on its own line and ends with a semicolon `;`. JavaScript can often guess where a missing semicolon belongs, but the guesses are sometimes wrong, so writing them is the safe habit. Spaces and blank lines between statements are ignored; use them to make code readable.",
+          "code": "console.log('one'); console.log('two');\n\nconsole.log('three');"
+        },
+        {
+          "kind": "explain",
+          "title": "Values have types",
+          "text": "Every value has a type. The first ones you will meet are numbers (`42`, `3.5`), strings, which are text in quotes (`'hello'` or `\"hello\"`), and booleans (`true`, `false`). The type decides what you can do with a value: numbers can be multiplied, strings can be joined.",
+          "code": "console.log(42, 3.5);\nconsole.log('hello', \"also text\");\nconsole.log(true, false);"
         },
         {
           "kind": "watch",
@@ -479,6 +497,24 @@
             "`//` comments never run."
           ]
         }
+      ],
+      "sources": [
+        {
+          "title": "MDN: What is JavaScript?",
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/What_is_JavaScript"
+        },
+        {
+          "title": "javascript.info: Hello, world!",
+          "url": "https://javascript.info/hello-world"
+        },
+        {
+          "title": "javascript.info: Code structure",
+          "url": "https://javascript.info/structure"
+        },
+        {
+          "title": "MDN: console.log()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/console/log_static"
+        }
       ]
     },
     {
@@ -494,6 +530,12 @@
         "js-s1-variables-d"
       ],
       "steps": [
+        {
+          "kind": "explain",
+          "title": "Why programs need names",
+          "text": "Programs work with values that come and go: a score, a user name, the items in a basket. A variable is a named box that holds a value, so you can store something once and use it, or change it, later by name. Without variables you would have to write every value out again wherever you need it, and you could never remember anything a program worked out.",
+          "code": "const user = 'Ada';\nconsole.log('Hello, ' + user);\nconsole.log('Bye, ' + user);"
+        },
         {
           "kind": "guess",
           "prompt": "What does this print?",
@@ -522,6 +564,18 @@
           "kind": "explain",
           "title": "`const` can't",
           "text": "Reassigning a `const` stops the program with a TypeError. Use `const` by default and `let` only when the value has to change; then a reader knows at a glance which names move."
+        },
+        {
+          "kind": "explain",
+          "title": "Choosing names",
+          "text": "Names may contain letters, digits, `$` and `_`, but cannot start with a digit, and some words are reserved (`let`, `if`, `return`…). Case matters: `score` and `Score` are different variables. The usual style is camelCase: `totalPrice`, `isLoggedIn`. A good name says what the value means, not what type it is.",
+          "code": "const totalPrice = 12;\nconst isLoggedIn = true;\nconsole.log(totalPrice, isLoggedIn);"
+        },
+        {
+          "kind": "explain",
+          "title": "Declared once, used many times",
+          "text": "A variable is declared once, with `let` or `const`. Declaring the same name twice in the same place is an error. After that, you just use the name. Reading a name that was never declared stops the program with a ReferenceError, which usually means a typo.",
+          "code": "let lives = 3;\nlives = lives - 1;\nlives = lives - 1;\nconsole.log(lives);"
         },
         {
           "kind": "watch",
@@ -660,6 +714,20 @@
             "The right side runs first: `n = n + 1` uses the old `n`."
           ]
         }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Variables",
+          "url": "https://javascript.info/variables"
+        },
+        {
+          "title": "MDN: let",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let"
+        },
+        {
+          "title": "MDN: const",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/const"
+        }
       ]
     },
     {
@@ -675,6 +743,12 @@
         "js-s1-operators-d"
       ],
       "steps": [
+        {
+          "kind": "explain",
+          "title": "Expressions produce values",
+          "text": "An expression is any piece of code that produces a value: `7`, `price`, `price * 2`. Operators such as `+`, `-`, `*`, `/` and `%` combine values into new ones, and the values they work on are called operands. JavaScript works out (evaluates) an expression step by step until one value is left, and that value is what gets printed, stored or compared.",
+          "code": "const price = 4;\nconsole.log(price);\nconsole.log(price * 2 + 1);"
+        },
         {
           "kind": "guess",
           "prompt": "What does this print?",
@@ -704,6 +778,18 @@
           "title": "Joining text",
           "text": "With strings, `+` glues them together. It doesn't add spaces for you.",
           "code": "const first = 'Ada';\nconst last = 'Lovelace';\nconsole.log(first + last);\nconsole.log(first + ' ' + last);"
+        },
+        {
+          "kind": "explain",
+          "title": "Remainder and powers",
+          "text": "`a % b` gives the remainder after dividing `a` by `b`, which is handy for \"every other\" and \"is it even?\" checks (`n % 2 === 0`). `a ** b` raises `a` to the power `b`. Division `/` always gives the exact result, decimals included: there is no separate whole-number division.",
+          "code": "console.log(10 % 3, 9 % 3);\nconsole.log(2 ** 3);\nconsole.log(7 / 2);"
+        },
+        {
+          "kind": "explain",
+          "title": "Shortcuts for updating",
+          "text": "`x += 5` is short for `x = x + 5`, and the same works for `-=`, `*=` and `/=`. `x++` adds one and `x--` takes one away; you will see them in loops.",
+          "code": "let score = 10;\nscore += 5;\nscore *= 2;\nscore++;\nconsole.log(score);"
         },
         {
           "kind": "watch",
@@ -845,6 +931,16 @@
             "`+` joins text whenever a string is involved."
           ]
         }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Basic operators, maths",
+          "url": "https://javascript.info/operators"
+        },
+        {
+          "title": "MDN: Expressions and operators",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Expressions_and_operators"
+        }
       ]
     },
     {
@@ -860,6 +956,12 @@
         "js-s1-booleans-d"
       ],
       "steps": [
+        {
+          "kind": "explain",
+          "title": "Yes-or-no values",
+          "text": "Programs constantly ask yes-or-no questions: is the user old enough, is the basket empty, did the password match? The answers are booleans, a type with exactly two values, `true` and `false`. Comparison operators produce booleans, and logical operators combine them. Booleans are what `if` statements and loops use to decide what to do next.",
+          "code": "const age = 20;\nconst oldEnough = age >= 18;\nconsole.log(oldEnough);"
+        },
         {
           "kind": "guess",
           "prompt": "True or false?",
@@ -888,6 +990,18 @@
           "title": "Truthy and falsy",
           "text": "Every value can act as a yes or a no. Six are falsy: `false`, `0`, `''`, `null`, `undefined` and `NaN`. Everything else is truthy, including `'0'`, `'false'` and `[]`. `Boolean(x)` shows which way a value goes.",
           "code": "console.log(Boolean(0), Boolean(''), Boolean(null));\nconsole.log(Boolean('0'), Boolean('false'), Boolean([]));"
+        },
+        {
+          "kind": "explain",
+          "title": "Strict comparisons",
+          "text": "`===` asks \"same type and same value?\" and `!==` asks the opposite. There is also a loose `==`, which converts types first, so `1 == \"1\"` is true. That conversion causes surprising bugs, so use `===` and `!==`. Strings compare letter by letter, so `'apple' < 'banana'` is true.",
+          "code": "console.log(1 === 1, 1 === '1');\nconsole.log('cat' !== 'dog');\nconsole.log('apple' < 'banana');"
+        },
+        {
+          "kind": "explain",
+          "title": "Reading && and ||",
+          "text": "Read `a && b` as \"a and b\": true only when both are. Read `a || b` as \"a or b\": true when at least one is. `!a` flips true and false. JavaScript stops as soon as it knows the answer: in `false && anything`, the right side is never even looked at.",
+          "code": "const sunny = true;\nconst warm = false;\nconsole.log(sunny && warm, sunny || warm, !warm);"
         },
         {
           "kind": "watch",
@@ -1028,6 +1142,20 @@
             "Falsy: `false`, `0`, `''`, `null`, `undefined`, `NaN`. Everything else is truthy."
           ]
         }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Comparisons",
+          "url": "https://javascript.info/comparison"
+        },
+        {
+          "title": "javascript.info: Logical operators",
+          "url": "https://javascript.info/logical-operators"
+        },
+        {
+          "title": "MDN: Truthy",
+          "url": "https://developer.mozilla.org/en-US/docs/Glossary/Truthy"
+        }
       ]
     },
     {
@@ -1043,6 +1171,12 @@
         "js-s1-conditionals-d"
       ],
       "steps": [
+        {
+          "kind": "explain",
+          "title": "Programs that decide",
+          "text": "So far every line ran. Real programs choose: show the error message only if the password is wrong, charge shipping only for small orders. A conditional statement runs a block of code only when a condition is true. The block is the code between curly braces `{ }`; JavaScript either runs all of it or skips all of it.",
+          "code": "const items = 2;\nif (items > 0) {\n  console.log('You have items in your basket');\n}\nconsole.log('Done');"
+        },
         {
           "kind": "guess",
           "prompt": "The score is 75. What does this print?",
@@ -1072,6 +1206,17 @@
           "title": "`switch`",
           "text": "`switch` compares one value against each `case` with `===`. `break` ends the switch, and `default` handles anything no case matched. Two cases in a row share the same code.",
           "code": "const day = 'sat';\nswitch (day) {\n  case 'sat':\n  case 'sun':\n    console.log('Weekend');\n    break;\n  default:\n    console.log('Weekday');\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Conditions are booleans",
+          "text": "The part in parentheses after `if` is any expression. JavaScript turns its value into true or false: comparisons are already booleans, and other values follow the truthy/falsy rule from the previous lesson, so `if (name)` means \"if name is not empty\".",
+          "code": "const name = '';\nif (name) {\n  console.log('Hi ' + name);\n} else {\n  console.log('Who are you?');\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Indentation is for people",
+          "text": "Lines inside a block are indented (usually two spaces) so a reader can see at a glance what belongs to which branch. JavaScript ignores the indentation: only the braces decide. Always write the braces, even for one line, so adding a second line later can't silently fall outside the block."
         },
         {
           "kind": "watch",
@@ -1157,6 +1302,16 @@
             "`switch` matches one value against cases; end each case with `break`."
           ]
         }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Conditional branching: if, '?'",
+          "url": "https://javascript.info/ifelse"
+        },
+        {
+          "title": "javascript.info: The \"switch\" statement",
+          "url": "https://javascript.info/switch"
+        }
       ]
     },
     {
@@ -1172,6 +1327,12 @@
         "js-s1-loops-d"
       ],
       "steps": [
+        {
+          "kind": "explain",
+          "title": "Doing something again and again",
+          "text": "Computers are good at repetition: printing every item in a list, adding up a thousand numbers, trying again until something works. A loop runs the same block of code many times. Each run is called an iteration. Every loop needs a way to stop, usually a condition that eventually becomes false; a loop that never stops freezes the program.",
+          "code": "for (let i = 1; i <= 3; i++) {\n  console.log('Iteration', i);\n}"
+        },
         {
           "kind": "guess",
           "prompt": "How many lines does this print?",
@@ -1201,6 +1362,18 @@
           "title": "`while` and `break`",
           "text": "`while` suits loops where you don't know the number of rounds in advance. `break` jumps straight out of the loop.",
           "code": "let guess = 1;\nwhile (true) {\n  if (guess * guess > 50) {\n    break;\n  }\n  guess = guess + 1;\n}\nconsole.log(guess);"
+        },
+        {
+          "kind": "explain",
+          "title": "Which loop when",
+          "text": "Use `for (const item of list)` to visit each item of a list: it is the clearest. Use the counting `for (let i = 0; i < n; i++)` when you need the position number or a fixed number of rounds. Use `while (condition)` when you don't know in advance how many rounds it will take, such as \"keep doubling until it passes 100\".",
+          "code": "let n = 1;\nlet rounds = 0;\nwhile (n <= 100) {\n  n = n * 2;\n  rounds++;\n}\nconsole.log(n, rounds);"
+        },
+        {
+          "kind": "explain",
+          "title": "continue and break",
+          "text": "`continue` skips the rest of the current iteration and moves to the next one. `break` leaves the loop entirely. Use them sparingly: a loop condition that says when to stop is usually easier to read.",
+          "code": "for (const n of [1, 2, 3, 4]) {\n  if (n === 2) continue;\n  if (n === 4) break;\n  console.log(n);\n}"
         },
         {
           "kind": "watch",
@@ -1461,6 +1634,16 @@
             "Check the boundary: `<` versus `<=` changes the number of rounds."
           ]
         }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Loops: while and for",
+          "url": "https://javascript.info/while-for"
+        },
+        {
+          "title": "MDN: for...of",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for...of"
+        }
       ]
     },
     {
@@ -1476,6 +1659,12 @@
         "js-s1-function-basics-d"
       ],
       "steps": [
+        {
+          "kind": "explain",
+          "title": "Naming a piece of work",
+          "text": "A function is a reusable recipe: a named block of code you can run whenever you need it, with different inputs each time. Instead of copying the same five lines everywhere, you write them once inside a function and call it by name. You have already used one: `console.log` is a function someone else wrote. Functions also make code easier to read, because a good name says what a block does.",
+          "code": "function greet(name) {\n  console.log('Hello, ' + name + '!');\n}\ngreet('Ada');\ngreet('Grace');"
+        },
         {
           "kind": "guess",
           "prompt": "What does this print?",
@@ -1505,6 +1694,18 @@
           "title": "`return`",
           "text": "`return` sends a value back to where the function was called, so the call itself becomes that value. Code after `return` in the same function never runs.",
           "code": "function half(n) {\n  return n / 2;\n  console.log('never printed');\n}\nconst h = half(9);\nconsole.log(h);"
+        },
+        {
+          "kind": "explain",
+          "title": "Parameters and arguments",
+          "text": "The names in the function's parentheses are parameters: placeholders. The values you pass when calling are arguments, and they fill the parameters in order. A parameter with no argument gets `undefined`. Variables created inside a function exist only inside it.",
+          "code": "function describe(item, count) {\n  console.log(count + ' x ' + item);\n}\ndescribe('pen', 3);\ndescribe('ink');"
+        },
+        {
+          "kind": "explain",
+          "title": "Printing is not returning",
+          "text": "`console.log` inside a function only shows a value on the screen. `return` hands the value back to the code that called the function, so it can be stored or used in a calculation. Most useful functions return something.",
+          "code": "function double(n) {\n  return n * 2;\n}\nconst result = double(4) + 1;\nconsole.log(result);"
         },
         {
           "kind": "watch",
@@ -1678,6 +1879,16 @@
             "`return` hands back a value and ends the function; no `return` means `undefined`."
           ]
         }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Functions",
+          "url": "https://javascript.info/function-basics"
+        },
+        {
+          "title": "MDN: Functions",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Functions"
+        }
       ]
     },
     {
@@ -1693,6 +1904,12 @@
         "js-s1-collection-basics-d"
       ],
       "steps": [
+        {
+          "kind": "explain",
+          "title": "Keeping many values together",
+          "text": "One variable holds one value, but programs deal with groups: the songs in a playlist, the details of a user. JavaScript has two everyday containers. An array is an ordered list, where each item has a position (its index, counting from 0). An object is a set of named properties, like a form with labelled fields. Both can hold any kind of value, including other arrays and objects.",
+          "code": "const playlist = ['Intro', 'Song A', 'Song B'];\nconst user = { name: 'Ada', age: 36 };\nconsole.log(playlist[0], user.name);"
+        },
         {
           "kind": "guess",
           "prompt": "Which letter is printed?",
@@ -1722,6 +1939,18 @@
           "title": "Lists and loops together",
           "text": "A `for...of` loop and an array go together: visit every item and do something with each.",
           "code": "const prices = [3, 5, 2];\nfor (const p of prices) {\n  console.log('Item costs', p);\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Arrays: length and changes",
+          "text": "`list.length` tells how many items there are, so the last item is at `list.length - 1`. `push` adds an item at the end and `pop` removes the last one. Reading a position that doesn't exist gives `undefined`, not an error.",
+          "code": "const letters = ['a', 'b'];\nletters.push('c');\nconsole.log(letters.length, letters[letters.length - 1]);\nconsole.log(letters[10]);"
+        },
+        {
+          "kind": "explain",
+          "title": "Objects: dot or brackets",
+          "text": "Read a property with a dot (`user.name`) or with brackets and a string (`user[\"name\"]`); brackets also work when the name is in a variable. Assigning to a property that doesn't exist yet creates it. A property that was never set reads as `undefined`.",
+          "code": "const user = { name: 'Ada' };\nconst field = 'name';\nuser.city = 'London';\nconsole.log(user[field], user.city, user.email);"
         },
         {
           "kind": "watch",
@@ -1873,6 +2102,16 @@
             "Objects hold named values: `obj.key` or `obj['key']`.",
             "Missing items and keys read as `undefined`, not an error."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Arrays",
+          "url": "https://javascript.info/array"
+        },
+        {
+          "title": "javascript.info: Objects",
+          "url": "https://javascript.info/object"
         }
       ]
     },

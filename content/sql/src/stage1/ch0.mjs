@@ -1,6 +1,9 @@
 // Chapter 0 · First queries (M10): SQL for someone who has never written a query. Lessons are in the step format
 // (guess, explain, watch, gotcha, recap); every snippet is self-contained (CREATE + INSERT) and every guess, code sample
 // and check runs on PostgreSQL through build-stage1.mjs.
+import theory from '../ch0-theory.mjs';
+import { withTheory } from '../../../tools/theory.mjs';
+
 const L = (...lines) => lines.join('\n');
 const F = (code) => '```sql\n' + code + '\n```';
 const ok = (sql, output) => ({ sql, output });
@@ -119,7 +122,7 @@ const insD = L(
   'SELECT name, population_m FROM city;',
 );
 
-export default [
+const entries = [
   {
     concept: 'sql-tables',
     lesson: {
@@ -674,3 +677,5 @@ export default [
     ],
   },
 ];
+
+export default withTheory(entries, theory);

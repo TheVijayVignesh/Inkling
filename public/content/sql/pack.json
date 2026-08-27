@@ -329,6 +329,12 @@
       ],
       "steps": [
         {
+          "kind": "explain",
+          "title": "What a database is",
+          "text": "Almost every app keeps data that must survive a restart and be shared by many users: accounts, orders, messages. A database is the program that stores it safely and answers questions about it. PostgreSQL is a relational database: it keeps data in tables, much like spreadsheets with strict rules. SQL (Structured Query Language) is the language you use to create tables, put data in and ask questions; each command you send is called a statement.",
+          "code": "CREATE TABLE greeting (message text);\nINSERT INTO greeting VALUES ('Hello, database!');\nSELECT message FROM greeting;"
+        },
+        {
           "kind": "guess",
           "prompt": "A table has 3 columns and 4 rows. How many values does it hold?",
           "choices": [
@@ -358,6 +364,18 @@
           "code": "CREATE TABLE pet (name text, species text, age int);\nINSERT INTO pet VALUES ('Rex', 'dog', 3), ('Tom', 'cat', 5), ('Kiwi', 'bird', 1);\nSELECT name FROM pet;\nSELECT COUNT(*) FROM pet;"
         },
         {
+          "kind": "explain",
+          "title": "Reading a statement",
+          "text": "SQL keywords such as SELECT and FROM are not case sensitive; by convention they are written in capitals so they stand out from table and column names. Every statement ends with a semicolon. Line breaks and spaces don't matter, so long statements are split over several lines to stay readable.",
+          "code": "select * from pg_catalog.pg_tables\nwhere schemaname = 'pg_catalog'\nlimit 0;"
+        },
+        {
+          "kind": "explain",
+          "title": "Types keep data honest",
+          "text": "Unlike a spreadsheet cell, a column only accepts values of its type. Common types: `text` for words, `int` for whole numbers, `numeric(p, s)` for exact decimals such as prices, `boolean` for true/false, `date` and `timestamptz` for dates and times. Putting text into an `int` column is refused with an error.",
+          "code": "CREATE TABLE event (title text, seats int, price numeric(6,2), online boolean, starts date);\nINSERT INTO event VALUES ('Workshop', 20, 15.50, true, '2026-11-02');\nSELECT * FROM event;"
+        },
+        {
           "kind": "watch",
           "text": "Step through the statements: `CREATE TABLE` makes an empty table, `INSERT` adds three rows, and `SELECT` shows them as a table."
         },
@@ -374,6 +392,16 @@
             "Every query answers with a table."
           ]
         }
+      ],
+      "sources": [
+        {
+          "title": "PostgreSQL docs: Concepts",
+          "url": "https://www.postgresql.org/docs/current/tutorial-concepts.html"
+        },
+        {
+          "title": "PostgreSQL docs: Creating a New Table",
+          "url": "https://www.postgresql.org/docs/current/tutorial-table.html"
+        }
       ]
     },
     {
@@ -389,6 +417,12 @@
         "sql-s1-first-select-d"
       ],
       "steps": [
+        {
+          "kind": "explain",
+          "title": "Asking questions with SELECT",
+          "text": "A query is a question you ask the database, and SELECT is how every query starts. You say which columns you want and FROM which table; the database reads the table row by row and answers with a new table holding just what you asked for. Reading never changes the data, so you can experiment with SELECT freely.",
+          "code": "CREATE TABLE fruit (name text, color text);\nINSERT INTO fruit VALUES ('apple', 'red'), ('banana', 'yellow');\nSELECT name FROM fruit;"
+        },
         {
           "kind": "guess",
           "prompt": "What rows does the last query return?",
@@ -414,6 +448,17 @@
           "code": "CREATE TABLE menu (dish text, price numeric(5,2), vegan boolean);\nINSERT INTO menu VALUES ('Soup', 4.50, true), ('Burger', 9.00, false), ('Salad', 6.00, true);\nSELECT dish, price * 2 AS for_two, price + 1 AS with_tip FROM menu;"
         },
         {
+          "kind": "explain",
+          "title": "The parts of a SELECT",
+          "text": "Read `SELECT name, price FROM menu` as: from the table `menu`, for each row, give me `name` and `price`. The list after SELECT is the select list; each entry is a column name or an expression. FROM names where the rows come from. Later lessons add WHERE (which rows), ORDER BY (in what order) and LIMIT (how many)."
+        },
+        {
+          "kind": "explain",
+          "title": "Naming results with AS",
+          "text": "A computed column gets a made-up name such as `?column?`. Give it a proper one with `AS name`. Use plain lower-case names without spaces; a name with spaces needs double quotes every time you use it.",
+          "code": "CREATE TABLE item (name text, price int, qty int);\nINSERT INTO item VALUES ('pen', 2, 5);\nSELECT name, price * qty AS line_total FROM item;"
+        },
+        {
           "kind": "watch",
           "text": "Step through the statements: both SELECTs read the same three rows; the second one computes a new column."
         },
@@ -430,6 +475,16 @@
             "Text in single quotes; double quotes are for names."
           ]
         }
+      ],
+      "sources": [
+        {
+          "title": "PostgreSQL docs: Querying a Table",
+          "url": "https://www.postgresql.org/docs/current/tutorial-select.html"
+        },
+        {
+          "title": "PostgreSQL docs: Select Lists",
+          "url": "https://www.postgresql.org/docs/current/queries-select-lists.html"
+        }
       ]
     },
     {
@@ -445,6 +500,12 @@
         "sql-s1-where-d"
       ],
       "steps": [
+        {
+          "kind": "explain",
+          "title": "Picking the rows you want",
+          "text": "Real tables hold thousands of rows, and most questions are about a few of them: orders from today, users in Oslo, products under 10 EUR. WHERE adds a condition to a query. The database tests the condition on every row and keeps only the rows where it is true. Conditions are built from comparisons (`=`, `<>`, `<`, `>`, `<=`, `>=`) joined with AND, OR and NOT.",
+          "code": "CREATE TABLE product (name text, price int);\nINSERT INTO product VALUES ('mug', 8), ('lamp', 40), ('pen', 2);\nSELECT name FROM product WHERE price < 10;"
+        },
         {
           "kind": "guess",
           "prompt": "Which values does the query return?",
@@ -476,6 +537,18 @@
           "code": "CREATE TABLE trip (city text, country text, days int);\nINSERT INTO trip VALUES ('Lisbon', 'PT', 4), ('Porto', 'PT', 2), ('Paris', 'FR', 3), ('Lyon', 'FR', 5);\nSELECT city FROM trip WHERE country IN ('PT', 'ES');\nSELECT city FROM trip WHERE city LIKE '_yon';"
         },
         {
+          "kind": "explain",
+          "title": "Equals is a single =",
+          "text": "In SQL, `=` compares (unlike JavaScript's `===`), and `<>` means not equal (`!=` also works). Text values go in single quotes and comparisons are case sensitive: `'Oslo' = 'oslo'` is false. Use `lower(city) = 'oslo'` when case shouldn't matter.",
+          "code": "SELECT 'Oslo' = 'Oslo' AS same, 'Oslo' = 'oslo' AS case_matters, lower('Oslo') = 'oslo' AS folded;"
+        },
+        {
+          "kind": "explain",
+          "title": "Ranges with BETWEEN",
+          "text": "`x BETWEEN a AND b` is short for `x >= a AND x <= b`: both ends are included. It works for numbers, text and dates.",
+          "code": "CREATE TABLE product (name text, price int);\nINSERT INTO product VALUES ('mug', 8), ('lamp', 40), ('pen', 2), ('cup', 10);\nSELECT name FROM product WHERE price BETWEEN 8 AND 10;"
+        },
+        {
           "kind": "watch",
           "text": "Step through the three SELECTs and check each kept row against its condition."
         },
@@ -490,6 +563,16 @@
             "AND: both; OR: either. AND goes first, so use parentheses.",
             "`IN (…)` checks a list; `LIKE` matches `%` (any run) and `_` (one character)."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "PostgreSQL docs: Comparison Functions and Operators",
+          "url": "https://www.postgresql.org/docs/current/functions-comparison.html"
+        },
+        {
+          "title": "PostgreSQL docs: Pattern Matching (LIKE)",
+          "url": "https://www.postgresql.org/docs/current/functions-matching.html"
         }
       ]
     },
@@ -506,6 +589,12 @@
         "sql-s1-order-limit-d"
       ],
       "steps": [
+        {
+          "kind": "explain",
+          "title": "Rows come back in no particular order",
+          "text": "A table is a set of rows, not a list, so unless you ask for an order, the database returns rows in whatever order is quickest for it, which can change as data changes. Whenever order matters, such as \"newest first\" or \"cheapest first\", say so with ORDER BY. When you only want the first few rows of that order, add LIMIT.",
+          "code": "CREATE TABLE score (player text, points int);\nINSERT INTO score VALUES ('ann', 7), ('bo', 12), ('cy', 9);\nSELECT player, points FROM score ORDER BY points DESC;"
+        },
         {
           "kind": "guess",
           "prompt": "Which name does the query return?",
@@ -537,6 +626,18 @@
           "code": "CREATE TABLE runner (name text, team text, minutes int);\nINSERT INTO runner VALUES ('Ana', 'red', 42), ('Ben', 'blue', 38), ('Cleo', 'red', 38), ('Dev', 'blue', 51);\nSELECT name FROM runner WHERE team = 'red' ORDER BY minutes LIMIT 1;"
         },
         {
+          "kind": "explain",
+          "title": "How values sort",
+          "text": "Numbers sort by size, dates from earliest to latest, and text by its characters, where upper-case letters may sort before lower-case ones depending on the database's collation. ASC (the default) means smallest first and DESC largest first; each sort column can have its own direction.",
+          "code": "CREATE TABLE task (title text, due date, priority int);\nINSERT INTO task VALUES ('b', '2026-01-02', 1), ('a', '2026-01-02', 2), ('c', '2026-01-01', 1);\nSELECT title FROM task ORDER BY due ASC, priority DESC;"
+        },
+        {
+          "kind": "explain",
+          "title": "Pages of results",
+          "text": "LIMIT n keeps n rows; OFFSET k skips k rows first. Together they show a page of results: page 2 of 10-row pages is `LIMIT 10 OFFSET 10`. Paging only works reliably when the order has no ties.",
+          "code": "CREATE TABLE n (x int);\nINSERT INTO n SELECT generate_series(1, 7);\nSELECT x FROM n ORDER BY x LIMIT 3 OFFSET 3;"
+        },
+        {
           "kind": "watch",
           "text": "Step through both SELECTs: the first sorts every runner, the second keeps the two slowest."
         },
@@ -553,6 +654,16 @@
             "Order of clauses: SELECT, FROM, WHERE, ORDER BY, LIMIT."
           ]
         }
+      ],
+      "sources": [
+        {
+          "title": "PostgreSQL docs: Sorting Rows (ORDER BY)",
+          "url": "https://www.postgresql.org/docs/current/queries-order.html"
+        },
+        {
+          "title": "PostgreSQL docs: LIMIT and OFFSET",
+          "url": "https://www.postgresql.org/docs/current/queries-limit.html"
+        }
       ]
     },
     {
@@ -568,6 +679,12 @@
         "sql-s1-counting-d"
       ],
       "steps": [
+        {
+          "kind": "explain",
+          "title": "Summaries instead of rows",
+          "text": "Many questions want one number, not a list: how many orders came in today, what was the total, what is the average rating? Aggregate functions answer them. They read a whole column, or all the rows a WHERE kept, and return a single summary value. The five you will use most are COUNT, SUM, AVG, MIN and MAX.",
+          "code": "CREATE TABLE rating (stars int);\nINSERT INTO rating VALUES (5), (3), (4);\nSELECT COUNT(*) AS ratings, AVG(stars) AS average FROM rating;"
+        },
         {
           "kind": "guess",
           "prompt": "What does the query return?",
@@ -599,6 +716,18 @@
           "code": "CREATE TABLE sale (item text, qty int, price numeric(5,2));\nINSERT INTO sale VALUES ('tea', 2, 3.00), ('cake', 1, 4.50), ('tea', 3, 3.00);\nSELECT SUM(qty * price) AS revenue FROM sale;"
         },
         {
+          "kind": "explain",
+          "title": "Rounding an average",
+          "text": "AVG of whole numbers keeps many decimal places. `round(value, 1)` rounds to one decimal place, which is usually what you want to show.",
+          "code": "CREATE TABLE rating (stars int);\nINSERT INTO rating VALUES (5), (3), (4), (4);\nSELECT AVG(stars), round(AVG(stars), 1) FROM rating;"
+        },
+        {
+          "kind": "explain",
+          "title": "Counting distinct values",
+          "text": "`COUNT(DISTINCT column)` counts how many different values a column has, ignoring repeats: how many different customers ordered, not how many orders there were.",
+          "code": "CREATE TABLE orders (customer text);\nINSERT INTO orders VALUES ('ann'), ('bo'), ('ann');\nSELECT COUNT(*) AS orders, COUNT(DISTINCT customer) AS customers FROM orders;"
+        },
+        {
           "kind": "watch",
           "text": "Step through the three queries: each turns all (or some) of the rows into a single answer row."
         },
@@ -613,6 +742,16 @@
             "WHERE filters the rows first.",
             "`COUNT(*)` counts rows; `COUNT(col)` skips empty values."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "PostgreSQL docs: Aggregate Functions (tutorial)",
+          "url": "https://www.postgresql.org/docs/current/tutorial-agg.html"
+        },
+        {
+          "title": "PostgreSQL docs: Aggregate Functions (reference)",
+          "url": "https://www.postgresql.org/docs/current/functions-aggregate.html"
         }
       ]
     },
@@ -629,6 +768,12 @@
         "sql-s1-create-insert-d"
       ],
       "steps": [
+        {
+          "kind": "explain",
+          "title": "Designing a table",
+          "text": "Before data can be stored, it needs a table to live in. CREATE TABLE describes the table: its name, and for each column a name and a type. Think about what one row represents (one task, one book, one customer) and which facts about it you need. INSERT then adds rows. Together they are the \"write\" side of SQL; SELECT is the \"read\" side.",
+          "code": "CREATE TABLE book (title text, author text, pages int);\nINSERT INTO book VALUES ('Dune', 'Frank Herbert', 412);\nSELECT * FROM book;"
+        },
         {
           "kind": "guess",
           "prompt": "What does the last query return for `pinned`?",
@@ -660,6 +805,18 @@
           "code": "CREATE TABLE task (title text, done boolean DEFAULT false, minutes int);\nINSERT INTO task (minutes, title) VALUES (15, 'Call Sam');\nSELECT * FROM task;"
         },
         {
+          "kind": "explain",
+          "title": "Rules on columns",
+          "text": "A column can carry rules called constraints. `NOT NULL` means a value is required. `DEFAULT x` gives a value when an INSERT leaves the column out. `PRIMARY KEY` marks the column that identifies each row: it must be unique and not empty. Rules let the database refuse bad data instead of storing it.",
+          "code": "CREATE TABLE member (id int PRIMARY KEY, email text NOT NULL, active boolean DEFAULT true);\nINSERT INTO member (id, email) VALUES (1, 'ada@example.com');\nSELECT * FROM member;"
+        },
+        {
+          "kind": "explain",
+          "title": "Changing your mind",
+          "text": "`DROP TABLE name` deletes a table and all its rows, and there is no undo. While learning, recreating a table is fine; with real data, you would change it with ALTER TABLE instead (Chapter 3).",
+          "code": "CREATE TABLE scratch (n int);\nDROP TABLE scratch;\nCREATE TABLE scratch (n int, note text);\nSELECT * FROM scratch;"
+        },
+        {
           "kind": "watch",
           "text": "Step through the statements and watch the table grow: the third row has no minutes, so that column shows ∅ (NULL)."
         },
@@ -675,6 +832,20 @@
             "Name the columns to choose the order or skip some.",
             "Skipped columns get their DEFAULT, or NULL."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "PostgreSQL docs: Creating a New Table",
+          "url": "https://www.postgresql.org/docs/current/tutorial-table.html"
+        },
+        {
+          "title": "PostgreSQL docs: Populating a Table With Rows",
+          "url": "https://www.postgresql.org/docs/current/tutorial-populate.html"
+        },
+        {
+          "title": "PostgreSQL docs: Inserting Data",
+          "url": "https://www.postgresql.org/docs/current/dml-insert.html"
         }
       ]
     },
