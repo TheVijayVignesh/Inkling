@@ -26,11 +26,20 @@
 
   // svelte-ignore state_referenced_locally
   const saved = loadStepProgress(lesson.id);
-  const save = () => saveStepProgress(lesson.id, { reached, guess });
+  const save = () => saveStepProgress(lesson.id, { reached, guess, done: [...done] });
   const steps = $derived(lesson.steps);
   const last = $derived(steps.length - 1);
   let reached = $state(saved.reached);
   let guess = $state<number | null>(saved.guess);
+  // Parts finished: a guess when answered, any other part when its "Got it" (or "Finish") button is pressed.
+  // "Show all parts" only reveals; it finishes nothing, so the bars show real progress.
+  let done = $state(new Set<number>(saved.done));
+  const doneCount = $derived([...done].filter((i) => i <= last).length);
+  function finish(i: number) {
+    done = new Set([...done, i]);
+    if (i === reached && i < last) advance();
+    else save();
+  }
   const shown = $derived(steps.slice(0, Math.min(reached, last) + 1));
   const current = $derived(steps[Math.min(reached, last)]);
   const blocked = $derived(current?.kind === 'guess' && guess === null);
@@ -38,11 +47,11 @@
     if (reached >= last) oncomplete?.();
   });
 
-  // Resuming: bring the part the learner stopped at into view.
+  // Resuming: the part after the furthest one finished, brought into view (nothing to resume once all are done).
   // svelte-ignore state_referenced_locally
-  const resumed = saved.reached > 0 && saved.reached < lesson.steps.length - 1;
+  const resumeAt = saved.done.length && saved.done.length < lesson.steps.length ? Math.min(Math.max(...saved.done) + 1, lesson.steps.length - 1) : -1;
   onMount(() => {
-    if (resumed) document.getElementById(`step-${lesson.id}-${saved.reached}`)?.scrollIntoView({ block: 'center' });
+    if (resumeAt > 0) document.getElementById(`step-${lesson.id}-${resumeAt}`)?.scrollIntoView({ block: 'center' });
   });
 
   function advance(to = reached + 1) {
@@ -65,14 +74,14 @@
 <div class="steps" data-testid="lesson-steps">
   <div class="pips" aria-label="Lesson progress">
     {#each steps as s, i (i)}
-      <span class="pip" class:on={i <= reached} title={titleOf(s)}></span>
+      <span class="pip" class:on={done.has(i)} title="{titleOf(s)}{done.has(i) ? ' (done)' : ''}"></span>
     {/each}
-    <span class="pips-text">Lesson part {Math.min(reached, last) + 1} of {steps.length}</span>
+    <span class="pips-text" data-testid="parts-done">{doneCount} of {steps.length} parts done</span>
     {#if reached < last}
       <button type="button" class="link" onclick={() => advance(last)}>Show all parts</button>
     {/if}
   </div>
-  {#if resumed}<p class="resume prose" data-testid="resume-note">Welcome back: you stopped at part {saved.reached + 1}.</p>{/if}
+  {#if resumeAt > 0}<p class="resume prose" data-testid="resume-note">Welcome back: you finished up to part {resumeAt}; carry on from part {resumeAt + 1}.</p>{/if}
 
   {#each shown as s, i (i)}
     {#if s.kind === 'watch' && predict}{@render predict()}{/if}
@@ -91,6 +100,7 @@
           initial={guess}
           onguess={(c) => {
             guess = c;
+            done = new Set([...done, i]);
             save();
           }}
         />
@@ -126,18 +136,33 @@
         {/if}
         <p class="prose done-note">That's the lesson. The checks below are where your answers count.</p>
       {/if}
-      {#if i === reached && i < last}
+      {#if s.kind === 'guess'}
+        {#if i === reached && i < last}
+          <div class="next">
+            <InkButton onclick={() => advance()} disabled={blocked} data-testid="step-next">
+              {blocked ? 'Pick an answer first' : `Next: ${titleOf(steps[i + 1])} ▶`}
+            </InkButton>
+          </div>
+        {/if}
+      {:else if !done.has(i)}
         <div class="next">
-          <InkButton onclick={() => advance()} disabled={blocked} data-testid="step-next">
-            {blocked ? 'Pick an answer first' : `Next: ${CAPTION[steps[i + 1].kind]} ▶`}
+          <InkButton onclick={() => finish(i)} data-testid={i === reached ? 'step-next' : undefined}>
+            {i === last ? 'Finish the lesson ✓' : i === reached ? `Got it. Next: ${titleOf(steps[i + 1])} ▶` : 'Got it ✓'}
           </InkButton>
         </div>
+      {:else}
+        <p class="done-tag" aria-label="Part {i + 1} done">✓ Done</p>
       {/if}
     </PaperPanel>
   {/each}
 </div>
 
 <style>
+  .done-tag {
+    margin: 0;
+    font-size: 14px;
+    align-self: flex-start;
+  }
   .unscored,
   .resume,
   .done-note {

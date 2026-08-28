@@ -15,7 +15,7 @@
   import BossList from '../lib/boss/BossList.svelte';
   import { bestStars, checkpointQuestions } from '../lib/progress/checkpoint';
   import { track } from '../lib/track.svelte';
-  import { partsReached } from '../lib/lesson/stepProgress';
+  import { partsDone } from '../lib/lesson/stepProgress';
   import type { Stage } from '../lib/types';
 
   const store = createProgressStore();
@@ -35,7 +35,7 @@
     if (!snap || !pack) return;
     store.questionStatus(pack.questions.map((q) => q.id)).then((s) => (status = s));
     store.allEvents().then((e) => (stars = bestStars(e, track.current)));
-    parts = partsReached(pack.lessons.map((l) => l.id));
+    parts = partsDone(pack.lessons.map((l) => l.id));
   });
 
   // Stage 1 (M10): one list grouped by chapter (a single group for packs without chapters); one row per concept.
@@ -170,7 +170,7 @@
                   <span class="st" aria-hidden="true">{rs.icon}</span>
                   <span class="ctitle">
                     <strong>{r.title}</strong>
-                    <span class="small">{rs.word}{#if parts[r.id] && !r.c?.mastered} · lesson part {parts[r.id]} of {r.steps}{/if} · {done} of {r.questionIds.length} checks solved{#if r.c && !r.c.mastered && r.c.answered} · {needs(r.c)}{/if}</span>
+                    <span class="small">{rs.word}{#if parts[r.id] && !r.c?.mastered} · {parts[r.id]} of {r.steps} lesson parts done{/if} · {done} of {r.questionIds.length} checks solved{#if r.c && !r.c.mastered && r.c.answered} · {needs(r.c)}{/if}</span>
                     {#if r.lockedBy.length}<LockNote requirement={`Master ${r.lockedBy.join(' and ')} at ${threshold}`} />{/if}
                   </span>
                   <span class="pips" aria-hidden="true">{#each r.questionIds as id (id)}<i class:on={status[id]?.solved}></i>{/each}</span>

@@ -88,11 +88,15 @@ test('a step lesson: intro, warm-up guess, explanations, predict then watch it r
 
   // Coming back resumes at the part reached.
   await page.reload();
-  await expect(page.getByTestId('resume-note')).toContainText('you stopped at part 3');
+  await expect(page.getByTestId('resume-note')).toContainText('carry on from part 3');
+  await expect(page.getByTestId('parts-done')).toHaveText('2 of 10 parts done');
   await expect(page.getByTestId('step-explain').nth(1)).toContainText('Top to bottom');
 
   // Show the rest: the predict-then-run card comes right before "Watch it run".
   await steps.getByRole('button', { name: 'Show all parts' }).click();
+  // Revealing parts doesn't finish them: the bars count only finished parts.
+  await expect(page.getByTestId('parts-done')).toHaveText('2 of 10 parts done');
+  await expect(steps.locator('.pip.on')).toHaveCount(2);
   const predict = card(page, 'js-s1-run-a');
   await predict.getByLabel('Your prediction').fill('nothing');
   await predict.getByRole('button', { name: 'Lock in and run' }).click();
