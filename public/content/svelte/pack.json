@@ -362,7 +362,7 @@
         {
           "kind": "explain",
           "title": "What Svelte is for",
-          "text": "A web page is built from HTML (what is on the page), CSS (how it looks) and JavaScript (what it does). As pages grow, keeping those three in step gets hard. Svelte lets you build a page from components: small, self-contained pieces such as a button, a card or a menu, each written in one `.svelte` file that holds its own HTML, CSS and JavaScript. Svelte is a compiler: before the page reaches the browser, it turns each component into plain, efficient JavaScript.",
+          "text": "A web page is built from three languages. HTML says what is on the page: headings, paragraphs, buttons. CSS says how it looks: colours, sizes, spacing. JavaScript says what it does, such as reacting to a click. Svelte lets you build a page from components: self-contained pieces such as a button, a card or a menu. Each component is one `.svelte` file that holds its own HTML, CSS and JavaScript. Svelte is a compiler: before the page reaches the browser, it turns each component into plain JavaScript that builds that piece of the page.",
           "code": "<h1>Hello, world!</h1>\n<p>This whole file is a component.</p>"
         },
         {
@@ -379,36 +379,37 @@
         },
         {
           "kind": "explain",
-          "title": "Three parts",
-          "text": "A component file usually has three sections. The `<script>` block holds JavaScript: variables, functions and imports. The markup, everything outside the script and style blocks, is HTML describing what appears on the page. The `<style>` block holds CSS for this component. All three are optional, and their order doesn't matter to Svelte, but script, markup, style is the convention. When the app is built, Svelte compiles the file into JavaScript that creates these elements, fills in the values and keeps them up to date.",
+          "title": "HTML: elements and tags",
+          "text": "HTML describes a page as elements. An element usually has an opening tag such as `<p>`, some content, and a closing tag with a slash, `</p>`; the tags mark where it starts and ends. The name says what it is: `<h1>` is a main heading, `<p>` a paragraph, `<strong>` important text, `<ul>` a list whose items are `<li>` elements. Putting elements inside other elements is called nesting, and an inner element must close before its outer one does. The browser reads the tags and draws the page; the tags themselves are never shown. Here you would see a heading, a paragraph with cake in bold, and a list of two items.",
+          "code": "<h1>Menu</h1>\n<p>Tea and <strong>cake</strong></p>\n<ul>\n  <li>Tea</li>\n  <li>Cake</li>\n</ul>"
+        },
+        {
+          "kind": "explain",
+          "title": "Attributes",
+          "text": "An opening tag can carry attributes: extra settings written as `name=\"value\"` after the tag name. In `<a href=\"/order\">`, the `href` attribute says where the link goes. `<img src=\"/cat.png\" alt=\"A cat\" />` shows the picture stored at `src`, and `alt` describes it for people who can't see it. Some elements, like `<img>`, have no content and no closing tag; in Svelte you end them with `/>`. A tag name in lower case is always an HTML element. A component is a piece of a page, so it has no `<html>` or `<body>`: the app provides those.",
+          "code": "<a href=\"/order\">Order now</a>\n<img src=\"/cat.png\" alt=\"A cat asleep on a chair\" />"
+        },
+        {
+          "kind": "explain",
+          "title": "A component's three parts",
+          "text": "A `.svelte` file has up to three parts. The `<script>` block holds JavaScript, such as variables and functions. The markup, everything outside the script and style blocks, is the HTML for what appears on the page. The `<style>` block holds CSS, the rules for how things look; the Scoped styles lesson teaches you to read it, and here it makes the heading teal. Every part is optional. A file has at most one ordinary `<script>` block, and it must be closed with `</script>`. Mistakes like these stop the compiler with an error that names the line, before anything runs.",
           "code": "<script>\n  const product = 'Lamp';\n  const price = 40;\n</script>\n\n<h1>{product}</h1>\n<p>Price: {price} EUR</p>\n\n<style>\n  h1 { color: teal; }\n</style>"
         },
         {
           "kind": "explain",
-          "title": "The markup is HTML",
-          "text": "The markup is ordinary HTML, so everything you know (or will learn) about HTML applies: headings `<h1>`–`<h6>`, paragraphs `<p>`, lists `<ul>`/`<li>`, links `<a href>`, images, buttons and form fields. Tags must be properly closed and nested, or the compiler stops with an error. A component is a piece of a page, so it has no `<html>`, `<head>` or `<body>`: the app provides those. Svelte adds a few extras to HTML, such as `{...}` for values and `{#if}` blocks, which you will meet next.",
-          "code": "<h2>Menu</h2>\n<ul>\n  <li>Tea</li>\n  <li>Cake</li>\n</ul>\n<a href=\"/order\">Order now</a>"
-        },
-        {
-          "kind": "explain",
           "title": "The script runs first",
-          "text": "The `<script>` block runs once, when the component is created, before anything is shown. Whatever it declares (variables, functions) is then available to the markup by name inside curly braces. In the example, the script works out `greeting` from `hour`, and the markup only displays it. Keep the work in the script and the markup simple: the markup should mostly say what to show, not how to calculate it. Variables declared in one component are private to it; other components can't see them.",
-          "code": "<script>\n  const hour = 9;\n  const greeting = hour < 12 ? 'Good morning' : 'Hello';\n</script>\n\n<p>{greeting}!</p>"
+          "text": "When the component is created, its script runs once, top to bottom, before anything is shown. The markup can then show any variable from the script: write its name in curly braces, and Svelte puts the value there as text. In the example the script joins `first` and `last` into `name`, so the first paragraph shows Hello, Ada Lovelace! A name without braces is ordinary text, so the second paragraph shows the word name. A name in braces that the script never declared still compiles, but the component stops with an error such as `price is not defined` when it runs.",
+          "code": "<script>\n  const first = 'Ada';\n  const last = 'Lovelace';\n  const name = first + ' ' + last;\n</script>\n\n<p>Hello, {name}!</p>\n<p>name</p>"
         },
         {
           "kind": "explain",
-          "title": "Components build pages",
-          "text": "A page is a tree of components: an `App` component might contain a `Header`, a `ProductList` and a `Footer`, and the list contains many `ProductCard`s. Each component looks after one part of the page. You will learn to combine them in Chapter 1; for now every example is a single component, the whole page."
-        },
-        {
-          "kind": "explain",
-          "title": "What the compiler checks",
-          "text": "Because Svelte compiles your component, it catches some mistakes before anything runs: an unclosed tag, two `<script>` blocks, or a `{` without a matching `}` stop the build with an error that points at the line. Other mistakes, such as using a name the script never declared, only show up when the component runs.",
-          "code": "<script>\n  const site = 'Inkling';\n</script>\n\n<footer>Made with Svelte for {site}</footer>"
+          "title": "Where a component appears",
+          "text": "A Svelte app starts by mounting one root component, usually `App.svelte`: Svelte creates it and puts its elements into the page. Every other component appears inside it. To use another component, import it in the script, as in `import Header from './Header.svelte';`, then write a tag with that name, `<Header />`, where it should go. Component names start with a capital letter; that is how Svelte tells them apart from HTML elements such as `<p>`. In these lessons, the live preview mounts the lesson's component as the root, just as an app mounts `App.svelte`.",
+          "code": "<script>\n  import Header from './Header.svelte';\n</script>\n\n<Header />\n<p>Welcome to the shop.</p>"
         },
         {
           "kind": "watch",
-          "text": "Run the lesson component. The script sets `product` and `price`, the markup shows them, and the `<style>` block colours the heading."
+          "text": "Press \"Render the snippet\". The box that appears is the live preview: it mounts the lesson component as the root, as an app would. You should see the heading Lamp in teal, then Price: 40 EUR. Anything the code prints with `console.log` shows in a second box under the preview; this component prints nothing, so there is none."
         },
         {
           "kind": "gotcha",
@@ -417,17 +418,17 @@
         {
           "kind": "recap",
           "points": [
-            "A `.svelte` file is one component.",
-            "Up to three parts: `<script>`, markup, `<style>`; all optional.",
-            "The script runs once when the component is created.",
-            "Curly braces in the markup show a value from the script."
+            "HTML elements have an opening tag, content and a closing tag with `/`; attributes add settings.",
+            "A `.svelte` file is one component: `<script>`, markup and `<style>`, all optional.",
+            "The script runs once; `{name}` in the markup shows its value.",
+            "An app mounts one root component; others are imported and used as `<Name />`."
           ]
         }
       ],
       "sources": [
         {
-          "title": "Svelte tutorial: Welcome to Svelte",
-          "url": "https://svelte.dev/tutorial/svelte/welcome-to-svelte"
+          "title": "MDN: Basic HTML syntax",
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content/Basic_HTML_syntax"
         },
         {
           "title": "Svelte tutorial: Your first component",
@@ -455,7 +456,7 @@
         {
           "kind": "explain",
           "title": "Data in the markup",
-          "text": "A page that only ever shows fixed text is not very useful: you want to show the user's name, today's total, the number of unread messages. In Svelte, curly braces in the markup are a hole you fill with JavaScript. Write `{name}` and Svelte puts the current value of `name` there as text. This is how the script and the markup talk to each other.",
+          "text": "A page that only ever shows fixed text is not very useful: you want to show the user's name, today's total, the number of unread messages. In Svelte, curly braces in the markup are a hole that JavaScript fills. Write `{name}` and Svelte puts the value of `name` there as text. This lesson shows what else can go between the braces, and where else braces can go.",
           "code": "<script>\n  const name = 'world';\n</script>\n\n<h1>Hello {name}!</h1>"
         },
         {
@@ -472,37 +473,37 @@
         },
         {
           "kind": "explain",
-          "title": "Any expression",
-          "text": "Curly braces in the markup accept any JavaScript expression, that is, anything that produces a value: what you could write on the right of `const x = …`. That includes names, maths (`{price * qty}`), property reads (`{word.length}`), method calls (`{word.toUpperCase()}`) and combinations of these. Svelte evaluates the expression and inserts the result as text. Numbers become their digits, `true`/`false` print as words, and `null` or `undefined` print as nothing.",
-          "code": "<script>\n  const word = 'svelte';\n</script>\n\n<p>{word.length} letters</p>\n<p>{word[0].toUpperCase() + word.slice(1)}</p>"
+          "title": "Expressions, not statements",
+          "text": "An expression is a piece of code that produces a value: `7`, `price`, `apples * price`. A statement is an instruction that does something, such as `let t = 5;` or an `if`. Curly braces in the markup take exactly one expression: anything you could write on the right of `const x = …`. Svelte works it out and shows the result as text. Only the part inside the braces is worked out; text around them stays as written. In the example, the paragraph shows 4 apples cost 12 EUR. A statement in braces, such as `{let t = 5}`, doesn't compile: statements belong in the script.",
+          "code": "<script>\n  const apples = 4;\n  const price = 3;\n</script>\n\n<p>{apples} apples cost {apples * price} EUR</p>"
         },
         {
           "kind": "explain",
-          "title": "Choosing what to show",
-          "text": "The conditional operator `condition ? whenTrue : whenFalse` picks one of two values, and because it is an expression it can go straight into braces. It is ideal for small choices: singular or plural, \"Open\" or \"Closed\", a label for a button. Read `count === 1 ? 'item' : 'items'` as \"if count is 1 then 'item', otherwise 'items'\". For bigger choices, where whole sections of markup change, Svelte has `{#if}` blocks, which you will meet in Chapter 3.",
+          "title": "Properties and methods",
+          "text": "Many values carry information and tools of their own, reached with a dot. A property is a value stored on another value: `word.length` is the number of letters in a string, `items.length` the number of items in an array. A method is a function stored on a value, so you call it with parentheses: `word.toUpperCase()` gives the word in capitals, and `items.join(' + ')` joins an array's items into one string with the text you pass between each pair. Both give a new value and leave the original alone. The example shows 6 letters: SVELTE and pen + ink + pad (3 things).",
+          "code": "<script>\n  const word = 'svelte';\n  const items = ['pen', 'ink', 'pad'];\n</script>\n\n<p>{word.length} letters: {word.toUpperCase()}</p>\n<p>{items.join(' + ')} ({items.length} things)</p>"
+        },
+        {
+          "kind": "explain",
+          "title": "Choosing with ? :",
+          "text": "The conditional operator picks one of two values: `condition ? whenTrue : whenFalse`. JavaScript checks the condition; if it is true, the whole expression gives the value after `?`, otherwise the value after `:`. Read `count === 1 ? 'item' : 'items'` as \"if count is 1, then 'item', otherwise 'items'\". Because it produces a value, it is an expression, so it can go in braces where an `if` statement can't. Here `count` is 1, so the paragraph shows 1 item; if it were 3, it would show 3 items.",
           "code": "<script>\n  const count = 1;\n</script>\n\n<p>{count} {count === 1 ? 'item' : 'items'}</p>"
         },
         {
           "kind": "explain",
           "title": "Inside attributes",
-          "text": "Attributes like `href`, `src`, `alt` and `class` can be computed too. Either mix braces into quoted text, as in `href=\"/users/{user}\"`, which builds the string /users/kim, or use braces alone as the whole value: `href={url}`. With braces alone the value is passed as is, which matters for non-text values such as `disabled={isBusy}`: when `isBusy` is false Svelte leaves the attribute out entirely, so the button is enabled.",
-          "code": "<script>\n  const user = 'kim';\n</script>\n\n<a href=\"/users/{user}\">Profile of {user}</a>"
+          "text": "Attribute values can be computed too. Mix braces into quoted text, as in `href=\"/users/{user}\"`, which builds the text /users/kim, or use braces alone as the whole value: `href={url}`. When an attribute has the same name as the variable that holds its value, `src={src}` can be shortened to `{src}`, as the image here does. Its `alt` mixes text and braces, giving Avatar of kim. With braces alone, a value that isn't text is passed as it is: `disabled={soldOut}` makes a button unclickable when `soldOut` is true, and leaves the attribute out when it is false.",
+          "code": "<script>\n  const user = 'kim';\n  const src = '/avatars/kim.png';\n</script>\n\n<a href=\"/users/{user}\">Profile of {user}</a>\n<img {src} alt=\"Avatar of {user}\" />"
         },
         {
           "kind": "explain",
-          "title": "Text is escaped",
-          "text": "Whatever you put in braces is shown as text, never run as HTML. If `name` holds `<b>Ann</b>`, the page shows those angle brackets literally. That protects your page from text a user typed. (Svelte has a special `{@html ...}` tag for the rare cases where you really need HTML; avoid it with user data.)",
-          "code": "<script>\n  const name = '<b>Ann</b>';\n</script>\n\n<p>Hello {name}</p>"
-        },
-        {
-          "kind": "explain",
-          "title": "Shorthand attributes",
-          "text": "When an attribute and a variable have the same name, `src={src}` can be written as just `{src}`. It is a small saving you will see a lot in Svelte code.",
-          "code": "<script>\n  const src = '/images/logo.png';\n  const alt = 'Inkling logo';\n</script>\n\n<img {src} {alt} />"
+          "title": "How values become text",
+          "text": "Whatever the braces produce is turned into text. Numbers show their digits, and `true` and `false` show as those words. `null` and `undefined` show nothing at all, which is handy for a value that isn't there yet. Text is shown exactly as it is and never read as HTML: if `name` holds `<b>Ann</b>`, the page shows those angle brackets instead of bold text. That protects the page when the text was typed by a user. In the example the second paragraph shows Done: true, missing: [].",
+          "code": "<script>\n  const name = '<b>Ann</b>';\n  const gone = undefined;\n</script>\n\n<p>Hello {name}</p>\n<p>Done: {true}, missing: [{gone}]</p>"
         },
         {
           "kind": "watch",
-          "text": "Run the lesson component and match each piece of text to the expression that made it. The image has no text; its `src` and `alt` were built from `name`."
+          "text": "Press \"Render the snippet\" and match each piece of text to the expression that made it: `name.toUpperCase()` gives ADA, `items.length * price` gives 8, and `? :` picks Free delivery because there are 2 items. The picture file doesn't exist in this preview, so you may see a broken-image icon or its `alt` text; both its `src` and `alt` were built from `name`."
         },
         {
           "kind": "gotcha",
@@ -511,25 +512,29 @@
         {
           "kind": "recap",
           "points": [
-            "`{expression}` shows the expression's value as text.",
-            "Any value-producing JavaScript works: names, maths, method calls, `a ? b : c`.",
-            "Braces work in attribute values too.",
-            "Statements (`let`, `if`) belong in the script."
+            "`{expression}` shows the value of one expression as text.",
+            "Properties (`.length`) and methods (`.toUpperCase()`, `.join(sep)`) work in braces.",
+            "`a ? b : c` chooses between two values; statements such as `let` and `if` belong in the script.",
+            "Braces work in attribute values; `{src}` is short for `src={src}`."
           ]
         }
       ],
       "sources": [
         {
-          "title": "Svelte tutorial: Your first component",
-          "url": "https://svelte.dev/tutorial/svelte/your-first-component"
+          "title": "Svelte docs: Basic markup",
+          "url": "https://svelte.dev/docs/svelte/basic-markup"
         },
         {
           "title": "Svelte tutorial: Dynamic attributes",
           "url": "https://svelte.dev/tutorial/svelte/dynamic-attributes"
         },
         {
-          "title": "Svelte docs: Basic markup",
-          "url": "https://svelte.dev/docs/svelte/basic-markup"
+          "title": "MDN: Conditional (ternary) operator",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Conditional_operator"
+        },
+        {
+          "title": "MDN: Array.prototype.join()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/join"
         }
       ]
     },
@@ -548,9 +553,9 @@
       "steps": [
         {
           "kind": "explain",
-          "title": "CSS in one paragraph",
-          "text": "CSS describes how things look. A rule has a selector, which picks elements, and declarations, which set properties: `p { color: teal; }` makes paragraphs teal. Selectors can pick by tag (`p`), by class (`.note` matches `class=\"note\"`) or by id. On a normal web page every rule applies to the whole page, so two people styling different parts can easily clash. Svelte solves that by scoping each component's styles to that component.",
-          "code": "<p class=\"note\">A note</p>\n<p>Plain text</p>\n\n<style>\n  .note { font-style: italic; color: teal; }\n</style>"
+          "title": "CSS: rules for how things look",
+          "text": "CSS describes how elements look, as a list of rules. A rule starts with a selector, which picks the elements to style, followed by a declaration block in curly braces. Each declaration inside it is a property, a colon, a value and a semicolon: `color: teal;` sets the property `color` to the value `teal`. So the rule in the example makes every paragraph teal and 18 pixels tall. On an ordinary web page, every rule applies to the whole page. In a Svelte component, as this lesson shows, a rule stays inside its component.",
+          "code": "<p>A paragraph</p>\n\n<style>\n  p {\n    color: teal;\n    font-size: 18px;\n  }\n</style>"
         },
         {
           "kind": "guess",
@@ -565,36 +570,37 @@
         },
         {
           "kind": "explain",
+          "title": "Selecting by class",
+          "text": "A selector that is a tag name, such as `p`, picks every element of that kind. More often you label elements with a class: the attribute `class=\"price\"` gives an element the label price, and the selector `.price`, a dot and the class name, picks every element with that label. An element can have several classes separated by spaces, `class=\"price sale\"`, and `.price.sale`, with no space, picks only elements that have both. Name classes after what an element is (`.price`, `.warning`), not how it looks. In the example both prices are bold, and only the sale price is crimson.",
+          "code": "<p class=\"price\">10 EUR</p>\n<p class=\"price sale\">8 EUR</p>\n\n<style>\n  .price { font-weight: bold; }\n  .price.sale { color: crimson; }\n</style>"
+        },
+        {
+          "kind": "explain",
           "title": "Only this component",
-          "text": "The `<style>` block takes ordinary CSS: selectors and declarations, exactly as in a stylesheet. The difference is the reach. Rules in a component apply only to elements written in that same file. That means you can use short, simple selectors such as `p` or `.note` without worrying that another component's paragraphs or notes will change, and two components can both have a `.note` class that looks completely different. If no element in the file matches a selector, Svelte warns you that it is unused and leaves it out.",
+          "text": "Rules in a component's `<style>` block apply only to elements written in that same file. You can use short selectors such as `p` or `.note` without changing other components, and two components can each have a `.note` that looks different. That includes components it shows: a `<p>` inside a child component is written in the child's file, so the parent's `p` rule doesn't reach it. If no element in the file matches a selector, Svelte warns \"Unused CSS selector\" and leaves the rule out. The block can go anywhere at the top level of the file; by convention it comes last.",
           "code": "<p class=\"note\">Saved</p>\n\n<style>\n  .note { color: green; }\n</style>"
         },
         {
           "kind": "explain",
           "title": "How it works",
-          "text": "Svelte scopes styles at compile time. It gives each component a unique class name such as `svelte-1abc2de` (a hash of its CSS), adds that class to every element in the component that one of its selectors could match, and rewrites each selector to require it: `.note` becomes `.note.svelte-1abc2de`. Elements in other components never get that class, so the rule can't reach them. You never write these class names yourself, but you will see them if you inspect the page in the browser's developer tools."
+          "text": "Svelte scopes styles when it compiles the component. It makes up a class name for the component, such as `svelte-1abc2de`, adds it to every element that one of its selectors could match, and rewrites each selector to require it: `.note` becomes `.note.svelte-1abc2de`. Elements in other components never get that class, so the rule can't reach them. You never write these names yourself; you would only see them by inspecting the page in the browser's developer tools. The comments in the example show what the compiled page and rule look like.",
+          "code": "<p class=\"note\">Saved</p>\n<!-- on the page: <p class=\"note svelte-1abc2de\">Saved</p> -->\n\n<style>\n  /* compiled to .note.svelte-1abc2de */\n  .note { color: green; }\n</style>"
         },
         {
           "kind": "explain",
           "title": "Classes from values",
-          "text": "The `class` attribute takes an expression like any other attribute, so the script can decide which class an element gets: `class={done ? 'done' : 'todo'}`. Change `done` and the paragraph switches style. This is the usual way to show state visually (selected, disabled, error) while keeping the actual look in the `<style>` block. These rules are still scoped: an element whose class is computed gets the component's scoping class too, because Svelte can't rule out a match.",
+          "text": "The `class` attribute takes an expression like any other attribute, so the script can decide which class an element gets: `class={done ? 'done' : 'todo'}`. Here `done` is true, so the paragraph gets the class `done` and is crossed out; set it to false and it would get `todo` and be bold. This is the usual way to show a state such as selected or failed, while the look itself stays in the `<style>` block. These rules are still scoped: an element whose class is computed gets the component's generated class too.",
           "code": "<script>\n  const done = true;\n</script>\n\n<p class={done ? 'done' : 'todo'}>Water the plants</p>\n\n<style>\n  .done { text-decoration: line-through; }\n  .todo { font-weight: bold; }\n</style>"
         },
         {
           "kind": "explain",
-          "title": "Classes describe roles",
-          "text": "Prefer classes that describe what an element is (`.warning`, `.price`) over styling bare tags. An element can have several classes separated by spaces (`class=\"price sale\"`), and a rule like `.price.sale` matches only elements with both.",
-          "code": "<p class=\"price\">10 EUR</p>\n<p class=\"price sale\">8 EUR</p>\n\n<style>\n  .price { font-weight: bold; }\n  .price.sale { color: crimson; }\n</style>"
-        },
-        {
-          "kind": "explain",
           "title": "Global on purpose",
-          "text": "Sometimes you do want a page-wide rule, for example a default font. Wrap the selector in `:global(...)` and Svelte leaves it unscoped. Use it rarely: scoped styles are what keep components from interfering with each other.",
+          "text": "Sometimes you do want a rule for the whole page, for example to remove the space around `<body>`. Wrap the selector in `:global(...)` and Svelte leaves it unscoped: `:global(body)` matches the page's body element, and `:global(p)` would style every paragraph on the page, in every component. Use it rarely. Scoped styles are what keep components from changing each other by accident. In the example, the body rule is global and the `p` rule is still scoped to this component.",
           "code": "<p>Text</p>\n\n<style>\n  :global(body) { margin: 0; }\n  p { line-height: 1.5; }\n</style>"
         },
         {
           "kind": "watch",
-          "text": "Run the lesson component: the first paragraph is italic, the second bold crimson. Nothing outside this component changes."
+          "text": "Press \"Render the snippet\". The first paragraph is italic because it has the class `note`. The second gets its class from an expression: `urgent` is true, so its class is `urgent` and it shows in bold crimson. Nothing outside this component changes."
         },
         {
           "kind": "gotcha",
@@ -611,6 +617,10 @@
         }
       ],
       "sources": [
+        {
+          "title": "MDN: What is CSS?",
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/What_is_CSS"
+        },
         {
           "title": "Svelte tutorial: Styling",
           "url": "https://svelte.dev/tutorial/svelte/styling"
@@ -636,9 +646,9 @@
       "steps": [
         {
           "kind": "explain",
-          "title": "Events: the user did something",
-          "text": "Pages react to people: a click, a key press, typing in a box. The browser reports each of these as an event, and your code can listen for it. In Svelte you attach a listener with an attribute named after the event, such as `onclick` or `oninput`, and give it a function. When the event happens, the browser calls your function. This is the first time code runs later, in response to the user, rather than top to bottom.",
-          "code": "<button onclick={() => console.log('clicked!')}>Click me</button>"
+          "title": "Events: code that runs later",
+          "text": "So far everything ran once: the script runs when the component is created, and the markup shows the result. Pages also react to people. A click, a key press or typing in a box is an event, and you can ask the browser to run a function when one happens. In Svelte you write an attribute named after the event, such as `onclick`, and give it a function. Creating the component doesn't run that function. The browser calls it later, each time the user clicks, and never if nobody does. In the example, Script runs once is printed straight away; Clicked! appears only when you click.",
+          "code": "<script>\n  console.log('Script runs once');\n  function clicked() {\n    console.log('Clicked!');\n  }\n</script>\n\n<button onclick={clicked}>Click me</button>"
         },
         {
           "kind": "guess",
@@ -655,36 +665,36 @@
         {
           "kind": "explain",
           "title": "A function, not a call",
-          "text": "An event attribute needs a function the browser can call later, when the click actually happens. Writing the function's name without parentheses, `onclick={shout}`, hands over the function itself. Writing `onclick={shout()}` would call `shout` immediately, while the page is being built, and hand over its result (here `undefined`) instead. The browser calls your function once per click, with an event object describing what happened.",
+          "text": "A function name without parentheses, `shout`, is the function itself: a value you can hand over, like a number. With parentheses, `shout()` is a call: it runs the function now and gives back its result. `onclick` needs the function, so that the browser can call it on each click, which is why the example writes `onclick={shout}`, and each click prints HEY. Writing `onclick={shout()}` instead runs `shout` once, while the page is being built, and gives the button its result, `undefined`, so later clicks do nothing. A function given to an event attribute is called an event handler.",
           "code": "<script>\n  function shout() {\n    console.log('HEY');\n  }\n</script>\n\n<button onclick={shout}>Shout</button>"
         },
         {
           "kind": "explain",
+          "title": "Arrow functions",
+          "text": "An arrow function is a short way to write a function right where you need it. `(n) => n * 2` takes a parameter `n` and returns `n * 2`: the parameters go in parentheses before `=>`, and the expression after it is the result. With no parameters you write `() => …`. Like any function, writing one doesn't run it. So `() => hi()` is a function that calls `hi` when it is itself called, while `() => hi` only returns the function `hi` without calling it. In the example, `double(4)` prints 8, then `hello()` prints Hello.",
+          "code": "<script>\n  const double = (n) => n * 2;\n  const hello = () => console.log('Hello');\n  console.log(double(4));\n  hello();\n</script>"
+        },
+        {
+          "kind": "explain",
           "title": "Passing arguments",
-          "text": "Often the handler needs some information, such as which item was clicked. Since `onclick={greet('Ada')}` would call `greet` straight away, wrap the call in an arrow function: `onclick={() => greet('Ada')}`. The arrow function is a small new function created right there; the button calls it on each click, and it then calls `greet` with your argument. Each button can wrap a different call, as the two buttons here do, while sharing one `greet` function.",
+          "text": "Often the handler needs information, such as which person to greet. `onclick={greet('Ada')}` would call `greet` straight away, so wrap the call in an arrow function: `onclick={() => greet('Ada')}`. The arrow function is a new function created right there. The button calls it on each click, and it then calls `greet` with your argument. Each button can wrap a different call while sharing one `greet` function: in the example, the first button prints Hi, Ada and the second Hi, Bo.",
           "code": "<script>\n  function greet(name) {\n    console.log('Hi, ' + name);\n  }\n</script>\n\n<button onclick={() => greet('Ada')}>Greet Ada</button>\n<button onclick={() => greet('Bo')}>Greet Bo</button>"
         },
         {
           "kind": "explain",
-          "title": "The event",
-          "text": "The browser passes your handler one argument: an event object with details about what happened. `event.type` is the kind of event (\"click\"), `event.target` is the element it happened on, and for keyboard events `event.key` says which key. Most click handlers don't need it and simply ignore the argument. For forms, `event.preventDefault()` stops the browser's default action, such as reloading the page when a form is submitted.",
-          "code": "<button onclick={(event) => console.log(event.type)}>Which event?</button>"
-        },
-        {
-          "kind": "explain",
-          "title": "Other events",
-          "text": "`onclick` is one of many: `oninput` fires as the user types in a text box, `onkeydown` on a key press, `onsubmit` when a form is sent, `onmouseenter` when the pointer moves over an element. They all work the same way: the attribute takes a function.",
-          "code": "<input oninput={(event) => console.log(event.target.value)} placeholder=\"Type here\" />"
+          "title": "The event object",
+          "text": "The browser calls a handler with one argument: an event object describing what happened. `event.type` is the kind of event, such as \"click\", and `event.target` is the element it happened on. Most click handlers don't need it and leave the parameter out, which is allowed. Other events work the same way: `oninput` fires each time the user types in a text box, where `event.target.value` is the text typed so far, and `onkeydown` fires on a key press. In the example, typing \"hi\" prints h, then hi; clicking the button prints click.",
+          "code": "<input oninput={(event) => console.log(event.target.value)} />\n<button onclick={(event) => console.log(event.type)}>Which event?</button>"
         },
         {
           "kind": "explain",
           "title": "Buttons for actions",
-          "text": "Put click handlers on `<button>` elements, not on paragraphs or `<div>`s. Buttons can be reached with the Tab key and pressed with Enter or Space, so keyboard and screen-reader users can use them too; a clickable `<div>` can't.",
+          "text": "Put click handlers on `<button>` elements, not on paragraphs or other text. A button can be reached with the Tab key and pressed with Enter or Space, so people who use a keyboard or a screen reader can use it too; a clickable paragraph can't be reached that way. A button also looks like something to press, so people know it does something. The example uses a named function, `save`, which is the clearest choice when the handler needs no arguments.",
           "code": "<script>\n  function save() {\n    console.log('saved');\n  }\n</script>\n\n<button onclick={save}>Save</button>"
         },
         {
           "kind": "watch",
-          "text": "Run the lesson component and click each button: the output shows what each handler printed."
+          "text": "Press \"Render the snippet\", then click each button in the preview. Nothing is printed until you click. Each `console.log` from a handler then appears in a box under the preview, one line per click: Say hello prints Hello!, and Greet Ada prints Hi, Ada."
         },
         {
           "kind": "gotcha",
@@ -693,9 +703,10 @@
         {
           "kind": "recap",
           "points": [
-            "`onclick={fn}` calls `fn` on every click.",
+            "`onclick={fn}` makes the browser call `fn` later, on every click.",
             "Pass a function, not a call: `{fn}`, not `{fn()}`.",
-            "For arguments, wrap the call: `{() => fn(x)}`."
+            "An arrow function such as `() => fn(x)` wraps a call that needs arguments.",
+            "The handler receives an event object; most click handlers ignore it."
           ]
         }
       ],
@@ -705,8 +716,16 @@
           "url": "https://svelte.dev/tutorial/svelte/dom-events"
         },
         {
-          "title": "Svelte docs: Basic markup: events",
+          "title": "Svelte docs: Basic markup",
           "url": "https://svelte.dev/docs/svelte/basic-markup"
+        },
+        {
+          "title": "MDN: Arrow function expressions",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions"
+        },
+        {
+          "title": "MDN: Introduction to events",
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Events"
         }
       ]
     },
@@ -726,8 +745,8 @@
         {
           "kind": "explain",
           "title": "State: what the page remembers",
-          "text": "Most pages change while you use them: a counter goes up, a menu opens, a form shows an error. The values that change over time and decide what is on screen are called state. Svelte's job is to keep the screen in step with your state, so you change a variable and the page follows, without writing code to find and update the right element yourself. You tell Svelte which variables are state with the `$state` rune.",
-          "code": "<script>\n  let open = $state(false);\n</script>\n\n<button onclick={() => (open = !open)}>{open ? 'Close' : 'Open'} menu</button>"
+          "text": "Most pages change while you use them: a counter goes up, a menu opens. The values that change over time and decide what is on screen are called state. Svelte's job is to keep the page in step with your state: you change a variable and the page follows, without writing code to find and update the right element. You mark a variable as state with `$state`, which is a rune: a keyword built into Svelte, starting with `$`. Runes look like function calls but are instructions to the compiler, so they only work in Svelte files. In the example, each click flips `open`, and the button text follows.",
+          "code": "<script>\n  let open = $state(false);\n  function toggle() {\n    open = !open;\n  }\n</script>\n\n<button onclick={toggle}>{open ? 'Close' : 'Open'} menu</button>"
         },
         {
           "kind": "guess",
@@ -743,30 +762,31 @@
         },
         {
           "kind": "explain",
+          "title": "Why a plain let stays put",
+          "text": "The markup is first drawn from the values the variables have when the component is created. A click handler can change a variable later, but with a plain `let` nothing tells Svelte to draw that part again, so the page keeps showing the old value. In the example, each click really does add 1 to `n`, yet the button keeps saying Clicks: 0, and Svelte warns that `n` is updated but not declared with `$state`. This is the rule in runes mode, which this course always uses: a component that uses any rune, like `$state` for `label` here, is in runes mode. (Older Svelte code without runes worked differently.)",
+          "code": "<script>\n  let n = 0;\n  let label = $state('Clicks');\n</script>\n\n<button onclick={() => n++}>{label}: {n}</button>"
+        },
+        {
+          "kind": "explain",
           "title": "Declare it with $state",
-          "text": "To make a variable state, wrap its starting value in `$state(...)`: `let likes = $state(0);`. Use `let`, not `const`, because state is meant to change. The variable still holds an ordinary value: here a plain number you can read, compare and do maths with. What changes is behind the scenes: Svelte now tracks every place in the markup that reads `likes` and redraws exactly those parts whenever `likes` is assigned a new value.",
+          "text": "To make a variable state, wrap its starting value in `$state(...)`: `let likes = $state(0);`. Use `let`, not `const`, because state is meant to change. The variable still holds an ordinary value, here a number you read and change as usual. What changes is behind the scenes: Svelte now knows which parts of the markup read `likes`, and redraws exactly those whenever `likes` gets a new value. This is the plain-`let` example fixed: each click now updates the label, Likes: 1, Likes: 2, and so on.",
           "code": "<script>\n  let likes = $state(0);\n</script>\n\n<button onclick={() => likes++}>Likes: {likes}</button>"
         },
         {
           "kind": "explain",
           "title": "Change it like any variable",
-          "text": "There is no special function for updating state: you change it like any variable, with `=`, `+=`, `++` and so on, usually inside an event handler. Svelte notices the assignment and updates every part of the markup that uses the variable, after your handler finishes. In the example, one button changes `name`, the other `likes`, and the paragraph reads both, so it updates whichever you click. Arrays and objects in state work too: `items.push(x)` updates the page.",
-          "code": "<script>\n  let name = $state('');\n  let likes = $state(0);\n</script>\n\n<button onclick={() => (name = 'Ada')}>Set name</button>\n<button onclick={() => likes++}>Like</button>\n<p>{name || 'Nobody'} has {likes} likes</p>"
-        },
-        {
-          "kind": "explain",
-          "title": "What a rune is",
-          "text": "Runes are keywords that start with `$` and look like function calls: `$state`, `$derived`, `$effect`. They are instructions to the Svelte compiler, not ordinary functions, so they only work inside `.svelte` files (and `.svelte.js` modules). You will meet `$derived` and `$effect` in Chapter 2."
+          "text": "There is no special function for updating state: use `=`, `+=`, `++` or `!` as on any variable, usually inside an event handler. Svelte updates the page after your handler finishes. To set a value on a click, wrap the assignment in an arrow function, as in `() => (name = 'Ada')`; the parentheses around the assignment are optional and only make it easier to read. `lit = !lit` flips between true and false, which is how a switch works. Here the paragraph starts as Hello, nobody. The light is off. and follows each button.",
+          "code": "<script>\n  let name = $state('nobody');\n  let lit = $state(false);\n</script>\n\n<button onclick={() => (name = 'Ada')}>Set name</button>\n<button onclick={() => (lit = !lit)}>Switch</button>\n<p>Hello, {name}. The light is {lit ? 'on' : 'off'}.</p>"
         },
         {
           "kind": "explain",
           "title": "Several pieces of state",
-          "text": "A component can have as many state variables as it needs, of any type: numbers, text, booleans, lists. Each change updates only the parts of the markup that use that variable.",
-          "code": "<script>\n  let likes = $state(0);\n  let comment = $state('');\n</script>\n\n<button onclick={() => likes++}>♥ {likes}</button>\n<input oninput={(e) => (comment = e.target.value)} />\n<p>{comment.length} characters</p>"
+          "text": "A component can have as many state variables as it needs, holding any kind of value: numbers, text, true or false, arrays. Each change redraws only the parts of the markup that read that variable. In the example, the button reads `likes`, and the paragraph reads `comment`, which the text box updates on every key: the `oninput` handler copies `event.target.value`, the text typed so far, into `comment`. Clicking the button leaves the paragraph alone; typing leaves the button alone.",
+          "code": "<script>\n  let likes = $state(0);\n  let comment = $state('');\n</script>\n\n<button onclick={() => likes++}>Likes: {likes}</button>\n<input oninput={(event) => (comment = event.target.value)} />\n<p>{comment.length} characters</p>"
         },
         {
           "kind": "watch",
-          "text": "Run the lesson component, click a few times, then press Reset. The button label and the paragraph both follow `count`."
+          "text": "Press \"Render the snippet\" and click the first button a few times in the preview. Its label counts up, and after the third click the paragraph changes to That is a lot of clicks, because both read `count`. Then press Reset: `count` goes back to 0 and both follow."
         },
         {
           "kind": "gotcha",
@@ -775,16 +795,21 @@
         {
           "kind": "recap",
           "points": [
-            "`let x = $state(start)` makes a value the page follows.",
-            "Change it normally (`x++`, `x = 0`); the markup updates.",
-            "A plain `let` next to runes never updates the page."
+            "State is a value that changes and decides what the page shows.",
+            "`let x = $state(start)` makes a variable the page follows.",
+            "Change it as usual (`x++`, `x = 0`, `x = !x`); the markup updates.",
+            "In runes mode, a plain `let` never updates the page."
           ]
         }
       ],
       "sources": [
         {
-          "title": "Svelte tutorial: Your first rune: $state",
+          "title": "Svelte tutorial: Your first rune",
           "url": "https://svelte.dev/tutorial/svelte/state"
+        },
+        {
+          "title": "Svelte docs: What are runes?",
+          "url": "https://svelte.dev/docs/svelte/what-are-runes"
         },
         {
           "title": "Svelte docs: $state",
