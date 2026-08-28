@@ -320,7 +320,7 @@
       "conceptId": "sql-tables",
       "mentalModel": "A database keeps its data in tables. A table has named columns, each with a type such as `text`, `int` or `numeric`, and any number of rows; each row has one value per column. A table has no built-in row order: it is a set of rows, not a list. You ask for data with queries, and the answer to every query is itself a small table.",
       "snippet": "CREATE TABLE pet (name text, species text, age int);\nINSERT INTO pet VALUES ('Rex', 'dog', 3), ('Tom', 'cat', 5), ('Kiwi', 'bird', 1);\nSELECT * FROM pet;",
-      "gotcha": "Without `ORDER BY`, the order of the rows in an answer is not guaranteed. Small tables usually come back in the order they were inserted, which is exactly why it is easy to rely on it by accident.",
+      "gotcha": "Unless a query asks for an order (with `ORDER BY`, two lessons from now), the order of the rows in an answer is not guaranteed. Small tables usually come back in the order the rows were inserted, which is exactly why it is easy to rely on it by accident.",
       "questionIds": [
         "sql-s1-tables-a",
         "sql-s1-tables-b",
@@ -331,7 +331,7 @@
         {
           "kind": "explain",
           "title": "What a database is",
-          "text": "Almost every app keeps data that must survive a restart and be shared by many users: accounts, orders, messages. A database is the program that stores it safely and answers questions about it. PostgreSQL is a relational database: it keeps data in tables, much like spreadsheets with strict rules. SQL (Structured Query Language) is the language you use to create tables, put data in and ask questions; each command you send is called a statement.",
+          "text": "Almost every app keeps data that must survive a restart and be shared by many users: accounts, orders, messages. A database is the program that stores it safely and answers questions about it. PostgreSQL keeps data in tables, a little like spreadsheets with strict rules. SQL is the language you use to talk to it, and each command is a statement ending in a semicolon. The example has three: `CREATE TABLE` makes a table, `INSERT` puts a row in, and `SELECT` asks for data back. Keywords are written in capitals by convention; SQL doesn't mind the case.",
           "code": "CREATE TABLE greeting (message text);\nINSERT INTO greeting VALUES ('Hello, database!');\nSELECT message FROM greeting;"
         },
         {
@@ -348,48 +348,48 @@
         {
           "kind": "explain",
           "title": "Columns have names and types",
-          "text": "Creating a table means deciding its columns. Each column gets a name and a data type, and the type is a promise about every value that column will ever hold. `text` holds text of any length; `int` holds whole numbers; `numeric(5,2)` holds exact decimals with up to 5 digits, 2 of them after the point, so prices like 123.45. Names are usually lower case with underscores (`unit_price`). The database checks every value against its column type when it is stored and refuses ones that don't fit.",
-          "code": "CREATE TABLE book (title text, pages int, price numeric(5,2));"
+          "text": "A table is described by its columns. `CREATE TABLE book (...)` lists them in parentheses, each with a name and a data type, separated by commas. The type is a promise about every value the column will hold: `text` holds text of any length, `int` whole numbers, `numeric(5,2)` exact decimals with up to 5 digits, 2 of them after the point, such as 123.45. `boolean` holds true or false, and `date` a date. The database checks every value as it is stored and refuses one that doesn't fit: putting the text 'many' into an `int` column is an error.",
+          "code": "CREATE TABLE book (title text, pages int, price numeric(5,2), in_stock boolean);"
         },
         {
           "kind": "explain",
           "title": "Rows are the data",
-          "text": "Where columns describe what kind of facts the table records, rows are the facts themselves. Each row describes one thing (one book, one pet, one order) and holds exactly one value for each column. A row has no meaning on its own position: there is no \"row 3\" in SQL, only rows you find by their values. A table can hold a handful of rows or many millions; the same queries work either way, which is a large part of why databases are useful.",
+          "text": "Where the columns say what is recorded, the rows are the records themselves. Each row describes one thing (one book, one pet, one order) and holds exactly one value for each column. `INSERT INTO book VALUES (...)` adds rows: each pair of parentheses is one row, its values in the order the columns were created, and several rows are separated by commas. Text goes in single quotes, numbers don't. A row with too many or too few values is refused, and so is the whole INSERT. Here two books go in, so the table holds 2 rows of 2 values.",
           "code": "CREATE TABLE book (title text, pages int);\nINSERT INTO book VALUES ('Dune', 412), ('Emma', 474);\nSELECT * FROM book;"
         },
         {
           "kind": "explain",
           "title": "Every answer is a table",
-          "text": "Every query returns a result set: rows and columns, just like a table, even when the answer is a single value (one row, one column). The example asks two questions. The first returns a one-column table of names, and the second a one-row, one-column table holding the count. Because results are tables, queries can be combined: later you will feed the result of one query into another. The original tables are never changed by asking questions.",
-          "code": "CREATE TABLE pet (name text, species text, age int);\nINSERT INTO pet VALUES ('Rex', 'dog', 3), ('Tom', 'cat', 5), ('Kiwi', 'bird', 1);\nSELECT name FROM pet;\nSELECT COUNT(*) FROM pet;"
+          "text": "A query is a statement that asks for data; here, every query is a `SELECT`. The answer is a result: rows and columns, just like a table, even when it holds a single value. `SELECT * FROM pet` asks for every column (`*`) of every row, and `SELECT name FROM pet` for one column only, so the second answer is a one-column table of three names. Asking never changes the data. There is no \"row 3\" in a table either: rows have no position of their own, and you find them by their values, as the next lessons show.",
+          "code": "CREATE TABLE pet (name text, species text, age int);\nINSERT INTO pet VALUES ('Rex', 'dog', 3), ('Tom', 'cat', 5), ('Kiwi', 'bird', 1);\nSELECT * FROM pet;\nSELECT name FROM pet;"
         },
         {
           "kind": "explain",
-          "title": "Reading a statement",
-          "text": "SQL keywords such as SELECT and FROM are not case sensitive; by convention they are written in capitals so they stand out from table and column names. Every statement ends with a semicolon. Line breaks and spaces don't matter, so long statements are split over several lines to stay readable.",
-          "code": "select * from pg_catalog.pg_tables\nwhere schemaname = 'pg_catalog'\nlimit 0;"
+          "title": "Reading the results",
+          "text": "In this app, each statement's result starts with a line holding its line number, the statement and a summary. `CREATE TABLE` reports CREATE and `INSERT` reports INSERT and the number of rows added. A `SELECT` shows a table: the column names on top, one line per row, and the row count, such as 2 rows, or (no rows) when nothing matched. True and false show as t and f. In lesson text, a result is often written compactly: one row per line (or rows separated by commas) with `|` between values. This example's result is then Dune|t and Emma|f.",
+          "code": "CREATE TABLE book (title text, in_stock boolean);\nINSERT INTO book VALUES ('Dune', true), ('Emma', false);\nSELECT * FROM book;"
         },
         {
           "kind": "explain",
-          "title": "Types keep data honest",
-          "text": "Unlike a spreadsheet cell, a column only accepts values of its type. Common types: `text` for words, `int` for whole numbers, `numeric(p, s)` for exact decimals such as prices, `boolean` for true/false, `date` and `timestamptz` for dates and times. Putting text into an `int` column is refused with an error.",
-          "code": "CREATE TABLE event (title text, seats int, price numeric(6,2), online boolean, starts date);\nINSERT INTO event VALUES ('Workshop', 20, 15.50, true, '2026-11-02');\nSELECT * FROM event;"
+          "title": "NULL: no value",
+          "text": "Sometimes a value is missing: a pet's age nobody knows yet. SQL marks a missing value with NULL, which means \"no value, unknown\". NULL is not 0 and not empty text: it is the absence of a value, and you write it as the keyword `NULL`, without quotes. This app shows it in a result table as NULL in small italics, and lesson text writes it as ∅, so this example's result is written Rex|3 and Kiwi|∅. You will meet NULL again: a column that gets no value in an INSERT holds NULL, and some questions treat missing values specially.",
+          "code": "CREATE TABLE pet (name text, age int);\nINSERT INTO pet VALUES ('Rex', 3), ('Kiwi', NULL);\nSELECT * FROM pet;"
         },
         {
           "kind": "watch",
-          "text": "Step through the statements: `CREATE TABLE` makes an empty table, `INSERT` adds three rows, and `SELECT` shows them as a table."
+          "text": "Each press of \"Run the first statement\" (then \"Run the next statement\") runs one statement in a fresh, empty database, with the next one marked in the code. The newest result appears on top. Statement 1 reports CREATE: the table exists, with no rows. Statement 2 reports INSERT 3: three rows added. Statement 3 shows them as a table, 3 rows. \"Start over\" empties the database again."
         },
         {
           "kind": "gotcha",
-          "text": "Without `ORDER BY`, the order of the rows in an answer is not guaranteed. Small tables usually come back in the order they were inserted, which is exactly why it is easy to rely on it by accident."
+          "text": "Unless a query asks for an order (with `ORDER BY`, two lessons from now), the order of the rows in an answer is not guaranteed. Small tables usually come back in the order the rows were inserted, which is exactly why it is easy to rely on it by accident."
         },
         {
           "kind": "recap",
           "points": [
-            "A table has named, typed columns and any number of rows.",
-            "Each row has one value per column.",
-            "Rows have no order of their own.",
-            "Every query answers with a table."
+            "A table has named, typed columns and any number of rows; each row has one value per column.",
+            "`CREATE TABLE` makes a table, `INSERT` adds rows, `SELECT` asks for data.",
+            "Every answer is a table, and its rows have no order of their own.",
+            "NULL means no value; lesson text writes results as `a|b` and NULL as ∅."
           ]
         }
       ],
@@ -401,6 +401,14 @@
         {
           "title": "PostgreSQL docs: Creating a New Table",
           "url": "https://www.postgresql.org/docs/current/tutorial-table.html"
+        },
+        {
+          "title": "PostgreSQL docs: Populating a Table With Rows",
+          "url": "https://www.postgresql.org/docs/current/tutorial-populate.html"
+        },
+        {
+          "title": "PostgreSQL docs: Querying a Table",
+          "url": "https://www.postgresql.org/docs/current/tutorial-select.html"
         }
       ]
     },
@@ -420,7 +428,7 @@
         {
           "kind": "explain",
           "title": "Asking questions with SELECT",
-          "text": "A query is a question you ask the database, and SELECT is how every query starts. You say which columns you want and FROM which table; the database reads the table row by row and answers with a new table holding just what you asked for. Reading never changes the data, so you can experiment with SELECT freely.",
+          "text": "Every query you write starts with SELECT. You say which columns you want, and FROM which table. The database goes through the table row by row and answers with a new table holding just what you asked for, so `SELECT name FROM fruit` returns one row per fruit with only its name: apple and banana. Reading never changes the data, so you can try out SELECT queries as often as you like. This lesson covers choosing columns, calculating new ones and naming them.",
           "code": "CREATE TABLE fruit (name text, color text);\nINSERT INTO fruit VALUES ('apple', 'red'), ('banana', 'yellow');\nSELECT name FROM fruit;"
         },
         {
@@ -438,29 +446,30 @@
         {
           "kind": "explain",
           "title": "Pick columns",
-          "text": "The list after SELECT says which columns you want, separated by commas, in the order they should appear in the result. FROM says which table to read. The database goes through every row of the table and, for each one, picks out just those columns, so `SELECT dish FROM menu` returns one row per dish. `SELECT *` means \"all columns, in the table's order\"; it is handy for a quick look, but naming the columns you need is clearer and keeps working if columns are added later.",
+          "text": "The list after SELECT, called the select list, names the columns you want, separated by commas, in the order they should appear in the result; FROM names the table. `SELECT dish FROM menu` returns one row per dish, with only the dish. `SELECT *` means every column, in the table's own order: handy for a quick look, but naming the columns you need is clearer. A misspelt name stops the query with an error such as `column \"colour\" does not exist`, and a comma with nothing after it, as in `SELECT model, FROM car`, is a syntax error.",
           "code": "CREATE TABLE menu (dish text, price numeric(5,2), vegan boolean);\nINSERT INTO menu VALUES ('Soup', 4.50, true), ('Burger', 9.00, false), ('Salad', 6.00, true);\nSELECT dish FROM menu;\nSELECT * FROM menu;"
         },
         {
           "kind": "explain",
           "title": "Compute per row",
-          "text": "A SELECT list entry can be an expression instead of a plain column: `price * 2`, `price + 1`, even text functions such as `upper(dish)`. The database evaluates the expression separately for every row, using that row's own values, so each dish gets its own doubled price. The arithmetic operators are the familiar `+ - * /`; dividing two whole numbers drops the remainder (`7 / 2` is 3), so use a decimal (`7 / 2.0`) when you need one. `AS` names the computed column.",
-          "code": "CREATE TABLE menu (dish text, price numeric(5,2), vegan boolean);\nINSERT INTO menu VALUES ('Soup', 4.50, true), ('Burger', 9.00, false), ('Salad', 6.00, true);\nSELECT dish, price * 2 AS for_two, price + 1 AS with_tip FROM menu;"
-        },
-        {
-          "kind": "explain",
-          "title": "The parts of a SELECT",
-          "text": "Read `SELECT name, price FROM menu` as: from the table `menu`, for each row, give me `name` and `price`. The list after SELECT is the select list; each entry is a column name or an expression. FROM names where the rows come from. Later lessons add WHERE (which rows), ORDER BY (in what order) and LIMIT (how many)."
+          "text": "An entry in the select list can be an expression, a calculation such as `price * 2` or `price + 1`, instead of a plain column. The database works it out separately for every row, using that row's own values, so each dish gets its own doubled price. The operators are `+ - * /`. Dividing two whole numbers drops the remainder, so `7 / 2` gives 3; write `7 / 2.0` to get 3.5. A SELECT without FROM works out its expressions once and returns a single row, which is handy for trying things out, as the last line shows.",
+          "code": "CREATE TABLE menu (dish text, price numeric(5,2), vegan boolean);\nINSERT INTO menu VALUES ('Soup', 4.50, true), ('Burger', 9.00, false), ('Salad', 6.00, true);\nSELECT dish, price * 2, price + 1 FROM menu;\nSELECT 7 / 2, 7 / 2.0;"
         },
         {
           "kind": "explain",
           "title": "Naming results with AS",
-          "text": "A computed column gets a made-up name such as `?column?`. Give it a proper one with `AS name`. Use plain lower-case names without spaces; a name with spaces needs double quotes every time you use it.",
-          "code": "CREATE TABLE item (name text, price int, qty int);\nINSERT INTO item VALUES ('pen', 2, 5);\nSELECT name, price * qty AS line_total FROM item;"
+          "text": "A calculated column gets a made-up name: PostgreSQL calls `price * 2` ?column?. Give it a proper name with `AS`: `price * 2 AS for_two`. Use plain lower-case names with underscores. The word AS is optional, so `price * 2 for_two` means the same. That makes a missing comma dangerous: `SELECT model price FROM car` is not two columns but one, the model, named price, and it runs without an error. In the example the result columns are named dish and line_total.",
+          "code": "CREATE TABLE item (dish text, price int, qty int);\nINSERT INTO item VALUES ('pie', 3, 4);\nSELECT dish, price * qty AS line_total FROM item;"
+        },
+        {
+          "kind": "explain",
+          "title": "Quotes: values and names",
+          "text": "SQL uses two kinds of quotes for two different jobs. Single quotes make a text value: `'Soup'` is the text Soup. Double quotes make a name, such as a column or table name: `\"price\"` is the column price. You rarely need double quotes, because plain lower-case names work without them. Mixing them up gives a confusing error: `\"Soup\"` is read as the name of a column, so PostgreSQL looks for a column called Soup and fails. In the example, the select list asks for the value 'Soup' and the column \"price\".",
+          "code": "CREATE TABLE menu (dish text, price int);\nINSERT INTO menu VALUES ('Soup', 4);\nSELECT 'Soup' AS label, \"price\" FROM menu;"
         },
         {
           "kind": "watch",
-          "text": "Step through the statements: both SELECTs read the same three rows; the second one computes a new column."
+          "text": "Run the statements one at a time. CREATE TABLE and INSERT report as in the first lesson (CREATE, then INSERT 3). Both SELECTs then read the same three rows: the first returns dish and price as they are, and the second computes `for_two` for each row: 9.00, 18.00 and 12.00. The vegan column is never asked for, so it doesn't appear."
         },
         {
           "kind": "gotcha",
@@ -469,10 +478,9 @@
         {
           "kind": "recap",
           "points": [
-            "`SELECT a, b FROM t` returns those columns, in that order.",
-            "`*` means every column.",
-            "Calculations run per row; `AS` names them.",
-            "Text in single quotes; double quotes are for names."
+            "`SELECT a, b FROM t` returns those columns, in that order; `*` means every column.",
+            "Expressions are worked out per row; `AS` (optional) names the result.",
+            "Text values go in single quotes; double quotes are for names."
           ]
         }
       ],
@@ -484,6 +492,10 @@
         {
           "title": "PostgreSQL docs: Select Lists",
           "url": "https://www.postgresql.org/docs/current/queries-select-lists.html"
+        },
+        {
+          "title": "PostgreSQL docs: Lexical Structure",
+          "url": "https://www.postgresql.org/docs/current/sql-syntax-lexical.html"
         }
       ]
     },
@@ -503,7 +515,7 @@
         {
           "kind": "explain",
           "title": "Picking the rows you want",
-          "text": "Real tables hold thousands of rows, and most questions are about a few of them: orders from today, users in Oslo, products under 10 EUR. WHERE adds a condition to a query. The database tests the condition on every row and keeps only the rows where it is true. Conditions are built from comparisons (`=`, `<>`, `<`, `>`, `<=`, `>=`) joined with AND, OR and NOT.",
+          "text": "Real tables hold thousands of rows, and most questions are about a few of them: orders from today, products under 10 EUR. A WHERE clause (a clause is one part of a statement, such as FROM or WHERE) adds a condition to a query. The database tests the condition on every row and keeps only the rows where it is true. Conditions are built from comparisons: `=` equal, `<>` not equal, `<`, `>`, `<=` and `>=`. In the example, only the mug and the pen cost less than 10, so the result is mug and pen.",
           "code": "CREATE TABLE product (name text, price int);\nINSERT INTO product VALUES ('mug', 8), ('lamp', 40), ('pen', 2);\nSELECT name FROM product WHERE price < 10;"
         },
         {
@@ -521,36 +533,36 @@
         {
           "kind": "explain",
           "title": "Keep the rows that pass",
-          "text": "WHERE comes after FROM and holds a condition: an expression that is true or false for each row. The database checks every row of the table; rows where it is true go into the result, the others are skipped. Nothing is deleted: WHERE only filters what this query returns. Columns you test in WHERE don't have to be in the SELECT list, so you can filter by country and still show only the city. `<>` means \"not equal\", so `days <> 4` keeps every trip that isn't exactly 4 days.",
+          "text": "WHERE comes after FROM and holds a condition: an expression that is true or false for each row. Rows where it is true go into the result; the others are skipped. Nothing is deleted: WHERE only filters what this query returns. You can test a column you don't show, so the example filters by country and shows only the city: Paris and Lyon. `<>` means not equal, so `days <> 4` keeps every trip that isn't exactly 4 days. If a value in the condition is NULL, the comparison is unknown rather than true, so that row is left out as well.",
           "code": "CREATE TABLE trip (city text, country text, days int);\nINSERT INTO trip VALUES ('Lisbon', 'PT', 4), ('Porto', 'PT', 2), ('Paris', 'FR', 3), ('Lyon', 'FR', 5);\nSELECT city FROM trip WHERE country = 'FR';\nSELECT city FROM trip WHERE days <> 4;"
         },
         {
           "kind": "explain",
+          "title": "Equals is a single =",
+          "text": "In SQL, a single `=` compares two values; there is no `==` or `===`. Text values go in single quotes and comparisons are case sensitive: `'Oslo' = 'oslo'` is false. When case shouldn't matter, use `lower(...)`, a function that gives the text in lower case. (A function takes values in parentheses and gives back a new value.) The example compares without a table and shows the three answers as t, f and t: same, case_matters and folded.",
+          "code": "SELECT 'Oslo' = 'Oslo' AS same, 'Oslo' = 'oslo' AS case_matters, lower('Oslo') = 'oslo' AS folded;"
+        },
+        {
+          "kind": "explain",
           "title": "AND, OR and parentheses",
-          "text": "Combine conditions with AND (both must be true) and OR (at least one must be true); NOT flips a condition. AND binds more tightly than OR, so `a OR b AND c` means `a OR (b AND c)`. That often isn't what you meant: \"trips to Portugal or France lasting more than 3 days\" needs parentheses, `(country = 'PT' OR country = 'FR') AND days > 3`. Without them, every Portuguese trip would be included regardless of length. Whenever you mix AND and OR, add parentheses.",
+          "text": "Combine conditions with AND (both must be true) and OR (at least one must be true); NOT flips a condition. AND is worked out before OR, the way `*` comes before `+`, so `a OR b AND c` means `a OR (b AND c)`. That is often not what you meant. \"Trips to Portugal or France lasting more than 3 days\" needs parentheses: `(country = 'PT' OR country = 'FR') AND days > 3`, which gives Lisbon and Lyon. Without them, every Portuguese trip would be kept whatever its length, Porto included. Whenever you mix AND and OR, add parentheses.",
           "code": "CREATE TABLE trip (city text, country text, days int);\nINSERT INTO trip VALUES ('Lisbon', 'PT', 4), ('Porto', 'PT', 2), ('Paris', 'FR', 3), ('Lyon', 'FR', 5);\nSELECT city FROM trip WHERE (country = 'PT' OR country = 'FR') AND days > 3;"
         },
         {
           "kind": "explain",
           "title": "IN and LIKE",
-          "text": "`x IN (a, b, c)` is true when `x` equals any value in the list: a shorter way to write `x = a OR x = b OR x = c`. `LIKE` compares text against a pattern with two wildcards: `%` matches any number of characters (including none) and `_` matches exactly one. So `'L%'` is \"starts with L\", `'%on'` is \"ends with on\" and `'_yon'` is four letters ending in yon. LIKE is case sensitive in PostgreSQL; `ILIKE` ignores case.",
+          "text": "`x IN (a, b, c)` is true when `x` equals any value in the list, a shorter way to write `x = a OR x = b OR x = c`. `LIKE` compares text with a pattern that has two wildcards: `%` matches any number of characters, even none, and `_` matches exactly one. So `'L%'` means starts with L, `'%on'` ends with on, and `'_yon'` is any one character followed by yon. LIKE is case sensitive. In the example, the first query returns Lisbon and Porto, and the second returns Lyon.",
           "code": "CREATE TABLE trip (city text, country text, days int);\nINSERT INTO trip VALUES ('Lisbon', 'PT', 4), ('Porto', 'PT', 2), ('Paris', 'FR', 3), ('Lyon', 'FR', 5);\nSELECT city FROM trip WHERE country IN ('PT', 'ES');\nSELECT city FROM trip WHERE city LIKE '_yon';"
         },
         {
           "kind": "explain",
-          "title": "Equals is a single =",
-          "text": "In SQL, `=` compares (unlike JavaScript's `===`), and `<>` means not equal (`!=` also works). Text values go in single quotes and comparisons are case sensitive: `'Oslo' = 'oslo'` is false. Use `lower(city) = 'oslo'` when case shouldn't matter.",
-          "code": "SELECT 'Oslo' = 'Oslo' AS same, 'Oslo' = 'oslo' AS case_matters, lower('Oslo') = 'oslo' AS folded;"
-        },
-        {
-          "kind": "explain",
           "title": "Ranges with BETWEEN",
-          "text": "`x BETWEEN a AND b` is shorthand for `x >= a AND x <= b`, so both ends are included: prices 8, 9 and 10 all match `BETWEEN 8 AND 10`. It works on anything that can be ordered: numbers, dates (`created BETWEEN '2026-01-01' AND '2026-01-31'`) and text (alphabetical order). The smaller value must come first; `BETWEEN 10 AND 8` matches nothing. `NOT BETWEEN` selects everything outside the range.",
+          "text": "`x BETWEEN a AND b` is short for `x >= a AND x <= b`, so both ends are included: prices 8, 9 and 10 all match `BETWEEN 8 AND 10`. It works on anything with an order: numbers, dates and text. The smaller value must come first; `BETWEEN 10 AND 8` matches nothing. `NOT BETWEEN` keeps everything outside the range. In the example the mug (8) and the cup (10) match, while the lamp and the pen don't.",
           "code": "CREATE TABLE product (name text, price int);\nINSERT INTO product VALUES ('mug', 8), ('lamp', 40), ('pen', 2), ('cup', 10);\nSELECT name FROM product WHERE price BETWEEN 8 AND 10;"
         },
         {
           "kind": "watch",
-          "text": "Step through the three SELECTs and check each kept row against its condition."
+          "text": "Run the statements one at a time. After CREATE and INSERT 4, each SELECT returns only the cities whose row passed its condition. Check each kept row against its WHERE: the first keeps trips of 4 days or more (Lisbon, Lyon), the second Portuguese trips under 3 days (Porto), the third French or Spanish trips, or cities starting with L."
         },
         {
           "kind": "gotcha",
@@ -566,6 +578,10 @@
         }
       ],
       "sources": [
+        {
+          "title": "PostgreSQL docs: Querying a Table",
+          "url": "https://www.postgresql.org/docs/current/tutorial-select.html"
+        },
         {
           "title": "PostgreSQL docs: Comparison Functions and Operators",
           "url": "https://www.postgresql.org/docs/current/functions-comparison.html"
@@ -592,7 +608,7 @@
         {
           "kind": "explain",
           "title": "Rows come back in no particular order",
-          "text": "A table is a set of rows, not a list, so unless you ask for an order, the database returns rows in whatever order is quickest for it, which can change as data changes. Whenever order matters, such as \"newest first\" or \"cheapest first\", say so with ORDER BY. When you only want the first few rows of that order, add LIMIT.",
+          "text": "A table is a collection of rows with no order of its own. Unless you ask for one, the database returns rows in whatever order is quickest for it, and that can change as the data changes. Whenever order matters, such as newest first or cheapest first, say so with ORDER BY. When you only want the first few rows of that order, add LIMIT. In the example, `ORDER BY points DESC` lists the highest score first: bo (12), cy (9), ann (7).",
           "code": "CREATE TABLE score (player text, points int);\nINSERT INTO score VALUES ('ann', 7), ('bo', 12), ('cy', 9);\nSELECT player, points FROM score ORDER BY points DESC;"
         },
         {
@@ -610,36 +626,36 @@
         {
           "kind": "explain",
           "title": "Sorting",
-          "text": "`ORDER BY column` sorts the result by that column: numbers from small to large, dates from earliest to latest, text alphabetically. That direction is called ascending (`ASC`, the default); add `DESC` for descending, largest or latest first. ORDER BY comes after WHERE, so you sort only the rows that passed the filter. You can sort by a column you don't show, or by an expression such as `price * qty`.",
+          "text": "`ORDER BY column` sorts the result by that column. Smallest first is called ascending (`ASC`) and is the default; add `DESC`, descending, for largest first. Numbers sort by size and dates from earliest to latest. Text sorts by its characters, following the database's collation, its rules for comparing text, so the order of capitals and lower case depends on the database: this app's database puts every capital letter before every lower-case one. You can sort by a column you don't show, or by an expression such as `-minutes`. The example lists the names backwards: Dev, Cleo, Ben, Ana.",
           "code": "CREATE TABLE runner (name text, team text, minutes int);\nINSERT INTO runner VALUES ('Ana', 'red', 42), ('Ben', 'blue', 38), ('Cleo', 'red', 38), ('Dev', 'blue', 51);\nSELECT name FROM runner ORDER BY name DESC;"
         },
         {
           "kind": "explain",
           "title": "Breaking ties",
-          "text": "When two rows have the same value in the sort column, ORDER BY alone doesn't decide which comes first, and the database may return them in either order, even differently from one run to the next. List more columns to break ties: `ORDER BY minutes, name` sorts by minutes, and only rows with equal minutes are then sorted by name. Each column can have its own direction, as in `ORDER BY minutes DESC, name`. For a fully predictable order, end with a column that is unique, such as an id.",
+          "text": "When two rows have the same value in the sort column, ORDER BY alone doesn't decide which comes first, and the database may return them either way, even differently from one run to the next. Ben and Cleo both ran 38 minutes. List more columns to break ties: `ORDER BY minutes, name` sorts by minutes, and only rows with equal minutes are then sorted by name, so Ben comes before Cleo. Each column can have its own direction, as in `ORDER BY minutes DESC, name`.",
           "code": "CREATE TABLE runner (name text, team text, minutes int);\nINSERT INTO runner VALUES ('Ana', 'red', 42), ('Ben', 'blue', 38), ('Cleo', 'red', 38), ('Dev', 'blue', 51);\nSELECT name, minutes FROM runner ORDER BY minutes, name;"
         },
         {
           "kind": "explain",
           "title": "LIMIT keeps the first rows",
-          "text": "`LIMIT n` keeps only the first n rows of the result and is always the last clause. The database applies the clauses in a fixed order: FROM picks the table, WHERE filters rows, ORDER BY sorts them, and LIMIT cuts the list. So `WHERE team = 'red' ORDER BY minutes LIMIT 1` means: of the red team, sorted fastest first, keep one row, which answers \"who was the fastest red runner?\". Writing the clauses in a different order is a syntax error.",
+          "text": "`LIMIT n` keeps only the first n rows of the result. After ORDER BY, the first rows are the top of the list, so `ORDER BY minutes LIMIT 1` gives the fastest runner. Without ORDER BY, LIMIT still returns n rows, but which ones is up to the database, so they are some rows, not the top ones. LIMIT is always written last. The example adds a WHERE as well, and answers \"who was the fastest runner in team red?\": Cleo.",
           "code": "CREATE TABLE runner (name text, team text, minutes int);\nINSERT INTO runner VALUES ('Ana', 'red', 42), ('Ben', 'blue', 38), ('Cleo', 'red', 38), ('Dev', 'blue', 51);\nSELECT name FROM runner WHERE team = 'red' ORDER BY minutes LIMIT 1;"
         },
         {
           "kind": "explain",
-          "title": "How values sort",
-          "text": "Numbers sort by size, dates from earliest to latest, and text by its characters, where upper-case letters may sort before lower-case ones depending on the database's collation. ASC (the default) means smallest first and DESC largest first; each sort column can have its own direction.",
-          "code": "CREATE TABLE task (title text, due date, priority int);\nINSERT INTO task VALUES ('b', '2026-01-02', 1), ('a', '2026-01-02', 2), ('c', '2026-01-01', 1);\nSELECT title FROM task ORDER BY due ASC, priority DESC;"
+          "title": "The order a query runs in",
+          "text": "You write the clauses in a fixed order: SELECT, FROM, WHERE, ORDER BY, LIMIT. The database works as if in a different order: FROM picks the table, WHERE keeps the rows that pass, SELECT works out the select list for each of them, ORDER BY sorts, and LIMIT cuts. Here: 4 runners, WHERE keeps Ana and Cleo, SELECT computes their seconds, ORDER BY puts Cleo (2280) first, LIMIT keeps her. That is why ORDER BY can use the name `secs`, but WHERE can't: WHERE runs before SELECT has named it, so `WHERE secs > 0` fails with column \"secs\" does not exist.",
+          "code": "CREATE TABLE runner (name text, team text, minutes int);\nINSERT INTO runner VALUES ('Ana', 'red', 42), ('Ben', 'blue', 38), ('Cleo', 'red', 38), ('Dev', 'blue', 51);\nSELECT name, minutes * 60 AS secs\nFROM runner\nWHERE team = 'red'\nORDER BY secs\nLIMIT 1;"
         },
         {
           "kind": "explain",
           "title": "Pages of results",
-          "text": "LIMIT n keeps n rows; OFFSET k skips k rows first. Together they show a page of results: page 2 of 10-row pages is `LIMIT 10 OFFSET 10`. Paging only works reliably when the order has no ties.",
-          "code": "CREATE TABLE n (x int);\nINSERT INTO n SELECT generate_series(1, 7);\nSELECT x FROM n ORDER BY x LIMIT 3 OFFSET 3;"
+          "text": "`OFFSET k` skips the first k rows of the sorted result, and LIMIT then keeps the next n. Together they show one page of results: with pages of 3 rows, page 2 is `LIMIT 3 OFFSET 3`, rows 4 to 6. In the example the numbers 1 to 7 are sorted, the first 3 are skipped, and 4, 5 and 6 are kept. Paging only gives every row exactly once when the order has no ties; otherwise a tied row can appear on two pages, or on none.",
+          "code": "CREATE TABLE n (x int);\nINSERT INTO n VALUES (1), (2), (3), (4), (5), (6), (7);\nSELECT x FROM n ORDER BY x LIMIT 3 OFFSET 3;"
         },
         {
           "kind": "watch",
-          "text": "Step through both SELECTs: the first sorts every runner, the second keeps the two slowest."
+          "text": "Run the statements one at a time. The first SELECT sorts every runner by minutes, with Ben before Cleo because their tie on 38 is broken by name. The second sorts slowest first and keeps two rows: Dev, then Ana."
         },
         {
           "kind": "gotcha",
@@ -648,10 +664,10 @@
         {
           "kind": "recap",
           "points": [
-            "`ORDER BY col` sorts small to large; `DESC` reverses.",
-            "Extra sort columns break ties.",
-            "`LIMIT n` keeps the first n rows: use it after ORDER BY.",
-            "Order of clauses: SELECT, FROM, WHERE, ORDER BY, LIMIT."
+            "`ORDER BY col` sorts smallest first; `DESC` reverses; extra columns break ties.",
+            "`LIMIT n` keeps the first n rows, which are the top n only after ORDER BY.",
+            "Written: SELECT, FROM, WHERE, ORDER BY, LIMIT.",
+            "Worked out: FROM, WHERE, SELECT, ORDER BY, LIMIT."
           ]
         }
       ],
@@ -663,6 +679,10 @@
         {
           "title": "PostgreSQL docs: LIMIT and OFFSET",
           "url": "https://www.postgresql.org/docs/current/queries-limit.html"
+        },
+        {
+          "title": "PostgreSQL docs: SELECT (reference)",
+          "url": "https://www.postgresql.org/docs/current/sql-select.html"
         }
       ]
     },
@@ -682,7 +702,7 @@
         {
           "kind": "explain",
           "title": "Summaries instead of rows",
-          "text": "Many questions want one number, not a list: how many orders came in today, what was the total, what is the average rating? Aggregate functions answer them. They read a whole column, or all the rows a WHERE kept, and return a single summary value. The five you will use most are COUNT, SUM, AVG, MIN and MAX.",
+          "text": "Many questions want one number, not a list: how many orders came in today, what was the total, what is the average rating? Aggregate functions answer them. An aggregate reads a whole column, or all the rows a WHERE kept, and returns a single summary value. The five you will use most are COUNT, SUM, AVG (average), MIN (smallest) and MAX (largest). In the example, three ratings give ratings 3 and an average of 4.0000000000000000; the Rounding part shows how to tidy those decimals.",
           "code": "CREATE TABLE rating (stars int);\nINSERT INTO rating VALUES (5), (3), (4);\nSELECT COUNT(*) AS ratings, AVG(stars) AS average FROM rating;"
         },
         {
@@ -700,36 +720,36 @@
         {
           "kind": "explain",
           "title": "Many rows, one value",
-          "text": "An aggregate function turns a column of many values into one. `COUNT(*)` counts the rows; `SUM(col)` adds the values up; `AVG(col)` gives their average; `MIN(col)` and `MAX(col)` find the smallest and largest. Without GROUP BY (Chapter 2), an aggregate query always returns exactly one row, however many rows the table has. You can put several aggregates in one SELECT, separated by commas, and get them all in that single row.",
-          "code": "CREATE TABLE sale (item text, qty int, price numeric(5,2));\nINSERT INTO sale VALUES ('tea', 2, 3.00), ('cake', 1, 4.50), ('tea', 3, 3.00);\nSELECT COUNT(*), MIN(qty), MAX(qty), SUM(qty) FROM sale;"
+          "text": "`COUNT(*)` counts the rows; `SUM(col)` adds a column's values up; `AVG(col)` gives their average; `MIN(col)` and `MAX(col)` find the smallest and largest. However many rows go in, an aggregate query returns exactly one row (until you learn to group rows in a later chapter). Several aggregates can share one select list, and you can calculate with their results: `MAX(qty) - MIN(qty)` is the gap between the largest and smallest quantity. Here: 3 rows, smallest 1, largest 3, total 6, gap 2.",
+          "code": "CREATE TABLE sale (item text, qty int, price numeric(5,2));\nINSERT INTO sale VALUES ('tea', 2, 3.00), ('cake', 1, 4.50), ('tea', 3, 3.00);\nSELECT COUNT(*), MIN(qty), MAX(qty), SUM(qty), MAX(qty) - MIN(qty) FROM sale;"
         },
         {
           "kind": "explain",
           "title": "WHERE comes first",
-          "text": "The database applies WHERE before the aggregates: first it keeps only the rows that pass the condition, then the aggregate summarises what is left. So `SELECT COUNT(*) FROM sale WHERE item = 'tea'` counts tea sales only, and `SUM(qty) ... WHERE price < 4` adds up only the cheaper items. This is how one function answers many different questions. If no row passes, COUNT gives 0, while SUM, AVG, MIN and MAX give NULL (no value).",
-          "code": "CREATE TABLE sale (item text, qty int, price numeric(5,2));\nINSERT INTO sale VALUES ('tea', 2, 3.00), ('cake', 1, 4.50), ('tea', 3, 3.00);\nSELECT COUNT(*) FROM sale WHERE item = 'tea';"
+          "text": "Remember the order a query is worked out in, from the ORDER BY and LIMIT lesson: FROM, then WHERE, then SELECT. Aggregates are worked out at the SELECT step, so they only see the rows WHERE kept. `SELECT COUNT(*) FROM sale WHERE item = 'tea'` counts tea sales only: 2. This is how one function answers many different questions. If no row passes, COUNT gives 0, while SUM, AVG, MIN and MAX give NULL, because there is nothing to add up or compare.",
+          "code": "CREATE TABLE sale (item text, qty int, price numeric(5,2));\nINSERT INTO sale VALUES ('tea', 2, 3.00), ('cake', 1, 4.50), ('tea', 3, 3.00);\nSELECT COUNT(*) FROM sale WHERE item = 'tea';\nSELECT COUNT(*), SUM(qty) FROM sale WHERE item = 'jam';"
         },
         {
           "kind": "explain",
           "title": "Aggregating a calculation",
-          "text": "The argument of an aggregate can be any expression, worked out per row first. `SUM(qty * price)` multiplies quantity by price for each sale and then adds those line totals together, which gives the revenue. The same pattern answers many business questions: total weight, total time, average order value. `AS` gives the summary a readable name. Note the difference from `SUM(qty) * SUM(price)`, which multiplies two totals and gives a meaningless number.",
+          "text": "What goes inside an aggregate's parentheses can be any expression, worked out for each row first. `SUM(qty * price)` multiplies quantity by price in every row, then adds those line totals together, which gives the revenue: 2 × 3.00 + 1 × 4.50 + 3 × 3.00 = 19.50. `AS` gives the result a readable name. Note the difference from `SUM(qty) * SUM(price)`, which multiplies two totals and gives a meaningless number.",
           "code": "CREATE TABLE sale (item text, qty int, price numeric(5,2));\nINSERT INTO sale VALUES ('tea', 2, 3.00), ('cake', 1, 4.50), ('tea', 3, 3.00);\nSELECT SUM(qty * price) AS revenue FROM sale;"
         },
         {
           "kind": "explain",
-          "title": "Rounding an average",
-          "text": "AVG of whole numbers keeps many decimal places. `round(value, 1)` rounds to one decimal place, which is usually what you want to show.",
-          "code": "CREATE TABLE rating (stars int);\nINSERT INTO rating VALUES (5), (3), (4), (4);\nSELECT AVG(stars), round(AVG(stars), 1) FROM rating;"
+          "title": "Missing values",
+          "text": "Aggregates on a column skip NULLs, the missing values. `COUNT(*)` counts rows, whatever they hold, but `COUNT(col)` counts only the rows where that column has a value. SUM, AVG, MIN and MAX also look only at the values that are there. In the example one review has no stars yet: COUNT(*) is 3, COUNT(stars) is 2, and AVG(stars) is the average of 4 and 2, which is 3, not 2. Pick COUNT(*) to count rows and COUNT(col) to count filled-in values.",
+          "code": "CREATE TABLE review (author text, stars int);\nINSERT INTO review VALUES ('Ann', 4), ('Bo', NULL), ('Cy', 2);\nSELECT COUNT(*), COUNT(stars), AVG(stars) FROM review;"
         },
         {
           "kind": "explain",
-          "title": "Counting distinct values",
-          "text": "`COUNT(DISTINCT column)` counts how many different values a column has, ignoring repeats: how many different customers ordered, not how many orders there were.",
-          "code": "CREATE TABLE orders (customer text);\nINSERT INTO orders VALUES ('ann'), ('bo'), ('ann');\nSELECT COUNT(*) AS orders, COUNT(DISTINCT customer) AS customers FROM orders;"
+          "title": "Rounding an average",
+          "text": "AVG of whole numbers gives an exact decimal with many places, such as 4.0000000000000000. `round(value, 1)` rounds a number to one place after the point, which is usually what you want to show; `round(value)` rounds to a whole number. In the example the ratings 5, 3, 4 and 4 average 4.0000000000000000, which `round(AVG(stars), 1)` turns into 4.0.",
+          "code": "CREATE TABLE rating (stars int);\nINSERT INTO rating VALUES (5), (3), (4), (4);\nSELECT AVG(stars), round(AVG(stars), 1) FROM rating;"
         },
         {
           "kind": "watch",
-          "text": "Step through the three queries: each turns all (or some) of the rows into a single answer row."
+          "text": "Run the statements one at a time. After CREATE and INSERT 3, each SELECT turns the sale rows into one result row: the first counts 3 rows; the second gives a total quantity of 6 and a highest price of 4.50; the third adds up `qty * price` for tea only: 6.00 + 9.00 = 15.00."
         },
         {
           "kind": "gotcha",
@@ -739,8 +759,8 @@
           "kind": "recap",
           "points": [
             "COUNT, SUM, AVG, MIN and MAX turn many rows into one value.",
-            "WHERE filters the rows first.",
-            "`COUNT(*)` counts rows; `COUNT(col)` skips empty values."
+            "WHERE runs first, so aggregates only see the rows it kept.",
+            "`COUNT(*)` counts rows; `COUNT(col)` and the others skip NULLs."
           ]
         }
       ],
@@ -771,7 +791,7 @@
         {
           "kind": "explain",
           "title": "Designing a table",
-          "text": "Before data can be stored, it needs a table to live in. CREATE TABLE describes the table: its name, and for each column a name and a type. Think about what one row represents (one task, one book, one customer) and which facts about it you need. INSERT then adds rows. Together they are the \"write\" side of SQL; SELECT is the \"read\" side.",
+          "text": "Before data can be stored, it needs a table to live in. Start by deciding what one row stands for (one task, one book, one customer) and which facts about it you need; each fact becomes a column with a type. CREATE TABLE writes that design down, and INSERT then adds rows. Together they are the write side of SQL, and SELECT is the read side. You have used both in every example so far; this lesson covers the parts you haven't seen yet: defaults, choosing which columns to fill, and rules.",
           "code": "CREATE TABLE book (title text, author text, pages int);\nINSERT INTO book VALUES ('Dune', 'Frank Herbert', 412);\nSELECT * FROM book;"
         },
         {
@@ -789,36 +809,36 @@
         {
           "kind": "explain",
           "title": "Make the table",
-          "text": "The statement has the table name and then, in parentheses, one entry per column: a name and a type, separated by commas. A column can also have a default, the value used whenever an INSERT doesn't provide one: `done boolean DEFAULT false` means new tasks start not done. Without a DEFAULT, a missing value is stored as NULL, meaning \"unknown\". Creating a table that already exists is an error, so scripts often start by creating everything in a fresh database.",
+          "text": "`CREATE TABLE task (...)` gives the table name and then, in parentheses, one entry per column: a name and a type, separated by commas. A column can also have a default, the value used whenever an INSERT doesn't give one: `done boolean DEFAULT false` means new tasks start not done. A column without a DEFAULT gets NULL, no value, when an INSERT leaves it out. Creating a table that already exists is an error, which is why every lesson example starts in a fresh, empty database. The statement reports CREATE.",
           "code": "CREATE TABLE task (title text, done boolean DEFAULT false, minutes int);"
         },
         {
           "kind": "explain",
           "title": "Add rows",
-          "text": "`INSERT INTO table VALUES (...)` adds rows. Each pair of parentheses is one row, with one value per column in the order the columns were created, and one INSERT can add several rows separated by commas. Text values go in single quotes, numbers don't. If the number of values doesn't match the number of columns, or a value has the wrong type, the whole INSERT is rejected and no rows are added. The database then reports how many rows were added.",
+          "text": "`INSERT INTO task VALUES (...)` adds rows. Each pair of parentheses after VALUES is one row, with one value per column in the order the columns were created; one INSERT can add several rows, separated by commas. Text goes in single quotes, numbers don't. If a row has the wrong number of values, or a value has the wrong type, the whole INSERT is refused and no row is added. Otherwise it reports INSERT and the number of rows added: here INSERT 2.",
           "code": "CREATE TABLE task (title text, minutes int);\nINSERT INTO task VALUES ('Shop', 30), ('Cook', 45);\nSELECT * FROM task;"
         },
         {
           "kind": "explain",
           "title": "Name the columns",
-          "text": "Listing the columns after the table name, `INSERT INTO task (minutes, title)`, changes how values are matched: they now go to those columns in that order, whatever the table's own order is. Any column you leave out of the list gets its default, or NULL if it has none, which is how `done` becomes false here. Naming the columns makes an INSERT easier to read and keeps it working if someone later adds a column to the table, so it is the recommended habit.",
+          "text": "Listing columns after the table name, as in `INSERT INTO task (minutes, title)`, changes how values are matched: they go to those columns in that order, whatever the table's own order is. Any column you leave out gets its default, or NULL if it has none, which is how `done` becomes false (shown as f) here. Naming the columns makes an INSERT easier to read and keeps it working if someone later adds a column to the table, so it is the habit to build.",
           "code": "CREATE TABLE task (title text, done boolean DEFAULT false, minutes int);\nINSERT INTO task (minutes, title) VALUES (15, 'Call Sam');\nSELECT * FROM task;"
         },
         {
           "kind": "explain",
           "title": "Rules on columns",
-          "text": "A column can carry rules called constraints. `NOT NULL` means a value is required. `DEFAULT x` gives a value when an INSERT leaves the column out. `PRIMARY KEY` marks the column that identifies each row: it must be unique and not empty. Rules let the database refuse bad data instead of storing it.",
+          "text": "A column can carry rules, called constraints, that the database enforces on every INSERT. `NOT NULL` means a value is required, so NULL is refused. `PRIMARY KEY` marks the column that identifies each row: its values must be unique and never NULL, so two members can't share id 1. A rule turns bad data into an error instead of storing it. In the example, the member gets id 1, the email given, and active true from its default.",
           "code": "CREATE TABLE member (id int PRIMARY KEY, email text NOT NULL, active boolean DEFAULT true);\nINSERT INTO member (id, email) VALUES (1, 'ada@example.com');\nSELECT * FROM member;"
         },
         {
           "kind": "explain",
           "title": "Changing your mind",
-          "text": "`DROP TABLE name` deletes a table and all its rows, and there is no undo. While learning, recreating a table is fine; with real data, you would change it with ALTER TABLE instead (Chapter 3).",
+          "text": "`DROP TABLE name` deletes a table and all its rows, and there is no undo; it reports DROP. While you are learning, deleting a table and creating it again with different columns is fine, as the example does with `scratch`. With real data you would change the table in place instead, which a later chapter covers. The final SELECT shows the new, empty table: it has two columns now, n and note, and (no rows).",
           "code": "CREATE TABLE scratch (n int);\nDROP TABLE scratch;\nCREATE TABLE scratch (n int, note text);\nSELECT * FROM scratch;"
         },
         {
           "kind": "watch",
-          "text": "Step through the statements and watch the table grow: the third row has no minutes, so that column shows ∅ (NULL)."
+          "text": "Run the statements one at a time and watch the table grow: CREATE, then INSERT 1 three times, then the table. The third row was inserted with only a title, so `done` got its default (f) and `minutes`, which has no default, shows NULL."
         },
         {
           "kind": "gotcha",
@@ -840,12 +860,16 @@
           "url": "https://www.postgresql.org/docs/current/tutorial-table.html"
         },
         {
-          "title": "PostgreSQL docs: Populating a Table With Rows",
-          "url": "https://www.postgresql.org/docs/current/tutorial-populate.html"
-        },
-        {
           "title": "PostgreSQL docs: Inserting Data",
           "url": "https://www.postgresql.org/docs/current/dml-insert.html"
+        },
+        {
+          "title": "PostgreSQL docs: Default Values",
+          "url": "https://www.postgresql.org/docs/current/ddl-default.html"
+        },
+        {
+          "title": "PostgreSQL docs: Constraints",
+          "url": "https://www.postgresql.org/docs/current/ddl-constraints.html"
         }
       ]
     },
