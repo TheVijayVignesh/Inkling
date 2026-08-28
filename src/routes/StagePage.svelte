@@ -173,7 +173,12 @@
                     <span class="small">{rs.word}{#if parts[r.id] && !r.c?.mastered} · {parts[r.id]} of {r.steps} lesson parts done{/if} · {done} of {r.questionIds.length} checks solved{#if r.c && !r.c.mastered && r.c.answered} · {needs(r.c)}{/if}</span>
                     {#if r.lockedBy.length}<LockNote requirement={`Master ${r.lockedBy.join(' and ')} at ${threshold}`} />{/if}
                   </span>
-                  <span class="pips" aria-hidden="true">{#each r.questionIds as id (id)}<i class:on={status[id]?.solved}></i>{/each}</span>
+                  <!-- Checks solved, filled from the left (which check you solved doesn't matter here). -->
+                  <span class="meter" title="{done} of {r.questionIds.length} checks solved">
+                    <span class="m-label">Checks</span>
+                    <span class="pips" aria-hidden="true">{#each r.questionIds as id, k (id)}<i class:on={k < done}></i>{/each}</span>
+                    <span class="m-val">{done}/{r.questionIds.length}</span>
+                  </span>
                   <span class="pct">{r.c ? shownPct(r.c) : '—'}</span>
                   {#if ov.view !== 'hidden'}
                     <a class="act" class:primary={rs.cls === 'next' || rs.cls === 'half'} href="#/lesson?id={r.id}">
@@ -251,8 +256,12 @@
                   {#if acc.kind === 'readonly'}<span class="small">Read only for now</span>{/if}
                 {/if}
               </span>
-              <span class="pips" aria-hidden="true" title="Difficulty {q.difficulty} of 5">{#each [1, 2, 3, 4, 5] as d (d)}<i class:on={d <= q.difficulty}></i>{/each}</span>
-              <span class="pct">{solved ? 'Solved' : status[q.id] ? 'Tried' : ''}<span class="visually-hidden">Difficulty {q.difficulty} of 5</span></span>
+              <span class="meter" title="Difficulty {q.difficulty} of 5">
+                <span class="m-label">Difficulty</span>
+                <span class="pips" aria-hidden="true">{#each [1, 2, 3, 4, 5] as d (d)}<i class:on={d <= q.difficulty}></i>{/each}</span>
+                <span class="m-val">{q.difficulty}/5</span>
+              </span>
+              <span class="pct">{solved ? 'Solved' : status[q.id] ? 'Tried' : ''}</span>
               {#if acc.kind !== 'hidden'}
                 <a class="act" class:primary={acc.kind === 'open' && !solved} href="#/ide?repo={ex.repoId}&q={q.id}">{acc.kind === 'open' ? 'Answer' : 'Read'}<span class="visually-hidden">: {firstLine(q)}</span></a>
               {:else}<span></span>{/if}
@@ -480,6 +489,16 @@
   .half .st {
     background: linear-gradient(90deg, var(--reward) 50%, var(--panel) 50%);
   }
+  .meter {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .m-val {
+    min-width: 2.2em;
+  }
   .pips {
     display: flex;
     gap: 3px;
@@ -524,7 +543,7 @@
       grid-template-columns: auto minmax(0, 1fr) auto;
     }
     .acc summary .bar,
-    .crow .pips,
+    .crow .meter,
     .crow .pct {
       display: none;
     }

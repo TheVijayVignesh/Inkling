@@ -7,7 +7,7 @@ test('homepage "Today": Continue hero, Today checklist, path, bosses, skill map'
   await page.goto('/#/');
   await expect(page).toHaveTitle('Inkling');
   await expect(page.getByRole('link', { name: 'Inkling' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'The Study' })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'The Study' })).toHaveCount(0); // opened from exercises instead
 
   const hero = page.getByTestId('continue');
   await expect(page.getByTestId('continue-title')).toHaveText('Closures');

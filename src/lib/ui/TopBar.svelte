@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { settingsDialog } from '../settings.svelte';
-  import { router } from '../router.svelte';
   import { devTools } from '../dev.svelte';
 
   interface Props {
@@ -15,8 +14,7 @@
 <header class="top-bar">
   <a class="title display" href="#/">Inkling</a>
   <nav aria-label="Main">
-    <!-- On The Study itself, its large heading replaces this link. -->
-    {#if router.path !== '/ide'}<a href="#/ide">The Study</a>{/if}
+    <!-- The Study has no top-level link (M10): lessons, exercises and bosses open it with the right file and question. -->
     {#if import.meta.env.DEV}<a href="#/gallery">Gallery</a>{/if}
   </nav>
   {#if devTools.unlockAll}<span class="dev-flag" data-testid="dev-unlock-flag">Dev: all unlocked</span>{/if}
