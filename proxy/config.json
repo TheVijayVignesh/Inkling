@@ -1,6 +1,6 @@
 {
   "$comment": "Grading proxy config. Models and limits are config, never code. Limits are the providers' published free-tier numbers (checked 2026-10-13); confirm them in each console. Missing limits are not enforced locally; live 429s and rate-limit headers always are.",
-  "port": 8787,
+  "port": 8797,
   "router": {
     "maxAttempts": 4,
     "order": [

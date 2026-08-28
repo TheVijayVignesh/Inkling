@@ -111,7 +111,10 @@ export function createProxy(o: ProxyOptions) {
     clarifier,
     listen(port: number, hostname = '127.0.0.1'): Promise<Server> {
       const server = createServer((req, res) => void handle(req, res));
-      return new Promise((ok) => server.listen(port, hostname, () => ok(server)));
+      return new Promise((ok, fail) => {
+        server.once('error', fail);
+        server.listen(port, hostname, () => ok(server));
+      });
     },
   };
 }
@@ -128,7 +131,19 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     dataDir: process.env.INKLING_PROXY_DATA ?? join(root, 'proxy', '.data'),
     contentDir: process.env.INKLING_CONTENT_DIR ?? join(root, 'public', 'content'),
   });
-  await proxy.listen(port);
+  try {
+    await proxy.listen(port);
+  } catch (e) {
+    // Another program on the port would answer the app's /api calls instead of this proxy (grading then fails).
+    if ((e as NodeJS.ErrnoException).code === 'EADDRINUSE') {
+      console.error(
+        `[proxy] port ${port} is already used by another program, so grading can't start. Stop that program ` +
+          `(lsof -nP -iTCP:${port} -sTCP:LISTEN shows it) or run with INKLING_PROXY_PORT=<free port> and INKLING_PROXY_URL=http://127.0.0.1:<that port>.`,
+      );
+      process.exit(1);
+    }
+    throw e;
+  }
   const ready = config.router.order.filter((id) => !!process.env[config.providers[id].keyEnv]?.trim());
   // Names only, never key values.
   console.log(`[proxy] grading proxy on http://127.0.0.1:${port} · providers with keys: ${ready.join(', ') || 'none'}`);

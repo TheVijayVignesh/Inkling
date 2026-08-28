@@ -2,6 +2,9 @@
 // Ctrl+C (or either process exiting) stops both.
 import { spawn } from 'node:child_process';
 
+// A different proxy port (INKLING_PROXY_PORT) also points Vite's /api forwarding at it.
+if (process.env.INKLING_PROXY_PORT && !process.env.INKLING_PROXY_URL) process.env.INKLING_PROXY_URL = `http://127.0.0.1:${process.env.INKLING_PROXY_PORT}`;
+
 const procs = [
   spawn(process.execPath, ['proxy/server.ts'], { stdio: 'inherit' }),
   spawn(process.execPath, ['node_modules/vite/bin/vite.js', ...process.argv.slice(2)], { stdio: 'inherit' }),

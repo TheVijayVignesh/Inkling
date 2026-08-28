@@ -10,7 +10,7 @@ const executablePath = process.env.PW_CHROMIUM_PATH || undefined;
 // - curriculum suite (curriculum*.spec.ts): the real curriculum the app ships (public/content), app on 4174, proxy
 //   on 8789.
 // Both proxies talk to one mock provider (8790). They never read proxy/.env, so no real key is loaded or sent
-// anywhere; fake keys make every provider "configured". Never 8787 (the user's own proxy) or 5173.
+// anywhere; fake keys make every provider "configured". Never 8797 (the dev proxy), 8787 (taken by another project on this machine) or 5173.
 const proxyEnv = (port: string, contentDir: string) => ({
   INKLING_PROXY_CONFIG: 'tests/e2e/proxy.config.json',
   INKLING_PROXY_PORT: port,
