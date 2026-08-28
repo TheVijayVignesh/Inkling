@@ -2,6 +2,7 @@
 // (guess, explain, watch, gotcha, recap); every snippet is self-contained (CREATE + INSERT) and every guess, code sample
 // and check runs on PostgreSQL through build-stage1.mjs.
 import theory from '../ch0-theory.mjs';
+import rewrites from '../ch0-rewrites.mjs';
 import { withTheory } from '../../../tools/theory.mjs';
 
 const L = (...lines) => lines.join('\n');
@@ -678,4 +679,4 @@ const entries = [
   },
 ];
 
-export default withTheory(entries, theory);
+export default withTheory(entries, theory, rewrites);

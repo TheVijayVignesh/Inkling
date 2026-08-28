@@ -2,6 +2,7 @@
 // are in the step format (guess, explain, watch, gotcha, recap); every guess, code sample and check is verified by
 // build-stage1.mjs (components are mounted in jsdom; see content/tools/verify.mjs).
 import theory from '../ch0-theory.mjs';
+import rewrites from '../ch0-rewrites.mjs';
 import { withTheory } from '../../../tools/theory.mjs';
 
 const L = (...lines) => lines.join('\n');
@@ -617,4 +618,4 @@ const entries = [
   },
 ];
 
-export default withTheory(entries, theory);
+export default withTheory(entries, theory, rewrites);

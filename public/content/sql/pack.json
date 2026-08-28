@@ -348,19 +348,19 @@
         {
           "kind": "explain",
           "title": "Columns have names and types",
-          "text": "Creating a table names its columns and says what kind of value each holds: `text` for words, `int` for whole numbers, `numeric(5,2)` for numbers with two decimals.",
+          "text": "Creating a table means deciding its columns. Each column gets a name and a data type, and the type is a promise about every value that column will ever hold. `text` holds text of any length; `int` holds whole numbers; `numeric(5,2)` holds exact decimals with up to 5 digits, 2 of them after the point, so prices like 123.45. Names are usually lower case with underscores (`unit_price`). The database checks every value against its column type when it is stored and refuses ones that don't fit.",
           "code": "CREATE TABLE book (title text, pages int, price numeric(5,2));"
         },
         {
           "kind": "explain",
           "title": "Rows are the data",
-          "text": "Each row is one thing: one book, one pet, one order. It has a value for every column, in the order the columns were created.",
+          "text": "Where columns describe what kind of facts the table records, rows are the facts themselves. Each row describes one thing (one book, one pet, one order) and holds exactly one value for each column. A row has no meaning on its own position: there is no \"row 3\" in SQL, only rows you find by their values. A table can hold a handful of rows or many millions; the same queries work either way, which is a large part of why databases are useful.",
           "code": "CREATE TABLE book (title text, pages int);\nINSERT INTO book VALUES ('Dune', 412), ('Emma', 474);\nSELECT * FROM book;"
         },
         {
           "kind": "explain",
           "title": "Every answer is a table",
-          "text": "A query reads tables and answers with a new table of its own, even when the answer is a single number.",
+          "text": "Every query returns a result set: rows and columns, just like a table, even when the answer is a single value (one row, one column). The example asks two questions. The first returns a one-column table of names, and the second a one-row, one-column table holding the count. Because results are tables, queries can be combined: later you will feed the result of one query into another. The original tables are never changed by asking questions.",
           "code": "CREATE TABLE pet (name text, species text, age int);\nINSERT INTO pet VALUES ('Rex', 'dog', 3), ('Tom', 'cat', 5), ('Kiwi', 'bird', 1);\nSELECT name FROM pet;\nSELECT COUNT(*) FROM pet;"
         },
         {
@@ -438,13 +438,13 @@
         {
           "kind": "explain",
           "title": "Pick columns",
-          "text": "List the columns you want after SELECT, separated by commas, and the table after FROM. `SELECT *` returns every column.",
+          "text": "The list after SELECT says which columns you want, separated by commas, in the order they should appear in the result. FROM says which table to read. The database goes through every row of the table and, for each one, picks out just those columns, so `SELECT dish FROM menu` returns one row per dish. `SELECT *` means \"all columns, in the table's order\"; it is handy for a quick look, but naming the columns you need is clearer and keeps working if columns are added later.",
           "code": "CREATE TABLE menu (dish text, price numeric(5,2), vegan boolean);\nINSERT INTO menu VALUES ('Soup', 4.50, true), ('Burger', 9.00, false), ('Salad', 6.00, true);\nSELECT dish FROM menu;\nSELECT * FROM menu;"
         },
         {
           "kind": "explain",
           "title": "Compute per row",
-          "text": "A column in SELECT can be a calculation. It is worked out once for each row, using that row's values. `AS` gives the new column a name.",
+          "text": "A SELECT list entry can be an expression instead of a plain column: `price * 2`, `price + 1`, even text functions such as `upper(dish)`. The database evaluates the expression separately for every row, using that row's own values, so each dish gets its own doubled price. The arithmetic operators are the familiar `+ - * /`; dividing two whole numbers drops the remainder (`7 / 2` is 3), so use a decimal (`7 / 2.0`) when you need one. `AS` names the computed column.",
           "code": "CREATE TABLE menu (dish text, price numeric(5,2), vegan boolean);\nINSERT INTO menu VALUES ('Soup', 4.50, true), ('Burger', 9.00, false), ('Salad', 6.00, true);\nSELECT dish, price * 2 AS for_two, price + 1 AS with_tip FROM menu;"
         },
         {
@@ -521,19 +521,19 @@
         {
           "kind": "explain",
           "title": "Keep the rows that pass",
-          "text": "WHERE tests each row. Rows where the condition is true are kept; the rest are left out of the answer (the table itself is unchanged).",
+          "text": "WHERE comes after FROM and holds a condition: an expression that is true or false for each row. The database checks every row of the table; rows where it is true go into the result, the others are skipped. Nothing is deleted: WHERE only filters what this query returns. Columns you test in WHERE don't have to be in the SELECT list, so you can filter by country and still show only the city. `<>` means \"not equal\", so `days <> 4` keeps every trip that isn't exactly 4 days.",
           "code": "CREATE TABLE trip (city text, country text, days int);\nINSERT INTO trip VALUES ('Lisbon', 'PT', 4), ('Porto', 'PT', 2), ('Paris', 'FR', 3), ('Lyon', 'FR', 5);\nSELECT city FROM trip WHERE country = 'FR';\nSELECT city FROM trip WHERE days <> 4;"
         },
         {
           "kind": "explain",
           "title": "AND, OR and parentheses",
-          "text": "AND needs both sides to be true, OR needs at least one. When you use both, put parentheses around the part that belongs together.",
+          "text": "Combine conditions with AND (both must be true) and OR (at least one must be true); NOT flips a condition. AND binds more tightly than OR, so `a OR b AND c` means `a OR (b AND c)`. That often isn't what you meant: \"trips to Portugal or France lasting more than 3 days\" needs parentheses, `(country = 'PT' OR country = 'FR') AND days > 3`. Without them, every Portuguese trip would be included regardless of length. Whenever you mix AND and OR, add parentheses.",
           "code": "CREATE TABLE trip (city text, country text, days int);\nINSERT INTO trip VALUES ('Lisbon', 'PT', 4), ('Porto', 'PT', 2), ('Paris', 'FR', 3), ('Lyon', 'FR', 5);\nSELECT city FROM trip WHERE (country = 'PT' OR country = 'FR') AND days > 3;"
         },
         {
           "kind": "explain",
           "title": "IN and LIKE",
-          "text": "`IN` checks a value against a list. `LIKE` matches text with wildcards: `'P%'` is anything starting with P, `'_yon'` is any one character followed by yon.",
+          "text": "`x IN (a, b, c)` is true when `x` equals any value in the list: a shorter way to write `x = a OR x = b OR x = c`. `LIKE` compares text against a pattern with two wildcards: `%` matches any number of characters (including none) and `_` matches exactly one. So `'L%'` is \"starts with L\", `'%on'` is \"ends with on\" and `'_yon'` is four letters ending in yon. LIKE is case sensitive in PostgreSQL; `ILIKE` ignores case.",
           "code": "CREATE TABLE trip (city text, country text, days int);\nINSERT INTO trip VALUES ('Lisbon', 'PT', 4), ('Porto', 'PT', 2), ('Paris', 'FR', 3), ('Lyon', 'FR', 5);\nSELECT city FROM trip WHERE country IN ('PT', 'ES');\nSELECT city FROM trip WHERE city LIKE '_yon';"
         },
         {
@@ -545,7 +545,7 @@
         {
           "kind": "explain",
           "title": "Ranges with BETWEEN",
-          "text": "`x BETWEEN a AND b` is short for `x >= a AND x <= b`: both ends are included. It works for numbers, text and dates.",
+          "text": "`x BETWEEN a AND b` is shorthand for `x >= a AND x <= b`, so both ends are included: prices 8, 9 and 10 all match `BETWEEN 8 AND 10`. It works on anything that can be ordered: numbers, dates (`created BETWEEN '2026-01-01' AND '2026-01-31'`) and text (alphabetical order). The smaller value must come first; `BETWEEN 10 AND 8` matches nothing. `NOT BETWEEN` selects everything outside the range.",
           "code": "CREATE TABLE product (name text, price int);\nINSERT INTO product VALUES ('mug', 8), ('lamp', 40), ('pen', 2), ('cup', 10);\nSELECT name FROM product WHERE price BETWEEN 8 AND 10;"
         },
         {
@@ -610,19 +610,19 @@
         {
           "kind": "explain",
           "title": "Sorting",
-          "text": "ORDER BY sorts numbers from small to large and text alphabetically. DESC reverses it.",
+          "text": "`ORDER BY column` sorts the result by that column: numbers from small to large, dates from earliest to latest, text alphabetically. That direction is called ascending (`ASC`, the default); add `DESC` for descending, largest or latest first. ORDER BY comes after WHERE, so you sort only the rows that passed the filter. You can sort by a column you don't show, or by an expression such as `price * qty`.",
           "code": "CREATE TABLE runner (name text, team text, minutes int);\nINSERT INTO runner VALUES ('Ana', 'red', 42), ('Ben', 'blue', 38), ('Cleo', 'red', 38), ('Dev', 'blue', 51);\nSELECT name FROM runner ORDER BY name DESC;"
         },
         {
           "kind": "explain",
           "title": "Breaking ties",
-          "text": "Ben and Cleo both ran 38 minutes. Adding `name` as a second sort column decides their order; without it, either could come first.",
+          "text": "When two rows have the same value in the sort column, ORDER BY alone doesn't decide which comes first, and the database may return them in either order, even differently from one run to the next. List more columns to break ties: `ORDER BY minutes, name` sorts by minutes, and only rows with equal minutes are then sorted by name. Each column can have its own direction, as in `ORDER BY minutes DESC, name`. For a fully predictable order, end with a column that is unique, such as an id.",
           "code": "CREATE TABLE runner (name text, team text, minutes int);\nINSERT INTO runner VALUES ('Ana', 'red', 42), ('Ben', 'blue', 38), ('Cleo', 'red', 38), ('Dev', 'blue', 51);\nSELECT name, minutes FROM runner ORDER BY minutes, name;"
         },
         {
           "kind": "explain",
           "title": "LIMIT keeps the first rows",
-          "text": "LIMIT goes last. Combined with WHERE and ORDER BY it answers questions such as \"the fastest runner in team red\".",
+          "text": "`LIMIT n` keeps only the first n rows of the result and is always the last clause. The database applies the clauses in a fixed order: FROM picks the table, WHERE filters rows, ORDER BY sorts them, and LIMIT cuts the list. So `WHERE team = 'red' ORDER BY minutes LIMIT 1` means: of the red team, sorted fastest first, keep one row, which answers \"who was the fastest red runner?\". Writing the clauses in a different order is a syntax error.",
           "code": "CREATE TABLE runner (name text, team text, minutes int);\nINSERT INTO runner VALUES ('Ana', 'red', 42), ('Ben', 'blue', 38), ('Cleo', 'red', 38), ('Dev', 'blue', 51);\nSELECT name FROM runner WHERE team = 'red' ORDER BY minutes LIMIT 1;"
         },
         {
@@ -700,19 +700,19 @@
         {
           "kind": "explain",
           "title": "Many rows, one value",
-          "text": "An aggregate reads a whole column (or all the rows) and returns one number. Several aggregates can share one SELECT.",
+          "text": "An aggregate function turns a column of many values into one. `COUNT(*)` counts the rows; `SUM(col)` adds the values up; `AVG(col)` gives their average; `MIN(col)` and `MAX(col)` find the smallest and largest. Without GROUP BY (Chapter 2), an aggregate query always returns exactly one row, however many rows the table has. You can put several aggregates in one SELECT, separated by commas, and get them all in that single row.",
           "code": "CREATE TABLE sale (item text, qty int, price numeric(5,2));\nINSERT INTO sale VALUES ('tea', 2, 3.00), ('cake', 1, 4.50), ('tea', 3, 3.00);\nSELECT COUNT(*), MIN(qty), MAX(qty), SUM(qty) FROM sale;"
         },
         {
           "kind": "explain",
           "title": "WHERE comes first",
-          "text": "WHERE removes rows before the aggregate sees them, so the same function answers a narrower question.",
+          "text": "The database applies WHERE before the aggregates: first it keeps only the rows that pass the condition, then the aggregate summarises what is left. So `SELECT COUNT(*) FROM sale WHERE item = 'tea'` counts tea sales only, and `SUM(qty) ... WHERE price < 4` adds up only the cheaper items. This is how one function answers many different questions. If no row passes, COUNT gives 0, while SUM, AVG, MIN and MAX give NULL (no value).",
           "code": "CREATE TABLE sale (item text, qty int, price numeric(5,2));\nINSERT INTO sale VALUES ('tea', 2, 3.00), ('cake', 1, 4.50), ('tea', 3, 3.00);\nSELECT COUNT(*) FROM sale WHERE item = 'tea';"
         },
         {
           "kind": "explain",
           "title": "Aggregating a calculation",
-          "text": "The value inside the parentheses can be a calculation per row, such as `qty * price`, which is how you total up an order.",
+          "text": "The argument of an aggregate can be any expression, worked out per row first. `SUM(qty * price)` multiplies quantity by price for each sale and then adds those line totals together, which gives the revenue. The same pattern answers many business questions: total weight, total time, average order value. `AS` gives the summary a readable name. Note the difference from `SUM(qty) * SUM(price)`, which multiplies two totals and gives a meaningless number.",
           "code": "CREATE TABLE sale (item text, qty int, price numeric(5,2));\nINSERT INTO sale VALUES ('tea', 2, 3.00), ('cake', 1, 4.50), ('tea', 3, 3.00);\nSELECT SUM(qty * price) AS revenue FROM sale;"
         },
         {
@@ -789,19 +789,19 @@
         {
           "kind": "explain",
           "title": "Make the table",
-          "text": "CREATE TABLE lists each column with its type, and optionally a DEFAULT to use when an INSERT gives no value.",
+          "text": "The statement has the table name and then, in parentheses, one entry per column: a name and a type, separated by commas. A column can also have a default, the value used whenever an INSERT doesn't provide one: `done boolean DEFAULT false` means new tasks start not done. Without a DEFAULT, a missing value is stored as NULL, meaning \"unknown\". Creating a table that already exists is an error, so scripts often start by creating everything in a fresh database.",
           "code": "CREATE TABLE task (title text, done boolean DEFAULT false, minutes int);"
         },
         {
           "kind": "explain",
           "title": "Add rows",
-          "text": "Each parenthesised list after VALUES is one row. One INSERT can add several rows, separated by commas.",
+          "text": "`INSERT INTO table VALUES (...)` adds rows. Each pair of parentheses is one row, with one value per column in the order the columns were created, and one INSERT can add several rows separated by commas. Text values go in single quotes, numbers don't. If the number of values doesn't match the number of columns, or a value has the wrong type, the whole INSERT is rejected and no rows are added. The database then reports how many rows were added.",
           "code": "CREATE TABLE task (title text, minutes int);\nINSERT INTO task VALUES ('Shop', 30), ('Cook', 45);\nSELECT * FROM task;"
         },
         {
           "kind": "explain",
           "title": "Name the columns",
-          "text": "With a column list, the values match those columns instead of the table's order, and any column not listed gets its default.",
+          "text": "Listing the columns after the table name, `INSERT INTO task (minutes, title)`, changes how values are matched: they now go to those columns in that order, whatever the table's own order is. Any column you leave out of the list gets its default, or NULL if it has none, which is how `done` becomes false here. Naming the columns makes an INSERT easier to read and keeps it working if someone later adds a column to the table, so it is the recommended habit.",
           "code": "CREATE TABLE task (title text, done boolean DEFAULT false, minutes int);\nINSERT INTO task (minutes, title) VALUES (15, 'Call Sam');\nSELECT * FROM task;"
         },
         {

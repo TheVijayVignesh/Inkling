@@ -418,19 +418,19 @@
         {
           "kind": "explain",
           "title": "Top to bottom",
-          "text": "Each line is a statement. JavaScript runs the first, then the second, and so on, so the output comes out in the same order as the lines.",
+          "text": "Each line here is a statement: one complete instruction. JavaScript runs them strictly in order. It finishes the first one completely, then starts the second, and so on to the end of the file. Nothing runs early and nothing is skipped (unless you write code that tells it to, which you will learn soon). That is why the output appears in exactly the same order as the `console.log` lines. When you read code, do what the computer does: start at the top and go line by line, keeping track of what has happened so far.",
           "code": "console.log('first');\nconsole.log('second');\nconsole.log('third');"
         },
         {
           "kind": "explain",
           "title": "Text versus values",
-          "text": "Anything inside quotes is a string: text kept exactly as typed. Without quotes, JavaScript works the value out first, so `2 * 21` prints 42. Separate several values with commas and they print on one line with spaces between.",
+          "text": "Quotes decide how JavaScript treats what you write. Inside quotes you have a string: text that is kept exactly as typed, character for character, so `'2 * 21'` is just the five characters 2, space, *, space, 21. Without quotes, JavaScript treats `2 * 21` as an expression and works out its value, 42, before printing. `console.log` can take several values separated by commas; it prints them on one line with a single space between each, which is handy for labelling output, as in `console.log('Answer:', 42)`.",
           "code": "console.log('2 * 21');\nconsole.log(2 * 21);\nconsole.log('Answer:', 2 * 21);"
         },
         {
           "kind": "explain",
           "title": "Comments",
-          "text": "`//` starts a comment that lasts until the end of the line. Comments are notes for people; the computer ignores them.",
+          "text": "A comment is a note for people reading the code. Everything from `//` to the end of that line is ignored by JavaScript, so a comment can sit on its own line or after a statement. Use comments to explain why code does something, not what it does: the code already says what. You will also see comments used to switch a line off temporarily while testing, by putting `//` in front of it. For notes over several lines there is a second form: `/*` starts the comment and `*/` ends it.",
           "code": "// This line is a note for humans.\nconsole.log('only this prints'); // a note at the end works too"
         },
         {
@@ -442,7 +442,7 @@
         {
           "kind": "explain",
           "title": "Values have types",
-          "text": "Every value has a type. The first ones you will meet are numbers (`42`, `3.5`), strings, which are text in quotes (`'hello'` or `\"hello\"`), and booleans (`true`, `false`). The type decides what you can do with a value: numbers can be multiplied, strings can be joined.",
+          "text": "Every value has a type, and the type decides what you can do with it. Numbers (`42`, `3.5`, `-7`) can be added, multiplied and compared. Strings are text in single or double quotes (`'hello'`, `\"hello\"`); they can be joined and searched, but not multiplied. Booleans are the two values `true` and `false`, the answers to yes-or-no questions. Two special values mean \"nothing\": `undefined` (no value has been given) and `null` (deliberately empty). `typeof value` tells you the type as a string.",
           "code": "console.log(42, 3.5);\nconsole.log('hello', \"also text\");\nconsole.log(true, false);"
         },
         {
@@ -551,19 +551,19 @@
         {
           "kind": "explain",
           "title": "Naming a value",
-          "text": "`const price = 4;` stores 4 under the name `price`. From then on, writing `price` is the same as writing 4. Pick names that say what the value means.",
+          "text": "A declaration creates a variable: `const price = 4;` makes a box called `price` and puts 4 in it. The `=` here means \"store\", not \"is equal to\". From then on, wherever you write `price`, JavaScript looks in the box and uses what it finds, so `price * count` is worked out as 4 * 3. Choose names that say what the value means in your program (`price`, `count`, `userName`) rather than what it is (`number1`); good names make code readable without comments.",
           "code": "const price = 4;\nconst count = 3;\nconsole.log(price * count);"
         },
         {
           "kind": "explain",
           "title": "`let` can change",
-          "text": "With `let`, you can give the name a new value later. There is no `let` on the later line: `let` only appears where the name is created.",
+          "text": "`let` creates a variable whose value can be replaced later. To change it, write the name, `=`, and the new value, without `let` again: `let` appears only once, where the variable is created. The old value is gone after the assignment; the variable holds one value at a time. Reading the variable always gives its current value, so the same `console.log(mood)` prints different things before and after the change. Use `let` for things that genuinely change: a running total, a counter, the current page.",
           "code": "let mood = 'sleepy';\nconsole.log(mood);\nmood = 'awake';\nconsole.log(mood);"
         },
         {
           "kind": "explain",
           "title": "`const` can't",
-          "text": "Reassigning a `const` stops the program with a TypeError. Use `const` by default and `let` only when the value has to change; then a reader knows at a glance which names move."
+          "text": "`const` (short for constant) creates a variable that must get its value immediately and can never be reassigned. Trying `price = 5` after `const price = 4` stops the program with a TypeError. That restriction is useful: when you read code and see `const`, you know that name means the same thing everywhere below it. The common style is to use `const` by default and switch to `let` only when the value really has to change. (You may meet `var` in older code: it is an older way to declare variables with looser rules; prefer `let` and `const`.)"
         },
         {
           "kind": "explain",
@@ -574,7 +574,7 @@
         {
           "kind": "explain",
           "title": "Declared once, used many times",
-          "text": "A variable is declared once, with `let` or `const`. Declaring the same name twice in the same place is an error. After that, you just use the name. Reading a name that was never declared stops the program with a ReferenceError, which usually means a typo.",
+          "text": "A variable is declared once, with `let` or `const`, and then used by name as often as you like. Declaring the same name twice in the same block is a SyntaxError, which protects you from accidentally creating a second variable when you meant to update the first. Using a name that was never declared stops the program with a ReferenceError (\"lives is not defined\"): almost always a typo, so check the spelling and capital letters. The example updates `lives` twice; each line reads the current value, subtracts one and stores the result.",
           "code": "let lives = 3;\nlives = lives - 1;\nlives = lives - 1;\nconsole.log(lives);"
         },
         {
@@ -764,19 +764,19 @@
         {
           "kind": "explain",
           "title": "Arithmetic",
-          "text": "`+`, `-`, `*` and `/` work like a calculator. Division never rounds: `7 / 2` is 3.5. `%` gives the remainder, so `7 % 2` is 1, which is handy for \"is this number even?\". `**` raises to a power.",
+          "text": "The arithmetic operators are `+` (add), `-` (subtract), `*` (multiply), `/` (divide), `%` (remainder) and `**` (power). JavaScript has one number type for both whole numbers and decimals, so division never rounds: `7 / 2` is 3.5. The remainder `%` is what is left after dividing as many whole times as possible: 7 % 2 is 1 (7 = 3 × 2 + 1) and 8 % 2 is 0. A remainder of 0 means \"divides exactly\", which is how programs test for even numbers. `2 ** 3` means 2 × 2 × 2.",
           "code": "console.log(7 / 2);\nconsole.log(7 % 2);\nconsole.log(8 % 2);\nconsole.log(2 ** 3);"
         },
         {
           "kind": "explain",
           "title": "Order of operations",
-          "text": "Multiplication and division happen before addition and subtraction. When in doubt, add brackets: they make the order clear to the computer and to the next person who reads the code.",
+          "text": "When an expression has several operators, JavaScript follows the same precedence rules as school maths: `**` first, then `*`, `/` and `%`, then `+` and `-`; operators with the same precedence go left to right. So `1 + 2 * 3` is 1 + 6 = 7, not 9. Parentheses override the rules: whatever is inside them is worked out first, so `(1 + 2) * 3` is 9. Adding parentheses even when they are not strictly needed is good practice: it makes your intention obvious to the next reader.",
           "code": "console.log(1 + 2 * 3);\nconsole.log((1 + 2) * 3);"
         },
         {
           "kind": "explain",
           "title": "Joining text",
-          "text": "With strings, `+` glues them together. It doesn't add spaces for you.",
+          "text": "When `+` has a string on either side, it does not add: it joins (concatenates) the two pieces of text into a new string. It adds nothing in between, so `first + last` gives AdaLovelace; include the space yourself, as in `first + ' ' + last`. If one side is a number and the other a string, the number is turned into text first, so `'Total: ' + 5` gives \"Total: 5\" and `'5' + 1` gives \"51\", not 6. Later you will meet template literals (backticks with `${...}`), a neater way to build text.",
           "code": "const first = 'Ada';\nconst last = 'Lovelace';\nconsole.log(first + last);\nconsole.log(first + ' ' + last);"
         },
         {
@@ -788,7 +788,7 @@
         {
           "kind": "explain",
           "title": "Shortcuts for updating",
-          "text": "`x += 5` is short for `x = x + 5`, and the same works for `-=`, `*=` and `/=`. `x++` adds one and `x--` takes one away; you will see them in loops.",
+          "text": "Changing a variable based on its own value is so common that there are shortcuts. `x += 5` means `x = x + 5`; likewise `-=`, `*=`, `/=` and `%=`. `x++` adds 1 and `x--` subtracts 1, which you will see in almost every counting loop. In the example: score starts at 10, `+= 5` makes it 15, `*= 2` makes it 30 and `++` makes it 31. These shortcuts only work on variables declared with `let`, since they reassign the variable.",
           "code": "let score = 10;\nscore += 5;\nscore *= 2;\nscore++;\nconsole.log(score);"
         },
         {
@@ -976,19 +976,19 @@
         {
           "kind": "explain",
           "title": "Comparisons",
-          "text": "A comparison asks a yes-or-no question and answers `true` or `false`. `===` checks for the same value and the same type, so `5 === '5'` is false: one is a number, the other is text.",
+          "text": "A comparison asks a yes-or-no question about two values and answers with a boolean. The operators are `===` (equal), `!==` (not equal), `<`, `>`, `<=` and `>=`. `===` is strict: it is true only when both values have the same type and the same value, so `5 === '5'` is false because one is a number and the other text. Note the difference between `=`, which stores a value in a variable, and `===`, which compares. Mixing them up is one of the most common beginner bugs.",
           "code": "console.log(5 === 5);\nconsole.log(5 === '5');\nconsole.log(4 !== 5);\nconsole.log(10 <= 9);"
         },
         {
           "kind": "explain",
           "title": "And, or, not",
-          "text": "`a && b` is true only when both are true. `a || b` is true when at least one is. `!a` flips true and false.",
+          "text": "Logical operators combine yes-or-no answers. `a && b` (and) is true only when both sides are true: \"sunny and warm\" fails if it is not warm. `a || b` (or) is true when at least one side is true. `!a` (not) flips a boolean: `!true` is false. You can combine them, as in `age >= 18 && hasTicket`, and use parentheses to group: `isMember || (age < 12 && withParent)`. Without parentheses `&&` is worked out before `||`, just as `*` comes before `+`.",
           "code": "const sunny = true;\nconst warm = false;\nconsole.log(sunny && warm);\nconsole.log(sunny || warm);\nconsole.log(!warm);"
         },
         {
           "kind": "explain",
           "title": "Truthy and falsy",
-          "text": "Every value can act as a yes or a no. Six are falsy: `false`, `0`, `''`, `null`, `undefined` and `NaN`. Everything else is truthy, including `'0'`, `'false'` and `[]`. `Boolean(x)` shows which way a value goes.",
+          "text": "JavaScript lets any value stand in for a yes or a no, for example as an `if` condition. Six values count as no (falsy): `false`, `0`, `''` (the empty string), `null`, `undefined` and `NaN` (\"not a number\"). Every other value counts as yes (truthy), including some that look like no: the string `'0'`, the string `'false'` and an empty array `[]`. This is why `if (name)` reads as \"if name is not empty\". `Boolean(x)` converts any value to `true` or `false`, so you can check which way a value goes.",
           "code": "console.log(Boolean(0), Boolean(''), Boolean(null));\nconsole.log(Boolean('0'), Boolean('false'), Boolean([]));"
         },
         {
@@ -1192,19 +1192,19 @@
         {
           "kind": "explain",
           "title": "`if`",
-          "text": "The condition goes in brackets and the code to run goes in braces. When the condition is falsy, the whole block is skipped and the program carries on after it.",
+          "text": "An `if` statement has a condition in parentheses and a block in braces: `if (condition) { ... }`. JavaScript works out the condition first. If it is truthy, every statement in the block runs; if it is falsy, the whole block is skipped. Either way, the program then carries on with the first line after the closing brace. That is why \"Still running\" is printed whatever the battery level. The condition is usually a comparison, but any expression works, following the truthy/falsy rules.",
           "code": "const battery = 15;\nif (battery < 20) {\n  console.log('Low battery');\n}\nconsole.log('Still running');"
         },
         {
           "kind": "explain",
           "title": "`else` and `else if`",
-          "text": "`else` is the fallback. `else if` adds more questions, checked top to bottom until one is true.",
+          "text": "An `else` block gives the code to run when the `if` condition is false, so exactly one of the two blocks runs. `else if (...)` adds another question in between. JavaScript checks the conditions from top to bottom and runs the block of the first one that is true, then skips all the rest, even if later conditions would also be true. That is why the order matters: with `hour = 14`, `hour < 12` fails, `hour < 18` is true, so \"Good afternoon\" prints and the final `else` is never reached.",
           "code": "const hour = 14;\nif (hour < 12) {\n  console.log('Good morning');\n} else if (hour < 18) {\n  console.log('Good afternoon');\n} else {\n  console.log('Good evening');\n}"
         },
         {
           "kind": "explain",
           "title": "`switch`",
-          "text": "`switch` compares one value against each `case` with `===`. `break` ends the switch, and `default` handles anything no case matched. Two cases in a row share the same code.",
+          "text": "`switch` compares one value against a list of possible values. JavaScript checks each `case` with `===` and starts running at the first one that matches. It then keeps running into the following cases until it meets `break`, which leaves the switch. Leaving `break` out on purpose lets several cases share code, as `'sat'` and `'sun'` do here; leaving it out by accident is a classic bug. `default` runs when no case matched. A chain of `if`/`else if` can do the same job; `switch` is just tidier when you compare one value with many fixed options.",
           "code": "const day = 'sat';\nswitch (day) {\n  case 'sat':\n  case 'sun':\n    console.log('Weekend');\n    break;\n  default:\n    console.log('Weekday');\n}"
         },
         {
@@ -1348,19 +1348,19 @@
         {
           "kind": "explain",
           "title": "The three parts of `for`",
-          "text": "Start, condition, step. JavaScript runs the start once, then checks the condition. If it is true it runs the body, then the step, then checks again.",
+          "text": "A `for` loop header has three parts separated by semicolons. The start (`let i = 1`) runs once, before anything else, and usually creates a counter. The condition (`i <= 5`) is checked before every round: if it is true the body runs, if false the loop ends. The step (`i = i + 2`) runs after each round, then the condition is checked again. Here `i` is 1, 3, 5, then becomes 7, the condition fails and the loop stops. Trace a loop by writing down the counter's value at each check.",
           "code": "for (let i = 1; i <= 5; i = i + 2) {\n  console.log(i);\n}"
         },
         {
           "kind": "explain",
           "title": "Visiting each item",
-          "text": "`for...of` hands you each item of an array in turn, so you don't need a counter.",
+          "text": "`for (const item of list)` runs the body once for every item of an array, in order, with `item` holding the current one. You don't manage a counter, so you can't get the start or end wrong. The variable is created fresh for each round, which is why it can be a `const`. A very common pattern is the accumulator: a variable declared before the loop (here `total = 0`) that each round updates (`total = total + s`). After the loop it holds the combined result: 4 + 9 + 7 = 20.",
           "code": "const scores = [4, 9, 7];\nlet total = 0;\nfor (const s of scores) {\n  total = total + s;\n}\nconsole.log(total);"
         },
         {
           "kind": "explain",
           "title": "`while` and `break`",
-          "text": "`while` suits loops where you don't know the number of rounds in advance. `break` jumps straight out of the loop.",
+          "text": "`while (condition) { ... }` checks its condition before every round and keeps going as long as it is true. Use it when you can't know the number of rounds in advance. Something in the body must eventually make the condition false, or the loop runs forever and the program freezes. `while (true)` deliberately never stops on its own; the body must leave with `break`, which ends the loop immediately and continues after it. Here the loop tries 1, 2, 3… and breaks at 8, the first number whose square is over 50.",
           "code": "let guess = 1;\nwhile (true) {\n  if (guess * guess > 50) {\n    break;\n  }\n  guess = guess + 1;\n}\nconsole.log(guess);"
         },
         {
@@ -1680,19 +1680,19 @@
         {
           "kind": "explain",
           "title": "Define, then call",
-          "text": "Defining a function does not run it. The body runs each time you call it, by writing brackets after the name.",
+          "text": "A function declaration (`function hello() { ... }`) only creates the function: it gives a name to the block of code but runs none of it. The code runs when you call the function by writing its name followed by parentheses, `hello()`. Each call runs the whole body from the top, so calling twice prints twice. Forgetting the parentheses (`hello;`) does not call it: it just refers to the function. A function can be called as many times as you like, from anywhere after it is defined.",
           "code": "function hello() {\n  console.log('hello');\n}\nhello();\nhello();"
         },
         {
           "kind": "explain",
           "title": "Parameters",
-          "text": "Parameters are names for the values passed in. Each call can pass different values, and they line up by position.",
+          "text": "Parameters are the names listed in a function's parentheses, like `name` and `city`. They act as variables inside the function, and each call fills them with the values you pass, called arguments, matched by position: the first argument goes to the first parameter, the second to the second. So `introduce('Ada', 'London')` runs the body with `name = 'Ada'` and `city = 'London'`, and the next call runs it again with new values. Swapping the arguments swaps the meaning, so their order matters.",
           "code": "function introduce(name, city) {\n  console.log(name + ' lives in ' + city);\n}\nintroduce('Ada', 'London');\nintroduce('Lin', 'Taipei');"
         },
         {
           "kind": "explain",
           "title": "`return`",
-          "text": "`return` sends a value back to where the function was called, so the call itself becomes that value. Code after `return` in the same function never runs.",
+          "text": "`return value` ends the function and sends `value` back to the place where it was called. The call expression is then replaced by that value, so `const h = half(9)` stores 4.5 in `h`, and `half(9) + 1` would be 5.5. `return` stops the function at once: any code after it in the same function is never run, which is why \"never printed\" doesn't appear. A function that finishes without a `return` (or with a bare `return;`) gives back `undefined`.",
           "code": "function half(n) {\n  return n / 2;\n  console.log('never printed');\n}\nconst h = half(9);\nconsole.log(h);"
         },
         {
@@ -1925,19 +1925,19 @@
         {
           "kind": "explain",
           "title": "Arrays: lists in order",
-          "text": "Square brackets make a list. `length` counts the items, `push` adds one at the end, and `[i]` reads the item at position `i`, counting from 0.",
+          "text": "An array is written with square brackets and commas: `['Ann', 'Bo']`. Each item has a position called its index, and indexes start at 0, so the first item is `queue[0]` and the second `queue[1]`. `queue.length` is the number of items, which makes the last index `length - 1`. `queue.push('Cy')` adds an item at the end and changes the array in place. Arrays can hold any values, even mixed types, but usually hold a list of similar things.",
           "code": "const queue = ['Ann', 'Bo'];\nconsole.log(queue.length);\nqueue.push('Cy');\nconsole.log(queue);\nconsole.log(queue[queue.length - 1]);"
         },
         {
           "kind": "explain",
           "title": "Objects: named values",
-          "text": "Braces make an object: pairs of a name (the key) and a value. A dot reads a key. Assigning to a key changes it, or adds it if it is new.",
+          "text": "An object is written with braces and holds properties: pairs of a name (the key) and a value, like `{ title: 'Dune', pages: 412 }`. Where an array finds items by position, an object finds them by name, which suits describing one thing with several facts. Read a property with a dot, `book.title`. Assigning to a property changes it (`book.pages = 400`), and assigning to a name that doesn't exist yet adds it (`book.read = true`). Even when the object is in a `const`, its properties can change: `const` only stops the variable pointing at a different object.",
           "code": "const book = { title: 'Dune', pages: 412 };\nconsole.log(book.title);\nbook.pages = 400;\nbook.read = true;\nconsole.log(book);"
         },
         {
           "kind": "explain",
           "title": "Lists and loops together",
-          "text": "A `for...of` loop and an array go together: visit every item and do something with each.",
+          "text": "Arrays and loops are made for each other: an array holds many values and a `for...of` loop lets you do something with each one. Whatever the length of the list, the same few lines handle it. Typical jobs are printing every item, adding them up (an accumulator), counting the ones that match a condition (an `if` inside the loop), or finding the largest. You will use this pattern constantly, and later learn array methods like `map` and `filter` that package the common versions.",
           "code": "const prices = [3, 5, 2];\nfor (const p of prices) {\n  console.log('Item costs', p);\n}"
         },
         {
