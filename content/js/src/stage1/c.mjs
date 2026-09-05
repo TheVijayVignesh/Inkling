@@ -427,7 +427,7 @@ export default [
       {
         key: 'a',
         type: 'predict_output',
-        prompt: 'Predict the output of the lesson snippet, including the line that reports the type, then run it.',
+        prompt: 'Predict the three lines the lesson snippet prints about `state` and `next`, then run it.',
         difficulty: 1,
         hints: [],
         verify: { output: '1 2\nfalse\ntrue' },

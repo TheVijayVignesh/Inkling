@@ -11,6 +11,8 @@
   let { code, lang, label }: { code: string; lang: Language; label: string } = $props();
   let result = $state<RunResult | null>(null);
   let busy = $state(false);
+  // Several ES module files shown together can't run as one snippet; their output is verified by the content build.
+  const modules = $derived(lang === 'js' && /^\s*(import|export)\s/m.test(code));
 
   async function run() {
     busy = true;
@@ -21,7 +23,9 @@
 
 <div class="step-code">
   <SnippetView {code} {label} {lang} />
-  {#if lang === 'js'}
+  {#if modules}
+    <p class="prose note" data-testid="modules-note">These files are ES modules, so they only run together inside an app, not here. The output described above was checked by running them as modules.</p>
+  {:else if lang === 'js'}
     <div><InkButton variant="secondary" onclick={run} disabled={busy}>{busy ? 'Running…' : result ? 'Run again' : 'Run'}</InkButton></div>
     {#if result}<RunOutput {result} />{/if}
   {:else}
@@ -30,6 +34,10 @@
 </div>
 
 <style>
+  .note {
+    margin: 0;
+    font-size: 14px;
+  }
   .step-code {
     display: flex;
     flex-direction: column;

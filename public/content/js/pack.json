@@ -2142,19 +2142,31 @@
         },
         {
           "kind": "explain",
-          "title": "Coarse categories",
-          "text": "`typeof` sorts values into a handful of categories: \"number\", \"string\", \"boolean\", \"undefined\", \"object\", \"function\" and a few more. Arrays and `null` both land in \"object\".",
-          "code": "console.log(typeof 42, typeof \"hi\", typeof true);\nconsole.log(typeof [], typeof {});\nconsole.log(typeof (() => 1));"
+          "title": "Primitives and objects",
+          "text": "Every value in JavaScript is either a primitive or an object. The primitives are simple, single values: numbers, strings, booleans, `undefined`, `null`, and two rarer ones, BigInt (whole numbers of any size, written with an `n`, as in `10n`) and Symbol (a unique label, made with `Symbol('id')`). Everything else is an object: arrays, plain `{ }` objects, functions, dates and more. `typeof value` gives the category of a value as a string. The example prints number string boolean undefined, then bigint symbol.",
+          "code": "console.log(typeof 42, typeof 'hi', typeof true, typeof undefined);\nconsole.log(typeof 10n, typeof Symbol('id'));"
         },
         {
           "kind": "explain",
-          "title": "Checks that tell them apart",
-          "text": "When the difference matters, use a sharper check: `Array.isArray(x)` for arrays and `x === null` for null.",
-          "code": "const list = [];\nconsole.log(Array.isArray(list));\nconsole.log(list === null, null === null);"
+          "title": "What typeof says about objects",
+          "text": "`typeof` only tells objects apart from functions. Arrays, plain objects and other built-in objects all give \"object\": that includes a `new Map()` (a collection, Chapter 3), a regular expression such as `/\\d+/` (a text pattern, Chapter 5) and `new Number(5)`, which wraps a number inside an object (`new` creates an object; you will rarely need it). Functions give \"function\", and so do classes, which are a special kind of function (Chapter 3). `NaN`, the value meaning \"not a number\", is still of type \"number\".",
+          "code": "console.log(typeof [], typeof {}, typeof new Map());\nconsole.log(typeof /\\d+/, typeof new Number(5));\nconsole.log(typeof (() => 1), typeof class Cart {}, typeof NaN);"
+        },
+        {
+          "kind": "explain",
+          "title": "The null mistake",
+          "text": "`null` is a primitive meaning \"deliberately empty\", yet `typeof null` gives \"object\". This was a mistake in the first version of JavaScript, and fixing it would break existing websites, so it stays. The consequence: a test such as `typeof value === 'object'` is also true for `null`. In the example, `looksLikeObject(null)` prints true, which is almost never what you want. Whenever `null` is possible, rule it out first with `value === null` or `value !== null`.",
+          "code": "function looksLikeObject(value) {\n  return typeof value === 'object';\n}\nconsole.log(looksLikeObject({}), looksLikeObject(null));"
+        },
+        {
+          "kind": "explain",
+          "title": "Precise checks",
+          "text": "When the exact kind matters, use a check made for it. `Array.isArray(x)` is true only for arrays. `x === null` is true only for `null`. To accept only plain key/value objects, combine them: not `null`, of type \"object\", and not an array. In the example, `isRecord` gives true for `{ id: 1 }` and false for both an array and `null`. Read such a chain left to right: `&&` stops at the first false part, so for `null` the later checks never run.",
+          "code": "function isRecord(v) {\n  return v !== null && typeof v === 'object' && !Array.isArray(v);\n}\nconsole.log(isRecord({ id: 1 }), isRecord([1]), isRecord(null));"
         },
         {
           "kind": "watch",
-          "text": "Step through the loop: `value` takes each of the three values in turn, and each `typeof` result is printed as it happens.",
+          "text": "Step through the loop: `value` takes each of the three values in turn and prints object, object, function. Then `typeof undefined` prints undefined, and `Array.isArray` confirms that the empty array is an array: true.",
           "trace": {
             "steps": [
               {
@@ -2266,10 +2278,24 @@
         {
           "kind": "recap",
           "points": [
-            "`typeof` gives a coarse category as a string.",
-            "`typeof null` and `typeof []` are both \"object\".",
-            "Use `Array.isArray` and `=== null` for precise checks."
+            "Primitives: number, string, boolean, undefined, null, bigint, symbol; everything else is an object.",
+            "`typeof` gives \"object\" for arrays, null and most built-in objects; \"function\" for functions and classes.",
+            "Use `Array.isArray(x)` and `x === null` when the difference matters."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "MDN: typeof",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof"
+        },
+        {
+          "title": "MDN: JavaScript data types and data structures",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Data_structures"
+        },
+        {
+          "title": "javascript.info: Data types",
+          "url": "https://javascript.info/types"
         }
       ]
     },
@@ -2301,18 +2327,30 @@
         {
           "kind": "explain",
           "title": "Strict equality",
-          "text": "`===` is true only when both sides have the same type and the same value. No conversion happens, which makes it predictable.",
-          "code": "console.log(0 === false, '' === 0);\nconsole.log(5 === 5);"
+          "text": "`===` is true only when both sides have the same type and the same value; `!==` is its opposite. No conversion happens, so `0 === false` is false: a number and a boolean are never strictly equal. One value breaks the rule: `NaN` is not equal to anything, not even itself, so `NaN === NaN` is false; test for it with `Number.isNaN(x)`. Strict equality is predictable, which is why it is the one to use.",
+          "code": "console.log(0 === false, '' === 0, 5 === 5);\nconsole.log(NaN === NaN, Number.isNaN(NaN));"
         },
         {
           "kind": "explain",
-          "title": "Loose equality converts",
-          "text": "`==` applies conversion rules first, so values of different types can compare equal. Its rules have special cases, like `null == undefined` being true while `null == 0` is false.",
-          "code": "console.log(0 == false, '' == 0);\nconsole.log(null == undefined, null == 0);"
+          "title": "How == converts",
+          "text": "Loose equality `==` (and its opposite `!=`) first converts values of different types, then compares. The main rules: a boolean becomes a number (false is 0, true is 1); a string compared with a number becomes a number ('' is 0, '0' is 0); an object such as an array compared with a primitive becomes a primitive (`[]` becomes the empty string). So `'' == 0` is true, `'0' == false` is true (false becomes 0, then '0' becomes 0), and `[] == ''` is true.",
+          "code": "console.log('' == 0, '0' == false, [] == '');\nconsole.log('1' == 1, 0 != '');"
+        },
+        {
+          "kind": "explain",
+          "title": "null and undefined are special",
+          "text": "`null` and `undefined` follow their own rule under `==`: they are equal to each other and to nothing else. So `null == undefined` is true, but `null == 0`, `undefined == 0` and `null == ''` are all false, even though 0 and '' look \"empty\". This makes `value == null` a handy test for \"missing\" that catches both null and undefined while letting 0 and '' through. It is the one common, deliberate use of `==`. `NaN == NaN` is false here too.",
+          "code": "console.log(null == undefined, null == 0, undefined == 0);\nconsole.log(null == '', NaN == NaN);"
+        },
+        {
+          "kind": "explain",
+          "title": "Counting true results",
+          "text": "Code that tests several comparisons often keeps the results in an array and counts the true ones. `list.filter(Boolean)` keeps only the items that are truthy, and `.length` then counts them (Chapter 3 covers `filter` properly). In the example the array holds true, false and true, so 2 is printed. To answer such a question by hand, work out each comparison on its own with the rules above, then count the trues.",
+          "code": "const results = [1 == '1', null == 0, '' == 0];\nconsole.log(results);\nconsole.log(results.filter(Boolean).length);"
         },
         {
           "kind": "watch",
-          "text": "Step through the four comparisons and compare each `==` line with the `===` line below it.",
+          "text": "Step through the four comparisons and compare each `==` line with the `===` line below it: `0 == false` is true but `0 === false` is false, and `null == undefined` is true but `null === undefined` is false.",
           "trace": {
             "steps": [
               {
@@ -2429,10 +2467,25 @@
         {
           "kind": "recap",
           "points": [
-            "`===` compares type and value with no conversion.",
-            "`==` converts first, with special cases.",
-            "Prefer `===`; when reading `==`, work out both operand types."
+            "`===` and `!==` compare type and value with no conversion; `NaN` equals nothing.",
+            "`==` converts: booleans and strings become numbers, arrays become strings.",
+            "`null == undefined` is true, and neither is `==` anything else; `x == null` tests for both.",
+            "Prefer `===`; when reading `==`, convert each side by the rules first."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "MDN: Equality comparisons and sameness",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Equality_comparisons_and_sameness"
+        },
+        {
+          "title": "MDN: Equality (==)",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Equality"
+        },
+        {
+          "title": "javascript.info: Comparisons",
+          "url": "https://javascript.info/comparison"
         }
       ]
     },
@@ -2463,19 +2516,31 @@
         },
         {
           "kind": "explain",
-          "title": "Close, not exact",
-          "text": "Numbers are stored in binary floating point. Most decimal fractions are stored as the nearest binary value, and small errors show up after arithmetic.",
-          "code": "console.log(0.1 + 0.2);\nconsole.log(1.1 * 3);"
+          "title": "One kind of number",
+          "text": "JavaScript has one number type for whole numbers and fractions alike. Each number is stored in a fixed amount of memory, in binary floating point: roughly, a set of binary digits plus a position for the point, like scientific notation in base 2. Fractions that are sums of halves, quarters, eighths and so on fit exactly, so `0.5 + 0.25 === 0.75` is true. Most decimal fractions, such as 0.1, have no exact binary form and are stored as the nearest value that fits.",
+          "code": "console.log(0.5 + 0.25 === 0.75);\nconsole.log(0.1 + 0.2);\nconsole.log(0.1 * 3, 1.1 * 3);"
         },
         {
           "kind": "explain",
-          "title": "Comparing and counting money",
-          "text": "Compare computed fractions with a tolerance, and keep money in whole cents. Whole numbers are exact up to `2 ** 53 - 1`.",
-          "code": "const diff = Math.abs(0.1 + 0.2 - 0.3);\nconsole.log(diff < Number.EPSILON);\nconsole.log(10 + 20 === 30);"
+          "title": "Comparing computed fractions",
+          "text": "Because the small errors build up, `===` on computed fractions is unreliable: `0.1 + 0.2 === 0.3` is false. Compare with a tolerance instead: if the difference is tiny, treat the numbers as equal. `Math.abs(x)` gives the size of `x` without its sign, and `Number.EPSILON` is a very small number (about 2.2e-16). In code you may see a list added up with `payments.reduce((sum, p) => sum + p, 0)`, which adds every item (Chapter 2 explains how); the sum carries the same tiny errors.",
+          "code": "const paid = [0.1, 0.2].reduce((sum, p) => sum + p, 0);\nconsole.log(paid, paid === 0.3);\nconsole.log(Math.abs(paid - 0.3) < Number.EPSILON);"
+        },
+        {
+          "kind": "explain",
+          "title": "Money in whole cents",
+          "text": "Whole numbers are stored exactly, so keep money in whole cents (or pence) and only divide at the end. Converting needs care: `19.99 * 100` is 1998.9999999999998, not 1999. `Math.round(x)` rounds to the nearest whole number, which fixes it: `Math.round(19.99 * 100)` is exactly 1999. After that, adding and multiplying whole cents is exact, and `(1999 * 3) / 100` prints 59.97.",
+          "code": "console.log(19.99 * 100);\nconst cents = Math.round(19.99 * 100);\nconsole.log(cents, cents === 1999);\nconsole.log((cents * 3) / 100);"
+        },
+        {
+          "kind": "explain",
+          "title": "Safe integers",
+          "text": "Whole numbers are exact only up to a limit, `Number.MAX_SAFE_INTEGER`, which is `2 ** 53 - 1` (9007199254740991). Above it, numbers are spaced out, so some whole numbers can't be stored: `2 ** 53 + 1` is rounded to `2 ** 53`, and the two compare equal. `Number.isSafeInteger(x)` is true for whole numbers within the limit, so it gives false for `2 ** 53`. `Number.isInteger(x)` checks only for a whole number: `5.0` is the same value as 5, so it is true.",
+          "code": "console.log(Number.MAX_SAFE_INTEGER);\nconsole.log(2 ** 53 + 1 === 2 ** 53);\nconsole.log(Number.isSafeInteger(2 ** 53), Number.isSafeInteger(2 ** 53 - 1));\nconsole.log(Number.isInteger(5.0), Number.isInteger(4.5));"
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet and watch `total`: it holds 0.30000000000000004, which is why the comparison prints false.",
+          "text": "Step through the snippet and watch `total`: it holds 0.30000000000000004, so the comparison prints false. Then 4 is an integer (true), `2 ** 53` is just past the safe limit (false), and `2 ** 53 - 1` is the largest safe integer (true).",
           "trace": {
             "steps": [
               {
@@ -2565,10 +2630,25 @@
         {
           "kind": "recap",
           "points": [
-            "Numbers are binary floating point.",
-            "Many decimal fractions are approximations.",
-            "Avoid `===` on computed fractions; store money as integer cents."
+            "Numbers are binary floating point: many decimal fractions are approximations.",
+            "Compare computed fractions with a tolerance, not `===`.",
+            "Keep money in whole cents; `Math.round` fixes the conversion.",
+            "Whole numbers are exact up to `2 ** 53 - 1`; `Number.isSafeInteger` checks that."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Numbers",
+          "url": "https://javascript.info/number"
+        },
+        {
+          "title": "MDN: Number.MAX_SAFE_INTEGER",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/MAX_SAFE_INTEGER"
+        },
+        {
+          "title": "MDN: Number.EPSILON",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/EPSILON"
         }
       ]
     },
@@ -2599,19 +2679,31 @@
         },
         {
           "kind": "explain",
-          "title": "New strings, never changed ones",
-          "text": "Every string method returns a new string. To keep the result, store it.",
-          "code": "const word = 'ink';\nconst loud = word.toUpperCase();\nconsole.log(word, loud);"
+          "title": "Strings never change",
+          "text": "A string can't be changed once it exists: it is immutable. Every string method, such as `toUpperCase()`, gives back a new string and leaves the original as it was. A call on its own line, like `word.toUpperCase();`, makes the new string and throws it away. To keep the result, store it in a variable, or assign it back to the same `let` variable: `word = word.toUpperCase()` makes `word` point at the new string. In the example, `word` stays ink and `loud` holds INK.",
+          "code": "let word = 'ink';\nword.toUpperCase();\nconst loud = word.toUpperCase();\nconsole.log(word, loud);"
+        },
+        {
+          "kind": "explain",
+          "title": "Common string methods",
+          "text": "`length` (a property, no parentheses) counts characters, spaces included. `trim()` removes spaces and line breaks from both ends. `concat('!')` joins text on the end, like `+`. `replace(a, b)` replaces only the first place where `a` appears; `replaceAll` replaces every one. Each returns a new string. In the example, `'  note  '` has length 8 and its trimmed copy 4, and replacing a in a-b-a gives x-b-a: only the first a changes.",
+          "code": "const padded = '  note  ';\nconsole.log(padded.length, padded.trim().length);\nconsole.log('pen'.concat('!'), 'a-b-a'.replace('a', 'x'));\nconsole.log('a-b-a'.replaceAll('a', 'x'));"
         },
         {
           "kind": "explain",
           "title": "Template literals",
-          "text": "Backtick strings can hold `${expression}` placeholders, filled in with the expression's value. Spaces and line breaks inside them are kept.",
-          "code": "const item = 'pen';\nconst price = 2;\nconsole.log(`${item}: ${price * 3} EUR`);"
+          "text": "A template literal is a string written between backticks `` ` `` instead of quotes. Inside it, `${expression}` is a placeholder: JavaScript works out the expression and puts its value into the text. So `` `${item}: ${price * 3} EUR` `` gives pen: 6 EUR. Only backticks do this. In a string in single or double quotes, `${...}` is ordinary text and is printed exactly as written, dollar sign and braces included, as the last line shows.",
+          "code": "const item = 'pen';\nconst price = 2;\nconsole.log(`${item}: ${price * 3} EUR`);\nconsole.log('${item} costs ${price}');"
+        },
+        {
+          "kind": "explain",
+          "title": "Line breaks and spaces are kept",
+          "text": "A template literal can run over several lines, and everything between the backticks is kept exactly: the line break, and every space of indentation on the next line. A line break counts as one character. In the example, the text is Hi: (3 characters), a line break (1), two spaces of indentation (2) and Bo (2), so its length is 8. This catches people out when they indent template text to line it up with the code around it.",
+          "code": "const note = `Hi:\n  ${'Bo'}`;\nconsole.log(note);\nconsole.log(note.length);"
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet: `greeting` is built from `name`, and `trimmed` is a new string while `padded` keeps its spaces.",
+          "text": "Step through the snippet: `greeting` is built from `name` and is Hello, Mira!. `trimmed` is a new string, so `padded` keeps its spaces: the lengths print as 8 and 4.",
           "trace": {
             "steps": [
               {
@@ -2782,10 +2874,25 @@
         {
           "kind": "recap",
           "points": [
-            "Strings are immutable: methods return new strings.",
-            "Store the result if you need it.",
-            "Template literals fill in `${...}` and keep whitespace."
+            "Strings are immutable: methods return new strings, so store the result.",
+            "`replace` changes only the first match; `replaceAll` changes every one.",
+            "Backtick strings fill in `${...}`; quoted strings print it as text.",
+            "Line breaks and indentation inside backticks are part of the string."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Strings",
+          "url": "https://javascript.info/string"
+        },
+        {
+          "title": "MDN: Template literals",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals"
+        },
+        {
+          "title": "MDN: String.prototype.replace()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace"
         }
       ]
     },
@@ -2803,6 +2910,12 @@
       ],
       "steps": [
         {
+          "kind": "explain",
+          "title": "Copies and shared objects",
+          "text": "Assigning a primitive, such as a number or a string, copies the value: change one variable and the other is unaffected. Objects behave differently. An object (and an array, which is a kind of object) lives in one place in memory, and a variable holds a reference to it: a pointer to where the object is. Copying the variable copies the pointer, not the object. This lesson shows what that means, and how to make a real copy when you need one.",
+          "code": "let a = 1;\nlet b = a;\nb = 2;\nconsole.log(a, b);"
+        },
+        {
           "kind": "guess",
           "prompt": "What does this print?",
           "code": "const a = { n: 1 };\nconst b = a;\nb.n = 2;\nconsole.log(a.n);",
@@ -2816,19 +2929,25 @@
         },
         {
           "kind": "explain",
-          "title": "Names point at objects",
-          "text": "A variable holds a reference to an object. Assigning it to another variable makes a second name for the same object.",
-          "code": "const team = { size: 3 };\nconst alias = team;\nalias.size = 4;\nconsole.log(team.size, team === alias);"
+          "title": "Two names, one object",
+          "text": "After `const alias = team;`, both names refer to the same object, so a change made through one name is visible through the other: `alias.size = 4` changes the object that `team` points at too. `const` doesn't prevent this: it only stops the variable from being pointed at a different object, while the object's contents can still change. `===` on objects asks \"is this the same object?\", so `team === alias` is true. Two separate objects with the same contents are not `===`.",
+          "code": "const team = { size: 3 };\nconst alias = team;\nalias.size = 4;\nconsole.log(team.size, team === alias);\nconsole.log({ n: 1 } === { n: 1 });"
         },
         {
           "kind": "explain",
-          "title": "Spread copies one level",
-          "text": "`{ ...obj }` makes a new outer object, but its nested objects are still the same objects as before.",
-          "code": "const src = { tags: [\"a\"] };\nconst copy = { ...src };\ncopy.tags.push(\"b\");\nconsole.log(src.tags.length, copy === src);"
+          "title": "Spread makes a shallow copy",
+          "text": "Spread syntax, `{ ...source }`, builds a new object and copies each property of `source` into it. `Object.assign({}, source)` does the same. The copy is shallow: its own properties are new, but a property that holds an object still holds the same object, so nested objects and arrays are shared. In the example, changing `draft.owner` leaves `cart.owner` alone, but `push` changes the one shared `items` array, so `cart.items` has 2 items.",
+          "code": "const cart = { owner: 'ana', items: ['pen'] };\nconst draft = { ...cart };\ndraft.owner = 'bo';\ndraft.items.push('ink');\nconsole.log(cart.owner, cart.items.length);\nconsole.log(Object.assign({}, cart).items === cart.items);"
+        },
+        {
+          "kind": "explain",
+          "title": "Deep copies",
+          "text": "A deep copy copies nested objects too. `structuredClone(obj)` makes one in a single call. `JSON.parse(JSON.stringify(obj))` also does, by turning the object into text and back (Chapter 5); it only works for data that JSON can hold, such as text, numbers, arrays and plain objects. Or copy the nested part yourself: in `{ ...user, address: { ...user.address } }` the later `address` replaces the copied one with a fresh copy. In the example, all three leave `user.address.city` as Oslo.",
+          "code": "const user = { id: 7, address: { city: 'Oslo' } };\nconst copies = [structuredClone(user), JSON.parse(JSON.stringify(user)), { ...user, address: { ...user.address } }];\nfor (const c of copies) c.address.city = 'Rome';\nconsole.log(user.address.city);"
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet and watch `source` and `copy`: `copy.score` changes alone, but `nested` is shared, so `source.nested.active` changes too.",
+          "text": "Step through the snippet and watch `source` and `copy`: `copy.score` changes alone, so `source.score` stays 10 and `copy.score` is 12. But `nested` is shared, so `source.nested.active` changes to false too.",
           "trace": {
             "steps": [
               {
@@ -2958,10 +3077,24 @@
         {
           "kind": "recap",
           "points": [
-            "Assignment copies a reference, not an object.",
-            "Spread creates a new outer object only.",
-            "Nested objects stay shared in a shallow copy."
+            "Assigning an object copies a reference: both names share one object.",
+            "Spread `{ ...obj }` and `Object.assign({}, obj)` copy one level; nested objects stay shared.",
+            "`structuredClone`, a JSON round trip, or copying the nested parts yourself makes a deep copy."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Object references and copying",
+          "url": "https://javascript.info/object-copy"
+        },
+        {
+          "title": "MDN: Spread syntax (...)",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Spread_syntax"
+        },
+        {
+          "title": "MDN: structuredClone()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone"
         }
       ]
     },
@@ -2992,19 +3125,36 @@
         },
         {
           "kind": "explain",
-          "title": "Block scope",
-          "text": "`let` and `const` are visible only inside the `{ }` block that declares them, and in blocks nested inside it.",
-          "code": "const outer = \"o\";\n{\n  const inner = \"i\";\n  console.log(outer, inner);\n}\nconsole.log(typeof inner);"
+          "title": "Scope: where a name exists",
+          "text": "The scope of a variable is the part of the code where its name can be used. A block, the code between `{` and `}` of an `if`, a loop or a function, makes a new scope. `let` and `const` belong to the block that declares them: inside it, and in blocks nested inside it, the name works; outside it, the name doesn't exist. Inner code can see outer names, never the other way round. Reading a name that doesn't exist is an error, but `typeof` on such a name gives \"undefined\" instead.",
+          "code": "const outer = 'o';\nif (true) {\n  const inner = 'i';\n  console.log(outer, inner);\n}\nconsole.log(typeof inner);"
         },
         {
           "kind": "explain",
-          "title": "var and hoisting",
-          "text": "`var` ignores blocks: it belongs to the whole function, and it exists (as undefined) before its line runs. `let` and `const` throw if read before their line.",
-          "code": "function demo() {\n  console.log(early);\n  var early = 1;\n  console.log(early);\n}\ndemo();"
+          "title": "Shadowing",
+          "text": "Declaring a name again inside an inner block creates a second, separate variable that hides the outer one inside that block. This is called shadowing. Every assignment inside the block then goes to the inner variable, and it disappears when the block ends, so the outer variable never changes. In the example, `let total` inside the `if` is a new variable: it becomes 90 and is then thrown away, and the function returns the outer `total`, still 100. Without the inner `let`, the assignment would change the outer variable.",
+          "code": "function price(code) {\n  let total = 100;\n  if (code === 'HALF') {\n    let total = 90;\n  }\n  return total;\n}\nconsole.log(price('HALF'));"
+        },
+        {
+          "kind": "explain",
+          "title": "var belongs to the whole function",
+          "text": "Older code uses `var`. A `var` ignores blocks: it belongs to the whole function it is in (or to the whole script). It is also hoisted: JavaScript sets it up when the function starts, holding `undefined` until its line runs. So a `var` declared anywhere in a function makes that name local everywhere in the function, even on lines above it. In the example, `mode = 'b'` changes the function's own `mode`, not the outer one, because of the `var mode` below it; the outer `mode` stays a.",
+          "code": "let mode = 'a';\nfunction change() {\n  mode = 'b';\n  var mode;\n}\nchange();\nconsole.log(mode);\nif (true) { var seen = 1; }\nconsole.log(seen);"
+        },
+        {
+          "kind": "explain",
+          "title": "Hoisted declarations",
+          "text": "A function declaration, `function helper() {}`, is hoisted whole: the function exists from the start of its scope, so it can be called on a line above it. A `var` is hoisted too, but only as an empty name: until its line runs it holds `undefined`, even if a function will be assigned to it later. In the example, the `return` runs before either declaration's line, yet `helper` is already a function, `later` is undefined, and `ghost`, which is never declared, also gives undefined through `typeof`.",
+          "code": "function check() {\n  return [typeof helper, typeof later, typeof ghost];\n  function helper() {}\n  var later = () => 1;\n}\nconsole.log(check().join(' '));"
+        },
+        {
+          "kind": "explain",
+          "title": "The temporal dead zone",
+          "text": "`let` and `const` are set up when their block starts too, but they can't be used until their line has run. The stretch of code before that line is called the temporal dead zone. Using the name there, even with `typeof`, stops the program with ReferenceError: Cannot access 'x' before initialization. That is a deliberate improvement over `var`: a mistake that `var` turns into a quiet `undefined` becomes a clear error. Declare variables before you use them, and prefer `let` and `const` to `var`."
         },
         {
           "kind": "watch",
-          "text": "Step into `inspect`: `legacy` exists for the whole function, while `local` disappears when the `if` block ends.",
+          "text": "Step into `inspect`: `legacy` was declared with `var` inside the `if`, but it belongs to the whole function, so the first log prints function. `local` was declared with `let` and is gone once the block ends, so `typeof local` prints undefined.",
           "trace": {
             "steps": [
               {
@@ -3109,10 +3259,29 @@
         {
           "kind": "recap",
           "points": [
-            "`let`/`const` are block-scoped; `var` is function-scoped.",
-            "`var` reads as undefined before its line; `let`/`const` throw.",
-            "Inner scopes can see outer names, not the other way round."
+            "`let` and `const` belong to their block; `var` to the whole function.",
+            "An inner declaration with the same name shadows the outer variable.",
+            "Function declarations are hoisted whole; `var` is hoisted as undefined.",
+            "`let`/`const` throw if used before their line, even with `typeof`."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Variable scope, closure",
+          "url": "https://javascript.info/closure"
+        },
+        {
+          "title": "javascript.info: The old \"var\"",
+          "url": "https://javascript.info/var"
+        },
+        {
+          "title": "MDN: Hoisting",
+          "url": "https://developer.mozilla.org/en-US/docs/Glossary/Hoisting"
+        },
+        {
+          "title": "MDN: let (temporal dead zone)",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let"
         }
       ]
     },
@@ -3143,19 +3312,31 @@
         },
         {
           "kind": "explain",
-          "title": "Defaults",
-          "text": "A default value fills in a parameter that was left out or passed as `undefined`. Other values, even falsy ones like `0`, `\"\"` or `null`, are used as given.",
-          "code": "function pad(text, width = 5) {\n  return text.padStart(width, \".\");\n}\nconsole.log(pad(\"ab\"));\nconsole.log(pad(\"ab\", undefined), pad(\"ab\", 3));"
+          "title": "Default values",
+          "text": "A parameter can have a default: `decimals = 2` means \"use 2 when no value is given\". The default applies only when the argument is missing or is `undefined`, so passing `undefined` on purpose is a way to skip a parameter and still give later ones. Any other value is used as given, even `0`, `''` or `null`. The example also uses `toFixed(d)`, which turns a number into a string with exactly d decimals: `(5).toFixed(2)` is '5.00' and `(5).toFixed(0)` is '5'.",
+          "code": "function show(amount, decimals = 2) {\n  return amount.toFixed(decimals);\n}\nconsole.log(show(5), show(5, 0), show(5, undefined));\nconsole.log(show(5, null));"
         },
         {
           "kind": "explain",
-          "title": "Rest parameters",
-          "text": "`...rest` as the last parameter collects the remaining arguments into a new array.",
-          "code": "function first(head, ...tail) {\n  return head + \" then \" + tail.length + \" more\";\n}\nconsole.log(first(\"a\", \"b\", \"c\"));"
+          "title": "Defaults are worked out at each call",
+          "text": "A default is an expression, worked out each time the function is called without that argument. It can use earlier parameters or outer variables. If it names an outer object or array, every call that uses the default gets that same object, so changes add up across calls. In the example, `add('a')` and `add('c')` both push into the outer `basket`, while `add('b', [])` pushes into a fresh array of its own, so `basket` ends up with a and c.",
+          "code": "const basket = [];\nfunction add(item, list = basket) {\n  list.push(item);\n  return list.length;\n}\nadd('a');\nadd('b', []);\nadd('c');\nconsole.log(basket.join());"
+        },
+        {
+          "kind": "explain",
+          "title": "Rest parameters and spread",
+          "text": "`...values` as the last parameter collects all remaining arguments into a new array, so `sum(1, 2, 3)` gives `values` the array [1, 2, 3]. When the numbers are already in an array, spread them into separate arguments at the call: `sum(...list)`. Passing the array itself, `sum(list)`, gives one argument, an array, so `values` is [[12, 8, 5]]. Adding an array to a number turns both into text: `0 + [12, 8, 5]` is the string 012,8,5, as the last line shows.",
+          "code": "function sum(...values) {\n  return values.reduce((total, v) => total + v, 0);\n}\nconst list = [12, 8, 5];\nconsole.log(sum(1, 2, 3), sum(...list));\nconsole.log(sum(list));"
+        },
+        {
+          "kind": "explain",
+          "title": "Reading reduce",
+          "text": "`values.reduce(fn, start)` walks through an array keeping one running result. It starts with `start`, then for each item calls `fn(resultSoFar, item)` and keeps what `fn` returns. With `(total, v) => total + v`, an arrow function that returns the sum of its two inputs (the next lesson explains arrows), it adds the items up. For [2, 3] starting at 1: 1 + 2 = 3, then 3 + 3 = 6. In arithmetic `null` counts as 0, so starting at `null` instead of 0 still gives 4 for [4].",
+          "code": "const steps = [2, 3].reduce((total, v) => total + v, 1);\nconsole.log(steps);\nconsole.log([4].reduce((total, v) => total + v, null));"
         },
         {
           "kind": "watch",
-          "text": "Step through the three calls of `sumFrom` and watch `start` and `values` for each.",
+          "text": "Step through the three calls of `sumFrom` and watch `start` and `values`. `sumFrom(1, 2, 3)` gives 6. `sumFrom(undefined, 4)` uses the default 0 and gives 4. `sumFrom(null, 4)` keeps `null`, which counts as 0 when added, so it also gives 4.",
           "trace": {
             "steps": [
               {
@@ -3235,10 +3416,28 @@
         {
           "kind": "recap",
           "points": [
-            "Defaults apply only for missing or `undefined` arguments.",
-            "`...rest` gathers remaining arguments into an array.",
-            "A function without `return` gives `undefined`."
+            "Defaults apply only for missing or `undefined` arguments, and are worked out at each call.",
+            "`...rest` gathers the remaining arguments into an array; `fn(...list)` spreads an array into arguments.",
+            "`reduce(fn, start)` keeps a running result, one item at a time."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "MDN: Default parameters",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Default_parameters"
+        },
+        {
+          "title": "MDN: Rest parameters",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/rest_parameters"
+        },
+        {
+          "title": "MDN: Array.prototype.reduce()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
+        },
+        {
+          "title": "MDN: Number.prototype.toFixed()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/toFixed"
         }
       ]
     },
@@ -3270,18 +3469,30 @@
         {
           "kind": "explain",
           "title": "Short syntax",
-          "text": "An arrow function with a single expression after `=>` returns that expression. Wrap the parameters in parentheses when there are none or several.",
-          "code": "const square = (n) => n * n;\nconst hello = () => \"hi\";\nconsole.log(square(4), hello());"
+          "text": "An arrow function is a short way to write a function: the parameters in parentheses, then `=>`, then the body. When the body is a single expression, its value is returned automatically: `(n) => n * n` returns the square. With exactly one parameter the parentheses are optional; with none or several they are required. A function's `length` property is the number of parameters it declares (its arity), so `scale.length` is 2. In the example, `square(4)` prints 16 and `hello()` prints hi.",
+          "code": "const square = (n) => n * n;\nconst hello = () => 'hi';\nconst scale = (value, factor) => value * factor;\nconsole.log(square(4), hello(), scale.length);"
         },
         {
           "kind": "explain",
           "title": "Braces need return",
-          "text": "Add braces when the body needs several statements, and then `return` the value yourself.",
-          "code": "const describe = (n) => {\n  const kind = n % 2 === 0 ? \"even\" : \"odd\";\n  return n + \" is \" + kind;\n};\nconsole.log(describe(7));"
+          "text": "When the body needs several statements, wrap it in braces, and then write `return` yourself: without it the function returns `undefined`. This creates a trap with objects. In `() => { ok: true }` the braces are read as a function body, not an object, so it returns `undefined`. To return an object, wrap it in parentheses: `() => ({ ok: true })`. Any expression that produces the object works too, such as `[{ ok: true }][0]`, the first item of an array; `({ ok: true }).ok` returns true, not the object.",
+          "code": "const a = () => { ok: true };\nconst b = () => ({ ok: true });\nconst c = () => { return { ok: true }; };\nconsole.log(a(), b(), c());\nconsole.log((() => ({ ok: true }).ok)());"
+        },
+        {
+          "kind": "explain",
+          "title": "Arrows with array methods",
+          "text": "Arrows are most often passed to array methods. `list.map(fn)` calls `fn` on each item and returns a new array of the results. `list.forEach(fn)` calls `fn` on each item and returns nothing (`undefined`), so it is used for its effects. `list.join(sep)` joins the items into one string, with a comma when no separator is given. A parameter written as `([left, right])` unpacks a two-item array into two names; Chapter 3 calls this destructuring. In the example, map multiplies each pair: 2 and 12.",
+          "code": "const pairs = [[1, 2], [3, 4]];\nconst products = pairs.map(([left, right]) => left * right);\nconsole.log(products.join(), products.join(' + '));\npairs.forEach((p) => console.log(p.length));"
+        },
+        {
+          "kind": "explain",
+          "title": "Arrows and this",
+          "text": "Inside a method, a function written as `record(times) { ... }` in an object, `this` is the object the method was called on: `other.record()` makes `this` be `other` (the next lessons explain why). An arrow function has no `this` of its own; it uses the `this` of the code around it. So an arrow passed to `forEach` inside a method still sees the method's object. In the example, `tag` is shared by both objects, yet each call fills the array of the object it was called on. `return this` returns that object.",
+          "code": "function tag(items) {\n  items.forEach((i) => this.out.push(this.name + i));\n  return this;\n}\nconst a = { name: 'a', out: [], tag };\nconst b = { name: 'b', out: [], tag };\nb.tag([1]);\na.tag([2, 3]);\nconsole.log(a.out.join(), b.out.join());"
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet: `map` calls the arrow once per pair, and each call runs `scale`.",
+          "text": "Step through the snippet: `map` calls the arrow once per pair, and each call runs `scale`, giving 2 and 12, printed as 2,12. Then `scale.length` prints 2, its number of parameters.",
           "trace": {
             "steps": [
               {
@@ -3406,10 +3617,25 @@
         {
           "kind": "recap",
           "points": [
-            "`(x) => expr` returns `expr` automatically.",
-            "With `{ }`, write `return` explicitly.",
-            "Arrows take `this` from the surrounding code."
+            "`(x) => expr` returns `expr`; with `{ }`, write `return`.",
+            "To return an object literal, wrap it: `() => ({ ... })`.",
+            "`map` returns a new array, `forEach` returns undefined, `join` makes a string.",
+            "Arrows use the `this` of the surrounding code."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "MDN: Arrow function expressions",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions"
+        },
+        {
+          "title": "javascript.info: Arrow functions, the basics",
+          "url": "https://javascript.info/arrow-functions-basics"
+        },
+        {
+          "title": "MDN: Array.prototype.map()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map"
         }
       ]
     },
@@ -3429,30 +3655,48 @@
         {
           "kind": "guess",
           "prompt": "What does this print?",
-          "code": "function make() {\n  let n = 0;\n  return () => ++n;\n}\nconst next = make();\nnext();\nconsole.log(next());",
+          "code": "function makeCounter() {\n  let count = 0;\n  return () => ++count;\n}\nconst next = makeCounter();\nnext();\nconsole.log(next());",
           "choices": [
             "1",
             "2",
             "0"
           ],
           "correct": 1,
-          "reveal": "The returned function keeps access to `n` after `make` has returned, so the second call sees the 1 left by the first."
+          "reveal": "The returned function keeps using the same `count`, so the second call sees the value the first call left behind."
         },
         {
           "kind": "explain",
           "title": "Functions remember where they were made",
-          "text": "A function can use the variables around it when it was created, even after the outer function has finished.",
-          "code": "function greeter(name) {\n  return () => \"hi \" + name;\n}\nconst hiAda = greeter(\"Ada\");\nconsole.log(hiAda());"
+          "text": "A function can use the variables around the place where it was created, and it keeps that access even after the outer function has returned. A function together with the variables it remembers is called a closure. In the example, `makeCounter` returns an arrow that uses `count`. `makeCounter` has finished, yet each call of `next` still reads and changes the same `count`. `++count` adds 1 and gives the new value (`count++` would give the old one), so the calls print 1 and then 2.",
+          "code": "function makeCounter() {\n  let count = 0;\n  return () => ++count;\n}\nconst next = makeCounter();\nconsole.log(next(), next());"
         },
         {
           "kind": "explain",
           "title": "Each call, fresh variables",
-          "text": "Every call of the outer function creates new local variables, so two counters made by two calls don't share a count.",
-          "code": "function counter() {\n  let c = 0;\n  return () => ++c;\n}\nconst a = counter();\nconst b = counter();\na();\nconsole.log(a(), b());"
+          "text": "Every call of the outer function creates new local variables, so every closure it returns has its own. Two counters made by two calls never share a count. `makeCounter(10)()` makes a counter and calls it at once: the first `()` calls `makeCounter`, the second calls the function it returned. It starts its own count at 10 and prints 11, without touching `a`. A closure keeps a live link to the variable, not a copy of its value: it always sees the current value.",
+          "code": "function makeCounter(start = 0) {\n  let count = start;\n  return () => ++count;\n}\nconst a = makeCounter();\na();\nconsole.log(a(), makeCounter(10)());"
+        },
+        {
+          "kind": "explain",
+          "title": "Private state in objects",
+          "text": "A function can return an object whose methods are closures over the same local variables. Those variables are then private: only the methods can reach them. In the example, each `makeWallet` call has its own `balance`; `spend` refuses when there isn't enough. Here `mine` starts with 5, spends 3 (true), then can't spend 3 more (false), while `yours` is untouched and can (true). Following such code means tracking each object's own variables separately.",
+          "code": "function makeWallet(balance) {\n  return {\n    spend(n) {\n      if (n > balance) return false;\n      balance -= n;\n      return true;\n    },\n  };\n}\nconst mine = makeWallet(5);\nconst yours = makeWallet(5);\nconsole.log(mine.spend(3), mine.spend(3), yours.spend(3));"
+        },
+        {
+          "kind": "explain",
+          "title": "Closures in loops: var or let",
+          "text": "With `for (let i = ...)`, each pass through the loop gets a new `i`, so a function made in that pass remembers that pass's value. With `var`, there is one `i` for the whole loop, shared by every function made in it; when they run later, the loop has finished and `i` holds its final value. In the example, the `var` loop ends at 3, so the first function returns 3 (and reading `items[3]` would be past the end), while the `let` version returns 0.",
+          "code": "const viaVar = [];\nfor (var i = 0; i < 3; i++) viaVar.push(() => i);\nconst viaLet = [];\nfor (let j = 0; j < 3; j++) viaLet.push(() => j);\nconsole.log(viaVar[0](), viaLet[0]());"
+        },
+        {
+          "kind": "explain",
+          "title": "A remembered cache",
+          "text": "A closure can keep a cache, results remembered so they aren't worked out twice. A `Map` (Chapter 3) stores values by key: `cache.set(k, v)` stores, `cache.has(k)` asks whether k is stored, and `cache.get(k)` reads it. In the example, `remember` wraps a function with its own cache, so `double(4)` runs the slow work once and the second call is answered from the cache: `runs` is 1. Another `remember(...)` call would get a separate cache.",
+          "code": "let runs = 0;\nfunction remember(fn) {\n  const cache = new Map();\n  return (n) => {\n    if (!cache.has(n)) cache.set(n, fn(n));\n    return cache.get(n);\n  };\n}\nconst double = remember((n) => { runs++; return n * 2; });\nconsole.log(double(4), double(4), runs);"
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet and watch `count`: `first` keeps its own `count`, and `makeCounter()()` starts a new one at 0.",
+          "text": "Step through the snippet and watch `count`: `first` starts at 2 and prints 3, then 4, keeping its own `count`. `makeCounter()()` makes a new counter starting at 0 and prints 1.",
           "trace": {
             "steps": [
               {
@@ -3582,9 +3826,23 @@
           "kind": "recap",
           "points": [
             "A closure keeps access to the variables where it was created.",
-            "Each outer call creates fresh variables.",
-            "It sees the current value, not a snapshot."
+            "Each call of the outer function makes fresh variables; closures see their current value.",
+            "In loops, `let` gives each pass its own variable; `var` shares one."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Variable scope, closure",
+          "url": "https://javascript.info/closure"
+        },
+        {
+          "title": "MDN: Closures",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures"
+        },
+        {
+          "title": "MDN: Map",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map"
         }
       ]
     },
@@ -3604,30 +3862,42 @@
         {
           "kind": "guess",
           "prompt": "What does this print?",
-          "code": "const cat = {\n  name: \"Tom\",\n  hi() { return this.name; },\n};\nconst hi = cat.hi;\nconsole.log(hi());",
+          "code": "const pet = { name: 'Tom', hi() { return this.name; } };\nconsole.log(pet.hi());",
           "choices": [
             "Tom",
             "undefined",
             "hi"
           ],
-          "correct": 1,
-          "reveal": "`this` comes from the call. `hi()` has no object before the dot, so `this` is not `cat`."
+          "correct": 0,
+          "reveal": "Called as `pet.hi()`, the method gets `pet` as `this`, so `this.name` is Tom."
         },
         {
           "kind": "explain",
           "title": "The object before the dot",
-          "text": "In `obj.method()`, `this` is `obj`. The same function called through another object gets that object as `this`.",
-          "code": "function label() { return this.name; }\nconst a = { name: \"A\", label };\nconst b = { name: \"B\", label };\nconsole.log(a.label(), b.label());"
+          "text": "Inside an ordinary function, `this` is decided by how the function is called, not where it was written. In a call like `obj.method()`, `this` is the object before the dot. A method is just a function stored in a property, so the same function can be stored in two objects: called through `holder`, it gets `holder` as `this`. In the example, the one `label` function returns Ravi through `user` and Kai through `holder`.",
+          "code": "const user = {\n  name: 'Ravi',\n  label() { return this.name; },\n};\nconst holder = { name: 'Kai', label: user.label };\nconsole.log(user.label(), holder.label());"
         },
         {
           "kind": "explain",
-          "title": "Choosing this explicitly",
-          "text": "`fn.call(obj)` calls with `obj` as `this`, and `fn.bind(obj)` returns a function whose `this` is fixed to `obj`.",
-          "code": "function label() { return this.name; }\nconst bound = label.bind({ name: \"Fixed\" });\nconsole.log(label.call({ name: \"Once\" }), bound());"
+          "title": "Detached calls lose this",
+          "text": "Taking a method out of its object and calling it bare, `const fn = obj.method; fn();`, leaves no object before the dot. `const { label } = user;` does the same: it copies the `label` property into a variable of that name (Chapter 3 calls this destructuring). What `this` is then depends on the mode: in strict mode (inside classes and modules) it is `undefined` and `this.name` throws a TypeError; in older non-strict code it is the global object, `globalThis`, so `this.count += 1` quietly changes a global instead of your object.",
+          "code": "const counter = { count: 0, add() { this.count += 1; } };\nconst { add } = counter;\nadd();\nconsole.log(counter.count, globalThis.count);"
+        },
+        {
+          "kind": "explain",
+          "title": "Methods as callbacks",
+          "text": "Passing a method to another function is a detached call in disguise: `list.map(logger.format)` hands over only the function, and `map` calls it without an object before the dot, so `this` is lost. Two fixes: wrap the call in an arrow, `(m) => logger.format(m)`, so the method is still called through `logger`; or pass `logger.format.bind(logger)` (below). In the example both fixes print [app] go, while the plain version would print undefined go in non-strict code.",
+          "code": "const logger = {\n  prefix: '[app]',\n  format(m) { return `${this.prefix} ${m}`; },\n};\nconsole.log(['go'].map((m) => logger.format(m))[0]);\nconsole.log(['go'].map(logger.format.bind(logger))[0]);\nconsole.log(['go'].map(logger.format)[0]);"
+        },
+        {
+          "kind": "explain",
+          "title": "call, apply and bind",
+          "text": "You can choose `this` yourself. `fn.call(obj, a, b)` calls `fn` with `obj` as `this` and the arguments listed; `fn.apply(obj, [a, b])` does the same with the arguments in an array. `fn.bind(obj)` doesn't call anything: it returns a new function whose `this` is fixed to `obj` for good. Nothing can change it later: binding it again, `call`, or calling it as a method of another object all still use the first object. In the example every call of `a` returns A.",
+          "code": "function tagOf() { return this.tag; }\nconsole.log(tagOf.call({ tag: 'E' }), tagOf.apply({ tag: 'F' }, []));\nconst a = tagOf.bind({ tag: 'A' });\nconst holder = { tag: 'C', tagOf: a };\nconsole.log(a(), a.bind({ tag: 'B' })(), holder.tagOf(), a.call({ tag: 'D' }));"
         },
         {
           "kind": "watch",
-          "text": "Step through the three calls: the same `label` function returns three different names because each call supplies a different `this`.",
+          "text": "Step through the three calls: the same `label` function returns Ravi through `user`, Kai through `holder`, and Nia when `call` supplies `{ name: \"Nia\" }` as `this`.",
           "trace": {
             "steps": [
               {
@@ -3771,10 +4041,25 @@
         {
           "kind": "recap",
           "points": [
-            "For ordinary functions, `this` is set by the call.",
-            "`obj.m()` uses `obj`; a detached `m()` loses it.",
-            "`call`, `apply` and `bind` set it explicitly; arrows inherit it."
+            "For ordinary functions, `this` is set by the call: `obj.m()` uses `obj`.",
+            "A detached call (`const f = obj.m; f()`) or a method passed as a callback loses it.",
+            "`call` and `apply` set `this` for one call; `bind` fixes it for good.",
+            "Arrow functions use the surrounding `this`."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Object methods, \"this\"",
+          "url": "https://javascript.info/object-methods"
+        },
+        {
+          "title": "MDN: this",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this"
+        },
+        {
+          "title": "MDN: Function.prototype.bind()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/bind"
         }
       ]
     },
@@ -3794,30 +4079,48 @@
         {
           "kind": "guess",
           "prompt": "What does this print?",
-          "code": "const twice = (fn) => (x) => fn(fn(x));\nconst addOne = (x) => x + 1;\nconsole.log(twice(addOne)(5));",
+          "code": "const twice = (fn) => (x) => fn(fn(x));\nconst addThree = (n) => n + 3;\nconsole.log(twice(addThree)(1));",
           "choices": [
-            "6",
+            "4",
             "7",
-            "10"
+            "6"
           ],
           "correct": 1,
-          "reveal": "`twice(addOne)` returns a new function that applies `addOne` two times: 5 → 6 → 7."
+          "reveal": "`twice(addThree)` makes a function that applies `addThree` two times: 1 + 3 + 3 = 7."
         },
         {
           "kind": "explain",
           "title": "Functions as values",
-          "text": "A function can be passed to another function, which calls it later. Array methods such as `map` work this way.",
-          "code": "const shout = (s) => s.toUpperCase() + \"!\";\nconsole.log([\"hi\", \"yo\"].map(shout).join(\" \"));"
+          "text": "In JavaScript a function is a value, like a number: it can be stored in a variable, put in an array, passed to another function, or returned from one. A function passed to another function, to be called by it, is a callback. A function that takes or returns functions is called higher-order. `map` is one: it calls your callback once per item. In the example, `applyTo` receives `square` as `fn` and calls it with 5, so it prints 25.",
+          "code": "const square = (n) => n * n;\nfunction applyTo(value, fn) {\n  return fn(value);\n}\nconsole.log(applyTo(5, square), [1, 2].map(square));"
         },
         {
           "kind": "explain",
-          "title": "Functions that return functions",
-          "text": "A function can also build and return a new function, often configured by its arguments.",
-          "code": "const multiplier = (k) => (x) => x * k;\nconst triple = multiplier(3);\nconsole.log(triple(4), multiplier(10)(2));"
+          "title": "Functions that make functions",
+          "text": "A function can build and return a new function, configured by its arguments: `makeAdder(10)` returns a function that adds 10 (a closure over `amount`). The returned function can pass all of its own arguments on: `(...args) => fn(...args)` collects them with rest and spreads them back into the call, so it works whatever the number of arguments. In the example, `logged` wraps `Math.max` (the largest of its arguments), prints a note, and returns the same result, 9.",
+          "code": "const makeAdder = (amount) => (n) => n + amount;\nconsole.log(makeAdder(10)(5));\nconst logged = (fn) => (...args) => {\n  console.log('calling with', args.length);\n  return fn(...args);\n};\nconsole.log(logged(Math.max)(3, 9, 4));"
+        },
+        {
+          "kind": "explain",
+          "title": "Compose: right to left",
+          "text": "Composing functions joins them into one: `compose(outer, inner)` returns a function that runs `inner` first and passes its result to `outer`, like `outer(inner(x))`. Read it from the right. For any number of functions, compose is written with `reduceRight`, which works like `reduce` but walks the array from the last item to the first, so the last function listed runs first. In the example, `twiceThenInc(5)` doubles 5 to 10, then adds 1: 11.",
+          "code": "const compose = (...fns) => (x) => fns.reduceRight((acc, fn) => fn(acc), x);\nconst double = (n) => n * 2;\nconst inc = (n) => n + 1;\nconsole.log(compose(inc, double)(5), compose(double, inc)(5));"
+        },
+        {
+          "kind": "explain",
+          "title": "Pipe: left to right",
+          "text": "A pipe is a compose that reads left to right: `pipe(f, g, h)` runs `f` first, then `g`, then `h`. It is written with `reduce`: the running result starts as the input, and each function in turn replaces it with its own result. To predict a pipe, push the input through the list in order. In the example, `pipe(inc, double)` turns 3 into 4, then 8; `pipe(double, inc)` turns 3 into 6, then 7.",
+          "code": "const pipe = (...fns) => (input) => fns.reduce((acc, fn) => fn(acc), input);\nconst double = (n) => n * 2;\nconst inc = (n) => n + 1;\nconsole.log(pipe(inc, double)(3), pipe(double, inc)(3));"
+        },
+        {
+          "kind": "explain",
+          "title": "Wrapping a function: once",
+          "text": "A wrapper can change when the wrapped function runs. `once(fn)` returns a function that calls `fn` the first time only, remembers the result in its closure, and returns that same result on every later call. Each `once(...)` has its own memory. In the example, `start('a')` runs the work (count 1) and returns ran a; `start('b')` returns ran a again without running anything; a separate `once` wrapper runs once on its own, so `count` ends at 2.",
+          "code": "const once = (fn) => {\n  let done = false;\n  let value;\n  return (...args) => {\n    if (!done) { done = true; value = fn(...args); }\n    return value;\n  };\n};\nlet count = 0;\nconst work = (x) => { count++; return 'ran ' + x; };\nconst start = once(work);\nconst other = once(work);\nconsole.log(start('a'), start('b'), other('c'), count);"
         },
         {
           "kind": "watch",
-          "text": "Step through `price(3)`: `addTax` runs first and gives 5, then `double` turns it into 10.",
+          "text": "Step through `price(3)`: `compose(double, addTax)` runs `addTax` first, giving 5, then `double` turns it into 10. Then `typeof compose` prints function.",
           "trace": {
             "steps": [
               {
@@ -3988,10 +4291,24 @@
         {
           "kind": "recap",
           "points": [
-            "Higher-order functions take or return functions.",
-            "Callbacks are values you can pass and call later.",
-            "`compose(outer, inner)` runs `inner` first."
+            "Functions are values: pass them (callbacks) and return them.",
+            "`(...args) => fn(...args)` forwards every argument.",
+            "Compose runs right to left (`reduceRight`); pipe runs left to right (`reduce`)."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "MDN: First-class function",
+          "url": "https://developer.mozilla.org/en-US/docs/Glossary/First-class_Function"
+        },
+        {
+          "title": "MDN: Callback function",
+          "url": "https://developer.mozilla.org/en-US/docs/Glossary/Callback_function"
+        },
+        {
+          "title": "MDN: Array.prototype.reduceRight()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduceRight"
         }
       ]
     },
@@ -4011,30 +4328,48 @@
         {
           "kind": "guess",
           "prompt": "What does this print?",
-          "code": "const box = {\n  w: 2,\n  h: 3,\n  get area() { return this.w * this.h; },\n};\nbox.w = 5;\nconsole.log(box.area);",
+          "code": "const box = {\n  width: 3,\n  get area() { return this.width * 5; },\n};\nconsole.log(box.area);",
           "choices": [
-            "6",
+            "3",
             "15",
             "undefined"
           ],
           "correct": 1,
-          "reveal": "A getter runs every time the property is read, so it uses the current `w`."
+          "reveal": "`area` is a getter: reading `box.area` runs its function, which returns 3 × 5."
         },
         {
           "kind": "explain",
           "title": "Getters and setters",
-          "text": "An accessor property runs a function when read (`get`) or assigned (`set`). Reading it looks like reading a plain property.",
-          "code": "const temp = {\n  c: 20,\n  get f() { return this.c * 9 / 5 + 32; },\n  set f(v) { this.c = (v - 32) * 5 / 9; },\n};\ntemp.f = 212;\nconsole.log(temp.c, temp.f);"
+          "text": "A property can be backed by functions instead of a stored value. In an object, `get name() { ... }` defines a getter: reading `obj.name` runs it and gives its return value, with no parentheses at the call. `set name(x) { ... }` defines a setter: assigning `obj.name = 5` runs it with 5. A common pattern keeps the real value in another property, often named with a leading `_`. In the example, the setter doubles what it is given, so after `m.v = 5`, reading `m.v` gives 10.",
+          "code": "const m = {\n  _v: 3,\n  get v() { return this._v; },\n  set v(x) { this._v = x * 2; },\n};\nm.v = 5;\nconsole.log(m.v, Object.keys(m).join());"
         },
         {
           "kind": "explain",
           "title": "Property flags",
-          "text": "Each property has flags: writable, enumerable (shows up in `Object.keys`) and configurable. `Object.defineProperty` sets them, and defaults every flag you leave out to false.",
-          "code": "const o = {};\nObject.defineProperty(o, \"id\", { value: 7 });\no.id = 8;\nconsole.log(o.id, Object.keys(o).length);"
+          "text": "Every property carries three flags besides its value. writable: can the value be changed? enumerable: is it listed by `Object.keys`, `for...in`, `JSON.stringify` and spread? configurable: can it be deleted or redefined? Properties made the usual way (`obj.x = 1` or in `{ }`) have all three set to true. `Object.getOwnPropertyDescriptor(obj, 'x')` shows a property's value and flags, as the example prints.",
+          "code": "const o = { x: 1 };\nconsole.log(Object.getOwnPropertyDescriptor(o, 'x'));"
+        },
+        {
+          "kind": "explain",
+          "title": "defineProperty and its defaults",
+          "text": "`Object.defineProperty(obj, name, descriptor)` creates or changes a property with exactly the flags you give, and every flag you leave out defaults to false. So `{ value: 42 }` makes a property that is read-only, hidden and undeletable. In non-strict code, assigning to it or deleting it is silently ignored (strict code, such as classes and modules, throws a TypeError instead). In the example, `id` keeps 42 through both, and it is missing from the keys and the JSON text because it isn't enumerable.",
+          "code": "const o = {};\nObject.defineProperty(o, 'id', { value: 42 });\no.id = 99;\ndelete o.id;\nconsole.log(o.id, Object.keys(o), JSON.stringify(o));"
+        },
+        {
+          "kind": "explain",
+          "title": "Accessors with defineProperty",
+          "text": "A descriptor can hold `get` and `set` functions instead of a value, making an accessor property. The other flags still default to false, so add `enumerable: true` if the property should be listed. In the example, `token` is defined with only `value` and `writable`, so it is readable but hidden from `JSON.stringify`; `label` is an accessor with `enumerable: true`, so it appears. Reading `label` runs its getter.",
+          "code": "const s = { theme: 'dark' };\nObject.defineProperty(s, 'token', { value: 'k-1', writable: true });\nObject.defineProperty(s, 'label', { get() { return this.theme + '!'; }, enumerable: true });\nconsole.log(s.token, JSON.stringify(s));"
+        },
+        {
+          "kind": "explain",
+          "title": "Spread copies values, not getters",
+          "text": "Copying an object with spread (or `Object.assign`) reads each enumerable property once and stores what it read as a plain value. A getter on the source is run during the copy, and the copy gets its result, not the getter. In the example, `copy.next` is the plain value 2, worked out when the copy was made; changing `base._n` afterwards only affects `base.next`, which runs its getter again and gives 11.",
+          "code": "const base = {\n  _n: 1,\n  get next() { return this._n + 1; },\n};\nconst copy = { ...base };\nbase._n = 10;\nconsole.log(copy.next, base.next);"
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet: assigning `meter.value` runs the setter, and reading it runs the getter.",
+          "text": "Step through the snippet: assigning `meter.value = 5` runs the setter, which stores 5 in `_value`, and reading `meter.value` runs the getter, so 5 is printed. `value` was defined with `enumerable: true`, so the keys are _value,value.",
           "trace": {
             "steps": [
               {
@@ -4135,10 +4470,25 @@
         {
           "kind": "recap",
           "points": [
-            "Accessors run functions on read and assignment.",
-            "Properties carry writable, enumerable and configurable flags.",
-            "`defineProperty` defaults omitted flags to false."
+            "`get`/`set` run functions when a property is read or assigned.",
+            "Properties have writable, enumerable and configurable flags; normal ones are all true.",
+            "`defineProperty` sets omitted flags to false: read-only, hidden, undeletable.",
+            "Spread runs getters and copies their results as plain values."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Property flags and descriptors",
+          "url": "https://javascript.info/property-descriptors"
+        },
+        {
+          "title": "javascript.info: Property getters and setters",
+          "url": "https://javascript.info/property-accessors"
+        },
+        {
+          "title": "MDN: Object.defineProperty()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/defineProperty"
         }
       ]
     },
@@ -4158,30 +4508,42 @@
         {
           "kind": "guess",
           "prompt": "What does this print?",
-          "code": "class A { hi() { return \"A\"; } }\nclass B extends A {}\nconsole.log(new B().hi());",
+          "code": "class Pet {\n  constructor(name) { this.name = name; }\n  hi() { return 'hi ' + this.name; }\n}\nconsole.log(new Pet('Rex').hi());",
           "choices": [
-            "A",
-            "undefined",
+            "hi Rex",
+            "hi undefined",
             "An error"
           ],
           "correct": 0,
-          "reveal": "`B` has no `hi` of its own, so lookup continues up the prototype chain and finds `A`'s method."
+          "reveal": "`new Pet('Rex')` runs the constructor, which stores the name on the new object; `hi` then reads it through `this`."
         },
         {
           "kind": "explain",
-          "title": "Shared methods",
-          "text": "Methods defined in a class live on its prototype, shared by every instance. The constructor sets up each instance's own fields.",
-          "code": "class Point {\n  constructor(x) { this.x = x; }\n  double() { return this.x * 2; }\n}\nconst p = new Point(4);\nconsole.log(p.double(), Object.hasOwn(p, \"double\"));"
+          "title": "Classes build objects",
+          "text": "A class is a blueprint for objects. `new Invoice(7)` creates a new object and runs the class's `constructor` with 7, where `this` is the new object, so `this.number = number` stores 7 on it. The methods written in the class, such as `total()`, can be called on every object it creates. Each object made by a class is called an instance of it, and `x instanceof Invoice` checks that. In the example, two instances hold their own numbers and share one `total` method.",
+          "code": "class Invoice {\n  constructor(number) { this.number = number; }\n  total() { return 100; }\n}\nconst inv = new Invoice(7);\nconst other = new Invoice(8);\nconsole.log(inv.number, other.number, inv.total(), inv instanceof Invoice);"
+        },
+        {
+          "kind": "explain",
+          "title": "Methods live on the prototype",
+          "text": "Methods aren't copied into each instance. They are stored once on `Invoice.prototype`, and every instance is linked to that prototype. Reading a property first looks at the object's own properties, then follows the link. Assigning `inv.total = ...` creates an own property on `inv` that is found first and hides the prototype method for `inv` only; `other` still finds the shared one. `delete inv.total` removes the own property, so `inv.total()` finds the prototype method again. `hasOwnProperty` tells own properties apart.",
+          "code": "class Invoice { total() { return 100; } }\nconst inv = new Invoice();\nconst other = new Invoice();\ninv.total = () => 5;\nconsole.log(inv.total(), other.total(), other.hasOwnProperty('total'));\ndelete inv.total;\nconsole.log(inv.total(), Invoice.prototype.total());"
         },
         {
           "kind": "explain",
           "title": "extends and super",
-          "text": "`extends` makes the subclass prototype inherit from the parent's; `super.method()` calls the parent's version.",
-          "code": "class Base { name() { return \"base\"; } }\nclass Child extends Base {\n  name() { return super.name() + \"+child\"; }\n}\nconsole.log(new Child().name());"
+          "text": "`class Dog extends Animal` makes Dog a subclass: Dog's prototype is linked to Animal's, so dogs get Animal's methods unless Dog defines its own with the same name (an override). Inside an override, `super.speak()` calls the parent's version with the same `this`. Calling `this.speak()` there would call the override itself, again and again, until the program stops with RangeError: Maximum call stack size exceeded. In the example, `Object.getPrototypeOf(Dog.prototype) === Animal.prototype` confirms the link.",
+          "code": "class Animal { speak() { return this.name + ' sound'; } }\nclass Dog extends Animal {\n  speak() { return super.speak() + ' bark'; }\n}\nconst pet = new Dog();\npet.name = 'Milo';\nconsole.log(pet.speak());\nconsole.log(Object.getPrototypeOf(Dog.prototype) === Animal.prototype);"
+        },
+        {
+          "kind": "explain",
+          "title": "Static and private members",
+          "text": "`static issued = 0` puts a property on the class itself, not on instances: you read it as `Ticket.issued`, and an instance has no `issued`. Inside a constructor, reach it through the class name or `this.constructor`, which is the class that made the object. A name starting with `#`, such as `#id`, is a private field: declared in the class body and usable only by code inside the class. A getter, `get id()`, can let outside code read it. In the example, each ticket gets the next number.",
+          "code": "class Ticket {\n  static issued = 0;\n  #id;\n  constructor() {\n    this.constructor.issued += 1;\n    this.#id = Ticket.issued;\n  }\n  get id() { return this.#id; }\n}\nconst a = new Ticket();\nconst b = new Ticket();\nconsole.log(a.id, b.id, Ticket.issued, a.issued);"
         },
         {
           "kind": "watch",
-          "text": "Step through `pet.speak()`: `Dog`'s method runs first, then `super.speak()` runs `Animal`'s method with the same `this`.",
+          "text": "Step through `pet.speak()`: `Dog`'s method runs first, then `super.speak()` runs `Animal`'s method with the same `this`, giving Milo sound bark. The prototype check prints true, and `Animal.kind`, a static property, prints animal.",
           "trace": {
             "steps": [
               {
@@ -4383,10 +4745,29 @@
         {
           "kind": "recap",
           "points": [
-            "Instances inherit methods through the prototype chain.",
-            "`extends` links prototypes; `super` reaches the parent.",
-            "`#private` fields stay inside the class; `static` members belong to the class."
+            "`new C(...)` runs the constructor with `this` as the new instance.",
+            "Methods live once on the prototype; own properties are found first and can shadow them.",
+            "`extends` links prototypes; `super.m()` calls the parent version.",
+            "`static` belongs to the class; `#private` fields only to code inside it."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Class basic syntax",
+          "url": "https://javascript.info/class"
+        },
+        {
+          "title": "javascript.info: Class inheritance",
+          "url": "https://javascript.info/class-inheritance"
+        },
+        {
+          "title": "javascript.info: Prototypal inheritance",
+          "url": "https://javascript.info/prototype-inheritance"
+        },
+        {
+          "title": "MDN: Private elements",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Private_elements"
         }
       ]
     },
@@ -4406,30 +4787,42 @@
         {
           "kind": "guess",
           "prompt": "What does this print?",
-          "code": "const nums = [10, 9, 1];\nnums.sort();\nconsole.log(nums.join(\",\"));",
+          "code": "console.log([10, 9, 1].sort().join());",
           "choices": [
             "1,9,10",
             "1,10,9",
             "10,9,1"
           ],
           "correct": 1,
-          "reveal": "Without a comparator, `sort` compares the numbers as strings, and \"10\" comes before \"9\"."
+          "reveal": "Without a comparison function, `sort` compares items as text: \"10\" comes before \"9\" because \"1\" comes before \"9\"."
         },
         {
           "kind": "explain",
-          "title": "map, filter, reduce",
-          "text": "`map` makes a new array of transformed values, `filter` a new array of the values that pass, `reduce` combines everything into one result. The source array is untouched.",
-          "code": "const xs = [1, 2, 3, 4];\nconst evens = xs.filter((x) => x % 2 === 0);\nconst sum = evens.reduce((s, x) => s + x, 0);\nconsole.log(evens.join(\",\"), sum, xs.length);"
+          "title": "map, filter and reduce",
+          "text": "Three methods cover most work on arrays, and none of them changes the original. `map(fn)` returns a new array of `fn(item)` for every item. `filter(fn)` returns a new array of the items for which `fn` returns true. `reduce(fn, start)` combines all items into one value (see the Functions lesson). They are often chained, each step working on the previous result. In the example: doubled is 16, 4, 22; the filter keeps 16 and 22; their sum is 38; and `scores` is unchanged.",
+          "code": "const scores = [8, 2, 11];\nconst doubled = scores.map((s) => s * 2);\nconst passing = doubled.filter((s) => s >= 10);\nconst total = passing.reduce((sum, s) => sum + s, 0);\nconsole.log(doubled.join(), passing.join(), total, scores.join());"
         },
         {
           "kind": "explain",
-          "title": "Sorting numbers",
-          "text": "Pass a comparator to sort numerically: it returns a negative number when `a` should come first.",
-          "code": "const nums = [10, 9, 1];\nnums.sort((a, b) => a - b);\nconsole.log(nums.join(\",\"));"
+          "title": "Reducing into an object",
+          "text": "`reduce` can build an object: start with `{}` and let each item add to it. The callback must return the accumulator, or the next step receives `undefined`. `acc[o.c]` uses brackets because the property name is in a variable. `a ?? b` gives `b` when `a` is `null` or `undefined` (the Destructuring lesson covers it), so `(acc[o.c] ?? 0)` starts each new customer at 0. In the example, Ann's orders add up to 9.",
+          "code": "const orders = [{ c: 'ann', t: 5 }, { c: 'bo', t: 3 }, { c: 'ann', t: 4 }];\nconst byCustomer = orders.reduce((acc, o) => {\n  acc[o.c] = (acc[o.c] ?? 0) + o.t;\n  return acc;\n}, {});\nconsole.log(JSON.stringify(byCustomer));"
+        },
+        {
+          "kind": "explain",
+          "title": "sort changes the array",
+          "text": "`sort()` sorts the array in place, changing the original, and returns that same array, not a copy. Without arguments it compares items as text, so 12 comes before 3 (the character 1 is before 3). To sort numbers, pass a comparison function: `(a, b) => a - b` gives smallest first, because a negative result puts `a` first. `toSorted()` takes the same argument but returns a sorted copy and leaves the original alone. In the example, `ordered` and `ranks` are the same array.",
+          "code": "const ranks = [3, 12, 5];\nconst ordered = ranks.sort();\nconsole.log(ordered.join(), ranks.join(), ordered === ranks);\nconsole.log([3, 12, 5].sort((a, b) => a - b).join());\nconst fixed = [3, 12, 5];\nconsole.log(fixed.toSorted((a, b) => a - b).join(), fixed.join());"
+        },
+        {
+          "kind": "explain",
+          "title": "Callbacks receive more than the item",
+          "text": "Array methods call your function with three arguments: the item, its index, and the whole array. A function that ignores the extras is fine, but one that takes an optional second parameter will use the index by accident. `parseInt(text, base)` turns text into a whole number, reading it in the given base. `['10', '20', '30'].map(parseInt)` calls `parseInt('20', 1)`, an impossible base, which gives `NaN`. Pass exactly what you mean: `map(Number)` or `map((s) => parseInt(s, 10))`.",
+          "code": "const raw = ['10', '20', '30'];\nconsole.log(raw.map(parseInt));\nconsole.log(raw.map(Number), raw.map((s) => parseInt(s, 10)));"
         },
         {
           "kind": "watch",
-          "text": "Step through the chain: `doubled`, `passing` and `total` are each new values, and `scores` never changes.",
+          "text": "Step through the chain: `doubled` is 16,4,22, `passing` keeps 16,22, and `total` is 38. Each is a new value, and `scores` never changes, so the first line prints 8,2,11.",
           "trace": {
             "steps": [
               {
@@ -4600,10 +4993,25 @@
         {
           "kind": "recap",
           "points": [
-            "`map`, `filter`, `reduce` return new results.",
-            "They don't change the source array.",
-            "Sort numbers with `(a, b) => a - b`."
+            "`map`, `filter` and `reduce` return new values and leave the array alone.",
+            "A reducer must return the accumulator; start with `{}` to build an object.",
+            "`sort` changes the array and compares as text unless given `(a, b) => a - b`; `toSorted` copies.",
+            "Callbacks get (item, index, array): `map(parseInt)` misuses the index."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Array methods",
+          "url": "https://javascript.info/array-methods"
+        },
+        {
+          "title": "MDN: Array.prototype.sort()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort"
+        },
+        {
+          "title": "MDN: parseInt()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/parseInt"
         }
       ]
     },
@@ -4623,30 +5031,42 @@
         {
           "kind": "guess",
           "prompt": "What does this print?",
-          "code": "const m = new Map();\nm.set({ id: 1 }, \"a\");\nconsole.log(m.get({ id: 1 }));",
+          "code": "const m = new Map();\nm.set({ id: 1 }, 'a');\nconsole.log(m.get({ id: 1 }));",
           "choices": [
             "a",
             "undefined",
             "An error"
           ],
           "correct": 1,
-          "reveal": "The two `{ id: 1 }` objects look alike but are different objects, and Map keys match by identity."
+          "reveal": "Object keys are compared by identity: the second `{ id: 1 }` is a different object, so nothing is stored under it."
         },
         {
           "kind": "explain",
-          "title": "Map",
-          "text": "A Map stores key-value pairs. Keys can be any value, including objects, and the entries keep their insertion order.",
-          "code": "const ages = new Map([[\"ann\", 31]]);\nages.set(\"bo\", 25);\nconsole.log(ages.size, ages.get(\"bo\"), [...ages.keys()].join(\",\"));"
+          "title": "Map: a key-value store",
+          "text": "A `Map` stores values under keys, and unlike a plain object any value can be a key: strings, numbers, even objects. `map.set(key, value)` stores (replacing any value already under that key), `map.get(key)` reads (undefined if absent), `map.has(key)` checks, `map.delete(key)` removes, and `map.size` counts the entries. `new Map([[k1, v1], [k2, v2]])` starts with entries. In the example, setting 'A' twice keeps one entry with the later value.",
+          "code": "const m = new Map([['A', 1]]);\nm.set('A', 2);\nm.set('B', 3);\nconsole.log(m.get('A'), m.has('C'), m.size);\nm.delete('B');\nconsole.log(m.size);"
         },
         {
           "kind": "explain",
-          "title": "Set",
-          "text": "A Set stores each value once, which makes removing duplicates easy.",
-          "code": "const tags = new Set([\"a\", \"b\", \"a\"]);\ntags.add(\"c\");\nconsole.log(tags.size, tags.has(\"a\"), [...tags].join(\",\"));"
+          "title": "How keys are compared",
+          "text": "Map keys are compared like `===`, with one exception: `NaN` counts as equal to itself, so it can be found again. Strings and numbers match by value. Objects match only by identity, the same object, so two object literals with the same contents are two different keys. In the example, the two `{ sku: 'A' }` objects make two entries, 'A' set twice makes one, and `NaN` set twice makes one: 4 entries.",
+          "code": "const lookup = new Map();\nlookup.set({ sku: 'A' }, 5);\nlookup.set({ sku: 'A' }, 5);\nlookup.set('A', 1);\nlookup.set('A', 2);\nlookup.set(NaN, 1);\nlookup.set(NaN, 2);\nconsole.log(lookup.size, lookup.get(NaN));"
+        },
+        {
+          "kind": "explain",
+          "title": "Set: unique values",
+          "text": "A `Set` holds values without duplicates: adding a value it already has does nothing. `new Set(list)` builds one from an array, `set.size` counts the distinct values, `set.has(x)` checks, and `[...set]` turns it back into an array. Uniqueness uses the same comparison as Map keys, so objects are only duplicates if they are the same object. To count distinct users in a list of objects, first `map` to the user ids (numbers), then make the Set.",
+          "code": "const visits = [{ user: 1 }, { user: 2 }, { user: 1 }];\nconsole.log(new Set(visits).size);\nconsole.log(new Set(visits.map((v) => v.user)).size);\nconsole.log([...new Set([3, 3, 1])]);"
+        },
+        {
+          "kind": "explain",
+          "title": "WeakMap: data attached to objects",
+          "text": "A `WeakMap` is a Map whose keys must be objects; any other key, such as a string, throws a TypeError. It holds its keys weakly: when nothing else in the program refers to a key object, the entry can be removed automatically. Because entries can disappear at any time, a WeakMap can't be listed: it has no `size`, no `keys()`, and `[...weak]` throws a TypeError, as the example shows. Use it to attach extra data to objects you don't own.",
+          "code": "const el = { id: 1 };\nconst meta = new WeakMap();\nmeta.set(el, 'x');\nconsole.log(meta.get(el), meta.get({ id: 1 }), meta.has(el), meta.size);"
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet: `set` on an existing key replaces its value, and the duplicate \"new\" is stored only once.",
+          "text": "Step through the snippet: `set` on the existing `key` replaces \"first\" with \"updated\", so the Map has 1 entry. The duplicate \"new\" is stored once, so the Set has 2 values, and the WeakMap finds `key`: true.",
           "trace": {
             "steps": [
               {
@@ -4839,10 +5259,25 @@
         {
           "kind": "recap",
           "points": [
-            "Map: any keys, insertion order, `size`.",
-            "Set: unique values.",
-            "WeakMap: object keys, weakly held, not iterable."
+            "Map: any key; `set` replaces; `size` counts entries.",
+            "Keys and Set values are compared by identity for objects; `NaN` matches itself.",
+            "Set keeps unique values: map objects to ids before counting.",
+            "WeakMap: object keys only, not listable, no size."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Map and Set",
+          "url": "https://javascript.info/map-set"
+        },
+        {
+          "title": "javascript.info: WeakMap and WeakSet",
+          "url": "https://javascript.info/weakmap-weakset"
+        },
+        {
+          "title": "MDN: Map",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map"
         }
       ]
     },
@@ -4869,23 +5304,35 @@
             "0 0"
           ],
           "correct": 1,
-          "reveal": "`||` falls back for any falsy value, including 0. `??` falls back only for `null` or `undefined`."
+          "reveal": "`||` replaces every falsy value, including 0; `??` only replaces `null` and `undefined`."
         },
         {
           "kind": "explain",
-          "title": "Destructuring",
-          "text": "Pull values out of objects and arrays into variables in one line; `...rest` collects what is left.",
-          "code": "const point = { x: 1, y: 2, z: 3 };\nconst { x, ...others } = point;\nconst [first, second] = [\"a\", \"b\", \"c\"];\nconsole.log(x, Object.keys(others).join(\",\"), first, second);"
+          "title": "Object destructuring",
+          "text": "`const { a, b } = obj;` copies `obj.a` and `obj.b` into variables of the same names. A default, `{ port = 8080 } = obj`, is used only when the property is `undefined` (missing counts as undefined); `null` is a real value and is kept. `...rest` at the end collects all remaining properties into a new object. In the example, `port` keeps null, `host` gets its default, and `rest` holds the leftovers.",
+          "code": "const { port = 8080, host = 'local', ...rest } = { port: null, host: undefined, tls: true };\nconsole.log(port, host, rest);"
+        },
+        {
+          "kind": "explain",
+          "title": "Array destructuring and swapping",
+          "text": "Square brackets destructure by position: `const [first, second] = list;`. A gap skips an item, and defaults work the same way. Destructuring also works in an assignment without `let` or `const`, which gives a neat swap: `[low, high] = [high, low]` builds a new array from the current values, then unpacks it, so the two variables trade values. In the example, `third` takes its default because the array has no third item, and the swap prints 3 10.",
+          "code": "const [first, , third = 'z'] = ['a', 'b'];\nconsole.log(first, third);\nlet low = 10, high = 3;\nif (low > high) [low, high] = [high, low];\nconsole.log(low, high);"
+        },
+        {
+          "kind": "explain",
+          "title": "Fallbacks: || or ??",
+          "text": "Both give a fallback, but for different values. `a || b` gives `b` whenever `a` is falsy: false, 0, '', `null`, `undefined` or `NaN`. `a ?? b`, the nullish operator, gives `b` only when `a` is `null` or `undefined` (together called nullish). So with `retries = 0`, `retries || 3` is 3, throwing away a real zero, while `retries ?? 3` keeps 0. Use `??` for \"use this if missing\" and `||` only when every falsy value should be replaced.",
+          "code": "const retries = 0;\nconst theme = null;\nconsole.log(retries || 3, retries ?? 3, theme ?? 'light');"
         },
         {
           "kind": "explain",
           "title": "Optional chaining",
-          "text": "`a?.b` stops and gives `undefined` when `a` is `null` or `undefined`, instead of throwing.",
-          "code": "const user = { address: null };\nconsole.log(user.address?.city);\nconsole.log(user.profile?.name ?? \"anonymous\");"
+          "text": "Reading a property of `undefined` throws a TypeError: `user.profile.city` fails when `profile` is missing. Optional chaining, `?.`, stops instead: if the part to its left is `null` or `undefined`, the whole chain gives `undefined`. Put it right after the part that may be missing: `u.profile?.city`. Writing `u?.profile.city` only protects against `u` itself being missing, so it still throws for a user without a profile. Combine it with `??` to give a fallback.",
+          "code": "const users = [{ profile: { city: 'Pune' } }, {}];\nconsole.log(users.map((u) => u.profile?.city ?? 'unknown').join());\nconsole.log(users[1].missing?.value);"
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet and watch `theme`, `retryLimit` and `rest`: `retries` is 0, so `||` replaces it but `??` would not.",
+          "text": "Step through the snippet and watch `theme`, `retryLimit` and `rest`: `theme` is null, so `??` gives light; `retries` is 0, so `||` replaces it with 3; `rest` holds theme and extra, so `rest.extra` is true; and `settings.missing?.value` is undefined.",
           "trace": {
             "steps": [
               {
@@ -5084,10 +5531,25 @@
         {
           "kind": "recap",
           "points": [
-            "Destructuring reads values into variables; `...rest` gathers the rest.",
-            "`?.` stops at null or undefined.",
-            "`??` falls back only for null/undefined; `||` for any falsy value."
+            "`{ a, b = default, ...rest } = obj`: defaults only for undefined.",
+            "`[a, b] = [b, a]` swaps two variables.",
+            "`??` falls back only for null/undefined; `||` for every falsy value.",
+            "Put `?.` right after the part that may be missing."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Destructuring assignment",
+          "url": "https://javascript.info/destructuring-assignment"
+        },
+        {
+          "title": "MDN: Nullish coalescing (??)",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Nullish_coalescing"
+        },
+        {
+          "title": "MDN: Optional chaining (?.)",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining"
         }
       ]
     },
@@ -5107,30 +5569,42 @@
         {
           "kind": "guess",
           "prompt": "What does this print?",
-          "code": "const a = { list: [1] };\nconst b = { ...a };\nb.list = [...a.list, 2];\nconsole.log(a.list.length, b.list.length);",
+          "code": "const a = { n: 1 };\nconst b = { ...a, n: 2 };\nconsole.log(a.n, b.n);",
           "choices": [
             "2 2",
             "1 2",
             "1 1"
           ],
           "correct": 1,
-          "reveal": "A new array was assigned to `b.list`, so `a.list` is untouched."
+          "reveal": "The spread makes a new object, and the later `n: 2` overrides the copied value in that new object only."
         },
         {
           "kind": "explain",
-          "title": "Copy along the path",
-          "text": "To change nested data immutably, copy each container on the path to the change and keep everything else.",
-          "code": "const state = { user: { name: \"Ari\", age: 30 }, n: 1 };\nconst next = { ...state, user: { ...state.user, age: 31 } };\nconsole.log(state.user.age, next.user.age, state.n === next.n);"
+          "title": "Update by copying",
+          "text": "Changing an object in place (mutating it) affects every part of the program holding a reference to it. That breaks features such as undo, which need the old state kept, and makes changes hard to detect: the old and new \"versions\" are the same object. The immutable style never changes existing objects; it makes a new object with the change: `{ ...state, count: state.count + 1 }`. Later properties override copied ones. Then `state === next` is false, and unchanged parts are still shared.",
+          "code": "const state = { user: { name: 'Ari' }, count: 1 };\nconst next = { ...state, count: state.count + 1 };\nconsole.log(state.count, next.count, state === next, state.user === next.user);"
         },
         {
           "kind": "explain",
-          "title": "Changes visible by identity",
-          "text": "Because changed parts are new objects, a quick `===` tells you what changed.",
-          "code": "const before = { a: { v: 1 }, b: { v: 2 } };\nconst after = { ...before, b: { v: 3 } };\nconsole.log(before.a === after.a, before.b === after.b);"
+          "title": "Array methods: copy or change",
+          "text": "Some array methods change the array they are called on: `push`, `pop`, `sort`, `reverse` and `splice`. Others leave it alone and return a new array: `concat`, `slice`, `map`, `filter`, and the copying versions `toSorted`, `toReversed` and `toSpliced`; spread, `[...list, 4]`, copies too. `Object.assign(target, extra)` changes `target`. In the example, only the last two lines change `list` and `meta`.",
+          "code": "const list = [3, 1, 2];\nconst meta = { page: 1 };\nlist.concat(4); [...list, 4]; list.toSorted((a, b) => a - b);\nconsole.log(list.join(), meta.page);\nlist.reverse();\nObject.assign(meta, { page: 2 });\nconsole.log(list.join(), meta.page);"
+        },
+        {
+          "kind": "explain",
+          "title": "Copy every level you change",
+          "text": "A spread copy is shallow, so to change something nested you copy each level on the way down. Changing one item in a list means a new list (`map`) with a new object for that item. The trap: `map` returns a new array, but if the callback changes the item it receives, `t.done = true`, it changes the shared original object. Return a new object instead: `t.id === 2 ? { ...t, done: true } : t`. In the example, `prev` keeps false and `next` has true.",
+          "code": "const prev = { todos: [{ id: 1, done: false }, { id: 2, done: false }] };\nconst next = {\n  ...prev,\n  todos: prev.todos.map((t) => (t.id === 2 ? { ...t, done: true } : t)),\n};\nconsole.log(prev.todos[1].done, next.todos[1].done, prev.todos[0] === next.todos[0]);"
+        },
+        {
+          "kind": "explain",
+          "title": "Object.freeze is shallow",
+          "text": "`Object.freeze(obj)` stops an object's own properties from being changed, added or removed. Writes to a frozen object are silently ignored in non-strict code and throw a TypeError in strict code. Freezing is shallow: a nested object is not frozen, so it can still change. In the example, adding `mode` is ignored, so it stays undefined, but `cfg.debug` changes to true because `cfg` itself was never frozen. `Object.isFrozen` reports which is which.",
+          "code": "const frozen = Object.freeze({ cfg: { debug: false } });\nfrozen.mode = 'x';\nfrozen.cfg.debug = true;\nconsole.log(frozen.mode, frozen.cfg.debug);\nconsole.log(Object.isFrozen(frozen), Object.isFrozen(frozen.cfg));"
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet: `next` is a new object, but `next.user` is the very same object as `state.user`.",
+          "text": "Step through the snippet: `next` is a new object with `count` 2 while `state.count` stays 1, so the first line prints 1 2; `state === next` is false; but `next.user` is the very same object as `state.user`, so the last line prints true.",
           "trace": {
             "steps": [
               {
@@ -5232,10 +5706,25 @@
         {
           "kind": "recap",
           "points": [
-            "Immutable updates create new containers along the changed path.",
-            "Unchanged parts are shared.",
-            "Identity (`===`) shows what changed."
+            "Update by making new objects: `{ ...obj, changed: value }`.",
+            "`push`, `sort`, `reverse`, `splice` and `Object.assign(target)` change things in place; `concat`, `slice`, `map`, `filter`, `toSorted` copy.",
+            "Copy every nested level you change; never change the item inside `map`.",
+            "`Object.freeze` is shallow; writes are ignored (non-strict) or throw (strict)."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "MDN: Object.freeze()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/freeze"
+        },
+        {
+          "title": "MDN: Array.prototype.toSorted()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/toSorted"
+        },
+        {
+          "title": "MDN: Array: copying and mutating methods",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array#copying_methods_and_mutating_methods"
         }
       ]
     },
@@ -5254,31 +5743,43 @@
       "steps": [
         {
           "kind": "guess",
-          "prompt": "What does this print?",
-          "code": "function* gen() {\n  console.log(\"start\");\n  yield 1;\n}\nconst it = gen();\nconsole.log(\"made\");",
+          "prompt": "What does this print first?",
+          "code": "function* g() {\n  console.log('start');\n  yield 1;\n}\nconst it = g();\nconsole.log('made');\nit.next();",
           "choices": [
             "start, then made",
-            "made",
-            "made, then start"
+            "made, then start",
+            "made only"
           ],
           "correct": 1,
-          "reveal": "Calling a generator function only creates an iterator; its body waits for the first `next()`."
+          "reveal": "Calling a generator function only creates an iterator; its body starts running at the first `next()`."
         },
         {
           "kind": "explain",
-          "title": "next() and done",
-          "text": "Each `next()` runs the generator until the next `yield` and returns `{ value, done }`. After the last yield, `done` is true.",
-          "code": "function* two() {\n  yield \"a\";\n  yield \"b\";\n}\nconst it = two();\nconsole.log(it.next().value, it.next().value, it.next().done);"
+          "title": "Iterables and for...of",
+          "text": "An iterable is any value that `for...of` can walk through, one item at a time: arrays, strings (character by character), Maps (as [key, value] pairs) and Sets. Spread, `[...x]`, works on any iterable too. Under the hood, the loop asks the value for an iterator, an object whose `next()` method returns `{ value, done }` each time it is called, until `done` is true. In the example, the string prints h and i, and the Map spreads into one pair.",
+          "code": "for (const ch of 'hi') console.log(ch);\nconsole.log([...new Map([['a', 1]])]);\nconst it = [7][Symbol.iterator]();\nconsole.log(it.next(), it.next());"
         },
         {
           "kind": "explain",
-          "title": "for...of uses iterators",
-          "text": "`for...of` calls `next()` for you until `done`, so generators plug straight into loops and spreads.",
-          "code": "function* upTo(n) {\n  for (let i = 1; i <= n; i++) yield i;\n}\nconsole.log([...upTo(3)].join(\",\"));"
+          "title": "Generators pause at yield",
+          "text": "A generator function, written `function*`, makes iterators easily. Calling it runs none of its body: it returns an iterator. Each `next()` runs the body until the next `yield`, pauses there, and returns `{ value: yieldedValue, done: false }`. When the body finishes, `next()` returns `{ value: undefined, done: true }`. In the example, made prints before start, because the body only begins at the first `next()`.",
+          "code": "function* ids() {\n  console.log('start');\n  yield 4;\n  yield 7;\n}\nconst seq = ids();\nconsole.log('made');\nconsole.log(seq.next().value, seq.next().value, seq.next().done);"
+        },
+        {
+          "kind": "explain",
+          "title": "Making an object iterable",
+          "text": "An object becomes iterable when it has a method under the special key `Symbol.iterator` that returns an iterator. Writing it as a generator method is the easy way: `*[Symbol.iterator]() { ... }`, where the square brackets let a computed value be the method name and `*` makes it a generator. Inside, `yield* list` yields every item of another iterable in turn. In the example, the object then spreads into an array and works in `for...of`.",
+          "code": "const roster = {\n  names: ['Ana', 'Bo'],\n  *[Symbol.iterator]() { yield* this.names; },\n};\nconsole.log([...roster].join('-'));\nfor (const n of roster) console.log(n);"
+        },
+        {
+          "kind": "explain",
+          "title": "Stopping early runs finally",
+          "text": "`try { ... } finally { ... }` runs the `finally` block whenever the `try` block is left, however that happens (Chapter 4 covers `try` fully). When a `for...of` loop ends early with `break`, it tells the generator to stop, which leaves the generator's `try` block, so its `finally` runs at that moment: before the code after the loop. In the example, 3 and 2 are printed, the loop breaks at 1, cleanup is printed, and then done.",
+          "code": "function* count(n) {\n  try {\n    while (n > 0) yield n--;\n  } finally {\n    console.log('cleanup');\n  }\n}\nfor (const n of count(3)) {\n  if (n < 2) break;\n  console.log(n);\n}\nconsole.log('done');"
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet: each `next()` resumes `ids` exactly as far as the next `yield`.",
+          "text": "Step through the snippet: each `next()` resumes `ids` exactly as far as the next `yield`. The first gives value 4; the second pauses at 7, so `done` is false; the third finishes the body, so `done` is true.",
           "trace": {
             "steps": [
               {
@@ -5366,10 +5867,29 @@
         {
           "kind": "recap",
           "points": [
-            "An iterator has `next()` returning `{ value, done }`.",
-            "A generator pauses at each `yield`.",
-            "Its body runs lazily, on demand."
+            "`for...of` and spread work on iterables: arrays, strings, Maps, Sets.",
+            "Calling a `function*` runs nothing; each `next()` runs to the next `yield`.",
+            "`*[Symbol.iterator]() { yield* list; }` makes an object iterable.",
+            "`break` in `for...of` stops the generator and runs its `finally`."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Generators",
+          "url": "https://javascript.info/generators"
+        },
+        {
+          "title": "javascript.info: Iterables",
+          "url": "https://javascript.info/iterable"
+        },
+        {
+          "title": "MDN: Iteration protocols",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Iteration_protocols"
+        },
+        {
+          "title": "MDN: try...catch (finally)",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch"
         }
       ]
     },
@@ -5389,30 +5909,42 @@
         {
           "kind": "guess",
           "prompt": "What does this print?",
-          "code": "try {\n  console.log(\"a\");\n  throw new Error(\"x\");\n  console.log(\"b\");\n} catch (e) {\n  console.log(\"c\");\n}",
+          "code": "try {\n  console.log('a');\n  throw new Error('stop');\n  console.log('b');\n} catch (e) {\n  console.log('c');\n}",
           "choices": [
             "a, b, c",
             "a, c",
             "a, b"
           ],
           "correct": 1,
-          "reveal": "`throw` jumps straight to `catch`; the rest of the `try` block is skipped."
+          "reveal": "`throw` leaves the `try` block at once, so b is skipped, and the `catch` block runs."
         },
         {
           "kind": "explain",
-          "title": "throw and catch",
-          "text": "`throw` stops the current code and jumps to the nearest `catch`. The caught value is usually an `Error` with a `name` and `message`.",
-          "code": "try {\n  throw new RangeError(\"too big\");\n} catch (error) {\n  console.log(error.name, error.message);\n}"
+          "title": "throw, try and catch",
+          "text": "`throw value` stops the normal flow of the program and hands `value`, usually an error object, to the nearest enclosing `try...catch`. The rest of the `try` block is skipped and the `catch (error)` block runs with what was thrown; `catch` without the `(error)` part is allowed when you don't need it. If nothing catches it, the error leaves the function, then its caller, and so on, and finally stops the program. JavaScript throws errors itself too: reading a property of `null` throws a TypeError.",
+          "code": "function check(n) {\n  try {\n    if (n < 0) throw new Error('negative');\n    return 'fine';\n  } catch (error) {\n    return error.message;\n  }\n}\nconsole.log(check(1), check(-1));\ntry { null.x; } catch (e) { console.log(e.name); }"
         },
         {
           "kind": "explain",
           "title": "finally always runs",
-          "text": "A `finally` block runs whether the `try` finished normally or threw, which makes it the place for clean-up.",
-          "code": "function run(fail) {\n  try {\n    if (fail) throw new Error(\"no\");\n    return \"ok\";\n  } catch {\n    return \"caught\";\n  } finally {\n    console.log(\"cleanup\");\n  }\n}\nconsole.log(run(false), run(true));"
+          "text": "A `finally` block runs when the `try` (and `catch`, if any) is left, whatever happened: normal completion, a caught error, or a `return`. When `try` or `catch` returns, the return value waits while `finally` runs, then the function returns. So in the example each call prints closing before its result is printed by the caller. `JSON.parse(text)` (Chapter 5) turns JSON text into a value and throws a SyntaxError on malformed text, which `catch` turns into 0 here.",
+          "code": "function read(raw) {\n  try {\n    return JSON.parse(raw).n;\n  } catch {\n    return 0;\n  } finally {\n    console.log('closing');\n  }\n}\nconsole.log(read('{\"n\":5}'));\nconsole.log(read('oops'));"
+        },
+        {
+          "kind": "explain",
+          "title": "A return in finally wins",
+          "text": "Because `finally` runs last, a `return` inside it replaces whatever was about to happen: a pending `return` from `try` or `catch`, or even an error on its way out. In the example, `grade(5)` returns pass from `try`, `grade(-1)` returns error from `catch`, but for `grade(0)` the `finally` block returns zero, overriding the pass that `try` had already chosen. This makes code hard to follow, so keep `finally` for cleanup, such as closing a file, and never return from it.",
+          "code": "function grade(n) {\n  try {\n    if (n < 0) throw new Error('bad');\n    return 'pass';\n  } catch {\n    return 'error';\n  } finally {\n    if (n === 0) return 'zero';\n  }\n}\nconsole.log(grade(5), grade(-1), grade(0));"
+        },
+        {
+          "kind": "explain",
+          "title": "Kinds of error",
+          "text": "`new Error(message)` makes an error object with `name` ('Error') and `message`. JavaScript has more specific kinds, each also an Error: `RangeError` (a value out of range), `TypeError` (wrong kind of value) and `SyntaxError` (bad text to parse). `e instanceof RangeError` checks the kind, so callers can react differently. When you catch and rethrow, `throw e` passes on the original; `throw new Error(e.message)` creates a new plain Error, so the kind is lost and `instanceof RangeError` becomes false.",
+          "code": "const e = new RangeError('too big');\nconsole.log(e.name, e.message, e instanceof RangeError, e instanceof Error);\ntry {\n  try { throw e; } catch (x) { throw new Error(x.message); }\n} catch (y) {\n  console.log(y instanceof RangeError);\n}"
         },
         {
           "kind": "watch",
-          "text": "Step through `parseCount(\"\")`: the `throw` skips the `return`, the `catch` prints the error name, and `finally` runs last.",
+          "text": "Step through `parseCount(\"\")`: the `throw` skips the `return`, the `catch` prints the error's name, RangeError, and `finally` runs last, printing checked.",
           "trace": {
             "steps": [
               {
@@ -5493,10 +6025,24 @@
         {
           "kind": "recap",
           "points": [
-            "`throw` jumps to the nearest `catch`.",
-            "`finally` runs either way.",
-            "Throw specific Error types so callers can tell failures apart."
+            "`throw` jumps to the nearest `catch`; uncaught errors travel up to the callers.",
+            "`finally` always runs, even after a `return`, and a `return` inside it wins.",
+            "Check the kind with `instanceof`; rethrow with `throw e` to keep it."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Error handling, \"try...catch\"",
+          "url": "https://javascript.info/try-catch"
+        },
+        {
+          "title": "MDN: try...catch",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch"
+        },
+        {
+          "title": "MDN: Error",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error"
         }
       ]
     },
@@ -5514,32 +6060,50 @@
       ],
       "steps": [
         {
+          "kind": "explain",
+          "title": "Results that arrive later",
+          "text": "Some work takes time: fetching data over the network, reading a file, waiting for a timer. JavaScript doesn't stop and wait; it hands you a promise, an object standing for a result that will arrive later. A promise starts pending and then settles once: fulfilled with a value, or rejected with an error. `Promise.resolve(x)` makes one already fulfilled with x, and `Promise.reject(err)` one already rejected. `new Promise((resolve) => ...)` makes your own: call `resolve(value)` when the work is done.",
+          "code": "const later = new Promise((resolve) => setTimeout(() => resolve(42), 10));\nlater.then((v) => console.log(v));\nconsole.log('waiting');"
+        },
+        {
           "kind": "guess",
           "prompt": "In what order are the lines printed?",
-          "code": "Promise.resolve(1).then((v) => console.log(\"then\", v));\nconsole.log(\"after\");",
+          "code": "Promise.resolve(1).then(() => console.log('then 1'));\nconsole.log('after');",
           "choices": [
             "then 1, after",
             "after, then 1",
             "only after"
           ],
           "correct": 1,
-          "reveal": "A `then` handler never runs immediately: it waits until the current code has finished."
+          "reveal": "A `then` handler never runs straight away, even for a promise that is already fulfilled: it runs after the current code has finished."
         },
         {
           "kind": "explain",
-          "title": "Chains pass values along",
-          "text": "Each `then` returns a new promise that fulfils with whatever the handler returns, so values flow down the chain.",
-          "code": "Promise.resolve(2)\n  .then((v) => v * 10)\n  .then((v) => console.log(v));"
+          "title": "then chains",
+          "text": "`promise.then(fn)` registers `fn` to run with the value once the promise is fulfilled, and returns a new promise for whatever `fn` returns. Chaining `.then` calls passes each result to the next step. Handlers always run later, after the code that set them up has finished, so in the example waiting is printed before 10. If a handler returns nothing, the next step receives `undefined`, as the second chain shows.",
+          "code": "Promise.resolve(2)\n  .then((v) => v + 3)\n  .then((v) => v * 2)\n  .then((v) => console.log(v));\nPromise.resolve(1).then(() => {}).then((v) => console.log(v));\nconsole.log('waiting');"
         },
         {
           "kind": "explain",
-          "title": "Errors skip to catch",
-          "text": "A throw (or a rejected promise) inside a handler skips the following `then` handlers until a `catch`.",
-          "code": "Promise.resolve()\n  .then(() => { throw new Error(\"boom\"); })\n  .then(() => console.log(\"skipped\"))\n  .catch((e) => console.log(\"caught\", e.message));"
+          "title": "Rejections skip to catch",
+          "text": "When a promise is rejected, or a handler throws an error, the chain skips every `.then` handler until it reaches a `.catch(fn)`. Whatever the catch handler returns becomes an ordinary fulfilled value for the next step, so the chain recovers. `.then(onOk, onFail)` with two functions handles both cases in one step. In the example, then 1 is skipped, the catch turns the error into fallback, and the last `then` prints then 2 fallback.",
+          "code": "Promise.reject(new Error('timeout'))\n  .then((v) => console.log('then 1', v))\n  .catch((e) => 'fallback')\n  .then((v) => console.log('then 2', v));"
+        },
+        {
+          "kind": "explain",
+          "title": "finally and rethrowing",
+          "text": "`.finally(fn)` runs `fn` whether the promise was fulfilled or rejected, and passes the original outcome through unchanged. A catch handler that throws produces a new rejection, which travels on to the next rejection handler. In the example, the first handler throws, the catch prints caught empty and throws again, finally prints cleanup and passes the error on, so the second function of the last `then` prints final gave up, and the first one never runs.",
+          "code": "Promise.resolve('')\n  .then((s) => { if (!s) throw new Error('empty'); return s; })\n  .catch((e) => { console.log('caught', e.message); throw new Error('gave up'); })\n  .finally(() => console.log('cleanup'))\n  .then(() => console.log('unreachable'), (e) => console.log('final', e.message));"
+        },
+        {
+          "kind": "explain",
+          "title": "Waiting for several promises",
+          "text": "`Promise.all(list)` fulfills with an array of all values, in the order of the list, once every promise has fulfilled; if any rejects, it rejects at once with that error. `Promise.allSettled(list)` never rejects: it waits for all and reports each one's status. `Promise.race(list)` settles like whichever promise settles first, fulfilled or rejected. `setTimeout(fn, ms, x)` calls `fn(x)` after ms milliseconds, so `slow` fulfills with c after 10 ms; `ok` and `bad` are settled already, so they win any race against it.",
+          "code": "const ok = () => Promise.resolve('a');\nconst bad = () => Promise.reject(new Error('x'));\nconst slow = () => new Promise((resolve) => setTimeout(resolve, 10, 'c'));\nconsole.log(await Promise.all([ok(), slow()]));\nconsole.log(await Promise.all([ok(), bad()]).catch((e) => 'rejected ' + e.message));\nconsole.log((await Promise.allSettled([ok(), bad()])).map((r) => r.status));\nconsole.log(await Promise.race([slow(), bad()]).catch(() => 'race rejected'));"
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet: \"scheduled\" prints first, and the chained value arrives afterwards.",
+          "text": "Step through the snippet: \"scheduled\" prints first, because the `then` handlers only run after the current code has finished. Then the chained value arrives: 2 + 3 is 5, and 5 × 2 prints 10.",
           "trace": {
             "steps": [
               {
@@ -5596,10 +6160,29 @@
         {
           "kind": "recap",
           "points": [
-            "`then` returns a new promise with the handler's return value.",
-            "A throw moves the chain to `catch`.",
-            "Handlers run after the current code finishes."
+            "A promise is a result that arrives later: fulfilled with a value or rejected with an error.",
+            "`then` handlers run later; each passes its return value on.",
+            "Errors skip to the next `catch`, whose return value recovers the chain; `finally` passes outcomes through.",
+            "`all` fails fast, `allSettled` never rejects, `race` follows the first to settle."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Promise",
+          "url": "https://javascript.info/promise-basics"
+        },
+        {
+          "title": "javascript.info: Promises chaining",
+          "url": "https://javascript.info/promise-chaining"
+        },
+        {
+          "title": "javascript.info: Error handling with promises",
+          "url": "https://javascript.info/promise-error-handling"
+        },
+        {
+          "title": "javascript.info: Promise API",
+          "url": "https://javascript.info/promise-api"
         }
       ]
     },
@@ -5619,30 +6202,42 @@
         {
           "kind": "guess",
           "prompt": "In what order are the lines printed?",
-          "code": "setTimeout(() => console.log(\"timer\"), 0);\nPromise.resolve().then(() => console.log(\"promise\"));\nconsole.log(\"now\");",
+          "code": "setTimeout(() => console.log('timer'), 0);\nPromise.resolve().then(() => console.log('promise'));\nconsole.log('now');",
           "choices": [
             "timer, promise, now",
             "now, promise, timer",
             "now, timer, promise"
           ],
           "correct": 1,
-          "reveal": "Synchronous code first, then microtasks (promise handlers), then tasks (timers)."
+          "reveal": "The current code runs to the end first; then promise handlers (microtasks) run before the timer (a task)."
         },
         {
           "kind": "explain",
-          "title": "Synchronous code first",
-          "text": "Everything on the current call stack finishes before any queued callback runs, however short the delay.",
-          "code": "setTimeout(() => console.log(\"later\"), 0);\nfor (let i = 0; i < 2; i++) console.log(\"loop\", i);"
+          "title": "One thing at a time",
+          "text": "JavaScript runs one piece of code at a time. Whatever is running always runs to its end without interruption. Callbacks that should happen later, a timer firing or a promise handler, don't interrupt it: they wait in a queue until the current code has finished. That is why `setTimeout(fn, 0)` doesn't run `fn` at once, even with a delay of 0: it puts `fn` in the queue, and the lines after it run first. The engine's loop of taking the next waiting callback and running it is called the event loop.",
+          "code": "setTimeout(() => console.log('timer'), 0);\nconsole.log('first');\nconsole.log('second');"
         },
         {
           "kind": "explain",
-          "title": "Microtasks before tasks",
-          "text": "When the stack empties, all queued promise reactions (microtasks) run before the next timer (task), even microtasks queued by other microtasks.",
-          "code": "setTimeout(() => console.log(\"task\"), 0);\nPromise.resolve()\n  .then(() => console.log(\"micro 1\"))\n  .then(() => console.log(\"micro 2\"));"
+          "title": "Tasks and microtasks",
+          "text": "There are two queues. Timers and events add tasks. Promise handlers (`then`, `catch`, `finally`, and code after an `await`) add microtasks. The rule: when the current code finishes, the engine runs every waiting microtask, including microtasks added while doing so, until none are left. Only then does it run the next task, after which it empties the microtasks again, and so on. So a promise handler set up after a timer still runs before it, as the example shows.",
+          "code": "console.log('sync');\nsetTimeout(() => console.log('task'), 0);\nPromise.resolve().then(() => console.log('microtask'));\nconsole.log('end');"
+        },
+        {
+          "kind": "explain",
+          "title": "Tracing the queues",
+          "text": "To predict the order, keep two lists. Run the main code, adding timers to the task list and handlers to the microtask list. Then empty the microtask list (adding to it as handlers make new ones), take one task, empty the microtasks again, and repeat. In the example: microtasks first, A, then B, which A queued. Then task 1, whose handler queues inner, which runs before task 2, because microtasks are emptied after every task.",
+          "code": "setTimeout(() => {\n  console.log('task 1');\n  Promise.resolve().then(() => console.log('inner'));\n}, 0);\nsetTimeout(() => console.log('task 2'), 0);\nPromise.resolve().then(() => {\n  console.log('A');\n  Promise.resolve().then(() => console.log('B'));\n});"
+        },
+        {
+          "kind": "explain",
+          "title": "Reading too early",
+          "text": "An `async` function (next lesson) runs like normal code until its first `await`, then pauses; the rest of it runs later as a microtask, while the caller carries on. Likewise, a promise's handlers run later. So a line written right after starting such work sees the old state. In the example, `save()` starts, but `done` is still false when it is printed straight after. Wait for the work first: `await save()` or `save().then(...)`, and the second print shows true.",
+          "code": "const state = { done: false };\nfunction save() {\n  return Promise.resolve().then(() => { state.done = true; });\n}\nsave();\nconsole.log(state.done);\nawait save();\nconsole.log(state.done);"
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet: the timer and the promise are queued, then \"end\" prints before either of them runs.",
+          "text": "Step through the snippet: \"sync\" prints, the timer and the promise handler are queued, and \"end\" prints before either runs. Then the microtask prints, and the timer task prints last.",
           "trace": {
             "steps": [
               {
@@ -5686,10 +6281,25 @@
         {
           "kind": "recap",
           "points": [
-            "The current code runs to completion first.",
-            "Then every microtask (promise reaction).",
-            "Then the next task (timer)."
+            "Running code always finishes before any queued callback starts.",
+            "Timers queue tasks; promise handlers and code after `await` queue microtasks.",
+            "All microtasks run before the next task, and again after every task.",
+            "A line right after starting async work sees the old state: wait for it first."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Event loop: microtasks and macrotasks",
+          "url": "https://javascript.info/event-loop"
+        },
+        {
+          "title": "javascript.info: Microtasks",
+          "url": "https://javascript.info/microtask-queue"
+        },
+        {
+          "title": "MDN: JavaScript execution model",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model"
         }
       ]
     },
@@ -5709,30 +6319,42 @@
         {
           "kind": "guess",
           "prompt": "In what order are the lines printed?",
-          "code": "async function go() {\n  console.log(\"in\");\n  await null;\n  console.log(\"resumed\");\n}\ngo();\nconsole.log(\"out\");",
+          "code": "async function f() {\n  console.log('in');\n  await null;\n  console.log('resumed');\n}\nf();\nconsole.log('out');",
           "choices": [
             "in, resumed, out",
             "in, out, resumed",
             "out, in, resumed"
           ],
           "correct": 1,
-          "reveal": "An async function runs synchronously until its first `await`, then pauses and lets the caller continue."
+          "reveal": "The body runs at once until `await`; the rest waits, so the caller prints out first."
         },
         {
           "kind": "explain",
-          "title": "Always a promise",
-          "text": "An `async` function returns a promise, even when it returns a plain value.",
-          "code": "async function two() {\n  return 2;\n}\nconst p = two();\nconsole.log(p instanceof Promise);\np.then((v) => console.log(v));"
+          "title": "async and await",
+          "text": "An `async function` always returns a promise: returning 5 fulfills it with 5, and throwing an error rejects it. Inside one, `await promise` pauses the function until the promise settles, then gives its value, or throws its error, so the code reads top to bottom like ordinary code. While it is paused, other code runs. `await` also works at the top level of modules and of this course's examples. In the example, both awaits give their values and `pair()` fulfills with AB.",
+          "code": "async function five() { return 5; }\nconsole.log(five() instanceof Promise);\nasync function pair() {\n  const a = await Promise.resolve('A');\n  const b = await Promise.resolve('B');\n  return a + b;\n}\nconsole.log(await pair());"
         },
         {
           "kind": "explain",
-          "title": "Sequential versus concurrent",
-          "text": "Awaiting one promise after another waits for each in turn. Start them first and await `Promise.all` to let independent work overlap.",
-          "code": "const wait = (v) => new Promise((r) => setTimeout(() => r(v), 10));\nasync function both() {\n  const [a, b] = await Promise.all([wait(\"a\"), wait(\"b\")]);\n  console.log(a + b);\n}\nboth();"
+          "title": "One after another, or together",
+          "text": "Each `await` waits for its promise before the next line starts, so awaiting two slow steps one after the other takes the sum of their times. To run them at the same time, start them all first and wait for all of them with `await Promise.all([...])`. In the example, the timers are 30 and 10 milliseconds. Awaited one by one, first finishes before second. Started together, quick finishes first, after 10 ms, and slow after 30 ms.",
+          "code": "const step = (name, ms) =>\n  new Promise((resolve) => setTimeout(() => { console.log('done ' + name); resolve(); }, ms));\nawait step('first', 30);\nawait step('second', 10);\nawait Promise.all([step('slow', 30), step('quick', 10)]);"
+        },
+        {
+          "kind": "explain",
+          "title": "await an array does not wait",
+          "text": "`await` only waits for a promise. An array of promises is not itself a promise, so `await list` gives back the array at once, while the work in it carries on in the background. That is why `await items.map((item) => save(item))` moves on before anything is saved. Wrap the array: `await Promise.all(items.map(...))` waits until every promise in it has fulfilled. In the example, the first count is 0 and the second 2.",
+          "code": "const saved = [];\nconst save = (item) => new Promise((resolve) => setTimeout(() => { saved.push(item); resolve(); }, 5));\nawait ['a', 'b'].map(save);\nconsole.log(saved.length);\nawait Promise.all(['c', 'd'].map(save));\nconsole.log(saved.length);"
+        },
+        {
+          "kind": "explain",
+          "title": "try/catch with await",
+          "text": "With `await`, an ordinary `try...catch` catches a rejected promise, because `await` turns the rejection into a thrown error. But `return promise` inside `try`, without `await`, hands the promise straight to the caller: the function is left before the promise rejects, so its `catch` never runs and the caller gets the rejection. `return await promise` waits inside the `try`, so the `catch` sees the error. In the example, `quick` rejects, while `careful` returns caught.",
+          "code": "async function fail() { throw new Error('bad'); }\nasync function quick() {\n  try { return fail(); } catch { return 'caught'; }\n}\nasync function careful() {\n  try { return await fail(); } catch { return 'caught'; }\n}\nconsole.log(await quick().catch(() => 'rejected'), await careful());"
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet: `readPair` pauses at its first `await`, \"started\" prints, and \"AB\" arrives later.",
+          "text": "Step through the snippet: `readPair` pauses at its first `await`, so \"started\" prints first. Then the function resumes, takes A and B, and the result AB is printed by `.then(console.log)`.",
           "trace": {
             "steps": [
               {
@@ -5806,10 +6428,25 @@
         {
           "kind": "recap",
           "points": [
-            "An async function always returns a promise.",
-            "`await` pauses only that function.",
-            "Start independent work before awaiting it to run it concurrently."
+            "An `async` function returns a promise; `await` pauses it until a promise settles.",
+            "Sequential awaits add up; start work first and `await Promise.all` to run it together.",
+            "`await` on an array doesn't wait: use `Promise.all`.",
+            "Use `return await` inside `try` so `catch` sees the rejection."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Async/await",
+          "url": "https://javascript.info/async-await"
+        },
+        {
+          "title": "MDN: async function",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function"
+        },
+        {
+          "title": "MDN: Promise.all()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all"
         }
       ]
     },
@@ -5827,6 +6464,12 @@
       ],
       "steps": [
         {
+          "kind": "explain",
+          "title": "Programs in many files",
+          "text": "Real programs are split into many files. In JavaScript each such file can be a module. A module has its own top-level scope: its variables are private to it. `export` in front of a declaration makes that name available to other modules, and `import { name } from './file.js'` brings it into another one. Code in modules always runs in strict mode. In the example, `main.js` can use `total` and `add`, but `secret` is never visible outside `ledger.js`, so its type there is undefined.",
+          "code": "// ledger.js\nconst secret = 1;\nexport let total = 0;\nexport function add(n) {\n  total += n;\n}\n\n// main.js\nimport { total, add } from './ledger.js';\nadd(5);\nconsole.log(total, typeof secret);"
+        },
+        {
           "kind": "guess",
           "prompt": "A module imports `count` and then calls the exporter's `increment()`. Does it see the new value of `count`?",
           "choices": [
@@ -5839,13 +6482,21 @@
         },
         {
           "kind": "explain",
-          "title": "Each module has its own scope",
-          "text": "Top-level variables in a module are private unless exported. Another module sees only what it imports."
+          "title": "Live, read-only imports",
+          "text": "An import is not a copy: it is a live view of the exporting module's variable, so after `increment()` the imported `count` reads 1. A `const before = count` taken earlier is an ordinary copy and keeps 0. The importer may read the name but not assign to it: `count += 1` throws a TypeError. `import * as counter` gives an object whose properties are all the exports, equally live and equally read-only. Declaring your own variable with the name of an import, such as `let count`, is a SyntaxError.",
+          "code": "// counter.js\nexport let count = 0;\nexport function increment() { count += 1; }\n\n// main.js\nimport { count, increment } from './counter.js';\nimport * as counter from './counter.js';\nconst before = count;\nincrement();\nconsole.log(before, count, counter.count);\ntry { count += 1; } catch (e) { console.log(e.name); }\ntry { counter.count = 5; } catch (e) { console.log(e.name); }"
         },
         {
           "kind": "explain",
-          "title": "Live, read-only bindings",
-          "text": "An imported name follows the exporting module's variable as it changes. The importer can read it but not assign to it: that throws a TypeError."
+          "title": "Each module runs once",
+          "text": "A module's code runs once, the first time any module imports it; every later import gets the same module, so all importers share its variables and objects. A file's imports are run before its own code, in the order written. `import './setup.js'`, with no names, runs a file only for its effects. In the example, `setup.js` pushes into the shared `list` before `main.js`'s own code runs, so `main.js` sees 1 item and setup ran is printed first.",
+          "code": "// store.js\nexport const list = [];\n\n// setup.js\nimport { list } from './store.js';\nlist.push('x');\nconsole.log('setup ran');\n\n// main.js\nimport { list } from './store.js';\nimport './setup.js';\nconsole.log(list.length);"
+        },
+        {
+          "kind": "explain",
+          "title": "Circular imports",
+          "text": "Two modules may import each other. Then one of them must run first while the other is still unfinished. When `main.js` imports `a.js`, which imports `b.js`, the imports run first: `b.js` runs before `a.js` has run any of its own code. If `b.js` reads `a`'s `const` or `let` export at that moment, the variable is in its temporal dead zone (Chapter 2) and a ReferenceError is thrown. In the example, the error is caught and printed. Functions called later, after both have finished, see both values.",
+          "code": "// a.js\nimport { b } from './b.js';\nexport const a = 'A';\n\n// b.js\nimport { a } from './a.js';\nexport const b = 'B';\ntry { console.log(a); } catch (e) { console.log(e.name); }\n\n// main.js\nimport './a.js';"
         },
         {
           "kind": "gotcha",
@@ -5854,10 +6505,25 @@
         {
           "kind": "recap",
           "points": [
-            "Modules have their own top-level scope.",
-            "Imports are live views of exported variables.",
-            "Imported names are read-only for the importer."
+            "A module has its own scope; `export` shares names, `import` brings them in.",
+            "Imports are live and read-only: assigning to one throws a TypeError.",
+            "A module runs once, its imports first; importers share its objects.",
+            "In circular imports, reading an unfinished `const` throws a ReferenceError."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Modules, introduction",
+          "url": "https://javascript.info/modules-intro"
+        },
+        {
+          "title": "javascript.info: Export and Import",
+          "url": "https://javascript.info/import-export"
+        },
+        {
+          "title": "MDN: JavaScript modules",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules"
         }
       ]
     },
@@ -5884,23 +6550,29 @@
             "{\"a\":null,\"b\":1}"
           ],
           "correct": 1,
-          "reveal": "JSON has no `undefined`, so properties holding it are left out entirely."
+          "reveal": "JSON has no `undefined`, so `JSON.stringify` leaves out properties holding it."
         },
         {
           "kind": "explain",
-          "title": "Only JSON-shaped data",
-          "text": "JSON knows strings, numbers, booleans, null, arrays and plain objects. Other values are dropped or converted: `NaN` becomes `null`, a Date becomes an ISO string.",
-          "code": "console.log(JSON.stringify([NaN, undefined, () => 1]));\nconsole.log(JSON.stringify({ d: new Date(0) }));"
+          "title": "JSON: data as text",
+          "text": "JSON is a text format for data, used to save it or send it over the network. It looks like JavaScript but is stricter: property names and strings must use double quotes, and there are no functions, comments or trailing commas. `JSON.stringify(value)` turns a value into JSON text; `JSON.parse(text)` turns JSON text back into a value, and throws a SyntaxError if the text isn't valid JSON, as with single quotes in the example. A third argument to `stringify`, such as 2, indents the text for reading.",
+          "code": "const text = JSON.stringify({ name: 'Ari', tags: ['a'] });\nconsole.log(text);\nconsole.log(JSON.parse(text).tags[0]);\ntry { JSON.parse(\"{'a':1}\"); } catch (e) { console.log(e.name); }"
         },
         {
           "kind": "explain",
-          "title": "Parsing gives plain data",
-          "text": "`JSON.parse` builds plain objects and arrays. Dates stay strings and class instances come back as plain objects without their methods.",
-          "code": "const back = JSON.parse(JSON.stringify({ d: new Date(0) }));\nconsole.log(typeof back.d, back.d);"
+          "title": "What stringify changes or drops",
+          "text": "JSON can only hold strings, numbers, true/false, null, arrays and plain objects, so `stringify` converts or drops everything else. In an object, properties holding `undefined` or a function are left out. In an array they can't be left out without shifting positions, so they become `null`. `NaN` and `Infinity` become `null` too. A Date becomes its ISO text (`toISOString`). A Map or Set becomes `{}`, losing its contents: convert it first, for example with `[...set]`.",
+          "code": "const data = { f: () => 1, gone: undefined, n: NaN, big: Infinity, list: [1, undefined, 3] };\nconsole.log(JSON.stringify(data));\nconsole.log(JSON.stringify({ when: new Date(0), s: new Set([1, 2]) }));\nconsole.log(JSON.stringify({ ids: [...new Set([1, 2])] }));"
+        },
+        {
+          "kind": "explain",
+          "title": "Parse gives back plain data",
+          "text": "Whatever went in, `JSON.parse` gives back only plain data: a saved Date comes back as a string, and a dropped property is simply missing. `Object.hasOwn(obj, key)` checks whether an object has its own property of that name. To rebuild richer values, pass a reviver, a function `(key, value) => ...` that `parse` calls for every property; whatever it returns is used instead. Returning `new Date(value)` for the date field turns the text back into a Date, so `getUTCFullYear()` works.",
+          "code": "const text = '{\"id\":9,\"due\":\"2024-05-01T10:00:00.000Z\"}';\nconsole.log(typeof JSON.parse(text).due);\nconst inv = JSON.parse(text, (key, value) => (key === 'due' ? new Date(value) : value));\nconsole.log(inv.due.getUTCFullYear(), Object.hasOwn(inv, 'id'), Object.hasOwn(inv, 'note'));"
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet: `hidden` disappears from `text`, `score` becomes null, and `when` becomes a string.",
+          "text": "Step through the snippet: `hidden` (undefined) disappears from `text`, `score` (NaN) becomes null, and `when` becomes a string. So `hasOwn` reports false for hidden, and the restored score is null.",
           "trace": {
             "steps": [
               {
@@ -6044,10 +6716,24 @@
         {
           "kind": "recap",
           "points": [
-            "`JSON.stringify` keeps only JSON-compatible values.",
-            "`undefined` properties vanish; `NaN` becomes null.",
-            "Parsing returns plain data: no dates, methods or prototypes."
+            "`stringify` makes JSON text; `parse` reads it and throws SyntaxError on bad text.",
+            "undefined and functions are dropped from objects and become null in arrays; NaN and Infinity become null.",
+            "Dates become strings and Maps/Sets become `{}`: convert before, rebuild with a reviver after."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: JSON methods, toJSON",
+          "url": "https://javascript.info/json"
+        },
+        {
+          "title": "MDN: JSON.stringify()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify"
+        },
+        {
+          "title": "MDN: JSON.parse()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse"
         }
       ]
     },
@@ -6067,30 +6753,48 @@
         {
           "kind": "guess",
           "prompt": "What does this print?",
-          "code": "console.log(/^\\d+$/.test(\"123\"));\nconsole.log(/^\\d+$/.test(\"12a\"));",
+          "code": "console.log(/cat/.test('concat'));\nconsole.log(/^cat/.test('concat'));",
           "choices": [
             "true, then true",
             "true, then false",
             "false, then false"
           ],
           "correct": 1,
-          "reveal": "`^` and `$` force the whole string to match `\\d+` (one or more digits), and \"12a\" ends with a letter."
+          "reveal": "Without anchors a pattern can match anywhere; `^` requires the match to start at the beginning."
         },
         {
           "kind": "explain",
-          "title": "Anchors and quantifiers",
-          "text": "`^` matches the start and `$` the end. `\\d` is a digit and `+` means one or more, so `^\\d+$` is \"only digits\".",
-          "code": "const onlyDigits = /^\\d+$/;\nconsole.log(onlyDigits.test(\"2024\"), /\\d+/.test(\"year 2024\"));"
+          "title": "Patterns",
+          "text": "A regular expression is a pattern for text, written between slashes: `/cat/`. `pattern.test(text)` returns true if the pattern matches somewhere in the text. Ordinary characters match themselves, case sensitively unless the pattern ends with the `i` flag. Special pieces match kinds of characters: `\\d` a digit, `\\w` a letter, digit or underscore, `\\s` a space or other whitespace, `.` any character. Square brackets list allowed characters: `[A-Z]` is one capital letter, `[a-z0-9]` a lower-case letter or digit.",
+          "code": "console.log(/cat/.test('concat'), /cat/i.test('CAT'));\nconsole.log(/\\d/.test('room 5'), /[A-Z]/.test('abc'));"
         },
         {
           "kind": "explain",
-          "title": "Groups capture",
-          "text": "Parentheses capture part of the match: `exec` returns the whole match at index 0 and each group after it.",
-          "code": "const m = /(\\w+)@(\\w+)\\.com/.exec(\"ada@mail.com\");\nconsole.log(m[1], m[2]);"
+          "title": "Anchors and counts",
+          "text": "`^` matches only at the start of the text and `$` only at the end, so `/^...$/` must match the whole text, with nothing before or after, not even a space. Counts follow the piece they repeat: `+` one or more, `*` zero or more, `?` optional, `{2}` exactly two, `{3,4}` three or four. So `/^[A-Z]{2}-\\d{3,4}$/` means: two capitals, a dash, then three or four digits, and nothing else. In the example, AB-123 and XY-9999 match; AB-12345 has too many digits and ab-123 is lower case.",
+          "code": "const code = /^[A-Z]{2}-\\d{3,4}$/;\nconsole.log(['AB-123', 'XY-9999', 'AB-12345', 'ab-123', 'AB-123 '].map((s) => code.test(s)).join());"
+        },
+        {
+          "kind": "explain",
+          "title": "Capture groups",
+          "text": "Parentheses in a pattern capture the part of the text they match. `pattern.exec(text)` returns an array for the first match, or `null` when there is none: item 0 is the whole match, item 1 the first group, item 2 the second, and so on. `text.match(pattern)` gives the same result for a pattern without the `g` flag. In the example, the whole match is item-42 and the group captured just the digits, 42. Captured parts are always strings.",
+          "code": "const m = /^item-(\\d+)$/.exec('item-42');\nconsole.log(m[0], m[1], typeof m[1]);\nconsole.log(/^item-(\\d+)$/.exec('item-x'));"
+        },
+        {
+          "kind": "explain",
+          "title": "Greedy and lazy",
+          "text": "Counts are greedy: they match as much text as they can while the rest of the pattern still matches. So in `<li>apple</li><li>pear</li>`, the pattern `<li>(.+)<\\/li>` lets `.+` run on to the last `</li>`, capturing apple</li><li>pear. (`\\/` is a slash inside a pattern.) Adding `?` after a count makes it lazy, matching as little as possible: `(.+?)` stops at the first `</li>` and captures apple.",
+          "code": "const html = '<li>apple</li><li>pear</li>';\nconsole.log(html.match(/<li>(.+)<\\/li>/)[1]);\nconsole.log(html.match(/<li>(.+?)<\\/li>/)[1]);"
+        },
+        {
+          "kind": "explain",
+          "title": "The g flag remembers its place",
+          "text": "The `g` (global) flag means \"all matches\": `text.match(/\\d+/g)` returns every match, and `replace(/l/g, ...)` replaces every one. But a pattern with `g` keeps a `lastIndex`, the position where its next search starts. After a successful `test`, `lastIndex` moves past the match, so testing the same pattern on the next string starts in the wrong place and can fail; after a failure it resets to 0. So results alternate, as in the example. Don't use `g` on a pattern you only `test` with.",
+          "code": "const isId = /^[A-Z]\\d+$/g;\nconsole.log(['A1', 'B2', 'C3'].map((id) => isId.test(id)).join());\nconsole.log('a1b22'.match(/\\d+/g), 'Hello'.replace(/l/g, 'L'));"
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet: `match` holds the whole string and the captured digits, and \"item-x\" fails the pattern.",
+          "text": "Step through the snippet: `match` holds the whole string, item-42, and the captured digits, 42. \"item-x\" has no digits after the dash, so the pattern fails: false.",
           "trace": {
             "steps": [
               {
@@ -6192,10 +6896,29 @@
         {
           "kind": "recap",
           "points": [
-            "`^` and `$` anchor the start and end.",
-            "`+` means one or more; `\\d` is a digit.",
-            "Groups capture parts; `g`/`y` regexes keep `lastIndex` state."
+            "`\\d`, `\\w`, `\\s`, `.` and `[A-Z]` match kinds of characters; `+ * ? {n,m}` count them.",
+            "`^` and `$` pin the match to the start and end.",
+            "`exec`/`match` give [whole, group1, ...] or null; counts are greedy unless followed by `?`.",
+            "A `g` pattern keeps `lastIndex`, so repeated `test` calls can alternate."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Patterns and flags",
+          "url": "https://javascript.info/regexp-introduction"
+        },
+        {
+          "title": "javascript.info: Quantifiers",
+          "url": "https://javascript.info/regexp-quantifiers"
+        },
+        {
+          "title": "javascript.info: Greedy and lazy quantifiers",
+          "url": "https://javascript.info/regexp-greedy-and-lazy"
+        },
+        {
+          "title": "MDN: RegExp: lastIndex",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/lastIndex"
         }
       ]
     },
@@ -6215,30 +6938,42 @@
         {
           "kind": "guess",
           "prompt": "What does this print?",
-          "code": "console.log(new Date(\"2024-01-01T00:00:00Z\").getTime() === new Date(\"2024-01-01T01:00:00+01:00\").getTime());",
+          "code": "const a = new Date('2024-01-01T00:00:00Z');\nconst b = new Date('2024-01-01T01:00:00+01:00');\nconsole.log(a.getTime() === b.getTime());",
           "choices": [
             "true",
             "false",
             "An error"
           ],
           "correct": 0,
-          "reveal": "Both strings name the same instant: midnight UTC is 01:00 at +01:00."
+          "reveal": "Midnight in UTC and 01:00 at one hour ahead of UTC are the same moment, so both give the same milliseconds."
         },
         {
           "kind": "explain",
-          "title": "A Date is an instant",
-          "text": "Inside, a Date is just a number of milliseconds since 1 January 1970 UTC. Strings with `Z` or an offset say exactly which instant they mean.",
-          "code": "const d = new Date(\"1970-01-01T00:00:01Z\");\nconsole.log(d.getTime());\nconsole.log(new Date(0).toISOString());"
+          "title": "A Date is one instant",
+          "text": "A `Date` object holds a single instant in time, stored as the number of milliseconds since the start of 1 January 1970 in UTC (Coordinated Universal Time, the world reference time). `date.getTime()` gives that number. `toISOString()` writes the instant as text in UTC, ending in Z, the marker for UTC. `new Date(0)` is that starting moment itself. Whatever time zone a date was written in, the stored instant is just this one number.",
+          "code": "const d = new Date(0);\nconsole.log(d.getTime(), d.toISOString());"
         },
         {
           "kind": "explain",
-          "title": "Show it in a named zone",
-          "text": "`toISOString()` always prints UTC. To show local time for a specific place, format with a named time zone instead of relying on the machine's.",
-          "code": "const d = new Date(\"2024-06-01T12:00:00Z\");\nconsole.log(d.toLocaleString(\"en-GB\", { timeZone: \"Asia/Tokyo\" }));"
+          "title": "Offsets in date strings",
+          "text": "A date string like `2024-01-02T00:00:00+05:30` names a local time and its offset from UTC: +05:30 means 5½ hours ahead of UTC, so this is 18:30 UTC on 1 January. `Z` means the offset is zero. Two strings with different local times and offsets can name the same instant, and then their `getTime()` values are equal. A date-only string such as `2024-05-01` is read as midnight UTC. A date-time without any offset is read as local time on the machine running it, so it differs between machines.",
+          "code": "const india = new Date('2024-01-02T00:00:00+05:30');\nconsole.log(india.toISOString());\nconsole.log(india.getTime() === new Date('2024-01-01T18:30:00Z').getTime());"
+        },
+        {
+          "kind": "explain",
+          "title": "Comparing dates",
+          "text": "Dates are objects, so `===` asks \"the same object?\", not \"the same instant?\": two separate Date objects are never `===`, even for the same moment. Compare their numbers instead: `a.getTime() === b.getTime()`. For before and after, `<` and `>` work directly on dates, because they convert both sides to numbers. In the example, 09:00 at +02:00 and 07:00Z are the same instant, so only the `===` test says false.",
+          "code": "const cutoff = new Date('2024-06-01T09:00:00+02:00');\nconst received = new Date('2024-06-01T07:00:00Z');\nconsole.log(received === cutoff, received.getTime() === cutoff.getTime());\nconsole.log(received < new Date('2024-06-02T00:00:00Z'));"
+        },
+        {
+          "kind": "explain",
+          "title": "UTC parts and months from 0",
+          "text": "`Date.UTC(year, month, day)` gives the milliseconds for a UTC date, and months count from 0: January is 0, February 1, December 11. `getUTCMonth()` and `setUTCMonth()` read and change the month in UTC (`getMonth()` and friends use the machine's time zone instead). Setting a day that doesn't exist rolls over: 31 January plus one month asks for 31 February, and 2024's February has 29 days, so it becomes 2 March. `toISOString().slice(0, 10)` keeps the YYYY-MM-DD part.",
+          "code": "const due = new Date(Date.UTC(2024, 0, 31));\ndue.setUTCMonth(due.getUTCMonth() + 1);\nconsole.log(due.toISOString().slice(0, 10));\nconsole.log(new Date('2024-05-01').getTime() === Date.UTC(2024, 4, 1));"
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet: the +05:30 time and the Z time give the same millisecond count.",
+          "text": "Step through the snippet: the +05:30 time is printed in UTC as 2024-01-01T18:30:00.000Z, its millisecond count is printed, and the Z time names the same instant, so the comparison prints true.",
           "trace": {
             "steps": [
               {
@@ -6340,10 +7075,25 @@
         {
           "kind": "recap",
           "points": [
-            "A Date stores an instant as milliseconds since the epoch.",
-            "`Z` or an offset identifies the instant.",
-            "Format for a named time zone; avoid machine-local getters in checks."
+            "A Date is one instant: milliseconds since 1970 in UTC.",
+            "Offsets (`+05:30`, `Z`) say how a local time relates to UTC; date-only strings are UTC.",
+            "Compare with `getTime()`, never `===`.",
+            "Months count from 0, and out-of-range days roll over."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "javascript.info: Date and time",
+          "url": "https://javascript.info/date"
+        },
+        {
+          "title": "MDN: Date",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date"
+        },
+        {
+          "title": "MDN: Date.UTC()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/UTC"
         }
       ]
     },
@@ -6363,30 +7113,42 @@
         {
           "kind": "guess",
           "prompt": "What does this print?",
-          "code": "const xs = [1, 2];\nlet sum = 0;\nfor (let i = 0; i <= xs.length; i++) sum += xs[i];\nconsole.log(sum);",
+          "code": "const list = [1, 2];\nlet sum = 0;\nfor (let i = 0; i <= list.length; i++) sum += list[i];\nconsole.log(sum);",
           "choices": [
             "3",
             "NaN",
             "An error"
           ],
           "correct": 1,
-          "reveal": "`<=` visits index 2, which doesn't exist; `xs[2]` is undefined, and adding undefined gives NaN."
+          "reveal": "The loop reads `list[2]`, which is undefined, and adding undefined to a number gives NaN."
         },
         {
           "kind": "explain",
           "title": "Off by one",
-          "text": "Arrays run from index 0 to `length - 1`. A loop with `<=` reads one element past the end.",
-          "code": "const xs = [\"a\", \"b\"];\nconsole.log(xs[xs.length], xs[xs.length - 1]);"
+          "text": "An array of length n has indexes 0 to n - 1, so a loop over it runs while `i < list.length`. Writing `<=` runs one extra time and reads `list[list.length]`, which doesn't exist. That is not an error in JavaScript: it gives `undefined`, and `undefined` added to a number gives `NaN`. NaN then spreads, since any arithmetic with NaN gives NaN, so the mistake shows up far from where it happened. `Number.isNaN(x)` checks for it.",
+          "code": "const prices = [125, 250];\nconsole.log(prices[2], 5 + undefined);\nlet total = 0;\nfor (let i = 0; i < prices.length; i++) total += prices[i];\nconsole.log(total, Number.isNaN(total));"
         },
         {
           "kind": "explain",
-          "title": "Strings that look like numbers",
-          "text": "Values read from forms or URLs are strings, and `+` on a string joins instead of adding. Convert first.",
-          "code": "const qty = \"2\";\nconsole.log(qty + 1, Number(qty) + 1);"
+          "title": "Numbers that are really text",
+          "text": "Values from forms, URLs and files arrive as strings. `+` with a string on either side joins text, so `2000 + '500'` is the string 2000500. Convert first. `Number(text)` converts the whole text and gives NaN if any of it isn't a number (and 0 for an empty string). `parseInt(text, 10)` and `parseFloat(text)` read a number from the start of the text and ignore what follows, so `parseFloat('5.5kg')` is 5.5.",
+          "code": "console.log(2000 + '500', 2000 + Number('500'));\nconsole.log(Number('5 0'), Number(''), parseFloat('5.5kg'), parseInt('500', 10));"
+        },
+        {
+          "kind": "explain",
+          "title": "map needs a return for every item",
+          "text": "`map` always returns an array of the same length, with whatever the callback returned for each item. A callback that returns only inside an `if` returns `undefined` for every item that skips it, so those places hold `undefined`. To keep an item unchanged, return it: `return line;` after the `if`. To drop items, use `filter` instead. In the example, the first item has no return, so the result is [ undefined, 4 ] and its length is still 2.",
+          "code": "const doubled = [1, 2].map((x) => {\n  if (x > 1) return x * 2;\n});\nconsole.log(doubled, doubled.length);\nconsole.log([1, 2].map((x) => (x > 1 ? x * 2 : x)));"
+        },
+        {
+          "kind": "explain",
+          "title": "Counting windows",
+          "text": "`list.slice(start, end)` copies the items from `start` up to, but not including, `end`. A window of `size` items starting at `start` is `slice(start, start + size)`. The last window must end at the end of the list, so the last start is `length - size`, and the loop must include it: `start <= length - size`, giving `length - size + 1` windows. Writing `<` misses the last one. In the example, 4 readings give 3 windows of 2.",
+          "code": "const readings = [4, 8, 6, 10];\nconst size = 2;\nconst windows = [];\nfor (let start = 0; start <= readings.length - size; start++) {\n  windows.push(readings.slice(start, start + size));\n}\nconsole.log(windows.length, windows[2]);"
         },
         {
           "kind": "watch",
-          "text": "Step through the loop and watch `total`: the last round adds `prices[2]`, which is undefined, and `total` turns into NaN.",
+          "text": "Step through the loop and watch `total`: 125, then 375, but the last round adds `prices[2]`, which is undefined, so `total` turns into NaN. The second line confirms it: true.",
           "trace": {
             "steps": [
               {
@@ -6541,10 +7303,25 @@
         {
           "kind": "recap",
           "points": [
-            "Check loop bounds: `<` length, not `<=`.",
-            "Missing elements are undefined; undefined in arithmetic gives NaN.",
-            "Trace the actual values before fixing."
+            "Loop while `i < length`; reading past the end gives undefined, and arithmetic with it gives NaN.",
+            "Convert form strings with `Number`, `parseInt` or `parseFloat` before adding.",
+            "A `map` callback must return for every item; use `filter` to drop items.",
+            "`slice(start, end)` excludes `end`; n items hold n - size + 1 windows."
           ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "MDN: What went wrong? Troubleshooting JavaScript",
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/What_went_wrong"
+        },
+        {
+          "title": "MDN: Number() constructor",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/Number"
+        },
+        {
+          "title": "MDN: Array.prototype.slice()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/slice"
         }
       ]
     }
@@ -8267,7 +9044,7 @@
       ],
       "stage": 1,
       "type": "predict_output",
-      "prompt": "Predict the output of the lesson snippet, including the line that reports the type, then run it.",
+      "prompt": "Predict the three lines the lesson snippet prints about `state` and `next`, then run it.",
       "answerKey": null,
       "hints": [],
       "difficulty": 1
