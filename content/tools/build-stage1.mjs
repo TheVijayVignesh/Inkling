@@ -401,7 +401,9 @@ for (const e of entries) {
       case 'explain':
         if (!st.title || !st.text) problem(sat, 'explain: title and text');
         if (st.code) await stepCodeRuns(sat, st);
-        out.push({ kind: 'explain', title: st.title, text: st.text, ...(st.code ? { code: st.code } : {}) });
+        // Svelte examples that import other components keep those files, so the lesson preview can mount them.
+        const extra = track === 'svelte' && st.verify?.files ? Object.fromEntries(Object.entries(st.verify.files).filter(([n]) => n !== (st.verify.as ?? st.verify.entry ?? 'App.svelte') && !(st.verify.as && n === st.verify.entry))) : null;
+        out.push({ kind: 'explain', title: st.title, text: st.text, ...(st.code ? { code: st.code } : {}), ...(extra && Object.keys(extra).length ? { files: extra } : {}) });
         break;
       case 'watch': {
         const code = st.code ?? lesson.snippet;

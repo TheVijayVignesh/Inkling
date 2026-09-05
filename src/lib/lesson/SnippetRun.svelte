@@ -10,7 +10,7 @@
   import { compileApp, mountApp, svelteRuntime, SvelteCompileError, type MountHandle } from '../runner/svelte';
   import type { RunLine } from '../runner/sandbox';
 
-  let { language, snippet, onran }: { language: 'svelte' | 'sql'; snippet: string; onran: () => void } = $props();
+  let { language, snippet, onran, files = {} }: { language: 'svelte' | 'sql'; snippet: string; onran: () => void; files?: Record<string, string> } = $props();
 
   /** SvelteKit route/server files: the snippet starts with a `// src/...` file header instead of markup. */
   const isKitSnippet = (s: string) => /^\s*\/\/\s*src\//.test(s);
@@ -42,7 +42,7 @@
         handle?.stop();
         lines = [];
         const runtime = await svelteRuntime();
-        const app = await compileApp({ files: {}, entry: { path: 'App.svelte', source: snippet }, placeholders: true });
+        const app = await compileApp({ files, entry: { path: 'App.svelte', source: snippet }, placeholders: true });
         note = app.placeholders.length ? `${app.placeholders.join(', ')} is not part of the lesson, so a labelled placeholder stands in for it.` : null;
         handle = mountApp(preview!, app, runtime.modules, undefined, (l) => (lines = [...lines, l]), (why) => (note = why));
         const r = await handle.ready;

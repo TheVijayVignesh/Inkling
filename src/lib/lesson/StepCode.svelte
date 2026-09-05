@@ -8,7 +8,7 @@
   import type { RunResult } from '../runner/sandbox';
   import type { Language } from '../types';
 
-  let { code, lang, label }: { code: string; lang: Language; label: string } = $props();
+  let { code, lang, label, files }: { code: string; lang: Language; label: string; files?: Record<string, string> } = $props();
   let result = $state<RunResult | null>(null);
   let busy = $state(false);
   // Several ES module files shown together can't run as one snippet; their output is verified by the content build.
@@ -29,7 +29,7 @@
     <div><InkButton variant="secondary" onclick={run} disabled={busy}>{busy ? 'Running…' : result ? 'Run again' : 'Run'}</InkButton></div>
     {#if result}<RunOutput {result} />{/if}
   {:else}
-    <SnippetRun language={lang} snippet={code} onran={() => {}} />
+    <SnippetRun language={lang} snippet={code} {files} onran={() => {}} />
   {/if}
 </div>
 

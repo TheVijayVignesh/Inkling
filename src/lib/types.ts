@@ -45,7 +45,7 @@ export interface JsTrace {
 /** (+) Lesson steps (M10): guess first, explain, watch it run, watch out, recap. */
 export type LessonStep =
   | { kind: 'guess'; prompt: string; code?: string; choices: string[]; correct: number; reveal: string }
-  | { kind: 'explain'; title: string; text: string; code?: string }
+  | { kind: 'explain'; title: string; text: string; code?: string; /** (+) Other files the Svelte example imports. */ files?: Record<string, string> }
   | { kind: 'watch'; text: string; code?: string; trace?: JsTrace }
   | { kind: 'gotcha'; text: string; code?: string }
   | { kind: 'recap'; points: string[] }

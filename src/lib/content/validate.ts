@@ -77,6 +77,7 @@ function checkStep(st: unknown, at: string, out: string[]) {
       break;
     case 'explain':
       if (!isStr(st.title) || !isStr(st.text)) out.push(`${at}: explain needs title and text`);
+      if (st.files !== undefined && !(isObj(st.files) && Object.values(st.files).every(isStr))) out.push(`${at}.files: { [path]: source }`);
       break;
     case 'watch':
       if (!isStr(st.text)) out.push(`${at}.text: string required`);

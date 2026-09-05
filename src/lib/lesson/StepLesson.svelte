@@ -129,7 +129,7 @@
         />
       {:else if s.kind === 'explain'}
         <p class="prose text"><InlineText text={s.text} /></p>
-        {#if s.code}<StepCode code={s.code} {lang} label="Example: {s.title}" />{/if}
+        {#if s.code}<StepCode code={s.code} {lang} files={s.files} label="Example: {s.title}" />{/if}
       {:else if s.kind === 'watch'}
         <p class="prose text"><InlineText text={s.text} /></p>
         {#if lang === 'js' && s.trace}
