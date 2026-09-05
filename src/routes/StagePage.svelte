@@ -14,7 +14,7 @@
   import { router } from '../lib/router.svelte';
   import BossList from '../lib/boss/BossList.svelte';
   import { bestStars, checkpointQuestions } from '../lib/progress/checkpoint';
-  import { track } from '../lib/track.svelte';
+  import { track, TRACK_LABELS } from '../lib/track.svelte';
   import { partsDone } from '../lib/lesson/stepProgress';
   import type { Stage } from '../lib/types';
 
@@ -35,7 +35,7 @@
     if (!snap || !pack) return;
     store.questionStatus(pack.questions.map((q) => q.id)).then((s) => (status = s));
     store.allEvents().then((e) => (stars = bestStars(e, track.current)));
-    parts = partsDone(pack.lessons.map((l) => l.id));
+    parts = partsDone([...pack.lessons.map((l) => l.id), ...(pack.primer ? [pack.primer.id] : [])]);
   });
 
   // Stage 1 (M10): one list grouped by chapter (a single group for packs without chapters); one row per concept.
@@ -64,6 +64,8 @@
     : { icon: '', word: 'Not started', cls: '' };
 
   const solved = $derived(ov ? ov.questionIds.filter((id) => status[id]?.solved).length : 0);
+  const needsText = (x: { language: 'js' | 'svelte' | 'sql'; upTo: number }) =>
+    `${TRACK_LABELS[x.language]} ${x.upTo === 0 ? 'Chapter 0' : `Chapters 0–${x.upTo}`}`;
   const pctText = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
   /** Mastery %, shown once there is enough evidence for it to mean something (one right answer is not "100%"). */
   const shownPct = (c: Pick<StageConcept, 'mastered' | 'questions' | 'value'>) =>
@@ -155,6 +157,7 @@
       <div class="chapters" data-testid="stage-lessons">
         {#each groups as g (g.n)}
           {@const m = g.rows.filter((r) => r.c?.mastered).length}
+          {@const h = pack?.chapters?.find((x) => x.stage === 1 && x.n === g.n)}
           <details class="acc" open={g.n === openCh} data-testid="chapter-{g.n ?? 'all'}">
             <summary>
               {#if g.n !== null}<span class="num display" aria-hidden="true">{g.n}</span>{/if}
@@ -162,7 +165,26 @@
               <span class="bar" aria-hidden="true"><i style:width="{g.rows.length ? (m / g.rows.length) * 100 : 0}%"></i></span>
               <span class="small">{m} of {g.rows.length} mastered{#if stars[g.n ?? -1]} · {'★'.repeat(stars[g.n ?? -1])}{/if}</span>
             </summary>
+            {#if h?.needs}
+              <p class="prose do-first" data-testid="chapter-needs-{g.n}">
+                Do first: <a href="#/stage?n=1&ch={h.needs.upTo}" onclick={() => track.set(h.needs!.language)}>{needsText(h.needs)}</a>.
+                This chapter uses what they teach (suggested, nothing is locked).
+              </p>
+            {/if}
             <ul class="rows">
+              {#if g.n === 0 && pack?.primer}
+                {@const pr = pack.primer}
+                {@const read = parts[pr.id] ?? 0}
+                <li class="crow {read >= pr.steps.length ? 'done' : read ? 'half' : 'next'}" data-testid="primer-row">
+                  <span class="st" aria-hidden="true">{read >= pr.steps.length ? '✓' : '▶'}</span>
+                  <span class="ctitle">
+                    <strong>Start here: {pr.title}</strong>
+                    <span class="small">Reading, about {pr.minutes} minutes · {read} of {pr.steps.length} parts done · self-checks, not scored</span>
+                  </span>
+                  <span></span><span></span>
+                  <a class="act" class:primary={read < pr.steps.length} href="#/primer?track={track.current}">{read >= pr.steps.length ? 'Reread' : read ? 'Continue' : 'Start'}<span class="visually-hidden">: {pr.title}</span></a>
+                </li>
+              {/if}
               {#each g.rows as r (r.id)}
                 {@const rs = rowState(r)}
                 {@const done = r.questionIds.filter((id) => status[id]?.solved).length}
@@ -400,6 +422,10 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+  }
+  .do-first {
+    margin: 4px 0 8px;
+    font-size: 15px;
   }
   .acc {
     background: var(--panel);

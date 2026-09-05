@@ -43,9 +43,10 @@ test('home shows the JavaScript curriculum; Svelte and SQL are live tracks; Stag
   await expect(page.getByTestId('lang-js')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('lang-svelte')).toHaveAttribute('title', /32 concepts/);
   await expect(page.getByTestId('lang-sql')).toHaveAttribute('title', /30 concepts/);
-  // New learners start at Chapter 0.
-  await expect(page.getByTestId('continue-title')).toHaveText('Running code and console.log');
+  // New learners start at Chapter 0, with the primer first.
+  await expect(page.getByTestId('continue-title')).toHaveText('Start here: What programming is');
   await expect(page.getByTestId('continue')).toContainText('Stage 1 · Chapter 0 · Lesson 1 of 8');
+  await expect(page.getByTestId('continue')).toContainText('lesson 1: Running code and console.log');
   await expect(page.getByRole('link', { name: /CH 0\s*First steps/ })).toBeVisible();
   await expect(page.getByTestId('stage-1')).toContainText('Open');
   await expect(page.getByTestId('stage-2')).toContainText('Master Stage 1 at 80%');
@@ -67,9 +68,28 @@ test('home shows the JavaScript curriculum; Svelte and SQL are live tracks; Stag
   await expect(page.getByTestId('checkpoint-result')).toContainText('0 of 5 answered');
 });
 
+test('the primer: reading pages, unscored self-checks, then lesson 1; listed first in Chapter 0', async ({ page }) => {
+  await page.goto('/#/');
+  await page.getByRole('button', { name: 'Read the primer' }).click();
+  await expect(page.getByRole('heading', { name: 'What programming is', level: 1 })).toBeVisible();
+  await expect(page.getByTestId('step-explain').first()).toContainText('A program is a list of instructions');
+  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all parts' }).click();
+  const self = page.getByTestId('step-selfcheck').first();
+  await expect(self).toContainText('Not scored');
+  await self.getByRole('button', { name: 'one, three' }).click();
+  await expect(self.getByTestId('guess-verdict')).toContainText('You got it!');
+  await page.getByRole('button', { name: 'Finish the primer ✓' }).click();
+  await page.getByRole('link', { name: 'Start lesson 1: Running code and console.log →' }).click();
+  await expect(page.getByRole('heading', { name: 'Running code and console.log', level: 1 })).toBeVisible();
+  // The stage page lists it first in Chapter 0, with the parts done.
+  await page.goto('/#/stage?n=1&ch=0');
+  await expect(page.getByTestId('primer-row')).toContainText('Start here: What programming is');
+  await expect(page.getByTestId('primer-row')).toContainText('2 of 13 parts done');
+});
+
 test('a step lesson: intro, warm-up guess, explanations, predict then watch it run, recap, sources; resumes; checks open after the lesson', async ({ page }) => {
   await page.goto('/#/');
-  await page.getByRole('button', { name: 'Start lesson' }).click();
+  await page.getByRole('link', { name: 'lesson 1: Running code and console.log' }).click();
   await expect(page.getByRole('heading', { name: 'Running code and console.log', level: 1 })).toBeVisible();
 
   // Chapter 0 opens with an introduction; the checks wait until the lesson has been read.
@@ -121,8 +141,8 @@ test('a step lesson: intro, warm-up guess, explanations, predict then watch it r
 
   // The stage page and the home skill map show the progress straight away.
   await page.goto('/#/stage?n=1&ch=0');
-  await expect(page.getByTestId('chapter-0').locator('.crow').first()).toContainText('2 of 4 checks solved');
-  await expect(page.getByTestId('chapter-0').locator('.crow').first().locator('.pips i.on')).toHaveCount(2);
+  await expect(page.getByTestId('chapter-0').locator('.crow:not([data-testid=primer-row])').first()).toContainText('2 of 4 checks solved');
+  await expect(page.getByTestId('chapter-0').locator('.crow:not([data-testid=primer-row])').first().locator('.pips i.on')).toHaveCount(2);
   await page.goto('/#/');
   await expect(page.getByTestId('skill-map-card').getByTestId('node-js-run').locator('.dot')).not.toHaveAttribute('style', /--fill: 0%/);
   await page.goto('/#/lesson?id=js-lesson-run');

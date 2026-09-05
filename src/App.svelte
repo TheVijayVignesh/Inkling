@@ -17,6 +17,7 @@
   pendingGrades.start();
   const loadStudy = () => import('./routes/IdePage.svelte');
   const loadLesson = () => import('./routes/LessonPage.svelte');
+  const loadPrimer = () => import('./routes/PrimerPage.svelte');
   const loadReview = () => import('./routes/ReviewPage.svelte');
   const loadDaily = () => import('./routes/DailyPage.svelte');
   const loadCheckpoint = () => import('./routes/CheckpointPage.svelte');
@@ -40,6 +41,14 @@
     {#key router.query.id}<LessonPage />{/key}
   {:catch e}
     <p class="route-loading" role="alert">Could not load the lesson: {e.message}</p>
+  {/await}
+{:else if router.path === '/primer'}
+  {#await loadPrimer()}
+    <p class="route-loading">Loading the primer…</p>
+  {:then { default: PrimerPage }}
+    {#key router.query.track}<PrimerPage />{/key}
+  {:catch e}
+    <p class="route-loading" role="alert">Could not load the primer: {e.message}</p>
   {/await}
 {:else if router.path === '/review'}
   {#await loadReview()}

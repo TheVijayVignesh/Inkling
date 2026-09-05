@@ -219,11 +219,16 @@ checked when the pack was built; the build fails on any mismatch.
 - js-function-basics watch: 9 steps recorded
 - js-collection-basics guess: execution
 - js-collection-basics watch: 9 steps recorded
+- primer selfcheck 8: execution
+- primer selfcheck 9: execution
+- primer selfcheck 10: execution
+- primer selfcheck 11: reasoning
 
 ## Verified by reasoning (not executable)
 
 - `js-s1-booleans-d`: Only the second rule gives free delivery at exactly 50 (true), to a member with a small order (true), and not to a non-member with a small order (false).
 - `js-modules-guess`: ES modules export bindings, not values (ECMA-262 module environment records); the lesson question a runs this exact case.
+- `js-primer-11`: The app grades only checks (questions); guesses and console runs are never stored as attempts.
 
 ## Warnings
 

@@ -7,6 +7,7 @@ import {
   type ContentPack,
   type Issue,
   type Lesson,
+  type Primer,
   type Question,
   type Repo,
 } from '../types';
@@ -59,6 +60,8 @@ function checkChapter(c: unknown, at: string, out: string[]): c is Chapter {
   if (!isStage(c.stage)) out.push(`${at}.stage: 1-4`);
   if (!(Number.isInteger(c.n) && (c.n as number) >= 0)) out.push(`${at}.n: integer ≥ 0`);
   if (!isStr(c.title) || !isStr(c.blurb)) out.push(`${at}: title and blurb required`);
+  if (c.needs !== undefined && !(isObj(c.needs) && isLang(c.needs.language) && Number.isInteger(c.needs.upTo) && (c.needs.upTo as number) >= 0))
+    out.push(`${at}.needs: { language: ${LANGS}, upTo: integer ≥ 0 }`);
   return out.length === n;
 }
 
@@ -68,6 +71,7 @@ function checkStep(st: unknown, at: string, out: string[]) {
   if (!opt('code')) out.push(`${at}.code: string`);
   switch (st.kind) {
     case 'guess':
+    case 'selfcheck':
       if (!isStr(st.prompt) || !isStr(st.reveal) || !isStrArr(st.choices) || st.choices.length < 2) out.push(`${at}: guess needs prompt, 2+ choices, reveal`);
       else if (!Number.isInteger(st.correct) || (st.correct as number) < 0 || (st.correct as number) >= st.choices.length) out.push(`${at}.correct: index into choices`);
       break;
@@ -90,6 +94,19 @@ function checkStep(st: unknown, at: string, out: string[]) {
       if (!isStrArr(st.points) || !st.points.length) out.push(`${at}.points: string[] required`);
       break;
   }
+}
+
+const isSources = (v: unknown) => Array.isArray(v) && v.every((x) => isObj(x) && isStr(x.title) && isStr(x.url) && /^https:\/\//.test(x.url));
+
+function checkPrimer(p: unknown, out: string[]): p is Primer {
+  const n = out.length;
+  if (!isObj(p)) return out.push('pack.primer: not an object'), false;
+  for (const k of ['id', 'title', 'blurb']) if (!isStr(p[k])) out.push(`pack.primer.${k}: string required`);
+  if (!isNum(p.minutes)) out.push('pack.primer.minutes: number required');
+  if (!Array.isArray(p.steps) || !p.steps.length) out.push('pack.primer.steps: non-empty array required');
+  else p.steps.forEach((st, i) => checkStep(st, `pack.primer.steps[${i}]`, out));
+  if (p.sources !== undefined && !isSources(p.sources)) out.push('pack.primer.sources: { title, url (https) }[]');
+  return out.length === n;
 }
 
 function checkLesson(l: unknown, at: string, out: string[]): l is Lesson {
@@ -235,6 +252,7 @@ export function validatePack(raw: unknown): ContentPack {
   const issues = (raw.issues as unknown[]).filter((x, i) => checkIssue(x, `issues[${i}]`, out));
   if (raw.chapters !== undefined && !Array.isArray(raw.chapters)) out.push('pack.chapters: array');
   const chapters = Array.isArray(raw.chapters) ? raw.chapters.filter((c, i) => checkChapter(c, `chapters[${i}]`, out)) : undefined;
+  const primer = raw.primer !== undefined && checkPrimer(raw.primer, out) ? (raw.primer as Primer) : undefined;
   if (!isStrArr(raw.repoIds)) out.push('pack.repoIds: string[] required');
   const repoIds = isStrArr(raw.repoIds) ? raw.repoIds : [];
 
@@ -291,7 +309,7 @@ export function validatePack(raw: unknown): ContentPack {
   for (const i of issues) if (!repoSet.has(i.repoId)) out.push(`issue ${i.id}: unknown repo ${i.repoId}`);
 
   if (out.length) throw new ContentError(out);
-  return { language: raw.language as ContentPack['language'], concepts, lessons, questions, issues, repoIds, ...(chapters ? { chapters } : {}) };
+  return { language: raw.language as ContentPack['language'], concepts, lessons, questions, issues, repoIds, ...(chapters ? { chapters } : {}), ...(primer ? { primer } : {}) };
 }
 
 /** Validates a repo bundle, including that every symbol-index file exists in `files`. */

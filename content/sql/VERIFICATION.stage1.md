@@ -160,6 +160,10 @@ checked when the pack was built; the build fails on any mismatch.
 - sql-order-limit guess: execution
 - sql-counting guess: execution
 - sql-create-insert guess: execution
+- primer selfcheck 8: reasoning
+- primer selfcheck 9: execution
+- primer selfcheck 10: reasoning
+- primer selfcheck 11: reasoning
 
 ## Verified by reasoning (not executable)
 
@@ -175,6 +179,9 @@ checked when the pack was built; the build fails on any mismatch.
 - `sql-indexes-guess`: PostgreSQL docs (Indexes on Expressions).
 - `sql-rls-guess`: PostgreSQL docs (Row Security Policies): if no policy exists, a default-deny policy is used.
 - `sql-tables-guess`: Rows × columns: each row holds one value per column.
+- `sql-primer-8`: Relational design: rows refer to other rows by key, so each fact is stored once (PostgreSQL tutorial, Concepts and Joins).
+- `sql-primer-10`: PostgreSQL docs: SELECT retrieves rows; INSERT/UPDATE/DELETE modify data; CREATE TABLE defines a table.
+- `sql-primer-11`: src/lib/runner/sql.worker.ts runs PGlite in the browser and builds a fresh database per run.
 
 ## Warnings
 

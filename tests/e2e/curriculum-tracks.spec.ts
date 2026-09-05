@@ -52,14 +52,15 @@ test('the track picker switches the whole home page and is remembered', async ({
 
   await page.getByTestId('lang-svelte').click();
   await expect(page.getByTestId('lang-svelte')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('continue-title')).toHaveText('What a .svelte file is');
+  await expect(page.getByTestId('continue-title')).toHaveText('Start here: How web pages work');
+  await expect(page.getByTestId('home-needs')).toContainText('Svelte builds on JavaScript');
   await expect(page.getByTestId('header-track')).toHaveText('Svelte');
   const gallery = page.getByTestId('boss-gallery');
   for (const t of ['The Missed Outside Click', 'The Toast That Vanishes', 'The Crashed Toast Stack']) await expect(gallery).toContainText(t);
   await page.screenshot({ path: shot('m9-home-svelte.png'), fullPage: true });
 
   await page.getByTestId('lang-sql').click();
-  await expect(page.getByTestId('continue-title')).toHaveText('Tables, rows, and columns');
+  await expect(page.getByTestId('continue-title')).toHaveText('Start here: What databases do');
   await page.reload();
   await expect(page.getByTestId('lang-sql')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('header-track')).toHaveText('SQL');

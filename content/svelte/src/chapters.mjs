@@ -1,11 +1,11 @@
 // Stage 1 chapters (M10) and the concept order; see content/js/src/chapters.mjs for the format.
 export const chapters = [
-  { n: 0, title: 'Your first component', blurb: 'Assumes JavaScript Chapter 0 and nothing more. Every lesson renders live.' },
-  { n: 1, title: 'Components and state', blurb: 'Splitting a page into parts, and giving them state and events.' },
-  { n: 2, title: 'Reactivity', blurb: 'What updates, when, and why.' },
-  { n: 3, title: 'Template logic', blurb: 'Branches, lists, forms and reusable markup.' },
-  { n: 4, title: 'Sharing and lifecycle', blurb: 'State across components, and across time.' },
-  { n: 5, title: 'SvelteKit', blurb: 'From component to app.' },
+  { n: 0, title: 'Your first component', blurb: 'Assumes JavaScript Chapter 0 and nothing more. Every lesson renders live.', needs: { language: 'js', upTo: 0 } },
+  { n: 1, title: 'Components and state', blurb: 'Splitting a page into parts, and giving them state and events.', needs: { language: 'js', upTo: 3 } },
+  { n: 2, title: 'Reactivity', blurb: 'What updates, when, and why.', needs: { language: 'js', upTo: 3 } },
+  { n: 3, title: 'Template logic', blurb: 'Branches, lists, forms and reusable markup.', needs: { language: 'js', upTo: 4 } },
+  { n: 4, title: 'Sharing and lifecycle', blurb: 'State across components, and across time.', needs: { language: 'js', upTo: 4 } },
+  { n: 5, title: 'SvelteKit', blurb: 'From component to app.', needs: { language: 'js', upTo: 5 } },
 ];
 
 export const concepts = [

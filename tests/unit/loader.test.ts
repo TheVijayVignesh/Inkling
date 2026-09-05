@@ -92,6 +92,24 @@ describe('validatePack', () => {
       }),
     ).toThrow(/stage: 1-4[\s\S]*unknown question type[\s\S]*difficulty: 1-5/);
   });
+
+  it('checks a primer and chapter needs', () => {
+    const base = { language: 'js', concepts: [], lessons: [], questions: [], issues: [], repoIds: [] };
+    const ok = validatePack({
+      ...base,
+      chapters: [{ stage: 1, n: 0, title: 't', blurb: 'b', needs: { language: 'js', upTo: 2 } }],
+      primer: { id: 'js-primer', title: 't', blurb: 'b', minutes: 10, steps: [{ kind: 'selfcheck', prompt: 'p', choices: ['a', 'b'], correct: 1, reveal: 'r' }] },
+    });
+    expect(ok.primer?.steps[0].kind).toBe('selfcheck');
+    expect(ok.chapters?.[0].needs).toEqual({ language: 'js', upTo: 2 });
+    expect(() =>
+      validatePack({
+        ...base,
+        chapters: [{ stage: 1, n: 0, title: 't', blurb: 'b', needs: { language: 'cobol', upTo: -1 } }],
+        primer: { id: 'p', title: 't', blurb: 'b', steps: [{ kind: 'selfcheck', prompt: 'p', choices: ['a'], correct: 3, reveal: 'r' }] },
+      }),
+    ).toThrow(/needs[\s\S]*minutes: number required[\s\S]*guess needs prompt, 2\+ choices, reveal/);
+  });
 });
 
 describe('validateRepo', () => {

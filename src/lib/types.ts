@@ -23,6 +23,8 @@ export interface Chapter {
   n: number;
   title: string;
   blurb: string;
+  /** (+) Chapters of another track to do first, suggested and never locking: chapters 0 to `upTo` of `language`. */
+  needs?: { language: Language; upTo: number };
 }
 
 /** (+) One recorded step of a JavaScript run (M10): the line about to run, visible variables, output so far. */
@@ -46,8 +48,20 @@ export type LessonStep =
   | { kind: 'explain'; title: string; text: string; code?: string }
   | { kind: 'watch'; text: string; code?: string; trace?: JsTrace }
   | { kind: 'gotcha'; text: string; code?: string }
-  | { kind: 'recap'; points: string[] };
-export const STEP_KINDS: readonly LessonStep['kind'][] = ['guess', 'explain', 'watch', 'gotcha', 'recap'];
+  | { kind: 'recap'; points: string[] }
+  /** (+) A primer's self-check question: answered like a guess, never scored. */
+  | { kind: 'selfcheck'; prompt: string; code?: string; choices: string[]; correct: number; reveal: string };
+export const STEP_KINDS: readonly LessonStep['kind'][] = ['guess', 'explain', 'watch', 'gotcha', 'recap', 'selfcheck'];
+
+/** (+) A track's primer (reading before lesson 1): explain pages, then self-checks, then a recap. Never scored. */
+export interface Primer {
+  id: string;
+  title: string;
+  blurb: string;
+  minutes: number;
+  steps: LessonStep[];
+  sources?: { title: string; url: string }[];
+}
 
 export interface Lesson {
   id: string;
@@ -291,4 +305,6 @@ export interface ContentPack {
   repoIds: string[]; // repos are loaded lazily via loadRepo()
   /** (+) Chapters of Stage 1 (M10), in order. */
   chapters?: Chapter[];
+  /** (+) Reading before lesson 1, shown first in Chapter 0. */
+  primer?: Primer;
 }

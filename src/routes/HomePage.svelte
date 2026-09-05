@@ -13,6 +13,7 @@
   import { track, trackOf, TRACK_LABELS } from '../lib/track.svelte';
   import { todayDaily, type TodayDaily } from '../lib/progress/dailyChallenge';
   import { RULES } from '../lib/progress/rules';
+  import { partsDone } from '../lib/lesson/stepProgress';
   import type { ContentPack } from '../lib/types';
 
   // Real data for the active track (the track tabs switch it): its pack, stored attempts and progress snapshot.
@@ -43,6 +44,13 @@
   const target = $derived(pack ? continueTarget(pack, recent, snap?.concepts) : null);
   const chapters = $derived(pack ? chapterCards(pack, snap?.concepts) : []);
   const chapter = $derived(chapters.find((c) => c.n === target?.chapter));
+  // A new learner is pointed at the primer first (until it is read), and at the other track a chapter builds on.
+  const primerFirst = $derived.by(() => {
+    const pr = pack?.primer;
+    if (!pr || target?.kind !== 'start') return null;
+    return (partsDone([pr.id])[pr.id] ?? 0) < pr.steps.length ? pr : null;
+  });
+  const needs = $derived(target?.kind === 'start' ? pack?.chapters?.find((h) => h.stage === 1 && h.n === target.chapter)?.needs : undefined);
   const stages = $derived(stageCards(snap?.stages));
   const reviewsDue = $derived(snap?.reviews.due.length ?? 0);
   const nextDue = $derived(snap?.reviews.nextDue ?? null);
@@ -107,6 +115,19 @@
               {poseText[pose]}
             </p>
             <p class="kicker">{kicker}</p>
+            {#if needs}
+              <p class="prose needs" data-testid="home-needs">
+                {TRACK_LABELS[track.current]} builds on {TRACK_LABELS[needs.language]}: if you are new to programming, start with
+                <a href="#/" onclick={() => track.set(needs!.language)}>{TRACK_LABELS[needs.language]} Chapter{needs.upTo ? `s 0–${needs.upTo}` : ' 0'}</a>.
+              </p>
+            {/if}
+            {#if primerFirst}
+              <p class="hero-title display" data-testid="continue-title">Start here: {primerFirst.title}</p>
+              <div class="row">
+                <InkButton class="hero-button" onclick={() => (location.hash = `#/primer?track=${track.current}`)}>Read the primer</InkButton>
+                <span>about {primerFirst.minutes} minutes, then <a href="#/lesson?id={target.lessonId}">lesson 1: {target.title}</a></span>
+              </div>
+            {:else}
             <p class="hero-title display" data-testid="continue-title">{target.title}</p>
             <div class="row">
               <InkButton class="hero-button" onclick={() => (location.hash = `#/lesson?id=${target!.lessonId}`)}>
@@ -114,6 +135,7 @@
               </InkButton>
               <a href="#/stage?n={target.stage}{target.chapter !== undefined ? `&ch=${target.chapter}` : ''}">or pick another lesson</a>
             </div>
+            {/if}
           {:else if !error}
             <p class="prose">Loading…</p>
           {/if}
@@ -259,6 +281,10 @@
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     gap: 20px;
+  }
+  .needs {
+    margin: 0 0 6px;
+    font-size: 15px;
   }
   .hero-body {
     display: flex;

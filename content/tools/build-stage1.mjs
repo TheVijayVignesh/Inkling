@@ -68,7 +68,12 @@ if (chapterSrc) {
     for (const p of [...c.prerequisites, ...(c.buildsOn ?? [])])
       if (!pos.has(p)) problem('chapters', `${c.id}: unknown prerequisite ${p}`);
       else if (pos.get(p) > pos.get(c.id)) problem('chapters', `${c.id}: prerequisite ${p} comes later`);
-  pack.chapters = chapterSrc.chapters.map((h) => ({ stage: 1, n: h.n, title: h.title, blurb: h.blurb }));
+  pack.chapters = chapterSrc.chapters.map((h) => {
+    // `needs`: chapters 0..upTo of another track to do first (suggested, never locking).
+    if (h.needs && !(['js', 'svelte', 'sql'].includes(h.needs.language) && h.needs.language !== track && Number.isInteger(h.needs.upTo) && h.needs.upTo >= 0))
+      problem('chapters', `chapter ${h.n}: needs { language (another track), upTo }`);
+    return { stage: 1, n: h.n, title: h.title, blurb: h.blurb, ...(h.needs ? { needs: h.needs } : {}) };
+  });
   pack.concepts = [...stage1, ...pack.concepts.filter((c) => c.stage !== 1)];
 }
 const conceptIds = new Set(pack.concepts.map((c) => c.id));
@@ -318,6 +323,18 @@ if (existsSync(stepsDir))
       stepSources.set(conceptId, steps);
     }
   }
+// "Learn more" links for lessons whose steps live in steps/ (`export const sources = { [conceptId]: [{ title, url }] }`).
+const stepLinks = new Map();
+if (existsSync(stepsDir))
+  for (const f of readdirSync(stepsDir).filter((n) => n.endsWith('.mjs')).sort()) {
+    const mod = await import(pathToFileURL(join(stepsDir, f)).href + `?t=${Date.now()}`);
+    for (const [conceptId, links] of Object.entries(mod.sources ?? {})) {
+      if (!stepSources.has(conceptId)) problem(`steps/${f}`, `sources for ${conceptId}, which has no steps`);
+      if (!Array.isArray(links) || !links.length || links.length > 4 || !links.every((x) => typeof x?.title === 'string' && /^https:\/\//.test(x?.url ?? '')))
+        problem(`steps/${f}`, `${conceptId} sources: 1–4 { title, url (https) }`);
+      stepLinks.set(conceptId, links);
+    }
+  }
 for (const e of entries) if (e.lesson?.steps) {
   if (stepSources.has(e.concept)) problem(e.group, `${e.concept}: steps in both the entry and steps/`);
   stepSources.set(e.concept, e.lesson.steps);
@@ -414,7 +431,52 @@ for (const e of entries) {
     }
   }
   lesson.steps = out;
+  if (stepLinks.has(e.concept)) lesson.sources = stepLinks.get(e.concept);
 }
+
+// ---- primer: reading before lesson 1 (content/<track>/src/primer.mjs) ----
+// Explain pages (code run like lesson code), then self-checks (verified like a warm-up guess, never scored), then the
+// recap; sources checked like a lesson's.
+const primerPath = join(root, track, 'src', 'primer.mjs');
+if (existsSync(primerPath) && !only) {
+  const p = (await import(pathToFileURL(primerPath).href + `?t=${Date.now()}`)).default;
+  const at = 'primer';
+  for (const k of ['id', 'title', 'blurb']) if (typeof p[k] !== 'string' || !p[k].trim()) problem(at, `${k} must be text`);
+  if (p.id !== `${track}-primer`) problem(at, `id must be ${track}-primer`);
+  if (!Number.isInteger(p.minutes) || p.minutes < 1) problem(at, 'minutes: whole number ≥ 1');
+  if (p.sources !== undefined && !(Array.isArray(p.sources) && p.sources.every((x) => typeof x?.title === 'string' && /^https:\/\//.test(x?.url ?? ''))))
+    problem(at, 'sources: { title, url (https) }[]');
+  const kinds = (p.steps ?? []).map((st) => st.kind);
+  const firstCheck = kinds.indexOf('selfcheck');
+  if (kinds.filter((k) => k === 'explain').length < 3) problem(at, 'at least 3 explain pages');
+  if (kinds.filter((k) => k === 'selfcheck').length < 3) problem(at, 'at least 3 self-checks');
+  if (kinds.at(-1) !== 'recap' || kinds.filter((k) => k === 'recap').length !== 1) problem(at, 'the last step is the one recap');
+  if (kinds.some((k, i) => !['explain', 'selfcheck', 'recap'].includes(k) || (k === 'explain' && i > firstCheck && firstCheck >= 0)))
+    problem(at, 'explain pages, then self-checks, then the recap');
+  const out = [];
+  for (const [i, st] of (p.steps ?? []).entries()) {
+    const sat = `${at}[${i}] ${st.kind}`;
+    if ((st.text ?? '').length > 700) problem(sat, 'text over 700 characters: split it');
+    if (st.code !== undefined && (typeof st.code !== 'string' || codeLines(st.code).length > 14)) problem(sat, 'code: up to 14 lines');
+    if (st.kind === 'explain') {
+      if (!st.title || !st.text) problem(sat, 'explain: title and text');
+      if (st.code) await stepCodeRuns(sat, st);
+      out.push({ kind: 'explain', title: st.title, text: st.text, ...(st.code ? { code: st.code } : {}) });
+    } else if (st.kind === 'selfcheck') {
+      if (!Array.isArray(st.choices) || st.choices.length < 2 || st.choices.length > 4 || !Number.isInteger(st.correct) || st.correct < 0 || st.correct >= st.choices.length)
+        problem(sat, 'selfcheck: 2–4 choices and correct index');
+      if (!st.reveal) problem(sat, 'selfcheck: reveal text required');
+      const prompt = st.code ? `${st.prompt}\n\`\`\`\n${st.code}\n\`\`\`` : st.prompt;
+      const r = await verify({ id: `${p.id}-${i}`, type: 'mcq', prompt, choices: st.choices, answerKey: { correct: st.correct }, verify: st.verify }, { snippet: '' }, sat);
+      if (r) stepsVerified.push(`primer selfcheck ${i}: ${r.method}`);
+      out.push({ kind: 'selfcheck', prompt: st.prompt, ...(st.code ? { code: st.code } : {}), choices: st.choices, correct: st.correct, reveal: st.reveal });
+    } else if (st.kind === 'recap') {
+      if (!Array.isArray(st.points) || st.points.length < 2 || st.points.length > 6) problem(sat, 'recap: 2–6 points');
+      out.push({ kind: 'recap', points: st.points });
+    }
+  }
+  pack.primer = { id: p.id, title: p.title, blurb: p.blurb, minutes: p.minutes, steps: out, ...(p.sources ? { sources: p.sources } : {}) };
+} else if (!only) delete pack.primer;
 
 // Correct-answer positions across the track (mcq only): no position should dominate.
 const positions = {};

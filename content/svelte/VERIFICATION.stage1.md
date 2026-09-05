@@ -170,6 +170,10 @@ checked when the pack was built; the build fails on any mismatch.
 - svelte-styles guess: reasoning
 - svelte-onclick guess: execution
 - svelte-counter guess: execution
+- primer selfcheck 9: reasoning
+- primer selfcheck 10: reasoning
+- primer selfcheck 11: execution
+- primer selfcheck 12: reasoning
 
 ## Verified by reasoning (not executable)
 
@@ -197,6 +201,9 @@ checked when the pack was built; the build fails on any mismatch.
 - `svelte-errors-guess`: SvelteKit docs: error() and redirect() throw; a try/catch must rethrow them.
 - `svelte-invalidation-guess`: SvelteKit docs (Rerunning load functions).
 - `svelte-styles-guess`: Svelte scopes component CSS: the selector becomes p.svelte-HASH and only Card's own elements get that class (see question a's html check).
+- `svelte-primer-9`: MDN How the web works: files are downloaded from the server to the client and run/rendered by the browser.
+- `svelte-primer-10`: MDN Introduction to the DOM: the DOM represents the page as a tree of nodes and objects that programs can change.
+- `svelte-primer-12`: content/svelte/src/chapters.mjs: chapter 1 needs { language: 'js', upTo: 3 }.
 
 ## Warnings
 

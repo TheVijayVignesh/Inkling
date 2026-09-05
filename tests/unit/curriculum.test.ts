@@ -39,6 +39,19 @@ describe.each(['js', 'svelte', 'sql'] as Language[])('published %s curriculum', 
     expect(pack.repoIds.every((r) => r.startsWith(`${track}-`))).toBe(true);
   });
 
+  it('has a primer (reading pages, then unscored self-checks, then a recap) and, for Svelte, JavaScript chapters to do first', () => {
+    const pr = pack.primer!;
+    expect(pr.id).toBe(`${track}-primer`);
+    const kinds = pr.steps.map((s) => s.kind);
+    expect(kinds.at(-1)).toBe('recap');
+    expect(kinds.filter((k) => k === 'explain').length).toBeGreaterThanOrEqual(3);
+    expect(kinds.filter((k) => k === 'selfcheck').length).toBeGreaterThanOrEqual(3);
+    expect(kinds.lastIndexOf('explain')).toBeLessThan(kinds.indexOf('selfcheck'));
+    const needs = (pack.chapters ?? []).map((h) => h.needs);
+    if (track === 'svelte') expect(needs.every((x) => x?.language === 'js')).toBe(true);
+    else expect(needs.every((x) => x === undefined)).toBe(true);
+  });
+
   it('no file lists the same symbol twice (the Outline keys symbols by name and line)', () => {
     for (const r of Object.values(repos))
       for (const [file, f] of Object.entries(r.symbolIndex.files)) {

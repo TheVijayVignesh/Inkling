@@ -15,22 +15,39 @@
   import type { Language, Lesson, LessonStep } from '../types';
 
   interface Props {
-    lesson: Lesson & { steps: LessonStep[] };
+    /** A lesson with steps, or a primer (no snippet; its self-checks are answered like guesses). */
+    lesson: Pick<Lesson, 'id' | 'sources'> & { steps: LessonStep[]; snippet?: string };
     lang: Language;
+    /** The line under the recap; the finish button's label. */
+    doneNote?: string;
+    finishLabel?: string;
     /** Shown just before "Watch it run" (the JS predict-then-run question). */
     predict?: Snippet;
     /** Every step has been reached (the checks follow). */
     oncomplete?: () => void;
   }
-  let { lesson, lang, predict, oncomplete }: Props = $props();
+  let {
+    lesson,
+    lang,
+    predict,
+    oncomplete,
+    doneNote = "That's the lesson. The checks below are where your answers count.",
+    finishLabel = 'Finish the lesson ✓',
+  }: Props = $props();
 
   // svelte-ignore state_referenced_locally
   const saved = loadStepProgress(lesson.id);
-  const save = () => saveStepProgress(lesson.id, { reached, guess, done: [...done] });
+  const save = () => saveStepProgress(lesson.id, { reached, guess: firstGuess(), guesses, done: [...done] });
   const steps = $derived(lesson.steps);
   const last = $derived(steps.length - 1);
   let reached = $state(saved.reached);
-  let guess = $state<number | null>(saved.guess);
+  // The answer picked on each guess or self-check part, by part index (older saves kept only the warm-up guess).
+  // svelte-ignore state_referenced_locally
+  let guesses = $state<Record<number, number>>({ ...saved.guesses });
+  // svelte-ignore state_referenced_locally
+  const firstAt = lesson.steps.findIndex((s) => s.kind === 'guess');
+  if (firstAt >= 0 && guesses[firstAt] === undefined && saved.guess !== null) guesses[firstAt] = saved.guess;
+  const firstGuess = () => (firstAt >= 0 ? (guesses[firstAt] ?? null) : null);
   // Parts finished: a guess when answered, any other part when its "Got it" (or "Finish") button is pressed.
   // "Show all parts" only reveals; it finishes nothing, so the bars show real progress.
   let done = $state(new Set<number>(saved.done));
@@ -42,7 +59,8 @@
   }
   const shown = $derived(steps.slice(0, Math.min(reached, last) + 1));
   const current = $derived(steps[Math.min(reached, last)]);
-  const blocked = $derived(current?.kind === 'guess' && guess === null);
+  const asks = (s: LessonStep | undefined) => s?.kind === 'guess' || s?.kind === 'selfcheck';
+  const blocked = $derived(asks(current) && guesses[Math.min(reached, last)] === undefined);
   $effect(() => {
     if (reached >= last) oncomplete?.();
   });
@@ -67,6 +85,7 @@
     watch: 'Watch it run',
     gotcha: 'Watch out',
     recap: 'Recap',
+    selfcheck: 'Self-check',
   };
   const titleOf = (s: LessonStep) => (s.kind === 'explain' ? s.title : CAPTION[s.kind]);
 </script>
@@ -88,8 +107,12 @@
     <PaperPanel level={2} class="step step-{s.kind}" data-testid="step-{s.kind}">
       <p class="cap" aria-hidden="true"><span class="num">{i + 1}</span>{#if s.kind === 'explain'}How it works{/if}</p>
       <h2 class="display step-title" id="step-{lesson.id}-{i}" tabindex="-1"><InlineText text={titleOf(s)} /></h2>
-      {#if s.kind === 'guess'}
-        <p class="prose unscored">Not scored: nobody expects you to know yet. Pick what feels right; the answer explains itself.</p>
+      {#if s.kind === 'guess' || s.kind === 'selfcheck'}
+        {#if s.kind === 'guess'}
+          <p class="prose unscored">Not scored: nobody expects you to know yet. Pick what feels right; the answer explains itself.</p>
+        {:else}
+          <p class="prose unscored">Not scored: a check for yourself. If you miss it, the answer says what to reread.</p>
+        {/if}
         <GuessStep
           prompt={s.prompt}
           code={s.code}
@@ -97,9 +120,9 @@
           correct={s.correct}
           reveal={s.reveal}
           {lang}
-          initial={guess}
+          initial={guesses[i] ?? null}
           onguess={(c) => {
-            guess = c;
+            guesses[i] = c;
             done = new Set([...done, i]);
             save();
           }}
@@ -110,12 +133,12 @@
       {:else if s.kind === 'watch'}
         <p class="prose text"><InlineText text={s.text} /></p>
         {#if lang === 'js' && s.trace}
-          <WatchJs code={s.code ?? lesson.snippet} trace={s.trace} />
+          <WatchJs code={s.code ?? lesson.snippet ?? ''} trace={s.trace} />
         {:else if lang === 'sql'}
-          <WatchSql code={s.code ?? lesson.snippet} />
+          <WatchSql code={s.code ?? lesson.snippet ?? ''} />
         {:else}
-          <SnippetView code={s.code ?? lesson.snippet} label="Lesson snippet" {lang} />
-          <SnippetRun language={lang === 'svelte' ? 'svelte' : 'sql'} snippet={s.code ?? lesson.snippet} onran={() => {}} />
+          <SnippetView code={s.code ?? lesson.snippet ?? ''} label="Lesson snippet" {lang} />
+          <SnippetRun language={lang === 'svelte' ? 'svelte' : 'sql'} snippet={s.code ?? lesson.snippet ?? ''} onran={() => {}} />
         {/if}
       {:else if s.kind === 'gotcha'}
         <p class="prose text big"><InlineText text={s.text} /></p>
@@ -134,9 +157,9 @@
             </ul>
           </div>
         {/if}
-        <p class="prose done-note">That's the lesson. The checks below are where your answers count.</p>
+        <p class="prose done-note">{doneNote}</p>
       {/if}
-      {#if s.kind === 'guess'}
+      {#if asks(s)}
         {#if i === reached && i < last}
           <div class="next">
             <InkButton onclick={() => advance()} disabled={blocked} data-testid="step-next">
@@ -147,7 +170,7 @@
       {:else if !done.has(i)}
         <div class="next">
           <InkButton onclick={() => finish(i)} data-testid={i === reached ? 'step-next' : undefined}>
-            {i === last ? 'Finish the lesson ✓' : i === reached ? `Got it. Next: ${titleOf(steps[i + 1])} ▶` : 'Got it ✓'}
+            {i === last ? finishLabel : i === reached ? `Got it. Next: ${titleOf(steps[i + 1])} ▶` : 'Got it ✓'}
           </InkButton>
         </div>
       {:else}
