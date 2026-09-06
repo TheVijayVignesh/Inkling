@@ -21,12 +21,15 @@
 //                    probes log "@@trace <file>"; the step files must first run in the answer's order. sql: verify.flow
 //                    { sql, output } runs the data path; each named step must exist (catalog object or CTE).
 //   free_text        rubric of 3–6 points (weights 1–3); verify.evidence { <rubric id>: '<file>:<lines> why' } for each.
+// Every source also needs `briefing: { about, files: [{ path, role }], lessons: [conceptId], lookFor: [string] }`,
+// shown before the repo's first exercise; checked by briefing.mjs and written to pack.briefings[id].
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check, codeOf, replaceLine } from './verify.mjs';
 import { instrument, isSubsequence, jsSymbols, splitTrace } from './jsindex.mjs';
 import { stopCluster } from './sqlrun.mjs';
+import { briefingProblems } from './briefing.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -44,6 +47,7 @@ const TASKS = { 2: ['explain-file', 'explain-function'], 3: ['codebase-summary',
 const packPath = join(root, track, 'pack.json');
 const pack = JSON.parse(readFileSync(packPath, 'utf8'));
 const conceptIds = new Set(pack.concepts.map((c) => c.id));
+const lessonConcepts = new Set(pack.lessons.map((l) => l.conceptId));
 const problems = [];
 const warnings = [];
 const report = [];
@@ -87,6 +91,7 @@ for (const src of sources) {
     problem(at0, `no files in content/${track}/repos/${src.id}/files/`);
     continue;
   }
+  for (const p of briefingProblems(src.briefing, files, lessonConcepts)) problem(at0, p);
   // Symbols: generated for JS files, hand-listed (and checked) for the rest.
   const symbols = [];
   for (const [f, text] of Object.entries(files)) if (f.endsWith('.js')) symbols.push(...jsSymbols(f, text));
@@ -287,6 +292,7 @@ for (const stage of [2, 3]) {
   for (const id of fresh) if (!pack.repoIds.includes(id)) pack.repoIds.push(id);
   pack.questions = [...pack.questions.filter((q) => q.stage !== stage), ...built[stage]];
 }
+pack.briefings = Object.fromEntries(sources.map((s) => [s.id, s.briefing]));
 pack.questions.sort((a, b) => a.stage - b.stage);
 writeFileSync(packPath, JSON.stringify(pack, null, 2) + '\n');
 const md = [

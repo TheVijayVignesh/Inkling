@@ -227,6 +227,18 @@ export interface Repo {
   transpiled?: Record<string, string>;
 }
 
+/** (+) A Stage 2–3 repo's briefing, shown before its first exercise (scope C). */
+export interface RepoBriefing {
+  /** What the code does: the app's purpose and main flow, in plain words. */
+  about: string;
+  /** Every code file, one line on its job. */
+  files: { path: string; role: string }[];
+  /** Concept ids of the Stage 1 lessons the repo builds on. */
+  lessons: string[];
+  /** The ideas and traps the exercises are about, never their answers. */
+  lookFor: string[];
+}
+
 export interface Issue {
   id: string;
   repoId: string;
@@ -307,4 +319,6 @@ export interface ContentPack {
   chapters?: Chapter[];
   /** (+) Reading before lesson 1, shown first in Chapter 0. */
   primer?: Primer;
+  /** (+) Stage 2–3 repo briefings by repo id. */
+  briefings?: Record<string, RepoBriefing>;
 }

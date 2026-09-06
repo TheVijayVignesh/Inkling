@@ -2,6 +2,8 @@
   import { track, trackOf } from '../lib/track.svelte';
   import Workspace from '../lib/ide/Workspace.svelte';
   import TaskPanel from '../lib/ide/TaskPanel.svelte';
+  import RepoBriefingDialog from '../lib/ide/RepoBriefing.svelte';
+  import { briefingSeen, markBriefingSeen } from '../lib/ide/briefing';
   import { Study } from '../lib/ide/study.svelte';
   import { loadSession } from '../lib/ide/session';
   import TopBar from '../lib/ui/TopBar.svelte';
@@ -9,7 +11,7 @@
   import { createContentLoader } from '../lib/content/loader';
   import { createProgressStore } from '../lib/store/db';
   import { router } from '../lib/router.svelte';
-  import type { Question } from '../lib/types';
+  import type { Question, RepoBriefing } from '../lib/types';
 
   // The Study opens ?repo=<id>; without one, the active track's first repo (the engine tests' fixture pack keeps its
   // multi-file default).
@@ -22,6 +24,9 @@
   let questions = $state<Question[]>([]);
   let study = $state<Study | null>(null);
   let error = $state<string | null>(null);
+  let briefing = $state<RepoBriefing | null>(null);
+  let briefingLessons = $state<{ id: string; title: string }[]>([]);
+  let briefingOpen = $state(false);
 
   const repoId = $derived(router.query.repo ?? '');
 
@@ -33,6 +38,8 @@
   async function load(requested: string) {
     study = null;
     error = null;
+    briefing = null;
+    briefingOpen = false;
     try {
       const t = requested ? trackOf(requested) : track.current;
       track.set(t);
@@ -53,6 +60,16 @@
         if (entry) s.goTo({ file: entry, line: 1 }, false);
       }
       study = s;
+      // The briefing comes first on a repo's first visit, before any exercise (also when a question is linked).
+      briefing = pack.briefings?.[id] ?? null;
+      briefingLessons = (briefing?.lessons ?? []).flatMap((c) => {
+        const l = pack.lessons.find((x) => x.conceptId === c);
+        return l ? [{ id: l.id, title: pack.concepts.find((x) => x.id === c)?.title ?? c }] : [];
+      });
+      if (briefing && !briefingSeen(id)) {
+        briefingOpen = true;
+        markBriefingSeen(id);
+      }
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     }
@@ -77,9 +94,25 @@
       {@const s = study}
       <Workspace study={s} {repoIds} rightTitle="Task">
         {#snippet right()}
-          <TaskPanel study={s} {store} {questions} selectedId={router.query.q ?? null} onselect={selectQuestion} />
+          <TaskPanel
+            study={s}
+            {store}
+            {questions}
+            selectedId={router.query.q ?? null}
+            onselect={selectQuestion}
+            onbriefing={briefing ? () => (briefingOpen = true) : undefined}
+          />
         {/snippet}
       </Workspace>
+      {#if briefing}
+        <RepoBriefingDialog
+          bind:open={briefingOpen}
+          repoId={s.repo.id}
+          {briefing}
+          lessons={briefingLessons}
+          onopenfile={(file) => s.goTo({ file, line: 1 })}
+        />
+      {/if}
     {/if}
   </main>
 </div>

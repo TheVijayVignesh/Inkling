@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { ContentPack, Question } from '../../src/lib/types';
+import { lowContrast } from './contrast';
 
 test.use({ viewport: { width: 1280, height: 900 } });
 
@@ -183,6 +184,7 @@ test('mastering Stage 1 opens Stage 2 with its five files; a Stage 2 locate is g
   await page.screenshot({ path: shot('m8-stage-2.png'), fullPage: true });
 
   await page.goto('/#/ide?repo=js-s2-agenda&q=js-s2-agenda-q4');
+  await page.getByRole('button', { name: 'Start the exercises' }).click();
   await expect(task(page)).toContainText('displayed order');
   await gutterLine(page, 20).click();
   await task(page).getByRole('button', { name: 'Submit answer' }).click();
@@ -202,9 +204,57 @@ test('mastering Stage 1 opens Stage 2 with its five files; a Stage 2 locate is g
   await page.screenshot({ path: shot('m8-study.png') });
 });
 
+test('a repo briefing opens before the first exercise, links its lessons and files, and reopens from the Task pane', async ({ page }) => {
+  await seedSolved(page, (q) => q.stage === 1 && deterministic(q));
+  await page.goto('/#/ide?repo=js-s2-agenda&q=js-s2-agenda-q4');
+  const dialog = page.getByRole('dialog', { name: 'Briefing' });
+  await expect(dialog).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Briefing' })).toBeFocused();
+  for (const h of ['What the code does', 'Files', 'Lessons it builds on', 'What to look for']) await expect(dialog.getByRole('heading', { name: h })).toBeVisible();
+  const b = pack.briefings!['js-s2-agenda'];
+  await expect(dialog.getByRole('listitem')).toHaveCount(b.files.length + b.lessons.length + b.lookFor.length);
+  const dates = pack.lessons.find((l) => l.conceptId === 'js-dates')!;
+  await expect(dialog.getByRole('link', { name: 'Dates, time zones, and instants' })).toHaveAttribute('href', `#/lesson?id=${dates.id}`);
+  await expect(lowContrast(page)).resolves.toEqual([]);
+  await page.screenshot({ path: shot('scope-c-briefing.png') });
+
+  // Keyboard: Escape closes; the Task pane's button reopens it; a file in the map opens in the editor.
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(task(page)).toContainText('displayed order');
+  await task(page).getByRole('button', { name: 'Briefing' }).click();
+  await dialog.getByRole('button', { name: /^src\/index\.js\s*: open in the editor$/ }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('tab', { name: /index\.js/ })).toBeVisible();
+
+  // Seen once: entering again goes straight to the exercises; a lesson link opens the Stage 1 lesson.
+  await page.goto('/#/ide?repo=js-s2-agenda');
+  await expect(task(page).getByRole('list', { name: 'Questions' })).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await task(page).getByRole('button', { name: 'Briefing' }).click();
+  await dialog.getByRole('button', { name: 'Start the exercises' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  await task(page).getByRole('button', { name: 'Briefing' }).click();
+  await dialog.getByRole('link', { name: 'Dates, time zones, and instants' }).click();
+  await expect(page).toHaveURL(new RegExp(`#/lesson\\?id=${dates.id}$`));
+
+  // Dark mode and phone width: readable, inside the screen.
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/#/ide?repo=js-s2-agenda');
+  await task(page).getByRole('button', { name: 'Briefing' }).click();
+  const box = (await dialog.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(375);
+  expect(box.y + box.height).toBeLessThanOrEqual(812);
+  await expect(lowContrast(page)).resolves.toEqual([]);
+});
+
 test('short answers forgive spacing and line breaks (Stage 3)', async ({ page }) => {
   await seedSolved(page, (q) => q.stage <= 2 && deterministic(q));
   await page.goto('/#/ide?repo=js-s3-dispatch&q=js-s3-dispatch-q5');
+  await page.getByRole('button', { name: 'Start the exercises' }).click();
   await task(page).getByLabel('Your answer').fill('1=ready  1=undefined ready');
   await task(page).getByRole('button', { name: 'Check' }).click();
   await expect(task(page).getByTestId('verdict')).toContainText('Correct!');

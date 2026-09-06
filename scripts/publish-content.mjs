@@ -106,6 +106,10 @@ for (const i of pack.issues) {
   for (const s of i.goldRanges) span(i.id, i.repoId, s);
   for (const spans of Object.values(i.graderContext ?? {})) for (const s of spans) span(i.id, i.repoId, s);
 }
+for (const [id, b] of Object.entries(pack.briefings ?? {})) {
+  if (!bundles[id]) problems.push(`briefing ${id}: repo not in the pack`);
+  else for (const f of b.files) span(`briefing ${id}`, id, { file: f.path });
+}
 
 if (problems.length) {
   for (const p of problems) console.error('FAIL ', p);

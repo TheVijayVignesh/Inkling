@@ -110,6 +110,22 @@ describe('validatePack', () => {
       }),
     ).toThrow(/needs[\s\S]*minutes: number required[\s\S]*guess needs prompt, 2\+ choices, reveal/);
   });
+
+  it('checks repo briefings against repos and lessons', () => {
+    const base = {
+      language: 'js',
+      concepts: [{ id: 'c', language: 'js', title: 't', prerequisites: [], stage: 1 }],
+      lessons: [{ id: 'l', conceptId: 'c', mentalModel: 'm', snippet: 's', gotcha: 'g', questionIds: [] }],
+      questions: [],
+      issues: [],
+      repoIds: ['r'],
+    };
+    const briefing = { about: 'a', files: [{ path: 'src/index.js', role: 'r' }], lessons: ['c'], lookFor: ['x'] };
+    expect(validatePack({ ...base, briefings: { r: briefing } }).briefings?.r).toEqual(briefing);
+    expect(() => validatePack({ ...base, briefings: { other: { ...briefing, lessons: ['nope'] }, r: { about: 'a', files: [], lessons: ['c'] } } })).toThrow(
+      /briefings\.r\.files[\s\S]*briefings\.r\.lookFor[\s\S]*briefing other: unknown repo[\s\S]*no lesson for concept nope/,
+    );
+  });
 });
 
 describe('validateRepo', () => {

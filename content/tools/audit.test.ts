@@ -1,10 +1,11 @@
 // Audit checks for the content packs in content/<track>/ (quality, gating and references). Run with
 //   pnpm exec vitest run --config content/tools/vitest.config.ts
 // Parts are switched on in AUDITED as they are rebuilt; unaudited parts are only schema-validated.
-import { existsSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validatePack } from '../../src/lib/content/validate';
+import { briefingProblems } from './briefing.mjs';
 
 const TRACKS = ['js', 'svelte', 'sql'] as const;
 type Track = (typeof TRACKS)[number];
@@ -41,7 +42,7 @@ type Q = {
   difficulty: number;
   graderContext?: { file: string; name?: string; range?: [number, number] }[];
 };
-type Pack = { language: string; concepts: { id: string }[]; lessons: any[]; questions: Q[]; issues: any[]; repoIds: string[] };
+type Pack = { language: string; concepts: { id: string }[]; lessons: any[]; questions: Q[]; issues: any[]; repoIds: string[]; briefings?: Record<string, unknown> };
 type Sym = { file: string; name: string; kind: string; range: [number, number]; parent?: string };
 
 const packOf = (t: Track): Pack => JSON.parse(readFileSync(join(ROOT, t, 'pack.json'), 'utf8'));
@@ -50,6 +51,11 @@ const repoOf = (t: Track, id: string): { symbols: Sym[] } => JSON.parse(readFile
 const fileText = (t: Track, id: string, file: string) => {
   const p = join(repoDir(t, id), 'files', file);
   return existsSync(p) ? readFileSync(p, 'utf8') : undefined;
+};
+const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
+const repoFiles = (t: Track, id: string) => {
+  const d = join(repoDir(t, id), 'files');
+  return Object.fromEntries(walk(d).map((p) => [relative(d, p).split('\\').join('/'), readFileSync(p, 'utf8')]));
 };
 const lineCount = (text: string) => text.replace(/\n$/, '').split('\n').length;
 const stripCode = (s: string) => s.replace(/```[\s\S]*?```/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -161,6 +167,14 @@ describe.each(TRACKS)('%s pack', (t) => {
   describe.each([2, 3])('Stage %i', (stage) => {
     const on = audited(t, stage);
     const qs = pack.questions.filter((q) => q.stage === stage);
+
+    it.runIf(on)('gives every repo a briefing that maps its code files', () => {
+      for (const id of new Set(qs.map((q) => q.codeRef!.repoId))) {
+        const b = pack.briefings?.[id];
+        expect(b, `${id} briefing`).toBeDefined();
+        expect(briefingProblems(b, repoFiles(t, id), new Set(pack.lessons.map((l) => l.conceptId))), id).toEqual([]);
+      }
+    });
 
     it.runIf(on)('keeps code in the repo files (fenced code only in predict drivers)', () => {
       for (const q of qs) {

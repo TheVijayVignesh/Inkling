@@ -10,6 +10,7 @@ import {
   type Primer,
   type Question,
   type Repo,
+  type RepoBriefing,
 } from '../types';
 
 type Obj = Record<string, unknown>;
@@ -107,6 +108,17 @@ function checkPrimer(p: unknown, out: string[]): p is Primer {
   if (!Array.isArray(p.steps) || !p.steps.length) out.push('pack.primer.steps: non-empty array required');
   else p.steps.forEach((st, i) => checkStep(st, `pack.primer.steps[${i}]`, out));
   if (p.sources !== undefined && !isSources(p.sources)) out.push('pack.primer.sources: { title, url (https) }[]');
+  return out.length === n;
+}
+
+function checkBriefing(b: unknown, at: string, out: string[]): b is RepoBriefing {
+  const n = out.length;
+  if (!isObj(b)) return out.push(`${at}: not an object`), false;
+  if (!isStr(b.about) || !b.about.trim()) out.push(`${at}.about: string required`);
+  if (!Array.isArray(b.files) || !b.files.length || !b.files.every((f) => isObj(f) && isStr(f.path) && isStr(f.role)))
+    out.push(`${at}.files: { path, role }[] required`);
+  if (!isStrArr(b.lessons) || !b.lessons.length) out.push(`${at}.lessons: concept id[] required`);
+  if (!isStrArr(b.lookFor) || !b.lookFor.length) out.push(`${at}.lookFor: string[] required`);
   return out.length === n;
 }
 
@@ -254,6 +266,10 @@ export function validatePack(raw: unknown): ContentPack {
   if (raw.chapters !== undefined && !Array.isArray(raw.chapters)) out.push('pack.chapters: array');
   const chapters = Array.isArray(raw.chapters) ? raw.chapters.filter((c, i) => checkChapter(c, `chapters[${i}]`, out)) : undefined;
   const primer = raw.primer !== undefined && checkPrimer(raw.primer, out) ? (raw.primer as Primer) : undefined;
+  if (raw.briefings !== undefined && !isObj(raw.briefings)) out.push('pack.briefings: object by repo id');
+  const briefings = isObj(raw.briefings)
+    ? Object.fromEntries(Object.entries(raw.briefings).filter(([id, b]) => checkBriefing(b, `briefings.${id}`, out)) as [string, RepoBriefing][])
+    : undefined;
   if (!isStrArr(raw.repoIds)) out.push('pack.repoIds: string[] required');
   const repoIds = isStrArr(raw.repoIds) ? raw.repoIds : [];
 
@@ -308,9 +324,13 @@ export function validatePack(raw: unknown): ContentPack {
       out.push(`question ${q.id}: data-flow needs graderContext (the functions on the path)`);
   }
   for (const i of issues) if (!repoSet.has(i.repoId)) out.push(`issue ${i.id}: unknown repo ${i.repoId}`);
+  for (const [id, b] of Object.entries(briefings ?? {})) {
+    if (!repoSet.has(id)) out.push(`briefing ${id}: unknown repo`);
+    for (const c of b.lessons) if (!lessons.some((l) => l.conceptId === c)) out.push(`briefing ${id}: no lesson for concept ${c}`);
+  }
 
   if (out.length) throw new ContentError(out);
-  return { language: raw.language as ContentPack['language'], concepts, lessons, questions, issues, repoIds, ...(chapters ? { chapters } : {}), ...(primer ? { primer } : {}) };
+  return { language: raw.language as ContentPack['language'], concepts, lessons, questions, issues, repoIds, ...(chapters ? { chapters } : {}), ...(primer ? { primer } : {}), ...(briefings ? { briefings } : {}) };
 }
 
 /** Validates a repo bundle, including that every symbol-index file exists in `files`. */

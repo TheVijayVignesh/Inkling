@@ -106,6 +106,7 @@ test('a Svelte step lesson: the watch step renders live, checks are graded, XP g
 test('Svelte Stage 2 in The Study: highlighted component, a locate graded, the console mounts the repo component', async ({ page }) => {
   await seed(page, solvedUpTo('svelte', 1));
   await page.goto('/#/ide?repo=svelte-s2-cart&q=svelte-s2-cart-q4');
+  await page.getByRole('button', { name: 'Start the exercises' }).click();
   await expect(task(page)).toContainText('coupon');
   await expect(page.locator('.cm-content')).toContainText('let coupon = $state("");');
   await gutterLine(page, 11).click();
@@ -163,6 +164,7 @@ test('a SQL step lesson: watch it run statement by statement; the console keeps 
 test('SQL Stage 2 in The Study: highlighted SQL, a locate graded, the console starts with the repo database', async ({ page }) => {
   await seed(page, solvedUpTo('sql', 1));
   await page.goto('/#/ide?repo=sql-s2-catalog&q=sql-s2-catalog-q1');
+  await page.getByRole('button', { name: 'Start the exercises' }).click();
   await page.getByRole('tree', { name: 'Files' }).getByRole('treeitem', { name: 'report.sql' }).click();
   await gutterLine(page, 12).click();
   await task(page).getByRole('button', { name: 'Submit answer' }).click();
