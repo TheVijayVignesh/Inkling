@@ -1,6 +1,92 @@
 
 const q = (key,type,concepts,prompt,file,difficulty,answerKey,verify,extra={}) => ({key,type,concepts,prompt,file,difficulty,answerKey,verify,hints:[],...extra});
-export default { id:'svelte-s3-studio', stage:3, sizeTier:'medium', questions:[
+export default { id:'svelte-s3-studio', stage:3, sizeTier:'medium',
+  briefing: {
+    "about": "A project studio: a sidebar of projects, a search box, and a panel for the project you pick. `App.svelte` owns all the state (the projects with their tasks, the search text, the active project's id and a status notice) and derives the projects that match the search and the active project. Everything else is presentation, nested several levels deep. `AppShell` lays out `SearchBox`, `Sidebar` and `ProjectPanel`. The sidebar goes through `ProjectGroup` to one `ProjectLink` per project. The panel shows a header, an overview, a task board, an activity feed and a footer, or an empty state. `Toast` shows the notice.",
+    "files": [
+      {
+        "path": "src/App.svelte",
+        "role": "Owns projects, search, active id and notice; derives the visible and active projects."
+      },
+      {
+        "path": "src/components/ActivityFeed.svelte",
+        "role": "Lists each task of a project as `title: state`."
+      },
+      {
+        "path": "src/components/AppShell.svelte",
+        "role": "Layout: a header with search, then sidebar and panel. Passes props and callbacks on."
+      },
+      {
+        "path": "src/components/EmptyState.svelte",
+        "role": "The message shown when no project is active."
+      },
+      {
+        "path": "src/components/ProjectFooter.svelte",
+        "role": "Shows the project's key."
+      },
+      {
+        "path": "src/components/ProjectGroup.svelte",
+        "role": "A `ProjectLink` for each project, marking the selected one."
+      },
+      {
+        "path": "src/components/ProjectHeader.svelte",
+        "role": "The project's name and owner."
+      },
+      {
+        "path": "src/components/ProjectLink.svelte",
+        "role": "One project button that calls `onselect` when clicked."
+      },
+      {
+        "path": "src/components/ProjectOverview.svelte",
+        "role": "Counts the project's tasks and how many are still open."
+      },
+      {
+        "path": "src/components/ProjectPanel.svelte",
+        "role": "Shows the active project's parts, or the empty state."
+      },
+      {
+        "path": "src/components/SearchBox.svelte",
+        "role": "The search input, bound to a bindable `value` prop."
+      },
+      {
+        "path": "src/components/Sidebar.svelte",
+        "role": "The projects sidebar around `ProjectGroup`."
+      },
+      {
+        "path": "src/components/TaskBoard.svelte",
+        "role": "Splits tasks into Open and Done columns."
+      },
+      {
+        "path": "src/components/TaskCard.svelte",
+        "role": "One task with a Details button that announces it."
+      },
+      {
+        "path": "src/components/TaskColumn.svelte",
+        "role": "A titled column with a count and a card per task."
+      },
+      {
+        "path": "src/components/Toast.svelte",
+        "role": "Shows the status message when there is one."
+      }
+    ],
+    "lessons": [
+      "svelte-components",
+      "svelte-props",
+      "svelte-bindable",
+      "svelte-events",
+      "svelte-composition",
+      "svelte-state",
+      "svelte-derived",
+      "svelte-control"
+    ],
+    "lookFor": [
+      "A callback can be passed through several components unchanged. Follow `onselect` and `onannounce` down to the button that calls each.",
+      "Check that what a child sends up matches what the parent's function expects to receive.",
+      "The sidebar shows the matching projects, but the panel shows the active one. Work out whether they come from the same list.",
+      "`bind:` carries the search text through two components. Trace both bindings.",
+      "Each derived value in a child is worked out from its props. Note which component computes each number you see."
+    ]
+  }, questions:[
  q('q1','ordered_trace',["svelte-events","svelte-state"],"A learner clicks Cedar in the sidebar. Start at the code the click runs and end with the status message: add each file whose code runs, in the order it runs.","src/components/Sidebar.svelte",4,{"steps":[{"file":"src/components/ProjectLink.svelte"},{"file":"src/App.svelte"},{"file":"src/components/ProjectPanel.svelte"},{"file":"src/components/EmptyState.svelte"},{"file":"src/components/Toast.svelte"}]},{"trace":{"entry":"src/App.svelte","actions":[{"click":"[aria-label=\"Open Cedar\"]"}],"probes":[{"file":"src/components/ProjectLink.svelte","from":"onclick={() => onselect(project.name)}","to":"onclick={() => { console.log(\"@@trace src/components/ProjectLink.svelte\"); onselect(project.name); }}"},{"file":"src/App.svelte","from":"function selectProject(id) {","to":"function selectProject(id) { console.log(\"@@trace src/App.svelte\");"},{"file":"src/components/ProjectPanel.svelte","from":"let { project, onannounce } = $props();","to":"let { project, onannounce } = $props(); $effect.pre(() => { project; console.log(\"@@trace src/components/ProjectPanel.svelte\"); });"},{"file":"src/components/EmptyState.svelte","from":"<h2>No project selected</h2>","to":"<script>console.log(\"@@trace src/components/EmptyState.svelte\");</script>\n<h2>No project selected</h2>"},{"file":"src/components/Toast.svelte","from":"let { message = \"\" } = $props();","to":"let { message = \"\" } = $props(); $effect.pre(() => { message; console.log(\"@@trace src/components/Toast.svelte\"); });"}]}}),
  q('q2','click_line',['svelte-events','svelte-props'],'A learner clicks Cedar in the sidebar, but the panel switches to the empty state. In the project link component, click the line that sends the selection value upward.','src/components/Sidebar.svelte',4,{file:'src/components/ProjectLink.svelte',range:[5,5]},{fix:{line:5,text:'  <button aria-label="Open {project.name}" class:selected onclick={() => onselect(project.id)}>'},check:{entry:'src/App.svelte',actions:[{click:'[aria-label="Open Cedar"]'}],texts:['Project studioFind project Projects AtlasMinaCedarAri AtlasOwner: Mina 2 tasks 1 still open Open 1 Review copy Details Done 1 Ship notes Details Recent activity Review copy: openShip notes: done Project key: p1','Project studioFind project Projects AtlasMinaCedarAri CedarOwner: Ari 1 tasks 1 still open Open 1 Check links Details Done 0 Recent activity Check links: open Project key: p2 Project selected']}}),
  q('q3','multi_select',['svelte-props','svelte-derived','svelte-control','svelte-bindings'],'A learner searches for `cedar`. Which statements describe the sidebar and active panel before selecting a different project?','src/components/AppShell.svelte',4,{correct:[2,3]},{checks:[{entry:'src/App.svelte',actions:[{input:'input',value:'cedar'}],texts:['Project studioFind project Projects AtlasMinaCedarAri AtlasOwner: Mina 2 tasks 1 still open Open 1 Review copy Details Done 1 Ship notes Details Recent activity Review copy: openShip notes: done Project key: p1','Project studioFind project Projects CedarAri AtlasOwner: Mina 2 tasks 1 still open Open 1 Review copy Details Done 1 Ship notes Details Recent activity Review copy: openShip notes: done Project key: p1']}],reasoning:'The query derives the sidebar projects passed to AppShell, but active is found from the full projects array using activeId. Searching hides Atlas from the sidebar without clearing the active Atlas panel.'},{choices:["The active panel automatically switches to Cedar.","Search deletes Atlas from the projects state.","Cedar remains in the filtered sidebar.","The Atlas panel remains active even though Atlas is hidden from the sidebar."]}),

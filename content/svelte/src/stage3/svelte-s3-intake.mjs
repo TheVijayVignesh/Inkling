@@ -1,6 +1,47 @@
 
 const q = (key,type,concepts,prompt,file,difficulty,answerKey,verify,extra={}) => ({key,type,concepts,prompt,file,difficulty,answerKey,verify,hints:[],...extra});
-export default { id:'svelte-s3-intake', stage:3, sizeTier:'small', questions:[
+export default { id:'svelte-s3-intake', stage:3, sizeTier:'small',
+  briefing: {
+    "about": "An intake desk for support tickets, built from five components. `App.svelte` owns the state: the tickets, the chosen priority filter and the search text. It derives the visible tickets from those and passes data down as props. `QueueToolbar` shows the priority buttons and a search box: the buttons report a choice back through a callback, and the search text is shared with `App` through a bindable prop. `TicketList` renders a `TicketRow` for each visible ticket, and each row's Close button calls a remove callback that starts in `App`. `QueueSummary` shows counts for the queue.",
+    "files": [
+      {
+        "path": "src/App.svelte",
+        "role": "Owns the tickets, filter and search; derives the visible list; wires the children together."
+      },
+      {
+        "path": "src/components/QueueSummary.svelte",
+        "role": "Footer with counts: open, high priority and shown."
+      },
+      {
+        "path": "src/components/QueueToolbar.svelte",
+        "role": "Priority buttons that call back to the parent, and a bindable search field."
+      },
+      {
+        "path": "src/components/TicketList.svelte",
+        "role": "The ticket list, or a message when nothing matches."
+      },
+      {
+        "path": "src/components/TicketRow.svelte",
+        "role": "One ticket with its Close button."
+      }
+    ],
+    "lessons": [
+      "svelte-components",
+      "svelte-props",
+      "svelte-bindable",
+      "svelte-events",
+      "svelte-state",
+      "svelte-derived-by",
+      "svelte-composition",
+      "svelte-control"
+    ],
+    "lookFor": [
+      "Data goes down as props and changes come back up as callbacks. For each child, note what it receives and what it can ask the parent to do.",
+      "Two children receive different arrays from `App`. Check which one each gets before you predict a count.",
+      "Follow an id from the button that sends it to the code that acts on it, and check that each step really uses it.",
+      "`bind:` on a prop lets a child write to the parent's state. Compare that with the callback the priority buttons use."
+    ]
+  }, questions:[
  q('q1','ordered_trace',["svelte-events","svelte-state"],"A teammate clicks Close on a ticket. Start at the code the click runs and end where the queue summary receives the shorter queue: add each file whose code runs, in the order it runs.","src/components/TicketList.svelte",3,{"steps":[{"file":"src/components/TicketRow.svelte"},{"file":"src/App.svelte"},{"file":"src/components/TicketList.svelte"},{"file":"src/components/QueueSummary.svelte"}]},{"trace":{"entry":"src/App.svelte","actions":[{"click":"[aria-label=\"Close Update address\"]"}],"probes":[{"file":"src/components/TicketRow.svelte","from":"onclick={() => onremove(ticket.id)}","to":"onclick={() => { console.log(\"@@trace src/components/TicketRow.svelte\"); onremove(ticket.id); }}"},{"file":"src/App.svelte","from":"function removeTicket(id) {","to":"function removeTicket(id) { console.log(\"@@trace src/App.svelte\");"},{"file":"src/components/TicketList.svelte","from":"let { items = [], onremove } = $props();","to":"let { items = [], onremove } = $props(); $effect.pre(() => { items; console.log(\"@@trace src/components/TicketList.svelte\"); });"},{"file":"src/components/QueueSummary.svelte","from":"let { items = [], visibleCount = 0 } = $props();","to":"let { items = [], visibleCount = 0 } = $props(); $effect.pre(() => { items; console.log(\"@@trace src/components/QueueSummary.svelte\"); });"}]}}),
  q('q2','click_line',['svelte-state','svelte-events'],'A teammate closes “Update address”, but “Reset access” disappears instead. In the desk’s state owner, click the line that makes the wrong row get removed.','src/components/TicketRow.svelte',3,{file:'src/App.svelte',range:[18,18]},{fix:{line:18,text:'    tickets = tickets.filter((ticket) => ticket.id !== id);'},check:{entry:'src/App.svelte',actions:[{click:'[aria-label="Close Update address"]'}],texts:['Intake deskOpen requests awaiting an owner. allhighnormal Search tickets Selected priority: all Choose a priority or search a subject to narrow the queue. Reset access high CloseUpdate address normal CloseReview export high Close 3 open 2 high priority 3 shown','Intake deskOpen requests awaiting an owner. allhighnormal Search tickets Selected priority: all Choose a priority or search a subject to narrow the queue. Reset access high CloseReview export high Close 2 open 2 high priority 2 shown']}}),
  q('q3','multi_select',['svelte-props','svelte-derived','svelte-control'],'After choosing High in the toolbar, which statements describe the list and summary together?','src/App.svelte',3,{correct:[1,2]},{checks:[{entry:'src/App.svelte',actions:[{click:'nav button:nth-child(2)'}],texts:['Intake deskOpen requests awaiting an owner. allhighnormal Search tickets Selected priority: all Choose a priority or search a subject to narrow the queue. Reset access high CloseUpdate address normal CloseReview export high Close 3 open 2 high priority 3 shown','Intake deskOpen requests awaiting an owner. allhighnormal Search tickets Selected priority: high Choose a priority or search a subject to narrow the queue. Reset access high CloseReview export high Close 3 open 2 high priority 2 shown']}],reasoning:'The toolbar callback changes filter in App, so visible contains only high-priority tickets. QueueSummary receives tickets rather than visible, so its overall count remains 3 open and 2 high priority.'},{choices:["The summary changes to 2 open because it counts visible rows.","The summary still reports 3 open and 2 high priority.","Only the two high-priority tickets remain in the list.","The parent ticket array is replaced by the filtered list."]}),

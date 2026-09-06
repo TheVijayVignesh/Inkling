@@ -1,7 +1,30 @@
 
 const ft = (evidence) => ({ type: 'free_text', concepts: ['svelte-state'], task: 'explain-file', verify: { evidence }, hints: [] });
 const q = (key, type, concepts, prompt, file, difficulty, answerKey, verify, extra = {}) => ({ key, type, concepts, prompt, file, difficulty, answerKey, hints: [], verify, ...extra });
-export default { id: 'svelte-s2-cart', stage: 2, sizeTier: 'file', questions: [
+export default { id: 'svelte-s2-cart', stage: 2, sizeTier: 'file',
+  briefing: {
+    "about": "A checkout panel for an online shop. The parent passes in the cart lines (`items`, each with an `id`, `name`, `price` and `quantity`), a `currency`, and two callbacks: `onremove` for a line's Remove button and `oncheckout` for Place order. The component keeps two pieces of its own state, the coupon text you type and whether a coupon is applied. From those and the props it derives the subtotal, the discount, the total and the item count, and shows them under the list. Place order hands the total, currency and item count back to the parent.",
+    "files": [
+      {
+        "path": "src/Checkout.svelte",
+        "role": "The whole component: props, coupon state, derived totals, markup and scoped styles."
+      }
+    ],
+    "lessons": [
+      "svelte-props",
+      "svelte-state",
+      "svelte-derived",
+      "svelte-bindings",
+      "svelte-events",
+      "svelte-control"
+    ],
+    "lookFor": [
+      "Follow each `$derived` value back to what it reads. When the coupon state or the `items` prop changes, which values update?",
+      "A coupon check is a string comparison. Think about what a real customer types, not only the tidy code in the source.",
+      "State set by a button press stays as it is until something writes it again. Note every place `applied` is written.",
+      "Look at what each branch of the `{#if}` block renders and what it leaves out."
+    ]
+  }, questions: [
  q('q1','mcq',['svelte-props','svelte-derived','svelte-control'],'A parent supplies two lines priced at 12.50 × 2 and 8.00 × 1, plus currency "CAD". After applying SAVE10, which pair of totals is rendered?','src/Checkout.svelte',2,{correct:3},{checks:[{entry:'src/Checkout.svelte',props:{items:[{id:1,name:'Canvas bag',price:12.5,quantity:2},{id:2,name:'Notebook',price:8,quantity:1}],currency:'CAD'},actions:[{input:'[aria-label="Coupon"]',value:'SAVE10'},{click:'[aria-label="Apply coupon"]'}],texts:['Cart Review quantities before placing an order. Canvas bag × 2 CAD 25.00 RemoveNotebook × 1 CAD 8.00 Remove Coupon Apply Items: 3 Subtotal: CAD 33.00 Total: CAD 33.00 Place order','Cart Review quantities before placing an order. Canvas bag × 2 CAD 25.00 RemoveNotebook × 1 CAD 8.00 Remove Coupon Apply Items: 3 Subtotal: CAD 33.00 Total: CAD 33.00 Place order','Cart Review quantities before placing an order. Canvas bag × 2 CAD 25.00 RemoveNotebook × 1 CAD 8.00 Remove Coupon Apply Discount applied Items: 3 Subtotal: CAD 33.00 Total: CAD 29.70 Place order']} ]},{choices:["USD 33.00 subtotal and USD 29.70 total","CAD 30.00 subtotal and CAD 27.00 total","CAD 3 subtotal and CAD 2.70 total","CAD 33.00 subtotal and CAD 29.70 total"]}),
  q('q2','short_answer',['svelte-props','svelte-bindings','svelte-state','svelte-derived'],'A parent supplies one Mug at USD 10. The learner applies SAVE10, replaces it with SAVE5, then applies again. What final total is rendered?','src/Checkout.svelte',3,{accept:['USD 10.00'],'match':'text'},{checks:[{entry:'src/Checkout.svelte',props:{items:[{id:1,name:'Mug',price:10,quantity:1}]},actions:[{input:'[aria-label="Coupon"]',value:'SAVE10'},{click:'[aria-label="Apply coupon"]'},{input:'[aria-label="Coupon"]',value:'SAVE5'},{click:'[aria-label="Apply coupon"]'}],texts:['Cart Review quantities before placing an order. Mug × 1 USD 10.00 Remove Coupon Apply Items: 1 Subtotal: USD 10.00 Total: USD 10.00 Place order','Cart Review quantities before placing an order. Mug × 1 USD 10.00 Remove Coupon Apply Items: 1 Subtotal: USD 10.00 Total: USD 10.00 Place order','Cart Review quantities before placing an order. Mug × 1 USD 10.00 Remove Coupon Apply Discount applied Items: 1 Subtotal: USD 10.00 Total: USD 9.00 Place order','Cart Review quantities before placing an order. Mug × 1 USD 10.00 Remove Coupon Apply Discount applied Items: 1 Subtotal: USD 10.00 Total: USD 9.00 Place order','Cart Review quantities before placing an order. Mug × 1 USD 10.00 Remove Coupon Apply Items: 1 Subtotal: USD 10.00 Total: USD 10.00 Place order']}] }),
 q('q3','multi_select',['svelte-state','svelte-events','svelte-control'],'With no cart lines, which statements describe the rendered branch and the available controls?','src/Checkout.svelte',3,{correct:[0,1]},{checks:[{entry:'src/Checkout.svelte',texts:['Cart Review quantities before placing an order. Your cart is empty.'],html:'<section aria-label=\"Checkout\" class=\"svelte-8bzelf\"><h1 class=\"svelte-8bzelf\">Cart</h1><p class=\"svelte-8bzelf\">Review quantities before placing an order.</p><p class=\"svelte-8bzelf\">Your cart is empty.</p></section>'}],reasoning:'The empty array selects the empty-state branch instead of the branch that contains the coupon input and Place order button.'},{choices:["The empty-state message replaces the line list, coupon input, and checkout button.","The heading and introductory text still render above the empty message.","The empty message appears alongside the coupon input.","A line is created from the default props."]}),

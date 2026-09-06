@@ -1,6 +1,47 @@
 
 const q = (key,type,concepts,prompt,file,difficulty,answerKey,verify,extra={}) => ({key,type,concepts,prompt,file,difficulty,answerKey,verify,hints:[],...extra});
-export default { id:'svelte-s3-schedule', stage:3, sizeTier:'small', questions:[
+export default { id:'svelte-s3-schedule', stage:3, sizeTier:'small',
+  briefing: {
+    "about": "A weekly shift schedule, built from five components. `App.svelte` owns the shifts (each with a day, a person and hours), the chosen day and the search text, and derives the shifts to show. `DayFilter` offers day buttons that report a choice through a callback, and a search box shared with `App` through a bindable prop. `ShiftList` renders a `ShiftRow` for each shown shift, and each row's Remove button calls a callback that `App` passed down. `ShiftTotals` adds up shifts and hours for the footer.",
+    "files": [
+      {
+        "path": "src/App.svelte",
+        "role": "Owns the shifts, day and search; derives the shown list; wires the children together."
+      },
+      {
+        "path": "src/components/DayFilter.svelte",
+        "role": "Day buttons that call back to the parent, and a bindable search field."
+      },
+      {
+        "path": "src/components/ShiftList.svelte",
+        "role": "The list of shifts, or a message when none match."
+      },
+      {
+        "path": "src/components/ShiftRow.svelte",
+        "role": "One shift with its Remove button."
+      },
+      {
+        "path": "src/components/ShiftTotals.svelte",
+        "role": "Footer with the number of shifts and the total hours."
+      }
+    ],
+    "lessons": [
+      "svelte-components",
+      "svelte-props",
+      "svelte-bindable",
+      "svelte-events",
+      "svelte-state",
+      "svelte-derived-by",
+      "svelte-composition",
+      "svelte-control"
+    ],
+    "lookFor": [
+      "`App` passes one array to the list and another to the totals. Work out which shifts each holds after a filter.",
+      "Follow a remove from the button to the state change, and check which shifts the condition there keeps.",
+      "The search text is cleaned up before it is compared. Note what is done to it and to each name.",
+      "A child that only receives props cannot change the parent's state by itself. Find each route by which it can."
+    ]
+  }, questions:[
  q('q1','ordered_trace',["svelte-bindings","svelte-derived","svelte-state"],"A planner types a name into the search box. Start at the component that owns the box and end where the shift rows receive the narrowed list: add each file whose code runs, in the order it runs.","src/components/ShiftList.svelte",3,{"steps":[{"file":"src/components/DayFilter.svelte"},{"file":"src/App.svelte"},{"file":"src/components/ShiftList.svelte"}]},{"trace":{"entry":"src/App.svelte","actions":[{"input":"[aria-label=\"Search person\"]","value":"Mina"}],"probes":[{"file":"src/components/DayFilter.svelte","from":"let { current, onchange, query = $bindable(\"\") } = $props();","to":"let { current, onchange, query = $bindable(\"\") } = $props(); $effect.pre(() => { query; console.log(\"@@trace src/components/DayFilter.svelte\"); });"},{"file":"src/App.svelte","from":"let shown = $derived.by(() => {","to":"let shown = $derived.by(() => { console.log(\"@@trace src/App.svelte\");"},{"file":"src/components/ShiftList.svelte","from":"let { shifts = [], onremove } = $props();","to":"let { shifts = [], onremove } = $props(); $effect.pre(() => { shifts; console.log(\"@@trace src/components/ShiftList.svelte\"); });"},{"file":"src/components/ShiftTotals.svelte","from":"let { shifts = [] } = $props();","to":"let { shifts = [] } = $props(); $effect.pre(() => { shifts; console.log(\"@@trace src/components/ShiftTotals.svelte\"); });"}]}}),
  q('q2','click_line',['svelte-state','svelte-events'],'A supervisor removes Dev’s Monday shift, but both Monday rows disappear. In the schedule state owner, click the line that removes the whole day.','src/components/ShiftRow.svelte',3,{file:'src/App.svelte',range:[22,22]},{fix:{line:22,text:'    shifts = shifts.filter((shift) => shift.id !== id);'},check:{entry:'src/App.svelte',actions:[{click:'[aria-label="Remove Dev"]'}],texts:['Weekly schedule Assigned coverage by day allMonTue Find person MonAri4 h RemoveMonDev2 h RemoveTueMina6 h Remove 3 shifts · 12 hours total','Weekly schedule Assigned coverage by day allMonTue Find person MonAri4 h RemoveTueMina6 h Remove 2 shifts · 10 hours total']}}),
  q('q3','multi_select',['svelte-props','svelte-derived','svelte-control'],'After selecting Tue, which statements describe the relationship between the visible list and the totals?','src/App.svelte',3,{correct:[1,3]},{checks:[{entry:'src/App.svelte',actions:[{click:'nav button:nth-child(3)'}],texts:['Weekly schedule Assigned coverage by day allMonTue Find person MonAri4 h RemoveMonDev2 h RemoveTueMina6 h Remove 3 shifts · 12 hours total','Weekly schedule Assigned coverage by day allMonTue Find person TueMina6 h Remove 3 shifts · 12 hours total']}],reasoning:'App passes the derived shown array to ShiftList and the full shifts array to ShiftTotals. Choosing Tue therefore narrows rows while totals remain 3 shifts and 12 hours.'},{choices:["The totals shrink to 1 shift and 6 hours.","The list shows Mina’s Tuesday shift.","The day filter deletes the Monday entries.","The totals remain 3 shifts and 12 hours."]}),

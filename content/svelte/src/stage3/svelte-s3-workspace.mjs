@@ -1,6 +1,45 @@
 
 const q = (key,type,concepts,prompt,file,difficulty,answerKey,verify,extra={}) => ({key,type,concepts,prompt,file,difficulty,answerKey,verify,hints:[],...extra});
-export default { id:'svelte-s3-workspace', stage:3, sizeTier:'small', questions:[
+export default { id:'svelte-s3-workspace', stage:3, sizeTier:'small',
+  briefing: {
+    "about": "Workspace settings that share a day or night theme with nested components through context. `App.svelte` owns a `mode` state and puts an object into context with `setContext`: a `mode` getter that reads the state, and two actions, `toggle` and `setMode`. The components below never receive it as a prop. `WorkspaceFrame` lays out a `ThemeBadge` and a `ThemePanel`, and the panel contains `ThemeToggle`. Each of those calls `getContext` to reach the same object: the badge and panel read the mode, and the toggle's three buttons call the actions.",
+    "files": [
+      {
+        "path": "src/App.svelte",
+        "role": "Owns `mode` and puts the shared theme object into context."
+      },
+      {
+        "path": "src/components/ThemeBadge.svelte",
+        "role": "Reads the theme from context and shows it twice: as Loaded mode and as a badge."
+      },
+      {
+        "path": "src/components/ThemePanel.svelte",
+        "role": "Reads the theme from context, describes it, and holds the toggle buttons."
+      },
+      {
+        "path": "src/components/ThemeToggle.svelte",
+        "role": "Three buttons that call the shared theme actions from context."
+      },
+      {
+        "path": "src/components/WorkspaceFrame.svelte",
+        "role": "Layout: the badge in a header, then the panel. It reads no theme itself."
+      }
+    ],
+    "lessons": [
+      "svelte-context",
+      "svelte-state",
+      "svelte-components",
+      "svelte-events",
+      "svelte-composition",
+      "svelte-attributes"
+    ],
+    "lookFor": [
+      "Context passes an object, not a value. Check which reads go through the getter each time and which copy the value once.",
+      "Read each action in the context object as plain JavaScript, and work out what it assigns for every starting mode.",
+      "Trace a click from a button in `ThemeToggle` up to the state in `App` and back down to every component that shows the mode.",
+      "A component in the middle can sit between context and its readers without using it. Note which components call `getContext`."
+    ]
+  }, questions:[
  q('q1','ordered_trace',["svelte-context","svelte-events","svelte-state"],"A user clicks Set night. Start at the code the click runs and end with the last component that shows the new mode: add each file whose code runs, in the order it runs.","src/components/WorkspaceFrame.svelte",3,{"steps":[{"file":"src/components/ThemeToggle.svelte"},{"file":"src/App.svelte"},{"file":"src/components/ThemeBadge.svelte"},{"file":"src/components/ThemePanel.svelte"}]},{"trace":{"entry":"src/App.svelte","actions":[{"click":"[aria-label=\"Set night\"]"}],"probes":[{"file":"src/components/ThemeToggle.svelte","from":"onclick={() => workspace.setMode(\"night\")}","to":"onclick={() => { console.log(\"@@trace src/components/ThemeToggle.svelte\"); workspace.setMode(\"night\"); }}"},{"file":"src/App.svelte","from":"setMode: (nextMode) => (mode = nextMode)","to":"setMode: (nextMode) => { console.log(\"@@trace src/App.svelte\"); mode = nextMode; }"},{"file":"src/components/ThemeBadge.svelte","from":"const initialMode = workspace.mode;","to":"const initialMode = workspace.mode; $effect.pre(() => { workspace.mode; console.log(\"@@trace src/components/ThemeBadge.svelte\"); });"},{"file":"src/components/ThemePanel.svelte","from":"import ThemeToggle from \"./ThemeToggle.svelte\";\n  const workspace = getContext(\"workspace\");","to":"import ThemeToggle from \"./ThemeToggle.svelte\";\n  const workspace = getContext(\"workspace\"); $effect.pre(() => { workspace.mode; console.log(\"@@trace src/components/ThemePanel.svelte\"); });"}]}}),
  q('q2','click_line',['svelte-context','svelte-events'],'People click Switch theme and the badge and panel continue to show day. In the ancestor that creates the shared theme action, click the line that prevents night mode.','src/components/ThemeToggle.svelte',3,{file:'src/App.svelte',range:[7,7]},{fix:{line:7,text:'    toggle: () => (mode = mode === "day" ? "night" : "day"),'},check:{entry:'src/App.svelte',actions:[{click:'[aria-label="Switch theme"]'}],texts:['Workspace settings Appearance preferences apply to the shared workspace. AppearanceLoaded mode: day day The current theme is day. Switch theme Set night Set day The action updates the ancestor-owned state.','Workspace settings Appearance preferences apply to the shared workspace. AppearanceLoaded mode: day night The current theme is night. Switch theme Set night Set day The action updates the ancestor-owned state.']}}),
  q('q3','multi_select',['svelte-context','svelte-state','svelte-events'],'A user chooses Set night, then clicks Switch theme. Which statements describe the final mode and the theme badge?', 'src/App.svelte',3,{correct:[1,2]},{checks:[{entry:'src/App.svelte',actions:[{click:'[aria-label="Set night"]'},{click:'[aria-label="Switch theme"]'}],texts:['Workspace settings Appearance preferences apply to the shared workspace. AppearanceLoaded mode: day day The current theme is day. Switch theme Set night Set day The action updates the ancestor-owned state.','Workspace settings Appearance preferences apply to the shared workspace. AppearanceLoaded mode: day night The current theme is night. Switch theme Set night Set day The action updates the ancestor-owned state.','Workspace settings Appearance preferences apply to the shared workspace. AppearanceLoaded mode: day day The current theme is day. Switch theme Set night Set day The action updates the ancestor-owned state.']}],reasoning:'Set night updates the App-owned value through the provider setter. The next Switch theme calls the current broken toggle, which assigns day, and both nested live consumers read that final value.'},{choices:["The context action sequence is isolated to ThemeToggle and does not update App.","The live badge and panel finish on day.","The final live mode is day.","The final mode is night because toggle always flips it."]}),

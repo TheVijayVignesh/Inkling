@@ -1,7 +1,31 @@
 
 const ft = (evidence) => ({ type: 'free_text', concepts: ['svelte-state'], task: 'explain-file', verify: { evidence }, hints: [] });
 const q = (key, type, concepts, prompt, file, difficulty, answerKey, verify, extra = {}) => ({ key, type, concepts, prompt, file, difficulty, answerKey, hints: [], verify, ...extra });
-export default { id: 'svelte-s2-worklist', stage: 2, sizeTier: 'file', questions: [
+export default { id: 'svelte-s2-worklist', stage: 2, sizeTier: 'file',
+  briefing: {
+    "about": "A team's work queue. The parent passes in the rows (each with an id, title, priority and status) and an `onassign` callback. Three controls, a search box, a priority select and a Show closed checkbox, are bound to local state. A `$derived.by` block runs the rows through a chain of array methods, one step per control and a final ordering step; the count label and the list both read its result. Assign hands the row's title to the parent.",
+    "files": [
+      {
+        "path": "src/Worklist.svelte",
+        "role": "The whole queue: props, control state, the derived pipeline, markup and styles."
+      }
+    ],
+    "lessons": [
+      "svelte-props",
+      "svelte-state",
+      "svelte-derived",
+      "svelte-derived-by",
+      "svelte-bindings",
+      "svelte-events",
+      "svelte-control"
+    ],
+    "lookFor": [
+      "Follow one row through every step of the `$derived.by` chain and note where it could drop out.",
+      "Search text is compared after some preparation. Check exactly what is done to what you type and to each title.",
+      "Every control is bound to state the derived block reads. Change one control in your head and list what updates.",
+      "Note which array methods return a new array and which would change the one they are called on."
+    ]
+  }, questions: [
  q('q1','mcq',['svelte-props','svelte-derived','svelte-control'],'A parent supplies two open rows, "Draft rota" (normal) and "Fix alarm" (high), plus one closed row. With all controls left at their defaults, what appears first in the list?','src/Worklist.svelte',2,{correct:0},{checks:[{entry:'src/Worklist.svelte',props:{rows:[{id:'a',title:'Draft rota',priority:'normal',status:'open'},{id:'b',title:'Fix alarm',priority:'high',status:'open'},{id:'c',title:'Archive logs',priority:'normal',status:'closed'}]},texts:['Work queue Use the filters to focus the team\'s next action. Search Priority AllHighNormal Show closed 2 visible Draft rotanormalopen AssignFix alarmhighopen Assign']} ]},{choices:["\"Draft rota\" then \"Fix alarm\" in alphabetical order","No rows, because the filter starts empty","All three rows in the parent array order","Only the high-priority row"]}),
  q('q2','short_answer',['svelte-props','svelte-bindings','svelte-state','svelte-derived'],'The parent has four rows: three titles contain "review", but one is closed. After typing `review` with Show closed off, what count label is shown?','src/Worklist.svelte',3,{accept:['2 visible'],'match':'text'},{checks:[{entry:'src/Worklist.svelte',props:{rows:[{id:'a',title:'Review invoices',priority:'normal',status:'open'},{id:'b',title:'Review access',priority:'high',status:'open'},{id:'c',title:'Rotate keys',priority:'high',status:'open'},{id:'d',title:'Closed review',priority:'normal',status:'closed'}]},actions:[{input:'[aria-label="Search"]',value:'review'}],texts:['Work queue Use the filters to focus the team\'s next action. Search Priority AllHighNormal Show closed 3 visible Review accesshighopen AssignReview invoicesnormalopen AssignRotate keyshighopen Assign','Work queue Use the filters to focus the team\'s next action. Search Priority AllHighNormal Show closed 2 visible Review accesshighopen AssignReview invoicesnormalopen Assign']}]}),
  q('q3','multi_select',['svelte-state','svelte-events','svelte-control'],'A user searches for `plan` and turns on Show closed. Which statements are true about the resulting list?','src/Worklist.svelte',3,{correct:[0,3]},{checks:[{entry:'src/Worklist.svelte',props:{rows:[{id:'a',title:'Plan launch',priority:'high',status:'open'},{id:'b',title:'Plan review',priority:'normal',status:'closed'},{id:'c',title:'Plan backup',priority:'high',status:'closed'},{id:'d',title:'Read handbook',priority:'normal',status:'open'}]},actions:[{input:'[aria-label="Search"]',value:'plan'},{check:'[aria-label="Show closed"]',checked:true}],texts:['Work queue Use the filters to focus the team\'s next action. Search Priority AllHighNormal Show closed 2 visible Plan launchhighopen AssignRead handbooknormalopen Assign','Work queue Use the filters to focus the team\'s next action. Search Priority AllHighNormal Show closed 1 visible Plan launchhighopen Assign','Work queue Use the filters to focus the team\'s next action. Search Priority AllHighNormal Show closed 3 visible Plan backuphighclosed AssignPlan launchhighopen AssignPlan reviewnormalclosed Assign']}],reasoning:'The checked binding changes showClosed, which removes the first derived filter while title matching remains active. Sorting is alphabetical, and the displayed controls do not mutate the rows prop.'},{choices:["The search still excludes titles without plan.","Rows keep their original insertion order.","The closed rows remain hidden even after Show closed is checked.","The two closed matching rows become visible when Show closed is checked."]}),

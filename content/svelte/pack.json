@@ -8179,5 +8179,333 @@
         "url": "https://svelte.dev/tutorial/svelte/welcome-to-svelte"
       }
     ]
+  },
+  "briefings": {
+    "svelte-s2-cart": {
+      "about": "A checkout panel for an online shop. The parent passes in the cart lines (`items`, each with an `id`, `name`, `price` and `quantity`), a `currency`, and two callbacks: `onremove` for a line's Remove button and `oncheckout` for Place order. The component keeps two pieces of its own state, the coupon text you type and whether a coupon is applied. From those and the props it derives the subtotal, the discount, the total and the item count, and shows them under the list. Place order hands the total, currency and item count back to the parent.",
+      "files": [
+        {
+          "path": "src/Checkout.svelte",
+          "role": "The whole component: props, coupon state, derived totals, markup and scoped styles."
+        }
+      ],
+      "lessons": [
+        "svelte-props",
+        "svelte-state",
+        "svelte-derived",
+        "svelte-bindings",
+        "svelte-events",
+        "svelte-control"
+      ],
+      "lookFor": [
+        "Follow each `$derived` value back to what it reads. When the coupon state or the `items` prop changes, which values update?",
+        "A coupon check is a string comparison. Think about what a real customer types, not only the tidy code in the source.",
+        "State set by a button press stays as it is until something writes it again. Note every place `applied` is written.",
+        "Look at what each branch of the `{#if}` block renders and what it leaves out."
+      ]
+    },
+    "svelte-s2-expense": {
+      "about": "A form for one expense claim. The parent passes in an `entry` (a description, an amount and a category) and an `onsave` callback. The component copies the entry into its own `draft` state, binds the description and amount inputs to it, and derives the tax, the total and whether the form is valid. The category select is not bound: it updates the draft through its own change handler. Save expense sends a copy of the draft to the parent and shows a status message.",
+      "files": [
+        {
+          "path": "src/ExpenseEditor.svelte",
+          "role": "The whole form: props, draft state, derived tax, total and validity, markup and styles."
+        }
+      ],
+      "lessons": [
+        "svelte-props",
+        "svelte-state",
+        "svelte-state-proxies",
+        "svelte-derived",
+        "svelte-bindings",
+        "svelte-events",
+        "svelte-control"
+      ],
+      "lookFor": [
+        "Read each `$derived` line as a formula. Check that its arithmetic matches what the label on screen promises.",
+        "`draft` starts as a copy of the `entry` prop. Decide what changes when you type, and whether the parent's object changes too.",
+        "Two ways of keeping an input in step with state are used here: `bind:value`, and a value with a change handler. Compare them.",
+        "Validation decides whether Save can be pressed. List every condition it checks."
+      ]
+    },
+    "svelte-s2-notifications": {
+      "about": "A notification panel for a workspace. The parent passes in a list of notices (each with an id, title, kind and read flag) and an `ondismiss` callback. The component copies the notices into its own state. Two controls, a kind filter and an Unread only checkbox, are bound to state and decide which notices are visible. The count in the heading, the list with its Mark read and Dismiss buttons, and the empty message all come from that state. Mark read and Dismiss each change the notice state; Dismiss also tells the parent.",
+      "files": [
+        {
+          "path": "src/NoticePanel.svelte",
+          "role": "The whole panel: props, notice state, filters, derived list and count, markup and styles."
+        }
+      ],
+      "lessons": [
+        "svelte-props",
+        "svelte-state",
+        "svelte-state-proxies",
+        "svelte-derived",
+        "svelte-derived-by",
+        "svelte-bindings",
+        "svelte-events",
+        "svelte-control"
+      ],
+      "lookFor": [
+        "A derived value's name says what it should hold. Check that the expression behind each one really computes that.",
+        "Deep `$state` makes the objects inside an array reactive. Compare changing one notice's field with replacing the whole array.",
+        "A filter hides rows; it does not delete them. Keep track of what is in the state and what is only on screen.",
+        "The list and the empty message are two branches of one `{#if}`. Work out which state leads to each."
+      ]
+    },
+    "svelte-s2-wizard": {
+      "about": "A three-step sign-up wizard: Profile, Topics, then Review. The parent passes an optional `initialName` and an `oncomplete` callback. All answers live in one `draft` state object (name, email, topics and consent), and a `step` number decides which screen shows. Back and Continue move between steps, the topic checkboxes add or remove a topic through a handler, and a derived `ready` flag decides whether Finish can be pressed on the Review screen. Finish hands a copy of the draft to the parent.",
+      "files": [
+        {
+          "path": "src/Enrollment.svelte",
+          "role": "The whole wizard: props, draft and step state, derived flags, the three screens and styles."
+        }
+      ],
+      "lessons": [
+        "svelte-props",
+        "svelte-state",
+        "svelte-derived",
+        "svelte-bindings",
+        "svelte-events",
+        "svelte-control"
+      ],
+      "lookFor": [
+        "Only the current step's markup is rendered, yet the answers stay. Work out where they are kept between screens.",
+        "Compare the checks behind each button. Ask which moves check the answers first and which do not.",
+        "A prop can seed state once. Decide what `initialName` does at the start and what it does afterwards.",
+        "Read every condition in `ready`: each one is a reason Finish can stay disabled."
+      ]
+    },
+    "svelte-s2-worklist": {
+      "about": "A team's work queue. The parent passes in the rows (each with an id, title, priority and status) and an `onassign` callback. Three controls, a search box, a priority select and a Show closed checkbox, are bound to local state. A `$derived.by` block runs the rows through a chain of array methods, one step per control and a final ordering step; the count label and the list both read its result. Assign hands the row's title to the parent.",
+      "files": [
+        {
+          "path": "src/Worklist.svelte",
+          "role": "The whole queue: props, control state, the derived pipeline, markup and styles."
+        }
+      ],
+      "lessons": [
+        "svelte-props",
+        "svelte-state",
+        "svelte-derived",
+        "svelte-derived-by",
+        "svelte-bindings",
+        "svelte-events",
+        "svelte-control"
+      ],
+      "lookFor": [
+        "Follow one row through every step of the `$derived.by` chain and note where it could drop out.",
+        "Search text is compared after some preparation. Check exactly what is done to what you type and to each title.",
+        "Every control is bound to state the derived block reads. Change one control in your head and list what updates.",
+        "Note which array methods return a new array and which would change the one they are called on."
+      ]
+    },
+    "svelte-s3-intake": {
+      "about": "An intake desk for support tickets, built from five components. `App.svelte` owns the state: the tickets, the chosen priority filter and the search text. It derives the visible tickets from those and passes data down as props. `QueueToolbar` shows the priority buttons and a search box: the buttons report a choice back through a callback, and the search text is shared with `App` through a bindable prop. `TicketList` renders a `TicketRow` for each visible ticket, and each row's Close button calls a remove callback that starts in `App`. `QueueSummary` shows counts for the queue.",
+      "files": [
+        {
+          "path": "src/App.svelte",
+          "role": "Owns the tickets, filter and search; derives the visible list; wires the children together."
+        },
+        {
+          "path": "src/components/QueueSummary.svelte",
+          "role": "Footer with counts: open, high priority and shown."
+        },
+        {
+          "path": "src/components/QueueToolbar.svelte",
+          "role": "Priority buttons that call back to the parent, and a bindable search field."
+        },
+        {
+          "path": "src/components/TicketList.svelte",
+          "role": "The ticket list, or a message when nothing matches."
+        },
+        {
+          "path": "src/components/TicketRow.svelte",
+          "role": "One ticket with its Close button."
+        }
+      ],
+      "lessons": [
+        "svelte-components",
+        "svelte-props",
+        "svelte-bindable",
+        "svelte-events",
+        "svelte-state",
+        "svelte-derived-by",
+        "svelte-composition",
+        "svelte-control"
+      ],
+      "lookFor": [
+        "Data goes down as props and changes come back up as callbacks. For each child, note what it receives and what it can ask the parent to do.",
+        "Two children receive different arrays from `App`. Check which one each gets before you predict a count.",
+        "Follow an id from the button that sends it to the code that acts on it, and check that each step really uses it.",
+        "`bind:` on a prop lets a child write to the parent's state. Compare that with the callback the priority buttons use."
+      ]
+    },
+    "svelte-s3-schedule": {
+      "about": "A weekly shift schedule, built from five components. `App.svelte` owns the shifts (each with a day, a person and hours), the chosen day and the search text, and derives the shifts to show. `DayFilter` offers day buttons that report a choice through a callback, and a search box shared with `App` through a bindable prop. `ShiftList` renders a `ShiftRow` for each shown shift, and each row's Remove button calls a callback that `App` passed down. `ShiftTotals` adds up shifts and hours for the footer.",
+      "files": [
+        {
+          "path": "src/App.svelte",
+          "role": "Owns the shifts, day and search; derives the shown list; wires the children together."
+        },
+        {
+          "path": "src/components/DayFilter.svelte",
+          "role": "Day buttons that call back to the parent, and a bindable search field."
+        },
+        {
+          "path": "src/components/ShiftList.svelte",
+          "role": "The list of shifts, or a message when none match."
+        },
+        {
+          "path": "src/components/ShiftRow.svelte",
+          "role": "One shift with its Remove button."
+        },
+        {
+          "path": "src/components/ShiftTotals.svelte",
+          "role": "Footer with the number of shifts and the total hours."
+        }
+      ],
+      "lessons": [
+        "svelte-components",
+        "svelte-props",
+        "svelte-bindable",
+        "svelte-events",
+        "svelte-state",
+        "svelte-derived-by",
+        "svelte-composition",
+        "svelte-control"
+      ],
+      "lookFor": [
+        "`App` passes one array to the list and another to the totals. Work out which shifts each holds after a filter.",
+        "Follow a remove from the button to the state change, and check which shifts the condition there keeps.",
+        "The search text is cleaned up before it is compared. Note what is done to it and to each name.",
+        "A child that only receives props cannot change the parent's state by itself. Find each route by which it can."
+      ]
+    },
+    "svelte-s3-studio": {
+      "about": "A project studio: a sidebar of projects, a search box, and a panel for the project you pick. `App.svelte` owns all the state (the projects with their tasks, the search text, the active project's id and a status notice) and derives the projects that match the search and the active project. Everything else is presentation, nested several levels deep. `AppShell` lays out `SearchBox`, `Sidebar` and `ProjectPanel`. The sidebar goes through `ProjectGroup` to one `ProjectLink` per project. The panel shows a header, an overview, a task board, an activity feed and a footer, or an empty state. `Toast` shows the notice.",
+      "files": [
+        {
+          "path": "src/App.svelte",
+          "role": "Owns projects, search, active id and notice; derives the visible and active projects."
+        },
+        {
+          "path": "src/components/ActivityFeed.svelte",
+          "role": "Lists each task of a project as `title: state`."
+        },
+        {
+          "path": "src/components/AppShell.svelte",
+          "role": "Layout: a header with search, then sidebar and panel. Passes props and callbacks on."
+        },
+        {
+          "path": "src/components/EmptyState.svelte",
+          "role": "The message shown when no project is active."
+        },
+        {
+          "path": "src/components/ProjectFooter.svelte",
+          "role": "Shows the project's key."
+        },
+        {
+          "path": "src/components/ProjectGroup.svelte",
+          "role": "A `ProjectLink` for each project, marking the selected one."
+        },
+        {
+          "path": "src/components/ProjectHeader.svelte",
+          "role": "The project's name and owner."
+        },
+        {
+          "path": "src/components/ProjectLink.svelte",
+          "role": "One project button that calls `onselect` when clicked."
+        },
+        {
+          "path": "src/components/ProjectOverview.svelte",
+          "role": "Counts the project's tasks and how many are still open."
+        },
+        {
+          "path": "src/components/ProjectPanel.svelte",
+          "role": "Shows the active project's parts, or the empty state."
+        },
+        {
+          "path": "src/components/SearchBox.svelte",
+          "role": "The search input, bound to a bindable `value` prop."
+        },
+        {
+          "path": "src/components/Sidebar.svelte",
+          "role": "The projects sidebar around `ProjectGroup`."
+        },
+        {
+          "path": "src/components/TaskBoard.svelte",
+          "role": "Splits tasks into Open and Done columns."
+        },
+        {
+          "path": "src/components/TaskCard.svelte",
+          "role": "One task with a Details button that announces it."
+        },
+        {
+          "path": "src/components/TaskColumn.svelte",
+          "role": "A titled column with a count and a card per task."
+        },
+        {
+          "path": "src/components/Toast.svelte",
+          "role": "Shows the status message when there is one."
+        }
+      ],
+      "lessons": [
+        "svelte-components",
+        "svelte-props",
+        "svelte-bindable",
+        "svelte-events",
+        "svelte-composition",
+        "svelte-state",
+        "svelte-derived",
+        "svelte-control"
+      ],
+      "lookFor": [
+        "A callback can be passed through several components unchanged. Follow `onselect` and `onannounce` down to the button that calls each.",
+        "Check that what a child sends up matches what the parent's function expects to receive.",
+        "The sidebar shows the matching projects, but the panel shows the active one. Work out whether they come from the same list.",
+        "`bind:` carries the search text through two components. Trace both bindings.",
+        "Each derived value in a child is worked out from its props. Note which component computes each number you see."
+      ]
+    },
+    "svelte-s3-workspace": {
+      "about": "Workspace settings that share a day or night theme with nested components through context. `App.svelte` owns a `mode` state and puts an object into context with `setContext`: a `mode` getter that reads the state, and two actions, `toggle` and `setMode`. The components below never receive it as a prop. `WorkspaceFrame` lays out a `ThemeBadge` and a `ThemePanel`, and the panel contains `ThemeToggle`. Each of those calls `getContext` to reach the same object: the badge and panel read the mode, and the toggle's three buttons call the actions.",
+      "files": [
+        {
+          "path": "src/App.svelte",
+          "role": "Owns `mode` and puts the shared theme object into context."
+        },
+        {
+          "path": "src/components/ThemeBadge.svelte",
+          "role": "Reads the theme from context and shows it twice: as Loaded mode and as a badge."
+        },
+        {
+          "path": "src/components/ThemePanel.svelte",
+          "role": "Reads the theme from context, describes it, and holds the toggle buttons."
+        },
+        {
+          "path": "src/components/ThemeToggle.svelte",
+          "role": "Three buttons that call the shared theme actions from context."
+        },
+        {
+          "path": "src/components/WorkspaceFrame.svelte",
+          "role": "Layout: the badge in a header, then the panel. It reads no theme itself."
+        }
+      ],
+      "lessons": [
+        "svelte-context",
+        "svelte-state",
+        "svelte-components",
+        "svelte-events",
+        "svelte-composition",
+        "svelte-attributes"
+      ],
+      "lookFor": [
+        "Context passes an object, not a value. Check which reads go through the getter each time and which copy the value once.",
+        "Read each action in the context object as plain JavaScript, and work out what it assigns for every starting mode.",
+        "Trace a click from a button in `ThemeToggle` up to the state in `App` and back down to every component that shows the mode.",
+        "A component in the middle can sit between context and its readers without using it. Note which components call `getContext`."
+      ]
+    }
   }
 }
