@@ -1,6 +1,45 @@
 const fence=(s)=>`\`\`\`js\n${s}\n\`\`\``; const D=(driver,output)=>({driver,output});
 const rub=[{id:'instant',point:'Explains timestamp parsing validates epoch values and day conversion uses UTC.',weight:3},{id:'group',point:'Explains event instants are grouped by their UTC day before daily sums are made.',weight:3},{id:'filter',point:'Explains the report keeps only UTC days in the selected month and sorts by day.',weight:2},{id:'totals',point:'Explains the entry module returns both monthly and all-event totals.',weight:2}];
-export default {id:'js-s3-monthly',stage:3,sizeTier:'small',summaryRubric:rub,questions:[
+export default {id:'js-s3-monthly',stage:3,sizeTier:'small',
+  briefing: {
+    "about": "A report of event amounts per day for one month. `events.js` supplies three sample events, each with an id, a timestamp string and an amount; one timestamp carries a `-04:00` offset. `clock.js` parses timestamps, throwing on a bad one, and derives other values from them. `group.js` buckets events by day in a `Map` and totals each bucket. `report.js` keeps the rows for February 2024, sorts them and formats them as text. `index.js` ties it together: `main` prints the report and returns its total next to the total of all events.",
+    "files": [
+      {
+        "path": "src/clock.js",
+        "role": "Timestamp helpers: parsing, day keys and comparing instants."
+      },
+      {
+        "path": "src/events.js",
+        "role": "Three sample events, and helpers to count them and total their amounts."
+      },
+      {
+        "path": "src/group.js",
+        "role": "Buckets events by day in a `Map` and totals each bucket."
+      },
+      {
+        "path": "src/index.js",
+        "role": "Entry point: `main` prints the report and returns two totals; `reportFor` formats any events."
+      },
+      {
+        "path": "src/report.js",
+        "role": "Keeps one month's rows, sorts them by day and formats them as text."
+      }
+    ],
+    "lessons": [
+      "js-dates",
+      "js-collections",
+      "js-arrays",
+      "js-modules",
+      "js-errors",
+      "js-strings"
+    ],
+    "lookFor": [
+      "A day key depends on a time zone. Decide which zone each step uses, and what that means for an evening event with an offset.",
+      "Grouping, filtering and sorting happen in different files. Follow one row through each and note its shape at every step.",
+      "`main` returns two totals. Work out which events each one counts.",
+      "A parse error is thrown deep inside the call chain. Follow where it would surface."
+    ]
+  },summaryRubric:rub,questions:[
 {key:'q1',type:'ordered_trace',concepts:['js-dates','js-collections'],file:'src/index.js',prompt:'Start where the monthly report is requested and end at its formatted text. Add each function on the way, in the order it runs.',answerKey:{steps:[{file:'src/index.js',name:'main'},{file:'src/events.js',name:'readEvents'},{file:'src/report.js',name:'monthlyReport'},{file:'src/group.js',name:'totalsByDay'},{file:'src/group.js',name:'byUtcDay'},{file:'src/clock.js',name:'utcDay'},{file:'src/report.js',name:'formatMonthly'}]},hints:[],difficulty:3,verify:{driver:`import { main } from './src/index.js'; main();`}},
 {key:'q2',type:'click_line',concepts:['js-dates'],file:'src/index.js',prompt:'An event recorded before midnight locally appears under the next day’s column in the monthly report. Click the line that turns an event’s timestamp into the day it is filed under.',answerKey:{file:'src/clock.js',range:[8,8]},hints:['Follow the day label used as the Map key back to where it is computed.'],difficulty:3,verify:{mutation:{line:8,text:'  return String(parseInstant(value).getTime());'},check:{driver:`import { utcDay } from './src/clock.js'; console.log(utcDay('2024-03-01T23:30:00-05:00'));`,output:'2024-03-02'}}},
 {key:'q3',type:'predict_output',concepts:['js-dates','js-collections'],file:'src/index.js',prompt:'Report these three events by UTC day and total amount. What is printed?\n\n'+fence(`import { reportFor } from './src/index.js';\nconst rows=[{id:1,at:'2024-01-31T20:00:00-04:00',amount:5},{id:2,at:'2024-02-01T01:00:00Z',amount:7},{id:3,at:'2024-02-01T09:00:00Z',amount:3}]; console.log(reportFor(rows));`),answerKey:null,hints:['Trace each parsed instant into the grouping key, then total amounts that share a bucket.'],difficulty:3,verify:{output:'2024-02-01=15'}},

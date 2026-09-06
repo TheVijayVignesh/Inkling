@@ -1,6 +1,43 @@
 const fence=(s)=>`\`\`\`js\n${s}\n\`\`\``; const D=(driver,output)=>({driver,output});
 const rub=[{id:'source',point:'Explains how source packet records are copied into the working collection.',weight:2},{id:'selection',point:'Explains readiness filtering happens before weight totals and ranking.',weight:3},{id:'ranking',point:'Explains ranking uses a copied array with a descending numeric comparator.',weight:3},{id:'format',point:'Explains the formatted report combines ranked codes and total ready weight.',weight:2}];
-export default {id:'js-s3-packets',stage:3,sizeTier:'small',summaryRubric:rub,questions:[
+export default {id:'js-s3-packets',stage:3,sizeTier:'small',
+  briefing: {
+    "about": "A shipping report for a batch of packets. `source.js` returns three sample packets, each with a `code`, a `weight` and a `ready` flag, and can copy a list of them. `select.js` filters packets and adds up weights. `rank.js` orders packets by weight. `report.js` builds a report object (the ranked codes, the total weight and a count) and formats it as one line of text. `index.js` runs the whole path from the sample packets to a printed line.",
+    "files": [
+      {
+        "path": "src/index.js",
+        "role": "Entry point: `main` builds and prints the report; two small helpers read the source."
+      },
+      {
+        "path": "src/rank.js",
+        "role": "Orders packets by weight and picks codes, the top packet or the weakest."
+      },
+      {
+        "path": "src/report.js",
+        "role": "Builds the report object from ready packets and formats it as text."
+      },
+      {
+        "path": "src/select.js",
+        "role": "Filters packets (ready, heavy) and totals their weight."
+      },
+      {
+        "path": "src/source.js",
+        "role": "The three sample packets, and helpers to count, find and copy them."
+      }
+    ],
+    "lessons": [
+      "js-arrays",
+      "js-values-copy",
+      "js-immutability",
+      "js-modules"
+    ],
+    "lookFor": [
+      "Find each place a new array or object is made and each place one is passed on as it is. That tells you what the report can change.",
+      "`sort` reorders the array it is called on. Check what each sort is called on.",
+      "A comparator's sign decides the order. Work out which way this one sorts and what it does with equal weights.",
+      "The report is built from a filtered list. Note which packets every later number is based on."
+    ]
+  },summaryRubric:rub,questions:[
 {key:'q1',type:'ordered_trace',concepts:['js-arrays','js-immutability'],file:'src/index.js',prompt:'Start at the report request and end at the returned text. Add each function on the way, in the order it runs, across the modules.',answerKey:{steps:[{file:'src/index.js',name:'main'},{file:'src/source.js',name:'readPackets'},{file:'src/source.js',name:'copyPackets'},{file:'src/report.js',name:'buildReport'},{file:'src/select.js',name:'readyPackets'},{file:'src/rank.js',name:'rankCodes'},{file:'src/rank.js',name:'rankPackets'},{file:'src/select.js',name:'totalWeight'},{file:'src/report.js',name:'formatReport'}]},hints:['Selection happens before ranking and summing.'],difficulty:3,verify:{driver:`import { main } from './src/index.js'; main();`}},
 {key:'q2',type:'click_line',concepts:['js-arrays'],file:'src/index.js',prompt:'The intake screen still shows packets in arrival order after a report is generated, while the printed report is ordered by weight. While reviewing index.js, click the line that determines the report ordering.',answerKey:{file:'src/rank.js',range:[2,2]},hints:[],difficulty:3,verify:{mutation:{file:'src/rank.js',line:2,text:'  return [...packets];'},check:{driver:`import { rankCodes } from './src/rank.js'; console.log(rankCodes([{code:'a',weight:1},{code:'b',weight:5},{code:'c',weight:3}]).join(','));`,output:'b,c,a'}}},
 {key:'q3',type:'predict_output',concepts:['js-arrays','js-immutability'],file:'src/index.js',prompt:'Build a report from the provided rows and compare the original order afterwards. What is printed?\n\n'+fence(`import { buildReport, formatReport } from './src/report.js';\nconst rows=[{code:'K',weight:4,ready:true},{code:'P',weight:9,ready:false},{code:'M',weight:7,ready:true}];\nconsole.log(formatReport(buildReport(rows))); console.log(rows.map(x=>x.code).join(','));`),answerKey:null,hints:['Separate which rows are selected from how the selected rows are ordered.'],difficulty:3,verify:{output:'M,K:11\nK,P,M'}},

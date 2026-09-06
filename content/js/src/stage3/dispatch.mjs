@@ -1,7 +1,46 @@
 const fence=(s)=>`\`\`\`js\n${s}\n\`\`\``;
 const D=(driver,output)=>({driver,output});
 const rub=[{id:'entry',point:'Explains how the entry module supplies the repository to the queue and waits for reports.',weight:2},{id:'load',point:'Explains missing jobs reject during the load step before a report is formatted.',weight:2},{id:'transform',point:'Explains payload length determines the outcome attached to a job.',weight:2},{id:'order',point:'Explains Promise.all returns reports in the input ID order even if work resolves at different times.',weight:3}];
-export default {id:'js-s3-dispatch',stage:3,sizeTier:'small',summaryRubric:rub,questions:[
+export default {id:'js-s3-dispatch',stage:3,sizeTier:'small',
+  briefing: {
+    "about": "A job dispatcher spread over five modules. `store.js` holds two sample jobs in a `Map`, and `fetchJob` returns one as a promise, which holds `undefined` for an id it does not know. `jobs.js` loads a job, deciding what to do when it is missing, and gives each job an outcome from the length of its payload. `queue.js` builds a queue whose `run` method loads, executes and formats a list of jobs together with `Promise.all`. `report.js` turns jobs into report strings. `index.js` is the entry point: `main` runs the queue and prints the reports, and `preview` reaches formatted reports by a separate path.",
+    "files": [
+      {
+        "path": "src/index.js",
+        "role": "Entry point: `main` runs the queue and prints; `preview` formats jobs its own way."
+      },
+      {
+        "path": "src/jobs.js",
+        "role": "Loads a job from a repository, picks its outcome, and small job helpers."
+      },
+      {
+        "path": "src/queue.js",
+        "role": "`createQueue`: its `run` method takes ids through load, execute and format."
+      },
+      {
+        "path": "src/report.js",
+        "role": "Formats jobs as `id=outcome` strings and counts reviews."
+      },
+      {
+        "path": "src/store.js",
+        "role": "The sample jobs in a `Map`, with async lookup and a way to save a result."
+      }
+    ],
+    "lessons": [
+      "js-modules",
+      "js-promises",
+      "js-async",
+      "js-errors",
+      "js-collections",
+      "js-strings"
+    ],
+    "lookFor": [
+      "Trace one id from `main` to the printed line. Note each module you cross and what is handed over at each step.",
+      "Two paths turn ids into reports. Compare how each treats an id the store does not know.",
+      "When one promise given to `Promise.all` rejects, think about what happens to the results of the others.",
+      "Read the outcome rule word by word: its operator decides what happens at the exact boundary length."
+    ]
+  },summaryRubric:rub,questions:[
 {key:'q1',type:'ordered_trace',concepts:['js-promises','js-async'],file:'src/index.js',prompt:'Start at the entry point, where requested job ids go in, and end where the reports are printed. Add each function on that path in the order it runs.',answerKey:{steps:[{file:'src/index.js',name:'main'},{file:'src/queue.js',name:'createQueue'},{file:'src/queue.js',name:'run'},{file:'src/jobs.js',name:'loadJob'},{file:'src/store.js',name:'fetchJob'},{file:'src/jobs.js',name:'executeJob'},{file:'src/report.js',name:'formatReport'}]},hints:[],difficulty:3,verify:{driver:`import { main } from './src/index.js'; await main();`}},
 {key:'q2',type:'click_line',concepts:['js-strings'],file:'src/index.js',prompt:'A six-character payload is being flagged for manual review, although the service policy sends only longer payloads there. While reviewing index.js, click the line that assigns this outcome.',answerKey:{file:'src/jobs.js',range:[8,8]},hints:[],difficulty:3,verify:{fix:{line:8,text:'  const outcome = job.payload.length > 6 ? "review" : "ready";'},check:{driver:`import { executeJob } from './src/jobs.js'; console.log(executeJob({id:1,payload:'123456'}).outcome);`,'output':'ready'} }},
 {key:'q3',type:'predict_output',concepts:['js-promises','js-errors','js-async','js-collections','js-strings'],file:'src/index.js',prompt:'Preview IDs 2, 99, and 1, then ask the queue for IDs 2 and 1. What strings does each path produce?\n\n'+fence(`import { preview } from './src/index.js';\nimport { createQueue } from './src/queue.js';\nimport { fetchJob } from './src/store.js';\nconsole.log((await preview([2,99,1])).join('|')); console.log((await createQueue({fetchJob}).run([2,1])).join('|'));`),answerKey:null,hints:[],difficulty:3,verify:{output:'2=undefined|1=undefined\n2=review|1=ready'}},

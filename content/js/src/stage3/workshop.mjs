@@ -1,6 +1,104 @@
 const fence=(s)=>`\`\`\`js\n${s}\n\`\`\``; const D=(driver,output)=>({driver,output});
 const rub=[{id:'entry',point:'Explains the entry module creates a context and routes checkout before requesting a report.',weight:2},{id:'validation',point:'Explains member and book checks fail before a loan or availability mutation.',weight:3},{id:'policy',point:'Explains member type selects the loan duration and UTC date policy derives due date.',weight:2},{id:'state',point:'Explains repositories store loan/book state, and identifies that return invalidates cached summaries while checkout currently leaves a stale cached report.',weight:3}];
-export default {id:'js-s3-workshop',stage:3,sizeTier:'medium',summaryRubric:rub,questions:[
+export default {id:'js-s3-workshop',stage:3,sizeTier:'medium',
+  briefing: {
+    "about": "A small library lending service, split into layers the way larger apps are. Routes (`routes/`) take a request and call a service. Services (`services/`) hold the steps of each task: borrowing a book, returning it, building a member's report. Repositories (`repositories/`) keep the members, books and loans in module-level `Map`s. Policy files work out due dates and late fees, `format/` turns records into text, and `errors.js` defines error classes for a missing member and an unavailable book. Each run also gets a context from `context.js`: a clock and a cache of member reports. `main` in `index.js` checks out one book and prints the receipt and the member's report.",
+    "files": [
+      {
+        "path": "src/cache.js",
+        "role": "`createMemberCache`: a `Map` of member reports with get, set and invalidate."
+      },
+      {
+        "path": "src/clock.js",
+        "role": "`createClock`: a settable current time that hands out copies of its `Date`."
+      },
+      {
+        "path": "src/config.js",
+        "role": "Loan lengths for standard and student members, and the currency scale."
+      },
+      {
+        "path": "src/context.js",
+        "role": "`createContext`: one clock and one member cache for a run."
+      },
+      {
+        "path": "src/errors.js",
+        "role": "Error classes for a missing member and an unavailable book."
+      },
+      {
+        "path": "src/format/receipt.js",
+        "role": "Text for checkout and return receipts, and a member label."
+      },
+      {
+        "path": "src/format/report.js",
+        "role": "Text for a member's report, a list of loans and a fee."
+      },
+      {
+        "path": "src/index.js",
+        "role": "Entry point: `main` checks out a book, reads the member's report and prints both."
+      },
+      {
+        "path": "src/policy/dates.js",
+        "role": "Adds UTC days to a date, works out a due date and checks lateness."
+      },
+      {
+        "path": "src/policy/fees.js",
+        "role": "Late fees in cents and their dollar labels."
+      },
+      {
+        "path": "src/repositories/books.js",
+        "role": "The books in a `Map`: look-ups and marking a book available or not."
+      },
+      {
+        "path": "src/repositories/loans.js",
+        "role": "The loans in a `Map` with generated ids: create, look up, list open, mark returned."
+      },
+      {
+        "path": "src/repositories/members.js",
+        "role": "The two members in a `Map`, with look-ups."
+      },
+      {
+        "path": "src/routes/checkout.js",
+        "role": "Checkout routes: one passes errors on, one turns them into a result."
+      },
+      {
+        "path": "src/routes/report.js",
+        "role": "Report routes that call the reports service with the context's cache."
+      },
+      {
+        "path": "src/services/checkout.js",
+        "role": "`checkout`: the steps of borrowing a book, from the checks to the receipt."
+      },
+      {
+        "path": "src/services/members.js",
+        "role": "Reads a member's report, using the cache when it holds one."
+      },
+      {
+        "path": "src/services/reports.js",
+        "role": "Builds a member's report object: a label and the open loans."
+      },
+      {
+        "path": "src/services/returns.js",
+        "role": "`returnBook`: the steps of returning a loan, and its receipt."
+      }
+    ],
+    "lessons": [
+      "js-modules",
+      "js-collections",
+      "js-dates",
+      "js-immutability",
+      "js-values-copy",
+      "js-errors",
+      "js-closures",
+      "js-prototypes"
+    ],
+    "lookFor": [
+      "Follow one request from `index.js` through route, service, repositories and formatting. Note which layer each step lives in.",
+      "Some repository functions hand out their stored objects, not copies. Find which changes stay in the shared state after a call returns.",
+      "A cache is only right while nothing it summarises has changed. For each path that changes loans, ask whether the cached report is cleared.",
+      "Errors are thrown before or after state changes. Check the order to see what a failed request leaves behind.",
+      "Dates pass through the clock, the policy and the formatting. Note where a `Date` is copied and where only a date string is kept."
+    ]
+  },summaryRubric:rub,questions:[
 {key:'q1',type:'ordered_trace',concepts:['js-dates','js-collections'],file:'src/index.js',prompt:'Start at the entry point’s request to borrow a book and end at the receipt text. Add each function on the way, in the order it runs.',answerKey:{steps:[{file:'src/index.js',name:'main'},{file:'src/context.js',name:'createContext'},{file:'src/routes/checkout.js',name:'routeCheckout'},{file:'src/services/checkout.js',name:'checkout'},{file:'src/repositories/members.js',name:'getMember'},{file:'src/repositories/books.js',name:'getBook'},{file:'src/config.js',name:'loanDaysFor'},{file:'src/policy/dates.js',name:'dueDate'},{file:'src/repositories/loans.js',name:'createLoan'},{file:'src/repositories/books.js',name:'markUnavailable'},{file:'src/format/receipt.js',name:'checkoutReceipt'}]},hints:['Keep the checks and state writes in the order they occur.'],difficulty:4,verify:{driver:`import { main } from './src/index.js'; main();`}},
 {key:'q2',type:'click_line',concepts:['js-collections'],file:'src/index.js',prompt:'After a patron borrows a copy, their report still shows the old loan count because a cached summary was reused. While reviewing index.js, click the line that rebuilds the report from the stale cached value.',answerKey:{file:'src/services/checkout.js',range:[18,18]},hints:['Compare cache reads and writes around the repository mutation.'],difficulty:4,verify:{fix:{line:18,text:'  context.cache.invalidate(member.id);\n  const report = readMemberReport(member.id, context.cache);'},check:{driver:`import { createContext } from './src/context.js'; import { routeCheckout } from './src/routes/checkout.js'; import { readMemberReport } from './src/services/members.js';\nconst c=createContext(); readMemberReport('m2',c.cache); const r=routeCheckout({memberId:'m2',bookId:'b1'},c); console.log(r.report, readMemberReport('m2',c.cache));`,output:'Kai:1 Kai:1'} }},
 {key:'q3',type:'predict_output',concepts:['js-dates','js-collections','js-immutability'],file:'src/index.js',prompt:'Check out the student member’s available book with a fixed context date, then print its receipt and the open loan count. What appears?\n\n'+fence(`import { routeCheckout } from './src/routes/checkout.js'; import { createContext } from './src/context.js'; import { openForMember } from './src/repositories/loans.js';\nconst c=createContext('2024-02-15T12:00:00Z'); const r=routeCheckout({memberId:'m2',bookId:'b1'},c); console.log(r.receipt); console.log(openForMember('m2').length);`),answerKey:null,hints:['Trace the member record and fixed context through the date policy, then inspect the returned receipt.'],difficulty:4,verify:{output:'Loan L1 for North Window is due 2024-02-29\n1'}},

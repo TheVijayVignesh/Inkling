@@ -1,7 +1,30 @@
 const f = (s) => `\`\`\`js\n${s}\n\`\`\``;
 const driver = (s, output) => ({ driver: s, output });
 export default {
-  id: 'js-s2-orchard', stage: 2, sizeTier: 'file', questions: [
+  id: 'js-s2-orchard', stage: 2, sizeTier: 'file',
+  briefing: {
+    "about": "The pricing and stock rules behind a small shop's checkout. A module-level `Map` called `catalog` holds three products by SKU, each with a price, a stock count and a list of tags. `createCart` returns a cart object: its `add` method looks a product up and adds a line, or raises the quantity of a line that is already there, and its `snapshot` method hands out the lines. Separate functions take an array of lines and work out a subtotal, apply a percentage discount, check lines against stock, group SKUs by tag and summarise the cart. `setPrice` and `itemInfo` change and read the catalogue itself.",
+    "files": [
+      {
+        "path": "src/index.js",
+        "role": "The catalogue, the cart factory, and the pricing, stock and tag helpers."
+      }
+    ],
+    "lessons": [
+      "js-values-copy",
+      "js-immutability",
+      "js-collections",
+      "js-arrays",
+      "js-closures",
+      "js-destructuring"
+    ],
+    "lookFor": [
+      "Spread (`{ ...x }`) copies one level. For each copy, ask which nested objects and arrays are still shared with the original.",
+      "The catalogue lives at module level, so every cart reaches the same objects. Find each function that can change them.",
+      "The cart's `lines` array is private to a closure. Decide what a caller can and cannot change through the cart's methods.",
+      "Check what each stock comparison does when two numbers are exactly equal."
+    ]
+  }, questions: [
     { key: 'q1', type: 'predict_output', concepts: ['js-arrays','js-collections','js-immutability'], file: 'src/index.js', prompt: 'Trace the cart through a duplicate add, then apply the discount. What do the three logged values show?\n\n' + f(`import { createCart, subtotal, applyDiscount } from './src/index.js';\nconst c = createCart(); c.add('tea', 2); c.add('tea');\nconst before = c.snapshot(); const after = applyDiscount(before, 10);\nconsole.log(subtotal(before)); console.log(subtotal(after)); console.log(c.snapshot()[0].quantity);`), answerKey: null, hints: ['Track the cart quantity before evaluating each derived value.'], difficulty: 2, verify: { output: '1215\n1215\n3' } },
     { key: 'q2', type: 'short_answer', concepts: ['js-arrays','js-immutability'], file: 'src/index.js', prompt: 'A cart has one tea line with quantity 3. A caller changes the quantity on a returned snapshot to 99, then asks for another snapshot. What quantity does the new snapshot contain?', answerKey: { accept: ['3'], match:'number' }, hints: [], difficulty: 2, verify: { checks: [driver(`import { createCart } from './src/index.js';\nconst c=createCart(); c.add('tea',3); const a=c.snapshot(); a[0].quantity=99; console.log(c.snapshot()[0].quantity);`, '3')] } },
     { key: 'q3', type: 'multi_select', concepts: ['js-arrays','js-collections','js-immutability'], file: 'src/index.js', prompt: 'For a cart with four teas, which statements are true? Select all that apply.', choices: ['The `drink` tag group contains the tea SKU once.', 'Applying a discount changes the input line’s nested item price.', 'A line whose quantity equals stock appears in `stockWarnings`.', 'The tag array on a cart line is independent of the catalog tag array.'], answerKey: { correct: [0,1] }, hints: ['Use the returned group, the input and output prices, and a boundary quantity equal to stock.'], difficulty: 3, verify: { checks: [driver(`import { createCart, groupByTag, stockWarnings, applyDiscount, itemInfo } from './src/index.js';\nconst c=createCart(); c.add('tea',4); const lines=c.snapshot(); console.log(groupByTag(lines).get('drink').join(',')); const before=lines[0].item.price; const d=applyDiscount(lines,10); console.log(before, lines[0].item.price, d[0].item.price); console.log(stockWarnings(lines).length); lines[0].item.tags.push('probe'); console.log(itemInfo('tea').tags.includes('probe')); lines[0].item.tags.pop();`, 'tea\n450 405 405\n0\ntrue')] } },

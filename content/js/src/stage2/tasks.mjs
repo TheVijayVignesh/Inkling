@@ -1,7 +1,29 @@
 const fence = (s) => `\`\`\`js\n${s}\n\`\`\``;
 const d = (s, output) => ({ driver:s, output });
 export default {
-  id:'js-s2-tasks', stage:2, sizeTier:'file', questions:[
+  id:'js-s2-tasks', stage:2, sizeTier:'file',
+  briefing: {
+    "about": "A small job runner. `runOne` takes a task and a set of handlers: it awaits `execute`, logs the task as done or failed, calls an optional `onError` on failure, and runs an optional `close` clean-up in a `finally` block. `runBatch` loops over a list of tasks with `runOne` and collects each result and a shared log. `runConcurrent`, `retry` and `mapSettled` run the same kind of work in other ways. The remaining helpers read the results: counting failures, listing successful ids, formatting each result as text and turning the log into a `Map` of states by id.",
+    "files": [
+      {
+        "path": "src/index.js",
+        "role": "The runners (one task, a batch, concurrent, retry, settled) and the result helpers."
+      }
+    ],
+    "lessons": [
+      "js-promises",
+      "js-async",
+      "js-errors",
+      "js-collections",
+      "js-arrays"
+    ],
+    "lookFor": [
+      "`finally` runs whether the `try` block returned or threw. Think about what happens when the code inside `finally` fails itself.",
+      "An `await` inside a loop and `Promise.all` over a mapped array schedule work differently. Work out when each callback starts.",
+      "Follow every rejection: where it is caught, where it becomes a plain value, and where it reaches the caller.",
+      "A `Map` keeps one value per key. Check what happens when the same id appears twice in the log."
+    ]
+  }, questions:[
     {key:'q1',type:'predict_output',concepts:['js-promises','js-async'],file:'src/index.js',prompt:'Run two tasks in sequence, one successful and one rejected. What are the formatted outcomes, audit states, and close count?\n\n'+fence(`import { runBatch, countFailures, auditStates, createHandlers, formatResult } from './src/index.js';\nconst h=createHandlers(async t=>{if(t.id===2) throw new Error('offline'); return t.id*10});\nconst r=await runBatch([{id:1},{id:2}],h); console.log(r.results.map(formatResult).join('|')); console.log(countFailures(r.results), h.closed(), [...auditStates(r.log)].map(x=>x.join(':')).join(','));`),answerKey:null,hints:['Track each task result and audit entry as separate outputs.'],difficulty:2,verify:{output:'1:10|2:error\n1 2 1:done,2:failed'}},
     {key:'q2',type:'short_answer',concepts:['js-promises','js-async','js-errors'],file:'src/index.js',prompt:'Call `runOne` for `{id:"x"}` with `execute` rejecting `Error("no")` and `close` resolving. Print, in order, the returned `id`, returned `error`, last log state, and whether close ran. What exact four values appear?',answerKey:{accept:['x no failed true'],match:'exact'},hints:[],difficulty:2,verify:{checks:[d(`import { runOne } from './src/index.js';\nconst log=[]; let closed=false; const r=await runOne({id:'x'},{execute:async()=>{throw new Error('no')},close:async()=>{closed=true}},log); console.log(r.id, r.error, log[0].state, closed);`,'x no failed true'),d(`import { runOne } from './src/index.js'; const log=[]; let result; try { await runOne({id:'x'},{execute:async()=>42,close:async()=>{throw Error('cleanup')}},log); } catch(e) { result=e.message; } console.log(result,log[0].state);`,'cleanup done')]}},
     {key:'q3',type:'multi_select',concepts:['js-promises','js-async','js-errors'],file:'src/index.js',prompt:'Which statements describe the two batch runners? Select all that apply.',choices:['runBatch preserves task order and completes one task before starting the next.','runConcurrent starts both task callbacks before either callback resolves.','runOne skips close when execute rejects.','retry throws the last observed failure after its attempts are exhausted.'],answerKey:{correct:[0,1,3]},hints:['Use deferred promises to distinguish start order from completion order.'],difficulty:3,verify:{checks:[d(`import { runOne, runBatch, runConcurrent, retry } from './src/index.js';\nconst order=[]; const tasks=[{id:1},{id:2}]; await runBatch(tasks,{execute:async t=>{order.push('s'+t.id);return t.id},close:async t=>order.push('c'+t.id)}); console.log(order.join(',')); let started=[]; let release; const gate=new Promise(resolve=>release=resolve); const pending=runConcurrent(tasks,async t=>{started.push(t.id); await gate; return t.id}); console.log(started.join(',')); release(); console.log((await pending).length); let closed=false; const failed=await runOne({id:'bad'},{execute:async()=>{throw Error('x')},close:async()=>{closed=true}}); console.log(failed.error, closed); try{await retry({},async()=>{throw new Error('last')},2)}catch(e){console.log(e.message)}`,'s1,c1,s2,c2\n1,2\n2\nx true\nlast')]}},

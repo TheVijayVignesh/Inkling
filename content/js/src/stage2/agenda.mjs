@@ -1,7 +1,29 @@
 const fence = (s) => `\`\`\`js\n${s}\n\`\`\``;
 const d = (s, output) => ({ driver:s, output });
 export default {
-  id:'js-s2-agenda', stage:2, sizeTier:'file', questions:[
+  id:'js-s2-agenda', stage:2, sizeTier:'file',
+  briefing: {
+    "about": "Helpers for a booking calendar. Each appointment, or slot, is an object with an `id` and `start` and `end` timestamps written as ISO 8601 text: some end in `Z` (UTC), some carry an offset such as `+02:00`. `parseSlot` turns that text into `Date` values and throws a `RangeError` on a bad timestamp. The other helpers build on it: they measure a slot in minutes, decide whether a slot is still ahead of a given moment, put slots in order, group them by day for an agenda view, and check whether two slots clash.",
+    "files": [
+      {
+        "path": "src/index.js",
+        "role": "Every helper: parsing, duration, availability, ordering, grouping by day and clash checks."
+      }
+    ],
+    "lessons": [
+      "js-dates",
+      "js-arrays",
+      "js-collections",
+      "js-values-copy",
+      "js-strings"
+    ],
+    "lookFor": [
+      "The same instant can be written as different text. For each comparison, ask whether it works on `Date` values or on the original strings.",
+      "Edges matter in scheduling. Read each comparison operator and decide what it does with two times that are exactly equal.",
+      "A day key has to come from some time zone. Work out which one `toISOString()` uses before you trust a grouping.",
+      "Note which helpers build a new array, `Map` or object and which hand back what they were given."
+    ]
+  }, questions:[
     {key:'q1',type:'predict_output',concepts:['js-dates','js-arrays'],file:'src/index.js',prompt:'Pass these two appointments to the current `sortSlots` and `agendaSummary` implementations. What lines do the calls print, in order?\n\n'+fence(`import { sortSlots, agendaSummary } from './src/index.js';\nconst rows=[{id:'later',start:'2025-02-28T23:30:00Z',end:'2025-03-01T00:00:00Z'},{id:'earlier',start:'2025-03-01T01:00:00+02:00',end:'2025-03-01T02:00:00+02:00'}];\nconsole.log(sortSlots(rows).map(x=>x.id).join(',')); console.log(agendaSummary(rows).map(x=>x.day+':'+x.count).join('|'));`),answerKey:null,hints:['Track which helper reads source strings and which helper derives a day key.'],difficulty:2,verify:{output:'later,earlier\n2025-02-28:2'}},
     {key:'q2',type:'short_answer',concepts:['js-dates'],file:'src/index.js',prompt:'For a slot from 2025-01-01 10:15+02:00 to 2025-01-01 09:45Z, what number does `durationMinutes` return?',answerKey:{accept:['90'],match:'number'},hints:[],difficulty:2,verify:{checks:[d(`import { durationMinutes } from './src/index.js'; console.log(durationMinutes({start:'2025-01-01T10:15:00+02:00',end:'2025-01-01T09:45:00Z'}));`,'90')]}},
     {key:'q3',type:'multi_select',concepts:['js-dates','js-arrays'],file:'src/index.js',prompt:'Which statements match the scheduling helpers? Select all that apply.',choices:['Sorting returns a new array and leaves the input order intact.','A slot is available when its start is equal to now.','Two intervals that only touch at an endpoint do not overlap.','Grouping uses the UTC calendar day of the start instant.'],answerKey:{correct:[0,2,3]},hints:['Use an equality boundary for availability, an endpoint-touching pair for overlap, and compare the input with the returned array.'],difficulty:3,verify:{checks:[d(`import { sortSlots, isAvailable, overlaps, dayGroups } from './src/index.js';\nconst a={start:'2024-01-01T10:00:00Z',end:'2024-01-01T11:00:00Z'}; const b={start:'2024-01-01T11:00:00Z',end:'2024-01-01T12:00:00Z'}; const list=[b,a]; const sorted=sortSlots(list); console.log(list[0]===b, sorted[0]===a, isAvailable(a,a.start), overlaps(a,b), [...dayGroups([a]).keys()][0]);`,'true true false false 2024-01-01')]}},

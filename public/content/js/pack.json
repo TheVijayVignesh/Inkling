@@ -12124,5 +12124,371 @@
         "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/What_went_wrong"
       }
     ]
+  },
+  "briefings": {
+    "js-s2-agenda": {
+      "about": "Helpers for a booking calendar. Each appointment, or slot, is an object with an `id` and `start` and `end` timestamps written as ISO 8601 text: some end in `Z` (UTC), some carry an offset such as `+02:00`. `parseSlot` turns that text into `Date` values and throws a `RangeError` on a bad timestamp. The other helpers build on it: they measure a slot in minutes, decide whether a slot is still ahead of a given moment, put slots in order, group them by day for an agenda view, and check whether two slots clash.",
+      "files": [
+        {
+          "path": "src/index.js",
+          "role": "Every helper: parsing, duration, availability, ordering, grouping by day and clash checks."
+        }
+      ],
+      "lessons": [
+        "js-dates",
+        "js-arrays",
+        "js-collections",
+        "js-values-copy",
+        "js-strings"
+      ],
+      "lookFor": [
+        "The same instant can be written as different text. For each comparison, ask whether it works on `Date` values or on the original strings.",
+        "Edges matter in scheduling. Read each comparison operator and decide what it does with two times that are exactly equal.",
+        "A day key has to come from some time zone. Work out which one `toISOString()` uses before you trust a grouping.",
+        "Note which helpers build a new array, `Map` or object and which hand back what they were given."
+      ]
+    },
+    "js-s2-ingest": {
+      "about": "A parser for a log of service rows. Each line is a compact row such as `A12|ok|4`: a zone letter, a numeric id, a status (`ok`, `hold` or `skip`) and a number of units, joined by pipes. A regular expression, `rowPattern`, says what a valid row looks like, and `parseRow` turns a match into an object with numbers for the id and units, or `null` when the line does not match. The rest of the file works on those objects or on the raw text: it parses a whole batch, keeps the accepted rows, totals units per zone into a sorted report, lists the lines that did not parse, and counts rows by status.",
+      "files": [
+        {
+          "path": "src/index.js",
+          "role": "The row pattern, the parser, and every helper that filters, totals, counts or reports rows."
+        }
+      ],
+      "lessons": [
+        "js-regex",
+        "js-arrays",
+        "js-collections",
+        "js-strings",
+        "js-destructuring"
+      ],
+      "lookFor": [
+        "Read `rowPattern` piece by piece first: its anchors, capture groups and allowed statuses decide what every other helper sees.",
+        "The pattern is tested in more than one place. Compare what each place does to the text before testing it.",
+        "Captured groups are always strings. Note where they become numbers and where they stay text.",
+        "A `Map` keeps keys in the order they were first set. Use that order when you read a total or a count."
+      ]
+    },
+    "js-s2-orchard": {
+      "about": "The pricing and stock rules behind a small shop's checkout. A module-level `Map` called `catalog` holds three products by SKU, each with a price, a stock count and a list of tags. `createCart` returns a cart object: its `add` method looks a product up and adds a line, or raises the quantity of a line that is already there, and its `snapshot` method hands out the lines. Separate functions take an array of lines and work out a subtotal, apply a percentage discount, check lines against stock, group SKUs by tag and summarise the cart. `setPrice` and `itemInfo` change and read the catalogue itself.",
+      "files": [
+        {
+          "path": "src/index.js",
+          "role": "The catalogue, the cart factory, and the pricing, stock and tag helpers."
+        }
+      ],
+      "lessons": [
+        "js-values-copy",
+        "js-immutability",
+        "js-collections",
+        "js-arrays",
+        "js-closures",
+        "js-destructuring"
+      ],
+      "lookFor": [
+        "Spread (`{ ...x }`) copies one level. For each copy, ask which nested objects and arrays are still shared with the original.",
+        "The catalogue lives at module level, so every cart reaches the same objects. Find each function that can change them.",
+        "The cart's `lines` array is private to a closure. Decide what a caller can and cannot change through the cart's methods.",
+        "Check what each stock comparison does when two numbers are exactly equal."
+      ]
+    },
+    "js-s2-sessions": {
+      "about": "Session tracking for an audit trail. `createSession` builds one session object for a user. Its state (whether it is active, when it was last seen, and a list of events) lives in local variables that only the session's methods can reach. `touch` records a visit and returns `this`, `close` marks the session closed and records that too, `status` reports the current state, and `history` hands out the events. A clock function, passed in, supplies the times. `makeRegistry` keeps sessions in a `Map` by user id and can list active users or close them all. The helpers at the bottom call these methods in different ways.",
+      "files": [
+        {
+          "path": "src/index.js",
+          "role": "The session factory, the registry, and helpers that call session methods."
+        }
+      ],
+      "lessons": [
+        "js-closures",
+        "js-this",
+        "js-collections",
+        "js-functions",
+        "js-values-copy",
+        "js-arrays"
+      ],
+      "lookFor": [
+        "Each session keeps its state in a closure. Work out which variables each method can see and which callers only see through the methods.",
+        "`this` is set by how a function is called, not where it was written. Check every call, including ones that store a method in a variable first.",
+        "Note which methods hand out the real data and which hand out copies.",
+        "Follow `open` closely to see when the registry creates a session and when it reuses one."
+      ]
+    },
+    "js-s2-tasks": {
+      "about": "A small job runner. `runOne` takes a task and a set of handlers: it awaits `execute`, logs the task as done or failed, calls an optional `onError` on failure, and runs an optional `close` clean-up in a `finally` block. `runBatch` loops over a list of tasks with `runOne` and collects each result and a shared log. `runConcurrent`, `retry` and `mapSettled` run the same kind of work in other ways. The remaining helpers read the results: counting failures, listing successful ids, formatting each result as text and turning the log into a `Map` of states by id.",
+      "files": [
+        {
+          "path": "src/index.js",
+          "role": "The runners (one task, a batch, concurrent, retry, settled) and the result helpers."
+        }
+      ],
+      "lessons": [
+        "js-promises",
+        "js-async",
+        "js-errors",
+        "js-collections",
+        "js-arrays"
+      ],
+      "lookFor": [
+        "`finally` runs whether the `try` block returned or threw. Think about what happens when the code inside `finally` fails itself.",
+        "An `await` inside a loop and `Promise.all` over a mapped array schedule work differently. Work out when each callback starts.",
+        "Follow every rejection: where it is caught, where it becomes a plain value, and where it reaches the caller.",
+        "A `Map` keeps one value per key. Check what happens when the same id appears twice in the log."
+      ]
+    },
+    "js-s3-dispatch": {
+      "about": "A job dispatcher spread over five modules. `store.js` holds two sample jobs in a `Map`, and `fetchJob` returns one as a promise, which holds `undefined` for an id it does not know. `jobs.js` loads a job, deciding what to do when it is missing, and gives each job an outcome from the length of its payload. `queue.js` builds a queue whose `run` method loads, executes and formats a list of jobs together with `Promise.all`. `report.js` turns jobs into report strings. `index.js` is the entry point: `main` runs the queue and prints the reports, and `preview` reaches formatted reports by a separate path.",
+      "files": [
+        {
+          "path": "src/index.js",
+          "role": "Entry point: `main` runs the queue and prints; `preview` formats jobs its own way."
+        },
+        {
+          "path": "src/jobs.js",
+          "role": "Loads a job from a repository, picks its outcome, and small job helpers."
+        },
+        {
+          "path": "src/queue.js",
+          "role": "`createQueue`: its `run` method takes ids through load, execute and format."
+        },
+        {
+          "path": "src/report.js",
+          "role": "Formats jobs as `id=outcome` strings and counts reviews."
+        },
+        {
+          "path": "src/store.js",
+          "role": "The sample jobs in a `Map`, with async lookup and a way to save a result."
+        }
+      ],
+      "lessons": [
+        "js-modules",
+        "js-promises",
+        "js-async",
+        "js-errors",
+        "js-collections",
+        "js-strings"
+      ],
+      "lookFor": [
+        "Trace one id from `main` to the printed line. Note each module you cross and what is handed over at each step.",
+        "Two paths turn ids into reports. Compare how each treats an id the store does not know.",
+        "When one promise given to `Promise.all` rejects, think about what happens to the results of the others.",
+        "Read the outcome rule word by word: its operator decides what happens at the exact boundary length."
+      ]
+    },
+    "js-s3-monthly": {
+      "about": "A report of event amounts per day for one month. `events.js` supplies three sample events, each with an id, a timestamp string and an amount; one timestamp carries a `-04:00` offset. `clock.js` parses timestamps, throwing on a bad one, and derives other values from them. `group.js` buckets events by day in a `Map` and totals each bucket. `report.js` keeps the rows for February 2024, sorts them and formats them as text. `index.js` ties it together: `main` prints the report and returns its total next to the total of all events.",
+      "files": [
+        {
+          "path": "src/clock.js",
+          "role": "Timestamp helpers: parsing, day keys and comparing instants."
+        },
+        {
+          "path": "src/events.js",
+          "role": "Three sample events, and helpers to count them and total their amounts."
+        },
+        {
+          "path": "src/group.js",
+          "role": "Buckets events by day in a `Map` and totals each bucket."
+        },
+        {
+          "path": "src/index.js",
+          "role": "Entry point: `main` prints the report and returns two totals; `reportFor` formats any events."
+        },
+        {
+          "path": "src/report.js",
+          "role": "Keeps one month's rows, sorts them by day and formats them as text."
+        }
+      ],
+      "lessons": [
+        "js-dates",
+        "js-collections",
+        "js-arrays",
+        "js-modules",
+        "js-errors",
+        "js-strings"
+      ],
+      "lookFor": [
+        "A day key depends on a time zone. Decide which zone each step uses, and what that means for an evening event with an offset.",
+        "Grouping, filtering and sorting happen in different files. Follow one row through each and note its shape at every step.",
+        "`main` returns two totals. Work out which events each one counts.",
+        "A parse error is thrown deep inside the call chain. Follow where it would surface."
+      ]
+    },
+    "js-s3-packets": {
+      "about": "A shipping report for a batch of packets. `source.js` returns three sample packets, each with a `code`, a `weight` and a `ready` flag, and can copy a list of them. `select.js` filters packets and adds up weights. `rank.js` orders packets by weight. `report.js` builds a report object (the ranked codes, the total weight and a count) and formats it as one line of text. `index.js` runs the whole path from the sample packets to a printed line.",
+      "files": [
+        {
+          "path": "src/index.js",
+          "role": "Entry point: `main` builds and prints the report; two small helpers read the source."
+        },
+        {
+          "path": "src/rank.js",
+          "role": "Orders packets by weight and picks codes, the top packet or the weakest."
+        },
+        {
+          "path": "src/report.js",
+          "role": "Builds the report object from ready packets and formats it as text."
+        },
+        {
+          "path": "src/select.js",
+          "role": "Filters packets (ready, heavy) and totals their weight."
+        },
+        {
+          "path": "src/source.js",
+          "role": "The three sample packets, and helpers to count, find and copy them."
+        }
+      ],
+      "lessons": [
+        "js-arrays",
+        "js-values-copy",
+        "js-immutability",
+        "js-modules"
+      ],
+      "lookFor": [
+        "Find each place a new array or object is made and each place one is passed on as it is. That tells you what the report can change.",
+        "`sort` reorders the array it is called on. Check what each sort is called on.",
+        "A comparator's sign decides the order. Work out which way this one sorts and what it does with equal weights.",
+        "The report is built from a filtered list. Note which packets every later number is based on."
+      ]
+    },
+    "js-s3-shift": {
+      "about": "A shift's ledger: a list of money entries is worked through one at a time, and each step updates a running balance. `index.js` holds three sample entries, each a label and an amount, and `main` runs a whole shift over them and prints its history. `shift.js` creates a shift: it normalises the entries, keeps the usable ones in a queue, and steps through them with `advance` or all at once with `run`. Each step goes to a ledger from `ledger.js`, which keeps the balance and a history of `{ label, balance }` records. `policy.js` holds the rules for entries, and `format.js` turns a history into text.",
+      "files": [
+        {
+          "path": "src/format.js",
+          "role": "Turns a history into `label=balance` text and summarises it."
+        },
+        {
+          "path": "src/index.js",
+          "role": "The sample entries; `main` runs a full shift and prints it; `preview` takes one step."
+        },
+        {
+          "path": "src/ledger.js",
+          "role": "`createLedger`: a private balance and history, with record, current and snapshot."
+        },
+        {
+          "path": "src/policy.js",
+          "role": "Rules for entries: normalising amounts, deciding which are usable, small totals."
+        },
+        {
+          "path": "src/shift.js",
+          "role": "`createShift`: the queue of usable entries, a position in it, and the ledger."
+        }
+      ],
+      "lessons": [
+        "js-closures",
+        "js-arrays",
+        "js-values-copy",
+        "js-immutability",
+        "js-modules",
+        "js-numbers"
+      ],
+      "lookFor": [
+        "A shift and a ledger each keep private state in a closure. List the variables each owns and which functions can change them.",
+        "Some data is copied on the way in and some on the way out. Work out which objects a caller could still change afterwards.",
+        "Read the entry rules before you count steps: which entries reach the queue at all?",
+        "`advance` and `run` share one position. Think about what a later call sees after an earlier one."
+      ]
+    },
+    "js-s3-workshop": {
+      "about": "A small library lending service, split into layers the way larger apps are. Routes (`routes/`) take a request and call a service. Services (`services/`) hold the steps of each task: borrowing a book, returning it, building a member's report. Repositories (`repositories/`) keep the members, books and loans in module-level `Map`s. Policy files work out due dates and late fees, `format/` turns records into text, and `errors.js` defines error classes for a missing member and an unavailable book. Each run also gets a context from `context.js`: a clock and a cache of member reports. `main` in `index.js` checks out one book and prints the receipt and the member's report.",
+      "files": [
+        {
+          "path": "src/cache.js",
+          "role": "`createMemberCache`: a `Map` of member reports with get, set and invalidate."
+        },
+        {
+          "path": "src/clock.js",
+          "role": "`createClock`: a settable current time that hands out copies of its `Date`."
+        },
+        {
+          "path": "src/config.js",
+          "role": "Loan lengths for standard and student members, and the currency scale."
+        },
+        {
+          "path": "src/context.js",
+          "role": "`createContext`: one clock and one member cache for a run."
+        },
+        {
+          "path": "src/errors.js",
+          "role": "Error classes for a missing member and an unavailable book."
+        },
+        {
+          "path": "src/format/receipt.js",
+          "role": "Text for checkout and return receipts, and a member label."
+        },
+        {
+          "path": "src/format/report.js",
+          "role": "Text for a member's report, a list of loans and a fee."
+        },
+        {
+          "path": "src/index.js",
+          "role": "Entry point: `main` checks out a book, reads the member's report and prints both."
+        },
+        {
+          "path": "src/policy/dates.js",
+          "role": "Adds UTC days to a date, works out a due date and checks lateness."
+        },
+        {
+          "path": "src/policy/fees.js",
+          "role": "Late fees in cents and their dollar labels."
+        },
+        {
+          "path": "src/repositories/books.js",
+          "role": "The books in a `Map`: look-ups and marking a book available or not."
+        },
+        {
+          "path": "src/repositories/loans.js",
+          "role": "The loans in a `Map` with generated ids: create, look up, list open, mark returned."
+        },
+        {
+          "path": "src/repositories/members.js",
+          "role": "The two members in a `Map`, with look-ups."
+        },
+        {
+          "path": "src/routes/checkout.js",
+          "role": "Checkout routes: one passes errors on, one turns them into a result."
+        },
+        {
+          "path": "src/routes/report.js",
+          "role": "Report routes that call the reports service with the context's cache."
+        },
+        {
+          "path": "src/services/checkout.js",
+          "role": "`checkout`: the steps of borrowing a book, from the checks to the receipt."
+        },
+        {
+          "path": "src/services/members.js",
+          "role": "Reads a member's report, using the cache when it holds one."
+        },
+        {
+          "path": "src/services/reports.js",
+          "role": "Builds a member's report object: a label and the open loans."
+        },
+        {
+          "path": "src/services/returns.js",
+          "role": "`returnBook`: the steps of returning a loan, and its receipt."
+        }
+      ],
+      "lessons": [
+        "js-modules",
+        "js-collections",
+        "js-dates",
+        "js-immutability",
+        "js-values-copy",
+        "js-errors",
+        "js-closures",
+        "js-prototypes"
+      ],
+      "lookFor": [
+        "Follow one request from `index.js` through route, service, repositories and formatting. Note which layer each step lives in.",
+        "Some repository functions hand out their stored objects, not copies. Find which changes stay in the shared state after a call returns.",
+        "A cache is only right while nothing it summarises has changed. For each path that changes loans, ask whether the cached report is cleared.",
+        "Errors are thrown before or after state changes. Check the order to see what a failed request leaves behind.",
+        "Dates pass through the clock, the policy and the formatting. Note where a `Date` is copied and where only a date string is kept."
+      ]
+    }
   }
 }
