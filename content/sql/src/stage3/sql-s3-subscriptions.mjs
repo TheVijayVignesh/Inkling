@@ -2,6 +2,48 @@ export default {
   "id": "sql-s3-subscriptions",
   "stage": 3,
   "sizeTier": "small",
+  "briefing": {
+    "about": "Monthly billing for subscriptions. The migrations create `subscription`, `invoice` and `payment` (with an optional `settled_at` time), then add one subscription, one invoice and one payment. `queries/create_invoice.sql` is a parameterised query: given a cycle's start and end as `$1` and `$2`, it invoices every subscription active in that cycle, and says what to do when that cycle has already been invoiced. The `invoice_balance` view totals the qualifying payments for each invoice and works out what is still owed. The README says how a caller is meant to use them.",
+    "files": [
+      {
+        "path": "README.md",
+        "role": "The project's own notes on the intended flow."
+      },
+      {
+        "path": "migrations/001_schema.sql",
+        "role": "Creates the subscription, invoice and payment tables and their constraints."
+      },
+      {
+        "path": "migrations/002_seed.sql",
+        "role": "Adds one subscription, its first invoice and one payment."
+      },
+      {
+        "path": "queries/create_invoice.sql",
+        "role": "Invoices the subscriptions active in a cycle, given its dates as `$1` and `$2`."
+      },
+      {
+        "path": "views/account_balance.sql",
+        "role": "The `invoice_balance` view: qualifying payments per invoice and the balance left."
+      }
+    ],
+    "lessons": [
+      "sql-dml",
+      "sql-constraints",
+      "sql-null",
+      "sql-aggregate",
+      "sql-joins",
+      "sql-views",
+      "sql-cte",
+      "sql-time",
+      "sql-app"
+    ],
+    "lookFor": [
+      "Date ranges need clear edges. Read each comparison in the eligibility rule and decide what happens on the exact start and end dates.",
+      "`ON CONFLICT` turns a duplicate insert into something else. Work out which key counts as a duplicate and what changes then.",
+      "Follow a payment row into the view and check which payments the CTE adds up.",
+      "An invoice with no matching payment total still needs a row. Check whether the join keeps it."
+    ]
+  },
   "setup": [
     "migrations/001_schema.sql",
     "migrations/002_seed.sql",

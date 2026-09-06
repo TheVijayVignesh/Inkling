@@ -2,6 +2,47 @@ export default {
   "id": "sql-s3-stock",
   "stage": 3,
   "sizeTier": "small",
+  "briefing": {
+    "about": "A stock tracker for a warehouse. The migrations create `stock_item` (each item's SKU, name, reorder point and an `active` flag) and `stock_event`, a log of signed changes to an item's quantity, then add two items and three events. `record_stock_movement` is a PL/pgSQL function that writes one event and returns its id. The `reorder_queue` view works out each active item's quantity on hand from its events and lists the items that need reordering, lowest quantity first. The README says how the application is meant to use them.",
+    "files": [
+      {
+        "path": "README.md",
+        "role": "The project's own notes on the intended flow."
+      },
+      {
+        "path": "functions/record_movement.sql",
+        "role": "`record_stock_movement`: checks the change, inserts one event and returns its id."
+      },
+      {
+        "path": "migrations/001_schema.sql",
+        "role": "Creates the item and event tables and their constraints."
+      },
+      {
+        "path": "migrations/002_seed.sql",
+        "role": "Adds two items and three stock events, then moves the item id sequence on."
+      },
+      {
+        "path": "views/reorder_queue.sql",
+        "role": "The `reorder_queue` view: quantity on hand per active item, filtered to those to reorder."
+      }
+    ],
+    "lessons": [
+      "sql-routines",
+      "sql-constraints",
+      "sql-dml",
+      "sql-aggregate",
+      "sql-joins",
+      "sql-views",
+      "sql-cte",
+      "sql-migrations"
+    ],
+    "lookFor": [
+      "Quantity is never stored; it is summed from events. Follow one event from the function into that sum.",
+      "Think about an item with no events at all: follow it through the join, the sum and the filter.",
+      "A function can check its inputs before it writes. List what this one checks and what it lets through.",
+      "Rules in the schema and checks in the function can overlap. Note which rule lives where."
+    ]
+  },
   "setup": [
     "migrations/001_schema.sql",
     "migrations/002_seed.sql",

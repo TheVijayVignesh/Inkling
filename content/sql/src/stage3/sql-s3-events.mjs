@@ -2,6 +2,98 @@ export default {
   "id": "sql-s3-events",
   "stage": 3,
   "sizeTier": "medium",
+  "briefing": {
+    "about": "The database behind an event-booking site, in layers. The migrations create events, seats, booking orders (held, confirmed or cancelled, with a hold expiry time), the seats in each order and provider payments, add constraints and indexes, then add one event, two seats and one held order. PL/pgSQL functions reserve a seat, expire old holds and record a payment, and a trigger writes to an audit table when an order's status is updated. `queries/` holds what the application runs with bound `$1` and `$2` values. A view lists seats by checking their orders, a report sums sales, a maintenance query looks for double bookings, and `security/` sets up a customer role and row-level security.",
+    "files": [
+      {
+        "path": "README.md",
+        "role": "The project's own notes on its layers."
+      },
+      {
+        "path": "functions/expire_holds.sql",
+        "role": "`expire_holds`: cancels held orders whose hold has run out, and returns how many."
+      },
+      {
+        "path": "functions/record_payment.sql",
+        "role": "`record_payment`: stores or updates a provider payment, and confirms the order once settled."
+      },
+      {
+        "path": "functions/reserve_seats.sql",
+        "role": "`reserve_seat`: locks a seat, checks it is free, then creates a held order for it."
+      },
+      {
+        "path": "maintenance/reconcile.sql",
+        "role": "Lists seats with more than one live reservation."
+      },
+      {
+        "path": "migrations/001_schema.sql",
+        "role": "Creates the event, seat, order, order-seat and payment tables."
+      },
+      {
+        "path": "migrations/002_constraints.sql",
+        "role": "Adds a rule linking confirmed orders to hold expiry, and four indexes."
+      },
+      {
+        "path": "migrations/003_seed.sql",
+        "role": "Adds one published event, two seats and one held order."
+      },
+      {
+        "path": "queries/cancel_order.sql",
+        "role": "Cancels a customer's held order."
+      },
+      {
+        "path": "queries/confirm_order.sql",
+        "role": "Confirms a customer's held order when its hold is live and a payment has settled."
+      },
+      {
+        "path": "queries/search_events.sql",
+        "role": "Lists published events from a given time, with a seat count."
+      },
+      {
+        "path": "queries/start_checkout.sql",
+        "role": "A transaction that locks an order and reads its seats."
+      },
+      {
+        "path": "reports/event_sales.sql",
+        "role": "Orders and booked value for one event."
+      },
+      {
+        "path": "security/policies.sql",
+        "role": "Row-level security so customers see only their own orders and order seats."
+      },
+      {
+        "path": "security/roles.sql",
+        "role": "Creates the `ticket_customer` role and grants it access."
+      },
+      {
+        "path": "triggers/order_audit.sql",
+        "role": "An audit table, and a trigger that records order status updates in it."
+      },
+      {
+        "path": "views/available_seats.sql",
+        "role": "The `available_seats` view: seats without a blocking order."
+      }
+    ],
+    "lessons": [
+      "sql-routines",
+      "sql-dml",
+      "sql-constraints",
+      "sql-views",
+      "sql-joins",
+      "sql-subqueries",
+      "sql-time",
+      "sql-locks",
+      "sql-rls",
+      "sql-app"
+    ],
+    "lookFor": [
+      "A seat is taken for as long as some order holds it. Compare how each place that asks \"is this seat taken?\" defines it.",
+      "Time decides a lot here. Note each comparison with `now()` or a given time, and what happens at the exact moment a hold runs out.",
+      "Follow a settlement from `record_payment` through the order update to the trigger and the view, naming each object on the way.",
+      "`IS DISTINCT FROM` and `ON CONFLICT ... WHERE` both decide when nothing should happen. Work out when each one skips.",
+      "Read the README as a set of claims, then check each claim against the files."
+    ]
+  },
   "setup": [
     "migrations/001_schema.sql",
     "migrations/002_constraints.sql",

@@ -2,6 +2,34 @@ export default {
   "id": "sql-s2-members",
   "stage": 2,
   "sizeTier": "file",
+  "briefing": {
+    "about": "A member engagement export. `setup/seed.sql` creates `member`, with a JSONB `profile` that may hold a tier, and `activity`, a log of logins and purchases, then adds three members and three events. `queries/report.sql` defines a view, `member_lifecycle`, as a chain of CTEs: it counts each member's recent logins and purchases, joins those counts onto the members, ranks members by purchases within each tier, and gives each one an engagement band. Several later CTEs only pass the columns along.",
+    "files": [
+      {
+        "path": "setup/seed.sql",
+        "role": "Creates `member` (with a JSONB profile) and `activity`, and adds sample rows."
+      },
+      {
+        "path": "queries/report.sql",
+        "role": "Defines the `member_lifecycle` view: activity counts, the join, the tier rank and the band."
+      }
+    ],
+    "lessons": [
+      "sql-joins",
+      "sql-null",
+      "sql-aggregate",
+      "sql-windows",
+      "sql-jsonb",
+      "sql-cte",
+      "sql-expressions"
+    ],
+    "lookFor": [
+      "The join type decides who stays. Work out what happens to a member with no matching activity, and what their counts become.",
+      "Follow the tier from the JSON profile into the window's partition, including members whose profile has no tier.",
+      "`rank()` gives tied rows the same number. Check which rows tie and what number comes next.",
+      "`count(*) FILTER (...)` counts only rows that pass its condition. Note which rows each count sees, including the date filter above it."
+    ]
+  },
   "setup": [
     "setup/seed.sql",
     "queries/report.sql"

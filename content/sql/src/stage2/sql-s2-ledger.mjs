@@ -2,6 +2,34 @@ export default {
   "id": "sql-s2-ledger",
   "stage": 2,
   "sizeTier": "file",
+  "briefing": {
+    "about": "A daily ledger for two accounts. `setup/seed.sql` creates `account` and `entry`, and adds two accounts and four entries; each entry has an amount, a time and a status of `posted` or `pending`. `queries/report.sql` defines a view, `ledger_daily`, as a chain of CTEs. It picks the entries that count, turns each time into a UTC day, adds up each account's amount per day, then uses window functions to work out a running balance, the change from the day before and a share of the day's movement.",
+    "files": [
+      {
+        "path": "setup/seed.sql",
+        "role": "Creates `account` and `entry` (posted or pending) and adds sample rows."
+      },
+      {
+        "path": "queries/report.sql",
+        "role": "Defines the `ledger_daily` view: the CTE chain from entries to daily report rows."
+      }
+    ],
+    "lessons": [
+      "sql-cte",
+      "sql-windows",
+      "sql-aggregate",
+      "sql-time",
+      "sql-null",
+      "sql-expressions",
+      "sql-views"
+    ],
+    "lookFor": [
+      "A window function keeps every row and adds a value worked out over other rows. For each `OVER`, read its `PARTITION BY`, `ORDER BY` and frame.",
+      "A row can be left out before any sums happen. Check which entries reach the first CTE, and why.",
+      "The CTEs change the grain from one row per entry to one per account and day. Note where that happens and what each later row stands for.",
+      "`lag` and `nullif` both deal with missing values. Work out what each returns at the edges."
+    ]
+  },
   "setup": [
     "setup/seed.sql",
     "queries/report.sql"

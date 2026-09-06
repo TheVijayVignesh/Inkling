@@ -2,6 +2,34 @@ export default {
   "id": "sql-s2-catalog",
   "stage": 2,
   "sizeTier": "file",
+  "briefing": {
+    "about": "The search behind a shop's product catalogue. `setup/seed.sql` creates one `product` table, where each product's colour and tags live in a JSONB column called `attrs`, and inserts four sample products. `queries/report.sql` defines a view, `catalog_search`, as a chain of CTEs. Each CTE reads the one before it: together they narrow the products down, give each a price band and a tag count, number the results by price, and work out per-colour totals, which the last step joins back onto every row.",
+    "files": [
+      {
+        "path": "setup/seed.sql",
+        "role": "Creates the `product` table with a JSONB `attrs` column and a GIN index, then adds four products."
+      },
+      {
+        "path": "queries/report.sql",
+        "role": "Defines the `catalog_search` view: the chain of CTEs from all products to the final rows."
+      }
+    ],
+    "lessons": [
+      "sql-jsonb",
+      "sql-null",
+      "sql-expressions",
+      "sql-cte",
+      "sql-windows",
+      "sql-aggregate",
+      "sql-joins"
+    ],
+    "lookFor": [
+      "A row can drop out at any CTE. To explain a missing product, follow it one step at a time and find the first filter it fails.",
+      "`->` and `->>` both read from JSON but return different types. Keep track of which one feeds each later step.",
+      "`@>` asks whether one JSON value contains another. Decide which `attrs` objects pass that test, and why.",
+      "`NULL` is not a value you can compare. Watch how each `WHERE` and `CASE` treats a product with no price."
+    ]
+  },
   "setup": [
     "setup/seed.sql",
     "queries/report.sql"

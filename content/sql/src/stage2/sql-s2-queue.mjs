@@ -2,6 +2,32 @@ export default {
   "id": "sql-s2-queue",
   "stage": 2,
   "sizeTier": "file",
+  "briefing": {
+    "about": "A support dashboard for ticket queues. `setup/seed.sql` creates `agent`, with an `active` flag, and `ticket`, with a queue, a priority, who claimed it and when, and when it closed, then adds three agents and four tickets. `queries/report.sql` defines a view, `queue_dashboard`, as a chain of CTEs. It picks the tickets still in play, then aggregates them twice: once per queue for the backlog figures, and once per queue and agent for the claims. A left join puts the two together, missing claims get default values, and a window count shows how many staff rows each queue has.",
+    "files": [
+      {
+        "path": "setup/seed.sql",
+        "role": "Creates `agent` and `ticket` and adds sample rows."
+      },
+      {
+        "path": "queries/report.sql",
+        "role": "Defines the `queue_dashboard` view: backlog per queue, claims per agent, joined."
+      }
+    ],
+    "lessons": [
+      "sql-joins",
+      "sql-null",
+      "sql-aggregate",
+      "sql-windows",
+      "sql-cte"
+    ],
+    "lookFor": [
+      "The same tickets feed two aggregations with different filters and joins. Compare which tickets each one counts.",
+      "An inner join drops rows with no match; a left join keeps them with `NULL`s. Note which kind each join is and who it can drop.",
+      "`count(*) FILTER (...)` and `max` work within each group. Read the `GROUP BY` before you predict a figure.",
+      "The final join can repeat a queue's totals on several rows. Count the rows a queue produces before you read its numbers."
+    ]
+  },
   "setup": [
     "setup/seed.sql",
     "queries/report.sql"

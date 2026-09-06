@@ -7351,5 +7351,361 @@
         "url": "https://www.postgresql.org/docs/current/tutorial-sql-intro.html"
       }
     ]
+  },
+  "briefings": {
+    "sql-s2-catalog": {
+      "about": "The search behind a shop's product catalogue. `setup/seed.sql` creates one `product` table, where each product's colour and tags live in a JSONB column called `attrs`, and inserts four sample products. `queries/report.sql` defines a view, `catalog_search`, as a chain of CTEs. Each CTE reads the one before it: together they narrow the products down, give each a price band and a tag count, number the results by price, and work out per-colour totals, which the last step joins back onto every row.",
+      "files": [
+        {
+          "path": "setup/seed.sql",
+          "role": "Creates the `product` table with a JSONB `attrs` column and a GIN index, then adds four products."
+        },
+        {
+          "path": "queries/report.sql",
+          "role": "Defines the `catalog_search` view: the chain of CTEs from all products to the final rows."
+        }
+      ],
+      "lessons": [
+        "sql-jsonb",
+        "sql-null",
+        "sql-expressions",
+        "sql-cte",
+        "sql-windows",
+        "sql-aggregate",
+        "sql-joins"
+      ],
+      "lookFor": [
+        "A row can drop out at any CTE. To explain a missing product, follow it one step at a time and find the first filter it fails.",
+        "`->` and `->>` both read from JSON but return different types. Keep track of which one feeds each later step.",
+        "`@>` asks whether one JSON value contains another. Decide which `attrs` objects pass that test, and why.",
+        "`NULL` is not a value you can compare. Watch how each `WHERE` and `CASE` treats a product with no price."
+      ]
+    },
+    "sql-s2-ledger": {
+      "about": "A daily ledger for two accounts. `setup/seed.sql` creates `account` and `entry`, and adds two accounts and four entries; each entry has an amount, a time and a status of `posted` or `pending`. `queries/report.sql` defines a view, `ledger_daily`, as a chain of CTEs. It picks the entries that count, turns each time into a UTC day, adds up each account's amount per day, then uses window functions to work out a running balance, the change from the day before and a share of the day's movement.",
+      "files": [
+        {
+          "path": "setup/seed.sql",
+          "role": "Creates `account` and `entry` (posted or pending) and adds sample rows."
+        },
+        {
+          "path": "queries/report.sql",
+          "role": "Defines the `ledger_daily` view: the CTE chain from entries to daily report rows."
+        }
+      ],
+      "lessons": [
+        "sql-cte",
+        "sql-windows",
+        "sql-aggregate",
+        "sql-time",
+        "sql-null",
+        "sql-expressions",
+        "sql-views"
+      ],
+      "lookFor": [
+        "A window function keeps every row and adds a value worked out over other rows. For each `OVER`, read its `PARTITION BY`, `ORDER BY` and frame.",
+        "A row can be left out before any sums happen. Check which entries reach the first CTE, and why.",
+        "The CTEs change the grain from one row per entry to one per account and day. Note where that happens and what each later row stands for.",
+        "`lag` and `nullif` both deal with missing values. Work out what each returns at the edges."
+      ]
+    },
+    "sql-s2-members": {
+      "about": "A member engagement export. `setup/seed.sql` creates `member`, with a JSONB `profile` that may hold a tier, and `activity`, a log of logins and purchases, then adds three members and three events. `queries/report.sql` defines a view, `member_lifecycle`, as a chain of CTEs: it counts each member's recent logins and purchases, joins those counts onto the members, ranks members by purchases within each tier, and gives each one an engagement band. Several later CTEs only pass the columns along.",
+      "files": [
+        {
+          "path": "setup/seed.sql",
+          "role": "Creates `member` (with a JSONB profile) and `activity`, and adds sample rows."
+        },
+        {
+          "path": "queries/report.sql",
+          "role": "Defines the `member_lifecycle` view: activity counts, the join, the tier rank and the band."
+        }
+      ],
+      "lessons": [
+        "sql-joins",
+        "sql-null",
+        "sql-aggregate",
+        "sql-windows",
+        "sql-jsonb",
+        "sql-cte",
+        "sql-expressions"
+      ],
+      "lookFor": [
+        "The join type decides who stays. Work out what happens to a member with no matching activity, and what their counts become.",
+        "Follow the tier from the JSON profile into the window's partition, including members whose profile has no tier.",
+        "`rank()` gives tied rows the same number. Check which rows tie and what number comes next.",
+        "`count(*) FILTER (...)` counts only rows that pass its condition. Note which rows each count sees, including the date filter above it."
+      ]
+    },
+    "sql-s2-monthly": {
+      "about": "A finance report of invoice totals per customer and month. `setup/seed.sql` creates `customer`, with an optional region, and `invoice`, with a total, an issue time and a state such as `paid` or `open`, then adds three customers and three invoices. `queries/report.sql` defines a view, `monthly_report`, as a chain of CTEs: it joins customers to their invoices, turns each issue time into a UTC month, totals each customer's month, works out regional totals for comparison, and joins those back onto each row.",
+      "files": [
+        {
+          "path": "setup/seed.sql",
+          "role": "Creates `customer` and `invoice` and adds sample rows."
+        },
+        {
+          "path": "queries/report.sql",
+          "role": "Defines the `monthly_report` view: the CTE chain from customers and invoices to monthly rows."
+        }
+      ],
+      "lessons": [
+        "sql-joins",
+        "sql-null",
+        "sql-aggregate",
+        "sql-time",
+        "sql-cte",
+        "sql-expressions"
+      ],
+      "lookFor": [
+        "An outer join keeps rows with no match and fills the gaps with `NULL`. Follow such a row through every later CTE and check whether it survives.",
+        "`count` and `sum` treat `NULL` and empty groups in their own ways. Note where `coalesce` steps in, and what the value is before it does.",
+        "Months are cut in UTC. Work out which month a timestamp near midnight with an offset lands in.",
+        "`IS NOT DISTINCT FROM` matches two `NULL`s where `=` does not. Think about why the regional join needs it."
+      ]
+    },
+    "sql-s2-queue": {
+      "about": "A support dashboard for ticket queues. `setup/seed.sql` creates `agent`, with an `active` flag, and `ticket`, with a queue, a priority, who claimed it and when, and when it closed, then adds three agents and four tickets. `queries/report.sql` defines a view, `queue_dashboard`, as a chain of CTEs. It picks the tickets still in play, then aggregates them twice: once per queue for the backlog figures, and once per queue and agent for the claims. A left join puts the two together, missing claims get default values, and a window count shows how many staff rows each queue has.",
+      "files": [
+        {
+          "path": "setup/seed.sql",
+          "role": "Creates `agent` and `ticket` and adds sample rows."
+        },
+        {
+          "path": "queries/report.sql",
+          "role": "Defines the `queue_dashboard` view: backlog per queue, claims per agent, joined."
+        }
+      ],
+      "lessons": [
+        "sql-joins",
+        "sql-null",
+        "sql-aggregate",
+        "sql-windows",
+        "sql-cte"
+      ],
+      "lookFor": [
+        "The same tickets feed two aggregations with different filters and joins. Compare which tickets each one counts.",
+        "An inner join drops rows with no match; a left join keeps them with `NULL`s. Note which kind each join is and who it can drop.",
+        "`count(*) FILTER (...)` and `max` work within each group. Read the `GROUP BY` before you predict a figure.",
+        "The final join can repeat a queue's totals on several rows. Count the rows a queue produces before you read its numbers."
+      ]
+    },
+    "sql-s3-enrollment": {
+      "about": "A review workflow for course applications. The migrations create two tables, `application_record` and `application_review`, with constraints on what each may hold, then add two applications and three reviews. `record_application_review` is a PL/pgSQL function that inserts one review and returns its new id. `decision_audit` is a view that counts each application's reviews, accepts and declines in a CTE and joins those counts onto the applications. The README says how the pieces are meant to fit together.",
+      "files": [
+        {
+          "path": "README.md",
+          "role": "The project's own notes on the intended flow."
+        },
+        {
+          "path": "functions/record_review.sql",
+          "role": "`record_application_review`: inserts one review and returns its id."
+        },
+        {
+          "path": "migrations/001_schema.sql",
+          "role": "Creates the application and review tables and their constraints."
+        },
+        {
+          "path": "migrations/002_seed.sql",
+          "role": "Adds two applications and three reviews, then moves the application id sequence on."
+        },
+        {
+          "path": "reports/decision_audit.sql",
+          "role": "The `decision_audit` view: review counts per application joined onto the applications."
+        }
+      ],
+      "lessons": [
+        "sql-constraints",
+        "sql-routines",
+        "sql-dml",
+        "sql-aggregate",
+        "sql-joins",
+        "sql-cte",
+        "sql-views",
+        "sql-null",
+        "sql-migrations"
+      ],
+      "lookFor": [
+        "Constraints are rules the database enforces on every write. For each one in the schema, think of an insert it would refuse.",
+        "`coalesce` only helps if a row reaches it. Work out whether a `NULL` count can ever get there.",
+        "Follow a recommendation from the function call into the table and on to the view, naming each object it passes through.",
+        "Identity columns hand out the next number from a sequence. Note how the seed affects the number a later insert gets."
+      ]
+    },
+    "sql-s3-events": {
+      "about": "The database behind an event-booking site, in layers. The migrations create events, seats, booking orders (held, confirmed or cancelled, with a hold expiry time), the seats in each order and provider payments, add constraints and indexes, then add one event, two seats and one held order. PL/pgSQL functions reserve a seat, expire old holds and record a payment, and a trigger writes to an audit table when an order's status is updated. `queries/` holds what the application runs with bound `$1` and `$2` values. A view lists seats by checking their orders, a report sums sales, a maintenance query looks for double bookings, and `security/` sets up a customer role and row-level security.",
+      "files": [
+        {
+          "path": "README.md",
+          "role": "The project's own notes on its layers."
+        },
+        {
+          "path": "functions/expire_holds.sql",
+          "role": "`expire_holds`: cancels held orders whose hold has run out, and returns how many."
+        },
+        {
+          "path": "functions/record_payment.sql",
+          "role": "`record_payment`: stores or updates a provider payment, and confirms the order once settled."
+        },
+        {
+          "path": "functions/reserve_seats.sql",
+          "role": "`reserve_seat`: locks a seat, checks it is free, then creates a held order for it."
+        },
+        {
+          "path": "maintenance/reconcile.sql",
+          "role": "Lists seats with more than one live reservation."
+        },
+        {
+          "path": "migrations/001_schema.sql",
+          "role": "Creates the event, seat, order, order-seat and payment tables."
+        },
+        {
+          "path": "migrations/002_constraints.sql",
+          "role": "Adds a rule linking confirmed orders to hold expiry, and four indexes."
+        },
+        {
+          "path": "migrations/003_seed.sql",
+          "role": "Adds one published event, two seats and one held order."
+        },
+        {
+          "path": "queries/cancel_order.sql",
+          "role": "Cancels a customer's held order."
+        },
+        {
+          "path": "queries/confirm_order.sql",
+          "role": "Confirms a customer's held order when its hold is live and a payment has settled."
+        },
+        {
+          "path": "queries/search_events.sql",
+          "role": "Lists published events from a given time, with a seat count."
+        },
+        {
+          "path": "queries/start_checkout.sql",
+          "role": "A transaction that locks an order and reads its seats."
+        },
+        {
+          "path": "reports/event_sales.sql",
+          "role": "Orders and booked value for one event."
+        },
+        {
+          "path": "security/policies.sql",
+          "role": "Row-level security so customers see only their own orders and order seats."
+        },
+        {
+          "path": "security/roles.sql",
+          "role": "Creates the `ticket_customer` role and grants it access."
+        },
+        {
+          "path": "triggers/order_audit.sql",
+          "role": "An audit table, and a trigger that records order status updates in it."
+        },
+        {
+          "path": "views/available_seats.sql",
+          "role": "The `available_seats` view: seats without a blocking order."
+        }
+      ],
+      "lessons": [
+        "sql-routines",
+        "sql-dml",
+        "sql-constraints",
+        "sql-views",
+        "sql-joins",
+        "sql-subqueries",
+        "sql-time",
+        "sql-locks",
+        "sql-rls",
+        "sql-app"
+      ],
+      "lookFor": [
+        "A seat is taken for as long as some order holds it. Compare how each place that asks \"is this seat taken?\" defines it.",
+        "Time decides a lot here. Note each comparison with `now()` or a given time, and what happens at the exact moment a hold runs out.",
+        "Follow a settlement from `record_payment` through the order update to the trigger and the view, naming each object on the way.",
+        "`IS DISTINCT FROM` and `ON CONFLICT ... WHERE` both decide when nothing should happen. Work out when each one skips.",
+        "Read the README as a set of claims, then check each claim against the files."
+      ]
+    },
+    "sql-s3-stock": {
+      "about": "A stock tracker for a warehouse. The migrations create `stock_item` (each item's SKU, name, reorder point and an `active` flag) and `stock_event`, a log of signed changes to an item's quantity, then add two items and three events. `record_stock_movement` is a PL/pgSQL function that writes one event and returns its id. The `reorder_queue` view works out each active item's quantity on hand from its events and lists the items that need reordering, lowest quantity first. The README says how the application is meant to use them.",
+      "files": [
+        {
+          "path": "README.md",
+          "role": "The project's own notes on the intended flow."
+        },
+        {
+          "path": "functions/record_movement.sql",
+          "role": "`record_stock_movement`: checks the change, inserts one event and returns its id."
+        },
+        {
+          "path": "migrations/001_schema.sql",
+          "role": "Creates the item and event tables and their constraints."
+        },
+        {
+          "path": "migrations/002_seed.sql",
+          "role": "Adds two items and three stock events, then moves the item id sequence on."
+        },
+        {
+          "path": "views/reorder_queue.sql",
+          "role": "The `reorder_queue` view: quantity on hand per active item, filtered to those to reorder."
+        }
+      ],
+      "lessons": [
+        "sql-routines",
+        "sql-constraints",
+        "sql-dml",
+        "sql-aggregate",
+        "sql-joins",
+        "sql-views",
+        "sql-cte",
+        "sql-migrations"
+      ],
+      "lookFor": [
+        "Quantity is never stored; it is summed from events. Follow one event from the function into that sum.",
+        "Think about an item with no events at all: follow it through the join, the sum and the filter.",
+        "A function can check its inputs before it writes. List what this one checks and what it lets through.",
+        "Rules in the schema and checks in the function can overlap. Note which rule lives where."
+      ]
+    },
+    "sql-s3-subscriptions": {
+      "about": "Monthly billing for subscriptions. The migrations create `subscription`, `invoice` and `payment` (with an optional `settled_at` time), then add one subscription, one invoice and one payment. `queries/create_invoice.sql` is a parameterised query: given a cycle's start and end as `$1` and `$2`, it invoices every subscription active in that cycle, and says what to do when that cycle has already been invoiced. The `invoice_balance` view totals the qualifying payments for each invoice and works out what is still owed. The README says how a caller is meant to use them.",
+      "files": [
+        {
+          "path": "README.md",
+          "role": "The project's own notes on the intended flow."
+        },
+        {
+          "path": "migrations/001_schema.sql",
+          "role": "Creates the subscription, invoice and payment tables and their constraints."
+        },
+        {
+          "path": "migrations/002_seed.sql",
+          "role": "Adds one subscription, its first invoice and one payment."
+        },
+        {
+          "path": "queries/create_invoice.sql",
+          "role": "Invoices the subscriptions active in a cycle, given its dates as `$1` and `$2`."
+        },
+        {
+          "path": "views/account_balance.sql",
+          "role": "The `invoice_balance` view: qualifying payments per invoice and the balance left."
+        }
+      ],
+      "lessons": [
+        "sql-dml",
+        "sql-constraints",
+        "sql-null",
+        "sql-aggregate",
+        "sql-joins",
+        "sql-views",
+        "sql-cte",
+        "sql-time",
+        "sql-app"
+      ],
+      "lookFor": [
+        "Date ranges need clear edges. Read each comparison in the eligibility rule and decide what happens on the exact start and end dates.",
+        "`ON CONFLICT` turns a duplicate insert into something else. Work out which key counts as a duplicate and what changes then.",
+        "Follow a payment row into the view and check which payments the CTE adds up.",
+        "An invoice with no matching payment total still needs a row. Check whether the join keeps it."
+      ]
+    }
   }
 }

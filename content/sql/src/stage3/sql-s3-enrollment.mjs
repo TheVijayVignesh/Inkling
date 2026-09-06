@@ -2,6 +2,48 @@ export default {
   "id": "sql-s3-enrollment",
   "stage": 3,
   "sizeTier": "small",
+  "briefing": {
+    "about": "A review workflow for course applications. The migrations create two tables, `application_record` and `application_review`, with constraints on what each may hold, then add two applications and three reviews. `record_application_review` is a PL/pgSQL function that inserts one review and returns its new id. `decision_audit` is a view that counts each application's reviews, accepts and declines in a CTE and joins those counts onto the applications. The README says how the pieces are meant to fit together.",
+    "files": [
+      {
+        "path": "README.md",
+        "role": "The project's own notes on the intended flow."
+      },
+      {
+        "path": "functions/record_review.sql",
+        "role": "`record_application_review`: inserts one review and returns its id."
+      },
+      {
+        "path": "migrations/001_schema.sql",
+        "role": "Creates the application and review tables and their constraints."
+      },
+      {
+        "path": "migrations/002_seed.sql",
+        "role": "Adds two applications and three reviews, then moves the application id sequence on."
+      },
+      {
+        "path": "reports/decision_audit.sql",
+        "role": "The `decision_audit` view: review counts per application joined onto the applications."
+      }
+    ],
+    "lessons": [
+      "sql-constraints",
+      "sql-routines",
+      "sql-dml",
+      "sql-aggregate",
+      "sql-joins",
+      "sql-cte",
+      "sql-views",
+      "sql-null",
+      "sql-migrations"
+    ],
+    "lookFor": [
+      "Constraints are rules the database enforces on every write. For each one in the schema, think of an insert it would refuse.",
+      "`coalesce` only helps if a row reaches it. Work out whether a `NULL` count can ever get there.",
+      "Follow a recommendation from the function call into the table and on to the view, naming each object it passes through.",
+      "Identity columns hand out the next number from a sequence. Note how the seed affects the number a later insert gets."
+    ]
+  },
   "setup": [
     "migrations/001_schema.sql",
     "migrations/002_seed.sql",

@@ -2,6 +2,33 @@ export default {
   "id": "sql-s2-monthly",
   "stage": 2,
   "sizeTier": "file",
+  "briefing": {
+    "about": "A finance report of invoice totals per customer and month. `setup/seed.sql` creates `customer`, with an optional region, and `invoice`, with a total, an issue time and a state such as `paid` or `open`, then adds three customers and three invoices. `queries/report.sql` defines a view, `monthly_report`, as a chain of CTEs: it joins customers to their invoices, turns each issue time into a UTC month, totals each customer's month, works out regional totals for comparison, and joins those back onto each row.",
+    "files": [
+      {
+        "path": "setup/seed.sql",
+        "role": "Creates `customer` and `invoice` and adds sample rows."
+      },
+      {
+        "path": "queries/report.sql",
+        "role": "Defines the `monthly_report` view: the CTE chain from customers and invoices to monthly rows."
+      }
+    ],
+    "lessons": [
+      "sql-joins",
+      "sql-null",
+      "sql-aggregate",
+      "sql-time",
+      "sql-cte",
+      "sql-expressions"
+    ],
+    "lookFor": [
+      "An outer join keeps rows with no match and fills the gaps with `NULL`. Follow such a row through every later CTE and check whether it survives.",
+      "`count` and `sum` treat `NULL` and empty groups in their own ways. Note where `coalesce` steps in, and what the value is before it does.",
+      "Months are cut in UTC. Work out which month a timestamp near midnight with an offset lands in.",
+      "`IS NOT DISTINCT FROM` matches two `NULL`s where `=` does not. Think about why the regional join needs it."
+    ]
+  },
   "setup": [
     "setup/seed.sql",
     "queries/report.sql"
