@@ -24,10 +24,8 @@
     questions: Question[]; // this repo's questions
     selectedId: string | null;
     onselect: (id: string | null) => void;
-    /** Reopens the repo's briefing (repos without one: no button). */
-    onbriefing?: () => void;
   }
-  let { study, store, questions, selectedId, onselect, onbriefing }: Props = $props();
+  let { study, store, questions, selectedId, onselect }: Props = $props();
 
   const NAV_TYPES = new Set(['click_line', 'click_function', 'ordered_trace']);
 
@@ -126,9 +124,6 @@
 
 <div class="task">
   {#if !question}
-    {#if onbriefing}
-      <button type="button" class="back" onclick={onbriefing}>Briefing</button>
-    {/if}
     {#if ordered.length}
       <p class="prose intro">Questions about this repo, easiest first. Explore the code to answer them.</p>
       <ul class="picker" aria-label="Questions">
@@ -162,10 +157,7 @@
       <p class="prose">No questions for this repo yet.</p>
     {/if}
   {:else}
-    <div class="nav">
-      <button type="button" class="back" onclick={() => onselect(null)}>← All questions</button>
-      {#if onbriefing}<button type="button" class="back" onclick={onbriefing}>Briefing</button>{/if}
-    </div>
+    <button type="button" class="back" onclick={() => onselect(null)}>← All questions</button>
     <p class="meta">
       <span class="kind">{TYPE_LABEL[question.type] ?? question.type}</span>
       <span class="level">Difficulty {question.difficulty}/5</span>
@@ -362,11 +354,6 @@
     background: var(--panel);
     border-style: dashed;
     cursor: not-allowed;
-  }
-  .nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
   }
   .steps {
     margin: 0;

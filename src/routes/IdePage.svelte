@@ -82,7 +82,11 @@
 
 <div class="page">
   <TopBar>
-    <h1 class="screen-title display">The Study</h1>
+    <div class="screen-head">
+      <h1 class="screen-title display">The Study</h1>
+      <!-- In the header so the briefing can be reopened at any point, whatever the panes show. -->
+      {#if briefing}<button type="button" class="briefing" onclick={() => (briefingOpen = true)}>Briefing</button>{/if}
+    </div>
     <HeaderProgress />
   </TopBar>
   <main class="main">
@@ -100,7 +104,6 @@
             {questions}
             selectedId={router.query.q ?? null}
             onselect={selectQuestion}
-            onbriefing={briefing ? () => (briefingOpen = true) : undefined}
           />
         {/snippet}
       </Workspace>
@@ -124,8 +127,26 @@
     display: flex;
     flex-direction: column;
   }
+  .screen-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-right: auto;
+  }
+  .briefing {
+    font: inherit;
+    font-family: var(--font-ui);
+    font-weight: 700;
+    color: var(--on-fill);
+    background: var(--info);
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-small);
+    padding: 4px 12px;
+    cursor: pointer;
+  }
   .screen-title {
-    margin: 0 auto 0 0;
+    margin: 0;
     font-size: 24px;
     line-height: 1;
   }

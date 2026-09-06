@@ -204,7 +204,7 @@ test('mastering Stage 1 opens Stage 2 with its five files; a Stage 2 locate is g
   await page.screenshot({ path: shot('m8-study.png') });
 });
 
-test('a repo briefing opens before the first exercise, links its lessons and files, and reopens from the Task pane', async ({ page }) => {
+test('a repo briefing opens before the first exercise, links its lessons and files, and reopens from the header', async ({ page }) => {
   await seedSolved(page, (q) => q.stage === 1 && deterministic(q));
   await page.goto('/#/ide?repo=js-s2-agenda&q=js-s2-agenda-q4');
   const dialog = page.getByRole('dialog', { name: 'Briefing' });
@@ -218,11 +218,11 @@ test('a repo briefing opens before the first exercise, links its lessons and fil
   await expect(lowContrast(page)).resolves.toEqual([]);
   await page.screenshot({ path: shot('scope-c-briefing.png') });
 
-  // Keyboard: Escape closes; the Task pane's button reopens it; a file in the map opens in the editor.
+  // Keyboard: Escape closes; the header button reopens it (also mid-question); a file in the map opens in the editor.
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(task(page)).toContainText('displayed order');
-  await task(page).getByRole('button', { name: 'Briefing' }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Briefing' }).click();
   await dialog.getByRole('button', { name: /^src\/index\.js\s*: open in the editor$/ }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('tab', { name: /index\.js/ })).toBeVisible();
@@ -231,11 +231,11 @@ test('a repo briefing opens before the first exercise, links its lessons and fil
   await page.goto('/#/ide?repo=js-s2-agenda');
   await expect(task(page).getByRole('list', { name: 'Questions' })).toBeVisible();
   await expect(dialog).toBeHidden();
-  await task(page).getByRole('button', { name: 'Briefing' }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Briefing' }).click();
   await dialog.getByRole('button', { name: 'Start the exercises' }).focus();
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
-  await task(page).getByRole('button', { name: 'Briefing' }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Briefing' }).click();
   await dialog.getByRole('link', { name: 'Dates, time zones, and instants' }).click();
   await expect(page).toHaveURL(new RegExp(`#/lesson\\?id=${dates.id}$`));
 
@@ -243,7 +243,7 @@ test('a repo briefing opens before the first exercise, links its lessons and fil
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/#/ide?repo=js-s2-agenda');
-  await task(page).getByRole('button', { name: 'Briefing' }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Briefing' }).click();
   const box = (await dialog.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(375);

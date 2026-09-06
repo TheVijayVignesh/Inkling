@@ -1,6 +1,6 @@
 <script lang="ts">
   // A Stage 2–3 repo's briefing: what the code does, a file map, the Stage 1 lessons it builds on and what to look
-  // for. Opens on entering the repo (first visit) and from the task panel's "Briefing" button. Escape closes it.
+  // for. Opens on entering the repo (first visit) and from the "Briefing" button in The Study's header. Escape closes it.
   import type { RepoBriefing } from '../types';
   import { currentOpener, returnFocus } from '../ui/opener';
   import InkButton from '../ui/InkButton.svelte';
