@@ -135,3 +135,14 @@ describe('Somersault Cloud', () => {
     expect(onCloud(equip(s, 'wukong-armour', owned).equipped.shadow)).toBe(true);
   });
 });
+
+describe('boss attack timing', () => {
+  it('the blow lands inside every weapon’s attack', async () => {
+    const { attackMs, strikeMs } = await import('../../src/lib/avatar/shadow/strike');
+    for (const weapon of [undefined, 'sword', 'daggers', 'staff', 'hammer', 'halberd', 'scythe']) {
+      const o = { weapon };
+      expect(strikeMs(o)).toBeGreaterThan(0);
+      expect(strikeMs(o)).toBeLessThan(attackMs(o));
+    }
+  });
+});

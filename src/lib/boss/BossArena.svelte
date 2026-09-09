@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The encounter: Inkling and its lives (left) face the boss with BOSS HP beside it (right), in the boss's own arena
+  // The encounter: the learner's character (Inkling, or Shadow with its weapon's attack) and its lives (left) face the boss with BOSS HP beside it (right), in the boss's own arena
   // scene. Each blow is choreographed: the attacker's pose, a projectile flying across, the impact (effect, the
   // target's reaction, the HP or lives change and the sound). Nothing moves between blows. Reduced motion: no flight,
   // the outcome shows at once. Collapsible to a slim strip; the choice is remembered on this device.
@@ -14,6 +14,11 @@
   import type { BossAnimState } from './art/anim';
   import { theme } from '../theme/theme.svelte';
   import { sound } from '../sound/sound.svelte';
+  import { wardrobe } from '../avatar/wardrobe.svelte';
+  import { attackPoseAt } from '../avatar/shadow/poses';
+  import { attackMs, strikeMs, strikePose } from '../avatar/shadow/strike';
+  import type { ShadowOutfit } from '../avatar/shadow/catalog';
+  import type { ShadowPose } from '../avatar/shadow/rig';
 
   let { fight }: { fight: BossFight } = $props();
   // svelte-ignore state_referenced_locally
@@ -31,7 +36,10 @@
     pose: fight.state.hp <= 0 ? 'defeated' : fight.state.stamina === 0 ? 'victory' : 'idle',
     nonce: 0,
   });
-  let mascotAnim = $state<{ kind: 'punch' | 'hurt'; key: number } | null>(null);
+  let mascotAnim = $state<{ kind: 'punch' | 'strike' | 'hurt'; key: number } | null>(null);
+  // Shadow's attack playback: the pose of the moment (undefined = its stance) and the aura flare.
+  let shadowFrame = $state<ShadowPose | undefined>();
+  let flare = $state(false);
   let pow = $state<{ amount: number; key: number } | null>(null);
 
   interface Flight {
@@ -83,7 +91,45 @@
       }, ms);
       timers.add(t);
     });
-  onDestroy(() => timers.forEach(clearTimeout));
+  let raf = 0;
+  onDestroy(() => {
+    timers.forEach(clearTimeout);
+    cancelAnimationFrame(raf);
+  });
+
+  /** Plays Shadow's whole attack; resolves when it is back in its stance (with a timer fallback for hidden tabs). */
+  function swing(o: ShadowOutfit): Promise<void> {
+    return new Promise<void>((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        cancelAnimationFrame(raf);
+        shadowFrame = undefined;
+        flare = false;
+        resolve();
+      };
+      const t0 = performance.now();
+      flare = true;
+      const step = (now: number) => {
+        const { pose, done } = attackPoseAt(o, now - t0);
+        if (done) return finish();
+        shadowFrame = pose;
+        raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+      wait(attackMs(o) + 250).then(finish);
+    });
+  }
+  /** Reduced motion: the strike frame for the length of the reaction, then the stance. */
+  function holdStrike(o: ShadowOutfit): Promise<void> {
+    shadowFrame = strikePose(o);
+    flare = true;
+    return wait(150).then(() => {
+      shadowFrame = undefined;
+      flare = false;
+    });
+  }
 
   /** A point on an element, relative to the arena (fx = share of width from the left, fy from the top). */
   function point(el: HTMLElement, fx: number, fy: number) {
@@ -132,11 +178,20 @@
 
   async function play(e: Exchange) {
     const still = reducedMotion();
+    let swung: Promise<void> | null = null;
     if (e.by === 'player') {
-      mascotAnim = { kind: 'punch', key: e.id };
-      if (!still) {
-        await wait(110);
-        await fly('player', PLAYER_ATTACK, point(mascotEl, 0.85, 0.42), point(bossEl, 0.42, 0.38));
+      if (wardrobe.active === 'shadow') {
+        // Shadow strikes with its weapon; the hit lands at the strike frame.
+        const outfit = wardrobe.shadowOutfit;
+        mascotAnim = { kind: 'strike', key: e.id };
+        swung = still ? holdStrike(outfit) : swing(outfit);
+        if (!still) await wait(strikeMs(outfit));
+      } else {
+        mascotAnim = { kind: 'punch', key: e.id };
+        if (!still) {
+          await wait(110);
+          await fly('player', PLAYER_ATTACK, point(mascotEl, 0.85, 0.42), point(bossEl, 0.42, 0.38));
+        }
       }
       // Impact on the boss.
       shownHp = e.hp;
@@ -145,6 +200,7 @@
       sound.play('hit');
       if (!still) burst('player', PLAYER_ATTACK.impact, point(bossEl, 0.42, 0.38));
       await wait(still ? 150 : 420);
+      await swung;
     } else {
       bossPose = { pose: 'attack', nonce: bossPose.nonce + 1 };
       if (!still) {
@@ -199,7 +255,7 @@
   <div class="side player" aria-label="You">
     <span class="mascot-wrap" bind:this={mascotEl}>
       {#key mascotAnim?.key}
-        <span class="mascot {mascotAnim?.kind ?? ''}" data-anim={mascotAnim?.kind ?? 'none'}><Mascot pose="fighting" size={collapsed ? 40 : 96} /></span>
+        <span class="mascot {mascotAnim?.kind ?? ''}" data-anim={mascotAnim?.kind ?? 'none'}><Mascot pose="fighting" size={collapsed ? 40 : 96} frame={shadowFrame} {flare} /></span>
       {/key}
     </span>
     <div class="info">
