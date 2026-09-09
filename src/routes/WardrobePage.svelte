@@ -1,16 +1,16 @@
 <script lang="ts">
-  // The Wardrobe: pick Inkling or Shadow, see it in its outfit, and spend Ink Drops (1 per 10 XP earned, all tracks) on
-  // cosmetic items. Nothing here changes XP, grading or any gate. State words, not colour alone: Equipped, Owned, price,
-  // "Need N more", Locked with the reason.
+  // The Wardrobe: your character stands large on a pedestal in the middle. Tap an item to open its card (story, Try,
+  // Buy). Try puts an item, or a whole Shadow set, on the pedestal figure without buying or wearing it. Ink Drops are
+  // 1 per 10 XP earned, in any track; nothing here changes XP, levels or grading. State words, never colour alone.
   import { InkButton, Mascot, PaperPanel } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import { progress } from '../lib/progress/progress.svelte';
   import { wardrobe } from '../lib/avatar/wardrobe.svelte';
   import { CHARACTERS, CHARACTER_NAMES, shopItem, type Character, type ShopItem } from '../lib/avatar/wardrobe';
-  import { CATALOG, SLOTS, SLOT_LABELS, type Outfit } from '../lib/avatar/catalog';
-  import { AURA, SET_NAMES, SHADOW_CATALOG, SHADOW_SETS, shadowItem, type Attack, type ShadowOutfit, type ShadowSet, type ShadowSlot } from '../lib/avatar/shadow/catalog';
-  import { fullSet, onCloud } from '../lib/avatar/shadow/poses';
+  import { CATALOG, SLOTS, SLOT_LABELS } from '../lib/avatar/catalog';
+  import { SET_NAMES, SHADOW_CATALOG, SHADOW_SETS, shadowItem, type Attack, type ShadowSet, type ShadowSlot } from '../lib/avatar/shadow/catalog';
+  import { LORE } from '../lib/avatar/lore';
   import type { MascotPose } from '../lib/home/model';
   import { currentOpener, returnFocus } from '../lib/ui/opener';
 
@@ -21,7 +21,6 @@
   const owned = $derived(wardrobe.owned);
   const balance = $derived(wardrobe.balance);
 
-  // ---- preview ----
   const POSES: { id: MascotPose; label: string }[] = [
     { id: 'idle', label: 'Idle' },
     { id: 'cheering', label: 'Victory' },
@@ -30,7 +29,6 @@
   ];
   let pose = $state<MascotPose>('idle');
 
-  // ---- what each character's slots are called ----
   const SHADOW_SLOT_LABELS: Record<ShadowSlot, { name: string; none: string }> = {
     head: { name: 'Head', none: 'Bare head' },
     armour: { name: 'Armour', none: 'Bare chest' },
@@ -40,75 +38,84 @@
     mount: { name: 'Mount', none: 'On foot' },
   };
   const SHADOW_SLOT_ORDER: ShadowSlot[] = ['head', 'armour', 'gauntlets', 'boots', 'weapon', 'mount'];
-  const ATTACK_NAMES: Record<Attack, string> = {
-    punch: 'punch',
-    slash: 'slash',
-    thrust: 'thrust',
-    smash: 'smash',
-    cleave: 'cleave',
-    'double-stab': 'double stab',
-    sweep: 'sweep',
-  };
-  const SET_TEXT: Record<ShadowSet, { armour: string; aura: string }> = {
-    dragon: { armour: 'Rests kneeling. Victory: raises the weapon and roars.', aura: 'azure' },
-    devil: { armour: 'Rests on a throne of bones. Victory: laughs, arms wide.', aura: 'crimson' },
-    wukong: { armour: 'Rests meditating. Victory: crane stance, weapon overhead.', aura: 'gold' },
-    ninja: { armour: 'Rests crouching. Victory: hand raised before the face.', aura: 'purple' },
-  };
+  const ATTACK_NAMES: Record<Attack, string> = { punch: 'punch', slash: 'slash', thrust: 'thrust', smash: 'smash', cleave: 'cleave', 'double-stab': 'double stab', sweep: 'sweep' };
+  const slotName = (it: ShopItem) => (it.character === 'inkling' ? SLOT_LABELS[it.slot as keyof typeof SLOT_LABELS].name : SHADOW_SLOT_LABELS[it.slot as ShadowSlot].name);
 
-  /** The slot rows of the "Wearing" list for the character in use. */
+  const worn = $derived(wardrobe.state.equipped[active] as Record<string, string | undefined>);
   const wearing = $derived(
     active === 'inkling'
-      ? SLOTS.map((s) => ({ slot: s as string, label: SLOT_LABELS[s].name, none: SLOT_LABELS[s].none, id: (wardrobe.inklingOutfit as Outfit)[s] }))
-      : SHADOW_SLOT_ORDER.map((s) => ({ slot: s as string, label: SHADOW_SLOT_LABELS[s].name, none: SHADOW_SLOT_LABELS[s].none, id: (wardrobe.shadowOutfit as ShadowOutfit)[s] })),
+      ? SLOTS.map((s) => ({ slot: s as string, label: SLOT_LABELS[s].name, none: SLOT_LABELS[s].none }))
+      : SHADOW_SLOT_ORDER.map((s) => ({ slot: s as string, label: SHADOW_SLOT_LABELS[s].name, none: SHADOW_SLOT_LABELS[s].none })),
   );
-  const aura = $derived(active === 'shadow' ? fullSet(wardrobe.shadowOutfit) : undefined);
-  const weapon = $derived(shadowItem(wardrobe.shadowOutfit.weapon));
-  const cloudHidden = $derived(!!wardrobe.shadowOutfit.mount && !onCloud(wardrobe.shadowOutfit));
 
-  // ---- cards ----
+  // ---- trying on (preview only: nothing is bought or worn) ----
+  let trial = $state<Record<string, string>>({});
+  let stage: HTMLElement | undefined = $state();
+  const trialIds = $derived(Object.values(trial));
+  const shown = $derived({ ...worn, ...trial });
+  const shownKey = $derived(JSON.stringify(shown) + active);
+  const toStage = () => stage?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  function toggleTry(item: ShopItem) {
+    if (trial[item.slot] === item.id) {
+      const { [item.slot]: _, ...rest } = trial;
+      trial = rest;
+    } else trial = { ...trial, [item.slot]: item.id };
+    toStage();
+  }
+  function trySet(set: ShadowSet) {
+    const next = { ...trial };
+    for (const it of SHADOW_CATALOG.filter((i) => i.set === set && i.slot !== 'mount')) next[it.slot] = it.id;
+    trial = next;
+    toStage();
+  }
+  const setTried = (set: ShadowSet) => SHADOW_CATALOG.filter((i) => i.set === set && i.slot !== 'mount').every((i) => trial[i.slot] === i.id);
+  const stopTrying = () => (trial = {});
+
+  // ---- items ----
   type CardState = 'equipped' | 'owned' | 'buyable' | 'short' | 'locked';
   function stateOf(item: ShopItem): CardState {
-    const worn = (wardrobe.state.equipped[item.character] as Record<string, string | undefined>)[item.slot] === item.id;
-    if (worn) return 'equipped';
+    if ((wardrobe.state.equipped[item.character] as Record<string, string | undefined>)[item.slot] === item.id) return 'equipped';
     if (owned.has(item.id)) return 'owned';
     if (item.price === null) return 'locked';
     return balance >= item.price ? 'buyable' : 'short';
   }
-  /** A figure wearing only this item, for the card picture. */
-  function thumb(item: ShopItem): { outfit: Outfit | ShadowOutfit; pose: MascotPose } {
-    if (item.id === 'wukong-cloud') return { outfit: { armour: 'wukong-armour', mount: item.id }, pose: 'idle' };
-    return { outfit: { [item.slot]: item.id }, pose: 'idle' };
-  }
+  const thumb = (item: ShopItem) => (item.id === 'wukong-cloud' ? { armour: 'wukong-armour', mount: item.id } : { [item.slot]: item.id });
 
   const inklingBySlot = SLOTS.map((s) => ({ slot: s, label: SLOT_LABELS[s].name, items: CATALOG.filter((i) => i.slot === s).map((i) => shopItem(i.id)!) }));
   const shadowBySet = SHADOW_SETS.map((s) => ({ set: s, items: SHADOW_CATALOG.filter((i) => i.set === s && i.slot !== 'mount').map((i) => shopItem(i.id)!) }));
   const shadowWeapons = SHADOW_CATALOG.filter((i) => i.slot === 'weapon').map((i) => shopItem(i.id)!);
   const cloud = shopItem('wukong-cloud')!;
 
-  // ---- buying ----
-  let buying = $state<ShopItem | null>(null);
-  let buyError = $state<string | null>(null);
+  // ---- the item card ----
+  let openId = $state<string | null>(null);
+  const card = $derived(openId ? shopItem(openId)! : null);
+  const cardState = $derived(card ? stateOf(card) : null);
+  let confirming = $state(false);
+  let cardError = $state<string | null>(null);
   let busy = $state(false);
   let dialog: HTMLDialogElement;
   let opener: HTMLElement | null = null;
-  function ask(item: ShopItem) {
+  function openCard(item: ShopItem) {
     opener = currentOpener();
-    buying = item;
-    buyError = null;
+    openId = item.id;
+    confirming = false;
+    cardError = null;
     dialog.showModal();
   }
   async function confirmBuy() {
-    if (!buying) return;
+    if (!card) return;
     busy = true;
-    const r = await wardrobe.buy(buying.id).catch(() => null);
+    const r = await wardrobe.buy(card.id).catch(() => null);
     busy = false;
-    if (r?.ok) dialog.close();
-    else buyError = r ? (r.reason === 'poor' ? 'Not enough Ink Drops.' : 'You already own this.') : 'Could not save the purchase.';
+    if (r?.ok) confirming = false;
+    else cardError = r ? (r.reason === 'poor' ? 'Not enough Ink Drops.' : 'You already own this.') : 'Could not save the purchase.';
   }
   let status = $state('');
   async function wear(item: ShopItem) {
     await wardrobe.wear(item.id);
+    // What you wear replaces what you were only trying in that slot.
+    const { [item.slot]: _, ...rest } = trial;
+    trial = rest;
     status = `${item.name} equipped.`;
   }
   async function takeOff(slot: string, name: string) {
@@ -118,92 +125,95 @@
   async function choose(c: Character) {
     await wardrobe.setActive(c);
     pose = 'idle';
+    trial = {};
     status = `${CHARACTER_NAMES[c]} is now in use.`;
   }
 </script>
 
-{#snippet card(item: ShopItem)}
+{#snippet tile(item: ShopItem)}
   {@const st = stateOf(item)}
-  {@const t = thumb(item)}
-  <li class="card" class:locked={st === 'locked'} class:worn={st === 'equipped'} data-testid="item-{item.id}" data-state={st}>
-    <span class="pic"><Mascot character={item.character} pose={t.pose} outfit={t.outfit} size={72} /></span>
-    <div class="text">
-      <h4>{item.name}</h4>
-      <p class="desc">{item.description}</p>
-      {#if item.character === 'shadow' && shadowItem(item.id)?.attack}<p class="desc">Attack: {ATTACK_NAMES[shadowItem(item.id)!.attack!]}.</p>{/if}
-      {#if item.requires}<p class="desc">Needs Monkey King mail.</p>{/if}
-      <p class="state">
-        {#if st === 'equipped'}<strong>Equipped</strong>
-        {:else if st === 'owned'}<strong>Owned</strong>
-        {:else if st === 'locked'}<strong>Locked</strong>: {item.description}
-        {:else}<strong>{item.price} Ink Drops</strong>{#if st === 'short'}{' · '}Need {item.price! - balance} more{/if}{/if}
-      </p>
-    </div>
-    <div class="act">
-      {#if st === 'equipped'}
-        <InkButton variant="secondary" aria-label="Take off {item.name}" data-testid="takeoff-{item.id}" onclick={() => takeOff(item.slot, item.name)}>Take off</InkButton>
-      {:else if st === 'owned'}
-        <InkButton variant="secondary" aria-label="Wear {item.name}" data-testid="wear-{item.id}" onclick={() => wear(item)}>Wear</InkButton>
-      {:else if st === 'buyable' || st === 'short'}
-        <InkButton aria-label="Buy {item.name}" data-testid="buy-{item.id}" disabled={st === 'short'} onclick={() => ask(item)}>Buy</InkButton>
-      {/if}
-    </div>
+  <li>
+    <button
+      type="button"
+      class="tile"
+      class:worn={st === 'equipped'}
+      class:locked={st === 'locked'}
+      class:trying={trial[item.slot] === item.id}
+      data-testid="item-{item.id}"
+      data-state={st}
+      data-trying={trial[item.slot] === item.id}
+      aria-label="{item.name}: {st === 'equipped' ? 'equipped' : st === 'owned' ? 'owned' : st === 'locked' ? 'locked' : `${item.price} Ink Drops`}"
+      onclick={() => openCard(item)}
+    >
+      <span class="pic"><Mascot character={item.character} pose="idle" outfit={thumb(item)} size={84} /></span>
+      <span class="name">{item.name}</span>
+      <span class="state">
+        {#if st === 'equipped'}Equipped
+        {:else if st === 'owned'}Owned
+        {:else if st === 'locked'}Locked
+        {:else}{item.price} Ink Drops{/if}
+        {#if st === 'short'}<br />Need {item.price! - balance} more{/if}
+        {#if trial[item.slot] === item.id}<br />Trying{/if}
+      </span>
+    </button>
   </li>
 {/snippet}
 
 <TopBar><HeaderProgress /></TopBar>
 <main data-testid="wardrobe">
   <h1 class="display">Wardrobe</h1>
-  <p class="prose lead">
-    Earn 1 Ink Drop for every 10 XP, in any track, and spend them on looks for your character. Cosmetic only: buying never changes your XP, levels or grading.
-  </p>
+  <p class="lead">Earn 1 Ink Drop for every 10 XP, in any track. Tap an item to see its story, try it on, or buy it. Looks only: XP, levels and grading never change.</p>
 
-  <div class="top">
-    <PaperPanel title="Your character" level={2}>
-      <div class="switch" role="radiogroup" aria-label="Character">
-        {#each CHARACTERS as c (c)}
-          <label class="choice" class:selected={active === c}>
-            <input type="radio" name="wardrobe-character" value={c} checked={active === c} data-testid="char-{c}" onchange={() => choose(c)} />
-            <span class="name">{CHARACTER_NAMES[c]}</span>
-            <span class="sub">{c === 'inkling' ? 'The ink-drop mascot' : 'The silhouette fighter'}{active === c ? ' · in use' : ''}</span>
-          </label>
-        {/each}
-      </div>
+  <div class="switch" role="radiogroup" aria-label="Character">
+    {#each CHARACTERS as c (c)}
+      <label class="choice" class:selected={active === c}>
+        <input type="radio" name="wardrobe-character" value={c} checked={active === c} data-testid="char-{c}" onchange={() => choose(c)} />
+        <span class="cname">{CHARACTER_NAMES[c]}</span>
+        <span class="sub">{active === c ? 'In use' : c === 'inkling' ? 'The ink-drop mascot' : 'The silhouette fighter'}</span>
+      </label>
+    {/each}
+  </div>
 
-      <div class="preview">
-        <div class="stage" data-testid="wardrobe-preview"><Mascot character={active} {pose} size={200} /></div>
-        <div class="poses" role="group" aria-label="Preview pose">
-          {#each POSES as p (p.id)}
-            <button type="button" class="pose" aria-pressed={pose === p.id} onclick={() => (pose = p.id)}>{p.label}</button>
-          {/each}
-        </div>
-      </div>
-    </PaperPanel>
-
+  <div class="room">
     <PaperPanel title="Wearing" level={2}>
       <p class="balance" data-testid="wardrobe-balance"><strong>{balance}</strong> Ink Drops to spend</p>
       <ul class="wearing" data-testid="wearing">
         {#each wearing as w (w.slot)}
           <li data-slot={w.slot}>
             <span class="slot">{w.label}</span>
-            {#if w.id}
-              <span class="item">{shopItem(w.id)?.name}</span>
-              <InkButton variant="secondary" aria-label="Take off {shopItem(w.id)?.name}" data-testid="takeoff-{w.slot}" onclick={() => takeOff(w.slot, shopItem(w.id!)?.name ?? w.label)}>Take off</InkButton>
+            {#if worn[w.slot]}
+              <span>{shopItem(worn[w.slot]!)?.name}</span>
+              <InkButton variant="secondary" aria-label="Take off {shopItem(worn[w.slot]!)?.name}" data-testid="takeoff-{w.slot}" onclick={() => takeOff(w.slot, shopItem(worn[w.slot]!)?.name ?? w.label)}>Take off</InkButton>
             {:else}
-              <span class="item none">{w.none}</span>
+              <span class="none">{w.none}</span>
             {/if}
           </li>
         {/each}
       </ul>
-      {#if active === 'shadow'}
-        <p class="note" data-testid="shadow-notes">
-          {#if weapon}Attack in boss fights: {ATTACK_NAMES[weapon.attack!]}.{:else}No weapon: fists.{/if}
-          {#if aura} Full {SET_NAMES[aura]} set: {SET_TEXT[aura].aura} aura on.{:else} Wear all four pieces of one set for its aura.{/if}
-          {#if cloudHidden} The Somersault Cloud only shows with the Monkey King mail.{/if}
-        </p>
-      {/if}
       <p class="sr" role="status" aria-live="polite">{status}</p>
     </PaperPanel>
+
+    <section class="center" aria-label="Preview" bind:this={stage}>
+      <div class="stage" data-testid="wardrobe-preview">
+        {#key shownKey}
+          <div class="figure"><Mascot character={active} {pose} outfit={shown} size={280} /></div>
+        {/key}
+        <div class="pedestal" aria-hidden="true"><div class="rim"></div><div class="top"></div></div>
+      </div>
+      <div class="poses" role="group" aria-label="Preview pose">
+        {#each POSES as p (p.id)}
+          <button type="button" class="pose" aria-pressed={pose === p.id} onclick={() => (pose = p.id)}>{p.label}</button>
+        {/each}
+      </div>
+      {#if trialIds.length}
+        <p class="trying" data-testid="trying">
+          Trying on: {trialIds.map((id) => shopItem(id)?.name).join(', ')}.
+          <InkButton variant="secondary" data-testid="stop-trying" onclick={stopTrying}>Stop trying</InkButton>
+        </p>
+      {/if}
+    </section>
+
+    <div class="spacer" aria-hidden="true"></div>
   </div>
 
   {#if active === 'inkling'}
@@ -211,7 +221,7 @@
       {#each inklingBySlot as g (g.slot)}
         <section class="group" aria-labelledby="slot-{g.slot}">
           <h3 id="slot-{g.slot}" class="display">{g.label}</h3>
-          <ul class="cards">{#each g.items as item (item.id)}{@render card(item)}{/each}</ul>
+          <ul class="tiles">{#each g.items as item (item.id)}{@render tile(item)}{/each}</ul>
         </section>
       {/each}
     </PaperPanel>
@@ -219,22 +229,22 @@
     <PaperPanel title="Shadow's store" level={2}>
       {#each shadowBySet as g (g.set)}
         <section class="group" aria-labelledby="set-{g.set}">
-          <h3 id="set-{g.set}" class="display">{SET_NAMES[g.set]}</h3>
-          <p class="setnote">
-            The armour decides the moves: {SET_TEXT[g.set].armour} All four pieces together add a <span class="swatch" style:background={AURA[g.set]} aria-hidden="true"></span>{SET_TEXT[g.set].aura} aura that flares when attacking.
-          </p>
-          <ul class="cards">{#each g.items as item (item.id)}{@render card(item)}{/each}</ul>
+          <div class="grouphead">
+            <h3 id="set-{g.set}" class="display">{SET_NAMES[g.set]}</h3>
+            <InkButton variant="secondary" data-testid="tryset-{g.set}" aria-pressed={setTried(g.set)} onclick={() => trySet(g.set)}>
+              {setTried(g.set) ? 'Trying the set' : 'Try the whole set'}
+            </InkButton>
+          </div>
+          <ul class="tiles">{#each g.items as item (item.id)}{@render tile(item)}{/each}</ul>
         </section>
       {/each}
       <section class="group" aria-labelledby="weapons">
         <h3 id="weapons" class="display">Weapons</h3>
-        <p class="setnote">A weapon changes Shadow's stance and its boss-fight attack. Never damage or grading.</p>
-        <ul class="cards">{#each shadowWeapons as item (item.id)}{@render card(item)}{/each}</ul>
+        <ul class="tiles">{#each shadowWeapons as item (item.id)}{@render tile(item)}{/each}</ul>
       </section>
       <section class="group" aria-labelledby="cloud">
         <h3 id="cloud" class="display">Somersault Cloud</h3>
-        <p class="setnote">You can buy it any time, but it only shows with the Monkey King mail.</p>
-        <ul class="cards">{@render card(cloud)}</ul>
+        <ul class="tiles">{@render tile(cloud)}</ul>
       </section>
     </PaperPanel>
   {/if}
@@ -242,27 +252,59 @@
 
 <dialog
   bind:this={dialog}
-  role="alertdialog"
-  aria-labelledby="buy-title"
-  aria-describedby="buy-text"
-  data-testid="buy-dialog"
+  aria-labelledby="card-title"
+  data-testid="item-card"
   onclose={() => {
-    buying = null;
+    openId = null;
+    confirming = false;
     returnFocus(opener);
   }}
 >
-  <h2 id="buy-title" class="display">Buy {buying?.name}?</h2>
-  <p id="buy-text" class="prose">
-    {#if buying}
-      Price {buying.price} Ink Drops. You have {balance}; after buying you will have {balance - (buying.price ?? 0)}.
+  {#if card}
+    <div class="cardhead">
+      <span class="cardpic"><Mascot character={card.character} pose="idle" outfit={thumb(card)} size={120} /></span>
+      <div>
+        <h2 id="card-title" class="display">{card.name}</h2>
+        <p class="meta">
+          {slotName(card)}{#if shadowItem(card.id)?.set} · {SET_NAMES[shadowItem(card.id)!.set!]}{/if}
+          {#if shadowItem(card.id)?.attack} · Attack: {ATTACK_NAMES[shadowItem(card.id)!.attack!]}{/if}
+        </p>
+        <p class="stateline" data-testid="card-state">
+          {#if cardState === 'equipped'}<strong>Equipped</strong>
+          {:else if cardState === 'owned'}<strong>Owned</strong>
+          {:else if cardState === 'locked'}<strong>Locked</strong>
+          {:else}<strong>{card.price} Ink Drops</strong>{#if cardState === 'short'}{' · '}Need {card.price! - balance} more{/if}{/if}
+        </p>
+      </div>
+    </div>
+    <p class="lore" data-testid="card-lore">{LORE[card.id] ?? card.description}</p>
+    {#if card.requires}<p class="req">Needs Monkey King mail to show.</p>{/if}
+    {#if cardState === 'locked'}<p class="req">{card.description}</p>{/if}
+
+    {#if confirming}
+      <p class="prose" data-testid="buy-text" role="alert">Buy {card.name} for {card.price} Ink Drops? You have {balance}; after buying you will have {balance - (card.price ?? 0)}.</p>
+      {#if cardError}<p class="error" role="alert">{cardError}</p>{/if}
+      <div class="actions">
+        <!-- svelte-ignore a11y_autofocus -->
+        <InkButton variant="secondary" autofocus disabled={busy} onclick={() => (confirming = false)}>Not yet</InkButton>
+        <InkButton disabled={busy} data-testid="card-confirm" onclick={confirmBuy}>{busy ? 'Buying…' : `Buy for ${card.price}`}</InkButton>
+      </div>
+    {:else}
+      <div class="actions">
+        <InkButton variant="secondary" data-testid="card-close" onclick={() => dialog.close()}>Close</InkButton>
+        <InkButton variant="secondary" aria-pressed={trial[card.slot] === card.id} data-testid="card-try" onclick={() => toggleTry(card!)}>
+          {trial[card.slot] === card.id ? 'Stop trying' : 'Try'}
+        </InkButton>
+        {#if cardState === 'buyable' || cardState === 'short'}
+          <InkButton disabled={cardState === 'short'} data-testid="card-buy" onclick={() => (confirming = true)}>Buy</InkButton>
+        {:else if cardState === 'owned'}
+          <InkButton data-testid="card-wear" onclick={() => wear(card!)}>Wear</InkButton>
+        {:else if cardState === 'equipped'}
+          <InkButton data-testid="card-takeoff" onclick={() => takeOff(card!.slot, card!.name)}>Take off</InkButton>
+        {/if}
+      </div>
     {/if}
-  </p>
-  {#if buyError}<p class="error" role="alert">{buyError}</p>{/if}
-  <div class="actions">
-    <!-- svelte-ignore a11y_autofocus -->
-    <InkButton variant="secondary" autofocus disabled={busy} onclick={() => dialog.close()}>Cancel</InkButton>
-    <InkButton disabled={busy} data-testid="confirm-buy" onclick={confirmBuy}>{busy ? 'Buying…' : `Buy for ${buying?.price ?? ''}`}</InkButton>
-  </div>
+  {/if}
 </dialog>
 
 <style>
@@ -285,16 +327,11 @@
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
   }
-  .top {
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    gap: 18px;
-    align-items: start;
-  }
   .switch {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
+    max-width: 480px;
   }
   .choice {
     position: relative;
@@ -303,6 +340,7 @@
     flex-direction: column;
     gap: 2px;
     padding: 8px 12px;
+    background: var(--panel);
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
     cursor: pointer;
@@ -326,25 +364,90 @@
     height: 1px;
     margin: 0;
   }
-  .name {
+  .cname {
     font-weight: 700;
     font-size: 18px;
   }
   .sub {
     font-size: 14px;
   }
-  .preview {
+
+  /* The room: wearing list, the figure on its pedestal in the middle, and breathing room on the right. */
+  .room {
+    display: grid;
+    grid-template-columns: minmax(240px, 1fr) minmax(300px, 420px) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .center {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
   }
   .stage {
+    position: relative;
+    width: 100%;
+    max-width: 380px;
+    height: 380px;
     display: flex;
     justify-content: center;
-    padding: 8px;
-    min-height: 240px;
     align-items: flex-end;
+  }
+  .figure {
+    position: relative;
+    z-index: 2;
+    margin-bottom: 50px;
+    animation: change 380ms ease-out;
+  }
+  /* A quick pop when the outfit changes, like stepping out from behind a curtain. */
+  @keyframes change {
+    0% {
+      transform: scale(0.94);
+      filter: brightness(2.2);
+    }
+    100% {
+      transform: none;
+      filter: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .figure {
+      animation: none;
+    }
+  }
+  .pedestal {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 300px;
+    height: 96px;
+    transform: translateX(-50%);
+  }
+  .pedestal .top {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 56px;
+    border-radius: 50%;
+    background:
+      radial-gradient(var(--halftone) 20%, transparent 22%) 0 0 / 8px 8px,
+      var(--reward);
+    border: var(--border) solid var(--ink);
+    z-index: 1;
+  }
+  .pedestal .rim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 28px;
+    height: 56px;
+    border-radius: 0 0 50% 50% / 0 0 100% 100%;
+    background: var(--panel);
+    border: var(--border) solid var(--ink);
+    box-shadow: var(--shadow-small);
+    z-index: 0;
   }
   .poses {
     display: flex;
@@ -373,6 +476,19 @@
     outline: 3px solid var(--ink);
     outline-offset: 3px;
   }
+  .trying {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    padding: 6px 10px;
+    text-align: center;
+    background: var(--panel);
+    border: var(--border-thin) dashed var(--ink);
+    border-radius: var(--radius);
+  }
   .balance {
     margin: 0;
     font-size: 18px;
@@ -386,102 +502,93 @@
   }
   .wearing li {
     display: grid;
-    grid-template-columns: 96px 1fr auto;
+    grid-template-columns: 84px 1fr auto;
     align-items: center;
     gap: 8px;
     padding: 4px 0;
     border-bottom: 1px dashed var(--muted);
     min-height: 48px;
   }
-  .slot {
+  .slot,
+  .none {
     color: var(--muted);
     font-size: 14px;
-  }
-  .item.none {
-    color: var(--muted);
-  }
-  .note,
-  .setnote {
-    margin: 0;
-    font-size: 14px;
-    color: var(--muted);
   }
   .sr {
     margin: 0;
     font-size: 14px;
     min-height: 1em;
   }
+
   .group {
-    margin-bottom: 12px;
+    margin-bottom: 14px;
+  }
+  .grouphead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
   }
   .group h3 {
     margin: 8px 0 4px;
     font-size: 22px;
   }
-  .swatch {
-    display: inline-block;
-    width: 12px;
-    height: 12px;
-    margin-right: 4px;
-    border: 1.5px solid var(--ink);
-    border-radius: 50%;
-    vertical-align: -1px;
-  }
-  .cards {
+  .tiles {
     list-style: none;
     margin: 8px 0 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
   }
-  .card {
-    display: grid;
-    grid-template-columns: 76px 1fr;
-    grid-template-areas:
-      'pic text'
-      'act act';
-    gap: 4px 10px;
-    padding: 8px;
+  .tile {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 6px;
+    font: inherit;
+    color: var(--ink);
+    text-align: center;
     background: var(--panel);
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
+    cursor: pointer;
   }
-  .card.worn {
-    border-width: var(--border);
-    padding: 6px;
+  .tile:hover {
     box-shadow: var(--shadow-small);
   }
-  .card.locked {
+  .tile:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+  .tile.worn {
+    border-width: var(--border);
+    padding: 6px 4px;
+    box-shadow: var(--shadow-small);
+  }
+  .tile.trying {
+    border-style: dashed;
+    border-width: var(--border);
+    padding: 6px 4px;
+  }
+  .tile.locked {
     background: var(--locked);
     border-style: dashed;
   }
-  .pic {
-    grid-area: pic;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  .name {
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1.15;
   }
-  .text {
-    grid-area: text;
-    min-width: 0;
-  }
-  .act {
-    grid-area: act;
-  }
-  h4 {
-    margin: 0;
-    font-size: 17px;
-  }
-  .desc {
-    margin: 2px 0 0;
+  .state {
     font-size: 14px;
     color: var(--muted);
   }
-  .state {
-    margin: 4px 0 0;
-    font-size: 15px;
-  }
+
   dialog {
     background: var(--panel);
     color: var(--ink);
@@ -489,19 +596,45 @@
     border-radius: var(--radius);
     box-shadow: var(--shadow);
     padding: 16px 20px;
-    width: min(460px, calc(100vw - 32px));
+    width: min(480px, calc(100vw - 32px));
   }
   dialog::backdrop {
     background: var(--backdrop);
   }
-  dialog h2 {
-    margin: 0 0 8px;
+  .cardhead {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+  .cardhead h2 {
+    margin: 0;
     font-size: 26px;
   }
-  dialog p {
-    margin: 0 0 12px;
+  .meta,
+  .stateline {
+    margin: 2px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .stateline {
+    color: var(--ink);
+    font-size: 16px;
+  }
+  .lore {
+    margin: 12px 0 8px;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .req {
+    margin: 0 0 8px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  dialog p.prose {
+    margin: 0 0 10px;
   }
   .error {
+    margin: 0 0 10px;
     padding: 6px 8px;
     border: var(--border-thin) solid var(--ink);
     background: var(--error-fill);
@@ -511,13 +644,20 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 10px;
+    margin-top: 8px;
   }
-  @media (max-width: 760px) {
-    .top {
+  @media (max-width: 900px) {
+    .room {
       grid-template-columns: minmax(0, 1fr);
     }
-    .wearing li {
-      grid-template-columns: 84px 1fr auto;
+    .center {
+      order: -1;
+    }
+    .spacer {
+      display: none;
+    }
+    .stage {
+      height: 340px;
     }
   }
 </style>

@@ -15,28 +15,43 @@ async function choose(page: Page, who: 'inkling' | 'shadow') {
 }
 const openSettings = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Settings' }).click();
 
+const tile = (page: Page, id: string) => page.getByTestId(`item-${id}`);
+const closeCard = (page: Page) => page.getByTestId('card-close').click();
+
 async function buy(page: Page, id: string, price: number) {
   const before = await balance(page);
-  await page.getByTestId(`buy-${id}`).click();
-  await expect(page.getByTestId('buy-dialog')).toContainText(`Price ${price} Ink Drops. You have ${before}; after buying you will have ${before - price}.`);
-  await page.getByTestId('confirm-buy').click();
-  await expect(page.getByTestId('buy-dialog')).toBeHidden();
-  await expect(page.getByTestId(`item-${id}`)).toHaveAttribute('data-state', 'owned');
+  await tile(page, id).click();
+  await page.getByTestId('card-buy').click();
+  await expect(page.getByTestId('buy-text')).toContainText(`for ${price} Ink Drops? You have ${before}; after buying you will have ${before - price}.`);
+  await page.getByTestId('card-confirm').click();
+  await expect(page.getByTestId('card-state')).toContainText('Owned');
+  await closeCard(page);
+  await expect(tile(page, id)).toHaveAttribute('data-state', 'owned');
   expect(await balance(page)).toBe(before - price);
 }
 async function wear(page: Page, id: string) {
-  await page.getByTestId(`wear-${id}`).click();
-  await expect(page.getByTestId(`item-${id}`)).toHaveAttribute('data-state', 'equipped');
+  await tile(page, id).click();
+  await page.getByTestId('card-wear').click();
+  await closeCard(page);
+  await expect(tile(page, id)).toHaveAttribute('data-state', 'equipped');
 }
 
 test('the Ink Drop count shows in the top bar; short on drops means a disabled Buy with the shortfall', async ({ page }) => {
   await page.goto(WARDROBE);
   await expect(page.getByTestId('ink-drops')).toHaveAccessibleName('Ink Drops: 0. Open the wardrobe');
   await expect(page.getByTestId('item-hat-newsboy')).toHaveAttribute('data-state', 'short');
-  await expect(page.getByTestId('item-hat-newsboy')).toContainText('35 Ink Drops · Need 35 more');
-  await expect(page.getByTestId('buy-hat-newsboy')).toBeDisabled();
+  await expect(page.getByTestId('item-hat-newsboy')).toContainText('35 Ink Drops');
+  await expect(page.getByTestId('item-hat-newsboy')).toContainText('Need 35 more');
+  await page.getByTestId('item-hat-newsboy').click();
+  await expect(page.getByTestId('card-buy')).toBeDisabled();
+  await expect(page.getByTestId('card-try')).toBeEnabled();
+  await expect(page.getByTestId('card-lore')).not.toBeEmpty();
+  await page.keyboard.press('Escape');
   await expect(page.getByTestId('item-hat-crown')).toHaveAttribute('data-state', 'locked');
   await expect(page.getByTestId('item-hat-crown')).toContainText('Locked');
+  await page.getByTestId('item-hat-crown').click();
+  await expect(page.getByTestId('item-card')).toContainText('Earned by clearing Stage 1');
+  await page.keyboard.press('Escape');
   await page.goto('/#/');
   await page.getByTestId('home-wardrobe').click();
   await expect(page).toHaveURL(/#\/wardrobe$/);
@@ -69,7 +84,9 @@ test('earn, buy and wear for both characters; they show on home and in a boss fi
   await expect(page.getByTestId('wardrobe-preview').locator('svg.shadow')).toBeVisible();
   await buy(page, 'sword', 50);
   await wear(page, 'sword');
-  await expect(page.getByTestId('shadow-notes')).toContainText('Attack in boss fights: slash.');
+  await tile(page, 'sword').click();
+  await expect(page.getByTestId('item-card')).toContainText('Attack: slash');
+  await closeCard(page);
   await page.getByRole('button', { name: 'Rest' }).click();
   await expect(page.getByRole('button', { name: 'Rest' })).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: shot('wardrobe-shadow.png'), fullPage: true });
@@ -109,11 +126,41 @@ test('the Somersault Cloud can be bought any time but says it needs the Monkey K
   await earn(page);
   await page.goto(WARDROBE);
   await choose(page, 'shadow');
-  await expect(page.getByTestId('item-wukong-cloud')).toContainText('Needs Monkey King mail.');
+  await tile(page, 'wukong-cloud').click();
+  await expect(page.getByTestId('item-card')).toContainText('Needs Monkey King mail to show.');
+  await closeCard(page);
   await buy(page, 'wukong-cloud', 90);
   await wear(page, 'wukong-cloud');
-  await expect(page.getByTestId('shadow-notes')).toContainText('only shows with the Monkey King mail');
   await expect(page.getByTestId('wearing').locator('[data-slot="mount"]')).toContainText('Somersault Cloud');
+});
+
+test('Try: one item or a whole set on the pedestal, without buying or wearing; Stop trying restores', async ({ page }) => {
+  await earn(page);
+  await page.goto(WARDROBE);
+  const figure = page.getByTestId('wardrobe-preview').locator('svg');
+  await expect(page.getByTestId('trying')).toHaveCount(0);
+  await tile(page, 'hat-propeller').click();
+  await page.getByTestId('card-try').click();
+  await closeCard(page);
+  await expect(figure).toHaveAttribute('data-outfit', 'hat-propeller');
+  await expect(page.getByTestId('trying')).toContainText('Propeller beanie');
+  await expect(tile(page, 'hat-propeller')).toHaveAttribute('data-state', 'buyable'); // still not bought or worn
+  await expect(page.getByTestId('wearing').locator('[data-slot="hat"]')).toContainText('No hat');
+  expect(await balance(page)).toBeGreaterThan(0);
+  await page.getByTestId('stop-trying').click();
+  await expect(figure).toHaveAttribute('data-outfit', '');
+
+  await choose(page, 'shadow');
+  await page.getByTestId('tryset-dragon').click();
+  await expect(page.getByTestId('wardrobe-preview').locator('svg.shadow')).toHaveAttribute('data-outfit', 'dragon-helm dragon-armour dragon-gauntlets dragon-boots');
+  await tile(page, 'scythe').click();
+  await page.getByTestId('card-try').click();
+  await closeCard(page);
+  await expect(page.getByTestId('trying')).toContainText('Scythe');
+  await expect(page.getByTestId('wearing').locator('[data-slot="weapon"]')).toContainText('Fists');
+  await page.screenshot({ path: shot('wardrobe-try-set.png'), fullPage: true });
+  await choose(page, 'inkling'); // switching character drops the trial
+  await expect(page.getByTestId('trying')).toHaveCount(0);
 });
 
 test('reduced motion: the strike frame shows without playback, then the stance', async ({ page }) => {
@@ -180,19 +227,23 @@ test('Settings: the character choice applies at once and is kept', async ({ page
   await expect(page.getByTestId('continue').locator('svg.shadow')).toHaveCount(1);
 });
 
-test('keyboard: a card can be bought and worn without a mouse', async ({ page }) => {
+test('keyboard: an item can be opened, bought and worn without a mouse', async ({ page }) => {
   await earn(page);
   await page.goto(WARDROBE);
-  await page.getByTestId('buy-eyes-spectacles').focus();
+  await tile(page, 'eyes-spectacles').focus(); // Safari does not Tab to buttons by default
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('buy-dialog')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
-  await page.getByTestId('confirm-buy').focus(); // Safari does not Tab to buttons by default
+  await expect(page.getByTestId('item-card')).toBeVisible();
+  await page.getByTestId('card-buy').focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('item-eyes-spectacles')).toHaveAttribute('data-state', 'owned');
-  await page.getByTestId('wear-eyes-spectacles').focus();
+  await page.getByTestId('card-confirm').focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('item-eyes-spectacles')).toHaveAttribute('data-state', 'equipped');
+  await expect(page.getByTestId('card-state')).toContainText('Owned');
+  await page.getByTestId('card-wear').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('card-state')).toContainText('Equipped');
+  await page.keyboard.press('Escape');
+  await expect(tile(page, 'eyes-spectacles')).toBeFocused();
+  await expect(tile(page, 'eyes-spectacles')).toHaveAttribute('data-state', 'equipped');
 });
 
 test('the wardrobe passes the contrast scan in dark and light mode, both characters, and fits 375 px', async ({ page }) => {
@@ -205,6 +256,10 @@ test('the wardrobe passes the contrast scan in dark and light mode, both charact
       await page.evaluate(() => document.fonts.ready);
       expect(await lowContrast(page), `${scheme} ${who}`).toEqual([]);
     }
+    await choose(page, 'inkling');
+    await tile(page, 'hat-propeller').click();
+    expect(await lowContrast(page), `${scheme} item card`).toEqual([]);
+    await page.keyboard.press('Escape');
     await openSettings(page);
     expect(await lowContrast(page), `${scheme} settings`).toEqual([]);
     await page.keyboard.press('Escape');
