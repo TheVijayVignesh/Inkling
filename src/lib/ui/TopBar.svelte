@@ -2,6 +2,8 @@
   import type { Snippet } from 'svelte';
   import { settingsDialog } from '../settings.svelte';
   import { devTools } from '../dev.svelte';
+  import { progress } from '../progress/progress.svelte';
+  import { wardrobe } from '../avatar/wardrobe.svelte';
 
   interface Props {
     /** Extra content between the nav and the gear (e.g. XP, task title). */
@@ -9,6 +11,10 @@
   }
 
   let { children }: Props = $props();
+
+  // The Ink Drop count, on every screen: opens the Wardrobe.
+  progress.ensure();
+  const ready = $derived(progress.tracks.length > 0 && wardrobe.loaded);
 </script>
 
 <header class="top-bar">
@@ -19,6 +25,12 @@
   </nav>
   {#if devTools.unlockAll}<span class="dev-flag" data-testid="dev-unlock-flag">Dev: all unlocked</span>{/if}
   <div class="slot">{@render children?.()}</div>
+  {#if ready}
+    <a class="drops" href="#/wardrobe" data-testid="ink-drops" aria-label="Ink Drops: {wardrobe.balance}. Open the wardrobe">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2 C12 2 5 10 5 15 a7 7 0 0 0 14 0 C19 10 12 2 12 2 Z" fill="currentColor" /></svg>
+      <span>{wardrobe.balance}</span>
+    </a>
+  {/if}
   <button type="button" class="gear" aria-label="Settings" onclick={() => (settingsDialog.open = true)}>
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
       <path
@@ -79,6 +91,23 @@
     border: var(--border-thin) dashed var(--ink);
     border-radius: var(--radius);
     padding: 1px 6px;
+  }
+  .drops {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 44px;
+    padding: 0 12px;
+    font-weight: 700;
+    color: var(--on-fill);
+    background: var(--reward);
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    text-decoration: none;
+  }
+  .drops:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
   }
   .gear {
     display: inline-flex;

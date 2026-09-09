@@ -9,6 +9,8 @@
   import { sound } from '../sound/sound.svelte';
   import { devTools } from '../dev.svelte';
   import { progress } from '../progress/progress.svelte';
+  import { wardrobe } from '../avatar/wardrobe.svelte';
+  import { CHARACTERS, CHARACTER_NAMES } from '../avatar/wardrobe';
 
   const MODE_LABEL: Record<ModePref, string> = { light: 'Light', dark: 'Dark', system: 'System' };
   let confirming = $state(false);
@@ -17,6 +19,9 @@
   $effect(() => {
     if (devTools.unlockAll) devShown = true;
   });
+  let confirmingWardrobe = $state(false);
+  let wardrobeBusy = $state(false);
+  let wardrobeError = $state<string | null>(null);
   let resetting = $state(false);
   let resetError = $state<string | null>(null);
 
@@ -33,6 +38,18 @@
       resetError = `Could not reset: ${e instanceof Error ? e.message : String(e)}`;
       resetting = false;
     }
+  }
+
+  async function resetWardrobe() {
+    wardrobeBusy = true;
+    wardrobeError = null;
+    try {
+      await wardrobe.reset();
+      confirmingWardrobe = false;
+    } catch (e) {
+      wardrobeError = `Could not reset: ${e instanceof Error ? e.message : String(e)}`;
+    }
+    wardrobeBusy = false;
   }
 
   let { open = $bindable(false) }: { open: boolean } = $props();
@@ -130,8 +147,23 @@
   </fieldset>
 
   <fieldset>
+    <legend>Character</legend>
+    <div class="modes">
+      {#each CHARACTERS as c (c)}
+        <label class="mode" class:selected={wardrobe.active === c}>
+          <input type="radio" name="character" value={c} checked={wardrobe.active === c} data-testid="settings-char-{c}" onchange={() => wardrobe.setActive(c)} />
+          <span>{CHARACTER_NAMES[c]}</span>
+        </label>
+      {/each}
+    </div>
+    <p class="hint">Shown on the home screen and in boss fights, wearing what you chose in the <a href="#/wardrobe" onclick={() => (open = false)}>Wardrobe</a>. Saved on this device.</p>
+    <p class="hint">Start over with the looks: removes every item you bought or earned and takes everything off, for both characters. Earned items come back with their achievements, and the Ink Drops you spent come back to your balance.</p>
+    <div><InkButton variant="secondary" data-testid="reset-wardrobe" onclick={() => (confirmingWardrobe = true)}>Reset wardrobe…</InkButton></div>
+  </fieldset>
+
+  <fieldset>
     <legend>Progress</legend>
-    <p class="hint first">Start over: deletes every answer, XP, levels, mastery, streaks, achievements and review schedules. Themes, settings, pins and open files stay.</p>
+    <p class="hint first">Start over: deletes every answer, XP, levels, mastery, streaks, achievements and review schedules. Themes, settings, pins, open files and the items in your wardrobe stay; your Ink Drop balance restarts at 0.</p>
     <div><InkButton variant="secondary" onclick={() => (confirming = true)}>Reset progress…</InkButton></div>
   </fieldset>
 
@@ -149,6 +181,16 @@
   busy={resetting}
   error={resetError}
   onconfirm={resetProgress}
+/>
+
+<ConfirmDialog
+  bind:open={confirmingWardrobe}
+  title="Reset the wardrobe?"
+  message="This removes every item you bought or earned and takes everything off, for both characters. The Ink Drops you spent on them come back to your balance. XP is not affected."
+  confirmLabel="Yes, reset wardrobe"
+  busy={wardrobeBusy}
+  error={wardrobeError}
+  onconfirm={resetWardrobe}
 />
 
 <style>

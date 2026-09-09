@@ -10,6 +10,7 @@
   import NotFound from './routes/NotFound.svelte';
   import SkillsPage from './routes/SkillsPage.svelte';
   import StagePage from './routes/StagePage.svelte';
+  import WardrobePage from './routes/WardrobePage.svelte';
   import Toasts from './lib/progress/Toasts.svelte';
   import { pendingGrades } from './lib/grading/llm/pending.svelte';
 
@@ -85,6 +86,8 @@
   {/await}
 {:else if router.path === '/stage'}
   {#key router.query.n}<StagePage />{/key}
+{:else if router.path === '/wardrobe'}
+  <WardrobePage />
 {:else if router.path === '/skills'}
   <SkillsPage />
 {:else if router.path === '/gallery/avatar'}

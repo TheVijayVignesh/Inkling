@@ -107,7 +107,10 @@
   <div class="top">
     <PaperPanel title="Continue" class="hero" data-testid="continue">
       <div class="hero-body">
-        <Mascot {pose} size={104} />
+        <div class="mascot-col">
+          <Mascot {pose} size={104} />
+          <InkButton variant="secondary" data-testid="home-wardrobe" onclick={() => (location.hash = '#/wardrobe')}>Wardrobe</InkButton>
+        </div>
         <div class="hero-text">
           {#if target}
             <p class="bubble">
@@ -291,6 +294,12 @@
     align-items: center;
     gap: 20px;
     flex-wrap: wrap;
+  }
+  .mascot-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
   }
   .hero-text {
     flex: 1;
