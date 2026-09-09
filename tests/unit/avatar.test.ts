@@ -1,0 +1,73 @@
+// Mascot v3 wardrobe and Shadow: catalogue data, art coverage, pose resolution, IK and attack playback.
+import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { CATALOG, ITEM_IDS, SLOTS } from '../../src/lib/avatar/catalog';
+import { SHADOW_CATALOG, SHADOW_SETS } from '../../src/lib/avatar/shadow/catalog';
+import { ATTACKS, BASE, REST, VICTORY, attackFrames, attackPoseAt, fullSet, onCloud, resolvePose } from '../../src/lib/avatar/shadow/poses';
+import { reach, skeleton, LEN } from '../../src/lib/avatar/shadow/rig';
+
+const POSES = ['idle', 'cheering', 'thinking', 'sleeping', 'fighting'] as const;
+const full = (s: string, weapon?: string) => ({ head: `${s}-helm`, armour: `${s}-armour`, gauntlets: `${s}-gauntlets`, boots: `${s}-boots`, weapon });
+
+describe('ink-drop wardrobe catalogue', () => {
+  it('has 3 items per slot, 15 sold (560 Ink Drops) and 3 earned, each with art', () => {
+    expect(CATALOG.map((i) => i.id)).toEqual([...ITEM_IDS]);
+    for (const s of SLOTS) expect(CATALOG.filter((i) => i.slot === s)).toHaveLength(3);
+    const sold = CATALOG.filter((i) => i.unlock.kind === 'shop');
+    expect(sold).toHaveLength(15);
+    expect(sold.reduce((a, i) => a + (i.unlock.kind === 'shop' ? i.unlock.price : 0), 0)).toBe(560);
+    for (const i of CATALOG) expect(existsSync(`src/lib/avatar/art/items/${i.id}.svelte`)).toBe(true);
+  });
+});
+
+describe('Shadow catalogue', () => {
+  const registry = readFileSync('src/lib/avatar/shadow/items/index.ts', 'utf8');
+  it('has 4 sets of 4 pieces, 6 weapons and the cloud; ids unique; 1,305 Ink Drops in all', () => {
+    const ids = SHADOW_CATALOG.map((i) => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const s of SHADOW_SETS) expect(SHADOW_CATALOG.filter((i) => i.set === s && i.slot !== 'mount')).toHaveLength(4);
+    expect(SHADOW_CATALOG.filter((i) => i.slot === 'weapon')).toHaveLength(6);
+    expect(SHADOW_CATALOG.reduce((a, i) => a + i.price, 0)).toBe(1305);
+  });
+  it('registers art for every piece and weapon', () => {
+    for (const i of SHADOW_CATALOG.filter((i) => i.slot !== 'mount')) expect(registry.includes(`'${i.id}'`) || registry.includes(`  ${i.id}:`)).toBe(true);
+  });
+});
+
+describe('Shadow poses', () => {
+  it('rest and victory follow the armour; bare Shadow sits; other poses follow the weapon', () => {
+    expect(resolvePose('sleeping', {})).toBe(BASE.sleeping);
+    expect(resolvePose('sleeping', { armour: 'devil-armour', head: 'dragon-helm' }).prop).toBe('throne');
+    expect(resolvePose('cheering', { armour: 'wukong-armour' })).toBe(VICTORY.wukong);
+    expect(resolvePose('sleeping', { head: 'devil-helm' })).toBe(BASE.sleeping);
+    expect(resolvePose('fighting', { weapon: 'hammer' }).twoHand).toBeGreaterThan(0);
+    for (const s of SHADOW_SETS) expect(resolvePose('sleeping', { armour: `${s}-armour` })).toBe(REST[s]);
+  });
+  it('gives an aura only for a full set, and the cloud only with the Wukong armour', () => {
+    expect(fullSet(full('ninja'))).toBe('ninja');
+    expect(fullSet({ ...full('ninja'), boots: 'dragon-boots' })).toBeUndefined();
+    expect(onCloud({ mount: 'wukong-cloud' })).toBe(false);
+    expect(onCloud({ mount: 'wukong-cloud', armour: 'wukong-armour' })).toBe(true);
+  });
+  it('puts the far wrist on the haft for two-handed holds (IK)', () => {
+    const t: [number, number] = [90, 90];
+    const [u, f] = reach([75, 70], t);
+    const r = (d: number) => (d * Math.PI) / 180;
+    const e = [75 - LEN.upperArm * Math.sin(r(u)), 70 + LEN.upperArm * Math.cos(r(u))];
+    const w = [e[0] - LEN.forearm * Math.sin(r(f)), e[1] + LEN.forearm * Math.cos(r(f))];
+    expect(Math.hypot(w[0] - t[0], w[1] - t[1])).toBeLessThan(0.5);
+  });
+  it('plays every attack from and back to the fighting stance with finite joints', () => {
+    for (const w of Object.keys(ATTACKS)) {
+      const o = w === 'fists' ? {} : { weapon: w };
+      const frames = attackFrames(o);
+      const total = frames.reduce((a, f) => a + f.ms, 0);
+      for (let t = 0; t <= total; t += 15) {
+        const sk = skeleton(attackPoseAt(o, t).pose);
+        for (const v of [sk.head.x, sk.head.y, sk.parts.far.hand.x, sk.parts.near.hand.y]) expect(Number.isFinite(v)).toBe(true);
+      }
+      expect(attackPoseAt(o, total + 1).done).toBe(true);
+    }
+    for (const p of POSES) for (const s of SHADOW_SETS) expect(() => skeleton(resolvePose(p, full(s, 'staff')))).not.toThrow();
+  });
+});

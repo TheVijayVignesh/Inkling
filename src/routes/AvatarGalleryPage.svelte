@@ -1,0 +1,173 @@
+<script lang="ts">
+  // Dev-only alignment check for mascot v3 (#/gallery/avatar): every wardrobe item on every pose, at home size and
+  // larger, plus a few full outfits. Theme and mode switches here change the app's saved theme, like Settings.
+  import TopBar from '../lib/ui/TopBar.svelte';
+  import { PaperPanel } from '../lib/ui';
+  import Character from '../lib/avatar/art/Character.svelte';
+  import Shadow from '../lib/avatar/shadow/Shadow.svelte';
+  import { SHADOW_CATALOG, type ShadowOutfit } from '../lib/avatar/shadow/catalog';
+  import { attackFrames, attackPoseAt } from '../lib/avatar/shadow/poses';
+  import type { ShadowPose } from '../lib/avatar/shadow/rig';
+  import { POSES } from '../lib/avatar/art/rig';
+  import { CATALOG, SLOT_LABELS, type Outfit } from '../lib/avatar/catalog';
+  import { PALETTES } from '../lib/theme/palettes';
+  import { theme, MODE_PREFS } from '../lib/theme/theme.svelte';
+
+  let size = $state(96);
+  const OUTFITS: { name: string; outfit: Outfit }[] = [
+    { name: 'Reader', outfit: { hat: 'hat-newsboy', eyes: 'eyes-spectacles', neck: 'neck-stripes', held: 'held-pencil' } },
+    { name: 'Detective', outfit: { eyes: 'eyes-monocle', neck: 'neck-polka', gloves: 'gloves-stars', shoes: 'shoes-spats', held: 'held-magnifier' } },
+    { name: 'Show-off', outfit: { hat: 'hat-propeller', eyes: 'eyes-stars', gloves: 'gloves-boxing', shoes: 'shoes-skates' } },
+    { name: 'Champion', outfit: { hat: 'hat-crown', neck: 'neck-scarf', gloves: 'gloves-striped', shoes: 'shoes-hightops', held: 'held-quill' } },
+  ];
+  const full = (set: string, weapon: string): ShadowOutfit => ({ head: `${set}-helm`, armour: `${set}-armour`, gauntlets: `${set}-gauntlets`, boots: `${set}-boots`, weapon });
+  const SHADOW_OUTFITS: { name: string; outfit: ShadowOutfit }[] = [
+    { name: 'Bare', outfit: {} },
+    { name: 'Azure Dragon + longsword', outfit: full('dragon', 'sword') },
+    { name: 'Red Devil + scythe', outfit: full('devil', 'scythe') },
+    { name: 'Sun Wukong + staff + cloud', outfit: { ...full('wukong', 'staff'), mount: 'wukong-cloud' } },
+    { name: 'Shadow Ninja + twin daggers', outfit: full('ninja', 'daggers') },
+    ...SHADOW_CATALOG.filter((i) => i.slot === 'weapon').map((i) => ({ name: i.name, outfit: { weapon: i.id } })),
+  ];
+  const SHADOW_PIECES = SHADOW_CATALOG.filter((i) => i.slot !== 'weapon' && i.slot !== 'mount').map((i) => ({ name: i.name, outfit: { [i.slot]: i.id } as ShadowOutfit }));
+  const ATTACK_ROWS: { name: string; outfit: ShadowOutfit }[] = [
+    { name: 'Fists', outfit: {} },
+    ...SHADOW_CATALOG.filter((i) => i.slot === 'weapon').map((i) => ({ name: i.name, outfit: { weapon: i.id } })),
+    { name: 'Azure Dragon set (aura flares)', outfit: full('dragon', 'sword') },
+  ];
+  /** Even time samples through one attack (filmstrip). */
+  function film(o: ShadowOutfit, n = 10): ShadowPose[] {
+    const total = attackFrames(o).reduce((a, f) => a + f.ms, 0);
+    return Array.from({ length: n }, (_, i) => attackPoseAt(o, (total * i) / (n - 1)).pose);
+  }
+  // Live preview: one attack, played with requestAnimationFrame.
+  let playing = $state<{ row: number; pose: ShadowPose } | null>(null);
+  function play(row: number) {
+    const start = performance.now();
+    const tick = (now: number) => {
+      const { pose, done } = attackPoseAt(ATTACK_ROWS[row].outfit, now - start);
+      playing = done ? null : { row, pose };
+      if (!done) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+</script>
+
+<TopBar />
+<main data-testid="avatar-gallery">
+  <h1 class="display">Mascot v3 and wardrobe</h1>
+
+  <div class="controls" role="group" aria-label="Preview settings">
+    <label>Size <select bind:value={size}><option value={96}>96 (home)</option><option value={160}>160</option><option value={40}>40 (boss bar collapsed)</option></select></label>
+    <label>Theme <select value={theme.paletteId} onchange={(e) => theme.set(e.currentTarget.value)}>{#each PALETTES as p}<option value={p.id}>{p.name}</option>{/each}</select></label>
+    <label>Mode <select value={theme.modePref} onchange={(e) => theme.setMode(e.currentTarget.value as (typeof MODE_PREFS)[number])}>{#each MODE_PREFS as m}<option value={m}>{m}</option>{/each}</select></label>
+  </div>
+
+  <PaperPanel title="Shadow">
+    <table data-testid="shadow-table">
+      <thead><tr><th scope="col">Outfit</th>{#each POSES as pose}<th scope="col">{pose}</th>{/each}</tr></thead>
+      <tbody>
+        {#each SHADOW_OUTFITS as o}
+          <tr><th scope="row">{o.name}</th>{#each POSES as pose}<td><Shadow {pose} {size} outfit={o.outfit} /></td>{/each}</tr>
+        {/each}
+      </tbody>
+    </table>
+  </PaperPanel>
+
+  <PaperPanel title="Shadow: attacks (keyframes, then live)">
+    <table data-testid="shadow-attacks">
+      <tbody>
+        {#each ATTACK_ROWS as r, i}
+          <tr>
+            <th scope="row">{r.name}</th>
+            {#each attackFrames(r.outfit).slice(0, -1) as f, k}<td><Shadow {size} outfit={r.outfit} frame={f.pose} flare={k > 0} /></td>{/each}
+            <td>
+              <button type="button" onclick={() => play(i)}>Play</button>
+              <Shadow pose="fighting" {size} outfit={r.outfit} frame={playing?.row === i ? playing.pose : undefined} flare={playing?.row === i} />
+            </td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </PaperPanel>
+
+  <PaperPanel title="Shadow: attack filmstrips (even time steps)">
+    <table data-testid="shadow-film">
+      <tbody>
+        {#each ATTACK_ROWS as r}
+          <tr>
+            <th scope="row">{r.name}</th>
+            {#each film(r.outfit) as f}<td class="film"><Shadow size={72} outfit={r.outfit} frame={f} /></td>{/each}
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </PaperPanel>
+
+  <PaperPanel title="Shadow: every armour piece alone">
+    <table>
+      <thead><tr><th scope="col">Piece</th>{#each POSES as pose}<th scope="col">{pose}</th>{/each}</tr></thead>
+      <tbody>
+        {#each SHADOW_PIECES as o}
+          <tr><th scope="row">{o.name}</th>{#each POSES as pose}<td><Shadow {pose} {size} outfit={o.outfit} /></td>{/each}</tr>
+        {/each}
+      </tbody>
+    </table>
+  </PaperPanel>
+
+  <PaperPanel title="Outfits">
+    <table>
+      <thead><tr><th scope="col">Outfit</th>{#each POSES as pose}<th scope="col">{pose}</th>{/each}</tr></thead>
+      <tbody>
+        <tr><th scope="row">Default</th>{#each POSES as pose}<td><Character {pose} {size} /></td>{/each}</tr>
+        {#each OUTFITS as o}
+          <tr><th scope="row">{o.name}</th>{#each POSES as pose}<td><Character {pose} {size} outfit={o.outfit} /></td>{/each}</tr>
+        {/each}
+      </tbody>
+    </table>
+  </PaperPanel>
+
+  <PaperPanel title="Every item on every pose">
+    <table>
+      <thead><tr><th scope="col">Item</th>{#each POSES as pose}<th scope="col">{pose}</th>{/each}</tr></thead>
+      <tbody>
+        {#each CATALOG as item (item.id)}
+          <tr data-item={item.id}>
+            <th scope="row">{item.name}<br /><span class="caption">{SLOT_LABELS[item.slot].name} · {item.unlock.kind === 'shop' ? `${item.unlock.price} Ink Drops` : `earned: ${item.unlock.achievement}`}</span></th>
+            {#each POSES as pose}<td><Character {pose} {size} outfit={{ [item.slot]: item.id }} /></td>{/each}
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </PaperPanel>
+</main>
+
+<style>
+  main {
+    padding: 16px;
+    display: grid;
+    gap: 16px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  table {
+    border-collapse: collapse;
+  }
+  th,
+  td {
+    padding: 6px 10px;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px dashed var(--muted);
+  }
+  td.film {
+    padding: 0 2px;
+  }
+  .caption {
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+</style>

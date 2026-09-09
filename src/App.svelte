@@ -5,6 +5,7 @@
   import HomePage from './routes/HomePage.svelte';
   import GalleryPage from './routes/GalleryPage.svelte';
   import BossGalleryPage from './routes/BossGalleryPage.svelte';
+  import AvatarGalleryPage from './routes/AvatarGalleryPage.svelte';
   import DevM1 from './routes/DevM1.svelte';
   import NotFound from './routes/NotFound.svelte';
   import SkillsPage from './routes/SkillsPage.svelte';
@@ -86,6 +87,8 @@
   {#key router.query.n}<StagePage />{/key}
 {:else if router.path === '/skills'}
   <SkillsPage />
+{:else if router.path === '/gallery/avatar'}
+  <AvatarGalleryPage />
 {:else if router.path === '/gallery/bosses'}
   <BossGalleryPage />
 {:else if router.path === '/gallery'}

@@ -38,7 +38,7 @@ Checked against each package's `LICENSE` file on 2026-10-12.
 
 OFL permits bundling with the app; the fonts are not sold on their own and keep their names.
 
-Other assets: the settings gear icon is an inline SVG path drawn for this project. No third-party images or icons yet.
+Other assets: the settings gear icon is an inline SVG path drawn for this project. The mascot v3, its wardrobe items, Shadow, its gear, weapons, aura and props (`src/lib/avatar/`) are original inline SVG drawn for this project (2026-10-14); the avatar systems reviewed in `docs/AVATAR_RESEARCH.md` were used as references only, nothing copied or downloaded. No third-party images or icons yet.
 
 ## Sounds
 
