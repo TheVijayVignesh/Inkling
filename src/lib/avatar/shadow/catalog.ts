@@ -84,7 +84,7 @@ export const SHADOW_CATALOG: readonly ShadowItem[] = [
   { id: 'staff', slot: 'weapon', name: 'Iron staff', description: 'Red lacquer, gold bands. A long thrust.', price: 60, attack: 'thrust', plant: { end: 'butt', reach: 57 } },
   { id: 'hammer', slot: 'weapon', name: 'War hammer', description: 'A massive steel head. An overhead smash.', price: 70, attack: 'smash', plant: { end: 'butt', reach: 17 } },
   { id: 'halberd', slot: 'weapon', name: 'Halberd', description: 'Spear point and axe blade. A chopping cleave.', price: 70, attack: 'cleave', plant: { end: 'butt', reach: 31 } },
-  { id: 'wukong-cloud', slot: 'mount', set: 'wukong', name: 'Somersault Cloud', description: 'Wukong rides a golden cloud. Needs the Monkey King mail.', price: 90, requires: 'wukong-armour' },
+  { id: 'wukong-cloud', slot: 'mount', set: 'wukong', name: 'Somersault', description: 'Wukong rides a golden cloud. Needs the Monkey King mail.', price: 90, requires: 'wukong-armour' },
   { id: 'scythe', slot: 'weapon', name: 'Scythe', description: 'A great curved blade. A wide sweep.', price: 80, attack: 'sweep', plant: { end: 'butt', reach: 28 } },
 ];
 

@@ -124,7 +124,7 @@ describe('resets', () => {
   });
 });
 
-describe('Somersault Cloud', () => {
+describe('Somersault', () => {
   it('can be bought any time but only shows with the Wukong armour', () => {
     expect(buy('wukong-cloud', 90, new Set(), 1).ok).toBe(true);
     const owned = new Set(['wukong-cloud', 'wukong-armour', 'dragon-armour']);

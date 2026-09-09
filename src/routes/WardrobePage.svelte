@@ -9,7 +9,7 @@
   import { wardrobe } from '../lib/avatar/wardrobe.svelte';
   import { CHARACTERS, CHARACTER_NAMES, shopItem, type Character, type ShopItem } from '../lib/avatar/wardrobe';
   import { CATALOG, SLOTS, SLOT_LABELS } from '../lib/avatar/catalog';
-  import { SET_NAMES, SHADOW_CATALOG, SHADOW_SETS, shadowItem, type Attack, type ShadowSet, type ShadowSlot } from '../lib/avatar/shadow/catalog';
+  import { SET_NAMES, SHADOW_CATALOG, shadowItem, type Attack, type ShadowSet, type ShadowSlot } from '../lib/avatar/shadow/catalog';
   import { LORE } from '../lib/avatar/lore';
   import { playAttack, strikePose } from '../lib/avatar/shadow/strike';
   import type { ShadowOutfit } from '../lib/avatar/shadow/catalog';
@@ -91,11 +91,11 @@
   }
   function trySet(set: ShadowSet) {
     const next = { ...trial };
-    for (const it of SHADOW_CATALOG.filter((i) => i.set === set && i.slot !== 'mount')) next[it.slot] = it.id;
+    for (const it of SHADOW_CATALOG.filter((i) => i.set === set)) next[it.slot] = it.id;
     trial = next;
     toStage();
   }
-  const setTried = (set: ShadowSet) => SHADOW_CATALOG.filter((i) => i.set === set && i.slot !== 'mount').every((i) => trial[i.slot] === i.id);
+  const setTried = (set: ShadowSet) => SHADOW_CATALOG.filter((i) => i.set === set).every((i) => trial[i.slot] === i.id);
   const stopTrying = () => (trial = {});
 
   // ---- items ----
@@ -109,9 +109,10 @@
   const thumb = (item: ShopItem) => (item.id === 'wukong-cloud' ? { armour: 'wukong-armour', mount: item.id } : { [item.slot]: item.id });
 
   const inklingBySlot = SLOTS.map((s) => ({ slot: s, label: SLOT_LABELS[s].name, items: CATALOG.filter((i) => i.slot === s).map((i) => shopItem(i.id)!) }));
-  const shadowBySet = SHADOW_SETS.map((s) => ({ set: s, items: SHADOW_CATALOG.filter((i) => i.set === s && i.slot !== 'mount').map((i) => shopItem(i.id)!) }));
+  // Sun Wukong comes last, and its fifth item is the Somersault (the cloud).
+  const SET_ORDER: ShadowSet[] = ['dragon', 'devil', 'ninja', 'wukong'];
+  const shadowBySet = SET_ORDER.map((s) => ({ set: s, items: SHADOW_CATALOG.filter((i) => i.set === s).map((i) => shopItem(i.id)!) }));
   const shadowWeapons = SHADOW_CATALOG.filter((i) => i.slot === 'weapon').map((i) => shopItem(i.id)!);
-  const cloud = shopItem('wukong-cloud')!;
 
   // ---- the item card ----
   let openId = $state<string | null>(null);
@@ -272,10 +273,6 @@
         <section class="group" aria-labelledby="weapons">
           <h3 id="weapons" class="display">Weapons</h3>
           <ul class="tiles">{#each shadowWeapons as item (item.id)}{@render tile(item)}{/each}</ul>
-        </section>
-        <section class="group" aria-labelledby="cloud">
-          <h3 id="cloud" class="display">Somersault Cloud</h3>
-          <ul class="tiles">{@render tile(cloud)}</ul>
         </section>
       </PaperPanel>
     {/if}

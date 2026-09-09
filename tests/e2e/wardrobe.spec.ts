@@ -122,7 +122,7 @@ test('earn, buy and wear for both characters; they show on home and in a boss fi
   await expect(page.getByTestId('item-hat-newsboy')).toHaveAttribute('data-state', 'equipped');
 });
 
-test('the Somersault Cloud can be bought any time but says it needs the Monkey King mail', async ({ page }) => {
+test('the Somersault can be bought any time but says it needs the Monkey King mail', async ({ page }) => {
   await earn(page);
   await page.goto(WARDROBE);
   await choose(page, 'shadow');
@@ -131,7 +131,7 @@ test('the Somersault Cloud can be bought any time but says it needs the Monkey K
   await closeCard(page);
   await buy(page, 'wukong-cloud', 90);
   await wear(page, 'wukong-cloud');
-  await expect(page.getByTestId('wearing').locator('[data-slot="mount"]')).toContainText('Somersault Cloud');
+  await expect(page.getByTestId('wearing').locator('[data-slot="mount"]')).toContainText('Somersault');
 });
 
 test('Try: one item or a whole set on the pedestal, without buying or wearing; Stop trying restores', async ({ page }) => {
@@ -153,6 +153,9 @@ test('Try: one item or a whole set on the pedestal, without buying or wearing; S
   await choose(page, 'shadow');
   await page.getByTestId('tryset-dragon').click();
   await expect(page.getByTestId('wardrobe-preview').locator('svg.shadow')).toHaveAttribute('data-outfit', 'dragon-helm dragon-armour dragon-gauntlets dragon-boots');
+  await page.getByTestId('tryset-wukong').click(); // the whole Wukong set includes the Somersault
+  await expect(page.getByTestId('wardrobe-preview').locator('svg.shadow')).toHaveAttribute('data-outfit', 'wukong-helm wukong-armour wukong-gauntlets wukong-boots wukong-cloud');
+  await page.getByTestId('tryset-dragon').click();
   await tile(page, 'scythe').click();
   await page.getByTestId('card-try').click();
   await closeCard(page);
