@@ -163,6 +163,35 @@ test('Try: one item or a whole set on the pedestal, without buying or wearing; S
   await expect(page.getByTestId('trying')).toHaveCount(0);
 });
 
+test('Fight plays the whole attack animation (Shadow with its weapon, Inkling a punch), not one frame', async ({ page }) => {
+  await earn(page);
+  await page.goto(WARDROBE);
+  await choose(page, 'shadow');
+  await buy(page, 'hammer', 70);
+  await wear(page, 'hammer');
+  // Inkling: the punch animation runs on the figure.
+  await choose(page, 'inkling');
+  await page.getByTestId('pose-fighting').click();
+  await expect(page.getByTestId('wardrobe-preview').locator('.punch')).toHaveCount(1);
+  await choose(page, 'shadow');
+  const svg = page.getByTestId('wardrobe-preview').locator('svg.shadow');
+  const before = await svg.innerHTML();
+  await page.getByTestId('pose-fighting').click();
+  // Sample the figure while the attack plays: several different frames, then back to the stance.
+  const seen = new Set<string>();
+  for (let i = 0; i < 12; i++) {
+    seen.add(await svg.innerHTML());
+    await page.waitForTimeout(60);
+  }
+  expect(seen.size).toBeGreaterThan(3);
+  await page.waitForTimeout(1200);
+  const after = await svg.innerHTML();
+  await page.getByTestId('pose-fighting').click(); // replay
+  await page.waitForTimeout(120);
+  expect(await svg.innerHTML()).not.toBe(after);
+  expect(before).not.toBe(after); // idle stance vs fighting stance
+});
+
 test('reduced motion: the strike frame shows without playback, then the stance', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await earn(page);

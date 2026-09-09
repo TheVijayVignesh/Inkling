@@ -11,6 +11,10 @@
   import { CATALOG, SLOTS, SLOT_LABELS } from '../lib/avatar/catalog';
   import { SET_NAMES, SHADOW_CATALOG, SHADOW_SETS, shadowItem, type Attack, type ShadowSet, type ShadowSlot } from '../lib/avatar/shadow/catalog';
   import { LORE } from '../lib/avatar/lore';
+  import { playAttack, strikePose } from '../lib/avatar/shadow/strike';
+  import type { ShadowOutfit } from '../lib/avatar/shadow/catalog';
+  import type { ShadowPose } from '../lib/avatar/shadow/rig';
+  import { onDestroy } from 'svelte';
   import type { MascotPose } from '../lib/home/model';
   import { currentOpener, returnFocus } from '../lib/ui/opener';
 
@@ -28,6 +32,29 @@
     { id: 'fighting', label: 'Fight' },
   ];
   let pose = $state<MascotPose>('idle');
+  // Fight plays the real attack: Shadow's weapon attack from its stance, Inkling's punch. Click again to replay.
+  let frame = $state<ShadowPose | undefined>();
+  let flare = $state(false);
+  let punch = $state(0);
+  let swing: { cancel: () => void } | null = null;
+  const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function pick(p: MascotPose) {
+    swing?.cancel();
+    pose = p;
+    if (p !== 'fighting') return;
+    if (active === 'inkling') punch++;
+    else if (still()) {
+      frame = strikePose(shown as ShadowOutfit);
+      flare = true;
+      setTimeout(() => ((frame = undefined), (flare = false)), 400);
+    } else {
+      flare = true;
+      const a = playAttack(shown as ShadowOutfit, (f) => (frame = f));
+      swing = a;
+      a.done.then(() => ((flare = false), swing === a && (swing = null)));
+    }
+  }
+  onDestroy(() => swing?.cancel());
 
   const SHADOW_SLOT_LABELS: Record<ShadowSlot, { name: string; none: string }> = {
     head: { name: 'Head', none: 'Bare head' },
@@ -124,6 +151,7 @@
   }
   async function choose(c: Character) {
     await wardrobe.setActive(c);
+    swing?.cancel();
     pose = 'idle';
     trial = {};
     status = `${CHARACTER_NAMES[c]} is now in use.`;
@@ -164,17 +192,39 @@
   <h1 class="display">Wardrobe</h1>
   <p class="lead">Earn 1 Ink Drop for every 10 XP, in any track. Tap an item to see its story, try it on, or buy it. Looks only: XP, levels and grading never change.</p>
 
-  <div class="switch" role="radiogroup" aria-label="Character">
-    {#each CHARACTERS as c (c)}
-      <label class="choice" class:selected={active === c}>
-        <input type="radio" name="wardrobe-character" value={c} checked={active === c} data-testid="char-{c}" onchange={() => choose(c)} />
-        <span class="cname">{CHARACTER_NAMES[c]}</span>
-        <span class="sub">{active === c ? 'In use' : c === 'inkling' ? 'The ink-drop mascot' : 'The silhouette fighter'}</span>
-      </label>
-    {/each}
-  </div>
+  <div class="layout">
+    <div class="aside">
+    <div class="switch" role="radiogroup" aria-label="Character">
+      {#each CHARACTERS as c (c)}
+        <label class="choice" class:selected={active === c}>
+          <input type="radio" name="wardrobe-character" value={c} checked={active === c} data-testid="char-{c}" onchange={() => choose(c)} />
+          <span class="cname">{CHARACTER_NAMES[c]}</span>
+          <span class="sub">{active === c ? 'In use' : c === 'inkling' ? 'The ink-drop mascot' : 'The silhouette fighter'}</span>
+        </label>
+      {/each}
+    </div>
+    <section class="center" aria-label="Preview" bind:this={stage}>
+      <div class="stage" data-testid="wardrobe-preview">
+        {#key shownKey}
+          <div class="figure">
+            {#key punch}<div class:punch={punch > 0 && pose === 'fighting'}><Mascot character={active} {pose} outfit={shown} size={280} {frame} {flare} /></div>{/key}
+          </div>
+        {/key}
+        <div class="pedestal" aria-hidden="true"><div class="rim"></div><div class="top"></div></div>
+      </div>
+      <div class="poses" role="group" aria-label="Preview pose">
+        {#each POSES as p (p.id)}
+          <button type="button" class="pose" aria-pressed={pose === p.id} data-testid="pose-{p.id}" onclick={() => pick(p.id)}>{p.label}</button>
+        {/each}
+      </div>
+      {#if trialIds.length}
+        <p class="trying" data-testid="trying">
+          Trying on: {trialIds.map((id) => shopItem(id)?.name).join(', ')}.
+          <InkButton variant="secondary" data-testid="stop-trying" onclick={stopTrying}>Stop trying</InkButton>
+        </p>
+      {/if}
+    </section>
 
-  <div class="room">
     <PaperPanel title="Wearing" level={2}>
       <p class="balance" data-testid="wardrobe-balance"><strong>{balance}</strong> Ink Drops to spend</p>
       <ul class="wearing" data-testid="wearing">
@@ -193,61 +243,44 @@
       <p class="sr" role="status" aria-live="polite">{status}</p>
     </PaperPanel>
 
-    <section class="center" aria-label="Preview" bind:this={stage}>
-      <div class="stage" data-testid="wardrobe-preview">
-        {#key shownKey}
-          <div class="figure"><Mascot character={active} {pose} outfit={shown} size={280} /></div>
-        {/key}
-        <div class="pedestal" aria-hidden="true"><div class="rim"></div><div class="top"></div></div>
-      </div>
-      <div class="poses" role="group" aria-label="Preview pose">
-        {#each POSES as p (p.id)}
-          <button type="button" class="pose" aria-pressed={pose === p.id} onclick={() => (pose = p.id)}>{p.label}</button>
-        {/each}
-      </div>
-      {#if trialIds.length}
-        <p class="trying" data-testid="trying">
-          Trying on: {trialIds.map((id) => shopItem(id)?.name).join(', ')}.
-          <InkButton variant="secondary" data-testid="stop-trying" onclick={stopTrying}>Stop trying</InkButton>
-        </p>
-      {/if}
-    </section>
-
-    <div class="spacer" aria-hidden="true"></div>
-  </div>
-
-  {#if active === 'inkling'}
-    <PaperPanel title="Inkling's store" level={2}>
+    </div>
+    <div class="shop">
+    {#if active === 'inkling'}
+      <PaperPanel title="Inkling's store" level={2}>
+        <div class="slotgrid">
       {#each inklingBySlot as g (g.slot)}
-        <section class="group" aria-labelledby="slot-{g.slot}">
-          <h3 id="slot-{g.slot}" class="display">{g.label}</h3>
-          <ul class="tiles">{#each g.items as item (item.id)}{@render tile(item)}{/each}</ul>
+          <section class="group" aria-labelledby="slot-{g.slot}">
+            <h3 id="slot-{g.slot}" class="display">{g.label}</h3>
+            <ul class="tiles">{#each g.items as item (item.id)}{@render tile(item)}{/each}</ul>
+          </section>
+        {/each}
+        </div>
+      </PaperPanel>
+    {:else}
+      <PaperPanel title="Shadow's store" level={2}>
+        {#each shadowBySet as g (g.set)}
+          <section class="group" aria-labelledby="set-{g.set}">
+            <div class="grouphead">
+              <h3 id="set-{g.set}" class="display">{SET_NAMES[g.set]}</h3>
+              <InkButton variant="secondary" data-testid="tryset-{g.set}" aria-pressed={setTried(g.set)} onclick={() => trySet(g.set)}>
+                {setTried(g.set) ? 'Trying the set' : 'Try the whole set'}
+              </InkButton>
+            </div>
+            <ul class="tiles">{#each g.items as item (item.id)}{@render tile(item)}{/each}</ul>
+          </section>
+        {/each}
+        <section class="group" aria-labelledby="weapons">
+          <h3 id="weapons" class="display">Weapons</h3>
+          <ul class="tiles">{#each shadowWeapons as item (item.id)}{@render tile(item)}{/each}</ul>
         </section>
-      {/each}
-    </PaperPanel>
-  {:else}
-    <PaperPanel title="Shadow's store" level={2}>
-      {#each shadowBySet as g (g.set)}
-        <section class="group" aria-labelledby="set-{g.set}">
-          <div class="grouphead">
-            <h3 id="set-{g.set}" class="display">{SET_NAMES[g.set]}</h3>
-            <InkButton variant="secondary" data-testid="tryset-{g.set}" aria-pressed={setTried(g.set)} onclick={() => trySet(g.set)}>
-              {setTried(g.set) ? 'Trying the set' : 'Try the whole set'}
-            </InkButton>
-          </div>
-          <ul class="tiles">{#each g.items as item (item.id)}{@render tile(item)}{/each}</ul>
+        <section class="group" aria-labelledby="cloud">
+          <h3 id="cloud" class="display">Somersault Cloud</h3>
+          <ul class="tiles">{@render tile(cloud)}</ul>
         </section>
-      {/each}
-      <section class="group" aria-labelledby="weapons">
-        <h3 id="weapons" class="display">Weapons</h3>
-        <ul class="tiles">{#each shadowWeapons as item (item.id)}{@render tile(item)}{/each}</ul>
-      </section>
-      <section class="group" aria-labelledby="cloud">
-        <h3 id="cloud" class="display">Somersault Cloud</h3>
-        <ul class="tiles">{@render tile(cloud)}</ul>
-      </section>
-    </PaperPanel>
-  {/if}
+      </PaperPanel>
+    {/if}
+    </div>
+  </div>
 </main>
 
 <dialog
@@ -309,7 +342,7 @@
 
 <style>
   main {
-    max-width: 1180px;
+    max-width: 1560px;
     margin: 0 auto;
     padding: 20px 16px 48px;
     display: flex;
@@ -331,7 +364,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    max-width: 480px;
+    width: 100%;
   }
   .choice {
     position: relative;
@@ -372,12 +405,25 @@
     font-size: 14px;
   }
 
-  /* The room: wearing list, the figure on its pedestal in the middle, and breathing room on the right. */
-  .room {
+  /* Two columns: the character on its pedestal (stays in view while you browse) and the store beside it. */
+  .layout {
     display: grid;
-    grid-template-columns: minmax(240px, 1fr) minmax(300px, 420px) minmax(0, 1fr);
-    gap: 18px;
+    grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
+    gap: 20px;
     align-items: start;
+  }
+  .aside {
+    position: sticky;
+    top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    padding: 2px 6px 8px 2px;
+  }
+  .shop {
+    min-width: 0;
   }
   .center {
     display: flex;
@@ -411,8 +457,24 @@
       filter: none;
     }
   }
+  .punch {
+    transform-origin: 50% 90%;
+    animation: punch 360ms ease-out;
+  }
+  @keyframes punch {
+    0% {
+      transform: none;
+    }
+    35% {
+      transform: translateX(22px) rotate(8deg) scale(1.06);
+    }
+    100% {
+      transform: none;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .figure {
+    .figure,
+    .punch {
       animation: none;
     }
   }
@@ -522,6 +584,12 @@
 
   .group {
     margin-bottom: 14px;
+  }
+  /* Inkling has few items per slot: lay the slots out in columns so the store fills the width. */
+  .slotgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+    column-gap: 24px;
   }
   .grouphead {
     display: flex;
@@ -647,14 +715,13 @@
     margin-top: 8px;
   }
   @media (max-width: 900px) {
-    .room {
+    .layout {
       grid-template-columns: minmax(0, 1fr);
     }
-    .center {
-      order: -1;
-    }
-    .spacer {
-      display: none;
+    .aside {
+      position: static;
+      max-height: none;
+      overflow: visible;
     }
     .stage {
       height: 340px;

@@ -15,3 +15,32 @@ export const attackMs = (o: ShadowOutfit): number => attackFrames(o).reduce((a, 
 
 /** The pose at the blow (shown alone when motion is reduced). */
 export const strikePose = (o: ShadowOutfit) => attackPoseAt(o, strikeMs(o)).pose;
+
+/**
+ * Plays one whole attack with requestAnimationFrame, calling `onFrame` with the pose of the moment (and `undefined`
+ * at the end, back in the stance). Resolves when finished; a timer finishes it in tabs that do not paint.
+ */
+export function playAttack(o: ShadowOutfit, onFrame: (pose: ReturnType<typeof strikePose> | undefined) => void): { done: Promise<void>; cancel: () => void } {
+  let raf = 0;
+  let settle: () => void = () => {};
+  const done = new Promise<void>((resolve) => (settle = resolve));
+  let over = false;
+  const finish = () => {
+    if (over) return;
+    over = true;
+    cancelAnimationFrame(raf);
+    clearTimeout(timer);
+    onFrame(undefined);
+    settle();
+  };
+  const t0 = performance.now();
+  const timer = setTimeout(finish, attackMs(o) + 250);
+  const step = (now: number) => {
+    const { pose, done: ended } = attackPoseAt(o, now - t0);
+    if (ended) return finish();
+    onFrame(pose);
+    raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+  return { done, cancel: finish };
+}
