@@ -1,16 +1,18 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { attemptCounts, type Attempt, type Pin, type ProgressEvent } from '../types';
 import type { BossRun } from '../boss/engine';
+import { afterProgressReset, clearedWardrobe, emptyWardrobe, type Purchase, type WardrobeState } from '../avatar/wardrobe';
 
 export const DB_NAME = 'learning';
 // Bump when adding stores. XP, mastery, streaks, achievements and review cards are derived from attempts + events
 // (src/lib/progress), so they need no stores of their own.
-export const DB_VERSION = 4; // v2: pins; v3: events; v4: bossRuns
+export const DB_VERSION = 5; // v2: pins; v3: events; v4: bossRuns; v5: purchases + wardrobe (the Ink Drop shop)
 
 export type StoredAttempt = Attempt & { id: number };
 export type StoredPin = Pin & { id: number };
 export type StoredEvent = ProgressEvent & { id: number };
 export type StoredBossRun = BossRun & { id: number };
+export type StoredPurchase = Purchase & { id: number };
 
 // Any store instance that writes progress data notifies listeners (the progress state refreshes from it).
 const changes = new EventTarget();
@@ -47,6 +49,15 @@ interface LearningDB extends DBSchema {
     value: StoredBossRun;
     indexes: { byIssue: string };
   };
+  purchases: {
+    key: number;
+    value: StoredPurchase;
+  };
+  /** One row, key 'state': the WardrobeState (active character, earned items, outfits, last progress reset). */
+  wardrobe: {
+    key: string;
+    value: WardrobeState;
+  };
 }
 
 export type ProgressDB = IDBPDatabase<LearningDB>;
@@ -69,6 +80,10 @@ export function openProgressDB(name = DB_NAME): Promise<ProgressDB> {
       }
       if (oldVersion < 4) {
         db.createObjectStore('bossRuns', { keyPath: 'id', autoIncrement: true }).createIndex('byIssue', 'issueId');
+      }
+      if (oldVersion < 5) {
+        db.createObjectStore('purchases', { keyPath: 'id', autoIncrement: true });
+        db.createObjectStore('wardrobe');
       }
     },
     // Another tab wants a newer schema: let it upgrade instead of being blocked by this connection.
@@ -194,12 +209,50 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
       );
       return out;
     },
-    /** Deletes every attempt, event and boss run (XP, mastery, streaks, achievements, reviews, boss ranks). Pins stay. */
+    /**
+     * Deletes every attempt, event and boss run (XP, mastery, streaks, achievements, reviews, boss ranks). Pins stay, and
+     * so do bought and earned items and outfits; only the Ink Drop balance restarts (the reset time is recorded).
+     */
     async resetProgress(): Promise<void> {
       const db = await dbPromise;
-      const tx = db.transaction(['attempts', 'events', 'bossRuns'], 'readwrite');
-      await Promise.all([tx.objectStore('attempts').clear(), tx.objectStore('events').clear(), tx.objectStore('bossRuns').clear(), tx.done]);
+      const tx = db.transaction(['attempts', 'events', 'bossRuns', 'wardrobe'], 'readwrite');
+      const wardrobe = tx.objectStore('wardrobe');
+      const state = (await wardrobe.get('state')) ?? emptyWardrobe();
+      await Promise.all([
+        tx.objectStore('attempts').clear(),
+        tx.objectStore('events').clear(),
+        tx.objectStore('bossRuns').clear(),
+        wardrobe.put(afterProgressReset(state, Date.now()), 'state'),
+        tx.done,
+      ]);
       notify();
+    },
+    /** The shop's saved state and every purchase, oldest first. */
+    async wardrobe(): Promise<{ state: WardrobeState; purchases: StoredPurchase[] }> {
+      const db = await dbPromise;
+      const [state, purchases] = await Promise.all([db.get('wardrobe', 'state'), db.getAll('purchases')]);
+      return { state: { ...emptyWardrobe(), ...state }, purchases: purchases.sort((a, b) => a.ts - b.ts || a.id - b.id) };
+    },
+    async saveWardrobe(state: WardrobeState): Promise<void> {
+      await (await dbPromise).put('wardrobe', structuredClone(state), 'state');
+    },
+    /** Records a purchase and the state change that goes with it (nothing is worn or owned by half). */
+    async recordPurchase(purchase: Purchase, state: WardrobeState): Promise<StoredPurchase> {
+      const db = await dbPromise;
+      const tx = db.transaction(['purchases', 'wardrobe'], 'readwrite');
+      const value = structuredClone(purchase) as StoredPurchase;
+      const id = await tx.objectStore('purchases').add(value);
+      await tx.objectStore('wardrobe').put(structuredClone(state), 'state');
+      await tx.done;
+      return { ...value, id };
+    },
+    /** Reset wardrobe: deletes every purchase and earned item and takes everything off, for both characters. */
+    async resetWardrobe(): Promise<WardrobeState> {
+      const db = await dbPromise;
+      const tx = db.transaction(['purchases', 'wardrobe'], 'readwrite');
+      const state = clearedWardrobe((await tx.objectStore('wardrobe').get('state')) ?? emptyWardrobe());
+      await Promise.all([tx.objectStore('purchases').clear(), tx.objectStore('wardrobe').put(state, 'state'), tx.done]);
+      return state;
     },
     /**
      * One-time reset when the curriculum changes underneath saved progress (M8 replaced the test-fixture lessons):

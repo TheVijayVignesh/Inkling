@@ -9,6 +9,7 @@ import { devTools } from '../dev.svelte';
 import { sound } from '../sound/sound.svelte';
 import { track, TRACK_LABELS } from '../track.svelte';
 import { attemptCounts } from '../types';
+import { wardrobe } from '../avatar/wardrobe.svelte';
 
 const TOAST_MS = 6000;
 const MAX_TOASTS = 3;
@@ -88,6 +89,12 @@ class ProgressState {
       if (fresh.length) sound.play('levelup');
       this.seen = new Set(all.map((m) => m.key));
       this.snapshots = snaps;
+      // The Ink Drop shop: lifetime XP of all tracks, and the achievements unlocked in any of them.
+      const list = this.tracks.map((l) => snaps[l]!);
+      wardrobe.feed(
+        list.reduce((a, s) => a + s.xp.total, 0),
+        new Set(list.flatMap((s) => s.achievements.filter((x) => x.at !== null).map((x) => x.id))),
+      );
       this.error = null;
     } catch (e) {
       this.error = e instanceof Error ? e.message : String(e);
