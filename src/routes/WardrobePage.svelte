@@ -97,6 +97,10 @@
   }
   const setTried = (set: ShadowSet) => SHADOW_CATALOG.filter((i) => i.set === set).every((i) => trial[i.slot] === i.id);
   const stopTrying = () => (trial = {});
+  function untry(slot: string) {
+    const { [slot]: _, ...rest } = trial;
+    trial = rest;
+  }
 
   // ---- items ----
   type CardState = 'equipped' | 'owned' | 'buyable' | 'short' | 'locked';
@@ -232,7 +236,10 @@
         {#each wearing as w (w.slot)}
           <li data-slot={w.slot}>
             <span class="slot">{w.label}</span>
-            {#if worn[w.slot]}
+            {#if trial[w.slot]}
+              <span>{shopItem(trial[w.slot])?.name} <em class="tag">Trying</em></span>
+              <InkButton variant="secondary" aria-label="Stop trying {shopItem(trial[w.slot])?.name}" data-testid="untry-{w.slot}" onclick={() => untry(w.slot)}>Remove</InkButton>
+            {:else if worn[w.slot]}
               <span>{shopItem(worn[w.slot]!)?.name}</span>
               <InkButton variant="secondary" aria-label="Take off {shopItem(worn[w.slot]!)?.name}" data-testid="takeoff-{w.slot}" onclick={() => takeOff(w.slot, shopItem(worn[w.slot]!)?.name ?? w.label)}>Take off</InkButton>
             {:else}
@@ -567,6 +574,14 @@
     padding: 4px 0;
     border-bottom: 1px dashed var(--muted);
     min-height: 48px;
+  }
+  .tag {
+    font-size: 13px;
+    font-style: normal;
+    font-weight: 700;
+    padding: 0 6px;
+    border: var(--border-thin) dashed var(--ink);
+    border-radius: var(--radius);
   }
   .slot,
   .none {

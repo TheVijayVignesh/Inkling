@@ -145,10 +145,12 @@ test('Try: one item or a whole set on the pedestal, without buying or wearing; S
   await expect(figure).toHaveAttribute('data-outfit', 'hat-propeller');
   await expect(page.getByTestId('trying')).toContainText('Propeller beanie');
   await expect(tile(page, 'hat-propeller')).toHaveAttribute('data-state', 'buyable'); // still not bought or worn
-  await expect(page.getByTestId('wearing').locator('[data-slot="hat"]')).toContainText('No hat');
+  await expect(page.getByTestId('wearing').locator('[data-slot="hat"]')).toContainText('Propeller beanie');
+  await expect(page.getByTestId('wearing').locator('[data-slot="hat"]')).toContainText('Trying');
   expect(await balance(page)).toBeGreaterThan(0);
   await page.getByTestId('stop-trying').click();
   await expect(figure).toHaveAttribute('data-outfit', '');
+  await expect(page.getByTestId('wearing').locator('[data-slot="hat"]')).toContainText('No hat');
 
   await choose(page, 'shadow');
   await page.getByTestId('tryset-dragon').click();
@@ -160,7 +162,13 @@ test('Try: one item or a whole set on the pedestal, without buying or wearing; S
   await page.getByTestId('card-try').click();
   await closeCard(page);
   await expect(page.getByTestId('trying')).toContainText('Scythe');
+  await expect(page.getByTestId('wearing').locator('[data-slot="weapon"]')).toContainText('Scythe');
+  await expect(page.getByTestId('wearing').locator('[data-slot="armour"]')).toContainText('Dragon scale armour');
+  await page.getByTestId('untry-weapon').click();
   await expect(page.getByTestId('wearing').locator('[data-slot="weapon"]')).toContainText('Fists');
+  await tile(page, 'scythe').click();
+  await page.getByTestId('card-try').click();
+  await closeCard(page);
   await page.screenshot({ path: shot('wardrobe-try-set.png'), fullPage: true });
   await choose(page, 'inkling'); // switching character drops the trial
   await expect(page.getByTestId('trying')).toHaveCount(0);
