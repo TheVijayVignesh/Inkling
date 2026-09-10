@@ -8,10 +8,10 @@ export type ShadowSlot = (typeof SHADOW_SLOTS)[number];
 export const SHADOW_SETS = ['dragon', 'devil', 'wukong', 'ninja'] as const;
 export type ShadowSet = (typeof SHADOW_SETS)[number];
 export const SET_NAMES: Record<ShadowSet, string> = {
-  dragon: 'Azure Dragon',
-  devil: 'Red Devil',
-  wukong: 'Sun Wukong',
-  ninja: 'Shadow Ninja',
+  dragon: 'Azure Sovereign',
+  devil: 'Maledictus',
+  wukong: 'Heavenbreaker',
+  ninja: 'Kagekiri',
 };
 /** Full-set aura colours (fixed, not themed). */
 export const AURA: Record<ShadowSet, string> = {

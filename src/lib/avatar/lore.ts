@@ -21,22 +21,22 @@ export const LORE: Record<string, string> = {
   'held-magnifier': 'Makes any bug look twice its size, which is exactly why it gets found.',
   'held-quill': 'A feather from the bird that perched on the first mastered concept. It writes only in confident ink.',
 
-  // Azure Dragon
+  // Azure Sovereign
   'dragon-helm': 'A helm shaped like the head of a river dragon, with one burning amber eye that is said to watch the horizon for storms.',
   'dragon-armour': 'Scales the colour of deep water, edged in gold. The folded wings on the back are ornamental, but they always seem to rustle before a fight.',
   'dragon-gauntlets': 'Vambraces of overlapping scales ending in golden claws. They were made to grip the pearl and let go of nothing else.',
   'dragon-boots': 'Greaves with golden knee guards, so light the wearer seems to glide on a current.',
-  // Red Devil
+  // Maledictus
   'devil-helm': 'A black iron skull with great curved horns and one red burning eye. The smith swore it laughed when it left the forge.',
   'devil-armour': 'Plate cracked with glowing embers, spiked at the shoulders, and trailing a barbed tail that never quite lies still.',
   'devil-gauntlets': 'Bladed vambraces and long red talons. They leave scratches on anything that tries to hold them.',
   'devil-boots': 'Horn-spiked knees and taloned feet. Footsteps in these boots are always followed by a faint smell of smoke.',
-  // Sun Wukong
+  // Heavenbreaker
   'wukong-helm': 'A golden headband with two pheasant plumes. Tight when its wearer misbehaves, loose when the mood is good, they say.',
   'wukong-armour': 'Gold chain mail, a tiger-pelt kilt and a red silk scarf: the look of a trickster who has outwitted heaven more than once.',
   'wukong-gauntlets': 'Gold bracers engraved with swirling clouds. Each curl is a path the wearer once tumbled across.',
   'wukong-boots': 'Curled-toe boots with a wisp of cloud at each ankle, for stepping from rooftop to rooftop.',
-  // Shadow Ninja
+  // Kagekiri
   'ninja-helm': 'A violet hood and mask with headband tails that stream behind. Seen only by those who were meant to see nothing.',
   'ninja-armour': 'A violet gi with a lacquered chest plate and a trailing sash that makes no sound at all.',
   'ninja-gauntlets': 'Forearms bound in cloth beneath lacquered bracers, tied the same way by every student of the school.',

@@ -113,7 +113,7 @@
   const thumb = (item: ShopItem) => (item.id === 'wukong-cloud' ? { armour: 'wukong-armour', mount: item.id } : { [item.slot]: item.id });
 
   const inklingBySlot = SLOTS.map((s) => ({ slot: s, label: SLOT_LABELS[s].name, items: CATALOG.filter((i) => i.slot === s).map((i) => shopItem(i.id)!) }));
-  // Sun Wukong comes last, and its fifth item is the Somersault (the cloud).
+  // Heavenbreaker (Wukong) comes last, and its fifth item is the Somersault (the cloud).
   const SET_ORDER: ShadowSet[] = ['dragon', 'devil', 'ninja', 'wukong'];
   const shadowBySet = SET_ORDER.map((s) => ({ set: s, items: SHADOW_CATALOG.filter((i) => i.set === s).map((i) => shopItem(i.id)!) }));
   const shadowWeapons = SHADOW_CATALOG.filter((i) => i.slot === 'weapon').map((i) => shopItem(i.id)!);
