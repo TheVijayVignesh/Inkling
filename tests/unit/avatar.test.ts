@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { CATALOG, ITEM_IDS, SLOTS } from '../../src/lib/avatar/catalog';
 import { SHADOW_CATALOG, SHADOW_SETS } from '../../src/lib/avatar/shadow/catalog';
-import { ATTACKS, BASE, REST, VICTORY, attackFrames, attackPoseAt, fullSet, onCloud, resolvePose } from '../../src/lib/avatar/shadow/poses';
+import { ATTACKS, BASE, REST, RIDE, VICTORY, attackFrames, attackPoseAt, contactY, fullSet, mountSet, onCloud, resolvePose } from '../../src/lib/avatar/shadow/poses';
 import { reach, skeleton, LEN } from '../../src/lib/avatar/shadow/rig';
 
 const POSES = ['idle', 'cheering', 'thinking', 'sleeping', 'fighting'] as const;
@@ -71,3 +71,64 @@ describe('Shadow poses', () => {
     for (const p of POSES) for (const s of SHADOW_SETS) expect(() => skeleton(resolvePose(p, full(s, 'staff')))).not.toThrow();
   });
 });
+
+describe('Shadow mounts', () => {
+  const MOUNT = { dragon: 'dragon-mount', devil: 'devil-mount', ninja: 'ninja-mount', wukong: 'wukong-cloud' } as const;
+  const ART = { dragon: 'RiverDragon', devil: 'BoneChariot', ninja: 'ShadowFox', wukong: 'Cloud' } as const;
+  const riding = (s: keyof typeof MOUNT, weapon = 'sword') => ({ ...full(s, weapon), mount: MOUNT[s] });
+
+  it('sells one mount per set (90 Ink Drops), each needing its set’s armour, each with art', () => {
+    for (const s of SHADOW_SETS) {
+      const m = SHADOW_CATALOG.find((i) => i.id === MOUNT[s]);
+      expect(m).toMatchObject({ slot: 'mount', set: s, price: 90, requires: `${s}-armour` });
+      expect(existsSync(`src/lib/avatar/shadow/props/${ART[s]}.svelte`)).toBe(true);
+    }
+  });
+  it('rides only with the mount’s own armour', () => {
+    for (const s of SHADOW_SETS) {
+      expect(mountSet({ mount: MOUNT[s] })).toBeUndefined();
+      expect(mountSet({ mount: MOUNT[s], armour: s === 'dragon' ? 'devil-armour' : 'dragon-armour' })).toBeUndefined();
+      expect(mountSet({ mount: MOUNT[s], armour: `${s}-armour` })).toBe(s);
+      expect(resolvePose('idle', { mount: MOUNT[s] }).ride).toBeUndefined();
+    }
+  });
+  it('lands Shadow on the mount in every pose, with every weapon, head inside the frame', () => {
+    for (const s of SHADOW_SETS)
+      for (const w of ['', 'sword', 'daggers', 'staff', 'hammer', 'halberd', 'scythe'])
+        for (const pose of POSES) {
+          const p = resolvePose(pose, riding(s, w));
+          expect(p.ride).toMatchObject({ set: s, pose, scale: RIDE[s].scale });
+          // The lowest contact (soles, a kneeling knee or the seat) sits exactly on the deck.
+          expect(contactY(p) + p.ride!.lift).toBeCloseTo(RIDE[s].deck[pose], 5);
+          // The head stays in the 160 × 180 frame after the scene scale (ground point 80, 171).
+          const k = 1.04 * p.ride!.scale;
+          const headY = 171 + (skeleton(p).head.y + p.ride!.lift - 171) * k;
+          expect(headY).toBeGreaterThan(8);
+          expect(p.prop).toBeUndefined();
+        }
+  });
+  it('changes the standing poses on a mount (not the plain stance)', () => {
+    for (const s of SHADOW_SETS)
+      for (const pose of POSES) {
+        if (s === 'wukong' && pose === 'sleeping') continue; // meditating on the cloud is the armour's own rest pose
+        const plain = resolvePose(pose, full(s, 'sword'));
+        const rode = resolvePose(pose, riding(s));
+        expect([rode.pelvis, rode.near.leg, rode.far.leg]).not.toEqual([plain.pelvis, plain.near.leg, plain.far.leg]);
+      }
+  });
+  it('keeps the weapon’s arm motion in attacks but not its footwork', () => {
+    for (const s of SHADOW_SETS)
+      for (const w of ['sword', 'daggers', 'staff', 'hammer', 'halberd', 'scythe']) {
+        const o = riding(s, w);
+        const stance = resolvePose('fighting', o);
+        const frames = attackFrames(o);
+        for (const f of frames) {
+          expect(f.pose.pelvis).toEqual(stance.pelvis);
+          expect(f.pose.near.leg).toEqual(stance.near.leg);
+          expect(f.pose.far.leg).toEqual(stance.far.leg);
+        }
+        expect(frames.some((f) => f.pose.near.arm[0] !== stance.near.arm[0] || f.pose.weapon !== stance.weapon)).toBe(true);
+      }
+  });
+});
+

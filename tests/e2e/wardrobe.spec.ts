@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { shot } from './shot';
-import { seedSolved } from './seed';
+import { seedOwned, seedSolved } from './seed';
 import { lowContrast } from './contrast';
 
 test.use({ viewport: { width: 1280, height: 860 } });
@@ -127,7 +127,7 @@ test('the Somersault can be bought any time but says it needs the Monkey King ma
   await page.goto(WARDROBE);
   await choose(page, 'shadow');
   await tile(page, 'wukong-cloud').click();
-  await expect(page.getByTestId('item-card')).toContainText('Needs Monkey King mail to show.');
+  await expect(page.getByTestId('item-card')).toContainText('Needs the Monkey King mail to show.');
   await closeCard(page);
   await buy(page, 'wukong-cloud', 90);
   await wear(page, 'wukong-cloud');
@@ -154,8 +154,9 @@ test('Try: one item or a whole set on the pedestal, without buying or wearing; S
 
   await choose(page, 'shadow');
   await page.getByTestId('tryset-dragon').click();
-  await expect(page.getByTestId('wardrobe-preview').locator('svg.shadow')).toHaveAttribute('data-outfit', 'dragon-helm dragon-armour dragon-gauntlets dragon-boots');
-  await page.getByTestId('tryset-wukong').click(); // the whole Wukong set includes the Somersault
+  // A whole set includes its mount.
+  await expect(page.getByTestId('wardrobe-preview').locator('svg.shadow')).toHaveAttribute('data-outfit', 'dragon-helm dragon-armour dragon-gauntlets dragon-boots dragon-mount');
+  await page.getByTestId('tryset-wukong').click();
   await expect(page.getByTestId('wardrobe-preview').locator('svg.shadow')).toHaveAttribute('data-outfit', 'wukong-helm wukong-armour wukong-gauntlets wukong-boots wukong-cloud');
   await page.getByTestId('tryset-dragon').click();
   await tile(page, 'scythe').click();
@@ -316,4 +317,92 @@ test('the wardrobe passes the contrast scan in dark and light mode, both charact
     await expect(page.getByTestId('ink-drops')).toBeVisible();
   }
   await page.screenshot({ path: shot('wardrobe-375.png'), fullPage: true });
+});
+
+const MOUNTS = { dragon: 'dragon-mount', devil: 'devil-mount', ninja: 'ninja-mount', wukong: 'wukong-cloud' } as const;
+const ARMOUR_NAME = { dragon: 'Dragon scale armour', devil: 'Ember plate', ninja: 'Shadow gi', wukong: 'Monkey King mail' } as const;
+const setIds = (s: string) => [`${s}-helm`, `${s}-armour`, `${s}-gauntlets`, `${s}-boots`];
+const figure = (page: Page) => page.getByTestId('wardrobe-preview').locator('svg.shadow');
+
+test('mounts: buy one, the card says what it needs, it shows only with its armour; Try the whole set rides every mount', async ({ page }) => {
+  await earn(page);
+  await page.goto(WARDROBE);
+  await choose(page, 'shadow');
+  for (const [s, id] of Object.entries(MOUNTS)) {
+    await tile(page, id).click();
+    await expect(page.getByTestId('card-needs')).toHaveText(`Needs the ${ARMOUR_NAME[s as keyof typeof MOUNTS]} to show.`);
+    await expect(page.getByTestId('card-lore')).not.toBeEmpty();
+    await closeCard(page);
+  }
+  await buy(page, 'ninja-mount', 90);
+  await wear(page, 'ninja-mount');
+  await expect(figure(page)).toHaveAttribute('data-outfit', /ninja-mount/);
+  await expect(figure(page)).not.toHaveAttribute('data-ride', /./); // no Shadow gi yet: not riding
+  for (const s of Object.keys(MOUNTS)) {
+    await page.getByTestId(`tryset-${s}`).click();
+    await expect(figure(page)).toHaveAttribute('data-ride', s);
+    await expect(page.getByTestId('wearing').locator('[data-slot="mount"]')).toContainText(/Dragon|Chariot|Fox|Somersault/);
+    // A mount with its own ground replaces the pedestal; the cloud floats over it.
+    await expect(page.locator('.pedestal')).toHaveCount(s === 'wukong' ? 1 : 0);
+    for (const pose of ['cheering', 'sleeping', 'fighting', 'idle'] as const) {
+      await page.getByTestId(`pose-${pose}`).click();
+      await expect(figure(page)).toHaveAttribute('data-ride', s);
+    }
+    await page.getByTestId(`tryset-${s}`).click(); // stop trying
+  }
+});
+
+test('a mounted Shadow fights a boss (96 px and collapsed) and the wardrobe passes the contrast scan with each mount; reduced motion stills them', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await earn(page); // unlocks the boss
+  await seedOwned(page, [...setIds('ninja'), 'daggers', 'ninja-mount'], { head: 'ninja-helm', armour: 'ninja-armour', gauntlets: 'ninja-gauntlets', boots: 'ninja-boots', weapon: 'daggers', mount: 'ninja-mount' });
+  await page.goto(BOSS);
+  await page.getByRole('button', { name: /Start the fight|Fight again/ }).click();
+  const bar = page.getByTestId('boss-bar');
+  await expect(bar.locator('svg.shadow[data-ride="ninja"]')).toHaveCount(1);
+  const box = await bar.locator('svg.shadow').boundingBox();
+  expect(box!.width).toBeCloseTo(96, 0);
+  // Reduced motion: no mount animation runs.
+  expect(await bar.locator('svg.shadow .sway').evaluateAll((els) => els.every((e) => getComputedStyle(e).animationName === 'none'))).toBe(true);
+  await page.getByRole('tree', { name: 'Files' }).getByRole('treeitem', { name: 'policy.js' }).click();
+  await page.locator('.cm-lineNumbers .cm-gutterElement').filter({ hasText: /^8$/ }).click();
+  await page.keyboard.press('Alt+KeyP');
+  await page.locator('#ide-right').getByRole('button', { name: 'Submit location' }).click();
+  await expect(bar).toContainText('POW!');
+  await expect(bar.locator('svg.shadow[data-ride="ninja"]')).toHaveCount(1);
+  await page.screenshot({ path: shot('wardrobe-boss-mount.png') });
+  await bar.getByRole('button', { name: 'Hide arena ▴' }).click();
+  await expect(bar.locator('svg.shadow[data-ride="ninja"]')).toHaveCount(1);
+  await expect.poll(async () => Math.round((await bar.locator('svg.shadow').boundingBox())!.width)).toBe(40);
+  await page.screenshot({ path: shot('wardrobe-boss-mount-collapsed.png') });
+  await bar.getByRole('button', { name: 'Show arena ▾' }).click();
+
+  for (const scheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await page.goto(WARDROBE);
+    await page.evaluate(() => document.fonts.ready);
+    for (const s of Object.keys(MOUNTS)) {
+      await page.getByTestId(`tryset-${s}`).click();
+      await expect(figure(page)).toHaveAttribute('data-ride', s);
+      await expect.poll(() => lowContrast(page), { message: `${scheme} ${s}` }).toEqual([]);
+      await page.getByTestId(`tryset-${s}`).click();
+    }
+  }
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.getByTestId('tryset-devil').click();
+  await expect(figure(page)).toHaveAttribute('data-ride', 'devil');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test('mount filmstrips: every mount on every pose, light and dark (docs screenshots)', async ({ page }) => {
+  for (const s of Object.keys(MOUNTS)) {
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+      await page.goto(`/#/gallery/avatar?only=mounts&mount=${s}&size=160`);
+      const row = page.getByTestId(`mount-${s}`).locator('[data-row="poses"]');
+      await expect(row.locator('svg.shadow')).toHaveCount(5);
+      await expect(row.locator(`svg.shadow[data-ride="${s}"]`)).toHaveCount(5);
+      await row.screenshot({ path: shot(`shadow-mounts-${s}-${scheme}.png`) });
+    }
+  }
 });

@@ -32,3 +32,30 @@ export async function seedSolved(page: Page, pick: (q: Question) => boolean) {
 /** Stage 1 (all lesson checks) plus three Stage 2 questions of two kinds: Stages 2 and 3 unlock. */
 export const STAGE_2_SEED = new Set(['q-counter-click-increment', 'q-shop-click-subtotal', 'q-shop-click-discount']);
 export const unlockThroughStage3 = (page: Page) => seedSolved(page, (q) => q.stage === 1 || STAGE_2_SEED.has(q.id));
+
+/**
+ * Owned wardrobe items without spending (the fixture pack earns too few Ink Drops for a whole set and its mount):
+ * purchases at price 0, Shadow chosen and wearing `shadow`. Test data only.
+ */
+export async function seedOwned(page: Page, ids: string[], shadow: Record<string, string>) {
+  await page.goto('/#/');
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
+  await page.evaluate(
+    async ([ids, shadow]) => {
+      const db = await new Promise<IDBDatabase>((res, rej) => {
+        const r = indexedDB.open('learning');
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+      const tx = db.transaction(['purchases', 'wardrobe'], 'readwrite');
+      let ts = Date.now() - 60_000;
+      for (const itemId of ids as string[]) tx.objectStore('purchases').add({ itemId, character: 'shadow', price: 0, ts: ts++ });
+      tx.objectStore('wardrobe').put({ active: 'shadow', earned: [], equipped: { inkling: {}, shadow }, resetAt: 0 }, 'state');
+      await new Promise((r) => (tx.oncomplete = r));
+      db.close();
+    },
+    [ids, shadow] as const,
+  );
+  await page.reload();
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
+}

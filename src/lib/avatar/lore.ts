@@ -41,12 +41,15 @@ export const LORE: Record<string, string> = {
   'ninja-armour': 'A violet gi with a lacquered chest plate and a trailing sash that makes no sound at all.',
   'ninja-gauntlets': 'Forearms bound in cloth beneath lacquered bracers, tied the same way by every student of the school.',
   'ninja-boots': 'Split-toe tabi and wrapped shins. They remember every rooftop and leave no print on any of them.',
-  // Weapons and the cloud
+  // Weapons and the mounts
   sword: 'A steel longsword with a golden guard. Its owner’s first lesson: a clean cut needs patience, not force.',
   daggers: 'Twin daggers, one for each hand. They work best in the time it takes to blink.',
   staff: 'An iron staff lacquered red and ringed with gold bands. It can reach farther than it looks.',
   hammer: 'A war hammer with a massive steel head. It has never needed a second swing.',
   halberd: 'A spear point on one side and an axe blade on the other. It was a gatekeeper’s weapon long before it was a fighter’s.',
   scythe: 'A great curved blade on a long haft. It cuts a clean, wide arc, as the harvest does.',
+  'dragon-mount': 'A river dragon older than the river it sleeps in. It rises only for a rider in its own azure scales, and carries them as the current carries a leaf.',
+  'devil-mount': 'A chariot of bone that needs no horses: the skull on its pole knows the way. Wherever it stops, the ground remembers it is hell.',
+  'ninja-mount': 'A fox made of the shadow between two lanterns. Each of its nine tails is a secret it has kept, and it runs without a sound.',
   'wukong-cloud': 'A golden cloud that carries its rider a hundred thousand miles in a single somersault. It only obeys the Monkey King’s mail.',
 };

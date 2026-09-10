@@ -12,8 +12,15 @@
   import { CATALOG, SLOT_LABELS, type Outfit } from '../lib/avatar/catalog';
   import { PALETTES } from '../lib/theme/palettes';
   import { theme, MODE_PREFS } from '../lib/theme/theme.svelte';
+  import { router } from '../lib/router.svelte';
+  import { SHADOW_SETS, SET_NAMES, type ShadowSet } from '../lib/avatar/shadow/catalog';
 
+  // `?only=mounts` shows just the mount panel (fast to load for screenshots); `&mount=dragon` narrows it to one mount,
+  // `&size=280` sets the pose row's size.
+  const only = $derived(router.query.only);
+  const mountFilter = $derived(router.query.mount as ShadowSet | undefined);
   let size = $state(96);
+  const mountSize = $derived(Number(router.query.size) || 160);
   const OUTFITS: { name: string; outfit: Outfit }[] = [
     { name: 'Reader', outfit: { hat: 'hat-newsboy', eyes: 'eyes-spectacles', neck: 'neck-stripes', held: 'held-pencil' } },
     { name: 'Detective', outfit: { eyes: 'eyes-monocle', neck: 'neck-polka', gloves: 'gloves-stars', shoes: 'shoes-spats', held: 'held-magnifier' } },
@@ -43,6 +50,16 @@
     { name: 'Shadow Fox + daggers', outfit: { ...full('ninja', 'daggers'), mount: 'ninja-mount' } },
     { name: 'Somersault + staff', outfit: { ...full('wukong', 'staff'), mount: 'wukong-cloud' } },
   ];
+  const MOUNT_OF: Record<ShadowSet, string> = { dragon: 'dragon-mount', devil: 'devil-mount', ninja: 'ninja-mount', wukong: 'wukong-cloud' };
+  const SET_WEAPON: Record<ShadowSet, string> = { dragon: 'sword', devil: 'scythe', ninja: 'daggers', wukong: 'staff' };
+  const WEAPONS = ['', 'sword', 'scythe', 'daggers', 'staff', 'hammer', 'halberd'];
+  const mounted = (s: ShadowSet, weapon = SET_WEAPON[s]): ShadowOutfit => ({ ...full(s, weapon), mount: MOUNT_OF[s], ...(weapon ? {} : { weapon: undefined }) });
+  const MOUNT_SETS = $derived(SHADOW_SETS.filter((s) => !mountFilter || s === mountFilter));
+  /** The strike frame (largest arm swing) of an attack, for the weapons row. */
+  const strike = (o: ShadowOutfit) => {
+    const f = attackFrames(o);
+    return f[Math.min(f.length - 2, Math.ceil((f.length - 1) / 2))].pose;
+  };
   /** Even time samples through one attack (filmstrip). */
   function film(o: ShadowOutfit, n = 10): ShadowPose[] {
     const total = attackFrames(o).reduce((a, f) => a + f.ms, 0);
@@ -71,6 +88,21 @@
     <label>Mode <select value={theme.modePref} onchange={(e) => theme.setMode(e.currentTarget.value as (typeof MODE_PREFS)[number])}>{#each MODE_PREFS as m}<option value={m}>{m}</option>{/each}</select></label>
   </div>
 
+  <PaperPanel title="Shadow: mounts (every pose, every weapon, sizes)">
+    {#each MOUNT_SETS as s (s)}
+      <section class="mount" data-mount={s} data-testid="mount-{s}">
+        <h2>{SET_NAMES[s]} · {SHADOW_CATALOG.find((i) => i.id === MOUNT_OF[s])?.name}</h2>
+        <div class="row" data-row="poses">{#each POSES as pose}<figure><Shadow {pose} size={mountSize} outfit={mounted(s)} /><figcaption>{pose}</figcaption></figure>{/each}</div>
+        <div class="row" data-row="weapons">
+          {#each WEAPONS as w}<figure><Shadow pose="idle" size={96} outfit={mounted(s, w)} /><Shadow pose="fighting" size={96} outfit={mounted(s, w)} /><Shadow size={96} outfit={mounted(s, w)} frame={strike(mounted(s, w))} flare /><Shadow pose="thinking" size={96} outfit={mounted(s, w)} /><figcaption>{w || 'fists'}: idle, fighting, strike, thinking</figcaption></figure>{/each}
+        </div>
+        <div class="row" data-row="film">{#each film(mounted(s)) as f}<Shadow size={72} outfit={mounted(s)} frame={f} />{/each}</div>
+        <div class="row" data-row="sizes"><Shadow pose="idle" size={40} outfit={mounted(s)} /><Shadow pose="fighting" size={96} outfit={mounted(s)} /><Shadow pose="idle" size={280} outfit={mounted(s)} /></div>
+      </section>
+    {/each}
+  </PaperPanel>
+
+  {#if !only}
   <PaperPanel title="Shadow">
     <table data-testid="shadow-table">
       <thead><tr><th scope="col">Outfit</th>{#each POSES as pose}<th scope="col">{pose}</th>{/each}</tr></thead>
@@ -148,6 +180,7 @@
       </tbody>
     </table>
   </PaperPanel>
+  {/if}
 </main>
 
 <style>
@@ -173,6 +206,21 @@
   }
   td.film {
     padding: 0 2px;
+  }
+  .mount .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .mount figure {
+    margin: 0;
+    text-align: center;
+  }
+  .mount figcaption {
+    color: var(--muted);
+    font-size: 0.8rem;
   }
   .caption {
     color: var(--muted);

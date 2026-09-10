@@ -12,6 +12,7 @@
   import { SET_NAMES, SHADOW_CATALOG, shadowItem, type Attack, type ShadowSet, type ShadowSlot } from '../lib/avatar/shadow/catalog';
   import { LORE } from '../lib/avatar/lore';
   import { playAttack, strikePose } from '../lib/avatar/shadow/strike';
+  import { mountSet } from '../lib/avatar/shadow/poses';
   import type { ShadowOutfit } from '../lib/avatar/shadow/catalog';
   import type { ShadowPose } from '../lib/avatar/shadow/rig';
   import { onDestroy } from 'svelte';
@@ -81,6 +82,12 @@
   const trialIds = $derived(Object.values(trial));
   const shown = $derived({ ...worn, ...trial });
   const shownKey = $derived(JSON.stringify(shown) + active);
+  /** A worn mount with its own ground (river, hell, the fox's shadow) replaces the pedestal; the cloud floats above it. */
+  const ownGround = $derived.by(() => {
+    if (active !== 'shadow') return false;
+    const s = mountSet(shown as ShadowOutfit);
+    return !!s && s !== 'wukong';
+  });
   const toStage = () => stage?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   function toggleTry(item: ShopItem) {
     if (trial[item.slot] === item.id) {
@@ -110,7 +117,8 @@
     if (item.price === null) return 'locked';
     return balance >= item.price ? 'buyable' : 'short';
   }
-  const thumb = (item: ShopItem) => (item.id === 'wukong-cloud' ? { armour: 'wukong-armour', mount: item.id } : { [item.slot]: item.id });
+  // A mount shows only with its set's armour, so its picture wears that armour too.
+  const thumb = (item: ShopItem) => (item.requires ? { armour: item.requires, [item.slot]: item.id } : { [item.slot]: item.id });
 
   const inklingBySlot = SLOTS.map((s) => ({ slot: s, label: SLOT_LABELS[s].name, items: CATALOG.filter((i) => i.slot === s).map((i) => shopItem(i.id)!) }));
   // Heavenbreaker (Wukong) comes last, and its fifth item is the Somersault (the cloud).
@@ -215,7 +223,7 @@
             {#key punch}<div class:punch={punch > 0 && pose === 'fighting'}><Mascot character={active} {pose} outfit={shown} size={280} {frame} {flare} /></div>{/key}
           </div>
         {/key}
-        <div class="pedestal" aria-hidden="true"><div class="rim"></div><div class="top"></div></div>
+        {#if !ownGround}<div class="pedestal" aria-hidden="true"><div class="rim"></div><div class="top"></div></div>{/if}
       </div>
       <div class="poses" role="group" aria-label="Preview pose">
         {#each POSES as p (p.id)}
@@ -315,7 +323,7 @@
       </div>
     </div>
     <p class="lore" data-testid="card-lore">{LORE[card.id] ?? card.description}</p>
-    {#if card.requires}<p class="req">Needs Monkey King mail to show.</p>{/if}
+    {#if card.requires}<p class="req" data-testid="card-needs">Needs the {shadowItem(card.requires)?.name} to show.</p>{/if}
     {#if cardState === 'locked'}<p class="req">{card.description}</p>{/if}
 
     {#if confirming}
