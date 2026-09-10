@@ -3,13 +3,13 @@
 // - cheering: the armour's set victory pose (bare: the weapon's own);
 // - idle, thinking, fighting: the weapon's stance (fists when none);
 // - attacks (boss fights): the weapon's keyframes, blended with `lerpPose` (rig.ts), starting from its fighting stance.
-// A Somersault Cloud (Wukong only) lifts Shadow onto a cloud in every pose.
+// A mount (one per set, worn with that set's armour) lifts Shadow onto it and changes the stance: see RIDE below.
 import type { MascotPose } from '../../home/model';
 import { lerpPose, type ShadowPose } from './rig';
 import { shadowItem, type ShadowOutfit, type ShadowSet } from './catalog';
 
 export type WeaponKey = 'fists' | 'sword' | 'daggers' | 'staff' | 'hammer' | 'halberd' | 'scythe';
-export type Prop = 'throne' | 'cloud';
+export type Prop = 'throne';
 
 /** Unarmed base poses (fists). Weapons and sets override them. */
 export const BASE: Record<MascotPose, ShadowPose> = {
@@ -287,25 +287,108 @@ export function fullSet(o: ShadowOutfit): ShadowSet | undefined {
   const s = armourSet(o);
   return s && (['head', 'gauntlets', 'boots'] as const).every((k) => shadowItem(o[k])?.set === s) ? s : undefined;
 }
+/** The set whose mount Shadow rides, only when the mount's required armour is worn. */
+export function mountSet(o: ShadowOutfit): ShadowSet | undefined {
+  const m = shadowItem(o.mount);
+  return m && m.slot === 'mount' && m.requires === o.armour ? m.set : undefined;
+}
 /** Wukong's cloud: only with the Wukong armour. */
-export const onCloud = (o: ShadowOutfit) => o.mount === 'wukong-cloud' && armourSet(o) === 'wukong';
+export const onCloud = (o: ShadowOutfit) => mountSet(o) === 'wukong';
+
+/**
+ * Riding. A mount lifts Shadow (`lift`: translate-y of the figure, so its feet land on the mount) and changes the legs,
+ * pelvis and lean of the standing poses; arms, weapon and rest/victory arm poses stay as the weapon and armour make
+ * them. Attacks keep the weapon's arm motion but not its footwork (`attackFrames`). Rest poses are the armour's own,
+ * lifted onto the mount. Numbers are tuned against the gallery.
+ */
+export type RidePose = 'idle' | 'cheering' | 'thinking' | 'fighting';
+interface Seat {
+  pelvis: [number, number];
+  torso?: number;
+  head?: number;
+  /** [thigh, shin] angles. */
+  near: [number, number];
+  far: [number, number];
+}
+export const RIDE: Record<ShadowSet, { lift: Record<MascotPose, number>; seat: Record<RidePose, Seat> }> = {
+  // Surfing the coil: wide, knees bent, weight low and forward.
+  dragon: {
+    lift: { idle: -16, cheering: -22, thinking: -16, fighting: -16, sleeping: -14 },
+    seat: {
+      idle: { pelvis: [80, 108], torso: 8, near: [-36, 20], far: [34, 22] },
+      thinking: { pelvis: [80, 108], torso: 2, head: 10, near: [-30, 16], far: [30, 18] },
+      fighting: { pelvis: [78, 112], torso: 14, near: [-48, 22], far: [46, 32] },
+      cheering: { pelvis: [80, 104], torso: -6, head: -22, near: [-26, 12], far: [28, 14] },
+    },
+  },
+  // A charioteer braced in the car: front foot forward, rear foot back, upright.
+  devil: {
+    lift: { idle: -14, cheering: -14, thinking: -14, fighting: -14, sleeping: -14 },
+    seat: {
+      idle: { pelvis: [80, 106], torso: 4, near: [-40, 14], far: [36, 22] },
+      thinking: { pelvis: [80, 106], torso: 0, head: 10, near: [-34, 12], far: [30, 16] },
+      fighting: { pelvis: [78, 110], torso: 12, near: [-52, 18], far: [50, 28] },
+      cheering: { pelvis: [80, 102], torso: -8, head: -26, near: [-30, 8], far: [30, 10] },
+    },
+  },
+  // Crouched low on the fox's back like a rider at full tilt.
+  ninja: {
+    lift: { idle: -30, cheering: -30, thinking: -30, fighting: -30, sleeping: -22 },
+    seat: {
+      idle: { pelvis: [74, 124], torso: 22, near: [-70, 44], far: [-56, 40] },
+      thinking: { pelvis: [76, 126], torso: 16, head: 14, near: [-66, 40], far: [-52, 36] },
+      fighting: { pelvis: [72, 122], torso: 28, near: [-76, 48], far: [-60, 44] },
+      cheering: { pelvis: [76, 116], torso: 4, head: -8, near: [-60, 40], far: [-46, 36] },
+    },
+  },
+  // The Somersault: a gentle float with the knees soft.
+  wukong: {
+    lift: { idle: -12, cheering: -12, thinking: -12, fighting: -12, sleeping: -12 },
+    seat: {
+      idle: { pelvis: [80, 105], torso: 4, near: [-24, 12], far: [22, 14] },
+      thinking: { pelvis: [80, 105], torso: 0, head: 10, near: [-18, 10], far: [16, 10] },
+      fighting: { pelvis: [78, 110], torso: 12, near: [-48, 16], far: [48, 30] },
+      cheering: { pelvis: [80, 100], torso: 0, head: -6, near: [-94, 30], far: [4, 0] },
+    },
+  },
+};
 
 const merge = (base: ShadowPose, s: Stance | undefined): ShadowPose => (s ? { ...base, ...s } : base);
 
-/** The pose Shadow takes for a mascot state, given what it wears. */
-export function resolvePose(pose: MascotPose, o: ShadowOutfit): ShadowPose & { prop?: Prop } {
+type Resolved = ShadowPose & { prop?: Prop; ride?: { set: ShadowSet; pose: MascotPose; lift: number } };
+
+/** The pose Shadow takes for a mascot state, given what it wears (and rides). */
+export function resolvePose(pose: MascotPose, o: ShadowOutfit): Resolved {
   const set = armourSet(o);
+  const ride = mountSet(o);
   const w = weaponKey(o);
-  if (pose === 'sleeping') return set ? REST[set] : BASE.sleeping;
-  if (pose === 'cheering' && set) return VICTORY[set];
-  if (pose === 'thinking') return BASE.thinking;
-  return merge(BASE[pose], w === 'fists' ? undefined : STANCES[w][pose]);
+  let p: Resolved;
+  if (pose === 'sleeping') {
+    p = set ? REST[set] : BASE.sleeping;
+    // The mount replaces the bone throne.
+    if (ride) p = { ...p, prop: undefined };
+  } else if (pose === 'cheering' && set) p = VICTORY[set];
+  else if (pose === 'thinking') p = BASE.thinking;
+  else p = merge(BASE[pose], w === 'fists' ? undefined : STANCES[w][pose]);
+  if (!ride) return p;
+  if (pose !== 'sleeping') {
+    const seat = RIDE[ride].seat[pose];
+    p = { ...p, pelvis: seat.pelvis, torso: seat.torso ?? p.torso, head: seat.head ?? p.head, near: { ...p.near, leg: seat.near }, far: { ...p.far, leg: seat.far } };
+  }
+  return { ...p, ride: { set: ride, pose, lift: RIDE[ride].lift[pose] } };
 }
 
 /** One attack as timed poses, starting and ending in the weapon's fighting stance (for the boss bar). */
 export function attackFrames(o: ShadowOutfit): { pose: ShadowPose; ms: number; ease: Ease }[] {
   const stance = resolvePose('fighting', o);
-  const frames = ATTACKS[weaponKey(o)].map((k) => ({ pose: merge(stance, k.pose), ms: k.ms, ease: k.ease ?? ('inOut' as Ease) }));
+  const riding = !!mountSet(o);
+  // Riding: keep the weapon's arm motion, torso and head, but not its footwork (legs and pelvis stay on the mount).
+  const arms = (k: Stance): Stance => {
+    if (!riding) return k;
+    const { pelvis: _p, near, far, ...rest } = k;
+    return { ...rest, ...(near ? { near: { arm: near.arm, leg: stance.near.leg } } : {}), ...(far ? { far: { arm: far.arm, leg: stance.far.leg } } : {}) };
+  };
+  const frames = ATTACKS[weaponKey(o)].map((k) => ({ pose: merge(stance, arms(k.pose)), ms: k.ms, ease: k.ease ?? ('inOut' as Ease) }));
   return [{ pose: stance, ms: 0, ease: 'linear' }, ...frames, { pose: stance, ms: 240, ease: 'inOut' }];
 }
 

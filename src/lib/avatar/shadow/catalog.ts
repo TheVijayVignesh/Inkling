@@ -1,7 +1,7 @@
 // Shadow's store (docs/DECISIONS.md, "Shadow"): four matching sets (head, armour, gauntlets, boots) and six weapons,
 // all cosmetic. A weapon changes only the look and its boss attack animation (`attack`), never damage or grading.
-// Data only; art is keyed by id in `items/index.ts`. The whole store costs 1,305 Ink Drops.
-/** `mount` holds Wukong's Somersault Cloud, wearable only with the Wukong armour. */
+// Data only; art is keyed by id in `items/index.ts`. The whole store costs 1,575 Ink Drops.
+/** `mount` holds each set's mount (River Dragon, Bone Chariot, Nine-Tailed Shadow Fox, Somersault), shown only with that set's armour. */
 export const SHADOW_SLOTS = ['head', 'armour', 'gauntlets', 'boots', 'weapon', 'mount'] as const;
 export type ShadowSlot = (typeof SHADOW_SLOTS)[number];
 
@@ -39,7 +39,7 @@ export interface ShadowItem {
   plant?: { end: 'tip' | 'butt'; reach: number };
   /** Head pieces that leave Shadow's hair visible (the circlet). */
   showsHair?: boolean;
-  /** Only wearable together with this item (the cloud needs the Wukong armour). */
+  /** Only shown together with this item (a mount needs its set's armour). */
   requires?: string;
 }
 
@@ -84,6 +84,9 @@ export const SHADOW_CATALOG: readonly ShadowItem[] = [
   { id: 'staff', slot: 'weapon', name: 'Iron staff', description: 'Red lacquer, gold bands. A long thrust.', price: 60, attack: 'thrust', plant: { end: 'butt', reach: 57 } },
   { id: 'hammer', slot: 'weapon', name: 'War hammer', description: 'A massive steel head. An overhead smash.', price: 70, attack: 'smash', plant: { end: 'butt', reach: 17 } },
   { id: 'halberd', slot: 'weapon', name: 'Halberd', description: 'Spear point and axe blade. A chopping cleave.', price: 70, attack: 'cleave', plant: { end: 'butt', reach: 31 } },
+  { id: 'dragon-mount', slot: 'mount', set: 'dragon', name: 'River Dragon', description: 'A coiling azure river dragon carries Azure Sovereign. Needs the Dragon scale armour.', price: 90, requires: 'dragon-armour' },
+  { id: 'devil-mount', slot: 'mount', set: 'devil', name: 'Bone Chariot', description: 'A skeletal chariot on hellish ground. Needs the Ember plate.', price: 90, requires: 'devil-armour' },
+  { id: 'ninja-mount', slot: 'mount', set: 'ninja', name: 'Nine-Tailed Shadow Fox', description: 'A shadow fox with nine tails. Needs the Shadow gi.', price: 90, requires: 'ninja-armour' },
   { id: 'wukong-cloud', slot: 'mount', set: 'wukong', name: 'Somersault', description: 'Wukong rides a golden cloud. Needs the Monkey King mail.', price: 90, requires: 'wukong-armour' },
   { id: 'scythe', slot: 'weapon', name: 'Scythe', description: 'A great curved blade. A wide sweep.', price: 80, attack: 'sweep', plant: { end: 'butt', reach: 28 } },
 ];

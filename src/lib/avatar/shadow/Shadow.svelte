@@ -8,11 +8,14 @@
   import { provideMaterials, C } from './materials';
   import { skeleton, frameTransform, MUSCLE, type Part, type ShadowPose, type Side } from './rig';
   import { SHADOW_SLOTS, AURA, shadowItem, type ShadowOutfit } from './catalog';
-  import { resolvePose, fullSet, onCloud } from './poses';
+  import { resolvePose, fullSet } from './poses';
   import { GEAR_ART, WEAPON_ART } from './items';
   import Aura from './Aura.svelte';
   import BoneThrone from './props/BoneThrone.svelte';
   import Cloud from './props/Cloud.svelte';
+  import RiverDragon from './props/RiverDragon.svelte';
+  import BoneChariot from './props/BoneChariot.svelte';
+  import ShadowFox from './props/ShadowFox.svelte';
 
   let {
     pose = 'idle',
@@ -37,7 +40,7 @@
   const resolved = $derived(resolvePose(pose, outfit));
   const P = $derived(frame ?? resolved);
   const prop = $derived(frame ? undefined : resolved.prop);
-  const cloud = $derived(onCloud(outfit));
+  const ride = $derived(resolved.ride);
   const aura = $derived.by(() => {
     const s = fullSet(outfit);
     return s ? AURA[s] : null;
@@ -110,10 +113,13 @@
   data-outfit={worn}
 >
   <Materials {uid} />
-  <ellipse cx="80" cy="171" rx="46" ry="4" fill={C.line} opacity="0.28" />
+  {#if !ride || ride.set === 'wukong'}<ellipse cx="80" cy="171" rx="46" ry="4" fill={C.line} opacity="0.28" />{/if}
   <g transform="translate(80 171) scale(1.04) translate(-80 -171)">
-  {#if cloud}<Cloud />{/if}
-  <g transform={cloud ? 'translate(0 -12)' : undefined}>
+  {#if ride?.set === 'wukong'}<Cloud />
+  {:else if ride?.set === 'dragon'}<RiverDragon pose={ride.pose} />
+  {:else if ride?.set === 'devil'}<BoneChariot pose={ride.pose} />
+  {:else if ride?.set === 'ninja'}<ShadowFox pose={ride.pose} />{/if}
+  <g transform={ride ? `translate(0 ${ride.lift})` : undefined}>
   {#if aura}<Aura color={aura} {box} {flare} {uid} />{/if}
   {#if prop === 'throne'}<BoneThrone />{/if}
 

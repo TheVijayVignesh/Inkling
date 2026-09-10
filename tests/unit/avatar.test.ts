@@ -22,12 +22,12 @@ describe('ink-drop wardrobe catalogue', () => {
 
 describe('Shadow catalogue', () => {
   const registry = readFileSync('src/lib/avatar/shadow/items/index.ts', 'utf8');
-  it('has 4 sets of 4 pieces, 6 weapons and the cloud; ids unique; 1,305 Ink Drops in all', () => {
+  it('has 4 sets of 4 pieces, 6 weapons and the cloud; ids unique; 1,575 Ink Drops in all', () => {
     const ids = SHADOW_CATALOG.map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const s of SHADOW_SETS) expect(SHADOW_CATALOG.filter((i) => i.set === s && i.slot !== 'mount')).toHaveLength(4);
     expect(SHADOW_CATALOG.filter((i) => i.slot === 'weapon')).toHaveLength(6);
-    expect(SHADOW_CATALOG.reduce((a, i) => a + i.price, 0)).toBe(1305);
+    expect(SHADOW_CATALOG.reduce((a, i) => a + i.price, 0)).toBe(1575);
   });
   it('registers art for every piece and weapon', () => {
     for (const i of SHADOW_CATALOG.filter((i) => i.slot !== 'mount')) expect(registry.includes(`'${i.id}'`) || registry.includes(`  ${i.id}:`)).toBe(true);

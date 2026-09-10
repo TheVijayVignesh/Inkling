@@ -25,8 +25,12 @@
     { name: 'Bare', outfit: {} },
     { name: 'Azure Sovereign + longsword', outfit: full('dragon', 'sword') },
     { name: 'Maledictus + scythe', outfit: full('devil', 'scythe') },
-    { name: 'Heavenbreaker + staff + cloud', outfit: { ...full('wukong', 'staff'), mount: 'wukong-cloud' } },
     { name: 'Kagekiri + twin daggers', outfit: full('ninja', 'daggers') },
+    { name: 'Heavenbreaker + staff', outfit: full('wukong', 'staff') },
+    { name: 'Azure Sovereign + sword + River Dragon', outfit: { ...full('dragon', 'sword'), mount: 'dragon-mount' } },
+    { name: 'Maledictus + scythe + Bone Chariot', outfit: { ...full('devil', 'scythe'), mount: 'devil-mount' } },
+    { name: 'Kagekiri + daggers + Shadow Fox', outfit: { ...full('ninja', 'daggers'), mount: 'ninja-mount' } },
+    { name: 'Heavenbreaker + staff + Somersault', outfit: { ...full('wukong', 'staff'), mount: 'wukong-cloud' } },
     ...SHADOW_CATALOG.filter((i) => i.slot === 'weapon').map((i) => ({ name: i.name, outfit: { weapon: i.id } })),
   ];
   const SHADOW_PIECES = SHADOW_CATALOG.filter((i) => i.slot !== 'weapon' && i.slot !== 'mount').map((i) => ({ name: i.name, outfit: { [i.slot]: i.id } as ShadowOutfit }));
@@ -34,6 +38,10 @@
     { name: 'Fists', outfit: {} },
     ...SHADOW_CATALOG.filter((i) => i.slot === 'weapon').map((i) => ({ name: i.name, outfit: { weapon: i.id } })),
     { name: 'Azure Sovereign set (aura flares)', outfit: full('dragon', 'sword') },
+    { name: 'River Dragon + sword', outfit: { ...full('dragon', 'sword'), mount: 'dragon-mount' } },
+    { name: 'Bone Chariot + scythe', outfit: { ...full('devil', 'scythe'), mount: 'devil-mount' } },
+    { name: 'Shadow Fox + daggers', outfit: { ...full('ninja', 'daggers'), mount: 'ninja-mount' } },
+    { name: 'Somersault + staff', outfit: { ...full('wukong', 'staff'), mount: 'wukong-cloud' } },
   ];
   /** Even time samples through one attack (filmstrip). */
   function film(o: ShadowOutfit, n = 10): ShadowPose[] {
