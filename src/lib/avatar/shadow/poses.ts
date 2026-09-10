@@ -5,7 +5,7 @@
 // - attacks (boss fights): the weapon's keyframes, blended with `lerpPose` (rig.ts), starting from its fighting stance.
 // A mount (one per set, worn with that set's armour) lifts Shadow onto it and changes the stance: see RIDE below.
 import type { MascotPose } from '../../home/model';
-import { lerpPose, type ShadowPose } from './rig';
+import { lerpPose, skeleton, type Frame, type ShadowPose } from './rig';
 import { shadowItem, type ShadowOutfit, type ShadowSet } from './catalog';
 
 export type WeaponKey = 'fists' | 'sword' | 'daggers' | 'staff' | 'hammer' | 'halberd' | 'scythe';
@@ -296,66 +296,108 @@ export function mountSet(o: ShadowOutfit): ShadowSet | undefined {
 export const onCloud = (o: ShadowOutfit) => mountSet(o) === 'wukong';
 
 /**
- * Riding. A mount lifts Shadow (`lift`: translate-y of the figure, so its feet land on the mount) and changes the legs,
- * pelvis and lean of the standing poses; arms, weapon and rest/victory arm poses stay as the weapon and armour make
- * them. Attacks keep the weapon's arm motion but not its footwork (`attackFrames`). Rest poses are the armour's own,
- * lifted onto the mount. Numbers are tuned against the gallery.
+ * Riding. A mount changes every pose to suit it: pelvis, lean, head and legs (and, where the weapon's own arms look
+ * wrong on that mount, the arms or weapon angle). The whole scene (mount and Shadow) is drawn at the mount's `scale`
+ * about the ground point, so big mounts fit the frame. `lift` is not hand-tuned: it is computed from the skeleton so
+ * Shadow's lowest contact (a sole, a kneeling knee, the seat) lands exactly on the mount's `deck` for that pose. Attacks
+ * keep the weapon's arm motion but not its footwork (`attackFrames`). Numbers are tuned against the gallery
+ * (#/gallery/avatar?only=mounts).
  */
-export type RidePose = 'idle' | 'cheering' | 'thinking' | 'fighting';
-interface Seat {
+export interface Seat {
   pelvis: [number, number];
   torso?: number;
   head?: number;
   /** [thigh, shin] angles. */
   near: [number, number];
   far: [number, number];
+  /** Arm overrides ([upper arm, forearm]) when the weapon's or armour's own arms look wrong on this mount. */
+  nearArm?: [number, number];
+  farArm?: [number, number];
+  weapon?: number | null;
+  offhand?: number | null;
+  twoHand?: number;
+  /** Where the weapon rests in `thinking` (viewBox, before lift), or null to keep it in hand. */
+  planted?: Frame | null;
+  /** The weapon is put away (not drawn): no room to plant it, nothing to hold it with. */
+  stow?: boolean;
 }
-export const RIDE: Record<ShadowSet, { lift: Record<MascotPose, number>; seat: Record<RidePose, Seat> }> = {
-  // Surfing the coil: wide, knees bent, weight low and forward.
+export interface Mount {
+  /** Scene scale about (80, 171). */
+  scale: number;
+  /** viewBox y (before scale) that Shadow's lowest contact lands on, per pose. */
+  deck: Record<MascotPose, number>;
+  seat: Record<MascotPose, Seat>;
+}
+export const RIDE: Record<ShadowSet, Mount> = {
+  // Standing on the flat of the coil, feet apart, knees soft, weight over the legs.
   dragon: {
-    lift: { idle: -16, cheering: -22, thinking: -16, fighting: -16, sleeping: -14 },
+    scale: 0.76,
+    deck: { idle: 137, thinking: 137, fighting: 137, cheering: 137, sleeping: 137 },
     seat: {
-      idle: { pelvis: [80, 108], torso: 8, near: [-36, 20], far: [34, 22] },
-      thinking: { pelvis: [80, 108], torso: 2, head: 10, near: [-30, 16], far: [30, 18] },
-      fighting: { pelvis: [78, 112], torso: 14, near: [-48, 22], far: [46, 32] },
-      cheering: { pelvis: [80, 104], torso: -6, head: -22, near: [-26, 12], far: [28, 14] },
+      idle: { pelvis: [74, 102], torso: 6, near: [-22, 6], far: [20, 8] },
+      thinking: { pelvis: [74, 102], torso: 0, head: 12, near: [-14, 4], far: [12, 4], planted: null },
+      fighting: { pelvis: [72, 108], torso: 12, near: [-40, 14], far: [40, 28] },
+      cheering: { pelvis: [74, 100], torso: -6, head: -22, near: [-16, 4], far: [18, 4] },
+      sleeping: { pelvis: [74, 132], torso: 10, head: 28, near: [-80, 4], far: [8, 86], planted: { x: 116, y: 108, rot: 180 } },
     },
   },
   // A charioteer braced in the car: front foot forward, rear foot back, upright.
   devil: {
-    lift: { idle: -14, cheering: -14, thinking: -14, fighting: -14, sleeping: -14 },
+    scale: 0.8,
+    deck: { idle: 126, thinking: 126, fighting: 126, cheering: 126, sleeping: 115 },
     seat: {
-      idle: { pelvis: [80, 106], torso: 4, near: [-40, 14], far: [36, 22] },
-      thinking: { pelvis: [80, 106], torso: 0, head: 10, near: [-34, 12], far: [30, 16] },
-      fighting: { pelvis: [78, 110], torso: 12, near: [-52, 18], far: [50, 28] },
-      cheering: { pelvis: [80, 102], torso: -8, head: -26, near: [-30, 8], far: [30, 10] },
+      idle: { pelvis: [76, 104], torso: 4, near: [-30, 10], far: [26, 14] },
+      thinking: { pelvis: [76, 104], torso: 0, head: 10, near: [-24, 8], far: [20, 10], planted: null },
+      fighting: { pelvis: [74, 108], torso: 12, near: [-42, 14], far: [40, 24] },
+      cheering: { pelvis: [76, 100], torso: -8, head: -26, near: [-22, 6], far: [22, 8] },
+      sleeping: { pelvis: [56, 108], torso: -22, head: 24, near: [-130, -62], far: [-122, -48], nearArm: [-6, -60], farArm: [-40, 160], planted: { x: 100, y: 108, rot: 180 } },
     },
   },
-  // Crouched low on the fox's back like a rider at full tilt.
+  // Crouched low on the fox's back like a shinobi gripping its fur: knees deep, weight over the feet.
   ninja: {
-    lift: { idle: -30, cheering: -30, thinking: -30, fighting: -30, sleeping: -22 },
+    scale: 0.8,
+    deck: { idle: 110, thinking: 110, fighting: 118, cheering: 98, sleeping: 170 },
     seat: {
-      idle: { pelvis: [74, 124], torso: 22, near: [-70, 44], far: [-56, 40] },
-      thinking: { pelvis: [76, 126], torso: 16, head: 14, near: [-66, 40], far: [-52, 36] },
-      fighting: { pelvis: [72, 122], torso: 28, near: [-76, 48], far: [-60, 44] },
-      cheering: { pelvis: [76, 116], torso: 4, head: -8, near: [-60, 40], far: [-46, 36] },
+      idle: { pelvis: [78, 104], torso: 24, head: -14, near: [-96, 70], far: [-70, 74] },
+      thinking: { pelvis: [78, 104], torso: 14, head: 10, near: [-92, 66], far: [-66, 70], planted: null },
+      fighting: { pelvis: [78, 106], torso: 30, head: -20, near: [-104, 76], far: [-76, 80] },
+      cheering: { pelvis: [70, 100], torso: -10, head: -6, near: [-86, 64], far: [-64, 66] },
+      sleeping: { pelvis: [58, 158], torso: -8, head: 34, near: [-96, -40], far: [-88, -34], nearArm: [-40, -56], farArm: [-30, -62], stow: true },
     },
   },
-  // The Somersault: a gentle float with the knees soft.
+  // The Somersault: a soft knees-bent float, a lunge to fight, the crane in victory, cross-legged meditation at rest.
   wukong: {
-    lift: { idle: -12, cheering: -12, thinking: -12, fighting: -12, sleeping: -12 },
+    scale: 0.94,
+    deck: { idle: 157, thinking: 157, fighting: 158, cheering: 156, sleeping: 160 },
     seat: {
-      idle: { pelvis: [80, 105], torso: 4, near: [-24, 12], far: [22, 14] },
-      thinking: { pelvis: [80, 105], torso: 0, head: 10, near: [-18, 10], far: [16, 10] },
-      fighting: { pelvis: [78, 110], torso: 12, near: [-48, 16], far: [48, 30] },
-      cheering: { pelvis: [80, 100], torso: 0, head: -6, near: [-94, 30], far: [4, 0] },
+      idle: { pelvis: [80, 104], torso: 4, head: -4, near: [-26, 16], far: [16, 20] },
+      thinking: { pelvis: [80, 104], torso: 2, head: 12, near: [-20, 14], far: [12, 16], planted: null },
+      fighting: { pelvis: [78, 112], torso: 14, near: [-62, 20], far: [52, 34] },
+      cheering: { pelvis: [80, 101], torso: 0, head: -6, near: [-98, 34], far: [8, 4] },
+      sleeping: { pelvis: [80, 150], torso: 2, head: 18, near: [-84, 112], far: [-70, 120] },
     },
   },
 };
 
+/** Lowest point Shadow rests on: the soles, a knee on the ground, or the seat (viewBox y, before lift). */
+export function contactY(p: ShadowPose): number {
+  const sk = skeleton(p);
+  const ys = (['near', 'far'] as const).flatMap((s) => [sk.parts[s].foot.y + 6.5, sk.parts[s].shin.y + 4.8]);
+  return Math.max(...ys, p.pelvis[1] + 7);
+}
+
 const merge = (base: ShadowPose, s: Stance | undefined): ShadowPose => (s ? { ...base, ...s } : base);
 
-type Resolved = ShadowPose & { prop?: Prop; ride?: { set: ShadowSet; pose: MascotPose; lift: number } };
+export interface Ride {
+  set: ShadowSet;
+  pose: MascotPose;
+  /** translate-y of the figure (feet onto the deck). */
+  lift: number;
+  scale: number;
+  /** Shadow's ground line in figure coordinates (where a planted weapon's end rests). */
+  ground: number;
+}
+type Resolved = ShadowPose & { prop?: Prop; ride?: Ride };
 
 /** The pose Shadow takes for a mascot state, given what it wears (and rides). */
 export function resolvePose(pose: MascotPose, o: ShadowOutfit): Resolved {
@@ -371,11 +413,24 @@ export function resolvePose(pose: MascotPose, o: ShadowOutfit): Resolved {
   else if (pose === 'thinking') p = BASE.thinking;
   else p = merge(BASE[pose], w === 'fists' ? undefined : STANCES[w][pose]);
   if (!ride) return p;
-  if (pose !== 'sleeping') {
-    const seat = RIDE[ride].seat[pose];
-    p = { ...p, pelvis: seat.pelvis, torso: seat.torso ?? p.torso, head: seat.head ?? p.head, near: { ...p.near, leg: seat.near }, far: { ...p.far, leg: seat.far } };
-  }
-  return { ...p, ride: { set: ride, pose, lift: RIDE[ride].lift[pose] } };
+  const m = RIDE[ride];
+  const s = m.seat[pose];
+  p = {
+    ...p,
+    pelvis: s.pelvis,
+    torso: s.torso ?? p.torso,
+    head: s.head ?? p.head,
+    near: { arm: s.nearArm ?? p.near.arm, leg: s.near },
+    far: { arm: s.farArm ?? p.far.arm, leg: s.far },
+    ...(s.weapon !== undefined ? { weapon: s.weapon } : {}),
+    ...(s.offhand !== undefined ? { offhand: s.offhand } : {}),
+    ...(s.twoHand !== undefined ? { twoHand: s.twoHand } : {}),
+  };
+  if (s.stow) p = { ...p, planted: undefined, weapon: null, offhand: null };
+  // Not planted (no ground to plant it in): the weapon rests on the shoulder, held by the hand at the chin.
+  if (s.planted !== undefined) p = s.planted ? { ...p, planted: s.planted } : { ...p, planted: undefined, weapon: s.weapon ?? -38, offhand: s.offhand ?? -30 };
+  const ground = contactY(p);
+  return { ...p, ride: { set: ride, pose, lift: m.deck[pose] - ground, scale: m.scale, ground } };
 }
 
 /** One attack as timed poses, starting and ending in the weapon's fighting stance (for the boss bar). */

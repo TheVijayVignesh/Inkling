@@ -41,6 +41,11 @@
   const P = $derived(frame ?? resolved);
   const prop = $derived(frame ? undefined : resolved.prop);
   const ride = $derived(resolved.ride);
+  /** The mount's art, drawn in two layers: behind Shadow and in front of it (a chariot's guard, the fox's flank). */
+  const MOUNTS = { wukong: Cloud, dragon: RiverDragon, devil: BoneChariot, ninja: ShadowFox } as const;
+  const Mount = $derived(ride ? MOUNTS[ride.set] : null);
+  /** Scene scale (the mount's own, times the figure's usual 1.04). */
+  const k = $derived(1.04 * (ride?.scale ?? 1));
   const aura = $derived.by(() => {
     const s = fullSet(outfit);
     return s ? AURA[s] : null;
@@ -53,11 +58,12 @@
     return { x0: Math.min(...xs) - 6, y0: Math.min(...ys) - 14, x1: Math.max(...xs) + 6, y1: Math.max(...ys) + 8 };
   });
   const weapon = $derived(shadowItem(outfit.weapon));
-  /** Planted at rest: the chosen end in the ground (ground at y 171), upright. */
+  /** Planted at rest: the chosen end in the ground (y 171, or the mount's surface), upright. */
   const planted = $derived.by(() => {
     if (!P.planted || !weapon?.plant) return null;
     const tip = weapon.plant.end === 'tip';
-    return { x: P.planted.x, y: tip ? 171 - weapon.plant.reach + 2 : 171 - weapon.plant.reach, rot: tip ? 180 : 0 };
+    const g = ride?.ground ?? 171;
+    return { x: P.planted.x, y: tip ? g - weapon.plant.reach + 2 : g - weapon.plant.reach, rot: tip ? 180 : 0 };
   });
   const sk = $derived(skeleton(P));
   /** Worn armour pieces, drawn back to front in this order on every part. */
@@ -111,15 +117,15 @@
   aria-hidden="true"
   data-pose={pose}
   data-outfit={worn}
+  data-ride={ride?.set}
 >
   <Materials {uid} />
   {#if !ride || ride.set === 'wukong'}<ellipse cx="80" cy="171" rx="46" ry="4" fill={C.line} opacity="0.28" />{/if}
-  <g transform="translate(80 171) scale(1.04) translate(-80 -171)">
-  {#if ride?.set === 'wukong'}<Cloud />
-  {:else if ride?.set === 'dragon'}<RiverDragon pose={ride.pose} />
-  {:else if ride?.set === 'devil'}<BoneChariot pose={ride.pose} />
-  {:else if ride?.set === 'ninja'}<ShadowFox pose={ride.pose} />{/if}
-  <g transform={ride ? `translate(0 ${ride.lift})` : undefined}>
+  <!-- Riding: the mount's art (a dragon's dive, a chariot's ground) stays inside the frame; Shadow and its weapon may not. -->
+  {#if ride}<defs><clipPath id="{uid}-frame"><rect x={80 - 80 / k} y="-200" width={160 / k} height={371 + 9 / k} /></clipPath></defs>{/if}
+  <g transform="translate(80 171) scale({k}) translate(-80 -171)">
+  {#if Mount && ride}<g clip-path="url(#{uid}-frame)"><Mount pose={ride.pose} layer="back" {flare} /></g>{/if}
+  <g transform={ride ? `translate(0 ${ride.lift.toFixed(2)})` : undefined}>
   {#if aura}<Aura color={aura} {box} {flare} {uid} />{/if}
   {#if prop === 'throne'}<BoneThrone />{/if}
 
@@ -159,6 +165,7 @@
   {@render leg('near')}
   {@render arm('near', Weapon && P.weapon !== null ? Weapon : null, 'main')}
   </g>
+  {#if Mount && ride}<g clip-path="url(#{uid}-frame)"><Mount pose={ride.pose} layer="front" {flare} /></g>{/if}
   </g>
 </svg>
 
