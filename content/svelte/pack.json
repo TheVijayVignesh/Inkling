@@ -356,13 +356,15 @@
         "svelte-s1-file-a",
         "svelte-s1-file-b",
         "svelte-s1-file-c",
-        "svelte-s1-file-d"
+        "svelte-s1-file-d",
+        "svelte-s1-file-e",
+        "svelte-s1-file-f"
       ],
       "steps": [
         {
           "kind": "explain",
           "title": "What Svelte is for",
-          "text": "A web page is built from three languages. HTML says what is on the page: headings, paragraphs, buttons. CSS says how it looks: colours, sizes, spacing. JavaScript says what it does, such as reacting to a click. Svelte lets you build a page from components: self-contained pieces such as a button, a card or a menu. Each component is one `.svelte` file that holds its own HTML, CSS and JavaScript. Svelte is a compiler: before the page reaches the browser, it turns each component into plain JavaScript that builds that piece of the page.",
+          "text": "A web page is built from three languages. HTML says what is on the page, marking each thing with tags in angle brackets: headings, paragraphs, buttons. CSS says how it looks: colours, sizes, spacing. JavaScript says what it does, such as reacting to a click. Svelte lets you build a page from components: self-contained pieces such as a button, a card or a menu. Each component is one `.svelte` file that holds its own HTML, CSS and JavaScript. Svelte is a compiler: before the page reaches the browser, it turns each component into plain JavaScript that builds that piece of the page.",
           "code": "<h1>Hello, world!</h1>\n<p>This whole file is a component.</p>"
         },
         {
@@ -386,14 +388,14 @@
         {
           "kind": "explain",
           "title": "Attributes",
-          "text": "An opening tag can carry attributes: extra settings written as `name=\"value\"` after the tag name. In `<a href=\"/order\">`, the `href` attribute says where the link goes. `<img src=\"/cat.png\" alt=\"A cat\" />` shows the picture stored at `src`, and `alt` describes it for people who can't see it. Some elements, like `<img>`, have no content and no closing tag; in Svelte you end them with `/>`. A tag name in lower case is always an HTML element. A component is a piece of a page, so it has no `<html>` or `<body>`: the app provides those.",
+          "text": "An opening tag can carry attributes: extra settings written as `name=\"value\"` after the tag name. In `<a href=\"/order\">`, the `href` attribute says where the link goes. `<img src=\"/cat.png\" alt=\"A cat\" />` shows the picture stored at `src`, and `alt` describes it for people who can't see it. Some elements, like `<img>`, have no content and no closing tag; you may end them with `/>`, as these lessons do, but an ordinary element such as `<p>` always needs its closing tag. A tag name in lower case is always an HTML element. A component is a piece of a page, so it has no `<html>` or `<body>`: the app provides those.",
           "code": "<a href=\"/order\">Order now</a>\n<img src=\"/cat.png\" alt=\"A cat asleep on a chair\" />"
         },
         {
           "kind": "explain",
           "title": "A component's three parts",
-          "text": "A `.svelte` file has up to three parts. The `<script>` block holds JavaScript, such as variables and functions. The markup, everything outside the script and style blocks, is the HTML for what appears on the page. The `<style>` block holds CSS, the rules for how things look; the Scoped styles lesson teaches you to read it, and here it makes the heading teal. Every part is optional. A file has at most one ordinary `<script>` block, and it must be closed with `</script>`. Mistakes like these stop the compiler with an error that names the line, before anything runs.",
-          "code": "<script>\n  const product = 'Lamp';\n  const price = 40;\n</script>\n\n<h1>{product}</h1>\n<p>Price: {price} EUR</p>\n\n<style>\n  h1 { color: teal; }\n</style>"
+          "text": "A `.svelte` file has up to three parts, in any order. The `<script>` block holds JavaScript, such as variables and functions. The markup, everything outside the script and style blocks, is the HTML for what appears on the page. The `<style>` block holds CSS, the rules for how things look; the Scoped styles lesson teaches it, and here it makes the heading teal. Every part is optional. A file has at most one ordinary `<script>` block, closed with `</script>`; a mistake here stops the compiler with an error. Writing `<script lang=\"ts\">`, as the example does, makes the script TypeScript: JavaScript plus type notes such as `: string`, which Svelte removes. Chapter 1 shows how to read them.",
+          "code": "<script lang=\"ts\">\n  const product: string = 'Lamp';\n  const price: number = 40;\n</script>\n\n<h1>{product}</h1>\n<p>Price: {price} EUR</p>\n\n<style>\n  h1 { color: teal; }\n</style>"
         },
         {
           "kind": "explain",
@@ -404,7 +406,7 @@
         {
           "kind": "explain",
           "title": "Where a component appears",
-          "text": "A Svelte app starts by mounting one root component, usually `App.svelte`: Svelte creates it and puts its elements into the page. Every other component appears inside it. To use another component, import it in the script, as in `import Header from './Header.svelte';`, then write a tag with that name, `<Header />`, where it should go. Component names start with a capital letter; that is how Svelte tells them apart from HTML elements such as `<p>`. In these lessons, the live preview mounts the lesson's component as the root, just as an app mounts `App.svelte`.",
+          "text": "A Svelte app starts by mounting one root component, usually `App.svelte`: Svelte creates it and puts its elements into the page, which is called mounting. Every other component appears inside it. To use another component, import it in the script, as in `import Header from './Header.svelte';`, then write a tag with that name, `<Header />`, where it should go. Component names start with a capital letter; that is how Svelte tells them apart from HTML elements such as `<p>`. In these lessons, the live preview mounts the lesson's component as the root, just as an app mounts `App.svelte`.",
           "code": "<script>\n  import Header from './Header.svelte';\n</script>\n\n<Header />\n<p>Welcome to the shop.</p>"
         },
         {
@@ -419,7 +421,7 @@
           "kind": "recap",
           "points": [
             "HTML elements have an opening tag, content and a closing tag with `/`; attributes add settings.",
-            "A `.svelte` file is one component: `<script>`, markup and `<style>`, all optional.",
+            "A `.svelte` file is one component: `<script>` (or `<script lang=\"ts\">`), markup and `<style>`, all optional.",
             "The script runs once; `{name}` in the markup shows its value.",
             "An app mounts one root component; others are imported and used as `<Name />`."
           ]
@@ -437,6 +439,10 @@
         {
           "title": "Svelte docs: .svelte files",
           "url": "https://svelte.dev/docs/svelte/svelte-files"
+        },
+        {
+          "title": "Svelte docs: TypeScript",
+          "url": "https://svelte.dev/docs/svelte/typescript"
         }
       ]
     },
@@ -450,7 +456,10 @@
         "svelte-s1-expressions-a",
         "svelte-s1-expressions-b",
         "svelte-s1-expressions-c",
-        "svelte-s1-expressions-d"
+        "svelte-s1-expressions-d",
+        "svelte-s1-expressions-e",
+        "svelte-s1-expressions-f",
+        "svelte-s1-expressions-g"
       ],
       "steps": [
         {
@@ -480,7 +489,7 @@
         {
           "kind": "explain",
           "title": "Properties and methods",
-          "text": "Many values carry information and tools of their own, reached with a dot. A property is a value stored on another value: `word.length` is the number of letters in a string, `items.length` the number of items in an array. A method is a function stored on a value, so you call it with parentheses: `word.toUpperCase()` gives the word in capitals, and `items.join(' + ')` joins an array's items into one string with the text you pass between each pair. Both give a new value and leave the original alone. The example shows 6 letters: SVELTE and pen + ink + pad (3 things).",
+          "text": "Many values carry information and tools of their own, reached with a dot. A property is a value stored on another value: `word.length` is the number of letters in a string, `items.length` the number of items in an array. A method is a function stored on a value, so you call it with parentheses: `word.toUpperCase()` gives the word in capitals, and `items.join(' + ')` joins an array's items into one string with the text you pass between each pair. These three give a new value and leave the original alone (`push`, which you met in JavaScript, is different: it changes the array). The example shows 6 letters: SVELTE and pen + ink + pad (3 things).",
           "code": "<script>\n  const word = 'svelte';\n  const items = ['pen', 'ink', 'pad'];\n</script>\n\n<p>{word.length} letters: {word.toUpperCase()}</p>\n<p>{items.join(' + ')} ({items.length} things)</p>"
         },
         {
@@ -492,14 +501,14 @@
         {
           "kind": "explain",
           "title": "Inside attributes",
-          "text": "Attribute values can be computed too. Mix braces into quoted text, as in `href=\"/users/{user}\"`, which builds the text /users/kim, or use braces alone as the whole value: `href={url}`. When an attribute has the same name as the variable that holds its value, `src={src}` can be shortened to `{src}`, as the image here does. Its `alt` mixes text and braces, giving Avatar of kim. With braces alone, a value that isn't text is passed as it is: `disabled={soldOut}` makes a button unclickable when `soldOut` is true, and leaves the attribute out when it is false.",
-          "code": "<script>\n  const user = 'kim';\n  const src = '/avatars/kim.png';\n</script>\n\n<a href=\"/users/{user}\">Profile of {user}</a>\n<img {src} alt=\"Avatar of {user}\" />"
+          "text": "Attribute values can be computed too. Mix braces into quoted text, as in `href=\"/users/{user}\"`, which builds /users/kim, or use braces alone as the whole value, as in `data-state={status}`. When an attribute has the same name as the variable that holds its value, `src={src}` can be shortened to `{src}`, as the image here does. Two kinds of name show up a lot. `aria-label` gives an element a name that screen readers, software that reads a page aloud, announce: a button showing only \"x\" needs one. A name starting with `data-` is yours to invent, to store a value such as open that styles and code can read. The button here has aria-label Remove kim and data-state open.",
+          "code": "<script>\n  const user = 'kim';\n  const src = '/avatars/kim.png';\n  const status = 'open';\n</script>\n\n<a href=\"/users/{user}\">Profile of {user}</a>\n<img {src} alt=\"Avatar of {user}\" />\n<button aria-label=\"Remove {user}\" data-state={status}>x</button>"
         },
         {
           "kind": "explain",
           "title": "How values become text",
-          "text": "Whatever the braces produce is turned into text. Numbers show their digits, and `true` and `false` show as those words. `null` and `undefined` show nothing at all, which is handy for a value that isn't there yet. Text is shown exactly as it is and never read as HTML: if `name` holds `<b>Ann</b>`, the page shows those angle brackets instead of bold text. That protects the page when the text was typed by a user. In the example the second paragraph shows Done: true, missing: [].",
-          "code": "<script>\n  const name = '<b>Ann</b>';\n  const gone = undefined;\n</script>\n\n<p>Hello {name}</p>\n<p>Done: {true}, missing: [{gone}]</p>"
+          "text": "Whatever the braces produce is turned into text. Numbers show their digits, and `true` and `false` show as those words. `null` and `undefined` show nothing at all, which is handy for a value that isn't there yet. Text is shown exactly as it is and never read as HTML: if `name` holds `<b>Ann</b>`, the page shows those angle brackets, not bold text, which protects the page from text a user typed. An attribute such as `disabled` is either on or off: `disabled={soldOut}` leaves the button enabled when `soldOut` is false. Other attributes are left out only for `null` or `undefined`. The example shows Done: true, missing: [].",
+          "code": "<script>\n  const name = '<b>Ann</b>';\n  const gone = undefined;\n  const soldOut = false;\n</script>\n\n<p>Hello {name}</p>\n<p>Done: {true}, missing: [{gone}]</p>\n<button disabled={soldOut}>Buy</button>"
         },
         {
           "kind": "watch",
@@ -515,7 +524,7 @@
             "`{expression}` shows the value of one expression as text.",
             "Properties (`.length`) and methods (`.toUpperCase()`, `.join(sep)`) work in braces.",
             "`a ? b : c` chooses between two values; statements such as `if` belong in the script.",
-            "Braces work in attribute values; `{src}` is short for `src={src}`."
+            "Braces work in attribute values, such as `aria-label` and `data-` ones; `{src}` is short for `src={src}`."
           ]
         }
       ],
@@ -548,13 +557,16 @@
         "svelte-s1-styles-a",
         "svelte-s1-styles-b",
         "svelte-s1-styles-c",
-        "svelte-s1-styles-d"
+        "svelte-s1-styles-d",
+        "svelte-s1-styles-e",
+        "svelte-s1-styles-f",
+        "svelte-s1-styles-g"
       ],
       "steps": [
         {
           "kind": "explain",
           "title": "CSS: rules for how things look",
-          "text": "CSS describes how elements look, as a list of rules. A rule starts with a selector, which picks the elements to style, followed by a declaration block in curly braces. Each declaration inside it is a property, a colon, a value and a semicolon: `color: teal;` sets the property `color` to the value `teal`. So the rule in the example makes every paragraph teal and 18 pixels tall. On an ordinary web page, every rule applies to the whole page. In a Svelte component, as this lesson shows, a rule stays inside its component.",
+          "text": "CSS describes how elements look, as a list of rules. A rule starts with a selector, which picks the elements to style, followed by a declaration block in curly braces. Each declaration inside it is a property, a colon, a value and a semicolon: `color: teal;` sets the property `color` to the value `teal`. The rule in the example makes every paragraph teal, with text 18 pixels (`px`, the dots a screen is made of) in size. Others you will meet: `font-weight: bold`, `font-style: italic` and `text-decoration: line-through` (crossed out). On an ordinary web page, every rule applies to the whole page. In a Svelte component, as this lesson shows, a rule stays inside its component.",
           "code": "<p>A paragraph</p>\n\n<style>\n  p {\n    color: teal;\n    font-size: 18px;\n  }\n</style>"
         },
         {
@@ -577,25 +589,25 @@
         {
           "kind": "explain",
           "title": "Only this component",
-          "text": "Rules in a component's `<style>` block apply only to elements written in that same file. You can use short selectors such as `p` or `.note` without changing other components, and two components can each have a `.note` that looks different. That includes components it shows: a `<p>` inside a child component is written in the child's file, so the parent's `p` rule doesn't reach it. If no element in the file matches a selector, Svelte warns \"Unused CSS selector\" and leaves the rule out. The block can go anywhere at the top level of the file; by convention it comes last.",
-          "code": "<p class=\"note\">Saved</p>\n\n<style>\n  .note { color: green; }\n</style>"
-        },
-        {
-          "kind": "explain",
-          "title": "How it works",
-          "text": "Svelte scopes styles when it compiles the component. It makes up a class name for the component, such as `svelte-1abc2de`, adds it to every element that one of its selectors could match, and rewrites each selector to require it: `.note` becomes `.note.svelte-1abc2de`. Elements in other components never get that class, so the rule can't reach them. You never write these names yourself; you would only see them by inspecting the page in the browser's developer tools. The comments in the example show what the compiled page and rule look like.",
+          "text": "Rules in a component's `<style>` block apply only to elements written in that same file, so short selectors such as `p` or `.note` are safe, and two components can each have a `.note` that looks different. A `<p>` inside a child component is written in the child's file, so the parent's `p` rule doesn't reach it. Svelte does this when it compiles: it makes up a class such as `svelte-1abc2de`, adds it to the matching elements, and rewrites `.note` to `.note.svelte-1abc2de`, as the comments show. If no element in the file matches a selector, Svelte warns \"Unused CSS selector\" and leaves the rule out. A warning is a note: the component still runs.",
           "code": "<p class=\"note\">Saved</p>\n<!-- on the page: <p class=\"note svelte-1abc2de\">Saved</p> -->\n\n<style>\n  /* compiled to .note.svelte-1abc2de */\n  .note { color: green; }\n</style>"
         },
         {
           "kind": "explain",
-          "title": "Classes from values",
-          "text": "The `class` attribute takes an expression like any other attribute, so the script can decide which class an element gets: `class={done ? 'done' : 'todo'}`. Here `done` is true, so the paragraph gets the class `done` and is crossed out; set it to false and it would get `todo` and be bold. This is the usual way to show a state such as selected or failed, while the look itself stays in the `<style>` block. These rules are still scoped: an element whose class is computed gets the component's generated class too.",
-          "code": "<script>\n  const done = true;\n</script>\n\n<p class={done ? 'done' : 'todo'}>Water the plants</p>\n\n<style>\n  .done { text-decoration: line-through; }\n  .todo { font-weight: bold; }\n</style>"
+          "title": "Styling a state",
+          "text": "How an element looks often depends on its state. The script can choose a class, as in `class={done ? 'done' : 'todo'}`, while the look stays in the `<style>` block; the element still gets the generated class, so these rules stay scoped. The markup can also carry a value in an attribute, and an attribute selector picks on it: `[data-state=\"open\"]` matches elements whose `data-state` is exactly open; a value such as opened doesn't match. A pseudo-class adds a condition the browser tracks: `button:hover` matches a button only while the pointer is over it. Here the first paragraph is crossed out, and the button is teal, crimson under the pointer.",
+          "code": "<script>\n  const done = true;\n</script>\n\n<p class={done ? 'done' : 'todo'}>Water the plants</p>\n<button data-state=\"open\">Menu</button>\n\n<style>\n  .done { text-decoration: line-through; }\n  .todo { font-weight: bold; }\n  [data-state=\"open\"] { color: teal; }\n  button:hover { color: crimson; }\n</style>"
+        },
+        {
+          "kind": "explain",
+          "title": "Custom properties",
+          "text": "A custom property is a value you name yourself. Its name starts with two dashes: `--accent: crimson;` stores crimson under that name. Where a value is expected, `var(--accent)` reads it back, so a colour used in many rules is changed in one place. Custom properties are inherited: an element uses the value set on itself or on the nearest element around it. In the example `.list` sets `--accent`, so both items are crimson. The paragraph is outside the list, has no `--accent`, and uses the fallback after the comma in `var(--accent, gray)`: gray.",
+          "code": "<ul class=\"list\">\n  <li>Tea</li>\n  <li>Cake</li>\n</ul>\n<p>Outside</p>\n\n<style>\n  .list { --accent: crimson; }\n  li { color: var(--accent, gray); }\n  p { color: var(--accent, gray); }\n</style>"
         },
         {
           "kind": "explain",
           "title": "Global on purpose",
-          "text": "Sometimes you do want a rule for the whole page, for example to remove the space around `<body>`. Wrap the selector in `:global(...)` and Svelte leaves it unscoped: `:global(body)` matches the page's body element, and `:global(p)` would style every paragraph on the page, in every component. Use it rarely. Scoped styles are what keep components from changing each other by accident. In the example, the body rule is global and the `p` rule is still scoped to this component.",
+          "text": "Sometimes you do want a rule for the whole page, for example to remove the space around `<body>`. Wrap the selector in `:global(...)` and Svelte leaves it unscoped: `:global(body)` matches the page's body element, and `:global(p)` would style every paragraph on the page, in every component. Use it rarely. Scoped styles are what keep components from changing each other by accident. In the example, the body rule is global; the `p` rule, which sets `line-height`, the space between lines, is still scoped to this component.",
           "code": "<p>Text</p>\n\n<style>\n  :global(body) { margin: 0; }\n  p { line-height: 1.5; }\n</style>"
         },
         {
@@ -609,10 +621,10 @@
         {
           "kind": "recap",
           "points": [
-            "`<style>` rules apply to this component's own markup only.",
-            "Svelte adds a generated class to keep them scoped.",
+            "`<style>` rules apply to this component's own markup only, using a generated class.",
             "They don't reach into child components; `:global(...)` styles the whole page.",
-            "Unused selectors are dropped with a warning."
+            "Unused selectors are dropped with a warning, which is a note, not an error.",
+            "`[data-state=\"open\"]`, `:hover` and `var(--name)` style by state and shared values."
           ]
         }
       ],
@@ -628,6 +640,10 @@
         {
           "title": "Svelte docs: Scoped styles",
           "url": "https://svelte.dev/docs/svelte/scoped-styles"
+        },
+        {
+          "title": "Svelte docs: :global",
+          "url": "https://svelte.dev/docs/svelte/global-styles"
         }
       ]
     },
@@ -641,7 +657,10 @@
         "svelte-s1-onclick-a",
         "svelte-s1-onclick-b",
         "svelte-s1-onclick-c",
-        "svelte-s1-onclick-d"
+        "svelte-s1-onclick-d",
+        "svelte-s1-onclick-e",
+        "svelte-s1-onclick-f",
+        "svelte-s1-onclick-g"
       ],
       "steps": [
         {
@@ -683,13 +702,13 @@
         {
           "kind": "explain",
           "title": "The event object",
-          "text": "The browser calls a handler with one argument: an event object describing what happened. `event.type` is the kind of event, such as \"click\", and `event.target` is the element it happened on. Most click handlers don't need it and leave the parameter out, which is allowed. Other events work the same way: `oninput` fires each time the user types in a text box, where `event.target.value` is the text typed so far, and `onkeydown` fires on a key press. In the example, typing \"hi\" prints h, then hi; clicking the button prints click.",
+          "text": "The browser calls a handler with one argument: an event object describing what happened. `event.type` is the kind of event, such as \"click\", and `event.target` is the element it happened on. JavaScript ignores an argument a function has no parameter for, so most click handlers leave the parameter out. Other events work the same way: `oninput` fires each time the user types in an `<input>`, the HTML element for a text box, where `event.target.value` is the text typed so far, and `onkeydown` fires on a key press. In the example, typing \"hi\" prints h, then hi; clicking the button prints click.",
           "code": "<input oninput={(event) => console.log(event.target.value)} />\n<button onclick={(event) => console.log(event.type)}>Which event?</button>"
         },
         {
           "kind": "explain",
           "title": "Buttons for actions",
-          "text": "Put click handlers on `<button>` elements, not on paragraphs or other text. A button can be reached with the Tab key and pressed with Enter or Space, so people who use a keyboard or a screen reader can use it too; a clickable paragraph can't be reached that way. A button also looks like something to press, so people know it does something. The example uses a named function, `save`, which is the clearest choice when the handler needs no arguments.",
+          "text": "Put click handlers on `<button>` elements, not on paragraphs or other text. A button can be reached with the Tab key and pressed with Enter or Space, so people who use a keyboard or a screen reader can use it too; a clickable paragraph, heading or list item can't be reached that way. A button also looks like something to press, so people know it does something. The example uses a named function, `save`, which is the clearest choice when the handler needs no arguments.",
           "code": "<script>\n  function save() {\n    console.log('saved');\n  }\n</script>\n\n<button onclick={save}>Save</button>"
         },
         {
@@ -739,13 +758,15 @@
         "svelte-s1-counter-a",
         "svelte-s1-counter-b",
         "svelte-s1-counter-c",
-        "svelte-s1-counter-d"
+        "svelte-s1-counter-d",
+        "svelte-s1-counter-e",
+        "svelte-s1-counter-f"
       ],
       "steps": [
         {
           "kind": "explain",
           "title": "State: what the page remembers",
-          "text": "Most pages change while you use them: a counter goes up, a menu opens. The values that change over time and decide what is on screen are called state. Svelte's job is to keep the page in step with your state: you change a variable and the page follows, without writing code to find and update the right element. You mark a variable as state with `$state`, which is a rune: a keyword built into Svelte, starting with `$`. Runes look like function calls but are instructions to the compiler, so they only work in Svelte files. In the example, each click flips `open`, and the button text follows.",
+          "text": "Most pages change while you use them: a counter goes up, a menu opens. The values that change over time and decide what is on screen are called state. Svelte's job is to keep the page in step with your state: you change a variable and the page follows, without writing code to find and update the right element. You mark a variable as state with `$state`, which is a rune: a keyword built into Svelte, starting with `$`. Runes look like function calls but are instructions to the compiler, so they only work in Svelte files: `.svelte`, and modules named `.svelte.js` or `.svelte.ts`. In the example, each click flips `open`, and the button text follows.",
           "code": "<script>\n  let open = $state(false);\n  function toggle() {\n    open = !open;\n  }\n</script>\n\n<button onclick={toggle}>{open ? 'Close' : 'Open'} menu</button>"
         },
         {
@@ -763,7 +784,7 @@
         {
           "kind": "explain",
           "title": "Why a plain let stays put",
-          "text": "The markup is first drawn from the values the variables have when the component is created. A click handler can change a variable later, but with a plain `let` nothing tells Svelte to draw that part again, so the page keeps showing the old value. In the example, each click really does add 1 to `n`, yet the button keeps saying Clicks: 0, and Svelte warns that `n` is updated but not declared with `$state`. This is the rule in runes mode, which this course always uses: a component that uses any rune, like `$state` for `label` here, is in runes mode. (Older Svelte code without runes worked differently.)",
+          "text": "The markup is first drawn from the values the variables have when the component is created. A click handler can change a variable later, but with a plain `let` nothing tells Svelte to draw that part again, so the page keeps showing the old value. In the example, each click really does add 1 to `n`, yet the button keeps saying Clicks: 0, and Svelte warns that `n` is updated but not declared with `$state`; a warning is a note, and the component still runs. This is the rule in runes mode, which this course always uses: a component that uses any rune, like `$state` for `label` here, is in runes mode. (Older Svelte code without runes worked differently.)",
           "code": "<script>\n  let n = 0;\n  let label = $state('Clicks');\n</script>\n\n<button onclick={() => n++}>{label}: {n}</button>"
         },
         {
@@ -827,7 +848,8 @@
         "svelte-s1-components-a",
         "svelte-s1-components-b",
         "svelte-s1-components-c",
-        "svelte-s1-components-d"
+        "svelte-s1-components-d",
+        "svelte-s1-components-e"
       ],
       "steps": [
         {
@@ -845,7 +867,7 @@
         {
           "kind": "explain",
           "title": "Using one component in another",
-          "text": "A component uses another by importing it in its script and writing it as a tag. The tag name must start with a capital letter: `<Badge />` is the imported component, while a lower-case tag such as `<badge />` is read as an HTML element called badge, which browsers don't know and show as nothing. A component tag with no content can close itself with `/>`. In the example, the page shows the heading, the badge's NEW, then the paragraph.",
+          "text": "A component uses another by importing it in its script (the path ends in `.svelte`) and writing it as a tag. The name you import it under becomes the tag, and it must start with a capital letter: `<Badge />` is the imported component, while a lower-case tag such as `<badge />` is read as an HTML element called badge, which browsers don't know and show as nothing; Svelte warns about it too. (A dotted name such as `<ui.Badge>` also counts as a component.) A component tag with no content can close itself with `/>`. In the example, the page shows the heading, the badge's NEW, then the paragraph.",
           "code": "<script>\n  import Badge from './Badge.svelte';\n</script>\n\n<h3>Wireless mouse</h3>\n<Badge />\n<p>In stock</p>",
           "files": {
             "Badge.svelte": "<span>NEW</span>"
@@ -854,7 +876,7 @@
         {
           "kind": "explain",
           "title": "Each instance has its own state",
-          "text": "Writing `<Counter />` twice creates two instances: two separate copies of the component on the page. Each instance runs the component's script for itself, so each gets its own variables, including its own `$state`. Clicking one counter changes only that counter. In the example, the first button is clicked twice and the second once, so they show 2 and 1. To share a value between instances, the parent must own it and pass it down, which the Props lesson shows.",
+          "text": "Writing `<Counter />` twice creates two instances: two separate copies of the component on the page. Each instance runs the component's script for itself, so each gets its own variables, including its own `$state`. Clicking one counter changes only that counter. In the example, the first button is clicked twice and the second once, so they show 2 and 1. To share a value between instances, the parent must own it and pass it down as a prop; a child reports back by calling a function the parent passed in (the Props and Events lessons).",
           "code": "<script>\n  import Counter from './Counter.svelte';\n</script>\n\n<Counter />\n<Counter />",
           "files": {
             "Counter.svelte": "<script>\n  let count = $state(0);\n</script>\n\n<button onclick={() => count++}>{count}</button>"
@@ -862,25 +884,26 @@
         },
         {
           "kind": "explain",
-          "title": "Expressions in markup, revisited",
-          "text": "Inside `{ }` any JavaScript expression works, including the ones from the JavaScript chapters: indexing and methods such as `items[1].toUpperCase()`, a template literal such as `` {`${price * qty}`} ``, or a conversion such as `{String(price * qty)}`. Each produces one value, shown as text. Two braces side by side, `{price}{qty}`, show the two values next to each other, 203 here, not their product. Text outside braces, such as `price * qty`, is shown as written.",
-          "code": "<script>\n  const price = 20;\n  const qty = 3;\n  const items = ['pen', 'ink'];\n</script>\n\n<p>{price * qty} {`${price * qty}`} {String(price * qty)}</p>\n<p>{price}{qty} price * qty</p>\n<p>{items[1].toUpperCase()}</p>"
+          "title": "Instance script and module script",
+          "text": "The normal `<script>` runs once for each instance, when it is created; it does not run again when state changes. A `<script module>` block runs once, when the file is first loaded, and every instance shares what it declares. Use it for values that belong to the file, not to one instance. The instance script can read them, but the module script cannot read the instance's variables. In the example, two `<Tally />` stand side by side and each button is clicked once: the log reads `total 1, own 1`, then `total 2, own 1`. (The preview below mounts the file only once, so there both counts move together.)",
+          "code": "<script module>\n  let total = 0; // one copy, shared\n</script>\n\n<script>\n  let own = $state(0);\n  function add() {\n    total++;\n    own++;\n    console.log(`total ${total}, own ${own}`);\n  }\n</script>\n\n<button onclick={add}>Add</button>"
         },
         {
           "kind": "watch",
-          "text": "Press \"Render the snippet\", then click both buttons in the preview: each keeps its own count. (The lesson's own snippet imports an `Avatar` component, which a lesson preview can't load, so this example uses one file.)",
+          "text": "Press \"Render the snippet\", then click both buttons in the preview: they move together, because both read the one `likes` variable of this single component. Two instances of a component, as in the examples above, would each have their own.",
           "code": "<script>\n  let likes = $state(0);\n</script>\n\n<button onclick={() => likes++}>Likes: {likes}</button>\n<button onclick={() => likes++}>Likes: {likes}</button>"
         },
         {
           "kind": "gotcha",
-          "text": "A component instance has its own state; a local variable is not shared with other instances."
+          "text": "A variable in `<script module>` is shared by every instance. If each instance should have its own copy, declare it in the normal `<script>`."
         },
         {
           "kind": "recap",
           "points": [
             "Import a component and write it as a capitalised tag: `<Badge />`.",
-            "A lower-case tag is always an HTML element.",
-            "Every instance runs its own script and has its own state."
+            "A capitalised tag is a component; a lower-case tag with no dot is an HTML element.",
+            "Every instance runs its own script and has its own state.",
+            "`<script module>` runs once and is shared by all instances."
           ]
         }
       ],
@@ -909,7 +932,10 @@
         "svelte-s1-props-a",
         "svelte-s1-props-b",
         "svelte-s1-props-c",
-        "svelte-s1-props-d"
+        "svelte-s1-props-d",
+        "svelte-s1-props-e",
+        "svelte-s1-props-f",
+        "svelte-s1-props-g"
       ],
       "steps": [
         {
@@ -936,7 +962,7 @@
         {
           "kind": "explain",
           "title": "Defaults",
-          "text": "A default in the destructuring, `let { currency = 'USD', tax = 0 } = $props();`, is used when the parent doesn't pass that prop. As in JavaScript, it applies only when the value is `undefined`: passing `name={undefined}` uses the default, but `null` and `\"\"` are real values and are kept. `null` then shows as nothing. In the example, the three greetings show [guest], [] and [].",
+          "text": "A default in the destructuring, `let { currency = 'USD', tax = 0 } = $props();`, is used when the parent doesn't pass that prop. As in JavaScript, it applies only when the value is `undefined`: passing `name={undefined}` uses the default, but `null` and `\"\"` are real values and are kept. `null` then shows as nothing. A default can be any expression, such as `tags = []` or `onsave = () => {}`. In the example, the three greetings show [guest], [] and [].",
           "code": "<script>\n  import Greeting from './Greeting.svelte';\n</script>\n\n<Greeting name={undefined} />\n<Greeting name={null} />\n<Greeting name=\"\" />",
           "files": {
             "Greeting.svelte": "<script>\n  let { name = 'guest' } = $props();\n</script>\n\n<p>[{name}]</p>"
@@ -952,6 +978,30 @@
           }
         },
         {
+          "kind": "explain",
+          "title": "Order and renaming",
+          "text": "On an element, later attributes win and nothing is merged: in `<button class={klass} title=\"default\" {...rest}>`, a `title` passed by the caller replaces the default, while `{...rest}` written first would let the element's own attributes win. Destructuring can also rename: `class: klass` copies the prop called `class` into a variable called `klass`, needed because `class` is a reserved word in JavaScript and cannot name a variable. In the example, `Btn` is written that way with a default class `btn`, and `<Btn class=\"big\" title=\"outer\" />` renders class big and title outer.",
+          "code": "<script>\n  import Btn from './Btn.svelte';\n</script>\n\n<Btn class=\"big\" title=\"outer\" />",
+          "files": {
+            "Btn.svelte": "<script>\n  let { class: klass = 'btn', ...rest } = $props();\n</script>\n\n<button class={klass} title=\"default\" {...rest}>Go</button>"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Live props and who owns them",
+          "text": "A prop you destructure stays linked to the parent: when the parent's value changes, the variable changes too. A value you work out once in the script, such as `let d = n * 2`, does not: that line runs once and `d` keeps its first result (Svelte warns about it, and `$derived`, in Chapter 2, is the fix). A child may assign to a prop, but only its own copy changes until the parent next sets it. If the parent passed an object from its `$state`, changing a property inside the child changes the parent's object, because both share the same reactive object (Svelte warns); call a callback prop instead. In the example, `Doubler` shows `{n} {d}`; after Raise it shows 2 2.",
+          "code": "<script>\n  import Doubler from './Doubler.svelte';\n  let n = $state(1);\n</script>\n\n<button onclick={() => n++}>Raise</button>\n<Doubler {n} />",
+          "files": {
+            "Doubler.svelte": "<script>\n  let { n } = $props();\n  let d = n * 2;\n</script>\n\n<p>{n} {d}</p>"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Reading TypeScript props",
+          "text": "Many real components start with `<script lang=\"ts\">`, which allows TypeScript: JavaScript plus type notes. A type note such as `: number` says what kind of value something holds. Your editor checks it, but Svelte removes it when compiling, so the browser never sees it. Props are usually described by an `interface Props`, a list of prop names and types, where `?` marks an optional prop, and attached after the pattern: `let { amount = 12 }: Props = $props();`. To read such a file, mentally delete the `interface` and every `: Type` after a name, then read the logic that is left. The example shows 12 USD.",
+          "code": "<script lang=\"ts\">\n  interface Props {\n    amount?: number;\n    currency?: string;\n  }\n\n  let { amount = 12, currency = 'USD' }: Props = $props();\n</script>\n\n<p>{amount} {currency}</p>"
+        },
+        {
           "kind": "watch",
           "text": "Press \"Render the snippet\". The preview mounts the lesson component on its own, with no props, so `title` falls back to Untitled and `rest` is empty."
         },
@@ -964,7 +1014,8 @@
           "points": [
             "The parent passes props as attributes; the child reads them with `let { a, b } = $props()`.",
             "Defaults apply only to missing or undefined props; `null` and `\"\"` are kept.",
-            "`...rest` collects the other props; `{...rest}` spreads them onto an element as attributes."
+            "`...rest` collects the other props; `{...rest}` spreads them onto an element, and later attributes win.",
+            "Destructured props stay live, a value computed once from them does not, and `: Type` notes are only for the editor."
           ]
         }
       ],
@@ -974,16 +1025,16 @@
           "url": "https://svelte.dev/tutorial/svelte/declaring-props"
         },
         {
-          "title": "Svelte tutorial: Default values",
-          "url": "https://svelte.dev/tutorial/svelte/default-values"
-        },
-        {
           "title": "Svelte tutorial: Spread props",
           "url": "https://svelte.dev/tutorial/svelte/spread-props"
         },
         {
           "title": "Svelte docs: $props",
           "url": "https://svelte.dev/docs/svelte/$props"
+        },
+        {
+          "title": "Svelte docs: TypeScript",
+          "url": "https://svelte.dev/docs/svelte/typescript"
         }
       ]
     },
@@ -997,7 +1048,9 @@
         "svelte-s1-bindable-a",
         "svelte-s1-bindable-b",
         "svelte-s1-bindable-c",
-        "svelte-s1-bindable-d"
+        "svelte-s1-bindable-d",
+        "svelte-s1-bindable-e",
+        "svelte-s1-bindable-f"
       ],
       "steps": [
         {
@@ -1033,10 +1086,20 @@
         {
           "kind": "explain",
           "title": "Binding inputs and state properties",
-          "text": "HTML inputs can be bound too: `bind:value={text}` keeps a text box and a variable in step, in both directions, and `bind:value` alone is short for `bind:value={value}`. A `$bindable` prop bound to an input passes typing all the way up to the parent. The parent can bind to a property of a state object, `bind:value={form.email}`, and the property is updated. In the example, typing ana@mail.io sets `form.email`, so the paragraph shows 11, its length.",
+          "text": "HTML inputs can be bound too: `bind:value={text}` keeps a text box and a variable in step, in both directions, and `bind:value` alone is short for `bind:value={value}`. A `$bindable` prop bound to an input passes typing all the way up to the parent. The parent can bind to a property of a state object, `bind:value={form.email}` (the State lesson covers `$state` objects), and the property is updated. In the example, typing ana@mail.io sets `form.email`, so the paragraph shows 11, its length.",
           "code": "<script>\n  import TextField from './TextField.svelte';\n  let form = $state({ email: '' });\n</script>\n\n<TextField bind:value={form.email} />\n<p>{form.email.length}</p>",
           "files": {
             "TextField.svelte": "<script>\n  let { value = $bindable('') } = $props();\n</script>\n\n<input bind:value />"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Forwarding a binding, and a rule",
+          "text": "A component in the middle can pass a binding along. `Panel` declares `count = $bindable(0)` too and writes `<Stepper bind:count />`, so a click inside `Stepper` changes `seats` in the page, two levels up. If `Panel` wrote `<Stepper {count} />` instead, the chain would be cut. One rule: when the child gives a bindable prop a fallback, the parent must bind a value that is not `undefined`. `let seats = $state()` starts as `undefined`, so `bind:count={seats}` throws when the page loads; start it as `$state(1)`. In the example, two clicks make seats 3.",
+          "code": "<script>\n  import Panel from './Panel.svelte';\n  let seats = $state(1);\n</script>\n\n<Panel bind:count={seats} />\n<p>{seats}</p>",
+          "files": {
+            "Panel.svelte": "<script>\n  import Stepper from './Stepper.svelte';\n  let { count = $bindable(0) } = $props();\n</script>\n\n<Stepper bind:count />",
+            "Stepper.svelte": "<script>\n  let { count = $bindable(0) } = $props();\n</script>\n\n<button onclick={() => count++}>+1</button>"
           }
         },
         {
@@ -1052,7 +1115,8 @@
           "points": [
             "Props flow down; a child assigning to a plain prop changes only its own copy.",
             "`$bindable` in the child plus `bind:prop={x}` in the parent makes it two-way.",
-            "`bind:value` keeps an input and a variable (or a state property) in step."
+            "`bind:value` keeps an input and a variable (or a state property) in step.",
+            "A middle component forwards with `bind:count`; the bound value must not be `undefined` when the child has a fallback."
           ]
         }
       ],
@@ -1081,7 +1145,10 @@
         "svelte-s1-state-a",
         "svelte-s1-state-b",
         "svelte-s1-state-c",
-        "svelte-s1-state-d"
+        "svelte-s1-state-d",
+        "svelte-s1-state-e",
+        "svelte-s1-state-f",
+        "svelte-s1-state-g"
       ],
       "steps": [
         {
@@ -1099,25 +1166,25 @@
         {
           "kind": "explain",
           "title": "Deep state",
-          "text": "`$state` works on objects and arrays too, and deeply: Svelte watches every property and item inside them. So you can change them in place, with `cart.qty++` or `steps.push(x)`, and every part of the markup that reads them updates. Array methods that change the array, such as `push`, count as changes. In the example, three clicks push 1, 2 and 3, and the paragraph shows 3: 1,2,3. (Svelte does this by wrapping the value in a proxy, an object that notices reads and writes.)",
-          "code": "<script>\n  let steps = $state([]);\n</script>\n\n<button onclick={() => steps.push(steps.length + 1)}>Add</button>\n<p>{steps.length}: {steps.join(',')}</p>"
+          "text": "`$state` works on objects and arrays too, and deeply: Svelte watches every property and item inside them. (It does this by wrapping the value in a proxy, an object that notices reads and writes.) You can change them in place, with `cart.qty++` or `steps.push(x)`, or replace the whole value, `steps = steps.filter(...)`, which assigns a new array; both ways update every part of the markup that reads them. In the example, three Adds give 3: 1,2,3, then Drop 2 replaces the array with one that lacks 2, so the paragraph shows 2: 1,3.",
+          "code": "<script>\n  let steps = $state([]);\n</script>\n\n<button onclick={() => steps.push(steps.length + 1)}>Add</button>\n<button onclick={() => (steps = steps.filter((s) => s !== 2))}>Drop 2</button>\n<p>{steps.length}: {steps.join(',')}</p>"
         },
         {
           "kind": "explain",
           "title": "Plain let, again",
-          "text": "In runes mode only `$state` variables update the page. A plain `let` can still be changed, but the markup that reads it is never redrawn, so it keeps showing its starting value. This is easy to miss when other values in the component are reactive. In the example, `booked` is a plain `let`: each click adds 1 to it, yet the paragraph stays at 10 seats left. Declaring it `let booked = $state(0)` fixes it.",
+          "text": "In runes mode only `$state` variables update the page. A plain `let` can still be changed, but the markup that reads it is never redrawn, so it keeps showing its starting value, and the compiler warns `non_reactive_update`. This is easy to miss when other values in the component are reactive. In the example, `booked` is a plain `let`: each click adds 1 to it, yet the paragraph stays at 10 seats left. Declaring it `let booked = $state(0)` fixes it. (A file is in runes mode once it uses any rune; a file with no rune at all follows the old rules, where this would redraw.)",
           "code": "<script>\n  let { capacity = 10 } = $props();\n  let booked = 0;\n</script>\n\n<button onclick={() => booked++}>Book</button>\n<p>{capacity - booked} seats left</p>"
         },
         {
           "kind": "explain",
           "title": "Copies taken from state don't follow it",
-          "text": "Reading a property out of state copies its current value into a normal variable. `let { qty } = cart;` runs once, when the script runs, so `qty` holds 1 for good; it is not linked to `cart.qty` afterwards. Markup that reads `cart.qty` directly follows every change. In the example, one click makes `cart.qty` 2 while `qty` stays 1, so the paragraph shows 1 / 2. To show a value worked out from state, read the state in the markup (or use `$derived`, Chapter 2).",
+          "text": "Reading a number, string or boolean out of state copies its current value into a normal variable. `let { qty } = cart;` runs once, when the script runs, so `qty` holds 1 for good; it is not linked to `cart.qty` afterwards. (An object property is different: you get the same proxy, so changes inside it still show.) Likewise `$state({ ...entry })` builds a separate object, and edits to it never reach `entry`. Markup that reads `cart.qty` directly follows every change. In the example, one click makes `cart.qty` 2 while `qty` stays 1, so the paragraph shows 1 / 2.",
           "code": "<script>\n  let cart = $state({ qty: 1 });\n  let { qty } = cart;\n</script>\n\n<button onclick={() => cart.qty++}>Add</button>\n<p>{qty} / {cart.qty}</p>"
         },
         {
           "kind": "explain",
           "title": "Form inputs bound to state",
-          "text": "`bind:value={form.name}` connects a text box to a property: typing writes into `form.name`, and changing `form.name` in code changes the box. A checkbox binds its ticked state with `bind:checked`. For the page to react, `form` itself must be state, `let form = $state({ ... })`; with a plain object, the bound values change but nothing redraws. In the example, typing Ana and ticking the box turns Pending into Ready: Ana.",
+          "text": "`bind:value={form.name}` connects a text box to a property: typing writes into `form.name`, and changing `form.name` in code changes the box. A checkbox binds its ticked state with `bind:checked`. For the page to react, `form` itself must be state, `let form = $state({ ... })`; with a plain object in runes mode, the bound values change but nothing redraws. (Without any rune in the file, the old rules apply and it would redraw, so keep `$state` here.) In the example, typing Ana and ticking the box turns Pending into Ready: Ana.",
           "code": "<script>\n  let form = $state({ name: '', agreed: false });\n</script>\n\n<input bind:value={form.name} />\n<input type=\"checkbox\" bind:checked={form.agreed} />\n<p>{form.agreed ? 'Ready: ' + form.name : 'Pending'}</p>"
         },
         {
@@ -1126,12 +1193,12 @@
         },
         {
           "kind": "gotcha",
-          "text": "A normal `let` is not rune state in runes mode; changing it does not provide the same reactive contract."
+          "text": "A plain `let` that a handler changes earns the compiler warning `non_reactive_update`: the handler runs, the page does not. Declare the variable with `$state`."
         },
         {
           "kind": "recap",
           "points": [
-            "`$state` is deep: changing properties or pushing to arrays updates the page.",
+            "`$state` is deep: change properties in place or replace the whole value, and the page updates.",
             "A plain `let` never updates the page in runes mode.",
             "A value copied out of state (`let { qty } = cart`) doesn't follow later changes.",
             "`bind:value` / `bind:checked` connect inputs to state properties."
@@ -1163,7 +1230,11 @@
         "svelte-s1-events-a",
         "svelte-s1-events-b",
         "svelte-s1-events-c",
-        "svelte-s1-events-d"
+        "svelte-s1-events-d",
+        "svelte-s1-events-e",
+        "svelte-s1-events-f",
+        "svelte-s1-events-g",
+        "svelte-s1-events-h"
       ],
       "steps": [
         {
@@ -1176,7 +1247,7 @@
             "onpick"
           ],
           "correct": 1,
-          "reveal": "A callback prop is just a function: the child calls it, and the parent's function sets `choice`."
+          "reveal": "A callback prop is a plain function: the child calls it, and the parent's function sets `choice`."
         },
         {
           "kind": "explain",
@@ -1203,28 +1274,45 @@
           }
         },
         {
+          "kind": "explain",
+          "title": "What is different in Svelte 5",
+          "text": "Three things differ from other frameworks and from older Svelte code you will find online. Event attributes are lower-case and case-sensitive: `onclick` works, `onClick` is an unknown attribute and the click does nothing. There are no event modifiers such as Vue's `@click.prevent`: call `event.preventDefault()` inside the handler. And older Svelte used `on:click` and `createEventDispatcher`; today handlers are `onclick` attributes and a child reports up with callback props. When the names match, `{onclick}` is short for `onclick={onclick}`, and handlers that arrive in `...rest` land on the element when you spread it. In the example, `Save` writes `<button {onclick}>`.",
+          "code": "<script>\n  import Save from './Save.svelte';\n  let saved = $state(0);\n</script>\n\n<Save onclick={() => saved++} />\n<p>Saved: {saved}</p>",
+          "files": {
+            "Save.svelte": "<script>\n  let { onclick } = $props();\n</script>\n\n<button {onclick}>Save</button>"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Events travel down, then up",
+          "text": "A click does not stay on the element you pressed. The browser sends the event down from the page root to that element (the capture phase), then back up (the bubble phase). `onclick` handlers run on the way up, so a handler on a parent also hears clicks inside it. Adding `capture` to the name, `onclickcapture`, runs the handler on the way down instead, before the child's. In the example, one click on the button logs `capture div`, `button`, then `bubble div`. Plain DOM code has the same switch: the last argument of `document.addEventListener('click', fn, true)` is `true` for capture.",
+          "code": "<div\n  onclickcapture={() => console.log('capture div')}\n  onclick={() => console.log('bubble div')}\n>\n  <button onclick={() => console.log('button')}>Go</button>\n</div>"
+        },
+        {
+          "kind": "explain",
+          "title": "Stopping, cancelling and comparing",
+          "text": "`event.stopPropagation()` ends the journey: handlers further along never run. `event.preventDefault()` cancels the browser's own action, such as following a link, but does not stop the journey. `pointerdown` fires the moment a button or finger goes down; `click` fires only after release. Svelte runs handlers for common events such as `click` from one listener at the app root, so a hand-made `addEventListener` that stops the event earlier stops them too; `on` from `svelte/events` keeps the order right. Every handler gets the same event object, so one can save it and another test `e === saved`. In the example, Same logs true, then div; Stop logs only stopped.",
+          "code": "<script>\n  let saved;\n</script>\n\n<div onclickcapture={(e) => (saved = e)} onclick={() => console.log('div')}>\n  <button onclick={(e) => console.log('same event:', e === saved)}>Same</button>\n  <button onclick={(e) => { e.stopPropagation(); console.log('stopped'); }}>Stop</button>\n</div>"
+        },
+        {
           "kind": "watch",
           "text": "Press \"Render the snippet\" and click Choose: the paragraph switches to Selected. No parent passed `onselect` here, so `onselect?.(\"maple\")` skips the call instead of failing."
         },
         {
           "kind": "gotcha",
-          "text": "A callback prop is an ordinary function value; Svelte does not synthesize a legacy component event from its name."
+          "text": "Older Svelte code writes `on:click` and dispatches events with `createEventDispatcher`. In Svelte 5, handlers are `onclick` attributes and a child talks up by calling a callback prop, which is an ordinary function value."
         },
         {
           "kind": "recap",
           "points": [
             "Handlers read variables when they run, not when the page was drawn.",
-            "A child reports to its parent by calling a callback prop such as `onchange(x)`.",
-            "Pass `fn` or `(x) => fn(x)`; `() => fn` and `() => fn()` lose the argument.",
-            "`cb?.(x)` calls a callback only if it was passed."
+            "A child reports up with a callback prop: pass `fn` or `(x) => fn(x)`, not `() => fn`; call an optional one with `cb?.(x)`.",
+            "Attributes are lower-case `onclick`, with no modifiers: call `preventDefault()` in the handler.",
+            "Events go down (capture, `onclickcapture`), then up (bubble); `stopPropagation()` ends the trip."
           ]
         }
       ],
       "sources": [
-        {
-          "title": "Svelte tutorial: DOM events",
-          "url": "https://svelte.dev/tutorial/svelte/dom-events"
-        },
         {
           "title": "Svelte tutorial: Component events",
           "url": "https://svelte.dev/tutorial/svelte/component-events"
@@ -1232,6 +1320,14 @@
         {
           "title": "Svelte docs: Basic markup: events",
           "url": "https://svelte.dev/docs/svelte/basic-markup"
+        },
+        {
+          "title": "Svelte docs: Migration guide: event changes",
+          "url": "https://svelte.dev/docs/svelte/v5-migration-guide"
+        },
+        {
+          "title": "MDN: Event bubbling and capture",
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Event_bubbling"
         }
       ]
     },
@@ -2565,13 +2661,16 @@
         "svelte-s1-routing-a",
         "svelte-s1-routing-b",
         "svelte-s1-routing-c",
-        "svelte-s1-routing-d"
+        "svelte-s1-routing-d",
+        "svelte-s1-routing-e",
+        "svelte-s1-routing-f",
+        "svelte-s1-routing-g"
       ],
       "steps": [
         {
           "kind": "explain",
           "title": "SvelteKit: from components to an app",
-          "text": "Svelte builds components; SvelteKit builds whole web apps from them. It decides which page to show for each URL (routing), loads the data a page needs, runs code on a server, handles forms and errors. This course teaches SvelteKit 3. A SvelteKit app is a project of files in agreed places, and SvelteKit calls the functions in them when a request arrives, so these files only run inside such an app. The lessons show them as files; the build checked what each example does by running its functions."
+          "text": "Svelte builds components; SvelteKit builds whole web apps from them. It decides which page to show for each URL (routing), loads the data a page needs, runs code on a server, handles forms and errors. This course teaches SvelteKit 3. A SvelteKit app is a project of files in agreed places, and SvelteKit calls the functions in them when a request arrives, so these files run only inside such an app. The lessons show them as file listings; the preview in each Watch it run step is only a stand-in component with sample data."
         },
         {
           "kind": "guess",
@@ -2592,18 +2691,30 @@
         {
           "kind": "explain",
           "title": "Parameters are strings",
-          "text": "A folder name in square brackets, such as `[id]`, is a parameter: it matches any one segment, and SvelteKit hands the value to the route's `load` function as `params.id`. Values come from the URL text, so they are always strings: for /invoices/9, `params.id` is '9', and `params.id + 1` joins text to make 91. Convert first, `Number(params.id)`, and check the result is a valid number before trusting it. `load` returns an object, which the page receives as its `data` prop (next lesson).",
+          "text": "A folder name in square brackets, such as `[id]`, is a parameter: it matches any one segment. SvelteKit calls the route's `load` function (next lesson) with one object whose `params` member holds the values; `load({ params })` picks `params` out of that object. Values come from the URL text, so they are always strings: for /invoices/9, `params.id` is '9', and `params.id + 1` joins text to make 91. Convert first, `Number(params.id)`, and check the result is a valid number before trusting it. What `load` returns reaches the page as its `data` prop.",
           "code": "// src/routes/invoices/[id]/+page.js\nexport function load({ params }) {\n  const nextId = params.id + 1;\n  const asNumber = Number(params.id) + 1;\n  return { nextId, asNumber };\n}"
         },
         {
           "kind": "explain",
           "title": "Rest parameters",
-          "text": "A folder named `[...path]` is a rest parameter: it matches any number of segments, slashes included, and `params.path` holds them all as one string. For /docs/guides/setup/linux, `params.path` is guides/setup/linux. Splitting it at the slashes with `split('/')` gives an array of the segments, 3 here. Rest parameters suit documentation pages or file browsers, where the depth of the path varies.",
+          "text": "A folder named `[...path]` is a rest parameter: it matches any number of segments, slashes included, and `params.path` holds them all as one string. For /docs/guides/setup/linux, `params.path` is guides/setup/linux. Splitting it at the slashes with `split('/')` gives an array of the segments, 3 here. It also matches zero segments: for /docs, `params.path` is an empty string, and splitting that gives an array of length 1, not 0. Rest parameters suit documentation pages or file browsers, where the depth varies.",
           "code": "// src/routes/docs/[...path]/+page.js\nexport function load({ params }) {\n  return { segments: params.path.split('/') };\n}"
         },
         {
+          "kind": "explain",
+          "title": "Matchers and optional parameters",
+          "text": "`[slug]` also takes /items/rocketship when you wanted numbers. A param matcher narrows it. In SvelteKit 3 you define matchers in `src/params.js` with `defineParams`; a matcher returns the value to accept it, or nothing to reject it. You name it in the folder, `[id=integer]`. If the matcher rejects, SvelteKit tries the other routes, and only then gives 404; routes whose parameter has a matcher rank above plain ones. Double brackets, `[[lang]]`, make a parameter optional: `[[lang]]/home` serves both /home and /fr/home, and `params.lang` is undefined for the first.",
+          "code": "// src/params.js\nimport { defineParams } from '@sveltejs/kit/params';\n\nexport const params = defineParams({\n  integer: (param) => (/^\\d+$/.test(param) ? param : undefined),\n});\n\n// src/routes/items/[id=integer]/+page.svelte   /items/42\n// src/routes/items/[slug]/+page.svelte         /items/new\n// src/routes/[[lang]]/home/+page.svelte        /home, /fr/home"
+        },
+        {
+          "kind": "explain",
+          "title": "Groups, layouts and special files",
+          "text": "A `+layout.svelte` wraps the pages below it with shared parts such as a header. A folder in parentheses, `(app)`, is a group: its routes share a layout, but the name adds nothing to the URL, so the dashboard is /dashboard. A page named `+page@.svelte` skips the groups' layouts and uses the root layout only. The files SvelteKit treats specially are `+page.svelte`, `+page.js`, `+page.server.js`, `+layout.svelte`, `+layout.js`, `+layout.server.js`, `+error.svelte` and `+server.js`; any other file in a route folder is ignored, so components can sit beside their page.",
+          "code": "src/routes/\n├── +layout.svelte\n├── (app)/\n│   ├── +layout.svelte\n│   ├── dashboard/\n│   │   └── +page.svelte\n│   └── settings/\n│       └── +page@.svelte\n└── (shop)/\n    └── cart/\n        └── +page.svelte"
+        },
+        {
           "kind": "watch",
-          "text": "Press \"Render the snippet\": this preview stands in for the page, showing the `data.name` its load function would return for /projects/7.",
+          "text": "Press \"Render the snippet\": this preview is only a stand-in component with sample data, showing the `data.name` the load function would return for /projects/7. The SvelteKit files are in the listings above.",
           "code": "<script>\n  let { data = { name: 'Project 7' } } = $props();\n</script>\n\n<h1>{data.name}</h1>"
         },
         {
@@ -2613,9 +2724,9 @@
         {
           "kind": "recap",
           "points": [
-            "Folders in `src/routes` are URL paths; `+page.svelte` is the page for its folder.",
-            "Each segment matches one folder; unmatched URLs give 404.",
-            "`[id]` matches one segment, `[...path]` any number; their values are strings."
+            "Folders in `src/routes` are URL paths; `+page.svelte` is the page for its folder, and unmatched URLs give 404.",
+            "`[id]` matches one segment, `[...path]` zero or more, `[[lang]]` is optional; their values are strings.",
+            "`[id=integer]` uses a matcher from `src/params.js`; `(group)` folders share a layout without changing the URL."
           ]
         }
       ],
@@ -2625,12 +2736,12 @@
           "url": "https://svelte.dev/docs/kit/routing"
         },
         {
-          "title": "SvelteKit docs: Advanced routing (rest parameters)",
-          "url": "https://svelte.dev/docs/kit/advanced-routing"
+          "title": "SvelteKit docs: Advanced routing: matchers",
+          "url": "https://svelte.dev/docs/kit/advanced-routing#Matching"
         },
         {
-          "title": "SvelteKit docs: Loading data",
-          "url": "https://svelte.dev/docs/kit/load"
+          "title": "SvelteKit docs: Advanced routing: groups and layouts",
+          "url": "https://svelte.dev/docs/kit/advanced-routing#Advanced-layouts"
         }
       ]
     },
@@ -2644,7 +2755,11 @@
         "svelte-s1-load-a",
         "svelte-s1-load-b",
         "svelte-s1-load-c",
-        "svelte-s1-load-d"
+        "svelte-s1-load-d",
+        "svelte-s1-load-e",
+        "svelte-s1-load-f",
+        "svelte-s1-load-g",
+        "svelte-s1-load-h"
       ],
       "steps": [
         {
@@ -2666,24 +2781,36 @@
         },
         {
           "kind": "explain",
+          "title": "What load receives",
+          "text": "SvelteKit calls `load` with one object, the event, and `load({ url, fetch })` picks members out of it by name (destructuring). The ones used in this chapter: `params`, the route's parameter values; `url`, the requested URL, where `url.pathname` is its path (/search for /search?q=lamp) and `url.searchParams` its query; `fetch`, SvelteKit's own `fetch`, which also works while rendering on the server; `parent`, the layout data; `depends`, which registers a key (the last lesson). A server load also gets `locals` and `cookies`.",
+          "code": "// src/routes/search/+page.js\nexport async function load({ url, fetch }) {\n  const q = url.searchParams.get('q') ?? '';\n  const res = await fetch('/api/search?q=' + encodeURIComponent(q));\n  return { q, hits: await res.json() };\n}"
+        },
+        {
+          "kind": "explain",
           "title": "Layouts and merged data",
-          "text": "A `+layout.svelte` wraps every page in its folder and below, for shared parts such as a header; it shows the page where it writes `{@render children()}`. A `+layout.js` load provides data too. A page's `data` is all the layout loads above it and its own load merged into one object. The merge is shallow: when two return the same key, the page's value replaces the layout's whole value. In the example, both files export a function named `load`, and the page's `site` replaces the layout's, so `data.site.theme` is undefined, while `user` comes from the layout.",
+          "text": "A `+layout.svelte` wraps every page in its folder and below; it shows the page where it writes `{@render children()}`. A `+layout.js` or `+layout.server.js` load provides data too. A page's `data` is all the layout loads above it and its own load merged into one object. The merge is shallow: when two return the same key, the page's value replaces the layout's whole value. In the example, both files export a function named `load`, and the page's `site` replaces the layout's, so `data.site.theme` is undefined, while `user` comes from the layout.",
           "code": "// src/routes/+layout.js\nexport function load() {\n  return { site: { name: 'Inkling', theme: 'dark' }, user: 'Ada' };\n}\n\n// src/routes/pricing/+page.js\nexport function load() {\n  return { site: { name: 'Pricing' } };\n}"
         },
         {
           "kind": "explain",
           "title": "Reading layout data: parent",
-          "text": "A page's `load` can read the data of the layout loads above it with `await parent()`. That is useful when the page's data depends on the layout's, such as a greeting for the signed-in user. The page's returned object is still merged on top afterwards, so a key it returns replaces the layout's. In the example, the greeting is built from the layout's user, Ada, but the page also returns `user`, so `data.user.name` is Guest.",
-          "code": "// src/routes/inbox/+page.js\nexport async function load({ parent }) {\n  const { user } = await parent();\n  return { greeting: 'Hi ' + user.name, user: { name: 'Guest' } };\n}"
+          "text": "A page's `load` can read the data of the layout loads above it with `await parent()`. That is useful when its data depends on the layout's, such as a greeting for the signed-in user. The page's returned object is still merged on top afterwards, so a key it returns replaces the layout's: here the greeting uses the layout's user, Ada, but the page also returns `user`, so `data.user.name` is Guest. Awaiting `parent()` waits for the layout loads, so start independent work, like the `fetch` above it, first; otherwise the requests run one after another, a waterfall.",
+          "code": "// src/routes/inbox/+page.js\nexport async function load({ parent }) {\n  const stats = fetch('/api/stats');\n  const { user } = await parent();\n  return { greeting: 'Hi ' + user.name, user: { name: 'Guest' } };\n}"
         },
         {
           "kind": "explain",
           "title": "Universal and server load",
-          "text": "A `load` in `+page.js` is universal: it runs on the server for the first page a visitor opens, and in the browser when they move to the page by a link. One in `+page.server.js` runs only on the server; the browser fetches its result when needed. Only server-only code may use secrets: database modules under `#lib/server` and private settings from `$app/env/private`. Code in `+page.js` can't, since it also runs in the browser, and browser-only features aren't safe there either, since it also runs on the server."
+          "text": "A `load` in `+page.js` is universal. For a visitor's first page it runs on the server while the page is rendered, then again in the browser while the page hydrates (becomes interactive), reusing the `fetch` responses; after that it runs in the browser whenever they follow a link to the page. So a `console.log` in it appears twice at first. One in `+page.server.js` runs only on the server. Secrets, such as database modules under `#lib/server` and private settings from `$app/env/private` (the server lesson explains both), belong there; `+page.js` can't use them, since it also runs in the browser."
+        },
+        {
+          "kind": "explain",
+          "title": "Both files, and what crosses the wire",
+          "text": "A route may have both files. The server `load` runs first, and its result goes not to the page but to the universal `load`, as its `data` argument; the page receives what the universal one returns, so spread `data` to keep it. A server `load` must return data SvelteKit can serialise (turn into text to send to the browser). By default that is anything JSON can hold, plus `Date`, `Map`, `Set`, `BigInt` and `RegExp`; functions and instances of your own classes are not allowed.",
+          "code": "// src/routes/team/+page.server.js\nexport function load() {\n  return { members: 2, since: new Date('2020-01-01') };\n}\n\n// src/routes/team/+page.js\nexport function load({ data }) {\n  return { ...data, label: data.members + ' members' };\n}"
         },
         {
           "kind": "watch",
-          "text": "Press \"Render the snippet\": this preview stands in for the page with sample `data`, a title and two items.",
+          "text": "Press \"Render the snippet\": this preview is only a stand-in component with sample `data`, a title and two items.",
           "code": "<script>\n  let { data = { title: 'Inventory', items: [{ id: 1, label: 'Lamp' }, { id: 2, label: 'Desk' }] } } = $props();\n</script>\n\n<h1>{data.title}</h1>\n<ul>\n  {#each data.items as item (item.id)}\n    <li>{item.label}</li>\n  {/each}\n</ul>"
         },
         {
@@ -2693,10 +2820,10 @@
         {
           "kind": "recap",
           "points": [
-            "`load` returns the page's data; the page reads it as `data` from `$props()`.",
-            "Layout and page data merge shallowly; the page's keys replace the layout's.",
-            "`await parent()` reads layout data inside a page load.",
-            "`+page.js` runs on server and browser; `+page.server.js` only on the server, so only it may use secrets."
+            "`load` receives one event object (`params`, `url`, `fetch`, `parent`...) and returns the page's data; the page reads it as `data` from `$props()`.",
+            "Layout and page data merge shallowly; the page's keys replace the layout's. `await parent()` reads layout data but waits for it.",
+            "`+page.js` runs on the server, then again while hydrating, then in the browser on links; `+page.server.js` only on the server, with serialisable results.",
+            "With both files, the server result reaches the page through `data` in the universal `load`."
           ]
         }
       ],
@@ -2725,7 +2852,10 @@
         "svelte-s1-server-a",
         "svelte-s1-server-b",
         "svelte-s1-server-c",
-        "svelte-s1-server-d"
+        "svelte-s1-server-d",
+        "svelte-s1-server-e",
+        "svelte-s1-server-f",
+        "svelte-s1-server-g"
       ],
       "steps": [
         {
@@ -2753,17 +2883,29 @@
         {
           "kind": "explain",
           "title": "Server-only code",
-          "text": "Secrets such as database passwords must never reach the browser. SvelteKit treats some modules as server-only: anything under `#lib/server` (the `src/lib/server` folder), files named `*.server.js`, and `$app/env/private` (private settings). Only files that run solely on the server may import them: `+page.server.js`, `+layout.server.js`, `+server.js` and `src/hooks.server.js`. Importing one from `+page.svelte`, `+page.js`, or from any module those import, even indirectly (such as `src/lib/format.js` used by a page), is an error, so nothing leaks."
+          "text": "Secrets such as database passwords must never reach the browser. SvelteKit treats some modules as server-only: anything in a `server` folder outside `src/routes`, such as `src/lib/server` (imported as `#lib/server`), files with `.server` in the name, such as `secrets.server.js`, and `$app/env/private` (private settings). Only files that run solely on the server may import them: `+page.server.js`, `+layout.server.js`, `+server.js` and `src/hooks.server.js`. Importing one from `+page.svelte`, `+page.js`, or from any module those import, even indirectly (such as `src/lib/format.js` used by a page), is an error, so nothing leaks."
         },
         {
           "kind": "explain",
           "title": "Hooks and locals",
-          "text": "`src/hooks.server.js` can export a `handle` function that SvelteKit calls for every request, with the request `event` and a `resolve` function. `resolve(event)` runs the route, its loads and rendering, and returns the response. `event.locals` is an object for passing data, such as the signed-in user, from `handle` to the loads and endpoints of that request. Set it before calling `resolve`: anything assigned afterwards is too late, because the loads have already run. In the example, the order is right, so the page gets Ana.",
+          "text": "`src/hooks.server.js` can export a `handle` function that SvelteKit calls for each request it handles (static files and prerendered pages are served without it), with the request `event` and a `resolve` function. `resolve(event)` runs the route, its loads and rendering, and returns the response. `event.locals` is an object for passing data, such as the signed-in user, from `handle` to the loads and endpoints of that request. Set it before calling `resolve`: anything assigned afterwards is too late, because the loads have already run. Here the order is right, so the page gets Ana.",
           "code": "// src/hooks.server.js\nexport async function handle({ event, resolve }) {\n  event.locals.user = { name: 'Ana' };\n  return resolve(event);\n}\n\n// src/routes/account/+page.server.js (called by resolve)\nexport function load({ locals }) {\n  return { name: locals.user?.name ?? 'guest' };\n}"
         },
         {
+          "kind": "explain",
+          "title": "More hooks: sequence, handleFetch, handleError",
+          "text": "Several `handle` functions combine with `sequence(first, second)` from '@sveltejs/kit/hooks': the code before `resolve` runs in the order given, and the code after it in reverse. In the example, `authenticate` sets the user before `greet` reads it. `handleFetch` can rewrite a server-side `fetch` made through SvelteKit, for example to call an API at an internal address. `handleError` runs for errors thrown while handling a request: log them there, and return a small object to decide what the visitor sees. Redirects never reach it.",
+          "code": "// src/hooks.server.js\nimport { sequence } from '@sveltejs/kit/hooks';\n\nconst authenticate = async ({ event, resolve }) => {\n  event.locals.user = { name: 'Ana' };\n  return resolve(event);\n};\nconst greet = async ({ event, resolve }) => {\n  event.locals.hello = 'Hi ' + event.locals.user.name;\n  return resolve(event);\n};\n\nexport const handle = sequence(authenticate, greet);"
+        },
+        {
+          "kind": "explain",
+          "title": "Signing visitors in",
+          "text": "A common pattern: `handle` reads the session cookie with `event.cookies.get(...)`, looks the user up, and sets `event.locals.user`; every load and endpoint then checks that one place. Layouts do not protect endpoints: a `+layout` load never runs for a `+server.js` request, so each endpoint, or `handle` itself, must check `locals.user`. In the example, a visitor with a session cookie gets 200 from the orders endpoint, and one without gets 401 (not signed in).",
+          "code": "// src/hooks.server.js\nexport async function handle({ event, resolve }) {\n  const id = event.cookies.get('session');\n  event.locals.user = id ? await findUser(id) : null;\n  return resolve(event);\n}\n\n// src/routes/api/orders/+server.js\nexport function GET({ locals }) {\n  if (!locals.user) return Response.json({ error: 'sign in' }, { status: 401 });\n  return Response.json({ orders: [] });\n}"
+        },
+        {
           "kind": "watch",
-          "text": "Press \"Render the snippet\": this preview stands in for a page that shows the health endpoint's JSON.",
+          "text": "Press \"Render the snippet\": this preview is only a stand-in component, showing the health endpoint's JSON as a page might.",
           "code": "<script>\n  let { health = { status: 'ok', users: 3 } } = $props();\n</script>\n\n<p>Status: {health.status}, {health.users} users</p>"
         },
         {
@@ -2773,10 +2915,9 @@
         {
           "kind": "recap",
           "points": [
-            "`+server.js` exports handlers named after methods; a missing method gives 405.",
-            "Validate every value from `request.json()`; answer 400 for bad input.",
+            "`+server.js` exports handlers named after methods; a missing method gives 405. Validate every value from `request.json()`.",
             "`#lib/server`, `*.server.js` and `$app/env/private` may only be imported by server-only files.",
-            "Set `event.locals` in `handle` before `resolve(event)`."
+            "Set `event.locals` in `handle` before `resolve(event)`; `sequence` combines handlers, and layouts never guard `+server.js`."
           ]
         }
       ],
@@ -2792,6 +2933,10 @@
         {
           "title": "SvelteKit docs: Server-only modules",
           "url": "https://svelte.dev/docs/kit/server-only-modules"
+        },
+        {
+          "title": "SvelteKit docs: Auth",
+          "url": "https://svelte.dev/docs/kit/auth"
         }
       ]
     },
@@ -2805,7 +2950,11 @@
         "svelte-s1-actions-a",
         "svelte-s1-actions-b",
         "svelte-s1-actions-c",
-        "svelte-s1-actions-d"
+        "svelte-s1-actions-d",
+        "svelte-s1-actions-e",
+        "svelte-s1-actions-f",
+        "svelte-s1-actions-g",
+        "svelte-s1-actions-h"
       ],
       "steps": [
         {
@@ -2822,23 +2971,40 @@
         {
           "kind": "explain",
           "title": "Forms send named fields",
-          "text": "An HTML `<form method=\"POST\">` sends its fields to the server when submitted, without any JavaScript: the browser does it. Only fields with a `name` attribute are sent, under that name; an input with just an `id` sends nothing. In SvelteKit, `+page.server.js` exports `actions`, functions that receive these posts. `await request.formData()` gives the fields, and `data.get('title')` reads one by its name; a field that wasn't sent gives `null`. A form posting to the page runs the action called `default`.",
+          "text": "An HTML `<form method=\"POST\">` sends its fields to the server when submitted, without any JavaScript: the browser does it, to the current URL unless the form has an `action` attribute. Only fields with a `name` attribute are sent, under that name; an input with just an `id` sends nothing. In SvelteKit, `+page.server.js` exports `actions`, functions that receive these posts. `await request.formData()` gives the fields, and `data.get('title')` reads one by its name; a field that wasn't sent gives `null`. A form posting to the page runs the action called `default`.",
           "code": "// src/routes/tickets/+page.server.js\nexport const actions = {\n  default: async ({ request }) => {\n    const data = await request.formData();\n    return { title: data.get('title'), note: data.get('note') };\n  },\n};"
         },
         {
           "kind": "explain",
           "title": "Results reach the page as form",
-          "text": "What an action returns is passed to the page as its `form` prop (`let { form } = $props();`), and the page is shown again with it. To report a problem, return `fail(400, { missing: true })` from '@sveltejs/kit': the status says the request failed, and the object becomes `form`, so the page can show \"Title required\". A `fail` is not an error: it doesn't show the error page, and the page's `data` is unchanged. Without JavaScript, the browser receives the re-rendered page as the answer to its post, at the same URL."
+          "text": "What an action returns is passed to the page as its `form` prop (`let { form } = $props();`), and the page is shown again with it. To report a problem, return `fail(400, { missing: true })` from '@sveltejs/kit': the status says the request failed, and the object becomes `form`, so the page can show \"Title required\". Tests such as `email.includes('@')`, true when the text contains an @, decide when to fail. A `fail` is not an error: it doesn't show the error page, and the page's `data` is unchanged. Without JavaScript, the browser receives the re-rendered page as the answer to its post."
         },
         {
           "kind": "explain",
-          "title": "use:enhance and named actions",
-          "text": "`use:enhance` on the form, imported from '$app/forms', submits in the background when JavaScript is on: no full page reload, the page stays where it is, and `form` is updated with the result. After a successful action it also reruns the page's loads, so a list on the page shows the new item. A page can have several actions; `action=\"?/add\"` on the form calls the one named `add`. In the example, posting Tea, spaces only and Rice adds two todos, so the list has 4.",
+          "title": "use:enhance",
+          "text": "`use:enhance` on the form, imported from '$app/forms', submits it in the background when JavaScript is on. (`use:` attaches behaviour to an element; here, the form.) The page stays where it is, with no full reload, and `form` is updated with the result. After a successful action it also clears the form and reruns the page's loads, so a list on the page shows the new item. After a `fail` it does neither: the fields keep what the visitor typed, and the loads stay as they were.",
+          "code": "<script>\n  import { enhance } from '$app/forms';\n  let { form } = $props();\n</script>\n\n<form method=\"POST\" use:enhance>\n  <input name=\"title\" />\n  <button>Add</button>\n</form>\n<p>{form?.message}</p>"
+        },
+        {
+          "kind": "explain",
+          "title": "Named actions",
+          "text": "A page can have several actions, exported by name. `action=\"?/add\"` on the form calls the one named `add`, and a button's `formaction` can pick another. A page has either a `default` action or named ones, not both. Without JavaScript, the answer page then sits at /todos?/add instead of /todos. The `todos` array is module state: it lives as long as the server runs, unlike `locals`, which is rebuilt for each request. In the example, posting Tea, spaces only and Rice adds two todos, so the list has 4.",
           "code": "// src/routes/todos/+page.server.js\nimport { fail } from '@sveltejs/kit';\nconst todos = ['Buy milk', 'Call Ana'];\n\nexport const actions = {\n  add: async ({ request }) => {\n    const data = await request.formData();\n    const title = data.get('title')?.trim();\n    if (!title) return fail(400, { title });\n    todos.push(title);\n    return { success: true };\n  },\n};"
         },
         {
+          "kind": "explain",
+          "title": "After a successful post",
+          "text": "An action can end with `redirect(303, '/todos/7')`, which works as in a load: the visitor goes to the new page. For other behaviour, give `use:enhance` a function that returns a callback. A returned callback replaces the default: call `update()` inside it to get the default back, or `applyAction(result)` to only put the result into `form` (and follow a redirect), without clearing the form or rerunning loads. In the example, the fields and loads are left alone.",
+          "code": "<script>\n  import { enhance, applyAction } from '$app/forms';\n  let { form } = $props();\n\n  const keepFields = () => async ({ result }) => {\n    await applyAction(result);\n  };\n</script>\n\n<form method=\"POST\" use:enhance={keepFields}>\n  <input name=\"title\" />\n  <button>Add</button>\n</form>"
+        },
+        {
+          "kind": "explain",
+          "title": "POST only, and the origin check",
+          "text": "Actions answer only POST. A form without `method=\"POST\"` sends GET, which never runs an action, so the page just loads again. Posts from other sites are blocked too: in production, SvelteKit compares the request's `Origin` header with your own site and refuses a cross-site form post with 403 Forbidden (you may not do this). That defends against cross-site request forgery, where another site makes a visitor's browser submit your form. A site that must accept such posts lists their origins in `csrf.trustedOrigins` in its config."
+        },
+        {
           "kind": "watch",
-          "text": "Press \"Render the snippet\": this preview stands in for the page after a failed post, showing the message from `form`.",
+          "text": "Press \"Render the snippet\": this preview is only a stand-in component, showing the message from `form` after a failed post.",
           "code": "<script>\n  let { form = { message: 'Write something first' } } = $props();\n</script>\n\n<form method=\"POST\">\n  <textarea name=\"text\"></textarea>\n  <button>Post</button>\n</form>\n<p>{form?.message}</p>"
         },
         {
@@ -2848,10 +3014,9 @@
         {
           "kind": "recap",
           "points": [
-            "Forms send fields by `name`; an action reads them with `request.formData()`.",
-            "The action's return value is the page's `form`; `fail(status, data)` reports problems without an error page.",
-            "Without JavaScript the browser posts and gets the re-rendered page; `use:enhance` does it without a reload and reruns loads on success.",
-            "`action=\"?/name\"` calls a named action."
+            "Forms send fields by `name`; an action reads them with `request.formData()`; its return value is the page's `form`, and `fail(status, data)` reports problems without an error page.",
+            "`use:enhance` posts without a reload; on success it clears the form and reruns loads, on `fail` it does neither. `action=\"?/name\"` calls a named action.",
+            "Actions are POST only; cross-site form posts get 403 unless the origin is trusted."
           ]
         }
       ],
@@ -2862,7 +3027,11 @@
         },
         {
           "title": "SvelteKit docs: Progressive enhancement",
-          "url": "https://svelte.dev/docs/kit/form-actions#progressive-enhancement"
+          "url": "https://svelte.dev/docs/kit/form-actions#Progressive-enhancement"
+        },
+        {
+          "title": "SvelteKit docs: Configuration (csrf)",
+          "url": "https://svelte.dev/docs/kit/configuration"
         },
         {
           "title": "MDN: The form element",
@@ -2880,7 +3049,11 @@
         "svelte-s1-errors-a",
         "svelte-s1-errors-b",
         "svelte-s1-errors-c",
-        "svelte-s1-errors-d"
+        "svelte-s1-errors-d",
+        "svelte-s1-errors-e",
+        "svelte-s1-errors-f",
+        "svelte-s1-errors-g",
+        "svelte-s1-errors-h"
       ],
       "steps": [
         {
@@ -2897,24 +3070,35 @@
         {
           "kind": "explain",
           "title": "error() stops the load",
-          "text": "`error(404, 'Post not found')`, from '@sveltejs/kit', throws: the `load` stops at that line, so code after it never runs (here, `post.title` would have failed). SvelteKit catches it and shows an error page with that status and message. The page shown is the nearest `+error.svelte` above the route: for a load in `routes/blog/[slug]`, `routes/blog/+error.svelte` wins over `routes/+error.svelte`. Errors in the root layout use a fallback page instead.",
+          "text": "`error(404, 'Post not found')`, from '@sveltejs/kit', throws: the `load` stops at that line, so code after it never runs. (`posts.find(fn)` returns the first item for which `fn` is true, or undefined.) SvelteKit shows an error page with that status and message: the closest `+error.svelte`, starting in the route's own folder and walking up, so `routes/blog/[slug]`, then `routes/blog`, then `routes`. For a failing layout load, the search starts above that layout. If the root layout's load fails, SvelteKit uses `src/error.html`, a plain static page.",
           "code": "// src/routes/blog/[slug]/+page.server.js\nimport { error } from '@sveltejs/kit';\nconst posts = [{ slug: 'hello', title: 'Hello' }];\n\nexport function load({ params }) {\n  const post = posts.find((p) => p.slug === params.slug);\n  if (!post) error(404, 'Post not found');\n  return { title: post.title };\n}"
         },
         {
           "kind": "explain",
           "title": "redirect() and the order of checks",
-          "text": "`redirect(303, '/login')` also throws, and sends the visitor to another URL instead of showing the page; 303 is the usual status after a form post or for \"go and sign in\". Because each helper ends the load where it is called, the order of the checks decides what a visitor gets. In the example, an anonymous visitor is redirected before the admin check is reached; a member at /admin/users gets 403; an admin gets the data.",
-          "code": "// src/routes/billing/+page.server.js\nimport { error, redirect } from '@sveltejs/kit';\n\nexport function load({ locals, url }) {\n  if (!locals.user) redirect(303, '/login?next=' + url.pathname);\n  if (url.pathname.startsWith('/admin') && locals.user.role !== 'admin') error(403, 'Admins only');\n  return { user: locals.user };\n}"
+          "text": "`redirect(303, '/login')` also throws, and sends the visitor to another URL instead of showing the page. Each helper ends the load where it is called, so the order of the checks decides what a visitor gets. This layout load guards everything under /admin. `url` is the requested URL, `url.pathname` its path; `encodeURIComponent` escapes characters such as `/` so the path travels safely inside the query. An anonymous visitor is redirected before the role check; a member gets 403 Forbidden (you may not see this page); an admin gets the data.",
+          "code": "// src/routes/admin/+layout.server.js\nimport { error, redirect } from '@sveltejs/kit';\n\nexport function load({ locals, url }) {\n  if (!locals.user) {\n    redirect(303, '/login?next=' + encodeURIComponent(url.pathname));\n  }\n  if (locals.user.role !== 'admin') error(403, 'Admins only');\n  return { user: locals.user };\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Which redirect status",
+          "text": "The number tells the browser how to follow. 303 See Other means \"fetch the new URL with GET\", the right choice after a form post, because refreshing the new page then does not send the form again. 307 Temporary Redirect repeats the original method and body, so a POST would be sent again. 301 Moved Permanently says the move is forever: browsers and search engines remember it, so keep it for URLs that really moved. If the login page sends visitors back to the `next` value, follow it only when it starts with `/` and not `//`, or a link could send them to another site."
         },
         {
           "kind": "explain",
           "title": "try/catch catches them too",
-          "text": "Since `error()` and `redirect()` work by throwing, a surrounding `try...catch` catches them like any other error. In the example, finding nothing calls `error(404, ...)` inside `try`, the `catch` catches it and calls `error(500, ...)`, so the visitor gets 500 instead of 404. Keep these calls outside `try` blocks, or rethrow what you didn't mean to catch. Any other error thrown in a load, such as a TypeError, is unexpected: SvelteKit answers 500 with a generic \"Internal Error\" message, hiding the details.",
+          "text": "Since `error()` and `redirect()` work by throwing, a surrounding `try...catch` catches them like any other error. In the example, finding nothing calls `error(404, ...)` inside `try`, the `catch` catches it and calls `error(500, ...)`, so the visitor gets 500 instead of 404. Keep these calls outside `try` blocks, or rethrow what you didn't mean to catch (next part).",
           "code": "// src/routes/invoices/[id]/+page.server.js\nimport { error } from '@sveltejs/kit';\n\nexport async function load({ params }) {\n  try {\n    const invoice = null;\n    if (!invoice) error(404, 'Invoice not found');\n    return { invoice };\n  } catch {\n    error(500, 'Could not load invoice');\n  }\n}"
         },
         {
+          "kind": "explain",
+          "title": "Rethrowing, and unexpected errors",
+          "text": "When a `try` must surround these calls, rethrow them: `isHttpError(e)` is true for what `error()` threw, `isRedirect(e)` for what `redirect()` threw. Only real failures then become your own answer. Any other error nobody expected, such as a TypeError, is unexpected: SvelteKit answers 500 with the generic message \"Internal Error\", hiding the details from visitors, and passes it to the `handleError` hook (previous lesson) for logging. In the example, a missing invoice gives 404, and a failing database 500.",
+          "code": "// src/routes/invoices/[id]/+page.server.js\nimport { error, isHttpError, isRedirect } from '@sveltejs/kit';\nimport { findInvoice } from '#lib/server/invoices.js';\n\nexport async function load({ params }) {\n  try {\n    const invoice = await findInvoice(params.id);\n    if (!invoice) error(404, 'Invoice not found');\n    return { invoice };\n  } catch (e) {\n    if (isHttpError(e) || isRedirect(e)) throw e;\n    error(500, 'Could not load invoice');\n  }\n}"
+        },
+        {
           "kind": "watch",
-          "text": "Press \"Render the snippet\": this preview stands in for the error page for a missing project, showing the status and message.",
+          "text": "Press \"Render the snippet\": this preview is only a stand-in component for the error page of a missing project, showing the status and message.",
           "code": "<script>\n  let { status = 404, message = 'Project not found' } = $props();\n</script>\n\n<h1>{status}</h1>\n<p>{message}</p>"
         },
         {
@@ -2924,9 +3108,9 @@
         {
           "kind": "recap",
           "points": [
-            "`error(status, msg)` and `redirect(status, url)` throw, ending the load at that line.",
-            "The nearest `+error.svelte` above the route shows the error.",
-            "A `try...catch` around them swallows them; other thrown errors become a 500."
+            "`error(status, msg)` and `redirect(status, url)` throw, ending the load at that line; the closest `+error.svelte` shows the error, and `src/error.html` covers the root layout.",
+            "After a form post, redirect with 303 (GET), not 307 or 301.",
+            "A `try...catch` swallows them: keep them outside `try` or rethrow with `isHttpError`/`isRedirect`; other thrown errors become a generic 500."
           ]
         }
       ],
@@ -2937,11 +3121,15 @@
         },
         {
           "title": "SvelteKit docs: Loading data: redirects",
-          "url": "https://svelte.dev/docs/kit/load#redirects"
+          "url": "https://svelte.dev/docs/kit/load#Redirects"
         },
         {
           "title": "SvelteKit docs: Routing: +error",
           "url": "https://svelte.dev/docs/kit/routing#error"
+        },
+        {
+          "title": "MDN: 303 See Other",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/303"
         }
       ]
     },
@@ -2955,7 +3143,10 @@
         "svelte-s1-invalidation-a",
         "svelte-s1-invalidation-b",
         "svelte-s1-invalidation-c",
-        "svelte-s1-invalidation-d"
+        "svelte-s1-invalidation-d",
+        "svelte-s1-invalidation-e",
+        "svelte-s1-invalidation-f",
+        "svelte-s1-invalidation-g"
       ],
       "steps": [
         {
@@ -2977,7 +3168,13 @@
         {
           "kind": "explain",
           "title": "depends and invalidate",
-          "text": "To rerun loads on purpose, for example after data changed on the server, a load declares a dependency with `depends('app:board')`, a made-up key of the form name:something. Calling `invalidate('app:board')`, imported from '$app/navigation', reruns every load on the current page that depends on that key, layouts included, and the page shows the new data, without a reload. A universal load (`+page.js`, `+layout.js`) that calls `fetch(url)` depends on that exact URL, query included, so `invalidate('/api/tasks?status=open')` matches it and `invalidate('/api/tasks')` doesn't. A server load never depends on a fetched URL: give it `depends(...)`."
+          "text": "To rerun loads on purpose, for example after data changed on the server, a load declares a dependency with `depends('app:board')`, a made-up key of the form name:something. Calling `invalidate('app:board')`, imported from '$app/navigation', reruns every load on the current page that depends on that key, layouts included, and the page shows the new data, without a reload. A universal load (`+page.js`, `+layout.js`) that calls `fetch(url)` depends on that exact URL, query included, so `invalidate('/api/cards?col=todo')` matches it and `invalidate('/api/cards')` doesn't. A server load never depends on a fetched URL: give it `depends(...)`."
+        },
+        {
+          "kind": "explain",
+          "title": "Matching many URLs",
+          "text": "`invalidate` also accepts a function. SvelteKit calls it with the URL of each dependency of the page's loads, and reruns every load for which it returns true. That is how to match all of /api/tasks whatever its query: test `url.pathname`. `url.pathname.startsWith('/api/tasks')` is true when the path begins with that text, so it also matches /api/tasks/7; `url.pathname === '/api/tasks'` matches that one path with any query. In the example, the first test is true for /api/tasks?status=open and /api/tasks/7 but false for /api/users; the second only for the first.",
+          "code": "import { invalidate } from '$app/navigation';\n\n// every load that depends on a URL under /api/tasks\ninvalidate((url) => url.pathname.startsWith('/api/tasks'));\n\n// exactly the path /api/tasks, whatever the query\ninvalidate((url) => url.pathname === '/api/tasks');"
         },
         {
           "kind": "explain",
@@ -2986,8 +3183,14 @@
           "code": "// src/routes/board/+page.svelte (script)\n//   async function addCard() {\n//     await fetch('/api/cards', { method: 'POST', body });\n//     await invalidate('app:board');\n//   }"
         },
         {
+          "kind": "explain",
+          "title": "Links, goto and the page",
+          "text": "Following an `<a href>` link inside the app is a client-side navigation: SvelteKit swaps the page without a reload and reruns the loads that need it. `goto(url)` does the same from code and returns a promise. `afterNavigate(callback)` runs the callback when the component mounts and after every navigation, so call it while the component is being set up. `page` from '$app/state' is a reactive object, `page.url`, `page.params`, `page.data` and `page.form` among its members: `{page.url.pathname}` in a template updates on every navigation.",
+          "code": "<script>\n  import { goto, afterNavigate } from '$app/navigation';\n  import { page } from '$app/state';\n\n  afterNavigate(() => console.log('now at', page.url.pathname));\n</script>\n\n<button onclick={() => goto('/boards/2')}>Board 2</button>\n<p>Path: {page.url.pathname}</p>"
+        },
+        {
           "kind": "watch",
-          "text": "Press \"Render the snippet\": this preview stands in for the board with sample cards.",
+          "text": "Press \"Render the snippet\": this preview is only a stand-in component for the board, showing sample cards.",
           "code": "<script>\n  let { data = { cards: [{ id: 1, title: 'Plan' }, { id: 2, title: 'Build' }] } } = $props();\n</script>\n\n<ul>\n  {#each data.cards as card (card.id)}\n    <li>{card.title}</li>\n  {/each}\n</ul>"
         },
         {
@@ -2998,20 +3201,23 @@
           "kind": "recap",
           "points": [
             "On navigation, only loads whose params, url parts or parent changed rerun.",
-            "`depends(key)` + `invalidate(key)` rerun the loads that depend on the key.",
-            "A universal load that calls `fetch(url)` depends on that exact URL; a server load needs `depends(key)`.",
-            "`invalidate` reruns at once and changes no server data: await your change first."
+            "`depends(key)` + `invalidate(key)` rerun the loads that depend on the key; `invalidate(fn)` matches dependency URLs with a test. A universal load that calls `fetch(url)` depends on that exact URL; a server load needs `depends(key)`.",
+            "`invalidate` reruns at once and changes no server data: await your change first. Links and `goto` navigate in the app; `page` from `$app/state` follows the current page."
           ]
         }
       ],
       "sources": [
         {
           "title": "SvelteKit docs: Rerunning load functions",
-          "url": "https://svelte.dev/docs/kit/load#rerunning-load-functions"
+          "url": "https://svelte.dev/docs/kit/load#Rerunning-load-functions"
         },
         {
           "title": "SvelteKit docs: $app/navigation",
           "url": "https://svelte.dev/docs/kit/$app-navigation"
+        },
+        {
+          "title": "SvelteKit docs: $app/state",
+          "url": "https://svelte.dev/docs/kit/$app-state"
         }
       ]
     }
@@ -3050,7 +3256,7 @@
       "choices": [
         "`<p>Hello</p>`",
         "`<script>const n = 1;</script><p>{n}</p>`",
-        "`<style>p { color: red; }</style>`",
+        "`<h1>Hi</h1><style>h1 { color: red; }</style>`",
         "`<p>{price}</p>` (and nothing else)",
         "`<script>const n = 1;</script><script>const m = 2;</script><p>{n}</p>`"
       ],
@@ -3073,7 +3279,7 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "This component is saved as `PriceTag.svelte`. Another component imports it with `import PriceTag from './PriceTag.svelte';`. What tag does it write in its markup to show it? Type the tag.\n\n```svelte\n<script>\n  const total = '12 EUR';\n</script>\n\n<span>{total}</span>\n```",
+      "prompt": "This component is saved as `PriceTag.svelte`. Another component imports it with `import PriceTag from './PriceTag.svelte';`. What tag does it write in its markup to show it? Type the tag.\n\n```svelte\n<script>\n  const total = '12 EUR';\n</script>\n\n<strong>{total}</strong>\n```",
       "answerKey": {
         "accept": [
           "<PriceTag />",
@@ -3104,6 +3310,46 @@
         "Look at how the script block is closed."
       ],
       "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-file-e",
+      "conceptIds": [
+        "svelte-file"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Svelte refuses to compile this markup, which should show a heading and two paragraphs. Click the line with the mistake.\n\n```svelte\n<h1>Opening times</h1>\n<p>Open <strong>daily</p></strong>\n<p>Closed on Sundays</p>\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "An inner element must be closed before the element around it is."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-file-f",
+      "conceptIds": [
+        "svelte-file"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does this component show?\n\n```svelte\n<script lang=\"ts\">\n  const weight: number = 3;\n  const fruit: string = 'plums';\n</script>\n\n<p>{weight} kg of {fruit}</p>\n```",
+      "choices": [
+        "`3 kg of plums`",
+        "`weight kg of fruit`",
+        "`number kg of string`",
+        "An error: `: number` is not JavaScript"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "`lang=\"ts\"` allows type notes after a name; Svelte removes them and the rest runs as JavaScript."
+      ],
+      "difficulty": 3
     },
     {
       "id": "svelte-s1-expressions-a",
@@ -3185,6 +3431,77 @@
       "difficulty": 3
     },
     {
+      "id": "svelte-s1-expressions-e",
+      "conceptIds": [
+        "svelte-expressions"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blanks so the link goes to `/books/dune` and its aria-label reads `Read dune`.\n\n```svelte\n<script>\n  const slug = 'dune';\n</script>\n\n<a href=\"/books/___\" aria-label=\"Read ___\">Open</a>\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "{slug}",
+            "{ slug }"
+          ],
+          [
+            "{slug}",
+            "{ slug }"
+          ]
+        ]
+      },
+      "hints": [
+        "Braces can sit inside quoted attribute text, and they hold the variable name."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-expressions-f",
+      "conceptIds": [
+        "svelte-expressions"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "In each choice, `name` is `'<b>Ann</b>'`, `gone` is `undefined`, `flag` is `false` and `zero` is `0`. Select every paragraph that shows some visible text.",
+      "choices": [
+        "`<p>{name}</p>`",
+        "`<p>{gone}</p>`",
+        "`<p>{flag}</p>`",
+        "`<p>{zero}</p>`",
+        "`<p>{''}</p>`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Only `null` and `undefined` show nothing; the empty text `''` has no letters to show."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-expressions-g",
+      "conceptIds": [
+        "svelte-expressions"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What is the value of the button's `aria-label` attribute, as the browser sees it?\n\n```svelte\n<script>\n  const item = 'lamp';\n  const qty = 2;\n</script>\n\n<button aria-label=\"Remove {item}, {qty * 2} left\" data-state={qty > 1 ? 'many' : 'one'}>x</button>\n```",
+      "answerKey": {
+        "accept": [
+          "Remove lamp, 4 left"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Work out each pair of braces and leave the text between them as written."
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "svelte-s1-styles-a",
       "conceptIds": [
         "svelte-styles"
@@ -3260,9 +3577,10 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "The first paragraph should be italic, but it isn't, and Svelte warns `Unused CSS selector \".intros\"`. Click the line responsible.\n\n```svelte\n<p class=\"intro\">Welcome back</p>\n<p>Three new messages</p>\n\n<style>\n  .intros { font-style: italic; }\n</style>\n```",
+      "prompt": "The first paragraph should be italic, but it isn't, and Svelte warns `Unused CSS selector \".intros\"`. Click a line you could change to fix it.\n\n```svelte\n<p class=\"intro\">Welcome back</p>\n<p>Three new messages</p>\n\n<style>\n  .intros { font-style: italic; }\n</style>\n```",
       "answerKey": {
         "lines": [
+          1,
           5
         ]
       },
@@ -3270,6 +3588,79 @@
         "Compare the class in the markup with the selector, letter by letter."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-styles-e",
+      "conceptIds": [
+        "svelte-styles"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which paragraphs are crimson?\n\n```svelte\n<p class=\"tile\">One</p>\n<p class=\"tile hot\">Two</p>\n<p class=\"hot\">Three</p>\n\n<style>\n  .tile { font-style: italic; }\n  .tile.hot { color: crimson; }\n</style>\n```",
+      "choices": [
+        "Only \"Two\"",
+        "\"One\" and \"Two\"",
+        "\"Two\" and \"Three\"",
+        "All three"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "`.tile.hot`, with no space, needs both classes on the same element."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-styles-f",
+      "conceptIds": [
+        "svelte-styles"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Select every paragraph that is crimson.\n\n```svelte\n<p data-state=\"open\">One</p>\n<p data-state=\"closed\">Two</p>\n<p data-state=\"opened\">Three</p>\n<p data-state=\"open\">Four</p>\n<p class=\"open\">Five</p>\n\n<style>\n  [data-state=\"open\"] { color: crimson; }\n</style>\n```",
+      "choices": [
+        "\"One\"",
+        "\"Two\"",
+        "\"Three\"",
+        "\"Four\"",
+        "\"Five\""
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [
+        "`[data-state=\"open\"]` matches the attribute `data-state` only when its whole value is open."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-styles-g",
+      "conceptIds": [
+        "svelte-styles"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Select every item that ends up crimson.\n\n```svelte\n<ul class=\"menu\">\n  <li>Soup</li>\n  <li class=\"special\">Stew</li>\n  <li>Salad</li>\n</ul>\n<p>Open daily</p>\n\n<style>\n  .menu { --tint: crimson; }\n  .special { --tint: teal; }\n  li { color: var(--tint, gray); }\n  p { color: var(--tint, gray); }\n</style>\n```",
+      "choices": [
+        "\"Soup\"",
+        "\"Stew\"",
+        "\"Salad\"",
+        "\"Open daily\""
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [
+        "A custom property is inherited from the nearest element that sets it; the paragraph is not inside the list."
+      ],
+      "difficulty": 4
     },
     {
       "id": "svelte-s1-onclick-a",
@@ -3323,12 +3714,22 @@
         "blanks": [
           [
             "() =>",
-            "()=>"
+            "()=>",
+            "(e) =>",
+            "(e)=>",
+            "(event) =>",
+            "(event)=>",
+            "e =>",
+            "e=>",
+            "_ =>",
+            "_=>",
+            "(_) =>",
+            "(_)=>"
           ]
         ]
       },
       "hints": [
-        "The button needs a function that calls `add(5)`, not the result of calling it."
+        "The button needs a function that calls `add(5)`, not the result of calling it. Any function that ignores its argument works."
       ],
       "difficulty": 2
     },
@@ -3356,6 +3757,66 @@
       },
       "hints": [
         "For each one, ask what the button receives: a function that calls `hi`, or something else."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-onclick-e",
+      "conceptIds": [
+        "svelte-onclick"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The user types `a` into the box, then `b`, so the box holds `ab`. What is the last line printed?\n\n```svelte\n<input oninput={(event) => console.log(event.target.value.toUpperCase())} />\n```",
+      "answerKey": {
+        "accept": [
+          "AB"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "`oninput` runs after each typed letter, and `event.target.value` is everything in the box so far."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-onclick-f",
+      "conceptIds": [
+        "svelte-onclick"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A page needs a Save action that someone who uses only the keyboard (Tab to reach it, Enter to press it) can trigger. Which element should carry `onclick={save}`?",
+      "choices": [
+        "`<p>`",
+        "`<button>`",
+        "`<h1>`",
+        "`<li>`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Which of these can be reached with the Tab key?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-onclick-g",
+      "conceptIds": [
+        "svelte-onclick"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number does the paragraph show?\n\n```svelte\n<script>\n  const area = (w, h) => w * h;\n</script>\n\n<p>{area(3, 4) + area(1, 2)}</p>\n```",
+      "answerKey": {
+        "accept": [
+          "14"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Call the arrow function twice, once for each pair of numbers, then add the results."
       ],
       "difficulty": 3
     },
@@ -3439,18 +3900,64 @@
       "difficulty": 3
     },
     {
+      "id": "svelte-s1-counter-e",
+      "conceptIds": [
+        "svelte-counter"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The user clicks Star, Visit, Star, Visit, Visit. What does the paragraph show?\n\n```svelte\n<script>\n  let stars = $state(0);\n  let visits = $state(0);\n</script>\n\n<button onclick={() => stars++}>Star</button>\n<button onclick={() => (visits += 2)}>Visit</button>\n<p>Stars: {stars}</p>\n```",
+      "answerKey": {
+        "accept": [
+          "Stars: 2",
+          "Stars:2"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Only `stars` is read by the paragraph; clicks that change `visits` leave it alone."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-counter-f",
+      "conceptIds": [
+        "svelte-counter"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Clicking the first button changes nothing on screen, and the second button never resets the count. Select every change that is needed to make both buttons work.\n\n```svelte\n<script>\n  let name = $state('Ada');\n  let count = 0;\n\n  function add() {\n    count += 1;\n  }\n  function reset() {\n    count = 0;\n  }\n</script>\n\n<h1>Hello, {name}</h1>\n<button onclick={add}>Clicked {count} times</button>\n<button onclick={reset()}>Reset</button>\n```",
+      "choices": [
+        "`let count = 0;` becomes `let count = $state(0);`",
+        "`onclick={reset()}` becomes `onclick={reset}`",
+        "`onclick={add}` becomes `onclick={add()}`",
+        "`let count = 0;` becomes `const count = 0;`",
+        "`count += 1;` becomes `count++;`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Two separate bugs: one variable the page cannot follow, and one handler that is a call instead of a function."
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "svelte-s1-components-a",
       "conceptIds": [
         "svelte-components"
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "What text does this component display?\n\n```svelte\n<script>\n  let items = ['pen', 'ink', 'pad'];\n  const label = 'Cart';\n</script>\n\n<h2>{label}: {items.length} item{items.length === 1 ? '' : 's'}</h2>\n<p>{items[1].toUpperCase()}</p>\n```",
+      "prompt": "`Row.svelte` is shown below. A page renders `<Row />` three times, one after the other. How many times does `row created` appear in the console?\n\n```svelte\n<script>\n  console.log('row created');\n</script>\n\n<li>Row</li>\n```",
       "choices": [
-        "`Cart: 3 items ink`",
-        "`Cart: 3 items INK`",
-        "`Cart: 3 item INK`",
-        "`Cart: 3 items PAD`"
+        "Once, because the file is loaded only once",
+        "Three times, once for each instance",
+        "Three times, but only after each row is clicked",
+        "Never, because a script only declares things"
       ],
       "answerKey": {
         "correct": 1
@@ -3483,10 +3990,10 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "`Counter.svelte` is shown below. A page renders `<Counter />` twice, side by side. The user clicks the first button twice and the second button once. What do the two buttons show, left to right? Answer as two numbers separated by a space.\n\n```svelte\n<script>\n  let clicks = $state(0);\n</script>\n\n<button onclick={() => clicks++}>{clicks}</button>\n```",
+      "prompt": "`Counter.svelte` is shown below. A page renders `<Counter />` twice, side by side. The user clicks the first button three times and the second button twice. What do the two buttons show, left to right? Answer as two numbers separated by a space.\n\n```svelte\n<script>\n  let clicks = $state(0);\n</script>\n\n<button onclick={() => clicks++}>{clicks}</button>\n```",
       "answerKey": {
         "accept": [
-          "2 1"
+          "3 2"
         ],
         "match": "text"
       },
@@ -3502,23 +4009,41 @@
       ],
       "stage": 1,
       "type": "multi_select",
-      "prompt": "The script declares `const price = 20;` and `const qty = 3;`. Which of these paragraphs display exactly `60`?",
+      "prompt": "`Ticket.svelte` is rendered three times by the page below. Which statements are true?\n\n```svelte\n<!-- Ticket.svelte -->\n<script module>\n  console.log('module');\n  let issued = 0;\n</script>\n\n<script>\n  issued += 1;\n  let mine = issued;\n  console.log('ticket', mine);\n</script>\n\n<p>Ticket {mine}</p>\n\n<!-- App.svelte -->\n<script>\n  import Ticket from './Ticket.svelte';\n</script>\n\n<Ticket />\n<Ticket />\n<Ticket />\n```",
       "choices": [
-        "`<p>{price * qty}</p>`",
-        "`<p>{price}{qty}</p>`",
-        "`<p>{`${price * qty}`}</p>`",
-        "`<p>price * qty</p>`",
-        "`<p>{String(price * qty)}</p>`"
+        "The page shows `Ticket 1 Ticket 2 Ticket 3`.",
+        "The page shows `Ticket 3` three times, because `issued` is shared.",
+        "The `module` log runs once, while the instance script runs three times.",
+        "The line `let mine = issued;` runs only once, so all three tickets get the same number.",
+        "`issued` is created again for every Ticket, starting from 0 each time."
       ],
       "answerKey": {
         "correct": [
           0,
-          2,
-          4
+          2
         ]
       },
       "hints": [],
       "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-components-e",
+      "conceptIds": [
+        "svelte-components"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "`Counter.svelte` is shown below. A page renders `<Counter />` twice, and each button should count only its own clicks. Instead, clicking either button changes both. Click the line that must change.\n\n```svelte\n<script module>\n  let clicks = $state(0);\n</script>\n\n<button onclick={() => clicks++}>{clicks}</button>\n```",
+      "answerKey": {
+        "lines": [
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "The declaration itself is fine; which script block it sits in decides whether there is one copy or one per instance."
+      ],
+      "difficulty": 4
     },
     {
       "id": "svelte-s1-props-a",
@@ -3544,15 +4069,15 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "`Greeting.svelte` is shown below. A page renders `<Greeting name={undefined} />`, then `<Greeting name={null} />`, then `<Greeting name=\"\" />`. What does the page display?\n\n```svelte\n<script>\n  let { name = 'guest' } = $props();\n</script>\n\n<p>[{name}]</p>\n```",
+      "prompt": "`Note.svelte` is shown below. A page renders `<Note text={undefined} />`, then `<Note text=\"\" />`, then `<Note text={0} />`. What does the page display?\n\n```svelte\n<script>\n  let { text = 'empty' } = $props();\n</script>\n\n<p>[{text}]</p>\n```",
       "choices": [
-        "`[guest] [guest] [guest]`",
-        "`[] [] []`",
-        "`[guest] [null] []`",
-        "`[guest] [] []`"
+        "`[empty] [empty] [0]`",
+        "`[empty] [] []`",
+        "`[empty] [] [0]`",
+        "`[] [] [0]`"
       ],
       "answerKey": {
-        "correct": 3
+        "correct": 2
       },
       "hints": [],
       "difficulty": 2
@@ -3582,14 +4107,14 @@
       ],
       "stage": 1,
       "type": "multi_select",
-      "prompt": "`Chip.svelte` is shown below. A page renders `<Chip label=\"Hi\" size=\"l\" title=\"Greeting\" data-id=\"7\" />`. Which statements about the rendered `<button>` are true?\n\n```svelte\n<script>\n  let { label, size = 'm', ...rest } = $props();\n</script>\n\n<button class={size} {...rest}>{label}</button>\n```",
+      "prompt": "`Pill.svelte` is shown below. A page renders `<Pill text=\"Go\" tone=\"loud\" id=\"save\" aria-label=\"Save now\" />`. Which statements about the rendered `<button>` are true?\n\n```svelte\n<script>\n  let { text, tone = 'calm', ...rest } = $props();\n</script>\n\n<button class={tone} {...rest}>{text}</button>\n```",
       "choices": [
-        "It has the attribute `title=\"Greeting\"`.",
-        "It has the attribute `size=\"l\"`.",
-        "Its class is `l`.",
-        "It has the attribute `label=\"Hi\"`.",
-        "Its class is `m`, because the default wins.",
-        "It has the attribute `data-id=\"7\"`."
+        "It has the attribute `id=\"save\"`.",
+        "It has the attribute `tone=\"loud\"`.",
+        "Its class is `loud`.",
+        "It has the attribute `text=\"Go\"`.",
+        "Its class is `calm`, because the default wins.",
+        "It has the attribute `aria-label=\"Save now\"`."
       ],
       "answerKey": {
         "correct": [
@@ -3602,17 +4127,79 @@
       "difficulty": 4
     },
     {
+      "id": "svelte-s1-props-e",
+      "conceptIds": [
+        "svelte-props"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "`Panel.svelte` is shown below. A page renders `<Panel class=\"wide\" role=\"note\" id=\"p1\" />`. Which attributes does the rendered `<div>` have?\n\n```svelte\n<script>\n  let { ...rest } = $props();\n</script>\n\n<div {...rest} class=\"panel\" role=\"region\">Hi</div>\n```",
+      "choices": [
+        "`class=\"wide\"`, `role=\"note\"` and `id=\"p1\"`",
+        "`class=\"panel\"`, `role=\"region\"` and `id=\"p1\"`",
+        "`class=\"panel wide\"`, `role=\"region\"` and `id=\"p1\"`",
+        "Only `class=\"panel\"` and `role=\"region\"`; `id` is dropped"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Later attributes replace earlier ones; nothing is merged. Which comes later, the spread or `class` and `role`?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-props-f",
+      "conceptIds": [
+        "svelte-props"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "A page renders `<Btn class=\"big\" title=\"Go on\" />`. Fill the blank so the button gets the class `big`, using a variable called `klass` (`class` itself cannot be a variable name).\n\n```svelte\n<script>\n  let { ___: klass = 'plain', title } = $props();\n</script>\n\n<button class={klass} title={title}>Go</button>\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "class"
+          ]
+        ]
+      },
+      "hints": [
+        "Destructuring renames with `name: variable`. Which prop name goes before the colon?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-props-g",
+      "conceptIds": [
+        "svelte-props"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "`PriceTag.svelte` is shown first, then the page that renders it. The user clicks Raise once. What does the paragraph in `PriceTag` show? Answer exactly as displayed.\n\n```svelte\n<!-- PriceTag.svelte -->\n<script>\n  let { price } = $props();\n  let label = 'Price: ' + price;\n</script>\n\n<p>{label} / {price}</p>\n\n<!-- App.svelte -->\n<script>\n  import PriceTag from './PriceTag.svelte';\n  let price = $state(5);\n</script>\n\n<button onclick={() => price++}>Raise</button>\n<PriceTag {price} />\n```",
+      "answerKey": {
+        "accept": [
+          "Price: 5 / 6",
+          "Price: 5/6"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Which of the two values is read again when the parent changes the prop, and which was worked out once?"
+      ],
+      "difficulty": 5
+    },
+    {
       "id": "svelte-s1-bindable-a",
       "conceptIds": [
         "svelte-bindable"
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "`Stepper.svelte` is shown below. A page declares `let seats = $state(2);`, renders `<Stepper bind:count={seats} />` and shows `{seats}` in a paragraph. The user clicks the button three times. What does the paragraph show?\n\n```svelte\n<script>\n  let { count = $bindable(0) } = $props();\n</script>\n\n<button onclick={() => count++}>+1</button>\n```",
+      "prompt": "`Stepper.svelte` is shown below. A page declares `let seats = $state(4);`, renders `<Stepper bind:count={seats} />` and shows `{seats}` in a paragraph. The user clicks the button twice. What does the paragraph show?\n\n```svelte\n<script>\n  let { count = $bindable(0) } = $props();\n</script>\n\n<button onclick={() => count++}>+1</button>\n```",
       "choices": [
-        "`2`, because the child only changes its own copy",
-        "`3`, because only the first click is passed up",
-        "`5`, because each click updates the parent's `seats`",
+        "`4`, because the child only changes its own copy",
+        "`5`, because only the first click is passed up",
+        "`6`, because each click updates the parent's `seats`",
         "Nothing, because the child must dispatch an event to the parent"
       ],
       "answerKey": {
@@ -3628,10 +4215,10 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "`TextField.svelte` is shown below. A page declares `let form = $state({ email: '' });`, renders `<TextField bind:value={form.email} />` and shows `{form.email.length}` in a paragraph. The user types `ana@mail.io` into the input. What number does the paragraph show?\n\n```svelte\n<script>\n  let { value = $bindable('') } = $props();\n</script>\n\n<input bind:value />\n```",
+      "prompt": "`TextField.svelte` is shown below. A page declares `let form = $state({ email: '' });`, renders `<TextField bind:value={form.email} />` and shows `{form.email.length}` in a paragraph. The user types `bo@x.dev` into the input. What number does the paragraph show?\n\n```svelte\n<script>\n  let { value = $bindable('') } = $props();\n</script>\n\n<input bind:value />\n```",
       "answerKey": {
         "accept": [
-          "11"
+          "8"
         ],
         "match": "number"
       },
@@ -3677,7 +4264,47 @@
         ]
       },
       "hints": [
-        "The child hides its button, so it did change something: the question is whether that change travels back to `isOpen`."
+        "Compare how line 6 passes `isOpen` with how a parent passes a value the child should be able to change."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-bindable-e",
+      "conceptIds": [
+        "svelte-bindable"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "`Stepper.svelte` declares `let { count = $bindable(0) } = $props();` and has a +1 button. The page below declares `seats` with no value and binds it. What happens when the page loads?\n\n```svelte\n<script>\n  import Stepper from './Stepper.svelte';\n  let seats = $state();\n</script>\n\n<Stepper bind:count={seats} />\n<p>Seats: {seats}</p>\n```",
+      "choices": [
+        "It shows `Seats:` with nothing after it, and the clicks work normally",
+        "It shows `Seats: 0`, because the child's fallback fills the gap",
+        "It throws an error, because a bound prop with a fallback needs a parent value that is not `undefined`",
+        "It shows `Seats: undefined` until the first click"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Look at what `$state()` with no argument holds, and at the rule for binding a prop that has a fallback."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-bindable-f",
+      "conceptIds": [
+        "svelte-bindable"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "`Field.svelte` sits between the page and `TextField.svelte` (which has `<input bind:value />`). The page renders `<Field bind:value={name} />` and shows `Hello {name}`, but typing in the box never changes the greeting. Click the line responsible.\n\n```svelte\n<script>\n  import TextField from './TextField.svelte';\n  let { value = $bindable('') } = $props();\n</script>\n\n<TextField {value} />\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "Typing changes the `value` inside `TextField`. Does line 6 pass that value on in a way that can travel back up?"
       ],
       "difficulty": 4
     },
@@ -3688,11 +4315,11 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "The user clicks the button three times. What does the paragraph show afterwards? Answer exactly as displayed.\n\n```svelte\n<script>\n  let steps = $state([]);\n</script>\n\n<button onclick={() => steps.push(steps.length + 1)}>Add step</button>\n<p>{steps.length}: {steps.join(',')}</p>\n```",
+      "prompt": "The user clicks the button four times. What does the paragraph show afterwards? Answer exactly as displayed.\n\n```svelte\n<script>\n  let steps = $state([]);\n</script>\n\n<button onclick={() => steps.push(steps.length + 1)}>Add step</button>\n<p>{steps.length}: {steps.join(',')}</p>\n```",
       "answerKey": {
         "accept": [
-          "3: 1,2,3",
-          "3:1,2,3"
+          "4: 1,2,3,4",
+          "4:1,2,3,4"
         ],
         "match": "text"
       },
@@ -3706,14 +4333,14 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "Each click on Book should lower the seats left by one, but the paragraph always says `10 seats left`. Click the line responsible.\n\n```svelte\n<script>\n  let { capacity = 10 } = $props();\n  let booked = 0;\n</script>\n\n<button onclick={() => booked++}>Book</button>\n<p>{capacity - booked} seats left</p>\n```",
+      "prompt": "Each click on Sell should lower the stock by one, but the paragraph always says `12 in stock`. Click the line responsible.\n\n```svelte\n<script>\n  let { stock = 12 } = $props();\n  let sold = 0;\n</script>\n\n<button onclick={() => sold++}>Sell</button>\n<p>{stock - sold} in stock</p>\n```",
       "answerKey": {
         "lines": [
           3
         ]
       },
       "hints": [
-        "The click handler does run and does change a number; ask which declaration lets the markup notice that change."
+        "The click handler does run and does change a number; what does Svelte need to see on a declaration before it tracks the variable?"
       ],
       "difficulty": 2
     },
@@ -3724,12 +4351,12 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "The user clicks Add once. What does the paragraph show afterwards?\n\n```svelte\n<script>\n  let cart = $state({ qty: 1 });\n  let { qty } = cart;\n</script>\n\n<button onclick={() => cart.qty++}>Add</button>\n<p>{qty} / {cart.qty}</p>\n```",
+      "prompt": "The user clicks Add twice. What does the paragraph show afterwards?\n\n```svelte\n<script>\n  let basket = $state({ items: 3 });\n  let { items } = basket;\n</script>\n\n<button onclick={() => basket.items++}>Add</button>\n<p>{items} / {basket.items}</p>\n```",
       "choices": [
-        "`1 / 2`",
-        "`2 / 2`",
-        "`1 / 1`",
-        "`2 / 1`"
+        "`3 / 5`",
+        "`5 / 5`",
+        "`3 / 3`",
+        "`5 / 3`"
       ],
       "answerKey": {
         "correct": 0
@@ -3744,7 +4371,7 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Fill the blank so the status line reacts while the user types a name and ticks the box.\n\n```svelte\n<script>\n  let form = ___({ name: '', agreed: false });\n</script>\n\n<input bind:value={form.name} />\n<label><input type=\"checkbox\" bind:checked={form.agreed} /> I agree</label>\n<p>{form.agreed ? 'Ready: ' + form.name : 'Pending'}</p>\n```",
+      "prompt": "Fill the blank so the status line reacts while the user types a city and ticks the box.\n\n```svelte\n<script>\n  let form = ___({ city: '', newsletter: false });\n</script>\n\n<input bind:value={form.city} />\n<label><input type=\"checkbox\" bind:checked={form.newsletter} /> Send me news</label>\n<p>{form.newsletter ? 'Subscribed: ' + form.city : 'Not yet'}</p>\n```",
       "answerKey": {
         "blanks": [
           [
@@ -3758,16 +4385,82 @@
       "difficulty": 3
     },
     {
+      "id": "svelte-s1-state-e",
+      "conceptIds": [
+        "svelte-state"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The user types `Cake` into the input. What does the paragraph in the page show afterwards?\n\n```svelte\n<!-- Editor.svelte -->\n<script>\n  let { entry } = $props();\n  let draft = $state({ ...entry });\n</script>\n\n<input bind:value={draft.title} />\n\n<!-- App.svelte -->\n<script>\n  import Editor from './Editor.svelte';\n  let entry = $state({ title: 'Tea' });\n</script>\n\n<Editor {entry} />\n<p>{entry.title}</p>\n```",
+      "choices": [
+        "`Cake`, because the draft and `entry` are the same object",
+        "`Tea`, because the spread made the draft a separate object",
+        "`Cake`, but only after the input loses focus",
+        "`Tea`, because an input cannot write into state"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Ask what `{ ...entry }` builds, and who else holds a reference to the object it builds."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-state-f",
+      "conceptIds": [
+        "svelte-state"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "`Adder.svelte` receives `items` from a page that declares `let items = $state([]);`, renders `<Adder {items} />` and shows `{items.length}` in a paragraph. Adder's button runs one of the statements below (a different Adder for each). The user clicks the button twice. After which statements does the paragraph show `2`?\n\n```svelte\n<!-- Adder.svelte, with STATEMENT in the handler -->\n<script>\n  let { items } = $props();\n</script>\n\n<button onclick={() => STATEMENT}>Go</button>\n```",
+      "choices": [
+        "`items.push(1)`",
+        "`items = [...items, 1]`",
+        "`items.unshift(1)`",
+        "`items = items.concat(1)`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [
+        "One statement changes the array the parent also holds; another assigns a new array to the child's own variable."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-state-g",
+      "conceptIds": [
+        "svelte-state"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The user clicks Add once. What does the paragraph show afterwards? Answer exactly as displayed.\n\n```svelte\n<script>\n  let cart = $state({ line: { n: 1 }, total: 5 });\n  let { line, total } = cart;\n</script>\n\n<button onclick={() => { line.n++; cart.total++; }}>Add</button>\n<p>{line.n}/{cart.line.n} {total}/{cart.total}</p>\n```",
+      "answerKey": {
+        "accept": [
+          "2/2 5/6"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "`line` holds an object and `total` a number. Which kind of value is copied out of state, and which kind is still the same proxy?"
+      ],
+      "difficulty": 5
+    },
+    {
       "id": "svelte-s1-events-a",
       "conceptIds": [
         "svelte-events"
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "The buttons are clicked in this order: Add, Bigger steps, Add, Add. What number does the paragraph show at the end?\n\n```svelte\n<script>\n  let count = $state(0);\n  let step = $state(2);\n</script>\n\n<button onclick={() => (count += step)}>Add</button>\n<button onclick={() => (step = 5)}>Bigger steps</button>\n<p>{count}</p>\n```",
+      "prompt": "The buttons are clicked in this order: Add, Add, Bigger steps, Add. What number does the paragraph show at the end?\n\n```svelte\n<script>\n  let count = $state(0);\n  let step = $state(3);\n</script>\n\n<button onclick={() => (count += step)}>Add</button>\n<button onclick={() => (step = 7)}>Bigger steps</button>\n<p>{count}</p>\n```",
       "answerKey": {
         "accept": [
-          "12"
+          "13"
         ],
         "match": "number"
       },
@@ -3801,12 +4494,12 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "A Stepper child calls the callback it receives; the parent passes a function that doubles. The + button is clicked twice. What does the paragraph show?\n\n```svelte\n<!-- Stepper.svelte -->\n<script>\n  let { value, onchange } = $props();\n</script>\n\n<button onclick={() => onchange(value + 1)}>+</button>\n<span>{value}</span>\n\n<!-- App.svelte -->\n<script>\n  import Stepper from './Stepper.svelte';\n  let qty = $state(1);\n</script>\n\n<Stepper value={qty} onchange={(next) => (qty = next * 2)} />\n<p>Quantity: {qty}</p>\n```",
+      "prompt": "A Stepper child calls the callback it receives; the parent passes a function that triples. The + button is clicked twice. What does the paragraph show?\n\n```svelte\n<!-- Stepper.svelte -->\n<script>\n  let { value, onchange } = $props();\n</script>\n\n<button onclick={() => onchange(value + 1)}>+</button>\n<span>{value}</span>\n\n<!-- App.svelte -->\n<script>\n  import Stepper from './Stepper.svelte';\n  let qty = $state(1);\n</script>\n\n<Stepper value={qty} onchange={(next) => (qty = next * 3)} />\n<p>Quantity: {qty}</p>\n```",
       "choices": [
         "`Quantity: 3`, because every click adds one to the quantity",
-        "`Quantity: 5`, because only the first click is doubled",
-        "`Quantity: 10`, because each click passes value + 1 and the parent doubles it",
-        "`Quantity: 4`, because the second click passes the same number again"
+        "`Quantity: 7`, because only the first click is tripled",
+        "`Quantity: 21`, because each click passes value + 1 and the parent triples it",
+        "`Quantity: 6`, because the second click passes the same number again"
       ],
       "answerKey": {
         "correct": 2
@@ -3821,7 +4514,7 @@
       ],
       "stage": 1,
       "type": "multi_select",
-      "prompt": "List calls `onremove(item.id)` when its Remove button is pressed. The parent below fills in the attribute marked `ATTR`. Which values for it make pressing the Remove button next to Cake remove only Cake from the list?\n\n```svelte\n<!-- List.svelte -->\n<script>\n  let { items, onremove } = $props();\n</script>\n\n{#each items as item (item.id)}\n  <span>{item.name}</span>\n  <button onclick={() => onremove(item.id)}>Remove</button>\n{/each}\n\n<!-- App.svelte -->\n<script>\n  import List from './List.svelte';\n  let items = $state([{ id: 1, name: 'Tea' }, { id: 2, name: 'Cake' }]);\n  function remove(id) {\n    items = items.filter((i) => i.id !== id);\n  }\n</script>\n\n<List {items} onremove={ATTR} />\n```",
+      "prompt": "List calls `onremove(item.id)` when its Remove button is pressed. The parent below fills in the attribute marked `ATTR`. Which values for it make pressing the Remove button next to Ink remove only Ink from the list?\n\n```svelte\n<!-- List.svelte -->\n<script>\n  let { items, onremove } = $props();\n</script>\n\n{#each items as item (item.id)}\n  <span>{item.name}</span>\n  <button onclick={() => onremove(item.id)}>Remove</button>\n{/each}\n\n<!-- App.svelte -->\n<script>\n  import List from './List.svelte';\n  let items = $state([{ id: 7, name: 'Pen' }, { id: 9, name: 'Ink' }]);\n  function remove(id) {\n    items = items.filter((i) => i.id !== id);\n  }\n</script>\n\n<List {items} onremove={ATTR} />\n```",
       "choices": [
         "`remove`",
         "`(id) => remove(id)`",
@@ -3839,6 +4532,86 @@
         "A callback prop is only useful if the value passed in is itself a function that accepts the id and does the removal."
       ],
       "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-events-e",
+      "conceptIds": [
+        "svelte-events"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The page renders `<ItemList {items} onpick={(v) => (picked = v)} />`, where `items` is `[{ id: 1, title: 'Tea' }, { id: 2, title: 'Cake' }]`, and shows `items.find((i) => i.id === picked)?.title ?? 'nothing'` (`find` returns the first item for which the function returns true, or `undefined`). After the user clicks Cake, the page shows `nothing`. `{#each}` repeats its markup once per item. Click the line responsible.\n\n```svelte\n<script>\n  let { items, onpick } = $props();\n</script>\n\n{#each items as item (item.id)}\n  <button onclick={() => onpick(item.title)}>{item.title}</button>\n{/each}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "Compare what line 6 sends to the parent with what the parent compares it against."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-events-f",
+      "conceptIds": [
+        "svelte-events"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Each click on the button should raise the number of likes by one, but the count never changes. Click the line responsible.\n\n```svelte\n<script>\n  let likes = $state(0);\n</script>\n\n<button onClick={() => likes++}>Likes: {likes}</button>\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "The handler body is fine and `likes` is state; look at how the attribute that carries the handler is spelled."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-events-g",
+      "conceptIds": [
+        "svelte-events"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "`Save.svelte` is shown first, then the page that renders it. The user clicks Save twice. What does the paragraph show?\n\n```svelte\n<!-- Save.svelte -->\n<script>\n  let { onclick, ...rest } = $props();\n</script>\n\n<button {...rest}>Save</button>\n\n<!-- App.svelte -->\n<script>\n  import Save from './Save.svelte';\n  let saved = $state(0);\n</script>\n\n<Save onclick={() => saved++} title=\"Save\" />\n<p>Saved: {saved}</p>\n```",
+      "choices": [
+        "`Saved: 2`, because every prop in `rest` reaches the button",
+        "`Saved: 0`, because `onclick` was taken out of `rest` and never put on the button",
+        "`Saved: 1`, because only the first click is delivered",
+        "An error, because `onclick` is declared but never used"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Named props are left out of `rest`. Which props does `rest` hold here, and which of them does the button receive?"
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "svelte-s1-events-h",
+      "conceptIds": [
+        "svelte-events"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The user clicks the Go button once. In what order does the console print?\n\n```svelte\n<section\n  onclickcapture={() => console.log('section capture')}\n  onclick={() => console.log('section')}\n>\n  <div\n    onclick={() => console.log('div')}\n    onclickcapture={() => console.log('div capture')}\n  >\n    <button onclick={() => console.log('button')}>Go</button>\n  </div>\n</section>\n```",
+      "choices": [
+        "`button`, `div`, `section`, `section capture`, `div capture`",
+        "`section capture`, `div capture`, `button`, `div`, `section`",
+        "`section`, `div`, `button`, `div capture`, `section capture`",
+        "`section capture`, `section`, `div capture`, `div`, `button`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Capture handlers run on the way down from the outermost element; plain `onclick` handlers run on the way back up."
+      ],
+      "difficulty": 5
     },
     {
       "id": "svelte-s1-state-proxies-a",
@@ -5186,12 +5959,12 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "A visitor opens /invoices/9. What value does `nextId` hold in the returned data? Type it as it would print.\n\n```js\n// src/routes/invoices/[id]/+page.js\nexport function load({ params }) {\n  const nextId = params.id + 1;\n  return { nextId };\n}\n```",
+      "prompt": "A visitor opens /invoices/12. What value does `nextId` hold in the returned data? Type it as it would print.\n\n```js\n// src/routes/invoices/[id]/+page.js\nexport function load({ params }) {\n  const nextId = params.id + 1;\n  return { nextId };\n}\n```",
       "answerKey": {
         "accept": [
-          "91",
-          "\"91\"",
-          "'91'"
+          "121",
+          "\"121\"",
+          "'121'"
         ],
         "match": "text"
       },
@@ -5207,15 +5980,82 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "A visitor opens /docs/guides/setup/linux. What is `segments.length`?\n\n```js\n// src/routes/docs/[...path]/+page.js\nexport function load({ params }) {\n  return { segments: params.path.split('/') };\n}\n```",
+      "prompt": "A visitor opens /docs/api/v2/auth/tokens. What is `segments.length`?\n\n```js\n// src/routes/docs/[...path]/+page.js\nexport function load({ params }) {\n  return { segments: params.path.split('/') };\n}\n```",
       "answerKey": {
         "accept": [
-          "3"
+          "4"
         ],
         "match": "number"
       },
       "hints": [
         "A rest parameter captures the remainder of the URL after the part of the path that the route fixes by name."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-routing-e",
+      "conceptIds": [
+        "svelte-routing"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "A visitor opens /files (nothing after \"files\"). What is `depth`?\n\n```js\n// src/routes/files/[...path]/+page.js\nexport function load({ params }) {\n  return { depth: params.path.split('/').length };\n}\n```",
+      "answerKey": {
+        "accept": [
+          "1"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Decide what value a rest parameter holds when it matches no segment, then what `split` gives for that value."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-routing-f",
+      "conceptIds": [
+        "svelte-routing"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The project has only the two routes below, and `integer` is a matcher that accepts a parameter only when it consists of digits. Which route renders /items/42, and which renders /items/new?\n\n```\nsrc/routes/items/\n├── [id=integer]/\n│   └── +page.svelte\n└── [slug]/\n    └── +page.svelte\n```",
+      "choices": [
+        "`[slug]` renders both, because routes are tried in alphabetical order",
+        "`[id=integer]` renders both, because it is the more specific route",
+        "`[id=integer]` renders /items/42, and `[slug]` renders /items/new",
+        "`[id=integer]` renders /items/42, and /items/new is a 404 because the matcher rejected it"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "A matcher that rejects a value does not end the search; ask what SvelteKit tries next, and which of two matching routes it prefers."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-routing-g",
+      "conceptIds": [
+        "svelte-routing"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about these routes are true?\n\n```\nsrc/routes/\n├── +layout.svelte\n├── (app)/\n│   ├── +layout.svelte\n│   ├── dashboard/\n│   │   └── +page.svelte\n│   └── settings/\n│       └── +page@.svelte\n└── (shop)/\n    └── cart/\n        └── +page.svelte\n```",
+      "choices": [
+        "/dashboard is rendered inside `(app)/+layout.svelte`, which sits inside the root `+layout.svelte`",
+        "The URL of the dashboard page is /(app)/dashboard",
+        "/settings is rendered inside the root layout only, because of the `@` in `+page@.svelte`",
+        "/settings is rendered inside `(app)/+layout.svelte` too, because the page is in the (app) folder",
+        "/cart is rendered inside `(app)/+layout.svelte`, because all groups share one layout"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [
+        "A group name never appears in the URL; the `@` suffix on a page name chooses which layout it resets to."
       ],
       "difficulty": 4
     },
@@ -5246,7 +6086,7 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "On the /pricing page, what does `data.site.theme` evaluate to?\n\n```js\n// src/routes/+layout.js\nexport function load() {\n  return { site: { name: 'Inkling', theme: 'dark' } };\n}\n\n// src/routes/pricing/+page.js\nexport function load() {\n  return { site: { name: 'Pricing' } };\n}\n```",
+      "prompt": "On the /dashboard page, what does `data.prefs.density` evaluate to?\n\n```js\n// src/routes/+layout.js\nexport function load() {\n  return { prefs: { mode: 'dark', density: 'compact' } };\n}\n\n// src/routes/dashboard/+page.js\nexport function load() {\n  return { prefs: { mode: 'light' } };\n}\n```",
       "answerKey": {
         "accept": [
           "undefined"
@@ -5289,16 +6129,103 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "What does the page render for `{data.greeting}, {data.user.name}`?\n\n```js\n// src/routes/+layout.js\nexport function load() {\n  return { user: { name: 'Ada' }, flags: ['beta'] };\n}\n\n// src/routes/inbox/+page.js\nexport async function load({ parent }) {\n  const { user } = await parent();\n  return { greeting: 'Hi ' + user.name, user: { name: 'Guest' } };\n}\n```",
+      "prompt": "What does the page render for `{data.title}, {data.owner.name}`?\n\n```js\n// src/routes/+layout.js\nexport function load() {\n  return { owner: { name: 'Bo' }, flags: ['beta'] };\n}\n\n// src/routes/projects/+page.js\nexport async function load({ parent }) {\n  const { owner } = await parent();\n  return { title: 'Hello ' + owner.name, owner: { name: 'Anon' } };\n}\n```",
       "answerKey": {
         "accept": [
-          "Hi Ada, Guest",
-          "Hi Ada Guest"
+          "Hello Bo, Anon",
+          "Hello Bo Anon"
         ],
         "match": "text"
       },
       "hints": [
-        "`parent()` hands the page load the layout's data, but the final `data` is still assembled from the returned objects; check which source owns `user` there."
+        "`parent()` hands the page load the layout's data, but the final `data` is still assembled from the returned objects; check which source owns `owner` there."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-load-e",
+      "conceptIds": [
+        "svelte-load"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The visitor types /list in the address bar, so the page loads fresh. Then they follow a link to /about, and a link back to /list. The terminal shows the server's logs and the browser console shows the browser's. How many `list load` lines have been logged in total, counting both?\n\n```js\n// src/routes/list/+page.js\nexport function load() {\n  console.log('list load');\n  return { items: ['Lamp', 'Desk'] };\n}\n```",
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "A universal load runs in more than one place on a first visit; then ask when it runs again."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-load-f",
+      "conceptIds": [
+        "svelte-load"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The visitor opens /blog/intro. What does `data.meta` hold in the page?\n\n```js\n// src/routes/+layout.js\nexport function load() {\n  return { meta: { title: 'Site' }, user: 'Ada' };\n}\n\n// src/routes/blog/+layout.js\nexport function load() {\n  return { meta: { title: 'Blog', tags: ['js'] } };\n}\n\n// src/routes/blog/[slug]/+page.js\nexport async function load({ parent }) {\n  const { meta } = await parent();\n  return { meta: { ...meta, title: 'Post' } };\n}\n```",
+      "choices": [
+        "`{ title: 'Post' }`",
+        "`{ title: 'Post', tags: ['js'] }`",
+        "`{ title: 'Blog', tags: ['js'] }`",
+        "`{ title: 'Site', tags: ['js'] }`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "First work out what `parent()` returns: both layouts merged, and the nearer layout wins for a shared key."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-load-g",
+      "conceptIds": [
+        "svelte-load"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Each of these is returned by a `load` in a `+page.server.js`. Which can SvelteKit send to the browser?",
+      "choices": [
+        "`return { since: new Date('2020-01-01') };`",
+        "`return { tags: new Set(['a', 'b']) };`",
+        "`return { format: (n) => n.toFixed(2) };`",
+        "`return { user: new User('Ada') };`, where `User` is a class you wrote",
+        "`return { prices: { lamp: 12, desk: 80 } };`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          4
+        ]
+      },
+      "hints": [
+        "A server load result is serialised with devalue: think of what it can encode beyond JSON."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-load-h",
+      "conceptIds": [
+        "svelte-load"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The project has no layouts. How many keys does the `data` object in `+page.svelte` have?\n\n```js\n// src/routes/team/+page.server.js\nexport function load() {\n  return { members: 4, plan: 'pro' };\n}\n\n// src/routes/team/+page.js\nexport function load({ data }) {\n  return { members: data.members * 2 };\n}\n```",
+      "answerKey": {
+        "accept": [
+          "1"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "The server load result goes to the universal load, not to the page; ask which of the two results the page receives."
       ],
       "difficulty": 4
     },
@@ -5375,16 +6302,82 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "A client posts these four JSON bodies one after another: {\"qty\": 3}, {\"qty\": \"3\"}, {\"qty\": 0}, {\"qty\": 2}. How many of the responses have status 201?\n\n```js\n// src/routes/api/total/+server.js\nconst PRICE = 12;\n\nexport async function POST({ request }) {\n  const { qty } = await request.json();\n  if (!Number.isInteger(qty) || qty < 1) {\n    return Response.json({ error: 'qty must be a positive integer' }, { status: 400 });\n  }\n  return Response.json({ total: qty * PRICE }, { status: 201 });\n}\n```",
+      "prompt": "A client posts these six JSON bodies one after another: {\"qty\": 5}, {\"qty\": 2.5}, {\"qty\": -1}, {\"qty\": 10}, {\"qty\": \"8\"}, {\"qty\": 7}. How many of the responses have status 201?\n\n```js\n// src/routes/api/total/+server.js\nconst PRICE = 9;\n\nexport async function POST({ request }) {\n  const { qty } = await request.json();\n  if (!Number.isInteger(qty) || qty < 1) {\n    return Response.json({ error: 'qty must be a positive integer' }, { status: 400 });\n  }\n  return Response.json({ total: qty * PRICE }, { status: 201 });\n}\n```",
       "answerKey": {
         "accept": [
-          "2"
+          "3"
         ],
         "match": "number"
       },
       "hints": [
-        "JSON keeps the difference between the number 3 and the string \"3\"; check each body against `Number.isInteger`."
+        "JSON keeps the difference between a number and a string; check each body against `Number.isInteger`."
       ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-server-e",
+      "conceptIds": [
+        "svelte-server"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The two handlers below are combined with `sequence`. A visitor opens /account. What does the page's `data.hello` hold?\n\n```js\n// src/hooks.server.js\nimport { sequence } from '@sveltejs/kit/hooks';\n\nconst authenticate = async ({ event, resolve }) => {\n  event.locals.user = { name: 'Ana' };\n  return resolve(event);\n};\nconst greet = async ({ event, resolve }) => {\n  event.locals.hello = 'Hi ' + (event.locals.user?.name ?? 'guest');\n  return resolve(event);\n};\n\nexport const handle = sequence(greet, authenticate);\n\n// src/routes/account/+page.server.js\nexport function load({ locals }) {\n  return { hello: locals.hello };\n}\n```",
+      "answerKey": {
+        "accept": [
+          "Hi guest"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "In `sequence(a, b)`, `a` runs its code before `resolve` first; check what `locals.user` is when `greet` reads it."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-server-f",
+      "conceptIds": [
+        "svelte-server"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "An anonymous visitor (no session) sends GET /admin/api. What happens?\n\n```\nsrc/routes/admin/\n├── +layout.server.js   // load: redirect(303, '/login') when locals.user is missing\n├── +page.svelte\n└── api/\n    └── +server.js      // GET returns { orders: [] } and never looks at locals.user\n```",
+      "choices": [
+        "A 303 redirect to /login, because the layout guards everything under /admin",
+        "A 401 response, because SvelteKit rejects anonymous requests to folders that have a server layout",
+        "The endpoint answers with `{ orders: [] }`, because a layout's load does not run for a `+server.js` request",
+        "A 404, because `+server.js` files cannot live below a `+layout.server.js`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Think about which kinds of request a `+layout` load takes part in."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-server-g",
+      "conceptIds": [
+        "svelte-server"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about hooks are true?",
+      "choices": [
+        "`handleFetch` can change a request that a load makes with `fetch` while rendering on the server",
+        "`handle` runs for every request the browser makes, including images served from `static/`",
+        "A `redirect()` thrown in a load is passed to `handleError`",
+        "`handleError` can return an object that replaces the message shown for an unexpected error",
+        "In `sequence(a, b)`, the code in `b` after `await resolve(event)` finishes before the code in `a` after it"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3,
+          4
+        ]
+      },
+      "hints": [],
       "difficulty": 4
     },
     {
@@ -5456,15 +6449,108 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "A form with action=\"?/add\" and use:enhance is submitted three times with the titles \"Tea\", \"   \" (spaces only) and \"Rice\". After the last response, how many todos does the page list?\n\n```js\n// src/routes/todos/+page.server.js\nimport { fail } from '@sveltejs/kit';\n\nconst todos = ['Buy milk', 'Call Ana'];\n\nexport function load() {\n  return { todos: [...todos] };\n}\n\nexport const actions = {\n  add: async ({ request }) => {\n    const data = await request.formData();\n    const title = data.get('title')?.trim();\n    if (!title) return fail(400, { title });\n    todos.push(title);\n    return { success: true };\n  }\n};\n```",
+      "prompt": "A form with action=\"?/add\" and use:enhance is submitted four times with the titles \"Soup\", \"\" (empty), \"Bread\" and \"   \" (spaces only). After the last response, how many todos does the page list?\n\n```js\n// src/routes/todos/+page.server.js\nimport { fail } from '@sveltejs/kit';\n\nconst todos = ['Buy milk', 'Call Ana', 'Pay rent'];\n\nexport function load() {\n  return { todos: [...todos] };\n}\n\nexport const actions = {\n  add: async ({ request }) => {\n    const data = await request.formData();\n    const title = data.get('title')?.trim();\n    if (!title) return fail(400, { title });\n    todos.push(title);\n    return { success: true };\n  }\n};\n```",
       "answerKey": {
         "accept": [
-          "4"
+          "5"
         ],
         "match": "number"
       },
       "hints": [
         "Decide for each submission whether `todos.push` is reached, and remember that `use:enhance` re-runs load after a successful action."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-actions-e",
+      "conceptIds": [
+        "svelte-actions"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "JavaScript is on, and the form uses `use:enhance` with `action=\"?/add\"`. The visitor types \"milk\" and submits. Which statements are true once the response has arrived?\n\n```js\n// src/routes/notes/+page.server.js\nconst notes = [];\n\nexport function load() {\n  return { notes: [...notes] };\n}\n\nexport const actions = {\n  add: async ({ request }) => {\n    const data = await request.formData();\n    notes.push(String(data.get('text')));\n    return { success: true };\n  }\n};\n```",
+      "choices": [
+        "The text input is cleared, because `use:enhance` resets the form after a success",
+        "The page's `load` runs again, so the list shows the new note",
+        "`form` holds `{ success: true }`",
+        "The browser loads a new document, as it would without JavaScript",
+        "The input keeps its text until the page is reloaded by hand"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-actions-f",
+      "conceptIds": [
+        "svelte-actions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The visitor types \"lamp\" and presses Search. What happens?\n\n```js\n// src/routes/search/+page.server.js\nexport const actions = {\n  search: async ({ request }) => {\n    const data = await request.formData();\n    return { q: String(data.get('q')) };\n  }\n};\n\n// src/routes/search/+page.svelte (the form)\n<form action=\"?/search\">\n  <input name=\"q\" />\n  <button>Search</button>\n</form>\n```",
+      "choices": [
+        "The `search` action runs, because `?/search` names it",
+        "The `search` action runs, with `q` in `url.searchParams` instead of in the form data",
+        "The build fails because the form has no `method`",
+        "The browser sends a GET request, so the `search` action does not run and the page loads again"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "A form without a `method` attribute uses the browser default; which kind of request do actions answer?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-actions-g",
+      "conceptIds": [
+        "svelte-actions"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "The form below is submitted and the `add` action succeeds. Which statements are true?\n\n```js\n<form method=\"POST\" action=\"?/add\" use:enhance={() => async ({ result }) => {\n  await applyAction(result);\n}}>\n  <input name=\"title\" />\n  <button>Add</button>\n</form>\n```",
+      "choices": [
+        "`form` is set to what the action returned",
+        "The input's text is cleared",
+        "The page's loads run again",
+        "Calling `update()` in the callback as well would bring back the default clearing and refreshing",
+        "Returning a callback changes nothing: the default behaviour runs anyway"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-actions-h",
+      "conceptIds": [
+        "svelte-actions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Your app runs in production with no `csrf.trustedOrigins`. Which one of these requests does SvelteKit refuse with a 403 response?",
+      "choices": [
+        "A POST form submission sent from a page of your own site",
+        "A POST form submission sent from a page on https://evil.example",
+        "A GET search form submitted from a page on https://evil.example",
+        "A POST form submission from https://evil.example when that origin is listed in `csrf.trustedOrigins`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "SvelteKit compares the `Origin` header of a form post with the site's own origin."
       ],
       "difficulty": 4
     },
@@ -5515,10 +6601,10 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "findInvoice resolves to null for the id 999 (it finds nothing, and no database error occurs). Which HTTP status code does the visitor of /invoices/999 get?\n\n```js\n// src/routes/invoices/[id]/+page.server.js\nimport { error } from '@sveltejs/kit';\nimport { findInvoice } from '#lib/server/invoices.js';\n\nexport async function load({ params }) {\n  try {\n    const invoice = await findInvoice(params.id);\n    if (!invoice) error(404, 'Invoice not found');\n    return { invoice };\n  } catch {\n    error(500, 'Could not load invoice');\n  }\n}\n```",
+      "prompt": "findInvoice resolves to null for the id 999 (it finds nothing, and no database error occurs). Which HTTP status code does the visitor of /invoices/999 get?\n\n```js\n// src/routes/invoices/[id]/+page.server.js\nimport { error } from '@sveltejs/kit';\nimport { findInvoice } from '#lib/server/invoices.js';\n\nexport async function load({ params }) {\n  try {\n    const invoice = await findInvoice(params.id);\n    if (!invoice) error(404, 'Invoice not found');\n    return { invoice };\n  } catch {\n    error(502, 'Billing service unavailable');\n  }\n}\n```",
       "answerKey": {
         "accept": [
-          "500"
+          "502"
         ],
         "match": "number"
       },
@@ -5534,13 +6620,13 @@
       ],
       "stage": 1,
       "type": "multi_select",
-      "prompt": "Which statements about this load function are true?\n\n```js\n// src/routes/billing/+page.server.js  (also used for /admin/users in this exercise)\nimport { error, redirect } from '@sveltejs/kit';\n\nexport function load({ locals, url }) {\n  if (!locals.user) redirect(303, '/login?next=' + url.pathname);\n  if (url.pathname.startsWith('/admin') && locals.user.role !== 'admin') error(403, 'Admins only');\n  return { user: locals.user };\n}\n```",
+      "prompt": "This layout load guards the two pages /admin/users and /admin/reports. Which statements are true?\n\n```js\n// src/routes/admin/+layout.server.js\nimport { error, redirect } from '@sveltejs/kit';\n\nexport function load({ locals, url }) {\n  if (!locals.user) {\n    redirect(303, '/login?next=' + encodeURIComponent(url.pathname));\n  }\n  if (locals.user.role !== 'admin') error(403, 'Admins only');\n  return { user: locals.user };\n}\n```",
       "choices": [
-        "An anonymous visitor at /billing is redirected to /login?next=/billing",
+        "An anonymous visitor at /admin/users is redirected to /login?next=%2Fadmin%2Fusers",
         "A signed-in member (role \"member\") at /admin/users gets a 403 error page",
         "An admin at /admin/users receives `data.user`",
         "An anonymous visitor at /admin/users gets a 403 error page",
-        "A signed-in member at /billing is redirected to /login"
+        "A signed-in member at /admin/reports is redirected to /login"
       ],
       "answerKey": {
         "correct": [
@@ -5550,6 +6636,97 @@
         ]
       },
       "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-errors-e",
+      "conceptIds": [
+        "svelte-errors"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "An anonymous visitor (no session cookie) opens /dashboard and gets a 500 error page instead of the login page. Click the line responsible.\n\n```js\n// src/routes/dashboard/+page.server.js\nimport { error, isRedirect, redirect } from '@sveltejs/kit';\n\nconst sessions = new Map([['abc', { name: 'Ana' }]]);\n\nexport function load({ cookies }) {\n  try {\n    const user = sessions.get(cookies.get('session'));\n    if (!user) redirect(303, '/login');\n    return { user };\n  } catch (e) {\n    error(500, 'Session lookup failed');\n  }\n}\n```",
+      "answerKey": {
+        "lines": [
+          9,
+          11,
+          12
+        ]
+      },
+      "hints": [
+        "`redirect` works by throwing; follow where the thrown value goes."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-errors-f",
+      "conceptIds": [
+        "svelte-errors"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "An action saves a new invoice. The visitor should land on the invoice page, and refreshing that page must not send the form again. Which call does that?",
+      "choices": [
+        "`redirect(307, '/invoices/7')`",
+        "`redirect(303, '/invoices/7')`",
+        "`redirect(301, '/invoices/7')`",
+        "`return fail(303, { next: '/invoices/7' })`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Which redirect status tells the browser to fetch the new URL with GET?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-errors-g",
+      "conceptIds": [
+        "svelte-errors"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "findUser resolves to null for /users/5 and throws a TypeError for /users/6. Which statuses do the two visitors get, in that order?\n\n```js\n// src/routes/users/[id]/+page.server.js\nimport { error, isHttpError } from '@sveltejs/kit';\nimport { findUser } from '#lib/server/users.js';\n\nexport async function load({ params }) {\n  try {\n    const user = await findUser(params.id);\n    if (!user) error(404, 'No such user');\n    return { user };\n  } catch (e) {\n    if (isHttpError(e)) throw e;\n    error(502, 'User service failed');\n  }\n}\n```",
+      "choices": [
+        "404 and 500",
+        "502 and 502",
+        "404 and 502",
+        "500 and 500"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "`isHttpError(e)` is true for what `error()` threw, and false for a TypeError."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-errors-h",
+      "conceptIds": [
+        "svelte-errors"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "The project has the files below. Which statements are true?\n\n```\nsrc/\n├── error.html\n└── routes/\n    ├── +error.svelte\n    ├── +layout.server.js\n    └── shop/\n        ├── +error.svelte\n        ├── +layout.server.js\n        └── [id]/\n            ├── +error.svelte\n            └── +page.server.js\n```",
+      "choices": [
+        "If the load in shop/[id]/+page.server.js calls `error(404, ...)`, shop/[id]/+error.svelte renders the error",
+        "If the load in shop/+layout.server.js calls `error(500, ...)`, shop/+error.svelte renders the error",
+        "If the load in shop/+layout.server.js calls `error(500, ...)`, routes/+error.svelte renders the error",
+        "If the load in routes/+layout.server.js calls `error(500, ...)`, routes/+error.svelte renders the error",
+        "If the load in routes/+layout.server.js calls `error(500, ...)`, SvelteKit falls back to src/error.html"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "For a failing layout load, the search for an error page starts above that layout; for a page load it starts in the page's own folder."
+      ],
       "difficulty": 4
     },
     {
@@ -5632,6 +6809,73 @@
       "hints": [
         "For each step, check which of the two loads depends on what changed: the `id` param, or the `app:session` key."
       ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-invalidation-e",
+      "conceptIds": [
+        "svelte-invalidation"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The tasks page is open, and its component calls `invalidate('/api/tasks')` after saving a task. Does this load run again?\n\n```js\n// src/routes/tasks/+page.server.js\nexport async function load({ fetch }) {\n  const res = await fetch('/api/tasks');\n  return { tasks: await res.json() };\n}\n```",
+      "choices": [
+        "Yes: the load fetched /api/tasks, so that URL is its dependency",
+        "No: a server load does not depend on fetched URLs; it needs `depends('app:tasks')` and `invalidate('app:tasks')`",
+        "No: `invalidate` accepts only keys that start with `app:`",
+        "Yes, but only after the visitor navigates to another page"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Look at the file name: which kind of load is it?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-invalidation-f",
+      "conceptIds": [
+        "svelte-invalidation"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that every load that depends on a URL under /api/cards (such as /api/cards?col=todo and /api/cards/7) runs again, but not one that depends on /api/users.\n\n```js\nimport { invalidate } from '$app/navigation';\n\ninvalidate((url) => url.pathname.___('/api/cards'));\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "startsWith",
+            "includes"
+          ]
+        ]
+      },
+      "hints": [
+        "The test must be true when the path begins with the text, whatever follows."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-invalidation-g",
+      "conceptIds": [
+        "svelte-invalidation"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about moving between pages are true?",
+      "choices": [
+        "Following an `<a href=\"/boards/2\">` link from inside the app navigates without a full page reload",
+        "`goto('/boards/2')` always reloads the whole page, like typing the URL",
+        "A callback passed to `afterNavigate` also runs once when the component first mounts",
+        "`page` is imported from `$app/stores` in SvelteKit 3",
+        "`afterNavigate` can be called at any time, for example inside a click handler"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [],
       "difficulty": 4
     },
     {
