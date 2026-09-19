@@ -3,7 +3,7 @@
   "repoId": "sql-boss-pgboss-535",
   "title": "The Singleton Queue Duplicates Work",
   "art": "twin-conductor",
-  "text": "A worker requests a batch containing a retried job and a new job with singleton key `invoice:7`. Fetching the batch fails with a duplicate-key error instead of returning work; the queue allows only one job for that key at a time. A normal-policy job in the same batch should still be eligible.",
+  "text": "A worker requests a batch containing a retried job and a new job with singleton key `invoice:7`. The batch request quietly comes back empty even though work is waiting, and no job is marked active; the queue allows only one active job for that key at a time. A normal-policy job in the same batch should still be eligible and come back.",
   "hints": [
     "Trace the batch selection before the update marks jobs active.",
     "Follow how queue policy and the singleton key travel through the candidate rows.",
@@ -48,7 +48,7 @@
     {
       "file": "src/plans.js",
       "range": [
-        516,
+        515,
         516
       ]
     },
@@ -64,7 +64,7 @@
   "rootCauseRubric": [
     {
       "id": "rc1",
-      "point": "The candidate query limits a batch of eligible jobs without carrying the singleton key and queue policy into a deduplication step.",
+      "point": "No step ensures at most one candidate per singleton key reaches the update: the candidate query takes up to the batch size of eligible jobs by name, state and order alone, so same-key jobs can be selected together.",
       "weight": 3
     },
     {

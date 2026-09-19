@@ -216,20 +216,16 @@ export default {
         "sql-cte",
         "sql-aggregate"
       ],
-      "prompt": "A monthly charge is billed. Start at the table invoices are stored in and end at the account balance report; add each step it passes through, in order.",
+      "prompt": "A monthly charge is billed. Start at the query that bills the charge and end at the account balance report. A step is a query file, table, CTE or view the charge flows through; list each once, in order, and leave out the payment table and the CTE that sums it, which are fed by payments, not by the charge.",
       "file": "views/account_balance.sql",
       "answerKey": {
         "steps": [
           {
-            "file": "migrations/001_schema.sql",
-            "name": "invoice"
-          },
-          {
             "file": "queries/create_invoice.sql"
           },
           {
-            "file": "views/account_balance.sql",
-            "name": "paid"
+            "file": "migrations/001_schema.sql",
+            "name": "invoice"
           },
           {
             "file": "views/account_balance.sql",

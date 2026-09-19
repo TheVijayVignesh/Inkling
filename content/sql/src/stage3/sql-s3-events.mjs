@@ -224,7 +224,7 @@ export default {
       "file": "queries/search_events.sql",
       "choices": ["Night Market|1","Night Market|2","Night Market|0","No event|0"],
       "answerKey": {
-        "correct": 3
+        "correct": 1
       },
       "verify": {
         "checks": [
@@ -308,17 +308,17 @@ export default {
         "sql-views",
         "sql-constraints"
       ],
-      "prompt": "A provider settlement arrives for a held order. Start at the table that holds the order and end at the seat availability report; add each object it passes through, in order.",
+      "prompt": "A provider settlement arrives for a held order. Start at the routine that receives the settlement and end at the seat availability report. A step is a function, trigger function, table or view on the path; list each once, in the order it runs or is read, and leave out side tables such as payment and order_audit.",
       "file": "triggers/order_audit.sql",
       "answerKey": {
         "steps": [
           {
-            "file": "migrations/001_schema.sql",
-            "name": "booking_order"
-          },
-          {
             "file": "functions/record_payment.sql",
             "name": "record_payment"
+          },
+          {
+            "file": "migrations/001_schema.sql",
+            "name": "booking_order"
           },
           {
             "file": "triggers/order_audit.sql",

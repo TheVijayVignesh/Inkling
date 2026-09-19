@@ -354,7 +354,7 @@
         {
           "kind": "explain",
           "title": "Rows are the data",
-          "text": "Where the columns say what is recorded, the rows are the records themselves. Each row describes one thing (one book, one pet, one order) and holds exactly one value for each column. `INSERT INTO book VALUES (...)` adds rows: each pair of parentheses is one row, its values in the order the columns were created, and several rows are separated by commas. Text goes in single quotes, numbers don't. A row with too many or too few values is refused, and so is the whole INSERT. Here two books go in, so the table holds 2 rows of 2 values.",
+          "text": "Where the columns say what is recorded, the rows are the records themselves. Each row describes one thing (one book, one pet, one order) and holds exactly one value for each column. `INSERT INTO book VALUES (...)` adds rows: each pair of parentheses is one row, its values in the order the columns were created, and several rows are separated by commas. Text goes in single quotes, numbers don't. Too many values, or a value of the wrong type, refuses the whole INSERT; fewer values than columns is allowed, and the rest are left empty (NULL, explained below). Here two books go in, so the table holds 2 rows of 2 values.",
           "code": "CREATE TABLE book (title text, pages int);\nINSERT INTO book VALUES ('Dune', 412), ('Emma', 474);\nSELECT * FROM book;"
         },
         {
@@ -780,7 +780,7 @@
       "conceptId": "sql-create-insert",
       "mentalModel": "`CREATE TABLE name (column type, …)` makes an empty table with those columns. `INSERT INTO name VALUES (…), (…)` adds rows, one parenthesised list per row, with the values in column order. To give values in another order, or leave some out, name the columns: `INSERT INTO name (b, a) VALUES (…)`. A column you leave out gets its default: NULL (no value) unless the table declared one with `DEFAULT`.",
       "snippet": "CREATE TABLE task (title text, done boolean DEFAULT false, minutes int);\nINSERT INTO task VALUES ('Write report', false, 60);\nINSERT INTO task (minutes, title) VALUES (15, 'Call Sam');\nINSERT INTO task (title) VALUES ('Water plants');\nSELECT * FROM task;",
-      "gotcha": "Without a column list, INSERT needs a value for every column, in the table's column order. Add a column to the table later and every such INSERT breaks, so naming the columns is the safer habit.",
+      "gotcha": "Without a column list, values are matched to columns purely by position, so the INSERT silently depends on the table's column order. Into a table with text columns first_name and last_name, `VALUES ('Smith', 'Ada')` stores Smith as the first name, and nothing complains, because both are text. Naming the columns makes each value say where it goes.",
       "questionIds": [
         "sql-s1-create-insert-a",
         "sql-s1-create-insert-b",
@@ -815,7 +815,7 @@
         {
           "kind": "explain",
           "title": "Add rows",
-          "text": "`INSERT INTO task VALUES (...)` adds rows. Each pair of parentheses after VALUES is one row, with one value per column in the order the columns were created; one INSERT can add several rows, separated by commas. Text goes in single quotes, numbers don't. If a row has the wrong number of values, or a value has the wrong type, the whole INSERT is refused and no row is added. Otherwise it reports INSERT and the number of rows added: here INSERT 2.",
+          "text": "`INSERT INTO task VALUES (...)` adds rows. Each pair of parentheses after VALUES is one row, with one value per column in the order the columns were created; one INSERT can add several rows, separated by commas. Text goes in single quotes, numbers don't. If a row has too many values, or a value has the wrong type, the whole INSERT is refused and no row is added; with fewer values than columns, the rest get their default or NULL. Otherwise it reports INSERT and the number of rows added: here INSERT 2.",
           "code": "CREATE TABLE task (title text, minutes int);\nINSERT INTO task VALUES ('Shop', 30), ('Cook', 45);\nSELECT * FROM task;"
         },
         {
@@ -842,7 +842,7 @@
         },
         {
           "kind": "gotcha",
-          "text": "Without a column list, INSERT needs a value for every column, in the table's column order. Add a column to the table later and every such INSERT breaks, so naming the columns is the safer habit."
+          "text": "Without a column list, values are matched to columns purely by position, so the INSERT silently depends on the table's column order. Into a table with text columns first_name and last_name, `VALUES ('Smith', 'Ada')` stores Smith as the first name, and nothing complains, because both are text. Naming the columns makes each value say where it goes."
         },
         {
           "kind": "recap",
@@ -6081,7 +6081,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "A reviewer records a recommendation. Start at the table it is stored in and end at the audit report; add each object the data passes through, in order.",
+      "prompt": "A reviewer records a recommendation. Start at the routine the reviewer calls and end at the audit report. A step is a function, table, CTE or view the data passes through; list each once, in the order the data reaches it.",
       "codeRef": {
         "repoId": "sql-s3-enrollment",
         "file": "reports/decision_audit.sql"
@@ -6089,12 +6089,12 @@
       "answerKey": {
         "steps": [
           {
-            "file": "migrations/001_schema.sql",
-            "name": "application_review"
-          },
-          {
             "file": "functions/record_review.sql",
             "name": "record_application_review"
+          },
+          {
+            "file": "migrations/001_schema.sql",
+            "name": "application_review"
           },
           {
             "file": "reports/decision_audit.sql",
@@ -6201,7 +6201,7 @@
         "No event|0"
       ],
       "answerKey": {
-        "correct": 3
+        "correct": 1
       },
       "hints": [],
       "difficulty": 2
@@ -6266,7 +6266,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "A provider settlement arrives for a held order. Start at the table that holds the order and end at the seat availability report; add each object it passes through, in order.",
+      "prompt": "A provider settlement arrives for a held order. Start at the routine that receives the settlement and end at the seat availability report. A step is a function, trigger function, table or view on the path; list each once, in the order it runs or is read, and leave out side tables such as payment and order_audit.",
       "codeRef": {
         "repoId": "sql-s3-events",
         "file": "triggers/order_audit.sql"
@@ -6274,12 +6274,12 @@
       "answerKey": {
         "steps": [
           {
-            "file": "migrations/001_schema.sql",
-            "name": "booking_order"
-          },
-          {
             "file": "functions/record_payment.sql",
             "name": "record_payment"
+          },
+          {
+            "file": "migrations/001_schema.sql",
+            "name": "booking_order"
           },
           {
             "file": "triggers/order_audit.sql",
@@ -6461,7 +6461,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "A clerk records a stock change. Start at the table it is stored in and end at the replenishment report; add each object it passes through, in order.",
+      "prompt": "A clerk records a stock change. Start at the routine the clerk calls and end at the replenishment report. A step is a function, table, CTE or view the data passes through; list each once, in the order the data reaches it.",
       "codeRef": {
         "repoId": "sql-s3-stock",
         "file": "views/reorder_queue.sql"
@@ -6469,12 +6469,12 @@
       "answerKey": {
         "steps": [
           {
-            "file": "migrations/001_schema.sql",
-            "name": "stock_event"
-          },
-          {
             "file": "functions/record_movement.sql",
             "name": "record_stock_movement"
+          },
+          {
+            "file": "migrations/001_schema.sql",
+            "name": "stock_event"
           },
           {
             "file": "views/reorder_queue.sql",
@@ -6651,7 +6651,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "A monthly charge is billed. Start at the table invoices are stored in and end at the account balance report; add each step it passes through, in order.",
+      "prompt": "A monthly charge is billed. Start at the query that bills the charge and end at the account balance report. A step is a query file, table, CTE or view the charge flows through; list each once, in order, and leave out the payment table and the CTE that sums it, which are fed by payments, not by the charge.",
       "codeRef": {
         "repoId": "sql-s3-subscriptions",
         "file": "views/account_balance.sql"
@@ -6659,15 +6659,11 @@
       "answerKey": {
         "steps": [
           {
-            "file": "migrations/001_schema.sql",
-            "name": "invoice"
-          },
-          {
             "file": "queries/create_invoice.sql"
           },
           {
-            "file": "views/account_balance.sql",
-            "name": "paid"
+            "file": "migrations/001_schema.sql",
+            "name": "invoice"
           },
           {
             "file": "views/account_balance.sql",
@@ -6759,7 +6755,7 @@
       "repoId": "sql-boss-pgboss-535",
       "title": "The Singleton Queue Duplicates Work",
       "art": "twin-conductor",
-      "text": "A worker requests a batch containing a retried job and a new job with singleton key `invoice:7`. Fetching the batch fails with a duplicate-key error instead of returning work; the queue allows only one job for that key at a time. A normal-policy job in the same batch should still be eligible.",
+      "text": "A worker requests a batch containing a retried job and a new job with singleton key `invoice:7`. The batch request quietly comes back empty even though work is waiting, and no job is marked active; the queue allows only one active job for that key at a time. A normal-policy job in the same batch should still be eligible and come back.",
       "hints": [
         "Trace the batch selection before the update marks jobs active.",
         "Follow how queue policy and the singleton key travel through the candidate rows.",
@@ -6804,7 +6800,7 @@
         {
           "file": "src/plans.js",
           "range": [
-            516,
+            515,
             516
           ]
         },
@@ -6820,7 +6816,7 @@
       "rootCauseRubric": [
         {
           "id": "rc1",
-          "point": "The candidate query limits a batch of eligible jobs without carrying the singleton key and queue policy into a deduplication step.",
+          "point": "No step ensures at most one candidate per singleton key reaches the update: the candidate query takes up to the batch size of eligible jobs by name, state and order alone, so same-key jobs can be selected together.",
           "weight": 3
         },
         {
@@ -7047,7 +7043,7 @@
         "Compare the database column type with the type used for the supplied identifier list.",
         "Check the explicit array cast in the predicate that selects locked jobs."
       ],
-      "tracePrompt": "Start at the worker that held the job and end where the job queue’s lock is cleared. Add each step on the way, in the order it runs.",
+      "tracePrompt": "Start at the worker that held the job and end where the job queue’s lock is cleared. Add each step on the way, in the order it runs. The worker file only calls a `failJob` callback that is wired up outside this snapshot; after the worker, name the SQL helper that callback ends up running.",
       "goldTrace": [
         {
           "file": "src/worker.ts",
@@ -7117,7 +7113,7 @@
       "regressionRubric": [
         {
           "id": "rt1",
-          "point": "Insert a locked job with id 3000000000 and run the original query with that id.",
+          "point": "Create a locked job whose id is 3000000000 (the id column is GENERATED ALWAYS AS IDENTITY, so a plain INSERT cannot set it: restart the id sequence at that value or insert with OVERRIDING SYSTEM VALUE) and run the original query with that id.",
           "weight": 3
         },
         {

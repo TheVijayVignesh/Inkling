@@ -214,17 +214,17 @@ export default {
         "sql-constraints",
         "sql-cte"
       ],
-      "prompt": "A clerk records a stock change. Start at the table it is stored in and end at the replenishment report; add each object it passes through, in order.",
+      "prompt": "A clerk records a stock change. Start at the routine the clerk calls and end at the replenishment report. A step is a function, table, CTE or view the data passes through; list each once, in the order the data reaches it.",
       "file": "views/reorder_queue.sql",
       "answerKey": {
         "steps": [
           {
-            "file": "migrations/001_schema.sql",
-            "name": "stock_event"
-          },
-          {
             "file": "functions/record_movement.sql",
             "name": "record_stock_movement"
+          },
+          {
+            "file": "migrations/001_schema.sql",
+            "name": "stock_event"
           },
           {
             "file": "views/reorder_queue.sql",

@@ -161,7 +161,7 @@ const entries = [
         {
           kind: 'explain',
           title: 'Rows are the data',
-          text: 'Where the columns say what is recorded, the rows are the records themselves. Each row describes one thing (one book, one pet, one order) and holds exactly one value for each column. `INSERT INTO book VALUES (...)` adds rows: each pair of parentheses is one row, its values in the order the columns were created, and several rows are separated by commas. Text goes in single quotes, numbers don\'t. A row with too many or too few values is refused, and so is the whole INSERT. Here two books go in, so the table holds 2 rows of 2 values.',
+          text: 'Where the columns say what is recorded, the rows are the records themselves. Each row describes one thing (one book, one pet, one order) and holds exactly one value for each column. `INSERT INTO book VALUES (...)` adds rows: each pair of parentheses is one row, its values in the order the columns were created, and several rows are separated by commas. Text goes in single quotes, numbers don\'t. Too many values, or a value of the wrong type, refuses the whole INSERT; fewer values than columns is allowed, and the rest are left empty (NULL, explained below). Here two books go in, so the table holds 2 rows of 2 values.',
           code: L('CREATE TABLE book (title text, pages int);', "INSERT INTO book VALUES ('Dune', 412), ('Emma', 474);", 'SELECT * FROM book;'),
           verify: { output: 'Dune|412\nEmma|474' },
         },
@@ -754,7 +754,7 @@ const entries = [
         '`CREATE TABLE name (column type, …)` makes an empty table with those columns. `INSERT INTO name VALUES (…), (…)` adds rows, one parenthesised list per row, with the values in column order. To give values in another order, or leave some out, name the columns: `INSERT INTO name (b, a) VALUES (…)`. A column you leave out gets its default: NULL (no value) unless the table declared one with `DEFAULT`.',
       snippet: taskSnippet,
       gotcha:
-        'Without a column list, INSERT needs a value for every column, in the table\'s column order. Add a column to the table later and every such INSERT breaks, so naming the columns is the safer habit.',
+        'Without a column list, values are matched to columns purely by position, so the INSERT silently depends on the table\'s column order. Into a table with text columns first_name and last_name, `VALUES (\'Smith\', \'Ada\')` stores Smith as the first name, and nothing complains, because both are text. Naming the columns makes each value say where it goes.',
       verify: { output: 'Write report|f|60\nCall Sam|f|15\nWater plants|f|∅' },
       sources: [pg('tutorial-table', 'Creating a New Table'), pg('dml-insert', 'Inserting Data'), pg('ddl-default', 'Default Values'), pg('ddl-constraints', 'Constraints')],
       steps: [
@@ -783,7 +783,7 @@ const entries = [
         {
           kind: 'explain',
           title: 'Add rows',
-          text: '`INSERT INTO task VALUES (...)` adds rows. Each pair of parentheses after VALUES is one row, with one value per column in the order the columns were created; one INSERT can add several rows, separated by commas. Text goes in single quotes, numbers don\'t. If a row has the wrong number of values, or a value has the wrong type, the whole INSERT is refused and no row is added. Otherwise it reports INSERT and the number of rows added: here INSERT 2.',
+          text: '`INSERT INTO task VALUES (...)` adds rows. Each pair of parentheses after VALUES is one row, with one value per column in the order the columns were created; one INSERT can add several rows, separated by commas. Text goes in single quotes, numbers don\'t. If a row has too many values, or a value has the wrong type, the whole INSERT is refused and no row is added; with fewer values than columns, the rest get their default or NULL. Otherwise it reports INSERT and the number of rows added: here INSERT 2.',
           code: L('CREATE TABLE task (title text, minutes int);', "INSERT INTO task VALUES ('Shop', 30), ('Cook', 45);", 'SELECT * FROM task;'),
           verify: { output: 'Shop|30\nCook|45' },
         },

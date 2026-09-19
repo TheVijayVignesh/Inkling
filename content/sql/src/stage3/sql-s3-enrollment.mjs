@@ -210,17 +210,17 @@ export default {
         "sql-aggregate",
         "sql-constraints"
       ],
-      "prompt": "A reviewer records a recommendation. Start at the table it is stored in and end at the audit report; add each object the data passes through, in order.",
+      "prompt": "A reviewer records a recommendation. Start at the routine the reviewer calls and end at the audit report. A step is a function, table, CTE or view the data passes through; list each once, in the order the data reaches it.",
       "file": "reports/decision_audit.sql",
       "answerKey": {
         "steps": [
           {
-            "file": "migrations/001_schema.sql",
-            "name": "application_review"
-          },
-          {
             "file": "functions/record_review.sql",
             "name": "record_application_review"
+          },
+          {
+            "file": "migrations/001_schema.sql",
+            "name": "application_review"
           },
           {
             "file": "reports/decision_audit.sql",
