@@ -8236,7 +8236,7 @@
       ],
       "stage": 2,
       "type": "short_answer",
-      "prompt": "A parent supplies one Mug at USD 10. The learner applies SAVE10, replaces it with SAVE5, then applies again. What final total is rendered?",
+      "prompt": "A parent supplies one Mug at USD 10. The learner applies SAVE10, replaces it with SAVE5, then applies again. What final total is rendered? Give it exactly as the page shows it, with the currency.",
       "codeRef": {
         "repoId": "svelte-s2-cart",
         "file": "src/Checkout.svelte"
@@ -8318,7 +8318,7 @@
       "rubric": [
         {
           "id": "state",
-          "point": "Explains that applyCoupon changes the applied state only when the normalized code matches SAVE10.",
+          "point": "Explains that applyCoupon changes the applied state only when the typed code, ignoring case, equals SAVE10.",
           "weight": 2
         },
         {
@@ -8329,6 +8329,11 @@
         {
           "id": "edge",
           "point": "Explains that the empty branch hides coupon and checkout controls when items is empty.",
+          "weight": 1
+        },
+        {
+          "id": "count",
+          "point": "Explains that the item count sums the quantities of the supplied items, so applying a coupon does not change it.",
           "weight": 1
         }
       ],
@@ -8403,7 +8408,7 @@
         "A negative amount also makes the expense invalid.",
         "A negative amount is clamped to zero before tax is calculated.",
         "The category selection repairs an invalid amount.",
-        "Save is disabled when the label is blank."
+        "Save is disabled when the description is blank."
       ],
       "answerKey": {
         "correct": [
@@ -8476,7 +8481,7 @@
         "2 unread",
         "0 unread",
         "1 unread",
-        "The badge is not rendered"
+        "No count is shown"
       ],
       "answerKey": {
         "correct": 0
@@ -8521,7 +8526,7 @@
         "file": "src/NoticePanel.svelte"
       },
       "choices": [
-        "The read notice from the initial data becomes unread.",
+        "A notice that was already read becomes unread.",
         "The marked row disappears while Unread only is checked.",
         "The row is removed from the notices array.",
         "After Unread only is unchecked, the retained row is listed again."
@@ -8543,7 +8548,7 @@
       ],
       "stage": 2,
       "type": "click_line",
-      "prompt": "In NoticePanel.svelte, an inbox with one read and one unread notice shows two unread in the badge. Click the line that counts notices for that badge.",
+      "prompt": "In NoticePanel.svelte, an inbox with one read and one unread notice shows two unread in the heading count. Click the line that computes that count.",
       "codeRef": {
         "repoId": "svelte-s2-notifications",
         "file": "src/NoticePanel.svelte"
@@ -8614,7 +8619,7 @@
       ],
       "stage": 2,
       "type": "short_answer",
-      "prompt": "A learner enters a valid name and email, continues, selects Design and Research, and continues again. What text joins the selected topics on the review screen?",
+      "prompt": "A learner enters a valid name and email, continues, selects Design and Research, and continues again. What exact text does the review screen show for the two selected topics, in the order they were chosen?",
       "codeRef": {
         "repoId": "svelte-s2-wizard",
         "file": "src/Enrollment.svelte"
@@ -8666,7 +8671,7 @@
       ],
       "stage": 2,
       "type": "click_line",
-      "prompt": "In Enrollment.svelte, reviewers report that Continue opens the Topics screen even when the profile fields are blank. Click the line that permits the transition.",
+      "prompt": "In Enrollment.svelte, reviewers report that Continue opens the Topics screen even when the profile fields are blank. Click the line in the script that lets Continue move to the next step.",
       "codeRef": {
         "repoId": "svelte-s2-wizard",
         "file": "src/Enrollment.svelte"
@@ -8697,7 +8702,7 @@
       "rubric": [
         {
           "id": "state",
-          "point": "Explains that the draft object is local reactive state seeded from initialName and persists while step changes.",
+          "point": "Explains that the draft object is local reactive state declared in the script, outside the step blocks, so it persists while step changes (its name starts from initialName).",
           "weight": 2
         },
         {
@@ -8751,7 +8756,7 @@
       ],
       "stage": 2,
       "type": "short_answer",
-      "prompt": "The parent has four rows: three titles contain \"review\", but one is closed. After typing `review` with Show closed off, what count label is shown?",
+      "prompt": "The parent has four rows: three titles contain \"review\", but one is closed. After typing `review` with Show closed off, what count label is shown? Answer exactly as the label reads.",
       "codeRef": {
         "repoId": "svelte-s2-worklist",
         "file": "src/Worklist.svelte"
@@ -8774,7 +8779,7 @@
       ],
       "stage": 2,
       "type": "multi_select",
-      "prompt": "A user searches for `plan` and turns on Show closed. Which statements are true about the resulting list?",
+      "prompt": "The parent holds four rows: \"Plan launch\" (open), \"Plan review\" (closed), \"Plan backup\" (closed) and \"Read handbook\" (open). A user searches for `plan` and turns on Show closed. Which statements are true about the resulting list?",
       "codeRef": {
         "repoId": "svelte-s2-worklist",
         "file": "src/Worklist.svelte"
@@ -8855,11 +8860,12 @@
       "id": "svelte-s3-intake-q1",
       "conceptIds": [
         "svelte-events",
-        "svelte-state"
+        "svelte-state",
+        "svelte-composition"
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "A teammate clicks Close on a ticket. Start at the code the click runs and end where the queue summary receives the shorter queue: add each file whose code runs, in the order it runs.",
+      "prompt": "A teammate clicks Close on a ticket. Start at the code the click runs and end where the queue summary receives the shorter queue. Add the file whose handler runs, the file that owns the state, then each file that re-renders with the changed data. A file that only passes a callback along does not count where it passes it.",
       "codeRef": {
         "repoId": "svelte-s3-intake",
         "file": "src/components/TicketList.svelte"
@@ -8887,7 +8893,8 @@
       "id": "svelte-s3-intake-q2",
       "conceptIds": [
         "svelte-state",
-        "svelte-events"
+        "svelte-events",
+        "svelte-composition"
       ],
       "stage": 3,
       "type": "click_line",
@@ -8911,7 +8918,8 @@
       "conceptIds": [
         "svelte-props",
         "svelte-derived",
-        "svelte-control"
+        "svelte-control",
+        "svelte-composition"
       ],
       "stage": 3,
       "type": "multi_select",
@@ -8940,7 +8948,8 @@
       "conceptIds": [
         "svelte-props",
         "svelte-state",
-        "svelte-events"
+        "svelte-events",
+        "svelte-composition"
       ],
       "stage": 3,
       "type": "mcq",
@@ -8967,18 +8976,20 @@
         "svelte-state",
         "svelte-derived",
         "svelte-events",
-        "svelte-bindings"
+        "svelte-bindings",
+        "svelte-bindable"
       ],
       "stage": 3,
       "type": "short_answer",
-      "prompt": "After choosing High and entering `export` in the toolbar’s bindable search field, what count does the parent-driven queue summary report?",
+      "prompt": "After choosing High and entering `export` in the toolbar’s bindable search field, what does the queue summary’s “shown” figure read?",
       "codeRef": {
         "repoId": "svelte-s3-intake",
         "file": "src/components/QueueToolbar.svelte"
       },
       "answerKey": {
         "accept": [
-          "1 shown"
+          "1 shown",
+          "1"
         ],
         "match": "text"
       },
@@ -8989,7 +9000,9 @@
       "id": "svelte-s3-intake-q6",
       "conceptIds": [
         "svelte-state",
-        "svelte-derived"
+        "svelte-derived",
+        "svelte-composition",
+        "svelte-bindable"
       ],
       "stage": 3,
       "type": "free_text",
@@ -9039,11 +9052,12 @@
       "conceptIds": [
         "svelte-bindings",
         "svelte-derived",
-        "svelte-state"
+        "svelte-state",
+        "svelte-bindable"
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "A planner types a name into the search box. Start at the component that owns the box and end where the shift rows receive the narrowed list: add each file whose code runs, in the order it runs.",
+      "prompt": "A planner types a name into the search box. Start at the component that owns the box and end where the shift rows receive the narrowed list. Add the file whose code holds the box, the file that owns the state, then each file that re-renders with the changed data. A file whose props did not change does not count.",
       "codeRef": {
         "repoId": "svelte-s3-schedule",
         "file": "src/components/ShiftList.svelte"
@@ -9068,7 +9082,8 @@
       "id": "svelte-s3-schedule-q2",
       "conceptIds": [
         "svelte-state",
-        "svelte-events"
+        "svelte-events",
+        "svelte-composition"
       ],
       "stage": 3,
       "type": "click_line",
@@ -9092,7 +9107,8 @@
       "conceptIds": [
         "svelte-props",
         "svelte-derived",
-        "svelte-control"
+        "svelte-control",
+        "svelte-composition"
       ],
       "stage": 3,
       "type": "multi_select",
@@ -9121,14 +9137,15 @@
       "conceptIds": [
         "svelte-props",
         "svelte-derived",
-        "svelte-bindings"
+        "svelte-bindings",
+        "svelte-bindable"
       ],
       "stage": 3,
       "type": "mcq",
       "prompt": "A planner searches for ` Mina ` with spaces around the name. Which row remains after the derived search term is normalized?",
       "codeRef": {
         "repoId": "svelte-s3-schedule",
-        "file": "src/components/DayFilter.svelte"
+        "file": "src/App.svelte"
       },
       "choices": [
         "Ari only",
@@ -9147,11 +9164,12 @@
       "conceptIds": [
         "svelte-state",
         "svelte-derived",
-        "svelte-events"
+        "svelte-events",
+        "svelte-composition"
       ],
       "stage": 3,
       "type": "short_answer",
-      "prompt": "Select Mon, search for Ari, then remove Ari. How many hours does the totals footer report?",
+      "prompt": "Select Mon, search for Ari, then remove Ari. With the code as written, how many hours does the totals footer report?",
       "codeRef": {
         "repoId": "svelte-s3-schedule",
         "file": "src/components/DayFilter.svelte"
@@ -9169,7 +9187,8 @@
       "id": "svelte-s3-schedule-q6",
       "conceptIds": [
         "svelte-state",
-        "svelte-derived"
+        "svelte-derived",
+        "svelte-composition"
       ],
       "stage": 3,
       "type": "free_text",
@@ -9218,11 +9237,12 @@
       "id": "svelte-s3-studio-q1",
       "conceptIds": [
         "svelte-events",
-        "svelte-state"
+        "svelte-state",
+        "svelte-composition"
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "A learner clicks Cedar in the sidebar. Start at the code the click runs and end with the status message: add each file whose code runs, in the order it runs.",
+      "prompt": "A learner clicks Cedar in the sidebar. Start at the code the click runs and end with the status message. Add the file whose handler runs, the file that owns the state, then each file that renders the outcome (what the panel shows, and the notice). Components that only pass props or callbacks along, or only change which link is highlighted, do not count.",
       "codeRef": {
         "repoId": "svelte-s3-studio",
         "file": "src/components/Sidebar.svelte"
@@ -9253,7 +9273,8 @@
       "id": "svelte-s3-studio-q2",
       "conceptIds": [
         "svelte-events",
-        "svelte-props"
+        "svelte-props",
+        "svelte-composition"
       ],
       "stage": 3,
       "type": "click_line",
@@ -9278,7 +9299,9 @@
         "svelte-props",
         "svelte-derived",
         "svelte-control",
-        "svelte-bindings"
+        "svelte-bindings",
+        "svelte-composition",
+        "svelte-bindable"
       ],
       "stage": 3,
       "type": "multi_select",
@@ -9307,7 +9330,8 @@
       "conceptIds": [
         "svelte-derived",
         "svelte-control",
-        "svelte-props"
+        "svelte-props",
+        "svelte-composition"
       ],
       "stage": 3,
       "type": "mcq",
@@ -9332,7 +9356,8 @@
       "id": "svelte-s3-studio-q5",
       "conceptIds": [
         "svelte-state",
-        "svelte-events"
+        "svelte-events",
+        "svelte-composition"
       ],
       "stage": 3,
       "type": "short_answer",
@@ -9354,7 +9379,9 @@
       "id": "svelte-s3-studio-q6",
       "conceptIds": [
         "svelte-state",
-        "svelte-derived"
+        "svelte-derived",
+        "svelte-composition",
+        "svelte-bindable"
       ],
       "stage": 3,
       "type": "free_text",
@@ -9416,11 +9443,12 @@
       "conceptIds": [
         "svelte-context",
         "svelte-events",
-        "svelte-state"
+        "svelte-state",
+        "svelte-composition"
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "A user clicks Set night. Start at the code the click runs and end with the last component that shows the new mode: add each file whose code runs, in the order it runs.",
+      "prompt": "A user clicks Set night. Start at the code the click runs and end with the last component that shows the new mode. Add the file whose handler runs, the file that owns the state, then each component that reads the new mode (siblings in the order they appear in WorkspaceFrame). A component that only sits in between does not count.",
       "codeRef": {
         "repoId": "svelte-s3-workspace",
         "file": "src/components/WorkspaceFrame.svelte"
@@ -9484,7 +9512,7 @@
       "choices": [
         "The context action sequence is isolated to ThemeToggle and does not update App.",
         "The live badge and panel finish on day.",
-        "The final live mode is day.",
+        "The panel showed night right after Set night, before Switch theme ran.",
         "The final mode is night because toggle always flips it."
       ],
       "answerKey": {
@@ -9547,7 +9575,8 @@
       "id": "svelte-s3-workspace-q6",
       "conceptIds": [
         "svelte-context",
-        "svelte-state"
+        "svelte-state",
+        "svelte-composition"
       ],
       "stage": 3,
       "type": "free_text",
@@ -10761,13 +10790,15 @@
         "svelte-derived",
         "svelte-bindings",
         "svelte-events",
-        "svelte-control"
+        "svelte-control",
+        "svelte-attributes"
       ],
       "lookFor": [
-        "Follow each `$derived` value back to what it reads. When the coupon state or the `items` prop changes, which values update?",
-        "A coupon check is a string comparison. Think about what a real customer types, not only the tidy code in the source.",
-        "State set by a button press stays as it is until something writes it again. Note every place `applied` is written.",
-        "Look at what each branch of the `{#if}` block renders and what it leaves out."
+        "In the script of `Checkout.svelte`, list the state and each `$derived`, and what every one reads. Then match each line of text under the list to the value it shows.",
+        "Read `applyCoupon` together with the input bound to `coupon`. For a few things a customer could type, write down what `coupon` holds and what `applied` becomes.",
+        "Find every place `applied` is read or written, and what each of them does with it.",
+        "The markup is one `{#if}` with two branches. For `items = []` and for a one-line cart, list the elements each branch creates.",
+        "For the written question, name the state that changes, then the derived values that follow it, then the branch of the markup that shows the result."
       ]
     },
     "svelte-s2-expense": {
@@ -10785,13 +10816,14 @@
         "svelte-derived",
         "svelte-bindings",
         "svelte-events",
-        "svelte-control"
+        "svelte-control",
+        "svelte-attributes"
       ],
       "lookFor": [
-        "Read each `$derived` line as a formula. Check that its arithmetic matches what the label on screen promises.",
-        "`draft` starts as a copy of the `entry` prop. Decide what changes when you type, and whether the parent's object changes too.",
-        "Two ways of keeping an input in step with state are used here: `bind:value`, and a value with a change handler. Compare them.",
-        "Validation decides whether Save can be pressed. List every condition it checks."
+        "Pick a sample entry, such as 100 EUR, and work out by hand every value the screen will show: the tax, the total, and whether Save is enabled.",
+        "`draft` is created from `entry` once. Follow a keystroke in Description: which object does it write to, and what does `save` hand to the parent?",
+        "Two inputs use `bind:value`; the select uses `value={...}` with `chooseCategory`. For each control, find what shows the state and what writes a change back.",
+        "Read `valid` and the Save button's `disabled` together, and list each input value that makes `valid` false."
       ]
     },
     "svelte-s2-notifications": {
@@ -10810,17 +10842,18 @@
         "svelte-derived-by",
         "svelte-bindings",
         "svelte-events",
-        "svelte-control"
+        "svelte-control",
+        "svelte-attributes"
       ],
       "lookFor": [
-        "A derived value's name says what it should hold. Check that the expression behind each one really computes that.",
-        "Deep `$state` makes the objects inside an array reactive. Compare changing one notice's field with replacing the whole array.",
-        "A filter hides rows; it does not delete them. Keep track of what is in the state and what is only on screen.",
-        "The list and the empty message are two branches of one `{#if}`. Work out which state leads to each."
+        "Pick a sample inbox with one read and one unread notice. Work out by hand every number and word the screen will show, then compare each with the name of the value it comes from.",
+        "`markRead` and `dismiss` both change `notices`. For each one, say what happens to the array and what changes on screen.",
+        "`visible` is a `$derived.by` over `notices`, `filter` and `unreadOnly`. For each setting of the two controls, write down which notices remain.",
+        "The list and the empty message sit in one `{#if}` block. For each control setting, decide which branch shows."
       ]
     },
     "svelte-s2-wizard": {
-      "about": "A three-step sign-up wizard: Profile, Topics, then Review. The parent passes an optional `initialName` and an `oncomplete` callback. All answers live in one `draft` state object (name, email, topics and consent), and a `step` number decides which screen shows. Back and Continue move between steps, the topic checkboxes add or remove a topic through a handler, and a derived `ready` flag decides whether Finish can be pressed on the Review screen. Finish hands a copy of the draft to the parent.",
+      "about": "A three-step sign-up wizard: Profile, Topics, then Review. The parent passes an optional `initialName` and an `oncomplete` callback. All answers live in one `draft` state object (name, email, topics and consent), and a `step` number decides which screen shows. Back and Continue move between steps, the topic checkboxes call a handler, and a derived `ready` flag decides whether Finish can be pressed on the Review screen. Finish hands a copy of the draft to the parent.",
       "files": [
         {
           "path": "src/Enrollment.svelte",
@@ -10830,16 +10863,19 @@
       "lessons": [
         "svelte-props",
         "svelte-state",
+        "svelte-state-proxies",
         "svelte-derived",
         "svelte-bindings",
         "svelte-events",
-        "svelte-control"
+        "svelte-control",
+        "svelte-attributes"
       ],
       "lookFor": [
-        "Only the current step's markup is rendered, yet the answers stay. Work out where they are kept between screens.",
-        "Compare the checks behind each button. Ask which moves check the answers first and which do not.",
-        "A prop can seed state once. Decide what `initialName` does at the start and what it does afterwards.",
-        "Read every condition in `ready`: each one is a reason Finish can stay disabled."
+        "Find where `draft` and `step` are declared in the script, then compare that place with the `{#if step === ...}` chain in the markup.",
+        "For `next`, `back` and `complete`, list what each function reads before it changes anything, and what each button's `disabled` expression reads.",
+        "The Profile boxes use `bind:`; the Topics boxes use `checked={...}` plus `onchange`, which runs each time a box is ticked or unticked. For each box, find where the answer is written back.",
+        "`includes(x)` is true when `x` is in the array or the text. Read each use of it (`ready`, `toggleTopic`, the checkboxes) before you answer.",
+        "For the written question, name where the state lives, then the functions and derived values that follow it, then what the template reads."
       ]
     },
     "svelte-s2-worklist": {
@@ -10857,13 +10893,15 @@
         "svelte-derived-by",
         "svelte-bindings",
         "svelte-events",
-        "svelte-control"
+        "svelte-control",
+        "svelte-attributes"
       ],
       "lookFor": [
-        "Follow one row through every step of the `$derived.by` chain and note where it could drop out.",
-        "Search text is compared after some preparation. Check exactly what is done to what you type and to each title.",
-        "Every control is bound to state the derived block reads. Change one control in your head and list what updates.",
-        "Note which array methods return a new array and which would change the one they are called on."
+        "In `visible`, read the chain step by step. For each method, write down the condition or comparison it uses and what it hands to the next step.",
+        "Trace the text from the Search input into `query`, and from there to the comparison with `row.title`. Write down what both sides of that comparison look like for a search you choose.",
+        "`includes` tests whether one text appears inside another; `localeCompare` compares two texts for ordering. The parent is not part of the repo, so each question's text supplies the rows.",
+        "Each control is bound to one state variable (`query`, `priority`, `showClosed`). For each one, find the line inside `visible` that reads it.",
+        "For the written question, name the state each control writes, then each derived step, then what the template reads."
       ]
     },
     "svelte-s3-intake": {
@@ -10896,15 +10934,19 @@
         "svelte-bindable",
         "svelte-events",
         "svelte-state",
+        "svelte-derived",
         "svelte-derived-by",
         "svelte-composition",
-        "svelte-control"
+        "svelte-control",
+        "svelte-bindings",
+        "svelte-attributes"
       ],
       "lookFor": [
-        "Data goes down as props and changes come back up as callbacks. For each child, note what it receives and what it can ask the parent to do.",
-        "Two children receive different arrays from `App`. Check which one each gets before you predict a count.",
-        "Follow an id from the button that sends it to the code that acts on it, and check that each step really uses it.",
-        "`bind:` on a prop lets a child write to the parent's state. Compare that with the callback the priority buttons use."
+        "Start in `App.svelte`: list its state and derived values, then read the three child tags at the bottom of the markup. For each child, note what it receives and what it can ask the parent to do.",
+        "Trace the Close button from `TicketRow` through `TicketList` to `removeTicket` in `App`. At each hop, write down what is passed on and where it ends up.",
+        "Find the array that `App` gives to `TicketList` and the array it gives to `QueueSummary`, and the state or derived value each one comes from.",
+        "`QueueToolbar` takes `current` and `onchange` as plain props and `query` as a bindable prop. Find the line in `App` that connects each one, and how a change travels back.",
+        "For a trace, list the file whose handler runs, the state owner, then each file that re-renders with new data; a file that only forwards a callback is not a step. For prose, name each hop."
       ]
     },
     "svelte-s3-schedule": {
@@ -10937,15 +10979,19 @@
         "svelte-bindable",
         "svelte-events",
         "svelte-state",
+        "svelte-derived",
         "svelte-derived-by",
         "svelte-composition",
-        "svelte-control"
+        "svelte-control",
+        "svelte-bindings",
+        "svelte-attributes"
       ],
       "lookFor": [
-        "`App` passes one array to the list and another to the totals. Work out which shifts each holds after a filter.",
-        "Follow a remove from the button to the state change, and check which shifts the condition there keeps.",
-        "The search text is cleaned up before it is compared. Note what is done to it and to each name.",
-        "A child that only receives props cannot change the parent's state by itself. Find each route by which it can."
+        "Start in `App.svelte`: list its state and `shown`, then read the child tags at the bottom of the markup. For each child, note which array or callback it receives.",
+        "Trace Remove from `ShiftRow` through `ShiftList` to `removeShift` in `App`. At each hop, write down what is passed on, and what `removeShift` does to `shifts`.",
+        "Trace the search text from the input in `DayFilter` through the bindable `query` into `shown`, and write down each change made to it on the way.",
+        "`find(fn)` returns the first item for which `fn` is true, or `undefined` when none is. Read `removeShift` with that in mind.",
+        "For a trace, list the file whose handler runs, the state owner, then each file that re-renders with new data; a file that only forwards a callback is not a step. For prose, name each hop."
       ]
     },
     "svelte-s3-studio": {
@@ -11024,14 +11070,16 @@
         "svelte-composition",
         "svelte-state",
         "svelte-derived",
-        "svelte-control"
+        "svelte-control",
+        "svelte-bindings",
+        "svelte-attributes"
       ],
       "lookFor": [
-        "A callback can be passed through several components unchanged. Follow `onselect` and `onannounce` down to the button that calls each.",
-        "Check that what a child sends up matches what the parent's function expects to receive.",
-        "The sidebar shows the matching projects, but the panel shows the active one. Work out whether they come from the same list.",
-        "`bind:` carries the search text through two components. Trace both bindings.",
-        "Each derived value in a child is worked out from its props. Note which component computes each number you see."
+        "`App.svelte` is the root. Read its state and derived values, then the `AppShell` tag: which of them goes into which prop?",
+        "Follow `onselect` from `App` down to the button in `ProjectLink`, and `onannounce` down to the button in `TaskCard`. At each file, note whether it uses the callback or only passes it on, and what the call sends.",
+        "The search text travels from `App` through `AppShell` to `SearchBox` with `bind:`. Find each component that declares it bindable and the one that writes it.",
+        "In `ProjectOverview` and `ActivityFeed`, find what each derived value reads, and which component in `ProjectPanel` hands it over.",
+        "For a trace, list the file whose handler runs, the state owner, then the files that render the outcome; components that only pass props along are not steps. For prose, name each hop."
       ]
     },
     "svelte-s3-workspace": {
@@ -11064,13 +11112,15 @@
         "svelte-components",
         "svelte-events",
         "svelte-composition",
-        "svelte-attributes"
+        "svelte-attributes",
+        "svelte-onclick"
       ],
       "lookFor": [
-        "Context passes an object, not a value. Check which reads go through the getter each time and which copy the value once.",
-        "Read each action in the context object as plain JavaScript, and work out what it assigns for every starting mode.",
-        "Trace a click from a button in `ThemeToggle` up to the state in `App` and back down to every component that shows the mode.",
-        "A component in the middle can sit between context and its readers without using it. Note which components call `getContext`."
+        "Open `App.svelte`, find `setContext`, and read the object it stores member by member, as plain JavaScript.",
+        "For each component below `WorkspaceFrame`, find where it gets the shared object, which members it uses, and whether each use sits in the script or in the markup.",
+        "Trace a click from a button in `ThemeToggle` to the state in `App`, and from there to each component that shows the mode.",
+        "For a trace, list the file whose handler runs, the state owner, then each file that reads the new value; a component that sits in between without reading it is not a step.",
+        "For the written question, name where the state lives, how the shared object reaches its readers, and what each reader does with it."
       ]
     }
   }
