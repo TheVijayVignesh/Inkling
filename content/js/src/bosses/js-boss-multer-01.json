@@ -3,7 +3,7 @@
   "repoId": "js-boss-multer",
   "title": "The Vanishing Context",
   "art": "ronin",
-  "text": "An upload service stores the request-local correlation value `trace-7` before parsing a multipart form. JSON requests preserve it in the downstream callback, but multipart uploads sometimes arrive without it. The app expects the callback to retain the same request context for either body type.",
+  "text": "An upload service stores the request-local correlation value `trace-7` before parsing a multipart form. JSON requests preserve it in the downstream callback, but multipart uploads sometimes arrive without it. The app expects the callback to retain the same request context for either body type. Node's `async_hooks` module can capture the current async context in an `AsyncResource` and later run a function back inside it with `runInAsyncScope`.",
   "hints": [
     "Follow the multipart request after the parser accepts it.",
     "Compare the request stream callbacks with the callback passed by the caller.",
@@ -86,19 +86,19 @@
   "fixRubric": [
     {
       "id": "fx1",
-      "point": "Create an AsyncResource for the middleware invocation and retain the original callback.",
+      "point": "Capture the caller's async context when the middleware is invoked (an AsyncResource, or an equivalent capture) and retain the original callback.",
       "weight": 3
     },
     {
       "id": "fx2",
-      "point": "Invoke the original continuation with runInAsyncScope and forward the error argument.",
+      "point": "Call the original continuation back inside the captured context (runInAsyncScope, or an equivalent that re-enters it) and forward the error argument.",
       "weight": 3
     }
   ],
   "regressionRubric": [
     {
       "id": "rt1",
-      "point": "Create the request or stream outside the async-local scope, then invoke middleware within a populated scope.",
+      "point": "Put a value in an async-local scope (AsyncLocalStorage or equivalent), create the request or stream outside that scope, then invoke the middleware within the populated scope.",
       "weight": 3
     },
     {

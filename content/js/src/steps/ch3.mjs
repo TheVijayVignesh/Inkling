@@ -37,9 +37,9 @@ export default {
     ),
     explain(
       'defineProperty and its defaults',
-      '`Object.defineProperty(obj, name, descriptor)` creates or changes a property with exactly the flags you give, and every flag you leave out defaults to false. So `{ value: 42 }` makes a property that is read-only, hidden and undeletable. In non-strict code, assigning to it or deleting it is silently ignored (strict code, such as classes and modules, throws a TypeError instead). In the example, `id` keeps 42 through both, and it is missing from the keys and the JSON text because it isn\'t enumerable.',
-      L('const o = {};', "Object.defineProperty(o, 'id', { value: 42 });", 'o.id = 99;', 'delete o.id;', 'console.log(o.id, Object.keys(o), JSON.stringify(o));'),
-      '42 [] {}',
+      '`Object.defineProperty(obj, name, descriptor)` creates a new property with exactly the flags you give, and every flag you leave out defaults to false. So `{ value: 42 }` makes a property that is read-only, hidden and undeletable. On a property that already exists, a flag you leave out keeps its current value. In non-strict code, assigning to it or deleting it is silently ignored (strict code, such as classes and modules, throws a TypeError instead). In the example, `id` keeps 42 through both, and it is missing from the keys and the JSON text because it isn\'t enumerable. Redefining the existing `n` with only a value leaves it enumerable.',
+      L('const o = { n: 1 };', "Object.defineProperty(o, 'id', { value: 42 });", "Object.defineProperty(o, 'n', { value: 2 });", 'o.id = 99;', 'delete o.id;', 'console.log(o.id, Object.keys(o), JSON.stringify(o));'),
+      '42 [ \'n\' ] {"n":2}',
     ),
     explain(
       'Accessors with defineProperty',
@@ -58,7 +58,7 @@ export default {
     recap(
       '`get`/`set` run functions when a property is read or assigned.',
       'Properties have writable, enumerable and configurable flags; normal ones are all true.',
-      '`defineProperty` sets omitted flags to false: read-only, hidden, undeletable.',
+      '`defineProperty` on a new property sets omitted flags to false: read-only, hidden, undeletable.',
       'Spread runs getters and copies their results as plain values.',
     ),
   ],

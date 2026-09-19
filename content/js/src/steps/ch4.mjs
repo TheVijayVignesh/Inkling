@@ -144,7 +144,7 @@ export default {
     ),
     explain(
       'await an array does not wait',
-      '`await` only waits for a promise. An array of promises is not itself a promise, so `await list` gives back the array at once, while the work in it carries on in the background. That is why `await items.map((item) => save(item))` moves on before anything is saved. Wrap the array: `await Promise.all(items.map(...))` waits until every promise in it has fulfilled. In the example, the first count is 0 and the second 2.',
+      '`await` only waits for a promise. An array of promises is not itself a promise, so `await list` gives back the array at once, while the work in it carries on in the background. That is why `await items.map((item) => save(item))` moves on before anything is saved. Wrap the array: `await Promise.all(items.map(...))` waits until every promise in it has fulfilled. In the example, the first count is 0 and the second 4: a and b land in the background while we wait for c and d.',
       L('const saved = [];', 'const save = (item) => new Promise((resolve) => setTimeout(() => { saved.push(item); resolve(); }, 5));', "await ['a', 'b'].map(save);", 'console.log(saved.length);', "await Promise.all(['c', 'd'].map(save));", 'console.log(saved.length);'),
       '0\n4',
     ),

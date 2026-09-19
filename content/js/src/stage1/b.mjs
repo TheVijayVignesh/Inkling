@@ -308,7 +308,7 @@ export default [
     concept: 'js-objects',
     lesson: {
       gotcha:
-        'Object.defineProperty defaults every omitted flag to false, so a property you define this way is non-enumerable, non-configurable and (for a data property) read-only unless you opt in.',
+        'When Object.defineProperty creates a new property, every omitted flag defaults to false, so it is non-enumerable, non-configurable and (for a data property) read-only unless you opt in. On an existing property, omitted flags keep their current values.',
     },
     questions: [
       {

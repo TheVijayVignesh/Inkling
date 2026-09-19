@@ -257,7 +257,7 @@ export default [
         key: 'c',
         type: 'spot_error',
         prompt:
-          '`isRecord` should be `true` only for plain key/value objects. The call with `null` prints `true` instead of `false`. Click the line responsible.\n\n' +
+          '`isRecord` should be `true` for an object that is not `null` and not an array (a Date or a Map would count too). The call with `null` prints `true` instead of `false`. Click the line responsible.\n\n' +
           fence(tyC),
         answerKey: { lines: [2] },
         difficulty: 3,

@@ -100,9 +100,9 @@ export default {
     guess('What does this print?', L("console.log(/cat/.test('concat'));", "console.log(/^cat/.test('concat'));"), ['true, then true', 'true, then false', 'false, then false'], 1, 'true\nfalse', 'Without anchors a pattern can match anywhere; `^` requires the match to start at the beginning.'),
     explain(
       'Patterns',
-      'A regular expression is a pattern for text, written between slashes: `/cat/`. `pattern.test(text)` returns true if the pattern matches somewhere in the text. Ordinary characters match themselves, case sensitively unless the pattern ends with the `i` flag. Special pieces match kinds of characters: `\\d` a digit, `\\w` a letter, digit or underscore, `\\s` a space or other whitespace, `.` any character. Square brackets list allowed characters: `[A-Z]` is one capital letter, `[a-z0-9]` a lower-case letter or digit.',
-      L("console.log(/cat/.test('concat'), /cat/i.test('CAT'));", "console.log(/\\d/.test('room 5'), /[A-Z]/.test('abc'));"),
-      'true true\ntrue false',
+      'A regular expression is a pattern for text, written between slashes: `/cat/`. `pattern.test(text)` returns true if the pattern matches somewhere in the text. Ordinary characters match themselves, case sensitively unless the pattern ends with the `i` flag. Special pieces match kinds of characters: `\\d` a digit, `\\w` a letter, digit or underscore, `\\s` a space or other whitespace, `.` any character except a line break (`[\\s\\S]` or the `s` flag also covers line breaks). Square brackets list allowed characters: `[A-Z]` is one capital letter, `[a-z0-9]` a lower-case letter or digit. In the example, the last line shows `.` failing on a line break and `[\\s\\S]` matching it.',
+      L("console.log(/cat/.test('concat'), /cat/i.test('CAT'));", "console.log(/\\d/.test('room 5'), /[A-Z]/.test('abc'));", "console.log(/a.c/.test('a\\nc'), /a[\\s\\S]c/.test('a\\nc'));"),
+      'true true\ntrue false\nfalse true',
     ),
     explain(
       'Anchors and counts',
@@ -131,7 +131,7 @@ export default {
     watch('Step through the snippet: `match` holds the whole string, item-42, and the captured digits, 42. "item-x" has no digits after the dash, so the pattern fails: false.'),
     gotcha,
     recap(
-      '`\\d`, `\\w`, `\\s`, `.` and `[A-Z]` match kinds of characters; `+ * ? {n,m}` count them.',
+      '`\\d`, `\\w`, `\\s`, `.` (any character except a line break) and `[A-Z]` match kinds of characters; `+ * ? {n,m}` count them.',
       '`^` and `$` pin the match to the start and end.',
       '`exec`/`match` give [whole, group1, ...] or null; counts are greedy unless followed by `?`.',
       'A `g` pattern keeps `lastIndex`, so repeated `test` calls can alternate.',

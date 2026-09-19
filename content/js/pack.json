@@ -424,7 +424,7 @@
         {
           "kind": "explain",
           "title": "Text versus values",
-          "text": "Quotes decide how JavaScript treats what you write. Inside quotes you have a string: text that is kept exactly as typed, character for character, so `'2 * 21'` is just the five characters 2, space, *, space, 21. Without quotes, JavaScript treats `2 * 21` as an expression and works out its value, 42, before printing. `console.log` can take several values separated by commas; it prints them on one line with a single space between each, which is handy for labelling output, as in `console.log('Answer:', 42)`.",
+          "text": "Quotes decide how JavaScript treats what you write. Inside quotes you have a string: text that is kept exactly as typed, character for character, so `'2 * 21'` is the six characters 2, space, *, space, 2, 1. Without quotes, JavaScript treats `2 * 21` as an expression and works out its value, 42, before printing. `console.log` can take several values separated by commas; it prints them on one line with a single space between each, which is handy for labelling output, as in `console.log('Answer:', 42)`.",
           "code": "console.log('2 * 21');\nconsole.log(2 * 21);\nconsole.log('Answer:', 2 * 21);"
         },
         {
@@ -2161,7 +2161,7 @@
         {
           "kind": "explain",
           "title": "Precise checks",
-          "text": "When the exact kind matters, use a check made for it. `Array.isArray(x)` is true only for arrays. `x === null` is true only for `null`. To accept only plain key/value objects, combine them: not `null`, of type \"object\", and not an array. In the example, `isRecord` gives true for `{ id: 1 }` and false for both an array and `null`. Read such a chain left to right: `&&` stops at the first false part, so for `null` the later checks never run.",
+          "text": "When the exact kind matters, use a check made for it. `Array.isArray(x)` is true only for arrays. `x === null` is true only for `null`. To accept any object except `null` and arrays, combine them: not `null`, of type \"object\", and not an array. A Date, a Map or a class instance also passes this test. In the example, `isRecord` gives true for `{ id: 1 }` and false for both an array and `null`. Read such a chain left to right: `&&` stops at the first false part, so for `null` the later checks never run.",
           "code": "function isRecord(v) {\n  return v !== null && typeof v === 'object' && !Array.isArray(v);\n}\nconsole.log(isRecord({ id: 1 }), isRecord([1]), isRecord(null));"
         },
         {
@@ -2686,8 +2686,8 @@
         {
           "kind": "explain",
           "title": "Common string methods",
-          "text": "`length` (a property, no parentheses) counts characters, spaces included. `trim()` removes spaces and line breaks from both ends. `concat('!')` joins text on the end, like `+`. `replace(a, b)` replaces only the first place where `a` appears; `replaceAll` replaces every one. Each returns a new string. In the example, `'  note  '` has length 8 and its trimmed copy 4, and replacing a in a-b-a gives x-b-a: only the first a changes.",
-          "code": "const padded = '  note  ';\nconsole.log(padded.length, padded.trim().length);\nconsole.log('pen'.concat('!'), 'a-b-a'.replace('a', 'x'));\nconsole.log('a-b-a'.replaceAll('a', 'x'));"
+          "text": "`length` (a property, no parentheses) counts UTF-16 code units, the 16-bit pieces JavaScript stores text in: letters and spaces count 1 each, but an emoji counts 2, so `'😀'.length` is 2. `trim()` removes spaces and line breaks from both ends. `concat('!')` joins text on the end, like `+`. `replace(a, b)` replaces only the first place where `a` appears; `replaceAll` replaces every one. Each returns a new string. In the example, `'  note  '` has length 8 and its trimmed copy 4, and replacing a in a-b-a gives x-b-a: only the first a changes.",
+          "code": "const padded = '  note  ';\nconsole.log(padded.length, padded.trim().length);\nconsole.log('pen'.concat('!'), 'a-b-a'.replace('a', 'x'));\nconsole.log('a-b-a'.replaceAll('a', 'x'));\nconsole.log('😀'.length);"
         },
         {
           "kind": "explain",
@@ -4317,7 +4317,7 @@
       "conceptId": "js-objects",
       "mentalModel": "An object property has a descriptor that controls whether it is writable, enumerable, or configurable. Accessor properties run getter or setter functions when read or assigned. A getter computes a value at access time, so it can reflect current state without storing a separate copy.",
       "snippet": "const meter = { _value: 3 };\nObject.defineProperty(meter, \"value\", {\n  get() { return this._value; },\n  set(next) { this._value = next; },\n  enumerable: true,\n});\nmeter.value = 5;\nconsole.log(meter.value);\nconsole.log(Object.keys(meter).join(\",\"));\n",
-      "gotcha": "Object.defineProperty defaults every omitted flag to false, so a property you define this way is non-enumerable, non-configurable and (for a data property) read-only unless you opt in.",
+      "gotcha": "When Object.defineProperty creates a new property, every omitted flag defaults to false, so it is non-enumerable, non-configurable and (for a data property) read-only unless you opt in. On an existing property, omitted flags keep their current values.",
       "questionIds": [
         "js-s1-objects-a",
         "js-s1-objects-b",
@@ -4352,8 +4352,8 @@
         {
           "kind": "explain",
           "title": "defineProperty and its defaults",
-          "text": "`Object.defineProperty(obj, name, descriptor)` creates or changes a property with exactly the flags you give, and every flag you leave out defaults to false. So `{ value: 42 }` makes a property that is read-only, hidden and undeletable. In non-strict code, assigning to it or deleting it is silently ignored (strict code, such as classes and modules, throws a TypeError instead). In the example, `id` keeps 42 through both, and it is missing from the keys and the JSON text because it isn't enumerable.",
-          "code": "const o = {};\nObject.defineProperty(o, 'id', { value: 42 });\no.id = 99;\ndelete o.id;\nconsole.log(o.id, Object.keys(o), JSON.stringify(o));"
+          "text": "`Object.defineProperty(obj, name, descriptor)` creates a new property with exactly the flags you give, and every flag you leave out defaults to false. So `{ value: 42 }` makes a property that is read-only, hidden and undeletable. On a property that already exists, a flag you leave out keeps its current value. In non-strict code, assigning to it or deleting it is silently ignored (strict code, such as classes and modules, throws a TypeError instead). In the example, `id` keeps 42 through both, and it is missing from the keys and the JSON text because it isn't enumerable. Redefining the existing `n` with only a value leaves it enumerable.",
+          "code": "const o = { n: 1 };\nObject.defineProperty(o, 'id', { value: 42 });\nObject.defineProperty(o, 'n', { value: 2 });\no.id = 99;\ndelete o.id;\nconsole.log(o.id, Object.keys(o), JSON.stringify(o));"
         },
         {
           "kind": "explain",
@@ -4465,14 +4465,14 @@
         },
         {
           "kind": "gotcha",
-          "text": "Object.defineProperty defaults every omitted flag to false, so a property you define this way is non-enumerable, non-configurable and (for a data property) read-only unless you opt in."
+          "text": "When Object.defineProperty creates a new property, every omitted flag defaults to false, so it is non-enumerable, non-configurable and (for a data property) read-only unless you opt in. On an existing property, omitted flags keep their current values."
         },
         {
           "kind": "recap",
           "points": [
             "`get`/`set` run functions when a property is read or assigned.",
             "Properties have writable, enumerable and configurable flags; normal ones are all true.",
-            "`defineProperty` sets omitted flags to false: read-only, hidden, undeletable.",
+            "`defineProperty` on a new property sets omitted flags to false: read-only, hidden, undeletable.",
             "Spread runs getters and copies their results as plain values."
           ]
         }
@@ -6343,7 +6343,7 @@
         {
           "kind": "explain",
           "title": "await an array does not wait",
-          "text": "`await` only waits for a promise. An array of promises is not itself a promise, so `await list` gives back the array at once, while the work in it carries on in the background. That is why `await items.map((item) => save(item))` moves on before anything is saved. Wrap the array: `await Promise.all(items.map(...))` waits until every promise in it has fulfilled. In the example, the first count is 0 and the second 2.",
+          "text": "`await` only waits for a promise. An array of promises is not itself a promise, so `await list` gives back the array at once, while the work in it carries on in the background. That is why `await items.map((item) => save(item))` moves on before anything is saved. Wrap the array: `await Promise.all(items.map(...))` waits until every promise in it has fulfilled. In the example, the first count is 0 and the second 4: a and b land in the background while we wait for c and d.",
           "code": "const saved = [];\nconst save = (item) => new Promise((resolve) => setTimeout(() => { saved.push(item); resolve(); }, 5));\nawait ['a', 'b'].map(save);\nconsole.log(saved.length);\nawait Promise.all(['c', 'd'].map(save));\nconsole.log(saved.length);"
         },
         {
@@ -6765,8 +6765,8 @@
         {
           "kind": "explain",
           "title": "Patterns",
-          "text": "A regular expression is a pattern for text, written between slashes: `/cat/`. `pattern.test(text)` returns true if the pattern matches somewhere in the text. Ordinary characters match themselves, case sensitively unless the pattern ends with the `i` flag. Special pieces match kinds of characters: `\\d` a digit, `\\w` a letter, digit or underscore, `\\s` a space or other whitespace, `.` any character. Square brackets list allowed characters: `[A-Z]` is one capital letter, `[a-z0-9]` a lower-case letter or digit.",
-          "code": "console.log(/cat/.test('concat'), /cat/i.test('CAT'));\nconsole.log(/\\d/.test('room 5'), /[A-Z]/.test('abc'));"
+          "text": "A regular expression is a pattern for text, written between slashes: `/cat/`. `pattern.test(text)` returns true if the pattern matches somewhere in the text. Ordinary characters match themselves, case sensitively unless the pattern ends with the `i` flag. Special pieces match kinds of characters: `\\d` a digit, `\\w` a letter, digit or underscore, `\\s` a space or other whitespace, `.` any character except a line break (`[\\s\\S]` or the `s` flag also covers line breaks). Square brackets list allowed characters: `[A-Z]` is one capital letter, `[a-z0-9]` a lower-case letter or digit. In the example, the last line shows `.` failing on a line break and `[\\s\\S]` matching it.",
+          "code": "console.log(/cat/.test('concat'), /cat/i.test('CAT'));\nconsole.log(/\\d/.test('room 5'), /[A-Z]/.test('abc'));\nconsole.log(/a.c/.test('a\\nc'), /a[\\s\\S]c/.test('a\\nc'));"
         },
         {
           "kind": "explain",
@@ -6896,7 +6896,7 @@
         {
           "kind": "recap",
           "points": [
-            "`\\d`, `\\w`, `\\s`, `.` and `[A-Z]` match kinds of characters; `+ * ? {n,m}` count them.",
+            "`\\d`, `\\w`, `\\s`, `.` (any character except a line break) and `[A-Z]` match kinds of characters; `+ * ? {n,m}` count them.",
             "`^` and `$` pin the match to the start and end.",
             "`exec`/`match` give [whole, group1, ...] or null; counts are greedy unless followed by `?`.",
             "A `g` pattern keeps `lastIndex`, so repeated `test` calls can alternate."
@@ -7936,7 +7936,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "`isRecord` should be `true` only for plain key/value objects. The call with `null` prints `true` instead of `false`. Click the line responsible.\n\n```js\nfunction isRecord(value) {\n  return typeof value === 'object' && !Array.isArray(value);\n}\nconsole.log(isRecord({ id: 1 }), isRecord([1]), isRecord(null));\n```",
+      "prompt": "`isRecord` should be `true` for an object that is not `null` and not an array (a Date or a Map would count too). The call with `null` prints `true` instead of `false`. Click the line responsible.\n\n```js\nfunction isRecord(value) {\n  return typeof value === 'object' && !Array.isArray(value);\n}\nconsole.log(isRecord({ id: 1 }), isRecord([1]), isRecord(null));\n```",
       "answerKey": {
         "lines": [
           2
@@ -10564,7 +10564,7 @@
       ],
       "stage": 3,
       "type": "short_answer",
-      "prompt": "Save result `done` for job 1. Print the queue report, the preview text, then `executeJob(fetchJob(1)).outcome`. What exact three lines appear?",
+      "prompt": "Using `fetchJob` from store.js, first call `saveResult(1, \"done\")`. Then print these three values, in order, each on its own line: `(await createQueue({ fetchJob }).run([1])).join(\"|\")`, `(await preview([1])).join(\"|\")` and `executeJob(await fetchJob(1)).outcome`. What exact three lines appear?",
       "codeRef": {
         "repoId": "js-s3-dispatch",
         "file": "src/index.js"
@@ -11653,7 +11653,7 @@
       "repoId": "js-boss-multer",
       "title": "The Vanishing Context",
       "art": "ronin",
-      "text": "An upload service stores the request-local correlation value `trace-7` before parsing a multipart form. JSON requests preserve it in the downstream callback, but multipart uploads sometimes arrive without it. The app expects the callback to retain the same request context for either body type.",
+      "text": "An upload service stores the request-local correlation value `trace-7` before parsing a multipart form. JSON requests preserve it in the downstream callback, but multipart uploads sometimes arrive without it. The app expects the callback to retain the same request context for either body type. Node's `async_hooks` module can capture the current async context in an `AsyncResource` and later run a function back inside it with `runInAsyncScope`.",
       "hints": [
         "Follow the multipart request after the parser accepts it.",
         "Compare the request stream callbacks with the callback passed by the caller.",
@@ -11736,19 +11736,19 @@
       "fixRubric": [
         {
           "id": "fx1",
-          "point": "Create an AsyncResource for the middleware invocation and retain the original callback.",
+          "point": "Capture the caller's async context when the middleware is invoked (an AsyncResource, or an equivalent capture) and retain the original callback.",
           "weight": 3
         },
         {
           "id": "fx2",
-          "point": "Invoke the original continuation with runInAsyncScope and forward the error argument.",
+          "point": "Call the original continuation back inside the captured context (runInAsyncScope, or an equivalent that re-enters it) and forward the error argument.",
           "weight": 3
         }
       ],
       "regressionRubric": [
         {
           "id": "rt1",
-          "point": "Create the request or stream outside the async-local scope, then invoke middleware within a populated scope.",
+          "point": "Put a value in an async-local scope (AsyncLocalStorage or equivalent), create the request or stream outside that scope, then invoke the middleware within the populated scope.",
           "weight": 3
         },
         {
@@ -11858,8 +11858,8 @@
         {
           "file": "lib/parse.js",
           "range": [
-            89,
-            89
+            86,
+            91
           ]
         }
       ],

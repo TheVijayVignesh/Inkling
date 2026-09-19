@@ -41,7 +41,7 @@ export default {
     ),
     explain(
       'Precise checks',
-      'When the exact kind matters, use a check made for it. `Array.isArray(x)` is true only for arrays. `x === null` is true only for `null`. To accept only plain key/value objects, combine them: not `null`, of type "object", and not an array. In the example, `isRecord` gives true for `{ id: 1 }` and false for both an array and `null`. Read such a chain left to right: `&&` stops at the first false part, so for `null` the later checks never run.',
+      'When the exact kind matters, use a check made for it. `Array.isArray(x)` is true only for arrays. `x === null` is true only for `null`. To accept any object except `null` and arrays, combine them: not `null`, of type "object", and not an array. A Date, a Map or a class instance also passes this test. In the example, `isRecord` gives true for `{ id: 1 }` and false for both an array and `null`. Read such a chain left to right: `&&` stops at the first false part, so for `null` the later checks never run.',
       L('function isRecord(v) {', "  return v !== null && typeof v === 'object' && !Array.isArray(v);", '}', 'console.log(isRecord({ id: 1 }), isRecord([1]), isRecord(null));'),
       'true false false',
     ),
@@ -133,9 +133,9 @@ export default {
     ),
     explain(
       'Common string methods',
-      '`length` (a property, no parentheses) counts characters, spaces included. `trim()` removes spaces and line breaks from both ends. `concat(\'!\')` joins text on the end, like `+`. `replace(a, b)` replaces only the first place where `a` appears; `replaceAll` replaces every one. Each returns a new string. In the example, `\'  note  \'` has length 8 and its trimmed copy 4, and replacing a in a-b-a gives x-b-a: only the first a changes.',
-      L("const padded = '  note  ';", 'console.log(padded.length, padded.trim().length);', "console.log('pen'.concat('!'), 'a-b-a'.replace('a', 'x'));", "console.log('a-b-a'.replaceAll('a', 'x'));"),
-      '8 4\npen! x-b-a\nx-b-x',
+      '`length` (a property, no parentheses) counts UTF-16 code units, the 16-bit pieces JavaScript stores text in: letters and spaces count 1 each, but an emoji counts 2, so `\'😀\'.length` is 2. `trim()` removes spaces and line breaks from both ends. `concat(\'!\')` joins text on the end, like `+`. `replace(a, b)` replaces only the first place where `a` appears; `replaceAll` replaces every one. Each returns a new string. In the example, `\'  note  \'` has length 8 and its trimmed copy 4, and replacing a in a-b-a gives x-b-a: only the first a changes.',
+      L("const padded = '  note  ';", 'console.log(padded.length, padded.trim().length);', "console.log('pen'.concat('!'), 'a-b-a'.replace('a', 'x'));", "console.log('a-b-a'.replaceAll('a', 'x'));", "console.log('😀'.length);"),
+      '8 4\npen! x-b-a\nx-b-x\n2',
     ),
     explain(
       'Template literals',
