@@ -16,6 +16,14 @@
     const notice = notices.find((item) => item.id === id);
     if (notice) notice.read = true;
   }
+
+  $effect(() => {
+    const previous = document.title;
+    document.title = `Inbox (${notices.length})`;
+    return () => {
+      document.title = previous;
+    };
+  });
 </script>
 
 <section aria-label="Notifications">

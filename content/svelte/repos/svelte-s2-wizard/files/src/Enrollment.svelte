@@ -30,8 +30,8 @@
     <label>Name <input aria-label="Name" bind:value={draft.name} /></label>
     <label>Email <input aria-label="Email" bind:value={draft.email} /></label>
   {:else if step === 1}
-    <label><input type="checkbox" aria-label="Design" checked={draft.topics.includes("Design")} onchange={() => toggleTopic("Design")} /> Design</label>
-    <label><input type="checkbox" aria-label="Research" checked={draft.topics.includes("Research")} onchange={() => toggleTopic("Research")} /> Research</label>
+    {@render topicBox("Design")}
+    {@render topicBox("Research")}
     <label><input type="checkbox" aria-label="Consent" bind:checked={draft.consent} /> I agree to updates</label>
     <p>{topicLabel}</p>
   {:else}
@@ -42,6 +42,10 @@
   <button onclick={back} disabled={step === 0}>Back</button>
   <button onclick={next} disabled={step === steps.length - 1}>Continue</button>
 </section>
+
+{#snippet topicBox(name)}
+  <label><input type="checkbox" aria-label={name} checked={draft.topics.includes(name)} onchange={() => toggleTopic(name)} /> {name}</label>
+{/snippet}
 
 <style>
   section { max-width: 36rem; margin: 2rem auto; }
