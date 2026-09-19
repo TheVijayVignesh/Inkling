@@ -15,7 +15,7 @@ const read = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
 const T0 = Date.UTC(2026, 9, 1, 9);
 const att = (q: Question, i: number): AttemptInput => ({ id: i + 1, questionId: q.id, score: 1, hintsUsed: 0, ts: T0 + i * 60_000 });
 
-// [concepts, lessons, bosses, repos], questions per stage 1-3, Stage 3 repos.
+// [concepts, lessons, bosses, repos], questions per stage 1-3 (Stage 1: the minimum, 4 per concept), Stage 3 repos.
 const SHAPE: Record<Language, { counts: number[]; stages: number[]; s3: string[] }> = {
   js: { counts: [35, 35, 3, 13], stages: [140, 25, 30], s3: ['js-s3-dispatch', 'js-s3-monthly', 'js-s3-packets', 'js-s3-shift', 'js-s3-workshop'] },
   svelte: { counts: [32, 32, 3, 12], stages: [128, 25, 24], s3: ['svelte-s3-intake', 'svelte-s3-schedule', 'svelte-s3-studio', 'svelte-s3-workspace'] },
@@ -32,7 +32,12 @@ describe.each(['js', 'svelte', 'sql'] as Language[])('published %s curriculum', 
     expect(pack.language).toBe(track);
     expect([pack.concepts.length, pack.lessons.length, pack.issues.length, pack.repoIds.length]).toEqual(shape.counts);
     const byStage = [1, 2, 3].map((s) => pack.questions.filter((q) => q.stage === s).length);
-    expect(byStage).toEqual(shape.stages);
+    // Stage 1 carries 4 to 8 checks per concept (the content build enforces it); Stages 2 and 3 are exact.
+    expect(byStage[0]).toBeGreaterThanOrEqual(shape.stages[0]);
+    expect(byStage[0]).toBeLessThanOrEqual(2 * shape.stages[0]);
+    expect(byStage.slice(1)).toEqual(shape.stages.slice(1));
+    for (const l of pack.lessons) expect(l.questionIds.length, l.id).toBeGreaterThanOrEqual(4);
+    for (const l of pack.lessons) expect(l.questionIds.length, l.id).toBeLessThanOrEqual(8);
     // Every id names its track (the legacy reset and the track routing rely on the prefix).
     expect(pack.questions.every((q) => q.id.startsWith(`${track}-`))).toBe(true);
     expect(pack.issues.every((i) => i.id.startsWith(`${track}-`))).toBe(true);

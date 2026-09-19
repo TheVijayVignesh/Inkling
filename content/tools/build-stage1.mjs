@@ -5,7 +5,7 @@
 //   node content/tools/build-stage1.mjs <track> --only <group> [--dry-run]  verify one group file, write nothing
 //   node content/tools/build-stage1.mjs <track> --dry-run                   verify all groups, write nothing
 //
-// Sources: content/<track>/src/stage1/<group>.mjs, each `export default [{ concept, lesson?, questions: [4] }]`.
+// Sources: content/<track>/src/stage1/<group>.mjs, each `export default [{ concept, lesson?, questions: [4–8] }]`.
 // M10: content/<track>/src/chapters.mjs sets the chapters, the concept order and new concepts (a new concept's lesson
 // text comes from its entry's `lesson`); lesson steps come from `lesson.steps` or content/<track>/src/steps/*.mjs
 // (`export default { [conceptId]: steps }`) and are verified like questions (JS "watch" steps record a trace).
@@ -19,6 +19,7 @@ import { check, codeLines, codeOf, fillBlanks, replaceLine, withCode } from './v
 import { runSql, stopCluster } from './sqlrun.mjs';
 import { runSnippet } from './jsrun.mjs';
 import { recordTrace } from './trace.mjs';
+import { CHECK_KEYS, checkCountProblem } from './checkcap.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -32,7 +33,7 @@ if (!['js', 'svelte', 'sql'].includes(track)) {
 
 const EDITOR_FREE = ['mcq', 'multi_select', 'short_answer', 'fill_blank', 'spot_error', 'predict_output'];
 const BANNED = [/all of the above/i, /none of the above/i, /follow each statement/i, /which statements about the code are true/i];
-const KEYS = ['a', 'b', 'c', 'd'];
+const KEYS = CHECK_KEYS;
 
 const packPath = join(root, track, 'pack.json');
 const pack = JSON.parse(readFileSync(packPath, 'utf8'));
@@ -272,10 +273,12 @@ for (const e of entries) {
     if (!r.ok) problem(`${e.concept} lesson`, `snippet check: ${r.why}`);
   }
   const qs = e.questions ?? [];
-  if (qs.length !== 4) problem(e.concept, `exactly 4 questions (has ${qs.length})`);
+  const countProblem = checkCountProblem(qs.length);
+  if (countProblem) problem(e.concept, countProblem);
   if (new Set(qs.map((q) => q.type)).size < 2) problem(e.concept, 'at least 2 question types');
   if (new Set(qs.map((q) => q.key)).size !== qs.length) problem(e.concept, 'duplicate keys');
-  for (let i = 1; i < qs.length; i++) if (qs[i].difficulty < qs[i - 1].difficulty) problem(e.concept, 'difficulty must not decrease a → d');
+  else if (qs.some((q, i) => q.key !== KEYS[i])) problem(e.concept, `keys must run ${KEYS.slice(0, qs.length).join(', ')} in order`);
+  for (let i = 1; i < qs.length; i++) if (qs[i].difficulty < qs[i - 1].difficulty) problem(e.concept, 'difficulty must not decrease from the first question to the last');
   const ids = [];
   for (const src of qs) {
     const id = `${track}-s1-${suffixOf(e.concept)}-${src.key}`;

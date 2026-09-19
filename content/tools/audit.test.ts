@@ -6,6 +6,7 @@ import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validatePack } from '../../src/lib/content/validate';
 import { briefingProblems } from './briefing.mjs';
+import { CHECK_KEYS, MAX_CHECKS, MIN_CHECKS } from './checkcap.mjs';
 
 const TRACKS = ['js', 'svelte', 'sql'] as const;
 type Track = (typeof TRACKS)[number];
@@ -74,11 +75,12 @@ describe.each(TRACKS)('%s pack', (t) => {
     expect(() => validatePack(forValidator(pack))).not.toThrow();
   });
 
-  it('links every lesson to its 4 Stage 1 questions', () => {
+  it(`links every lesson to its ${MIN_CHECKS}–${MAX_CHECKS} Stage 1 questions`, () => {
     expect(pack.lessons.map((l) => l.conceptId).sort()).toEqual(pack.concepts.map((c) => c.id).sort());
     for (const l of pack.lessons) {
-      expect(l.questionIds, l.id).toHaveLength(4);
-      expect(new Set(l.questionIds).size).toBe(4);
+      expect(l.questionIds.length, l.id).toBeGreaterThanOrEqual(MIN_CHECKS);
+      expect(l.questionIds.length, l.id).toBeLessThanOrEqual(MAX_CHECKS);
+      expect(new Set(l.questionIds).size).toBe(l.questionIds.length);
       for (const id of l.questionIds) {
         expect(byId.get(id)?.stage, `${l.id} → ${id}`).toBe(1);
         expect(byId.get(id)?.conceptIds).toContain(l.conceptId);
@@ -89,10 +91,11 @@ describe.each(TRACKS)('%s pack', (t) => {
   describe.runIf(AUDITED[t].stage1)('Stage 1', () => {
     const s1 = pack.questions.filter((q) => q.stage === 1);
 
-    it('has 4 editor-free questions of ≥ 2 types per concept', () => {
+    it(`has ${MIN_CHECKS}–${MAX_CHECKS} editor-free questions of ≥ 2 types per concept`, () => {
       for (const c of pack.concepts) {
         const qs = s1.filter((q) => q.conceptIds.includes(c.id));
-        expect(qs, c.id).toHaveLength(4);
+        expect(qs.length, c.id).toBeGreaterThanOrEqual(MIN_CHECKS);
+        expect(qs.length, c.id).toBeLessThanOrEqual(MAX_CHECKS);
         expect(new Set(qs.map((q) => q.type)).size, c.id).toBeGreaterThanOrEqual(2);
         for (const q of qs) {
           expect(EDITOR_FREE(q), q.id).toBe(true);
@@ -102,7 +105,7 @@ describe.each(TRACKS)('%s pack', (t) => {
     });
 
     it('uses neutral ids', () => {
-      for (const q of s1) expect(q.id).toMatch(new RegExp(`^${t}-s1-[a-z0-9-]+-[a-d]$`));
+      for (const q of s1) expect(q.id).toMatch(new RegExp(`^${t}-s1-[a-z0-9-]+-[${CHECK_KEYS[0]}-${CHECK_KEYS.at(-1)}]$`));
     });
 
     it("gives JS lessons a Predict-then-run question on the snippet (except the modules listing)", () => {

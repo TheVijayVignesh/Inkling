@@ -162,7 +162,10 @@ for (const issue of issues) {
       golden.set(loc.file, set);
     }
     const normalize = (map) => JSON.stringify([...map].sort(([a], [b]) => a.localeCompare(b)).map(([f, ns]) => [f, [...ns].sort((a, b) => a - b)]));
-    if (normalize(golden) !== normalize(changed)) fail(at, `goldRanges must equal changed pre-fix lines/insertion anchors: ${normalize(changed)}`);
+    // Gold may be wider than the fix hunks (pure insertions are anchored to a blank/neighbouring line, so the real buggy lines
+    // are also pinnable), but must cover every changed pre-fix line or insertion anchor.
+    const uncovered = [...changed].flatMap(([f, ns]) => [...ns].filter((n) => !golden.get(f)?.has(n)).map((n) => `${f}:${n}`));
+    if (uncovered.length) fail(at, `goldRanges must cover every changed pre-fix line/insertion anchor: ${normalize(changed)} (uncovered ${uncovered.join(', ')})`);
     if (JSON.stringify([...(issue.goldFiles ?? [])].sort()) !== JSON.stringify([...changed.keys()].sort())) fail(at, 'goldFiles must match the files containing fixing hunks');
     for (const loc of issue.goldFunctions ?? []) {
       const symbol = symbols.find((s) => s.file === loc.file && s.name === loc.name);
