@@ -412,7 +412,7 @@ const entries = [
         {
           kind: 'explain',
           title: 'How values become text',
-          text: 'Whatever the braces produce is turned into text. Numbers show their digits, and `true` and `false` show as those words. `null` and `undefined` show nothing at all, which is handy for a value that isn\'t there yet. Text is shown exactly as it is and never read as HTML: if `name` holds `<b>Ann</b>`, the page shows those angle brackets, not bold text, which protects the page from text a user typed. An attribute such as `disabled` is either on or off: `disabled={soldOut}` leaves the button enabled when `soldOut` is false. Other attributes are left out only for `null` or `undefined`. The example shows Done: true, missing: [].',
+          text: 'Whatever the braces produce is turned into text. Numbers show their digits, and `true` and `false` show as those words. `null`, `undefined` and an empty string `\'\'` show nothing at all. Text is shown exactly as it is and never read as HTML: if `name` holds `<b>Ann</b>`, the page shows those angle brackets, not bold text, which protects the page from text a user typed. An attribute such as `disabled` is either on or off: `disabled={soldOut}` leaves the button enabled when `soldOut` is false. Other attributes are left out only for `null` or `undefined`. The example shows Done: true, missing: [].',
           code: L('<script>', "  const name = '<b>Ann</b>';", '  const gone = undefined;', '  const soldOut = false;', '</script>', '', '<p>Hello {name}</p>', '<p>Done: {true}, missing: [{gone}]</p>', '<button disabled={soldOut}>Buy</button>'),
           verify: { text: 'Hello <b>Ann</b> Done: true, missing: [] Buy' },
         },
@@ -473,7 +473,7 @@ const entries = [
       {
         key: 'e',
         type: 'fill_blank',
-        prompt: `Fill the blanks so the link goes to \`/books/dune\` and its aria-label reads \`Read dune\`.\n\n${F(exprE)}`,
+        prompt: `Fill the blanks, using the variable, so the link goes to \`/books/dune\` and its aria-label reads \`Read dune\`.\n\n${F(exprE)}`,
         answerKey: {
           blanks: [
             ['{slug}', '{ slug }'],
@@ -549,7 +549,7 @@ const entries = [
         {
           kind: 'explain',
           title: 'Only this component',
-          text: 'Rules in a component\'s `<style>` block apply only to elements written in that same file, so short selectors such as `p` or `.note` are safe, and two components can each have a `.note` that looks different. A `<p>` inside a child component is written in the child\'s file, so the parent\'s `p` rule doesn\'t reach it. Svelte does this when it compiles: it makes up a class such as `svelte-1abc2de`, adds it to the matching elements, and rewrites `.note` to `.note.svelte-1abc2de`, as the comments show. If no element in the file matches a selector, Svelte warns "Unused CSS selector" and leaves the rule out. A warning is a note: the component still runs.',
+          text: 'Rules in a component\'s `<style>` block apply only to elements written in that same file, so short selectors such as `p` are safe, and two components can each have a different `.note`. A `<p>` inside a child component is written in the child\'s file, so the parent\'s `p` rule doesn\'t reach it. Svelte does this when it compiles: it makes up a class such as `svelte-1abc2de`, adds it to the matching elements, and rewrites `.note` to `.note.svelte-1abc2de`, as the comments show (a comment is a note the browser ignores: `<!-- -->` in HTML, `/* */` in CSS). If no element matches a selector, Svelte warns "Unused CSS selector" and drops the rule. A warning is a note: the component still runs.',
           code: L('<p class="note">Saved</p>', '<!-- on the page: <p class="note svelte-1abc2de">Saved</p> -->', '', '<style>', '  /* compiled to .note.svelte-1abc2de */', '  .note { color: green; }', '</style>'),
         },
         {

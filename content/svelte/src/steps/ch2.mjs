@@ -7,18 +7,19 @@ const guess = (prompt, code, choices, correct, expect, reveal) => ({ kind: 'gues
 const explain = (title, text, code, expect) => ({ kind: 'explain', title, text, ...(code ? { code } : {}), ...(expect ? { verify: expect } : {}) });
 const watch = (text, code) => ({ kind: 'watch', text, ...(code ? { code } : {}) });
 const gotcha = { kind: 'gotcha' };
+const gotchaText = (text) => ({ kind: 'gotcha', text });
 const recap = (...points) => ({ kind: 'recap', points });
 const clicks = (n, sel = 'button') => Array.from({ length: n }, () => ({ click: sel }));
 const tut = (path, title) => ({ title: `Svelte tutorial: ${title}`, url: `https://svelte.dev/tutorial/svelte/${path}` });
 const docs = (path, title) => ({ title: `Svelte docs: ${title}`, url: `https://svelte.dev/docs/svelte/${path}` });
 
 export const sources = {
-  'svelte-state-proxies': [docs('$state', '$state (deep state, raw, snapshot)'), tut('deep-state', 'Deep state'), tut('raw-state', 'Raw state')],
-  'svelte-derived': [docs('$derived', '$derived'), tut('derived-state', 'Derived state')],
+  'svelte-state-proxies': [docs('$state', '$state (deep state, raw, snapshot, classes)'), docs('svelte-reactivity', 'svelte/reactivity (SvelteMap)'), tut('deep-state', 'Deep state'), tut('raw-state', 'Raw state')],
+  'svelte-derived': [docs('$derived', '$derived (overriding, not deep, update propagation)'), tut('derived-state', 'Derived state')],
   'svelte-derived-by': [docs('$derived', '$derived and $derived.by'), tut('derived-state', 'Derived state')],
-  'svelte-effects': [docs('$effect', '$effect'), tut('effects', 'Effects')],
-  'svelte-effect-phases': [docs('$effect', '$effect (teardown, $effect.pre)'), docs('svelte#untrack', 'untrack'), docs('bind', 'bind:this')],
-  'svelte-pitfalls': [docs('$effect', 'When not to use $effect'), docs('$derived', '$derived'), docs('runtime-errors', 'Runtime errors (effect_update_depth_exceeded)')],
+  'svelte-effects': [docs('$effect', '$effect (what is tracked)'), tut('effects', 'Effects'), { title: 'MDN: setTimeout()', url: 'https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout' }],
+  'svelte-effect-phases': [docs('$effect', '$effect (teardown, $effect.pre)'), docs('svelte#untrack', 'untrack'), docs('bind#bind:this', 'bind:this'), { title: 'MDN: setInterval()', url: 'https://developer.mozilla.org/en-US/docs/Web/API/Window/setInterval' }],
+  'svelte-pitfalls': [docs('$effect', 'When not to use $effect'), docs('$derived', '$derived'), docs('$inspect', '$inspect'), docs('runtime-errors', 'Runtime errors (effect_update_depth_exceeded)')],
 };
 
 export default {
@@ -26,9 +27,15 @@ export default {
     guess('The button is clicked once. What does it show?', L('<script>', '  let user = $state.raw({ name: "Mo" });', '</script>', '', '<button onclick={() => (user.name = "Li")}>{user.name}</button>'), ['Li', 'Mo', 'An error'], 1, { actions: clicks(1), text: 'Mo' }, '`$state.raw` is not deeply reactive: changing a property does nothing visible. Only reassigning `user` would.'),
     explain(
       'State is a proxy',
-      'When you give `$state` an object or array, Svelte wraps it in a proxy: a stand-in object that notices every read and write and tells the page what changed. That is how `profile.user.name = \'Nia\'` deep inside the object updates the page. Changes must go through the proxy, though. If you keep a reference to the original plain object (`draft` here) and change it directly, the write goes around the proxy: nothing is notified, and the page keeps showing the old value. In the example, Via draft leaves false; Via list shows true.',
+      'When you give `$state` an object or array, Svelte wraps it in a proxy: a stand-in object that notices every read and write and tells the page what changed. That is how `profile.user.name = \'Nia\'` deep inside the object updates the page. Treat the object you pass in as handed over: the state keeps its own tracked values, so a later change to your original (`draft` here) is never noticed and the page keeps the old value, and a change through the state does not reach the original either. In the example, Via draft leaves false; Via list shows true.',
       L('<script>', "  const draft = { title: 'Pay rent', done: false };", '  let todos = $state([draft]);', '</script>', '', '<button onclick={() => (draft.done = true)}>Via draft</button>', '<button onclick={() => (todos[0].done = true)}>Via list</button>', '<p>{todos[0].done}</p>'),
       { actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], texts: ['Via draft Via list false', 'Via draft Via list false', 'Via draft Via list true'] },
+    ),
+    explain(
+      'An object read back out is the same proxy',
+      'An object you take out of state, with `find`, an index or a loop, is the same live proxy that is stored there, not a copy. Changing it updates the page, and so does every other variable holding it: `const t = tasks.find(...)` then `t.done = true` marks the row. Numbers and strings behave differently, because they are copied. If you later replace the list item with a new object, the old variable keeps pointing at the old object. In the example, Edit changes the held object, and Swap replaces the list item: the page shows 7 7, then 0 7.',
+      L('<script>', '  let rows = $state([{ n: 1 }, { n: 2 }]);', '  const first = rows[0];', '</script>', '', '<button onclick={() => (first.n = 7)}>Edit</button>', '<button onclick={() => (rows[0] = { n: 0 })}>Swap</button>', '<p>{rows[0].n} {first.n}</p>'),
+      { actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], texts: ['Edit Swap 1 1', 'Edit Swap 7 7', 'Edit Swap 0 7'] },
     ),
     explain(
       'Raw state: replace, don\'t change',
@@ -42,12 +49,25 @@ export default {
       L('<script>', '  let cart = $state({ lines: [{ qty: 1 }], tags: [\'a\', \'b\'] });', '  const saved = $state.snapshot(cart);', '  cart.lines[0].qty = 5;', '  const copy = structuredClone($state.snapshot(cart));', "  copy.tags.push('c');", '</script>', '', '<p>{saved.lines[0].qty} {cart.lines[0].qty} {copy.tags.length} {cart.tags.length}</p>'),
       { text: '1 5 3 2' },
     ),
+    explain(
+      'Not everything is proxied',
+      'Only plain objects and arrays become proxies. A class instance, a `Map` or a `Set` is kept as it is, so changing it inside `$state` tells the page nothing: after `s.n++` on `$state(new Counter())`, the page still shows the old number. For a `Map` or `Set`, import `SvelteMap` or `SvelteSet` from \'svelte/reactivity\': they work like the built-ins, but the page is told about each change. In the example, Map makes the size 1. Class changes `s.n`, but the page keeps showing 0 until something else redraws it.',
+      L('<script>', "  import { SvelteMap } from 'svelte/reactivity';", '  class Counter { n = 0; }', '  let s = $state(new Counter());', '  const seen = new SvelteMap();', '</script>', '', '<button onclick={() => s.n++}>Class</button>', "<button onclick={() => seen.set('a', 1)}>Map</button>", '<p>{s.n} {seen.size}</p>'),
+      { actions: [{ click: 'button:nth-of-type(2)' }, { click: 'button:nth-of-type(1)' }], texts: ['Class Map 0 0', 'Class Map 0 1', 'Class Map 0 1'] },
+    ),
+    explain(
+      'State inside a class',
+      'To make a class reactive, put the rune on its fields: `n = $state(0);`. Each such field is state, and the class\'s methods can change it through `this`, which means the instance the method belongs to. A method passed as a handler (`onclick={c.inc}`) loses its `this`, so the click fails and nothing changes. Write it as an arrow-function field instead, `inc = () => { this.n++; };`, which keeps `this` fixed to the instance (a wrapper such as `onclick={() => c.inc()}` also works). In the example, two clicks show 2.',
+      L('<script>', '  class Counter {', '    n = $state(0);', '    inc = () => {', '      this.n++;', '    };', '  }', '  const c = new Counter();', '</script>', '', '<button onclick={c.inc}>+</button>', '<p>{c.n}</p>'),
+      { actions: clicks(2), texts: ['+ 0', '+ 1', '+ 2'] },
+    ),
     watch('Press "Render the snippet" and click each button: the deep change to `profile.user.name` shows, the raw `logo` updates because it is replaced whole, and Save logs a plain snapshot under the preview.'),
-    gotcha,
+    gotchaText('Only plain objects and arrays are proxied. `$state(new Counter())` or `$state(new Map())` does not notice changes inside: put `$state` on the class fields, or use `SvelteMap`.'),
     recap(
-      '`$state` wraps objects in a proxy; change them through the state, not the original object.',
-      '`$state.raw` updates only when the variable is reassigned.',
-      '`$state.snapshot` gives a plain copy for code outside Svelte.',
+      '`$state` wraps plain objects and arrays in a proxy; change them through the state, not your original object. An object read back out is the same proxy.',
+      '`$state.raw` updates only when the variable is reassigned; `$state.snapshot` gives a plain copy.',
+      'Class instances, `Map` and `Set` are not proxied: use `$state` fields or `SvelteMap`.',
+      'Use an arrow-function field for a method you pass as a handler, so `this` stays the instance.',
     ),
   ],
   'svelte-derived': [
@@ -60,7 +80,7 @@ export default {
     ),
     explain(
       'Chains of derived values',
-      'A derived value can use other derived values, and Svelte updates the whole chain in the right order. In the example, `tax` comes from `net`, `gross` from `net` and `tax`, and `shown` picks one of them depending on `mode`. After Raise, `net` is 150, so `tax` is 30 and `gross` 180; after Gross, `shown` follows `gross`: 180. You normally change the state a derived value comes from. A `let` derived can be reassigned (Svelte 5.25 and later), which overrides it until a dependency next changes; assigning to a `const` derived is a compile error.',
+      'A derived value can use other derived values, and Svelte updates the whole chain in the right order. In the example, `tax` comes from `net`, `gross` from `net` and `tax`, and `shown` picks one of them depending on `mode`. After Raise, `net` is 150, so `tax` is 30 and `gross` 180; after Gross, `shown` follows `gross`: 180. A `const` works as well as a `let` for a derived value.',
       L('<script>', "  let mode = $state('net');", '  let net = $state(100);', '  const tax = $derived(net * 0.2);', '  const gross = $derived(net + tax);', "  let shown = $derived(mode === 'net' ? net : gross);", '</script>', '', '<button onclick={() => (net = 150)}>Raise</button>', "<button onclick={() => (mode = 'gross')}>Gross</button>", '<p>{shown}</p>'),
       { actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], texts: ['Raise Gross 100', 'Raise Gross 150', 'Raise Gross 180'] },
     ),
@@ -70,12 +90,25 @@ export default {
       L('<script>', '  let w = $state(2);', '  let h = $state(3);', '  const area = $derived(w * h);', '  const areaFn = () => w * h;', '  let start = $state(w * h);', '</script>', '', '<button onclick={() => w++}>wider</button>', '<p>{area} {areaFn()} {start}</p>'),
       { actions: clicks(1), texts: ['wider 6 6 6', 'wider 9 9 6'] },
     ),
+    explain(
+      'Assigning to a derived value',
+      'You normally change the state a derived value comes from. A `let` derived can also be assigned to (Svelte 5.25 and later): the new value stays until one of its dependencies next changes, then the value is worked out again. This suits a quick guess: show the result of a click at once, and let the real value take over when it arrives. A derived declared with `const` cannot be assigned; that is a compile error. In the example, two Likes show 11, then 12, and Sync (the saved count becomes 20) makes the derived value follow it again.',
+      L('<script>', '  let saved = $state(10);', '  let likes = $derived(saved);', '</script>', '', '<button onclick={() => likes++}>Like</button>', '<button onclick={() => (saved = 20)}>Sync</button>', '<p>{likes}</p>'),
+      { actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], texts: ['Like Sync 10', 'Like Sync 11', 'Like Sync 12', 'Like Sync 20'] },
+    ),
+    explain(
+      'What a derived value is not',
+      'A derived value is lazy: it is worked out when something reads it, so one that nothing reads is never computed. It skips needless updates: when the new result equals the old one, as `n > 5` does while `n` climbs from 1 to 4, whatever uses it is not updated. And it is not deep: an object made by `$derived({ a: n })` is not a proxy, so changing `d.a` is not noticed by the page. In the example, `label` logs once at the start and once when `big` flips: two logs in all after six clicks. `unused` never logs.',
+      L('<script>', '  let n = $state(1);', '  let big = $derived(n > 5);', '  let label = $derived.by(() => {', "    console.log('label');", "    return big ? 'big' : 'small';", '  });', "  let unused = $derived.by(() => console.log('unused'));", '</script>', '', '<button onclick={() => n++}>+</button>', '<p>{label}</p>'),
+      { actions: clicks(6), logs: 'label\nlabel' },
+    ),
     watch('Press "Render the snippet" and click Add in the preview: `quantity` changes, and `total` follows on its own: 10, then 15, and so on.'),
-    gotcha,
+    gotchaText('Keep side effects out of `$derived`: it is worked out when something reads it, so a log inside may run later than you expect, or never. And a `let` derived can be assigned over until its inputs next change.'),
     recap(
       '`$derived(expr)` recomputes whenever the state it reads changes.',
       'A plain `let` from state, or `$state(expr)`, is computed only once.',
-      'Derived values can build on each other; change their sources, not them.',
+      'Derived values build on each other; change their sources. A `let` derived can be assigned over until a dependency changes.',
+      'They are lazy, skip updates when the result is equal, and are not deep.',
     ),
   ],
   'svelte-derived-by': [
@@ -102,13 +135,19 @@ export default {
       'Derivations must not change state',
       'A derivation should only compute a value. Changing state inside one is forbidden: Svelte stops with an error (`state_unsafe_mutation`) instead of showing the page, because a value that changes other values while being worked out could loop or show inconsistent data. So `calls += 1` inside `$derived.by` makes the component fail to render. To react to a change with side effects, such as logging or saving, use `$effect` (next lesson); `console.log` alone is allowed, since it changes no state.',
     ),
+    explain(
+      'Filtering and sorting in a derivation',
+      'A derivation often chains array methods: `filter` keeps the rows that pass, `map` turns each row into something else, `toSorted` returns a sorted copy. Read the chain from left to right to see where a row drops out. `sort()`, `reverse()` and `push()` change the array they are called on, so on a state array inside a derivation they throw `state_unsafe_mutation`, the error above; `toSorted()` and `toReversed()` return copies and are safe. In the example, three rows are open, two are younger than 5, and they are sorted by age: kiwi pear. Close kiwi leaves pear.',
+      L('<script>', '  let rows = $state([', "    { name: 'pear', open: true, age: 3 },", "    { name: 'fig', open: false, age: 9 },", "    { name: 'kiwi', open: true, age: 1 },", "    { name: 'date', open: true, age: 8 },", '  ]);', '  let shown = $derived.by(() =>', "    rows.filter((r) => r.open).filter((r) => r.age < 5).toSorted((a, b) => a.age - b.age).map((r) => r.name).join(' '));", '</script>', '', '<button onclick={() => (rows[2].open = false)}>Close kiwi</button>', '<p>{shown}</p>'),
+      { actions: clicks(1), texts: ['Close kiwi kiwi pear', 'Close kiwi pear'] },
+    ),
     watch('Press "Render the snippet" and click Add: `values` gets a 2, and the sum is recomputed from 16 to 18.'),
     gotcha,
     recap(
       '`$derived.by(() => { ...; return v; })` for derivations that need statements.',
       '`$derived(() => ...)` makes the value a function: a bug.',
       'Dependencies are the state the last run read; equal values don\'t count as changes.',
-      'Changing state inside a derivation throws.',
+      'Changing state inside a derivation throws: use `toSorted`, not `sort`, on a state array.',
     ),
   ],
   'svelte-effects': [
@@ -121,7 +160,7 @@ export default {
     ),
     explain(
       'Only reads during the run count',
-      'Svelte records the state an effect reads while its function runs. A read inside a callback that runs later, such as a `setTimeout` callback, happens after the effect has finished, so it isn\'t recorded. In the example, the first effect only reads `query` inside the timer, so typing never re-runs it: it logs once. The second reads `query` directly first, keeps it in `q`, then uses it in the timer, so each change re-runs it.',
+      'Svelte records the state an effect reads while its function runs. `setTimeout(fn, ms)` calls `fn` once after `ms` milliseconds and returns an id; `clearTimeout(id)` cancels it. A read inside that later callback happens after the effect has finished, so it isn\'t recorded, and neither is a read after an `await` in an `async` effect. (An `Infinity` delay does not mean never: it runs at once.) In the example, the first effect reads `query` only inside the timer, so typing never re-runs it. The second reads `query` first and keeps it in `q`, so each change re-runs it.',
       L('<script>', "  let query = $state('ink');", "  $effect(() => { setTimeout(() => console.log('late', query), 0); });", '  $effect(() => {', '    const q = query;', "    setTimeout(() => console.log('now', q), 0);", '  });', '</script>', '', '<input bind:value={query} />'),
       { actions: [{ wait: 20 }, { input: 'input', value: 'pen' }, { wait: 20 }], logs: 'late ink\nnow ink\nnow pen' },
     ),
@@ -132,6 +171,18 @@ export default {
       { actions: [1, 2, 3, 4].map((n) => ({ click: `button:nth-of-type(${n})` })), logs: 'profile Ann\nprofile Bo\nprofile Ann' },
     ),
     explain(
+      'What counts as a read',
+      'On a state array or object, an effect depends on exactly what it touches. `arr.length`, a loop, `map`, `at(-1)`, `includes` and `JSON.stringify(arr)` re-run when items are added; `arr[0]` ignores a `push` but re-runs when `arr[0]` is assigned. `Object.keys(o)` and `\'k\' in o` re-run when a key is added, not when a value changes. `push` itself reads `length` before it writes. A `$state.raw` array re-runs the effect only when it is reassigned. In the example, Push re-runs the length effect but not the first-item effect; Set first re-runs only the second.',
+      L('<script>', '  let arr = $state([1, 2, 3]);', "  $effect(() => console.log('length', arr.length));", "  $effect(() => console.log('first', arr[0]));", '</script>', '', '<button onclick={() => arr.push(4)}>Push</button>', '<button onclick={() => (arr[0] = 9)}>Set first</button>'),
+      { actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], logs: 'length 3\nfirst 1\nlength 4\nfirst 9' },
+    ),
+    explain(
+      'Several effects',
+      'Effects that depend on the same change run in the order they are written, one after the other, in the same update. If one effect writes state that an earlier effect read, the earlier one runs again afterwards, so it can log a value and then the corrected one. In the example, the first effect shows `a` and `b`; the second sets `b`. On mount it logs `show 1 0` and then `show 1 10`. Each click logs two lines too: `show 2 10`, then `show 2 20`. Writing the setter first would avoid the extra line.',
+      L('<script>', '  let a = $state(1);', '  let b = $state(0);', "  $effect(() => console.log('show', a, b));", '  $effect(() => {', '    b = a * 10;', '  });', '</script>', '', '<button onclick={() => a++}>+</button>'),
+      { actions: clicks(1), logs: 'show 1 0\nshow 1 10\nshow 2 10\nshow 2 20' },
+    ),
+    explain(
       'Effects only run in the browser',
       'A Svelte page can first be rendered to HTML on a server (SvelteKit does this, Chapter 5), so the visitor sees content before any JavaScript loads. Effects never run during that server rendering; they run only in the browser, after the component is shown there. So a value that an effect sets is not in the server\'s HTML: the HTML shows the starting state, and the effect\'s change appears once the browser runs it. Code that must decide the first HTML belongs in the script or in `$derived`, not in an effect.',
     ),
@@ -139,16 +190,16 @@ export default {
     gotcha,
     recap(
       '`$effect` runs after the first render and after any state it read changes.',
-      'Only reads made while the function runs count, not reads in later callbacks.',
-      'It tracks exact properties; equal values and unread properties don\'t re-run it.',
-      'Effects don\'t run during server rendering.',
+      'Only reads made while the function runs count, not reads in later callbacks or after an `await`.',
+      'It tracks exact properties, such as `arr[0]` or `arr.length`; equal values and unread properties don\'t re-run it.',
+      'Effects run in written order, and one that writes state another read makes it run again. They don\'t run during server rendering.',
     ),
   ],
   'svelte-effect-phases': [
-    guess('The button is clicked once, then the component is removed. What is logged in total?', L('<script>', '  let n = $state(0);', '  $effect(() => {', '    console.log("run", n);', '    return () => console.log("cleanup", n);', '  });', '</script>', '', '<button onclick={() => n++}>+</button>'), ['run 0, run 1, cleanup 1', 'run 0, cleanup 0, run 1, cleanup 1', 'run 0, cleanup 0, run 1'], 1, { actions: clicks(1), logs: 'run 0\ncleanup 0\nrun 1\ncleanup 1' }, 'Before the effect runs again, its previous cleanup runs, still seeing the old value; removing the component runs the last cleanup.'),
+    guess('The button is clicked once, then the component is removed. What is logged in total?', L('<script>', '  let n = $state(0);', '  $effect(() => {', '    const v = n;', '    console.log("run", v);', '    return () => console.log("cleanup", v);', '  });', '</script>', '', '<button onclick={() => n++}>+</button>'), ['run 0, run 1, cleanup 1', 'run 0, cleanup 0, run 1, cleanup 1', 'run 0, cleanup 0, run 1'], 1, { actions: clicks(1), logs: 'run 0\ncleanup 0\nrun 1\ncleanup 1' }, 'Before the effect runs again, its previous cleanup runs; it logs the `v` that run saved, 0. Removing the component runs the last cleanup.'),
     explain(
       'Cleanup',
-      'An effect can return a function: its cleanup. Svelte calls it just before the effect runs again, and when the component is removed. It undoes what the last run set up: leaving a room, stopping a timer. The cleanup belongs to the run that created it, so it sees that run\'s values. In the example, clicking Switch logs leave lobby (the old run\'s cleanup) and then join billing (the new run); removing the component later logs leave billing.',
+      'An effect can return a function: its cleanup. Svelte calls it just before the effect runs again, and when the component is removed. It undoes what the last run set up: leaving a room, stopping a timer. Each run makes its own cleanup, which can use what that run saved in a variable such as `current`. In the example, clicking Switch logs leave lobby (the old run\'s cleanup) and then join billing (the new run); removing the component later logs leave billing.',
       L('<script>', "  let room = $state('lobby');", '  $effect(() => {', '    const current = room;', "    console.log('join', current);", "    return () => console.log('leave', current);", '  });', '</script>', '', "<button onclick={() => (room = 'billing')}>Switch</button>"),
       { actions: clicks(1), logs: 'join lobby\nleave lobby\njoin billing\nleave billing' },
     ),
@@ -165,16 +216,22 @@ export default {
       { actions: [{ click: 'button:nth-of-type(2)' }, { click: 'button:nth-of-type(1)' }], logs: 'load 1 20\nload 2 50' },
     ),
     explain(
+      'Repeating timers',
+      '`setInterval(fn, ms)` calls `fn` again and again, every `ms` milliseconds, and returns an id; `clearInterval(id)` stops it. An effect that starts one must stop it: otherwise each re-run adds another timer on top of the old ones, and the old ones keep ticking even after the component is removed. Return a cleanup that clears it. In the example, the effect reads `gap` for the pause length; Slower re-runs the effect, and the cleanup stops the 40 ms timer first, so after the click only the early tick was ever logged.',
+      L('<script>', '  let gap = $state(40);', '  $effect(() => {', "    const id = setInterval(() => console.log('tick', gap), gap);", '    return () => clearInterval(id);', '  });', '</script>', '', '<button onclick={() => (gap = 100000)}>Slower</button>'),
+      { actions: [{ wait: 60 }, { click: 'button' }, { wait: 100 }], logs: 'tick 40' },
+    ),
+    explain(
       '$effect.pre runs before the page updates',
-      '`bind:this={box}` stores the element itself in `box`, so code can read it. `$effect` runs after the page has been updated, so it sees the new text. `$effect.pre` runs just before the update, so it sees the old text: useful for measuring something before it changes. On the first render, `$effect.pre` runs before the element exists, so `box` is undefined. In the example, one click logs pre 1 0, then post 1 1.',
+      '`bind:this={box}` stores the element itself in `box` once it exists, so code can read it. `box` stays a plain `let` here because the effects only read it after the element is made; Chapter 3 shows when it needs `$state`. `$effect` runs after the page has been updated, so it sees the new text. `$effect.pre` runs just before the update, so it sees the old text: useful for measuring something before it changes. On the first render it runs before the element exists, so `box` is undefined. One click logs pre 1 0, then post 1 1.',
       L('<script>', '  let count = $state(0);', '  let box;', "  $effect.pre(() => console.log('pre', count, box?.textContent));", "  $effect(() => console.log('post', count, box?.textContent));", '</script>', '', '<button onclick={() => count++}>Add</button>', '<p bind:this={box}>{count}</p>'),
       { actions: clicks(1), logs: 'pre 0 undefined\npost 0 0\npre 1 0\npost 1 1' },
     ),
     watch('Press "Render the snippet" and click Next: the cleanup logs first, then the effect logs again with the new `source`. `label` is read with `untrack`, so changing it would never re-run the effect.'),
-    gotcha,
+    gotchaText('Cleanup runs before the effect re-runs and when the component is removed; it is not a success callback after the next run. An `async` effect always returns a promise, so any function it seems to return is ignored: do the cleanup in a normal effect.'),
     recap(
       'An effect\'s returned function cleans up before the next run and on removal.',
-      'Return `() => clearTimeout(t)`, not `clearTimeout(t)`.',
+      'Return `() => clearTimeout(t)`, not `clearTimeout(t)`; stop a repeating timer with `clearInterval`.',
       '`untrack(() => x)` reads without making `x` a dependency.',
       '`$effect.pre` runs before the page updates; `$effect` after.',
     ),
@@ -189,8 +246,8 @@ export default {
     ),
     explain(
       'Props copied into state',
-      'Props are reactive, but `let label = $state(plan.toUpperCase());` only uses the prop for the starting value: when the parent later passes a new `plan`, `label` keeps the old text. The same goes for a plain `let` computed from a prop. Use `let label = $derived(plan.toUpperCase());` so it follows the prop. In the example, after Upgrade the derived heading says PRO, while the copy still says BASIC.',
-      L('<script>', "  import Badge from './Badge.svelte';", "  let plan = $state('Basic');", '</script>', '', "<button onclick={() => (plan = 'Pro')}>Upgrade</button>", '<Badge {plan} />'),
+      'Props are reactive, but `let copy = $state(plan.toUpperCase());` only uses the prop for the starting value: when the parent later passes a new `plan`, `copy` keeps the old text. The same goes for a plain `let` computed from a prop. Use `let label = $derived(plan.toUpperCase());` so it follows the prop. Badge.svelte, sketched in the comment, shows both in an `<h2>`. After Upgrade the derived `label` says PRO, while `copy` still says BASIC.',
+      L('<script>', "  import Badge from './Badge.svelte';", "  let plan = $state('Basic');", '</script>', '', "<button onclick={() => (plan = 'Pro')}>Upgrade</button>", '<!-- Badge.svelte: let { plan } = $props();', '     let copy = $state(plan.toUpperCase());', '     let label = $derived(plan.toUpperCase());', '     <h2>{label} {copy}</h2> -->', '<Badge {plan} />'),
       { files: { 'Badge.svelte': L('<script>', '  let { plan } = $props();', '  let copy = $state(plan.toUpperCase());', '  let label = $derived(plan.toUpperCase());', '</script>', '', '<h2>{label} {copy}</h2>') }, actions: clicks(1), texts: ['Upgrade BASIC BASIC', 'Upgrade PRO BASIC'] },
     ),
     explain(
@@ -200,18 +257,30 @@ export default {
       { text: '5 5' },
     ),
     explain(
+      'Breaking a loop with untrack',
+      'When an effect has to write to state it also reads, wrap that work in `untrack` (from \'svelte\'): reads inside it are not recorded, so the effect no longer depends on them. The read can hide inside a function the effect calls: `record(x)` that pushes onto state loops just like a `push` written in the effect, because reads inside called functions count. So the fix wraps the call: `untrack(() => record(x))`. Copy the tracked value first (`const x = a`), so the effect still reacts to `a`. In the example, two clicks log 0, then 0,1, then 0,1,2.',
+      L('<script>', "  import { untrack } from 'svelte';", '  let a = $state(0);', '  let seen = $state([]);', '  function record(v) {', '    seen.push(v);', '  }', '  $effect(() => {', '    const x = a;', '    untrack(() => record(x));', '  });', '</script>', '<button onclick={() => a++}>+</button>', '<p>{seen.join(",")}</p>'),
+      { actions: clicks(2), texts: ['+ 0', '+ 0,1', '+ 0,1,2'] },
+    ),
+    explain(
       'Derive, don\'t synchronise',
-      'A common mistake is keeping a second variable in step with an effect: `$effect(() => { total = items.length * price; })`. It works, but the value is wrong until the effect has run, and it adds a write the loop rule has to watch. When a value can be computed from other state, declare it with `$derived` instead. Effects are for talking to the outside world: logging, saving, timers, browser features. In the example, `total` follows both changes with no effect at all.',
+      'A common mistake is keeping a second variable in step with an effect: `$effect(() => { total = items.length * price; })`. It does not loop, since it reads `items` and `price` and writes `total`, but it is the wrong tool: the value lags until the effect has run. When a value can be computed from other state, use `$derived`. When a click causes a change, do the work in the event handler. Effects are for talking to the outside world: logging, saving, timers. In the example, `total` follows both changes with no effect at all.',
       L('<script>', '  let items = $state([1, 2]);', '  let price = $state(3);', '  let total = $derived(items.length * price);', '</script>', '', '<button onclick={() => items.push(3)}>Add</button>', '<button onclick={() => price++}>Raise</button>', '<p>{total}</p>'),
       { actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], texts: ['Add Raise 6', 'Add Raise 9', 'Add Raise 12'] },
+    ),
+    explain(
+      'Debugging reactivity',
+      'When the page does not update, read the compiler\'s warnings first. `state_referenced_locally` says "this reference only captures the initial value": you copied state into a plain variable, like `double` below. `non_reactive_update` says a plain `let` is changed by a handler (Chapter 1). To watch a value change, write `$inspect(count)`: it logs `count` now and whenever it changes. It works only in development builds and does nothing in a production build, and the lesson runner here does not print it either. In the example, `double` stays 0.',
+      L('<script>', '  let count = $state(0);', '  $inspect(count);', '  let double = count * 2;', '</script>', '', '<button onclick={() => count++}>+</button>', '<p>{count} {double}</p>'),
+      { actions: clicks(1), texts: ['+ 0 0', '+ 1 0'] },
     ),
     watch('Press "Render the snippet" and click Add: `total` follows `qty` (8, 12, …), while `snapshot` keeps its first value, 4.', L('<script>', '  let price = 4;', '  let qty = $state(1);', '  let snapshot = price * qty;', '  let total = $derived(price * qty);', '</script>', '', '<button onclick={() => qty++}>Add</button>', '<p>{snapshot} vs {total}</p>')),
     gotcha,
     recap(
       'Plain variables, destructured values and arguments hold copies, not live state.',
       'Use `$derived`, not `$state(prop...)`, for values computed from props.',
-      'An effect that writes state it reads loops until Svelte aborts.',
-      'Prefer `$derived` to an effect that keeps a variable in sync.',
+      'An effect that writes state it reads loops until Svelte aborts; `untrack` breaks the loop, even when the read hides in a called function.',
+      'Prefer `$derived` or an event handler to an effect that keeps a variable in sync; `state_referenced_locally` flags one-time copies.',
     ),
   ],
 };

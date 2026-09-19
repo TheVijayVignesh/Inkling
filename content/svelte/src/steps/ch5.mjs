@@ -109,7 +109,7 @@ export default {
     ),
     explain(
       'Layouts and merged data',
-      'A `+layout.svelte` wraps every page in its folder and below; it shows the page where it writes `{@render children()}`. A `+layout.js` or `+layout.server.js` load provides data too. A page\'s `data` is all the layout loads above it and its own load merged into one object. The merge is shallow: when two return the same key, the page\'s value replaces the layout\'s whole value. In the example, both files export a function named `load`, and the page\'s `site` replaces the layout\'s, so `data.site.theme` is undefined, while `user` comes from the layout.',
+      'A `+layout.svelte` wraps every page in its folder and below; it shows the page where it writes `{@render children()}`. A `+layout.js` or `+layout.server.js` load provides data too. A page\'s `data` is all the layout loads above it and its own load merged into one object. The merge is shallow: when two return the same key, the page\'s value replaces the layout\'s whole value. In the example, both files export a function named `load`, and the page\'s `site` replaces the layout\'s, so `data.site.theme` is undefined, while `user` comes from the layout. With several layouts, the nearer one\'s key wins, and `parent()` (next) returns that merged result.',
       merge,
       {
         js: [
@@ -129,7 +129,7 @@ export default {
     ),
     explain(
       'Universal and server load',
-      'A `load` in `+page.js` is universal. For a visitor\'s first page it runs on the server while the page is rendered, then again in the browser while the page hydrates (becomes interactive), reusing the `fetch` responses; after that it runs in the browser whenever they follow a link to the page. So a `console.log` in it appears twice at first. One in `+page.server.js` runs only on the server. Secrets, such as database modules under `#lib/server` and private settings from `$app/env/private` (the server lesson explains both), belong there; `+page.js` can\'t use them, since it also runs in the browser.',
+      'A `load` in `+page.js` is universal. On a first visit it runs on the server while rendering, then again in the browser while the page hydrates (becomes interactive), reusing the `fetch` responses; after that it runs in the browser whenever they follow a link to the page. So a `console.log` in it appears twice at first. One in `+page.server.js` runs only on the server: on a link click the browser asks the server to run it and receives the result, so the code is never bundled into the client (shipped to the browser). Secrets, such as database modules under `#lib/server` and private settings from `$app/env/private` (the server lesson explains both), belong there; `+page.js` can\'t use them.',
     ),
     explain(
       'Both files, and what crosses the wire',
@@ -164,7 +164,7 @@ export default {
     ),
     explain(
       'Never trust request data',
-      '`await request.json()` gives whatever the client sent, and clients can send anything: a number as text, a negative amount, a missing field. Check every value before using it. `Number.isInteger(qty)` is false for the string \'3\', so { "qty": "3" } is refused, as is 0 with `qty < 1`. In the example, four requests give 201, 400, 400, 201: only two are accepted. Refuse bad input with a 400 response that says what was wrong.',
+      '`await request.json()` reads the request body, the data sent with the request, here JSON (a form post uses `request.formData()`). It gives whatever the client sent, and clients can send anything: a number as text, a negative amount, a missing field. Check every value before using it. `Number.isInteger(qty)` is false for the string \'3\', so { "qty": "3" } is refused, as is 0 with `qty < 1`. In the example, four requests give 201, 400, 400, 201: only two are accepted. Refuse bad input with a 400 response that says what was wrong.',
     ),
     explain(
       'Server-only code',
@@ -254,7 +254,7 @@ export default {
     ),
     explain(
       'redirect() and the order of checks',
-      '`redirect(303, \'/login\')` also throws, and sends the visitor to another URL instead of showing the page. Each helper ends the load where it is called, so the order of the checks decides what a visitor gets. This layout load guards everything under /admin. `url` is the requested URL, `url.pathname` its path; `encodeURIComponent` escapes characters such as `/` so the path travels safely inside the query. An anonymous visitor is redirected before the role check; a member gets 403 Forbidden (you may not see this page); an admin gets the data.',
+      '`redirect(303, \'/login\')` also throws, and sends the visitor to another URL instead of showing the page. Each helper ends the load where it is called, so the order of the checks decides what a visitor gets. This layout load guards everything under /admin. `url` is the requested URL, `url.pathname` its path; `encodeURIComponent` escapes characters such as `/` (it becomes `%2F`, so /admin gives %2Fadmin) so the path travels safely inside the query. An anonymous visitor is redirected before the role check; a member gets 403 Forbidden (you may not see this page); an admin gets the data.',
       guard,
       run(guard, `${tryLoad('load', "{ locals: {}, url: { pathname: '/admin/users' } }")}\n${tryLoad('load', "{ locals: { user: { role: 'member' } }, url: { pathname: '/admin/users' } }")}\n${tryLoad('load', "{ locals: { user: { role: 'admin' } }, url: { pathname: '/admin/users' } }")}`, '{"status":303,"location":"/login?next=%2Fadmin%2Fusers"}\n{"status":403,"message":"Admins only"}\n{"user":{"role":"admin"}}', ERR),
     ),

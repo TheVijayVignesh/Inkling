@@ -13,12 +13,70 @@ const WRAP = `<script>import './anim.js'; import Child from './Child.svelte';</s
 const tfiles = (child) => ({ 'App.svelte': WRAP, 'anim.js': ANIM, 'Child.svelte': child });
 const tctx = { files: { 'App.svelte': WRAP, 'anim.js': ANIM }, entry: 'App.svelte', as: 'Child.svelte' };
 
+// A stub that also reports the first and last offset a custom css() function asks for.
+const KANIM = `Element.prototype.animate = function (keyframes, options) {
+  const a = { playState: 'running', currentTime: 0, onfinish: null, cancel() { this.playState = 'idle'; } };
+  const px = (f) => /translate[XY]\\(([\\d.]+)px/.exec(f.transform)[1];
+  if (options.duration > 0) console.log(px(keyframes[0]) + ' ' + px(keyframes[keyframes.length - 1]));
+  setTimeout(() => { if (a.playState === 'running') { a.playState = 'finished'; a.onfinish && a.onfinish(); } }, options.duration);
+  return a;
+};`;
+const ktfiles = (child) => ({ 'App.svelte': WRAP, 'anim.js': KANIM, 'Child.svelte': child });
+
+const slideInCode = `<script>
+  let open = $state(false);
+  function slideIn(node, { distance }) {
+    return { duration: 200, css: (t, u) => 'transform: translateX(' + u * distance + 'px)' };
+  }
+</script>
+
+<button onclick={() => (open = true)}>Open</button>
+{#if open}<p in:slideIn={{ distance: 30 }}>Hello</p>{/if}`;
+
+const flipBlank = `<script>
+  import { ___ } from 'svelte/animate';
+  let steps = $state(['Plan', 'Build', 'Test']);
+</script>
+
+<button onclick={() => steps.reverse()}>Flip order</button>
+{#each steps as step (step)}
+  <p animate:___={{ duration: 200 }}>{step}</p>
+{/each}`;
+
+// Panel in a parent {#if}: version 1 puts the transition on the component's root element, version 2 inside its own block.
+const fadePanelApp = `<script>
+  import Panel from './Panel.svelte';
+  let show = $state(true);
+</script>
+
+<button onclick={() => (show = !show)}>Toggle</button>
+{#if show}
+  <Panel />
+{/if}`;
+const panelRoot = `<script>
+  import { fade } from 'svelte/transition';
+</script>
+
+<p transition:fade={{ duration: 300 }}>Panel</p>`;
+const panelInner = `<script>
+  import { fade } from 'svelte/transition';
+  let open = $state(true);
+</script>
+
+<button onclick={() => (open = !open)}>Close</button>
+{#if open}
+  <p transition:fade={{ duration: 300 }}>Panel</p>
+{/if}`;
+const panelHost = `<script>import './anim.js'; import App from './App.svelte';</script><App />`;
+const panelFiles = (panel) => ({ 'Host.svelte': panelHost, 'anim.js': ANIM, 'App.svelte': fadePanelApp, 'Panel.svelte': panel });
+const panelFence = `<!-- App.svelte -->\n${fadePanelApp}\n\n<!-- Panel.svelte, version 1 -->\n${panelRoot}\n\n<!-- Panel.svelte, version 2 -->\n${panelInner}`;
+
 const chime = `<script>
   let open = $state(true);
   let plays = 0;
   function chime(node) {
     console.log('chime run ' + ++plays);
-    return { duration: 40, tick() {} };
+    return { duration: 40 };
   }
 </script>
 
@@ -138,6 +196,46 @@ const effectHost = (body) => `<script>
 <button onclick={() => count++}>Next</button>
 <p>{count} {total} {latest} {history.length}</p>`;
 
+const loopLog = `<script>
+  import { untrack } from 'svelte';
+  let count = $state(0);
+  let log = $state([]);
+
+  $effect(() => {
+    log.push(count);
+  });
+</script>
+
+<button onclick={() => count++}>+</button>
+<p>{log.join(',')}</p>`;
+
+const loopStack = `<script>
+  import { untrack } from 'svelte';
+  class Stack {
+    items = $state([]);
+    add(value) {
+      this.items.push(value);
+    }
+  }
+  const stack = new Stack();
+  let count = $state(0);
+
+  $effect(() => {
+    stack.add(count);
+  });
+</script>
+
+<button onclick={() => count++}>+</button>
+<p>{stack.items.join(',')}</p>`;
+
+const taxCopy = `<script>
+  let price = $state(5);
+  let tax = price * 0.2;
+</script>
+
+<button onclick={() => price++}>Raise</button>
+<p>{price} {tax}</p>`;
+
 // ---- composition ----
 const tagsFile = `<!-- Tag.svelte -->
 <script>
@@ -214,6 +312,170 @@ const stepper = `<script>
 
 <span>{value}</span>
 <button onclick={() => onchange(value + 1)}>+</button>`;
+
+const pickFiles = `<!-- Item.svelte -->
+<script>
+  let { name, onpick } = $props();
+</script>
+
+<button onclick={() => onpick(name)}>{name}</button>
+
+<!-- Menu.svelte -->
+<script>
+  import Item from './Item.svelte';
+  let { items, onpick } = $props();
+</script>
+
+{#each items as name}
+  <Item {name} onpick={(n) => onpick(n + '!')} />
+{/each}
+
+<!-- App.svelte -->
+<script>
+  import Menu from './Menu.svelte';
+  let log = $state([]);
+</script>
+
+<Menu items={['Tea', 'Cake']} onpick={(n) => log.push(n)} />
+<p>{log.join(' ')}</p>`;
+const pickItem = `<script>
+  let { name, onpick } = $props();
+</script>
+
+<button onclick={() => onpick(name)}>{name}</button>`;
+const pickMenu = `<script>
+  import Item from './Item.svelte';
+  let { items, onpick } = $props();
+</script>
+
+{#each items as name}
+  <Item {name} onpick={(n) => onpick(n + '!')} />
+{/each}`;
+const pickApp = `<script>
+  import Menu from './Menu.svelte';
+  let log = $state([]);
+</script>
+
+<Menu items={['Tea', 'Cake']} onpick={(n) => log.push(n)} />
+<p>{log.join(' ')}</p>`;
+
+const panelPass = `<script>
+  import Field from './Field.svelte';
+  let { city = $bindable() } = $props();
+</script>
+
+<Field {city} />`;
+const panelApp = `<script>
+  import Panel from './Panel.svelte';
+  let city = $state('Oslo');
+</script>
+
+<Panel bind:city />
+<p>City: {city}</p>`;
+const cityField = `<script>
+  let { city = $bindable() } = $props();
+</script>
+
+<input bind:value={city} />`;
+
+const traceFiles = `<!-- Row.svelte -->
+<script>
+  let { item, onremove } = $props();
+</script>
+
+<button onclick={() => onremove(item.id)}>{item.name}</button>
+
+<!-- List.svelte -->
+<script>
+  import Row from './Row.svelte';
+  let { items, onremove } = $props();
+</script>
+
+{#each items as item (item.id)}
+  <Row {item} {onremove} />
+{/each}
+
+<!-- Summary.svelte -->
+<script>
+  let { count } = $props();
+</script>
+
+<p>{count} left</p>
+
+<!-- App.svelte -->
+<script>
+  import List from './List.svelte';
+  import Summary from './Summary.svelte';
+  let items = $state([{ id: 1, name: 'Ink' }, { id: 2, name: 'Paper' }]);
+  function remove(id) {
+    items = items.filter((i) => i.id !== id);
+  }
+</script>
+
+<List {items} onremove={remove} />
+<Summary count={items.length} />`;
+// The same files with a console.log in each place that decides or shows something, to record the order of the run.
+const traceVerify = {
+  'Row.svelte': `<script>
+  let { item, onremove } = $props();
+</script>
+
+<button onclick={() => { console.log('Row'); onremove(item.id); }}>{item.name}</button>`,
+  'List.svelte': `<script>
+  import Row from './Row.svelte';
+  let { items, onremove } = $props();
+</script>
+
+{#each items as item (item.id)}
+  <Row {item} {onremove} />
+{/each}`,
+  'Summary.svelte': `<script>
+  let { count } = $props();
+  $effect(() => console.log('Summary ' + count));
+</script>
+
+<p>{count} left</p>`,
+  'App.svelte': `<script>
+  import List from './List.svelte';
+  import Summary from './Summary.svelte';
+  let items = $state([{ id: 1, name: 'Ink' }, { id: 2, name: 'Paper' }]);
+  function remove(id) {
+    console.log('App');
+    items = items.filter((i) => i.id !== id);
+  }
+</script>
+
+<List {items} onremove={remove} />
+<Summary count={items.length} />`,
+};
+
+const hitsFiles = `<!-- Counter.svelte -->
+<script>
+  let { stats } = $props();
+</script>
+
+<button onclick={() => stats.hits++}>Hit</button>
+
+<!-- App.svelte -->
+<script>
+  import Counter from './Counter.svelte';
+  let stats = $state({ hits: 0 });
+</script>
+
+<Counter {stats} />
+<p>Hits: {stats.hits}</p>`;
+const hitsChild = `<script>
+  let { stats } = $props();
+</script>
+
+<button onclick={() => stats.hits++}>Hit</button>`;
+const hitsApp = `<script>
+  import Counter from './Counter.svelte';
+  let stats = $state({ hits: 0 });
+</script>
+
+<Counter {stats} />
+<p>Hits: {stats.hits}</p>`;
 
 // ---- SvelteKit listings ----
 const ticketsListing = jsfence(`// src/routes/tickets/+page.server.js
@@ -440,10 +702,50 @@ export default [
         key: 'd',
         type: 'fill_blank',
         prompt: `Finishing the first task should slide the "Write" row out. Fill the blank so the row that is leaving is the one that was removed.\n\n${fence(taskList(' (___)'))}`,
-        answerKey: { blanks: [['task.id', 'task.title']] },
+        answerKey: { blanks: [['task.id', 'task', 'task.title']] },
         difficulty: 4,
         hints: ['Without a key, Svelte reuses rows by position; which unique value identifies a task regardless of its position?'],
         verify: { ...tctx, actions: [{ click: 'button' }, { wait: 100 }, { wait: 500 }], texts: ['Done first WriteTestShip', 'Done first WriteTestShip', 'Done first WriteTestShip', 'Done first TestShip'] },
+      },
+      {
+        key: 'e',
+        type: 'mcq',
+        prompt: `Panel.svelte is either version 1 or version 2 (two separate runs). Toggle is clicked once. In which version is the paragraph still on the page 100ms later, fading out?\n\n\`\`\`svelte\n${panelFence}\n\`\`\``,
+        choices: [
+          'Version 1 only: its paragraph belongs to the `{#if show}` block, even through the component',
+          'Version 2 only: its own `{#if open}` block can run the transition',
+          'Both versions, because both paragraphs have `transition:fade`',
+          'Neither version, because a component boundary stops transitions',
+        ],
+        answerKey: { correct: 0 },
+        difficulty: 4,
+        hints: ['A transition plays when the block that directly holds its element is added or removed. Which block is that in each version?'],
+        verify: {
+          checks: [
+            { files: panelFiles(panelRoot), entry: 'Host.svelte', actions: [{ click: 'button' }, { wait: 100 }, { wait: 400 }], texts: ['Toggle Panel', 'Toggle Panel', 'Toggle Panel', 'Toggle'] },
+            { files: panelFiles(panelInner), entry: 'Host.svelte', actions: [{ click: 'button:nth-of-type(1)' }, { wait: 100 }, { wait: 400 }], texts: ['Toggle Close Panel', 'Toggle', 'Toggle', 'Toggle'] },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'fill_blank',
+        prompt: `Reversing the steps should slide each row to its new place. Fill both blanks with the name of the animation from \`svelte/animate\`.\n\n${fence(flipBlank)}`,
+        answerKey: { blanks: [['flip'], ['flip']] },
+        difficulty: 4,
+        hints: ['It works on the only element inside a keyed `{#each}` and plays when rows move, not when they are added or removed.'],
+        verify: { ...tctx, actions: [{ click: 'button' }, { wait: 300 }], texts: ['Flip order PlanBuildTest', 'Flip order TestBuildPlan', 'Flip order TestBuildPlan'] },
+      },
+      {
+        key: 'g',
+        type: 'short_answer',
+        prompt: `Open is clicked. Svelte asks \`css\` for every frame of the animation. What \`translateX\` offsets, in px, do the first frame and the last frame have? Answer with two numbers separated by a space (first, then last).\n\n${fence(slideInCode)}`,
+        answerKey: { accept: ['30 0'], match: 'text' },
+        difficulty: 5,
+        hints: ['For an entry, `t` runs from 0 to 1 and `u` is `1 - t`.'],
+        verify: {
+          checks: [{ files: ktfiles(slideInCode), actions: [{ click: 'button' }, { wait: 300 }], logs: '30 0' }],
+        },
       },
     ],
   },
@@ -476,7 +778,7 @@ export default [
           '`Count: 1`, because a getter always reads the latest state',
           '`Count: 0`, because `makeLabel` received the number 0, not the live `count`',
           'An error, because `n` is not declared with `$state`',
-          '`Count: 1`, but only after the next click flushes the update',
+          '`Count: 1`, but only after a second click',
         ],
         answerKey: { correct: 1 },
         difficulty: 2,
@@ -537,6 +839,50 @@ export default [
             { files: { 'App.svelte': effectHost('if (count > 5) count = 5;') }, actions: [{ click: 'button' }], texts: ['Next 0 0 0 0', 'Next 1 0 0 0'] },
             { files: { 'App.svelte': effectHost('history.push(count);') }, error: 'effect_update_depth_exceeded' },
           ],
+        },
+      },
+      {
+        key: 'e',
+        type: 'spot_error',
+        prompt: `The page fails with \`effect_update_depth_exceeded\`. It should log each new \`count\` once: clicking + twice must give \`0,1,2\`. The \`push\` call has to stay, and the effect must still run for every change of \`count\`. Click the line responsible.\n\n${fence(loopLog)}`,
+        answerKey: { lines: [7] },
+        difficulty: 4,
+        hints: ['`push` reads the length of `log` before it writes, so the effect depends on state it writes; the write has to be hidden from tracking, but not the read of `count`.'],
+        verify: {
+          fix: { line: 7, text: '    const value = count;\n    untrack(() => log.push(value));' },
+          actions: [{ click: 'button' }, { click: 'button' }],
+          intended: { texts: ['+ 0', '+ 0,1', '+ 0,1,2'] },
+        },
+      },
+      {
+        key: 'f',
+        type: 'spot_error',
+        prompt: `The page fails with \`effect_update_depth_exceeded\`. Clicking + twice must give \`0,1,2\`, with the effect running once for each change of \`count\`. The \`Stack\` class has to stay as it is. Click the line responsible.\n\n${fence(loopStack)}`,
+        answerKey: { lines: [13] },
+        difficulty: 5,
+        hints: ['The loop is not written in the effect itself; ask what the method it calls reads and writes.'],
+        verify: {
+          fix: { line: 13, text: '    const value = count;\n    untrack(() => stack.add(value));' },
+          actions: [{ click: 'button' }, { click: 'button' }],
+          intended: { texts: ['+ 0', '+ 0,1', '+ 0,1,2'] },
+        },
+      },
+      {
+        key: 'g',
+        type: 'mcq',
+        prompt: `Svelte's compiler warns \`state_referenced_locally\` on line 3 of this component. What does the warning mean, and what does the page show after the button is clicked once?\n\n${fence(taxCopy)}`,
+        choices: [
+          '`tax` captures only the starting value of `price`, so the page shows `6 1`',
+          '`price` is not declared with `$state`, so the page shows `5 1`',
+          '`tax` is recomputed on every click, so the page shows `6 1.2`',
+          '`price` is read too early, so the page shows nothing until a second click',
+        ],
+        answerKey: { correct: 0 },
+        difficulty: 5,
+        hints: [],
+        verify: {
+          checks: [{ files: { 'App.svelte': taxCopy }, actions: [{ click: 'button' }], texts: ['Raise 5 1', 'Raise 6 1'] }],
+          reasoning: 'The compiler warning state_referenced_locally ("This reference only captures the initial value of `price`") was confirmed with svelte/compiler on this component.',
         },
       },
     ],
@@ -625,6 +971,62 @@ export default [
           checks: [
             { files: { 'App.svelte': guestsApp, 'Stepper.svelte': stepper }, actions: [{ click: 'button' }, { click: 'button' }, { click: 'button' }], texts: ['2 + Total: 80', '3 + Total: 120', '4 + Total: 160', '4 + Total: 160'] },
           ],
+        },
+      },
+      {
+        key: 'e',
+        type: 'short_answer',
+        prompt: `Menu passes a wrapped callback to Item, and App's callback pushes whatever it receives onto \`log\`. The user clicks Tea, then Cake, then Tea. What does the paragraph show? (Answer with the exact text.)\n\n${fence(pickFiles)}`,
+        answerKey: { accept: ['Tea! Cake! Tea!'], match: 'text' },
+        difficulty: 4,
+        hints: ['Follow the click from Item\'s button: which function does `onpick` mean in Item, and what does that function do before calling the next one?'],
+        verify: {
+          checks: [
+            {
+              files: { 'App.svelte': pickApp, 'Menu.svelte': pickMenu, 'Item.svelte': pickItem },
+              actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }, { click: 'button:nth-of-type(1)' }],
+              html: '<button>Tea</button><button>Cake</button><p>Tea! Cake! Tea!</p>',
+            },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'spot_error',
+        prompt: `App renders \`<Panel bind:city />\` and \`<p>City: {city}</p>\`, with \`city\` declared as \`$state('Oslo')\`. Field.svelte declares \`city\` with \`$bindable()\` and binds its input to it. Typing Rome in the input leaves the paragraph at \`City: Oslo\`. Below is Panel.svelte. Click the line responsible.\n\n${fence(panelPass)}`,
+        answerKey: { lines: [6] },
+        difficulty: 4,
+        hints: ['Panel can accept the binding from App, but how does it hand it on to Field?'],
+        verify: {
+          as: 'Panel.svelte',
+          entry: 'App.svelte',
+          files: { 'App.svelte': panelApp, 'Field.svelte': cityField },
+          fix: { line: 6, text: '<Field bind:city />' },
+          actions: [{ input: 'input', value: 'Rome' }],
+          intended: { texts: ['City: Oslo', 'City: Rome'] },
+        },
+      },
+      {
+        key: 'g',
+        type: 'mcq',
+        prompt: `The user clicks one Row button. Code runs in several components, in some order. Count a component only if its own code runs a handler or function on this click, or shows the new result; a component that only passes props or a callback on does not count. In which order do the counted components run?\n\n${fence(traceFiles)}`,
+        choices: ['Row, then App, then Summary', 'App, then List, then Row', 'Row, then List, then App, then Summary', 'Summary, then App, then Row'],
+        answerKey: { correct: 0 },
+        difficulty: 4,
+        hints: ['Start where the click lands; the callback it calls was written in the component that owns `items`.'],
+        verify: {
+          checks: [{ files: traceVerify, actions: [{ click: 'button' }], logs: 'Summary 2\nRow\nApp\nSummary 1' }],
+        },
+      },
+      {
+        key: 'h',
+        type: 'short_answer',
+        prompt: `Counter changes the \`stats\` object it receives and has no callback. The user clicks Hit twice. What number follows \`Hits:\` in the paragraph?\n\n${fence(hitsFiles)}`,
+        answerKey: { accept: ['2'], match: 'number' },
+        difficulty: 4,
+        hints: ['Both components hold the same object; does a change made through one of them reach the other?'],
+        verify: {
+          checks: [{ files: { 'App.svelte': hitsApp, 'Counter.svelte': hitsChild }, actions: [{ click: 'button' }, { click: 'button' }], texts: ['Hit Hits: 0', 'Hit Hits: 1', 'Hit Hits: 2'] }],
         },
       },
     ],

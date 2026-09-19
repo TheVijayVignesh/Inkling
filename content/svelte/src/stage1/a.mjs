@@ -256,7 +256,7 @@ const snapLog = `<script>
 <p>{saved.lines[0].qty} {cart.lines[0].qty}</p>`;
 
 const todos = `<script>
-  const draft = { title: 'Pay rent', done: false };
+  const draft = { title: 'Water plants', done: false };
   let todos = $state([draft]);
 </script>
 
@@ -287,6 +287,38 @@ const rawPost = `<script>
 <h2>{post.title}</h2>
 <button onclick={publish}>Publish</button>
 <p>Status: {post.status}</p>`;
+
+const scoreApp = `<script>
+  class Score {
+    points = 0;
+  }
+  let a = $state(new Score());
+  let b = $state({ points: 0 });
+</script>
+
+<button onclick={() => a.points++}>A</button>
+<button onclick={() => b.points++}>B</button>
+<p>A: {a.points} B: {b.points}</p>`;
+
+const heldTask = `<script>
+  let tasks = $state([{ id: 1, done: false }, { id: 2, done: false }]);
+  const second = tasks[1];
+</script>
+
+<button onclick={() => (second.done = true)}>Mark</button>
+<button onclick={() => (tasks[1] = { id: 2, done: false })}>Replace</button>
+<p>{tasks[1].done} {second.done}</p>`;
+
+const tallyClass = (add) => `<script>
+  class Tally {
+    count = $state(0);
+    ${add}
+  }
+  const tally = new Tally();
+</script>
+
+<button onclick={tally.add}>Add</button>
+<p>{tally.count}</p>`;
 
 // ---------- svelte-derived ----------
 const cart = `<script>
@@ -320,6 +352,52 @@ const area = (decl, use) => `<script>
 
 <button onclick={() => w++}>Wider</button>
 <p>${use}</p>`;
+
+const costApp = `<script>
+  let n = $state(3);
+  let cost = $derived(n * 5);
+</script>
+
+<button onclick={() => n++}>More</button>
+<button onclick={() => (cost = 0)}>Free</button>
+<p>{cost}</p>`;
+
+const todoView = `<script>
+  let items = $state([
+    { title: 'a', done: true },
+    { title: 'b', done: false },
+    { title: 'c', done: false },
+    { title: 'd', done: true },
+    { title: 'e', done: false },
+  ]);
+  let hideDone = $state(false);
+  let shown = $derived(hideDone ? items.filter((i) => !i.done) : items);
+</script>
+
+<button onclick={() => (hideDone = true)}>Hide done</button>
+<p>List: {shown.length}</p>
+<p>Count: {items.length}</p>`;
+
+const discountApp = `<script>
+  let price = $state(40);
+  let qty = $state(3);
+  let discount = $state(10);
+  let total = $derived(price * qty - discount / 100);
+</script>
+
+<p>Total: {total}</p>`;
+
+const verdictApp = `<script>
+  let score = $state(1);
+  let passed = $derived(score >= 4);
+  let verdict = $derived.by(() => {
+    console.log('verdict');
+    return passed ? 'pass' : 'fail';
+  });
+</script>
+
+<button onclick={() => (score += 2)}>+2</button>
+<p>{verdict}</p>`;
 
 // ---------- svelte-derived-by ----------
 const alerts = `<script>
@@ -377,6 +455,28 @@ const priceDerived = `<script>
 <button onclick={() => (base = 50)}>Reset base</button>
 <p>{price}</p>`;
 
+const board = `<script>
+  let people = $state([
+    { name: 'Ana', score: 4, team: 'red' },
+    { name: 'Bo', score: 7, team: 'blue' },
+    { name: 'Cy', score: 9, team: 'blue' },
+    { name: 'Di', score: 1, team: 'blue' },
+  ]);
+  let team = $state('red');
+  let top = $derived.by(() =>
+    people.filter((p) => p.team === team).filter((p) => p.score > 2).toSorted((a, b) => b.score - a.score).map((p) => p.name).join(','));
+</script>
+
+<button onclick={() => (team = 'blue')}>Blue</button>
+<p>{top}</p>`;
+
+const rankSort = `<script>
+  let scores = $state([30, 10, 20]);
+  let ranked = $derived(scores.sort((a, b) => a - b));
+</script>
+
+<p>{ranked.join(' ')}</p>`;
+
 // ---------- svelte-effects ----------
 const saveEffect = `<script>
   let count = $state(0);
@@ -424,6 +524,42 @@ const profileEffect = `<script>
 <button onclick={() => (profile = { name: 'Ann', age: 30 })}>Reset</button>
 <button onclick={() => (profile.name = 'Ann')}>Same name</button>`;
 
+const listHost = (body) => `<script>
+  let list = $state([1, 2, 3]);
+  let tag = $state({ name: 'a' });
+  $effect(() => {
+    console.log('run');
+    ${body}
+  });
+</script>
+
+<button onclick={() => list.push(4)}>Push</button>`;
+const listDecls = `<script>
+  let list = $state([1, 2, 3]);
+  let tag = $state({ name: 'a' });
+</script>`;
+
+const taxEffects = `<script>
+  let price = $state(10);
+  let tax = $state(0);
+
+  $effect(() => console.log('total', price + tax));
+  $effect(() => {
+    tax = price / 10;
+  });
+</script>
+
+<button onclick={() => (price = 20)}>Raise</button>`;
+
+const rawList = `<script>
+  let list = $state.raw([1, 2]);
+
+  $effect(() => console.log('length', list.length));
+</script>
+
+<button onclick={() => list.push(3)}>Push</button>
+<button onclick={() => (list = [...list, 4])}>Replace</button>`;
+
 // ---------- svelte-effect-phases ----------
 const roomEffect = `<script>
   let room = $state('lobby');
@@ -461,6 +597,17 @@ const pagerFill = `<script>
 
 <button onclick={() => page++}>Next</button>
 <button onclick={() => (pageSize = 50)}>Bigger</button>`;
+
+const beatFill = `<script>
+  let beat = $state(50);
+
+  $effect(() => {
+    const id = setInterval(() => console.log('beat', beat), beat);
+    ___
+  });
+</script>
+
+<button onclick={() => (beat = 100000)}>Slower</button>`;
 
 const prePost = `<script>
   let count = $state(0);
@@ -931,7 +1078,7 @@ export default [
       {
         key: 'd',
         type: 'fill_blank',
-        prompt: `Fill the blank so the status line reacts while the user types a city and ticks the box.\n\n${F(formFill)}`,
+        prompt: `Fill the blank so the status line reacts while the user types a city and ticks the box. (A \`<label>\` around a checkbox makes its text click the box.)\n\n${F(formFill)}`,
         answerKey: { blanks: [['$state']] },
         difficulty: 3,
         hints: ['Typing and ticking assign into the properties of `form`; what must `form` be for those writes to update the paragraph?'],
@@ -1024,18 +1171,18 @@ export default [
         type: 'mcq',
         prompt: `The user clicks only the first button, Via draft. What does the paragraph show afterwards?\n\n${F(todos)}`,
         choices: [
-          '`Pay rent: true`, because `todos[0]` is the same object as `draft`',
-          '`Pay rent: false`, because the write goes around the proxy and nothing is notified',
+          '`Water plants: true`, because `todos[0]` is the same object as `draft`',
+          '`Water plants: false`, because `draft` is the original object, not the state, so the page is never told about a change to it',
           'An error, because `$state` locks the original object it was given, so `draft` cannot be changed',
-          '`Pay rent: true`, because the click re-runs the whole component',
+          '`Water plants: true`, because the click re-runs the whole component',
         ],
         answerKey: { correct: 1 },
         difficulty: 3,
         hints: [],
         verify: {
           checks: [
-            { files: { 'App.svelte': todos }, actions: [{ click: 'button:nth-of-type(1)' }], texts: ['Via draft Via list Pay rent: false', 'Via draft Via list Pay rent: false'] },
-            { files: { 'App.svelte': todos }, actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], text: 'Via draft Via list Pay rent: true' },
+            { files: { 'App.svelte': todos }, actions: [{ click: 'button:nth-of-type(1)' }], texts: ['Via draft Via list Water plants: false', 'Via draft Via list Water plants: false'] },
+            { files: { 'App.svelte': todos }, actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], text: 'Via draft Via list Water plants: true' },
           ],
         },
       },
@@ -1059,6 +1206,47 @@ export default [
           actions: [{ click: 'button' }],
           fix: { line: 2, text: "  let post = $state({ title: 'Release notes', status: 'draft' });" },
           intended: { texts: ['Release notes Publish Status: draft', 'Release notes Publish Status: published'] },
+        },
+      },
+      {
+        key: 'e',
+        type: 'mcq',
+        prompt: `The user clicks B once, and then clicks A once. What does the paragraph show afterwards?\n\n${F(scoreApp)}`,
+        choices: [
+          '`A: 1 B: 1`, because `$state` makes both objects reactive',
+          '`A: 0 B: 0`, because a click handler cannot change a property of state',
+          '`A: 0 B: 1`, because only the plain object is a proxy; the class instance is stored as it is',
+          'An error, because a class instance cannot be given to `$state`',
+        ],
+        answerKey: { correct: 2 },
+        difficulty: 4,
+        hints: ['Ask which of the two values `$state` wraps in a proxy that reports changes, and which it leaves alone.'],
+        verify: {
+          checks: [{ files: { 'App.svelte': scoreApp }, actions: [{ click: 'button:nth-of-type(2)' }, { click: 'button:nth-of-type(1)' }], texts: ['A B A: 0 B: 0', 'A B A: 0 B: 1', 'A B A: 0 B: 1'] }],
+        },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: `The user clicks Mark, then Replace, then Mark. What does the paragraph show? Answer as the two words separated by a space.\n\n${F(heldTask)}`,
+        answerKey: { accept: ['false true'], match: 'text' },
+        difficulty: 4,
+        hints: ['`second` holds one particular object. Ask which object it is after Replace puts a new one into the list.'],
+        verify: {
+          checks: [{ files: { 'App.svelte': heldTask }, actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }, { click: 'button:nth-of-type(1)' }], texts: ['Mark Replace false false', 'Mark Replace true true', 'Mark Replace false true', 'Mark Replace false true'] }],
+        },
+      },
+      {
+        key: 'g',
+        type: 'spot_error',
+        prompt: `Clicking Add should show \`1\`, but the number stays at 0. The class and the button must stay as they are, and only one line needs to change. Click the line responsible.\n\n${F(tallyClass('add() { this.count++; }'))}`,
+        answerKey: { lines: [4] },
+        difficulty: 4,
+        hints: ['Look at what `this` is when the browser calls the method straight from the button.'],
+        verify: {
+          fix: { line: 4, text: '    add = () => { this.count++; };' },
+          actions: [{ click: 'button' }],
+          intended: { texts: ['Add 0', 'Add 1'] },
         },
       },
     ],
@@ -1126,6 +1314,52 @@ export default [
           ],
         },
       },
+      {
+        key: 'e',
+        type: 'short_answer',
+        prompt: `The user clicks More, then Free, then More. What number does the paragraph show then?\n\n${F(costApp)}`,
+        answerKey: { accept: ['25'], match: 'number' },
+        difficulty: 4,
+        hints: ['Assigning to `cost` replaces its value only until `n` changes; work out each click in turn.'],
+        verify: {
+          checks: [{ files: { 'App.svelte': costApp }, actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }, { click: 'button:nth-of-type(1)' }], texts: ['More Free 15', 'More Free 20', 'More Free 0', 'More Free 25'] }],
+        },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: `The user clicks Hide done once. What do the two lines show afterwards?\n\n${F(todoView)}`,
+        choices: ['`List: 3`, `Count: 3`', '`List: 5`, `Count: 5`', '`List: 3`, `Count: 5`', '`List: 2`, `Count: 5`'],
+        answerKey: { correct: 2 },
+        difficulty: 4,
+        hints: ['One line reads the derived view, the other reads the state it is made from; ask which one the click changes.'],
+        verify: {
+          checks: [{ files: { 'App.svelte': todoView }, actions: [{ click: 'button' }], texts: ['Hide done List: 5 Count: 5', 'Hide done List: 3 Count: 5'] }],
+        },
+      },
+      {
+        key: 'g',
+        type: 'spot_error',
+        prompt: `The shop takes \`discount\` percent off the full price, so with these numbers the paragraph should read \`Total: 108\`. It reads \`Total: 119.9\`. Click the line responsible.\n\n${F(discountApp)}`,
+        answerKey: { lines: [5] },
+        difficulty: 4,
+        hints: ['The line is reactive and runs; check what the formula does with `discount`, not how it is declared.'],
+        verify: {
+          fix: { line: 5, text: '  let total = $derived(price * qty * (1 - discount / 100));' },
+          intended: { text: 'Total: 108' },
+        },
+      },
+      {
+        key: 'h',
+        type: 'short_answer',
+        prompt: `The page loads (which logs \`verdict\` once) and the user clicks +2 three times. How many \`verdict\` lines have been logged in all, counting the first?\n\n${F(verdictApp)}`,
+        answerKey: { accept: ['2'], match: 'number' },
+        difficulty: 4,
+        hints: ['`verdict` depends on `passed`, not on `score`; ask after which clicks the value of `passed` actually changes.'],
+        verify: {
+          checks: [{ files: { 'App.svelte': verdictApp }, actions: [{ click: 'button' }, { click: 'button' }, { click: 'button' }], texts: ['+2 fail', '+2 fail', '+2 pass', '+2 pass'], logs: 'verdict\nverdict' }],
+        },
+      },
     ],
   },
   // =====================================================================
@@ -1187,6 +1421,29 @@ export default [
             { files: { 'App.svelte': priceDerived }, actions: [{ click: 'button:nth-of-type(3)' }], logs: 'price\nprice' },
             { files: { 'App.svelte': priceDerived }, actions: [{ click: 'button:nth-of-type(4)' }], logs: 'price' },
           ],
+        },
+      },
+      {
+        key: 'e',
+        type: 'short_answer',
+        prompt: `The user clicks Blue. What does the paragraph show afterwards? Answer exactly as displayed.\n\n${F(board)}`,
+        answerKey: { accept: ['Cy,Bo'], match: 'text' },
+        difficulty: 4,
+        hints: ['Read the chain left to right: which people keep passing each step, and in which order does `toSorted` put them?'],
+        verify: {
+          checks: [{ files: { 'App.svelte': board }, actions: [{ click: 'button' }], texts: ['Blue Ana', 'Blue Cy,Bo'] }],
+        },
+      },
+      {
+        key: 'f',
+        type: 'spot_error',
+        prompt: `The paragraph should show \`10 20 30\`, but the component fails with a \`state_unsafe_mutation\` error. The list must still be sorted from smallest to largest. Click the line responsible.\n\n${F(rankSort)}`,
+        answerKey: { lines: [3] },
+        difficulty: 4,
+        hints: ['One array method changes the array it is called on; another returns a sorted copy.'],
+        verify: {
+          fix: { line: 3, text: '  let ranked = $derived(scores.toSorted((a, b) => a - b));' },
+          intended: { text: '10 20 30' },
         },
       },
     ],
@@ -1287,6 +1544,84 @@ console.log(saves);`,
           ],
         },
       },
+      {
+        key: 'e',
+        type: 'multi_select',
+        prompt: `A component declares the state below. Each choice is the full body of an \`$effect\` placed after these declarations. After the page loads, a button runs \`list.push(4)\` once. Which effects run a second time?\n\n${F(listDecls)}`,
+        choices: ['list.length;', 'list[0];', 'list.at(-1);', 'setTimeout(() => list.length, 0);', 'JSON.stringify(list);', 'tag.name;'],
+        answerKey: { correct: [0, 2, 4] },
+        difficulty: 4,
+        hints: ['A push changes the length and adds a new last item, but leaves the first item alone; ask which reads touch what changed.'],
+        verify: {
+          checks: [
+            { files: { 'App.svelte': listHost('list.length;') }, actions: [{ click: 'button' }], logs: 'run\nrun' },
+            { files: { 'App.svelte': listHost('list[0];') }, actions: [{ click: 'button' }], logs: 'run' },
+            { files: { 'App.svelte': listHost('list.at(-1);') }, actions: [{ click: 'button' }], logs: 'run\nrun' },
+            { files: { 'App.svelte': listHost('setTimeout(() => list.length, 0);') }, actions: [{ click: 'button' }, { wait: 20 }], logs: 'run' },
+            { files: { 'App.svelte': listHost('JSON.stringify(list);') }, actions: [{ click: 'button' }], logs: 'run\nrun' },
+            { files: { 'App.svelte': listHost('tag.name;') }, actions: [{ click: 'button' }], logs: 'run' },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: `The page has loaded and has logged its first lines. Then the user clicks Raise once. What numbers does the first effect log after the click, in order? Answer as the numbers separated by spaces.\n\n${F(taxEffects)}`,
+        answerKey: { accept: ['21 22', '21, 22'], match: 'text' },
+        difficulty: 4,
+        hints: ['The first effect runs when `price` changes, and runs again when the second effect has changed `tax`.'],
+        verify: {
+          checks: [
+            { files: { 'App.svelte': taxEffects }, actions: [{ click: 'button' }], logs: 'total 10\ntotal 11\ntotal 21\ntotal 22' },
+            {
+              module: `import { flushSync } from 'svelte';
+let price = $state(10);
+let tax = $state(0);
+const seen = [];
+$effect.root(() => {
+  $effect(() => { seen.push(price + tax); });
+  $effect(() => { tax = price / 10; });
+});
+flushSync();
+seen.length = 0;
+price = 20;
+flushSync();
+console.log(seen.join(' '));`,
+              output: '21 22',
+            },
+          ],
+        },
+      },
+      {
+        key: 'g',
+        type: 'short_answer',
+        prompt: `The user clicks Push, then Replace, then Push. What numbers has the effect logged in all, in order? Answer as the numbers separated by spaces.\n\n${F(rawList)}`,
+        answerKey: { accept: ['2 4', '2, 4'], match: 'text' },
+        difficulty: 4,
+        hints: ['`$state.raw` is not watched inside: ask which clicks reassign the variable and which only change the array.'],
+        verify: {
+          checks: [
+            { files: { 'App.svelte': rawList }, actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }, { click: 'button:nth-of-type(1)' }], logs: 'length 2\nlength 4' },
+            {
+              module: `import { flushSync } from 'svelte';
+let list = $state.raw([1, 2]);
+const seen = [];
+$effect.root(() => {
+  $effect(() => { seen.push(list.length); });
+});
+flushSync();
+list.push(3);
+flushSync();
+list = [...list, 4];
+flushSync();
+list.push(5);
+flushSync();
+console.log(seen.join(' '));`,
+              output: '2 4',
+            },
+          ],
+        },
+      },
     ],
   },
   // =====================================================================
@@ -1348,6 +1683,15 @@ console.log(saves);`,
             },
           ],
         },
+      },
+      {
+        key: 'e',
+        type: 'fill_blank',
+        prompt: `The page loads, waits a moment, and the user clicks Slower. The old timer must stop when the effect re-runs, so the log reads just \`beat 50\` (the one tick before the click). Fill the blank with the line that does it.\n\n${F(beatFill)}`,
+        answerKey: { blanks: [['return () => clearInterval(id);', 'return () => clearInterval(id)', 'return () => { clearInterval(id); };']] },
+        difficulty: 4,
+        hints: ['The effect has to return a function that stops this run\'s timer; `id` is the value `setInterval` gave back.'],
+        verify: { actions: [{ wait: 70 }, { click: 'button' }, { wait: 110 }], logs: 'beat 50' },
       },
     ],
   },

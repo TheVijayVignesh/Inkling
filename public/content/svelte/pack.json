@@ -507,7 +507,7 @@
         {
           "kind": "explain",
           "title": "How values become text",
-          "text": "Whatever the braces produce is turned into text. Numbers show their digits, and `true` and `false` show as those words. `null` and `undefined` show nothing at all, which is handy for a value that isn't there yet. Text is shown exactly as it is and never read as HTML: if `name` holds `<b>Ann</b>`, the page shows those angle brackets, not bold text, which protects the page from text a user typed. An attribute such as `disabled` is either on or off: `disabled={soldOut}` leaves the button enabled when `soldOut` is false. Other attributes are left out only for `null` or `undefined`. The example shows Done: true, missing: [].",
+          "text": "Whatever the braces produce is turned into text. Numbers show their digits, and `true` and `false` show as those words. `null`, `undefined` and an empty string `''` show nothing at all. Text is shown exactly as it is and never read as HTML: if `name` holds `<b>Ann</b>`, the page shows those angle brackets, not bold text, which protects the page from text a user typed. An attribute such as `disabled` is either on or off: `disabled={soldOut}` leaves the button enabled when `soldOut` is false. Other attributes are left out only for `null` or `undefined`. The example shows Done: true, missing: [].",
           "code": "<script>\n  const name = '<b>Ann</b>';\n  const gone = undefined;\n  const soldOut = false;\n</script>\n\n<p>Hello {name}</p>\n<p>Done: {true}, missing: [{gone}]</p>\n<button disabled={soldOut}>Buy</button>"
         },
         {
@@ -589,7 +589,7 @@
         {
           "kind": "explain",
           "title": "Only this component",
-          "text": "Rules in a component's `<style>` block apply only to elements written in that same file, so short selectors such as `p` or `.note` are safe, and two components can each have a `.note` that looks different. A `<p>` inside a child component is written in the child's file, so the parent's `p` rule doesn't reach it. Svelte does this when it compiles: it makes up a class such as `svelte-1abc2de`, adds it to the matching elements, and rewrites `.note` to `.note.svelte-1abc2de`, as the comments show. If no element in the file matches a selector, Svelte warns \"Unused CSS selector\" and leaves the rule out. A warning is a note: the component still runs.",
+          "text": "Rules in a component's `<style>` block apply only to elements written in that same file, so short selectors such as `p` are safe, and two components can each have a different `.note`. A `<p>` inside a child component is written in the child's file, so the parent's `p` rule doesn't reach it. Svelte does this when it compiles: it makes up a class such as `svelte-1abc2de`, adds it to the matching elements, and rewrites `.note` to `.note.svelte-1abc2de`, as the comments show (a comment is a note the browser ignores: `<!-- -->` in HTML, `/* */` in CSS). If no element matches a selector, Svelte warns \"Unused CSS selector\" and drops the rule. A warning is a note: the component still runs.",
           "code": "<p class=\"note\">Saved</p>\n<!-- on the page: <p class=\"note svelte-1abc2de\">Saved</p> -->\n\n<style>\n  /* compiled to .note.svelte-1abc2de */\n  .note { color: green; }\n</style>"
         },
         {
@@ -1166,7 +1166,7 @@
         {
           "kind": "explain",
           "title": "Deep state",
-          "text": "`$state` works on objects and arrays too, and deeply: Svelte watches every property and item inside them. (It does this by wrapping the value in a proxy, an object that notices reads and writes.) You can change them in place, with `cart.qty++` or `steps.push(x)`, or replace the whole value, `steps = steps.filter(...)`, which assigns a new array; both ways update every part of the markup that reads them. In the example, three Adds give 3: 1,2,3, then Drop 2 replaces the array with one that lacks 2, so the paragraph shows 2: 1,3.",
+          "text": "`$state` works on objects and arrays too, and deeply: Svelte watches every property and item inside them. (It does this by wrapping the value in a proxy, an object that notices reads and writes.) You can change them in place, with `cart.qty++` or `steps.push(x)` (`unshift` adds at the front, also in place), or replace the whole value, `steps = steps.filter(...)`, which assigns a new array; both ways update every part of the markup that reads them. In the example, three Adds give 3: 1,2,3, then Drop 2 replaces the array with one that lacks 2, so the paragraph shows 2: 1,3.",
           "code": "<script>\n  let steps = $state([]);\n</script>\n\n<button onclick={() => steps.push(steps.length + 1)}>Add</button>\n<button onclick={() => (steps = steps.filter((s) => s !== 2))}>Drop 2</button>\n<p>{steps.length}: {steps.join(',')}</p>"
         },
         {
@@ -1267,7 +1267,7 @@
         {
           "kind": "explain",
           "title": "Passing a callback that needs an argument",
-          "text": "A list often calls its callback with an id, as in `onremove(item.id)`. (`{#each items as item (item.id)} ... {/each}` repeats its markup once per item; Chapter 3 covers it.) The parent can pass its function directly, `onremove={remove}`, or wrap it in an arrow that passes the argument on, `onremove={(id) => remove(id)}`. Both receive the id. `() => remove` returns the function without calling it, and `() => remove()` calls it without the id, so neither removes anything.",
+          "text": "A list often calls its callback with an id, as in `onremove(item.id)`. (`{#each items as item (item.id)} ... {/each}` repeats its markup once per item; the part in parentheses is a key that tells Svelte which row is which. Chapter 3 covers it.) The parent can pass its function directly, `onremove={remove}`, or wrap it in an arrow that passes the argument on, `onremove={(id) => remove(id)}`. Both receive the id, a number. `() => remove` returns the function without calling it, and `() => remove()` calls it without the id, so neither removes anything. Reading `.id` from that number, as `(item) => remove(item.id)` does, gives `undefined`, not an error.",
           "code": "<script>\n  import List from './List.svelte';\n  let items = $state([{ id: 1, name: 'Tea' }, { id: 2, name: 'Cake' }]);\n  function remove(id) {\n    items = items.filter((i) => i.id !== id);\n  }\n</script>\n\n<List {items} onremove={(id) => remove(id)} />",
           "files": {
             "List.svelte": "<script>\n  let { items, onremove } = $props();\n</script>\n\n{#each items as item (item.id)}\n  <span>{item.name}</span>\n  <button onclick={() => onremove(item.id)}>x</button>\n{/each}"
@@ -1341,7 +1341,10 @@
         "svelte-s1-state-proxies-a",
         "svelte-s1-state-proxies-b",
         "svelte-s1-state-proxies-c",
-        "svelte-s1-state-proxies-d"
+        "svelte-s1-state-proxies-d",
+        "svelte-s1-state-proxies-e",
+        "svelte-s1-state-proxies-f",
+        "svelte-s1-state-proxies-g"
       ],
       "steps": [
         {
@@ -1359,8 +1362,14 @@
         {
           "kind": "explain",
           "title": "State is a proxy",
-          "text": "When you give `$state` an object or array, Svelte wraps it in a proxy: a stand-in object that notices every read and write and tells the page what changed. That is how `profile.user.name = 'Nia'` deep inside the object updates the page. Changes must go through the proxy, though. If you keep a reference to the original plain object (`draft` here) and change it directly, the write goes around the proxy: nothing is notified, and the page keeps showing the old value. In the example, Via draft leaves false; Via list shows true.",
+          "text": "When you give `$state` an object or array, Svelte wraps it in a proxy: a stand-in object that notices every read and write and tells the page what changed. That is how `profile.user.name = 'Nia'` deep inside the object updates the page. Treat the object you pass in as handed over: the state keeps its own tracked values, so a later change to your original (`draft` here) is never noticed and the page keeps the old value, and a change through the state does not reach the original either. In the example, Via draft leaves false; Via list shows true.",
           "code": "<script>\n  const draft = { title: 'Pay rent', done: false };\n  let todos = $state([draft]);\n</script>\n\n<button onclick={() => (draft.done = true)}>Via draft</button>\n<button onclick={() => (todos[0].done = true)}>Via list</button>\n<p>{todos[0].done}</p>"
+        },
+        {
+          "kind": "explain",
+          "title": "An object read back out is the same proxy",
+          "text": "An object you take out of state, with `find`, an index or a loop, is the same live proxy that is stored there, not a copy. Changing it updates the page, and so does every other variable holding it: `const t = tasks.find(...)` then `t.done = true` marks the row. Numbers and strings behave differently, because they are copied. If you later replace the list item with a new object, the old variable keeps pointing at the old object. In the example, Edit changes the held object, and Swap replaces the list item: the page shows 7 7, then 0 7.",
+          "code": "<script>\n  let rows = $state([{ n: 1 }, { n: 2 }]);\n  const first = rows[0];\n</script>\n\n<button onclick={() => (first.n = 7)}>Edit</button>\n<button onclick={() => (rows[0] = { n: 0 })}>Swap</button>\n<p>{rows[0].n} {first.n}</p>"
         },
         {
           "kind": "explain",
@@ -1375,26 +1384,43 @@
           "code": "<script>\n  let cart = $state({ lines: [{ qty: 1 }], tags: ['a', 'b'] });\n  const saved = $state.snapshot(cart);\n  cart.lines[0].qty = 5;\n  const copy = structuredClone($state.snapshot(cart));\n  copy.tags.push('c');\n</script>\n\n<p>{saved.lines[0].qty} {cart.lines[0].qty} {copy.tags.length} {cart.tags.length}</p>"
         },
         {
+          "kind": "explain",
+          "title": "Not everything is proxied",
+          "text": "Only plain objects and arrays become proxies. A class instance, a `Map` or a `Set` is kept as it is, so changing it inside `$state` tells the page nothing: after `s.n++` on `$state(new Counter())`, the page still shows the old number. For a `Map` or `Set`, import `SvelteMap` or `SvelteSet` from 'svelte/reactivity': they work like the built-ins, but the page is told about each change. In the example, Map makes the size 1. Class changes `s.n`, but the page keeps showing 0 until something else redraws it.",
+          "code": "<script>\n  import { SvelteMap } from 'svelte/reactivity';\n  class Counter { n = 0; }\n  let s = $state(new Counter());\n  const seen = new SvelteMap();\n</script>\n\n<button onclick={() => s.n++}>Class</button>\n<button onclick={() => seen.set('a', 1)}>Map</button>\n<p>{s.n} {seen.size}</p>"
+        },
+        {
+          "kind": "explain",
+          "title": "State inside a class",
+          "text": "To make a class reactive, put the rune on its fields: `n = $state(0);`. Each such field is state, and the class's methods can change it through `this`, which means the instance the method belongs to. A method passed as a handler (`onclick={c.inc}`) loses its `this`, so the click fails and nothing changes. Write it as an arrow-function field instead, `inc = () => { this.n++; };`, which keeps `this` fixed to the instance (a wrapper such as `onclick={() => c.inc()}` also works). In the example, two clicks show 2.",
+          "code": "<script>\n  class Counter {\n    n = $state(0);\n    inc = () => {\n      this.n++;\n    };\n  }\n  const c = new Counter();\n</script>\n\n<button onclick={c.inc}>+</button>\n<p>{c.n}</p>"
+        },
+        {
           "kind": "watch",
           "text": "Press \"Render the snippet\" and click each button: the deep change to `profile.user.name` shows, the raw `logo` updates because it is replaced whole, and Save logs a plain snapshot under the preview."
         },
         {
           "kind": "gotcha",
-          "text": "A snapshot is a value copy for external use; it is not a live reactive proxy."
+          "text": "Only plain objects and arrays are proxied. `$state(new Counter())` or `$state(new Map())` does not notice changes inside: put `$state` on the class fields, or use `SvelteMap`."
         },
         {
           "kind": "recap",
           "points": [
-            "`$state` wraps objects in a proxy; change them through the state, not the original object.",
-            "`$state.raw` updates only when the variable is reassigned.",
-            "`$state.snapshot` gives a plain copy for code outside Svelte."
+            "`$state` wraps plain objects and arrays in a proxy; change them through the state, not your original object. An object read back out is the same proxy.",
+            "`$state.raw` updates only when the variable is reassigned; `$state.snapshot` gives a plain copy.",
+            "Class instances, `Map` and `Set` are not proxied: use `$state` fields or `SvelteMap`.",
+            "Use an arrow-function field for a method you pass as a handler, so `this` stays the instance."
           ]
         }
       ],
       "sources": [
         {
-          "title": "Svelte docs: $state (deep state, raw, snapshot)",
+          "title": "Svelte docs: $state (deep state, raw, snapshot, classes)",
           "url": "https://svelte.dev/docs/svelte/$state"
+        },
+        {
+          "title": "Svelte docs: svelte/reactivity (SvelteMap)",
+          "url": "https://svelte.dev/docs/svelte/svelte-reactivity"
         },
         {
           "title": "Svelte tutorial: Deep state",
@@ -1416,7 +1442,11 @@
         "svelte-s1-derived-a",
         "svelte-s1-derived-b",
         "svelte-s1-derived-c",
-        "svelte-s1-derived-d"
+        "svelte-s1-derived-d",
+        "svelte-s1-derived-e",
+        "svelte-s1-derived-f",
+        "svelte-s1-derived-g",
+        "svelte-s1-derived-h"
       ],
       "steps": [
         {
@@ -1440,7 +1470,7 @@
         {
           "kind": "explain",
           "title": "Chains of derived values",
-          "text": "A derived value can use other derived values, and Svelte updates the whole chain in the right order. In the example, `tax` comes from `net`, `gross` from `net` and `tax`, and `shown` picks one of them depending on `mode`. After Raise, `net` is 150, so `tax` is 30 and `gross` 180; after Gross, `shown` follows `gross`: 180. You normally change the state a derived value comes from. A `let` derived can be reassigned (Svelte 5.25 and later), which overrides it until a dependency next changes; assigning to a `const` derived is a compile error.",
+          "text": "A derived value can use other derived values, and Svelte updates the whole chain in the right order. In the example, `tax` comes from `net`, `gross` from `net` and `tax`, and `shown` picks one of them depending on `mode`. After Raise, `net` is 150, so `tax` is 30 and `gross` 180; after Gross, `shown` follows `gross`: 180. A `const` works as well as a `let` for a derived value.",
           "code": "<script>\n  let mode = $state('net');\n  let net = $state(100);\n  const tax = $derived(net * 0.2);\n  const gross = $derived(net + tax);\n  let shown = $derived(mode === 'net' ? net : gross);\n</script>\n\n<button onclick={() => (net = 150)}>Raise</button>\n<button onclick={() => (mode = 'gross')}>Gross</button>\n<p>{shown}</p>"
         },
         {
@@ -1450,25 +1480,38 @@
           "code": "<script>\n  let w = $state(2);\n  let h = $state(3);\n  const area = $derived(w * h);\n  const areaFn = () => w * h;\n  let start = $state(w * h);\n</script>\n\n<button onclick={() => w++}>wider</button>\n<p>{area} {areaFn()} {start}</p>"
         },
         {
+          "kind": "explain",
+          "title": "Assigning to a derived value",
+          "text": "You normally change the state a derived value comes from. A `let` derived can also be assigned to (Svelte 5.25 and later): the new value stays until one of its dependencies next changes, then the value is worked out again. This suits a quick guess: show the result of a click at once, and let the real value take over when it arrives. A derived declared with `const` cannot be assigned; that is a compile error. In the example, two Likes show 11, then 12, and Sync (the saved count becomes 20) makes the derived value follow it again.",
+          "code": "<script>\n  let saved = $state(10);\n  let likes = $derived(saved);\n</script>\n\n<button onclick={() => likes++}>Like</button>\n<button onclick={() => (saved = 20)}>Sync</button>\n<p>{likes}</p>"
+        },
+        {
+          "kind": "explain",
+          "title": "What a derived value is not",
+          "text": "A derived value is lazy: it is worked out when something reads it, so one that nothing reads is never computed. It skips needless updates: when the new result equals the old one, as `n > 5` does while `n` climbs from 1 to 4, whatever uses it is not updated. And it is not deep: an object made by `$derived({ a: n })` is not a proxy, so changing `d.a` is not noticed by the page. In the example, `label` logs once at the start and once when `big` flips: two logs in all after six clicks. `unused` never logs.",
+          "code": "<script>\n  let n = $state(1);\n  let big = $derived(n > 5);\n  let label = $derived.by(() => {\n    console.log('label');\n    return big ? 'big' : 'small';\n  });\n  let unused = $derived.by(() => console.log('unused'));\n</script>\n\n<button onclick={() => n++}>+</button>\n<p>{label}</p>"
+        },
+        {
           "kind": "watch",
           "text": "Press \"Render the snippet\" and click Add in the preview: `quantity` changes, and `total` follows on its own: 10, then 15, and so on."
         },
         {
           "kind": "gotcha",
-          "text": "Do not use `$effect` merely to keep a second variable synchronized with a value that can be derived."
+          "text": "Keep side effects out of `$derived`: it is worked out when something reads it, so a log inside may run later than you expect, or never. And a `let` derived can be assigned over until its inputs next change."
         },
         {
           "kind": "recap",
           "points": [
             "`$derived(expr)` recomputes whenever the state it reads changes.",
             "A plain `let` from state, or `$state(expr)`, is computed only once.",
-            "Derived values can build on each other; change their sources, not them."
+            "Derived values build on each other; change their sources. A `let` derived can be assigned over until a dependency changes.",
+            "They are lazy, skip updates when the result is equal, and are not deep."
           ]
         }
       ],
       "sources": [
         {
-          "title": "Svelte docs: $derived",
+          "title": "Svelte docs: $derived (overriding, not deep, update propagation)",
           "url": "https://svelte.dev/docs/svelte/$derived"
         },
         {
@@ -1487,7 +1530,9 @@
         "svelte-s1-derived-by-a",
         "svelte-s1-derived-by-b",
         "svelte-s1-derived-by-c",
-        "svelte-s1-derived-by-d"
+        "svelte-s1-derived-by-d",
+        "svelte-s1-derived-by-e",
+        "svelte-s1-derived-by-f"
       ],
       "steps": [
         {
@@ -1526,6 +1571,12 @@
           "text": "A derivation should only compute a value. Changing state inside one is forbidden: Svelte stops with an error (`state_unsafe_mutation`) instead of showing the page, because a value that changes other values while being worked out could loop or show inconsistent data. So `calls += 1` inside `$derived.by` makes the component fail to render. To react to a change with side effects, such as logging or saving, use `$effect` (next lesson); `console.log` alone is allowed, since it changes no state."
         },
         {
+          "kind": "explain",
+          "title": "Filtering and sorting in a derivation",
+          "text": "A derivation often chains array methods: `filter` keeps the rows that pass, `map` turns each row into something else, `toSorted` returns a sorted copy. Read the chain from left to right to see where a row drops out. `sort()`, `reverse()` and `push()` change the array they are called on, so on a state array inside a derivation they throw `state_unsafe_mutation`, the error above; `toSorted()` and `toReversed()` return copies and are safe. In the example, three rows are open, two are younger than 5, and they are sorted by age: kiwi pear. Close kiwi leaves pear.",
+          "code": "<script>\n  let rows = $state([\n    { name: 'pear', open: true, age: 3 },\n    { name: 'fig', open: false, age: 9 },\n    { name: 'kiwi', open: true, age: 1 },\n    { name: 'date', open: true, age: 8 },\n  ]);\n  let shown = $derived.by(() =>\n    rows.filter((r) => r.open).filter((r) => r.age < 5).toSorted((a, b) => a.age - b.age).map((r) => r.name).join(' '));\n</script>\n\n<button onclick={() => (rows[2].open = false)}>Close kiwi</button>\n<p>{shown}</p>"
+        },
+        {
           "kind": "watch",
           "text": "Press \"Render the snippet\" and click Add: `values` gets a 2, and the sum is recomputed from 16 to 18."
         },
@@ -1539,7 +1590,7 @@
             "`$derived.by(() => { ...; return v; })` for derivations that need statements.",
             "`$derived(() => ...)` makes the value a function: a bug.",
             "Dependencies are the state the last run read; equal values don't count as changes.",
-            "Changing state inside a derivation throws."
+            "Changing state inside a derivation throws: use `toSorted`, not `sort`, on a state array."
           ]
         }
       ],
@@ -1564,7 +1615,10 @@
         "svelte-s1-effects-a",
         "svelte-s1-effects-b",
         "svelte-s1-effects-c",
-        "svelte-s1-effects-d"
+        "svelte-s1-effects-d",
+        "svelte-s1-effects-e",
+        "svelte-s1-effects-f",
+        "svelte-s1-effects-g"
       ],
       "steps": [
         {
@@ -1588,7 +1642,7 @@
         {
           "kind": "explain",
           "title": "Only reads during the run count",
-          "text": "Svelte records the state an effect reads while its function runs. A read inside a callback that runs later, such as a `setTimeout` callback, happens after the effect has finished, so it isn't recorded. In the example, the first effect only reads `query` inside the timer, so typing never re-runs it: it logs once. The second reads `query` directly first, keeps it in `q`, then uses it in the timer, so each change re-runs it.",
+          "text": "Svelte records the state an effect reads while its function runs. `setTimeout(fn, ms)` calls `fn` once after `ms` milliseconds and returns an id; `clearTimeout(id)` cancels it. A read inside that later callback happens after the effect has finished, so it isn't recorded, and neither is a read after an `await` in an `async` effect. (An `Infinity` delay does not mean never: it runs at once.) In the example, the first effect reads `query` only inside the timer, so typing never re-runs it. The second reads `query` first and keeps it in `q`, so each change re-runs it.",
           "code": "<script>\n  let query = $state('ink');\n  $effect(() => { setTimeout(() => console.log('late', query), 0); });\n  $effect(() => {\n    const q = query;\n    setTimeout(() => console.log('now', q), 0);\n  });\n</script>\n\n<input bind:value={query} />"
         },
         {
@@ -1596,6 +1650,18 @@
           "title": "Fine-grained tracking",
           "text": "With deep state, an effect depends on the exact properties it read. Reading `profile.name` makes it depend on `name`, so changing `profile.age` doesn't re-run it. Setting `name` to the value it already has is no change either. Replacing the whole object with a new one does re-run it, because the effect also read `profile` itself. In the example, Birthday and Same name log nothing; Rename and Reset each log once more.",
           "code": "<script>\n  let profile = $state({ name: 'Ann', age: 30 });\n  $effect(() => console.log('profile', profile.name));\n</script>\n\n<button onclick={() => profile.age++}>Birthday</button>\n<button onclick={() => (profile.name = 'Ann')}>Same</button>\n<button onclick={() => (profile.name = 'Bo')}>Rename</button>\n<button onclick={() => (profile = { name: 'Ann', age: 30 })}>Reset</button>"
+        },
+        {
+          "kind": "explain",
+          "title": "What counts as a read",
+          "text": "On a state array or object, an effect depends on exactly what it touches. `arr.length`, a loop, `map`, `at(-1)`, `includes` and `JSON.stringify(arr)` re-run when items are added; `arr[0]` ignores a `push` but re-runs when `arr[0]` is assigned. `Object.keys(o)` and `'k' in o` re-run when a key is added, not when a value changes. `push` itself reads `length` before it writes. A `$state.raw` array re-runs the effect only when it is reassigned. In the example, Push re-runs the length effect but not the first-item effect; Set first re-runs only the second.",
+          "code": "<script>\n  let arr = $state([1, 2, 3]);\n  $effect(() => console.log('length', arr.length));\n  $effect(() => console.log('first', arr[0]));\n</script>\n\n<button onclick={() => arr.push(4)}>Push</button>\n<button onclick={() => (arr[0] = 9)}>Set first</button>"
+        },
+        {
+          "kind": "explain",
+          "title": "Several effects",
+          "text": "Effects that depend on the same change run in the order they are written, one after the other, in the same update. If one effect writes state that an earlier effect read, the earlier one runs again afterwards, so it can log a value and then the corrected one. In the example, the first effect shows `a` and `b`; the second sets `b`. On mount it logs `show 1 0` and then `show 1 10`. Each click logs two lines too: `show 2 10`, then `show 2 20`. Writing the setter first would avoid the extra line.",
+          "code": "<script>\n  let a = $state(1);\n  let b = $state(0);\n  $effect(() => console.log('show', a, b));\n  $effect(() => {\n    b = a * 10;\n  });\n</script>\n\n<button onclick={() => a++}>+</button>"
         },
         {
           "kind": "explain",
@@ -1614,20 +1680,24 @@
           "kind": "recap",
           "points": [
             "`$effect` runs after the first render and after any state it read changes.",
-            "Only reads made while the function runs count, not reads in later callbacks.",
-            "It tracks exact properties; equal values and unread properties don't re-run it.",
-            "Effects don't run during server rendering."
+            "Only reads made while the function runs count, not reads in later callbacks or after an `await`.",
+            "It tracks exact properties, such as `arr[0]` or `arr.length`; equal values and unread properties don't re-run it.",
+            "Effects run in written order, and one that writes state another read makes it run again. They don't run during server rendering."
           ]
         }
       ],
       "sources": [
         {
-          "title": "Svelte docs: $effect",
+          "title": "Svelte docs: $effect (what is tracked)",
           "url": "https://svelte.dev/docs/svelte/$effect"
         },
         {
           "title": "Svelte tutorial: Effects",
           "url": "https://svelte.dev/tutorial/svelte/effects"
+        },
+        {
+          "title": "MDN: setTimeout()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout"
         }
       ]
     },
@@ -1641,25 +1711,26 @@
         "svelte-s1-effect-phases-a",
         "svelte-s1-effect-phases-b",
         "svelte-s1-effect-phases-c",
-        "svelte-s1-effect-phases-d"
+        "svelte-s1-effect-phases-d",
+        "svelte-s1-effect-phases-e"
       ],
       "steps": [
         {
           "kind": "guess",
           "prompt": "The button is clicked once, then the component is removed. What is logged in total?",
-          "code": "<script>\n  let n = $state(0);\n  $effect(() => {\n    console.log(\"run\", n);\n    return () => console.log(\"cleanup\", n);\n  });\n</script>\n\n<button onclick={() => n++}>+</button>",
+          "code": "<script>\n  let n = $state(0);\n  $effect(() => {\n    const v = n;\n    console.log(\"run\", v);\n    return () => console.log(\"cleanup\", v);\n  });\n</script>\n\n<button onclick={() => n++}>+</button>",
           "choices": [
             "run 0, run 1, cleanup 1",
             "run 0, cleanup 0, run 1, cleanup 1",
             "run 0, cleanup 0, run 1"
           ],
           "correct": 1,
-          "reveal": "Before the effect runs again, its previous cleanup runs, still seeing the old value; removing the component runs the last cleanup."
+          "reveal": "Before the effect runs again, its previous cleanup runs; it logs the `v` that run saved, 0. Removing the component runs the last cleanup."
         },
         {
           "kind": "explain",
           "title": "Cleanup",
-          "text": "An effect can return a function: its cleanup. Svelte calls it just before the effect runs again, and when the component is removed. It undoes what the last run set up: leaving a room, stopping a timer. The cleanup belongs to the run that created it, so it sees that run's values. In the example, clicking Switch logs leave lobby (the old run's cleanup) and then join billing (the new run); removing the component later logs leave billing.",
+          "text": "An effect can return a function: its cleanup. Svelte calls it just before the effect runs again, and when the component is removed. It undoes what the last run set up: leaving a room, stopping a timer. Each run makes its own cleanup, which can use what that run saved in a variable such as `current`. In the example, clicking Switch logs leave lobby (the old run's cleanup) and then join billing (the new run); removing the component later logs leave billing.",
           "code": "<script>\n  let room = $state('lobby');\n  $effect(() => {\n    const current = room;\n    console.log('join', current);\n    return () => console.log('leave', current);\n  });\n</script>\n\n<button onclick={() => (room = 'billing')}>Switch</button>"
         },
         {
@@ -1676,8 +1747,14 @@
         },
         {
           "kind": "explain",
+          "title": "Repeating timers",
+          "text": "`setInterval(fn, ms)` calls `fn` again and again, every `ms` milliseconds, and returns an id; `clearInterval(id)` stops it. An effect that starts one must stop it: otherwise each re-run adds another timer on top of the old ones, and the old ones keep ticking even after the component is removed. Return a cleanup that clears it. In the example, the effect reads `gap` for the pause length; Slower re-runs the effect, and the cleanup stops the 40 ms timer first, so after the click only the early tick was ever logged.",
+          "code": "<script>\n  let gap = $state(40);\n  $effect(() => {\n    const id = setInterval(() => console.log('tick', gap), gap);\n    return () => clearInterval(id);\n  });\n</script>\n\n<button onclick={() => (gap = 100000)}>Slower</button>"
+        },
+        {
+          "kind": "explain",
           "title": "$effect.pre runs before the page updates",
-          "text": "`bind:this={box}` stores the element itself in `box`, so code can read it. `$effect` runs after the page has been updated, so it sees the new text. `$effect.pre` runs just before the update, so it sees the old text: useful for measuring something before it changes. On the first render, `$effect.pre` runs before the element exists, so `box` is undefined. In the example, one click logs pre 1 0, then post 1 1.",
+          "text": "`bind:this={box}` stores the element itself in `box` once it exists, so code can read it. `box` stays a plain `let` here because the effects only read it after the element is made; Chapter 3 shows when it needs `$state`. `$effect` runs after the page has been updated, so it sees the new text. `$effect.pre` runs just before the update, so it sees the old text: useful for measuring something before it changes. On the first render it runs before the element exists, so `box` is undefined. One click logs pre 1 0, then post 1 1.",
           "code": "<script>\n  let count = $state(0);\n  let box;\n  $effect.pre(() => console.log('pre', count, box?.textContent));\n  $effect(() => console.log('post', count, box?.textContent));\n</script>\n\n<button onclick={() => count++}>Add</button>\n<p bind:this={box}>{count}</p>"
         },
         {
@@ -1686,13 +1763,13 @@
         },
         {
           "kind": "gotcha",
-          "text": "Cleanup runs before the effect re-runs and on teardown; it is not a success callback after the next run."
+          "text": "Cleanup runs before the effect re-runs and when the component is removed; it is not a success callback after the next run. An `async` effect always returns a promise, so any function it seems to return is ignored: do the cleanup in a normal effect."
         },
         {
           "kind": "recap",
           "points": [
             "An effect's returned function cleans up before the next run and on removal.",
-            "Return `() => clearTimeout(t)`, not `clearTimeout(t)`.",
+            "Return `() => clearTimeout(t)`, not `clearTimeout(t)`; stop a repeating timer with `clearInterval`.",
             "`untrack(() => x)` reads without making `x` a dependency.",
             "`$effect.pre` runs before the page updates; `$effect` after."
           ]
@@ -1709,7 +1786,11 @@
         },
         {
           "title": "Svelte docs: bind:this",
-          "url": "https://svelte.dev/docs/svelte/bind"
+          "url": "https://svelte.dev/docs/svelte/bind#bind:this"
+        },
+        {
+          "title": "MDN: setInterval()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/setInterval"
         }
       ]
     },
@@ -1723,7 +1804,10 @@
         "svelte-s1-pitfalls-a",
         "svelte-s1-pitfalls-b",
         "svelte-s1-pitfalls-c",
-        "svelte-s1-pitfalls-d"
+        "svelte-s1-pitfalls-d",
+        "svelte-s1-pitfalls-e",
+        "svelte-s1-pitfalls-f",
+        "svelte-s1-pitfalls-g"
       ],
       "steps": [
         {
@@ -1747,8 +1831,8 @@
         {
           "kind": "explain",
           "title": "Props copied into state",
-          "text": "Props are reactive, but `let label = $state(plan.toUpperCase());` only uses the prop for the starting value: when the parent later passes a new `plan`, `label` keeps the old text. The same goes for a plain `let` computed from a prop. Use `let label = $derived(plan.toUpperCase());` so it follows the prop. In the example, after Upgrade the derived heading says PRO, while the copy still says BASIC.",
-          "code": "<script>\n  import Badge from './Badge.svelte';\n  let plan = $state('Basic');\n</script>\n\n<button onclick={() => (plan = 'Pro')}>Upgrade</button>\n<Badge {plan} />",
+          "text": "Props are reactive, but `let copy = $state(plan.toUpperCase());` only uses the prop for the starting value: when the parent later passes a new `plan`, `copy` keeps the old text. The same goes for a plain `let` computed from a prop. Use `let label = $derived(plan.toUpperCase());` so it follows the prop. Badge.svelte, sketched in the comment, shows both in an `<h2>`. After Upgrade the derived `label` says PRO, while `copy` still says BASIC.",
+          "code": "<script>\n  import Badge from './Badge.svelte';\n  let plan = $state('Basic');\n</script>\n\n<button onclick={() => (plan = 'Pro')}>Upgrade</button>\n<!-- Badge.svelte: let { plan } = $props();\n     let copy = $state(plan.toUpperCase());\n     let label = $derived(plan.toUpperCase());\n     <h2>{label} {copy}</h2> -->\n<Badge {plan} />",
           "files": {
             "Badge.svelte": "<script>\n  let { plan } = $props();\n  let copy = $state(plan.toUpperCase());\n  let label = $derived(plan.toUpperCase());\n</script>\n\n<h2>{label} {copy}</h2>"
           }
@@ -1761,9 +1845,21 @@
         },
         {
           "kind": "explain",
+          "title": "Breaking a loop with untrack",
+          "text": "When an effect has to write to state it also reads, wrap that work in `untrack` (from 'svelte'): reads inside it are not recorded, so the effect no longer depends on them. The read can hide inside a function the effect calls: `record(x)` that pushes onto state loops just like a `push` written in the effect, because reads inside called functions count. So the fix wraps the call: `untrack(() => record(x))`. Copy the tracked value first (`const x = a`), so the effect still reacts to `a`. In the example, two clicks log 0, then 0,1, then 0,1,2.",
+          "code": "<script>\n  import { untrack } from 'svelte';\n  let a = $state(0);\n  let seen = $state([]);\n  function record(v) {\n    seen.push(v);\n  }\n  $effect(() => {\n    const x = a;\n    untrack(() => record(x));\n  });\n</script>\n<button onclick={() => a++}>+</button>\n<p>{seen.join(\",\")}</p>"
+        },
+        {
+          "kind": "explain",
           "title": "Derive, don't synchronise",
-          "text": "A common mistake is keeping a second variable in step with an effect: `$effect(() => { total = items.length * price; })`. It works, but the value is wrong until the effect has run, and it adds a write the loop rule has to watch. When a value can be computed from other state, declare it with `$derived` instead. Effects are for talking to the outside world: logging, saving, timers, browser features. In the example, `total` follows both changes with no effect at all.",
+          "text": "A common mistake is keeping a second variable in step with an effect: `$effect(() => { total = items.length * price; })`. It does not loop, since it reads `items` and `price` and writes `total`, but it is the wrong tool: the value lags until the effect has run. When a value can be computed from other state, use `$derived`. When a click causes a change, do the work in the event handler. Effects are for talking to the outside world: logging, saving, timers. In the example, `total` follows both changes with no effect at all.",
           "code": "<script>\n  let items = $state([1, 2]);\n  let price = $state(3);\n  let total = $derived(items.length * price);\n</script>\n\n<button onclick={() => items.push(3)}>Add</button>\n<button onclick={() => price++}>Raise</button>\n<p>{total}</p>"
+        },
+        {
+          "kind": "explain",
+          "title": "Debugging reactivity",
+          "text": "When the page does not update, read the compiler's warnings first. `state_referenced_locally` says \"this reference only captures the initial value\": you copied state into a plain variable, like `double` below. `non_reactive_update` says a plain `let` is changed by a handler (Chapter 1). To watch a value change, write `$inspect(count)`: it logs `count` now and whenever it changes. It works only in development builds and does nothing in a production build, and the lesson runner here does not print it either. In the example, `double` stays 0.",
+          "code": "<script>\n  let count = $state(0);\n  $inspect(count);\n  let double = count * 2;\n</script>\n\n<button onclick={() => count++}>+</button>\n<p>{count} {double}</p>"
         },
         {
           "kind": "watch",
@@ -1779,8 +1875,8 @@
           "points": [
             "Plain variables, destructured values and arguments hold copies, not live state.",
             "Use `$derived`, not `$state(prop...)`, for values computed from props.",
-            "An effect that writes state it reads loops until Svelte aborts.",
-            "Prefer `$derived` to an effect that keeps a variable in sync."
+            "An effect that writes state it reads loops until Svelte aborts; `untrack` breaks the loop, even when the read hides in a called function.",
+            "Prefer `$derived` or an event handler to an effect that keeps a variable in sync; `state_referenced_locally` flags one-time copies."
           ]
         }
       ],
@@ -1792,6 +1888,10 @@
         {
           "title": "Svelte docs: $derived",
           "url": "https://svelte.dev/docs/svelte/$derived"
+        },
+        {
+          "title": "Svelte docs: $inspect",
+          "url": "https://svelte.dev/docs/svelte/$inspect"
         },
         {
           "title": "Svelte docs: Runtime errors (effect_update_depth_exceeded)",
@@ -1809,7 +1909,11 @@
         "svelte-s1-control-a",
         "svelte-s1-control-b",
         "svelte-s1-control-c",
-        "svelte-s1-control-d"
+        "svelte-s1-control-d",
+        "svelte-s1-control-e",
+        "svelte-s1-control-f",
+        "svelte-s1-control-g",
+        "svelte-s1-control-h"
       ],
       "steps": [
         {
@@ -1827,8 +1931,8 @@
         {
           "kind": "explain",
           "title": "if blocks",
-          "text": "`{#if condition} ... {/if}` shows its markup only while the condition is true; `{:else if other}` and `{:else}` add alternatives. When the condition turns false, the markup is removed from the page, and any component inside it is destroyed: its state is thrown away. When it turns true again, a brand-new instance is created and starts from scratch. In the example, the counter reaches 2, Toggle hides it and shows it again, and the new counter starts at 0; one more click shows 1.",
-          "code": "<script>\n  import Counter from './Counter.svelte';\n  let show = $state(true);\n</script>\n\n<button class=\"toggle\" onclick={() => (show = !show)}>Toggle</button>\n{#if show}\n  <Counter />\n{:else}\n  <p>Hidden</p>\n{/if}",
+          "text": "`{#if condition} ... {/if}` shows its markup only while the condition is true; `{:else if other}` and `{:else}` add alternatives. When the condition turns false, the markup is removed and any component inside it is destroyed, so its state is thrown away; turning true again creates a brand-new instance that starts from scratch. State declared in the script, outside the block, is not destroyed. In the example, Counter is a button that counts its own clicks. After 2 clicks and typing Ann into the box, hiding and showing the block resets Counter to 0, but `note` still holds Ann.",
+          "code": "<script>\n  import Counter from './Counter.svelte';\n  let show = $state(true);\n  let note = $state('');\n</script>\n\n<button class=\"toggle\" onclick={() => (show = !show)}>Toggle</button>\n{#if show}\n  <Counter />\n  <input bind:value={note} />\n{/if}\n<p>Note: {note}</p>",
           "files": {
             "Counter.svelte": "<script>\n  let n = $state(0);\n</script>\n\n<button class=\"count\" onclick={() => n++}>Count {n}</button>"
           }
@@ -1836,13 +1940,13 @@
         {
           "kind": "explain",
           "title": "each blocks",
-          "text": "`{#each items as item} ... {/each}` repeats its markup once per item of an array, in order, with `item` set to that item. `{#each items as item, i}` also gives the position `i`. `{:else}` inside it shows markup when the array is empty. The block follows the array: adding, removing (`shift()` removes the first item) or reordering items updates the list. In the example, two clicks remove Tea and Cake, and Nothing left appears.",
+          "text": "`{#each items as item} ... {/each}` repeats its markup once per item of an array, in order, with `item` set to that item. `{#each items as item, i}` also gives the position `i`, and a pattern such as `{ name, qty }` takes an item apart. `{:else}` shows markup when the list is empty or `null`. Anything array-like or iterable works too, such as a `Set`. The block follows the array: adding, removing (`shift()` removes the first item) or reordering items updates the list. In the example, two clicks remove Tea and Cake, and Nothing left appears.",
           "code": "<script>\n  let items = $state(['Tea', 'Cake']);\n</script>\n\n<button onclick={() => items.shift()}>Next</button>\n<ul>\n  {#each items as item, i}\n    <li>{i + 1}. {item}</li>\n  {:else}\n    <li>Nothing left</li>\n  {/each}\n</ul>"
         },
         {
           "kind": "explain",
           "title": "Keys keep things with their item",
-          "text": "Without a key, Svelte matches rows to items by position: if the first item is removed, the first row is reused for the new first item, and any state inside it (a component's counter, a typed text) stays at that position, now next to the wrong item. A key, `{#each rows as row (row.id)}`, ties each row to the item with that key, so removing or reordering items moves their rows along with them. In the example, Tea is clicked once and then dropped; keyed by id, Cake keeps its own 0.",
+          "text": "Without a key, Svelte matches rows to items by position: if the first item is removed, the first row is reused for the new first item, and any state inside it (a component's counter, a typed text) stays at that position, now next to the wrong item. A key, `{#each rows as row (row.id)}`, ties each row to the item with that key, so removing or reordering items moves their rows along with them. In the example, Row is a button that shows `name: clicks` and counts its own clicks. Tea is clicked once and then dropped; keyed by id, Cake keeps its own 0 (without the key it would show 1).",
           "code": "<script>\n  import Row from './Row.svelte';\n  let rows = $state([{ id: 1, name: 'Tea' }, { id: 2, name: 'Cake' }]);\n</script>\n\n<button class=\"drop\" onclick={() => rows.shift()}>Drop</button>\n{#each rows as row (row.id)}\n  <Row name={row.name} />\n{/each}",
           "files": {
             "Row.svelte": "<script>\n  let { name } = $props();\n  let clicks = $state(0);\n</script>\n\n<button class=\"row\" onclick={() => clicks++}>{name}: {clicks}</button>"
@@ -1851,10 +1955,28 @@
         {
           "kind": "explain",
           "title": "What counts as the same item",
-          "text": "With keys, a row survives as long as an item with its key is still in the array. Reordering (`reverse()`), filtering others out, or replacing an item with a new object that has the same key all keep the row and its state. Giving an item a new key means a new row: the old one is destroyed and a fresh instance starts at 0. In the example, Cake is clicked 3 times; after `reverse()` it still shows 3, but after its id changes it restarts at 0.",
+          "text": "With keys, a row survives as long as an item with its key is still in the array. Reordering (`reverse()`), filtering others out, or replacing an item with a new object that has the same key all keep the row and its state. Giving an item a new key means a new row: the old one is destroyed and a fresh instance starts at 0. In the example, Row is the same counting button; Cake is clicked 3 times, and after `reverse()` it still shows 3, but after its id changes it restarts at 0.",
           "code": "<script>\n  import Row from './Row.svelte';\n  let rows = $state([{ id: 1, name: 'Tea' }, { id: 2, name: 'Cake' }]);\n</script>\n\n<button class=\"rev\" onclick={() => rows.reverse()}>Reverse</button>\n<button class=\"newid\" onclick={() => (rows[0] = { id: 9, name: 'Cake' })}>New id</button>\n{#each rows as row (row.id)}\n  <Row name={row.name} />\n{/each}",
           "files": {
             "Row.svelte": "<script>\n  let { name } = $props();\n  let clicks = $state(0);\n</script>\n\n<button class=\"row\" onclick={() => clicks++}>{name}: {clicks}</button>"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Keys must be unique",
+          "text": "A key must differ for every item. Two items with the same key make Svelte throw the error `each_key_duplicate`, so a value that can repeat, such as a name or a tag, is a bad key: it works until the second Tea arrives. Use an id from the data. The position, `{#each rows as row, i (i)}`, never repeats, but it does not follow the item either, so it behaves like no key and state stays at the position. In the example, Tea is clicked once and dropped, and Cake shows 1: the counter stayed in the first row.",
+          "code": "<script>\n  import Row from './Row.svelte';\n  let rows = $state([{ id: 1, name: 'Tea' }, { id: 2, name: 'Cake' }]);\n</script>\n\n<button class=\"drop\" onclick={() => rows.shift()}>Drop</button>\n{#each rows as row, i (i)}\n  <Row name={row.name} />\n{/each}",
+          "files": {
+            "Row.svelte": "<script>\n  let { name } = $props();\n  let clicks = $state(0);\n</script>\n\n<button class=\"row\" onclick={() => clicks++}>{name}: {clicks}</button>"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "@const and key blocks",
+          "text": "`{@const total = item.price * item.qty}` names a value inside a block, so a long expression is written once. It must sit directly inside a block such as `{#if}`, `{:else}`, `{#each}` or `{#key}`, or inside a component's tags, not inside an element such as `<li>`. Newer Svelte also accepts `{const total = ...}`, but `{@const}` is what you will meet. `{#key expression} ... {/key}` throws its content away and builds it again whenever the expression changes. In the example, Tea totals 6 and Cake 4; Count twice, press Next, and Counter starts again at 0.",
+          "code": "<script>\n  import Counter from './Counter.svelte';\n  let id = $state(1);\n  let items = [{ name: 'Tea', price: 3, qty: 2 }, { name: 'Cake', price: 4, qty: 1 }];\n</script>\n\n{#each items as item}\n  {@const total = item.price * item.qty}\n  <p>{item.name}: {total}</p>\n{/each}\n<button class=\"next\" onclick={() => id++}>Next</button>\n{#key id}\n  <Counter />\n{/key}",
+          "files": {
+            "Counter.svelte": "<script>\n  let n = $state(0);\n</script>\n\n<button class=\"count\" onclick={() => n++}>Count {n}</button>"
           }
         },
         {
@@ -1863,23 +1985,19 @@
         },
         {
           "kind": "gotcha",
-          "text": "Use a stable unique key; an array index can associate old DOM state with a different item after reordering."
+          "text": "Use a stable, unique key. Two items with the same key throw `each_key_duplicate`, and a key that is the position, `(i)`, never repeats but follows the position, not the item: after the first row is removed, the second item's row still shows the first item's state."
         },
         {
           "kind": "recap",
           "points": [
-            "`{#if}` removes its markup when false; components inside restart from scratch.",
-            "`{#each items as item, i}` repeats markup; `{:else}` shows when the array is empty.",
-            "Key each blocks with a stable id: rows (and their state) follow their item.",
-            "A new key means a new row; reordering or replacing with the same key keeps it."
+            "`{#if}` removes its markup when false; components inside restart from scratch, state outside survives.",
+            "`{#each items as item, i}` repeats markup; `{:else}` shows when the list is empty.",
+            "Key each blocks with a unique, stable id: rows (and their state) follow their item, and repeated keys throw.",
+            "A new key means a new row; `{@const}` names a value in a block and `{#key}` restarts its content."
           ]
         }
       ],
       "sources": [
-        {
-          "title": "Svelte docs: {#if ...}",
-          "url": "https://svelte.dev/docs/svelte/if"
-        },
         {
           "title": "Svelte docs: {#each ...}",
           "url": "https://svelte.dev/docs/svelte/each"
@@ -1887,6 +2005,14 @@
         {
           "title": "Svelte tutorial: Keyed each blocks",
           "url": "https://svelte.dev/tutorial/svelte/keyed-each-blocks"
+        },
+        {
+          "title": "Svelte docs: {#key ...}",
+          "url": "https://svelte.dev/docs/svelte/key"
+        },
+        {
+          "title": "Svelte docs: {@const ...}",
+          "url": "https://svelte.dev/docs/svelte/@const"
         }
       ]
     },
@@ -1900,7 +2026,8 @@
         "svelte-s1-await-a",
         "svelte-s1-await-b",
         "svelte-s1-await-c",
-        "svelte-s1-await-d"
+        "svelte-s1-await-d",
+        "svelte-s1-await-e"
       ],
       "steps": [
         {
@@ -1918,7 +2045,7 @@
         {
           "kind": "explain",
           "title": "Three states of a promise",
-          "text": "`{#await promise}` shows its first branch while the promise is pending. When it fulfills, `{:then value}` replaces it, with `value` set to the result. When it rejects, `{:catch error}` replaces it, with the error, so a failure is shown instead of a blank page. Either later branch may be left out. In the example, the promise rejects after 20 ms: Loading shows first, then Failed: Offline.",
+          "text": "`{#await promise}` shows its first branch while the promise is pending. When it fulfills, `{:then value}` replaces it, with `value` set to the result. When it rejects, `{:catch error}` replaces it, with the error, so a failure is shown instead of a blank page. In the example, the function given to `new Promise` receives two functions, `resolve` and `reject`; `_` is the usual name for the first, which the code ignores, and `reject(new Error('Offline'))` makes the promise fail after 20 ms. Loading shows first, then Failed: Offline.",
           "code": "<script>\n  const report = new Promise((_, reject) => setTimeout(() => reject(new Error('Offline')), 20));\n</script>\n\n{#await report}\n  <p>Loading</p>\n{:then rows}\n  <p>{rows.length} rows</p>\n{:catch err}\n  <p>Failed: {err.message}</p>\n{/await}"
         },
         {
@@ -1940,6 +2067,12 @@
           "code": "<script>\n  let id = $state(1);\n  function load(id) {\n    const delay = id === 1 ? 60 : 10;\n    return new Promise((resolve) => setTimeout(() => resolve('Report ' + id), delay));\n  }\n</script>\n\n<button onclick={() => (id = 2)}>Switch</button>\n{#await load(id)}<p>Loading</p>{:then text}<p>{text}</p>{/await}"
         },
         {
+          "kind": "explain",
+          "title": "A rejection with no catch",
+          "text": "`{#await}` without `{:catch}` does not ignore a failure. When the promise rejects, the pending text is replaced by nothing and the error is thrown as an uncaught error, which the console reports. Leave `{:catch}` out only when the promise cannot fail. Two short forms exist: `{#await p then v}` skips the pending branch, and `{#await p catch e}` shows only the error. On a server, which builds the page's HTML before any browser code runs, a promise shows only its pending branch, because the server does not wait for it. In the example, Loading appears and 20 ms later the page is empty, with the error in the console.",
+          "code": "<script>\n  const report = new Promise((_, reject) => setTimeout(() => reject(new Error('Offline')), 20));\n</script>\n\n{#await report}\n  <p>Loading</p>\n{:then rows}\n  <p>{rows.length} rows</p>\n{/await}"
+        },
+        {
           "kind": "watch",
           "text": "Press \"Render the snippet\": the preview shows ready. The promise was already fulfilled, so the Loading branch is gone before you can see it."
         },
@@ -1952,7 +2085,7 @@
           "points": [
             "`{#await p}` pending, `{:then value}` fulfilled, `{:catch error}` rejected.",
             "A non-promise value counts as fulfilled at once; pass `fn()`, not `fn`.",
-            "A promise that rejects later still reaches `{:catch}`.",
+            "A promise that rejects later still reaches `{:catch}`; with no `{:catch}` the error is uncaught.",
             "When the expression changes, the newest promise wins."
           ]
         }
@@ -1978,7 +2111,11 @@
         "svelte-s1-bindings-a",
         "svelte-s1-bindings-b",
         "svelte-s1-bindings-c",
-        "svelte-s1-bindings-d"
+        "svelte-s1-bindings-d",
+        "svelte-s1-bindings-e",
+        "svelte-s1-bindings-f",
+        "svelte-s1-bindings-g",
+        "svelte-s1-bindings-h"
       ],
       "steps": [
         {
@@ -1996,7 +2133,7 @@
         {
           "kind": "explain",
           "title": "Numbers from inputs",
-          "text": "A text box always holds text, so `bind:value` on an ordinary input gives a string: typing 3 gives '3', and `qty + 1` would join text to make 31. On an `<input type=\"number\">` (or `type=\"range\"`), Svelte converts for you: `bind:value` stores a number, so `qty + 1` is arithmetic. In the example, typing 3 into the number field shows Next: 4, while the text field shows 31.",
+          "text": "A text box always holds text, so `bind:value` on an ordinary input gives a string exactly as typed, spaces and capitals included, and `qty + 1` would join text to make 31. On an `<input type=\"number\">` (or `type=\"range\"`), Svelte converts for you: `bind:value` stores a number, so `qty + 1` is arithmetic. A cleared number field has no number: this Svelte version stores `null`, so `qty + 1` is 1 (the docs say `undefined`), and `(qty ?? 0)` guards it. In the example, typing 3 into the number field shows Next: 4, while the text field shows 31.",
           "code": "<script>\n  let qty = $state(0);\n  let raw = $state('');\n</script>\n\n<input type=\"number\" bind:value={qty} />\n<input class=\"text\" bind:value={raw} />\n<p>Next: {qty + 1} {raw + 1}</p>"
         },
         {
@@ -2008,17 +2145,29 @@
         {
           "kind": "explain",
           "title": "bind:this: the element itself",
-          "text": "`bind:this={panel}` stores the actual page element in `panel`, for code that needs it, such as `panel.focus()` or reading its size. It is set only once the element exists on the page, so it is undefined while the script first runs, and an effect that reads it re-runs when it is set. If the element is removed, for example by an `{#if}` turning false, the variable is cleared again. In the example, toggling twice logs no panel, SECTION, no panel.",
+          "text": "`bind:this={panel}` stores the actual page element in `panel`, for code that needs it, such as `panel.focus()` or reading its size. `$state()` with nothing inside starts as `undefined`, and `bind:this` fills it only once the element exists on the page, so an effect that reads it re-runs when it is set. If the element is removed, for example by an `{#if}` turning false, the variable is set back to `null`. `panel.tagName` is the element's tag name in capitals. In the example, toggling twice logs no panel, SECTION, no panel.",
           "code": "<script>\n  let panel = $state();\n  let open = $state(false);\n  $effect(() => console.log(panel ? panel.tagName : 'no panel'));\n</script>\n\n<button onclick={() => (open = !open)}>Toggle</button>\n{#if open}<section bind:this={panel}>Details</section>{/if}"
         },
         {
           "kind": "explain",
           "title": "Binding through a component",
-          "text": "A component can forward a binding to its own input: the child declares the prop as `$bindable` and binds its input to it, and the parent binds to the component. Then typing flows from the input to the child's prop and on to the parent's state. Both links are needed. If the child declares a plain prop, `let { value } = $props()`, the parent's `bind:value` can't pass changes back, so the parent's value never changes. In the example, typing Bo changes the greeting.",
+          "text": "A component can forward a binding to its own input: the child declares the prop as `$bindable` and binds its input to it, and the parent binds to the component. Then typing flows from the input to the child's prop and on to the parent's state. Both links are needed. If the child declares a plain prop, `let { value } = $props()`, the parent's `bind:value` can't pass changes back, so the parent's value never changes. Field is a `<label>` holding the text `label` and the bound input; wrapping an input in a `<label>` lets a click on the words focus it. In the example, typing Bo changes the greeting.",
           "code": "<script>\n  import Field from './Field.svelte';\n  let name = $state('Ada');\n</script>\n\n<Field label=\"Name\" bind:value={name} />\n<p>Hello {name}</p>",
           "files": {
             "Field.svelte": "<script>\n  let { label, value = $bindable() } = $props();\n</script>\n\n<label>{label} <input bind:value={value} /></label>"
           }
+        },
+        {
+          "kind": "explain",
+          "title": "Selects and hand-made bindings",
+          "text": "`bind:value` also works on `<textarea>` and on `<select>`, where the state becomes the chosen `<option>`'s text or `value`. A binding is shorthand for two jobs: the element shows the state, and an event writes the change back. You can do both yourself: `value={size}` only shows the state, and `onchange` runs when the choice changes, so `onchange={(e) => (size = e.currentTarget.value)}` writes it back (`currentTarget` is the element the handler sits on); a checkbox does the same with `checked={on}` and `e.currentTarget.checked`. Without that handler, picking M would leave `size` at S. In the example, picking Cake in the first list and M in the second gives Cake M.",
+          "code": "<script>\n  let drink = $state('Tea');\n  let size = $state('S');\n</script>\n\n<select class=\"a\" bind:value={drink}>\n  <option>Tea</option>\n  <option>Cake</option>\n</select>\n<select class=\"b\" value={size} onchange={(e) => (size = e.currentTarget.value)}>\n  <option>S</option>\n  <option>M</option>\n</select>\n<p>{drink} {size}</p>"
+        },
+        {
+          "kind": "explain",
+          "title": "Bindings inside each blocks",
+          "text": "In `{#each names as name}`, `name` is only the value of that row, not a link back into the array, so `bind:value={name}` has nothing to write to and Svelte refuses to compile it. Bind to the place the value lives instead: the array and the position, `bind:value={names[i]}` with `{#each names as name, i}`, or a property of an item that is an object, `bind:value={todo.text}`. In the example, typing Zed into the first name box and Bake into the first task box changes the line to Zed, Bo / Bake, Cook.",
+          "code": "<script>\n  let names = $state(['Ada', 'Bo']);\n  let todos = $state([{ text: 'Plan' }, { text: 'Cook' }]);\n</script>\n\n{#each names as name, i}\n  <input class=\"n\" bind:value={names[i]} />\n{/each}\n{#each todos as todo}\n  <input class=\"t\" bind:value={todo.text} />\n{/each}\n<p>{names.join(', ')} / {todos.map((t) => t.text).join(', ')}</p>"
         },
         {
           "kind": "watch",
@@ -2026,15 +2175,15 @@
         },
         {
           "kind": "gotcha",
-          "text": "A `bind:this` reference is available after the element is mounted; it is not a server-rendered DOM node."
+          "text": "A `bind:this` variable is `undefined` until the element is on the page, and `null` after the element is removed. Code that uses it, such as `panel?.focus()`, must expect both: the `?.` stops the call from throwing when there is no element."
         },
         {
           "kind": "recap",
           "points": [
-            "`bind:value` on a number or range input stores a number; on a text input, a string.",
-            "`bind:group` collects ticked checkbox values into an array.",
+            "`bind:value` gives text exactly as typed, and a number (`null` when empty) on a number or range input.",
+            "`bind:group` collects ticked checkbox values; `bind:checked` is one checkbox; `<select bind:value>` takes the option.",
             "`bind:this` holds the element once it exists and is cleared when it is removed.",
-            "Forwarding a binding needs `$bindable` in the child."
+            "Forwarding a binding needs `$bindable` in the child; inside `{#each}`, bind to `xs[i]` or a property, not the row variable."
           ]
         }
       ],
@@ -2067,7 +2216,10 @@
         "svelte-s1-attributes-a",
         "svelte-s1-attributes-b",
         "svelte-s1-attributes-c",
-        "svelte-s1-attributes-d"
+        "svelte-s1-attributes-d",
+        "svelte-s1-attributes-e",
+        "svelte-s1-attributes-f",
+        "svelte-s1-attributes-g"
       ],
       "steps": [
         {
@@ -2085,7 +2237,7 @@
         {
           "kind": "explain",
           "title": "class: directives",
-          "text": "`class:active={condition}` adds the class `active` to the element while the condition is true and removes it when it turns false. It sits next to an ordinary `class=\"...\"`, and several can be combined, each with its own condition; the static classes come first, and later classes are added in the order their conditions turn true, so don't rely on the order of class names. When the class has the same name as a variable, `class:active` alone is short for `class:active={active}`. In the example, after four clicks both conditions are true, so the button has the classes btn, active and danger (`active` turned true first).",
+          "text": "`class:active={condition}` adds the class `active` to the element while the condition is true and removes it when it turns false. It sits next to an ordinary `class=\"...\"`, and several can be combined, each with its own condition; the static classes come first, and later classes are added in the order their conditions turn true, so don't rely on the order of class names. `class:active` alone is short for `class:active={active}`. Since Svelte 5.16 an object does the same, `class={{ active: clicks > 1 }}`, and an array mixes names and objects; you will meet both. In the example, after four clicks the button has the classes btn, active and danger (`active` turned true first).",
           "code": "<script>\n  let clicks = $state(0);\n</script>\n\n<button class=\"btn\" class:active={clicks > 1} class:danger={clicks > 3} onclick={() => clicks++}>\n  Clicked {clicks}\n</button>"
         },
         {
@@ -2096,9 +2248,27 @@
         },
         {
           "kind": "explain",
+          "title": "Custom properties and data attributes",
+          "text": "A CSS custom property is a name that starts with `--`, which your CSS reads with `var(--name)`. `style:--accent={color}` sets one from state, so `border: 2px solid var(--accent)` follows `color`. A `data-` attribute, such as `data-state`, stores a short value on the element, and CSS can select on it: `.box[data-state='closed']` matches only while the attribute says closed. State can then drive the look without extra classes. In the example, the button has a teal border from `--accent`; Toggle changes `data-state` between open and closed, and the closed rule makes it half see-through.",
+          "code": "<script>\n  let open = $state(true);\n  let color = $state('teal');\n</script>\n\n<button class=\"box\" style:--accent={color} data-state={open ? 'open' : 'closed'} onclick={() => (open = !open)}>Toggle</button>\n\n<style>\n  .box { border: 2px solid var(--accent); }\n  .box[data-state='closed'] { opacity: 0.5; }\n</style>"
+        },
+        {
+          "kind": "explain",
           "title": "Attributes from values",
-          "text": "An attribute written with braces takes the expression's value. If the value is `undefined` or `null`, Svelte leaves the attribute out altogether. Other values, including 0 and the empty string, are written as text: `data-count=\"0\"`, `data-note=\"\"`. Boolean attributes such as `disabled` are present when the value is true and removed when it is false, so `disabled={cart.length === 0}` disables a button only while the cart is empty. The example renders the link and the disabled button shown.",
+          "text": "An attribute written with braces takes the expression's value. If the value is `undefined` or `null`, Svelte leaves the attribute out altogether. Other values, including 0 and the empty string, are written as text: `data-count=\"0\"`, `data-note=\"\"`. Boolean attributes such as `disabled` are present when the value is true and removed when it is false, so `disabled={cart.length === 0}` disables a button only while the cart is empty. The example renders `<a href=\"/menu\" data-count=\"0\" data-note=\"\">` (no `title`, because it is undefined) and a disabled Pay button.",
           "code": "<script>\n  let title = undefined;\n  let count = 0;\n  let note = '';\n  let cart = $state([]);\n</script>\n\n<a href=\"/menu\" {title} data-count={count} data-note={note}>Menu</a>\n<button disabled={cart.length === 0}>Pay</button>"
+        },
+        {
+          "kind": "explain",
+          "title": "ARIA attributes are not booleans",
+          "text": "ARIA attributes, such as `aria-hidden` and `aria-label`, tell screen readers (software that reads a page aloud) about an element. Their values are text, so `false` is a real value. `hidden={false}` removes the `hidden` attribute, but `aria-hidden={false}` writes `aria-hidden=\"false\"`; only `undefined` or `null` leaves an ARIA attribute out. Use `hidden` and `disabled` for on/off behaviour, and ARIA when the page needs to describe something. In the example, `off` is false, so the paragraph keeps `aria-hidden=\"false\"` and loses `hidden`, and Save loses `disabled`; `aria-label={undefined}` is left out.",
+          "code": "<script>\n  let off = false;\n</script>\n\n<p hidden={off} aria-hidden={off}>Notice</p>\n<button disabled={off} aria-label={undefined}>Save</button>"
+        },
+        {
+          "kind": "explain",
+          "title": "@html builds elements from text",
+          "text": "`{note}` always shows text: if `note` holds `<b>Hi</b>`, the page shows those characters. `{@html note}` treats the string as HTML and builds real elements from it. That suits formatted content you wrote, but HTML can carry code, for example an `onerror` attribute on an image. Showing text a visitor typed with `{@html}` lets them run their code in other visitors' browsers, an attack called cross-site scripting (XSS). Use `{@html}` only for HTML you wrote or have cleaned with a sanitiser (a tool that strips dangerous HTML). In the example, the first line shows the tags as text and the second shows Hi in bold.",
+          "code": "<script>\n  let note = '<b>Hi</b> there';\n</script>\n\n<p>{note}</p>\n<p>{@html note}</p>"
         },
         {
           "kind": "watch",
@@ -2106,14 +2276,16 @@
         },
         {
           "kind": "gotcha",
-          "text": "Boolean HTML attributes and ARIA attributes do not all follow identical serialization rules; use the semantic attribute expected by the platform."
+          "text": "A string is not a boolean. `disabled=\"false\"` still disables the button, because the attribute is present and any non-empty string is truthy. Write `disabled={false}` to leave it out.",
+          "code": "<button disabled=\"false\">Stays disabled</button>\n<button disabled={false}>Works</button>"
         },
         {
           "kind": "recap",
           "points": [
-            "`class:name={cond}` toggles a class; `class:name` uses the variable of that name.",
-            "`style:prop={value}` sets one CSS property; sizes need units.",
-            "undefined and null leave an attribute out; 0 and '' are written; booleans toggle `disabled`."
+            "`class:name={cond}` toggles a class (added in the order conditions turn true); an object or array does the same.",
+            "`style:prop={value}` sets one CSS property and sizes need units; `style:--x` sets a custom property, and `data-*` attributes let CSS react to state.",
+            "undefined and null leave an attribute out; 0 and '' are written; booleans toggle `disabled`, but `aria-hidden={false}` is written as \"false\".",
+            "`{@html}` builds elements from a string; never use it for text a visitor typed."
           ]
         }
       ],
@@ -2127,12 +2299,12 @@
           "url": "https://svelte.dev/docs/svelte/style"
         },
         {
-          "title": "Svelte tutorial: Classes",
-          "url": "https://svelte.dev/tutorial/svelte/classes"
-        },
-        {
           "title": "Svelte docs: Basic markup: attributes",
           "url": "https://svelte.dev/docs/svelte/basic-markup"
+        },
+        {
+          "title": "Svelte docs: {@html ...}",
+          "url": "https://svelte.dev/docs/svelte/@html"
         }
       ]
     },
@@ -2146,7 +2318,10 @@
         "svelte-s1-snippets-a",
         "svelte-s1-snippets-b",
         "svelte-s1-snippets-c",
-        "svelte-s1-snippets-d"
+        "svelte-s1-snippets-d",
+        "svelte-s1-snippets-e",
+        "svelte-s1-snippets-f",
+        "svelte-s1-snippets-g"
       ],
       "steps": [
         {
@@ -2170,7 +2345,7 @@
         {
           "kind": "explain",
           "title": "Snippets as props",
-          "text": "A snippet is a value, so it can be passed to a component like any prop: `<Meter {price} />`. The component renders it with `{@render price(hours)}`. A snippet sees the variables of the place where it was written, not of the component that renders it: `{h * rate}` uses the parent's `rate`, even though Meter has a `rate` of its own, and it updates when the parent's state changes. In the example, after Raise the cost is 2 × 30 = 60.",
+          "text": "A snippet is a value, so it can be passed to a component like any prop: `<Meter {price} />`. The component renders it with `{@render price(hours)}`. A snippet sees the variables of the place where it was written, not of the component that renders it: `{h * rate}` uses the parent's `rate`, even though Meter has a `rate` of its own, and it updates when the parent's state changes. Meter shows `Hours: {hours}` and `Cost:` followed by the `price` snippet. In the example, after Raise the cost is 2 × 30 = 60.",
           "code": "<script>\n  import Meter from './Meter.svelte';\n  let rate = $state(20);\n</script>\n\n{#snippet price(h)}{h * rate}{/snippet}\n\n<button onclick={() => (rate = 30)}>Raise</button>\n<Meter hours={2} {price} />",
           "files": {
             "Meter.svelte": "<script>\n  let { hours, price } = $props();\n  let rate = 5;\n</script>\n\n<p>Cost: {@render price(hours)}</p>"
@@ -2179,28 +2354,53 @@
         {
           "kind": "explain",
           "title": "Content between the tags: children",
-          "text": "Markup written between a component's opening and closing tags is passed to it as a snippet too. A `{#snippet header()}` declared directly inside the tags becomes a prop named `header`. Everything else inside becomes a snippet prop named `children`. The component renders them where it likes: `{@render children?.()}` uses `?.` so nothing happens, rather than an error, when no content was passed. In the example, the panel shows Inbox in its heading and 3 new below.",
+          "text": "Markup written between a component's opening and closing tags is passed to it as a snippet too. A `{#snippet header()}` declared directly inside the tags becomes a prop named `header`. Everything else inside becomes a snippet prop named `children`. The component renders them where it likes: `{@render children?.()}` uses `?.` so nothing is drawn when no content was passed. Panel puts `header` in an `<h2>` and `children` below it. In the example, the panel shows Inbox in its heading and 3 new below.",
           "code": "<script>\n  import Panel from './Panel.svelte';\n</script>\n\n<Panel>\n  {#snippet header()}Inbox{/snippet}\n  <p>3 new</p>\n</Panel>",
           "files": {
             "Panel.svelte": "<script>\n  let { header, children } = $props();\n</script>\n\n<section>\n  <h2>{@render header()}</h2>\n  {@render children?.()}\n</section>"
           }
         },
         {
+          "kind": "explain",
+          "title": "Object arguments and the child render prop",
+          "text": "A parameter can be taken apart, `{#snippet child({ props, label = 'Open' })}`, and a property that is missing or `undefined` takes its default (`0` and `null` are kept). Libraries use this for the render-prop pattern: a component builds a set of attributes and calls `{@render child({ props: attrs })}`, and the caller's snippet puts them on its own element with `{...props}`. The component supplies the behaviour, the caller chooses the tag. In the example, Trigger builds `class` and `data-state` and renders `child` without a label, so the default shows: the link gets both attributes and the text Open. Without a `child` snippet, Trigger renders a plain button.",
+          "code": "<script>\n  import Trigger from './Trigger.svelte';\n</script>\n\n<Trigger>\n  {#snippet child({ props, label = 'Open' })}\n    <a href=\"/inbox\" {...props}>{label}</a>\n  {/snippet}\n</Trigger>",
+          "files": {
+            "Trigger.svelte": "<script>\n  let { child, children } = $props();\n  const attrs = { class: 'trigger', 'data-state': 'closed' };\n</script>\n\n{#if child}\n  {@render child({ props: attrs })}\n{:else}\n  <button {...attrs}>{@render children?.()}</button>\n{/if}"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Optional snippets and types",
+          "text": "A snippet prop the caller may leave out is rendered with `?.`: `{@render footer?.(3)}` skips the call when there is no `footer`, and passes 3 to it when there is. Without `?.`, a development build throws `invalid_snippet` for a missing snippet. In TypeScript, a snippet prop is typed with `Snippet` from `'svelte'`; its type argument lists the parameter types, so `footer: Snippet<[number]>` is a snippet taking one number, and a snippet with no parameters is plain `Snippet`. In the example, Card shows its `title` and then `{@render footer?.(3)}`: the first Card has no footer and shows only A, and the second shows B and 3 left.",
+          "code": "<script>\n  import Card from './Card.svelte';\n</script>\n\n<Card title=\"A\" />\n<Card title=\"B\">\n  {#snippet footer(n)}<i>{n} left</i>{/snippet}\n</Card>",
+          "files": {
+            "Card.svelte": "<script>\n  let { title, footer } = $props();\n</script>\n\n<h3>{title}</h3>\n{@render footer?.(3)}"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Catching errors with a boundary",
+          "text": "If code throws while the page is being drawn, such as `{user.name}` when `user` is undefined, the page stops. `<svelte:boundary>` walls off part of the page: when something inside throws while drawing, its `failed` snippet is shown instead. It is declared inside the tags, as `header` was in Panel, and receives the error and a `reset` function that draws the content again. A boundary does not catch event handlers, timers or a rejected `{#await}` promise; those need `try`/`catch` or `{:catch}`. In the example, the first draw fails, so Something broke shows; Retry sets `user` and calls `reset()`, and Hello Ada appears.",
+          "code": "<script>\n  let user = $state(undefined);\n</script>\n\n<svelte:boundary>\n  <p>Hello {user.name}</p>\n  {#snippet failed(error, reset)}\n    <p>Something broke</p>\n    <button onclick={() => { user = { name: 'Ada' }; reset(); }}>Retry</button>\n  {/snippet}\n</svelte:boundary>"
+        },
+        {
           "kind": "watch",
-          "text": "Press \"Render the snippet\". The lesson's component expects `title` and `children` from a parent; this example declares a `children` snippet itself and renders it under the heading, so you see Title and Body text.",
+          "text": "Press \"Render the snippet\". The example defines a `children` snippet itself and renders it under the heading, so you see Title and Body text.",
           "code": "{#snippet children()}\n  <p>Body text</p>\n{/snippet}\n\n<section>\n  <h2>Title</h2>\n  {@render children()}\n</section>"
         },
         {
           "kind": "gotcha",
-          "text": "A snippet is a renderable value; interpolating its name as ordinary text does not render its markup."
+          "text": "A snippet is rendered with `{@render}`. Writing `{badge}` instead of `{@render badge()}` does not draw the markup: the preview prints the snippet's compiled code as text, and a development build throws `snippet_without_render_tag`. In the code, the first paragraph is the mistake and the second shows new in bold.",
+          "code": "{#snippet badge()}<b>new</b>{/snippet}\n\n<p>{badge}</p>\n<p>{@render badge()}</p>"
         },
         {
           "kind": "recap",
           "points": [
             "`{#snippet name(p)}` defines markup; `{@render name(x)}` draws it.",
             "Snippets can be passed as props and use the variables where they were written.",
-            "Content between a component's tags arrives as `children` (and named snippets as props).",
-            "Render optional snippets with `?.()`."
+            "Content between a component's tags arrives as `children`, named snippets as props; render optional ones with `?.()`.",
+            "Parameters can be destructured with defaults, and `failed` in `<svelte:boundary>` shows when drawing throws."
           ]
         }
       ],
@@ -2216,6 +2416,10 @@
         {
           "title": "Svelte tutorial: Snippets and render tags",
           "url": "https://svelte.dev/tutorial/svelte/snippets-and-render-tags"
+        },
+        {
+          "title": "Svelte docs: <svelte:boundary>",
+          "url": "https://svelte.dev/docs/svelte/svelte-boundary"
         }
       ]
     },
@@ -2229,12 +2433,16 @@
         "svelte-s1-composition-a",
         "svelte-s1-composition-b",
         "svelte-s1-composition-c",
-        "svelte-s1-composition-d"
+        "svelte-s1-composition-d",
+        "svelte-s1-composition-e",
+        "svelte-s1-composition-f",
+        "svelte-s1-composition-g",
+        "svelte-s1-composition-h"
       ],
       "steps": [
         {
           "kind": "guess",
-          "prompt": "The parent passes `onremove` down; the child calls it with its id when clicked. How many names are left after clicking the first button?",
+          "prompt": "The parent passes `onremove` to Row, a button that shows its name and calls `onremove` when clicked. How many names are left after clicking the first button?",
           "code": "<script>\n  import Row from './Row.svelte';\n  let names = $state([\"Ada\", \"Bo\", \"Cy\"]);\n</script>\n\n{#each names as n (n)}\n  <Row name={n} onremove={() => (names = names.filter((x) => x !== n))} />\n{/each}\n<p>{names.length} left</p>",
           "choices": [
             "3",
@@ -2247,7 +2455,7 @@
         {
           "kind": "explain",
           "title": "The owner changes the data",
-          "text": "Each piece of state should have one owner: the component that declares it. Children receive it as props and ask for changes through callbacks; the owner decides what the change means. When the parent removes with `tags.filter((t) => t !== tag)`, it removes every item equal to `tag`, not just the one clicked. In the example, clicking the first x removes both draft tags, and only urgent is left. To remove one specific item when values repeat, give items ids and filter by id.",
+          "text": "Each piece of state should have one owner: the component that declares it. Children receive it as props and ask for changes through callbacks; the owner decides what the change means. When the parent removes with `tags.filter((t) => t !== tag)`, it removes every item equal to `tag`, not just the one clicked. Tag shows its `name` and an x button that calls `onremove`. In the example, clicking the first x removes both draft tags, and only urgent is left. To remove one specific item when values repeat, give items ids and filter by id.",
           "code": "<script>\n  import Tag from './Tag.svelte';\n  let tags = $state(['draft', 'urgent', 'draft']);\n</script>\n\n{#each tags as tag}\n  <Tag name={tag} onremove={() => (tags = tags.filter((t) => t !== tag))} />\n{/each}",
           "files": {
             "Tag.svelte": "<script>\n  let { name, onremove } = $props();\n</script>\n\n<span>{name}</span>\n<button onclick={onremove}>x</button>"
@@ -2256,7 +2464,7 @@
         {
           "kind": "explain",
           "title": "Value down, callback up",
-          "text": "A reusable control usually takes the current value as a prop and a callback to report the user's choice, such as `value` and `onrate`. It names both in `$props()` and calls the callback with the new value. The parent stores it, and the new value flows back down. The parent can adjust what it receives, for example clamping with `Math.min(n, 4)`. In the example, the fourth star is clicked, so the parent stores 4 and stars 1 to 4 turn on.",
+          "text": "A reusable control usually takes the current value as a prop and a callback to report the user's choice, such as `value` and `onrate`. It names both in `$props()` and calls the callback with the new value. The parent stores it, and the new value flows back down. The parent can adjust what it receives, for example capping it with `Math.min(n, 4)`, the smaller of `n` and 4. Rating shows five buttons, on up to `value`, and button number `star` calls `onrate(star)`. In the example, the fifth star is clicked, so the parent stores 4 and stars 1 to 4 turn on.",
           "code": "<script>\n  import Rating from './Rating.svelte';\n  let score = $state(1);\n</script>\n\n<Rating value={score} onrate={(n) => (score = Math.min(n, 4))} />\n<p>Score: {score}</p>",
           "files": {
             "Rating.svelte": "<script>\n  let { value, onrate } = $props();\n</script>\n\n{#each [1, 2, 3, 4, 5] as star}\n  <button onclick={() => onrate(star)}>{star <= value ? 'on' : 'off'}</button>\n{/each}"
@@ -2265,10 +2473,29 @@
         {
           "kind": "explain",
           "title": "Callbacks or bind",
-          "text": "There are two ways for a child to change parent data. A callback (`onchange`) keeps the parent in charge and lets it adjust or refuse the value; derived values in the parent, such as `total = guests * 40`, follow automatically. `bind:` is shorter, but only works when the child declares the prop `$bindable`; with a plain `let { count } = $props()`, the child's changes stay in the child. In the example, three clicks ask for 3, 4 and 5 guests; the parent caps at 4, so Total: 160.",
+          "text": "There are two ways for a child to change parent data. A callback (`onchange`) keeps the parent in charge and lets it adjust or refuse the value; derived values in the parent, such as `total = guests * 40`, follow automatically. `bind:` is shorter, but only works when the child declares the prop `$bindable`; with a plain `let { count } = $props()`, the child's changes stay in the child. Stepper shows `value` and has a + button that calls `onchange(value + 1)`. In the example, three clicks ask for 3, 4 and 5 guests; the parent caps at 4, so Total: 160.",
           "code": "<script>\n  import Stepper from './Stepper.svelte';\n  let guests = $state(2);\n  let total = $derived(guests * 40);\n</script>\n\n<Stepper value={guests} onchange={(n) => (guests = Math.min(n, 4))} />\n<p>Total: {total}</p>",
           "files": {
             "Stepper.svelte": "<script>\n  let { value, onchange } = $props();\n</script>\n\n<span>{value}</span>\n<button onclick={() => onchange(value + 1)}>+</button>"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Callbacks through middle layers",
+          "text": "The component with the button is not always the one the owner talks to: a middle component can pass a callback on, `<Item {name} {onpick} />`. Nothing runs in it on a click. The function that runs is the one the owner wrote, and it runs in the owner's scope, so it changes the owner's state. To trace a click, list the component whose handler runs, then the owner, then every component that shows the new data; a component that only forwards a prop is not a step. Menu renders an Item per name and gives it `onpick`; Item is a button that calls `onpick(name)`. In the example, clicking Cake shows Picked: Cake.",
+          "code": "<script>\n  import Menu from './Menu.svelte';\n  let picked = $state('none');\n</script>\n\n<Menu items={['Tea', 'Cake']} onpick={(name) => (picked = name)} />\n<p>Picked: {picked}</p>",
+          "files": {
+            "Menu.svelte": "<script>\n  import Item from './Item.svelte';\n  let { items, onpick } = $props();\n</script>\n\n{#each items as name}\n  <Item {name} {onpick} />\n{/each}",
+            "Item.svelte": "<script>\n  let { name, onpick } = $props();\n</script>\n\n<button onclick={() => onpick(name)}>{name}</button>"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Bindings through middle layers",
+          "text": "`bind:` can pass through a middle component too, but every hop needs `$bindable`. The middle component declares `let { city = $bindable() } = $props();` and hands it on with `<Field bind:city />`; the component with the input declares it bindable as well. If one hop uses a plain prop, or passes `{city}` without `bind:`, typing stops there: the values below change, the owner's does not. In the example, Panel is the middle component, App owns `city` and writes `<Panel bind:city />`, and Field binds its input to `city`. Typing Rome changes App to City: Rome.",
+          "code": "<script>\n  import Field from './Field.svelte';\n  let { city = $bindable() } = $props();\n</script>\n\n<Field bind:city />",
+          "files": {
+            "Field.svelte": "<script>\n  let { city = $bindable() } = $props();\n</script>\n\n<input bind:value={city} />"
           }
         },
         {
@@ -2278,15 +2505,15 @@
         },
         {
           "kind": "gotcha",
-          "text": "Passing a callback does not transfer ownership of the parent collection; the parent decides how to update it."
+          "text": "Passing a callback does not hand over ownership: the parent still decides how its data changes. A child can, however, change a `$state` object it was given: `stats.n++` in the child updates the parent, because both hold the same object. Svelte allows it (a development build warns), but treat props as read-only and use a callback. Reassigning the prop, `stats = { ... }`, changes only the child."
         },
         {
           "kind": "recap",
           "points": [
             "The component that owns state changes it; children report through callbacks.",
             "Filtering by value removes every equal item; filter by id to remove one.",
-            "Value down, callback up; the parent may adjust what it receives.",
-            "`bind:` needs `$bindable` in the child."
+            "Callbacks and `bind:` can pass through middle components; every `bind:` hop needs `$bindable`.",
+            "Value down, callback up; a child can mutate a passed `$state` object, so treat props as read-only."
           ]
         }
       ],
@@ -2315,7 +2542,11 @@
         "svelte-s1-context-a",
         "svelte-s1-context-b",
         "svelte-s1-context-c",
-        "svelte-s1-context-d"
+        "svelte-s1-context-d",
+        "svelte-s1-context-e",
+        "svelte-s1-context-f",
+        "svelte-s1-context-g",
+        "svelte-s1-context-h"
       ],
       "steps": [
         {
@@ -2352,17 +2583,33 @@
         {
           "kind": "explain",
           "title": "Keys must be the same value",
-          "text": "Context keys are compared like `===`. A string key matches the same string. To avoid clashes between libraries, keys are often symbols: `export const CART = Symbol('cart')` in a shared file, imported by both sides. Every call of `Symbol(...)` makes a new, unique symbol, even with the same description, so `getContext(Symbol('cart'))` finds nothing and returns `undefined`; reading `.items` of it then throws a TypeError. Import the one shared key. In the example, the shared key finds the cart and the fresh symbol doesn't.",
-          "code": "<script>\n  import { setContext, getContext } from 'svelte';\n  const CART = Symbol('cart');\n  setContext(CART, { items: [] });\n  const found = getContext(CART);\n  const missed = getContext(Symbol('cart'));\n</script>\n\n<p>{found.items.length} {missed === undefined}</p>"
+          "text": "Context keys are compared like `===`. A string key matches the same string. To avoid clashes between libraries, keys are often symbols: `export const CART = Symbol('cart')` in a shared file, imported by both sides. Every `Symbol(...)` call makes a new, unique symbol, so `getContext(Symbol('cart'))` finds nothing and returns `undefined`; reading `.items` of it then throws a TypeError. Newer code avoids keys: `createContext()` (from 'svelte') returns a matching `[get, set]` pair, and its getter throws if no ancestor called the setter. In the example, the shared key finds the cart with 0 items, the fresh symbol finds nothing (`missed === undefined` is true), and the pair finds 1 item.",
+          "code": "<script>\n  import { setContext, getContext, createContext } from 'svelte';\n  const CART = Symbol('cart');\n  setContext(CART, { items: [] });\n  const found = getContext(CART);\n  const missed = getContext(Symbol('cart'));\n  const [getBag, setBag] = createContext();\n  setBag({ items: ['Tea'] });\n</script>\n\n<p>{found.items.length} {missed === undefined} {getBag().items.length}</p>"
+        },
+        {
+          "kind": "explain",
+          "title": "Context that changes",
+          "text": "Context hands over exactly what you give it and adds no reactivity: a plain object changed by a child never redraws anything. To share data that changes, put rune state in context: `const cart = $state({ items: [] }); setContext('cart', cart);`, and let descendants change its properties. Never reassign `cart` afterwards: `cart = { items: [] }` makes a new object while the context keeps the old one. Do not copy a value out either: `const first = cart.items.length` runs once and stays stale. For one changing value, store a getter: `{ get mode() { return mode; } }` reads the current `mode` each time. In the example, two clicks show 2 in cart, 0 at the start.",
+          "code": "<script>\n  import { getContext } from 'svelte';\n  const cart = getContext('cart');\n  const first = cart.items.length;\n</script>\n\n<button onclick={() => cart.items.push('Tea')}>Add</button>\n<p>{cart.items.length} in cart, {first} at the start</p>"
         },
         {
           "kind": "explain",
           "title": "Shared state in .svelte.js modules",
-          "text": "Runes also work in files ending in `.svelte.js` (or `.svelte.ts`). `export const shared = $state({ n: 0 });` in such a module creates one reactive object, and every component that imports it gets the same object, because a module runs only once (JavaScript Chapter 5). Changes made anywhere show everywhere. State declared inside a component is still per instance. In the example, the two tallies share `shared.n` (3 votes in all) but keep their own `own` counts, 1 and 2.",
+          "text": "Runes also work in files ending in `.svelte.js` (or `.svelte.ts`). A file is evaluated once, and every file that imports it gets the same exports. `export` makes a name available to other files; `import { shared } from './votes.svelte.js'` takes it. So `export const shared = $state({ n: 0 })` is one reactive object for every importer, while state declared inside a component stays per instance. Export an object you change, not a `let` you reassign: `export let n = $state(0)` with `n++` in a function is a compile error (`state_invalid_export`). In the example, the two tallies share `shared.n` (3 votes in all) but keep their own `own` counts, 1 and 2.",
           "code": "<script>\n  import Tally from './Tally.svelte';\n</script>\n\n<Tally />\n<Tally />",
           "files": {
             "votes.svelte.js": "export const shared = $state({ n: 0 });",
             "Tally.svelte": "<script>\n  import { shared } from './votes.svelte.js';\n  let own = $state(0);\n</script>\n\n<button onclick={() => { shared.n++; own++; }}>Vote</button>\n<p>{shared.n} / {own}</p>"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Classes as shared state",
+          "text": "Libraries often keep shared state in a class. Put `$state` on the fields (as in Chapter 2), write handlers as arrow fields, and export one instance: every importer gets that same object, so `toasts.add('Saved')` from any component shows in all of them. A name starting with `#`, like `#next`, is private: only code inside the class can use it. `static create()` is called on the class itself, as `Toasts.create()`. An `$effect` in a constructor works only when the class is built while a component is being created (it then belongs to that component); at the top of a module it throws `effect_orphan`. In the example, two Send buttons add 3 toasts, and both counters show 3.",
+          "code": "class Toasts {\n  items = $state([]);\n  #next = 1;\n  add = (text) => {\n    this.items.push({ id: this.#next++, text });\n  };\n  static create() {\n    return new Toasts();\n  }\n}\n\nexport const toasts = Toasts.create();",
+          "files": {
+            "Send.svelte": "<script>\n  import { toasts } from './toasts.svelte.js';\n</script>\n\n<button onclick={() => toasts.add('Saved')}>Send</button>",
+            "Count.svelte": "<script>\n  import { toasts } from './toasts.svelte.js';\n</script>\n\n<p>{toasts.items.length}</p>"
           }
         },
         {
@@ -2372,15 +2619,15 @@
         },
         {
           "kind": "gotcha",
-          "text": "Context is scoped to the component tree; it is not a global singleton shared across every app instance."
+          "text": "A module is one copy for the whole server process. If a server renders pages for many users, a `$state` object in a module that you fill with one user's data can show up in the next user's page. Keep per-user data in context, which belongs to one rendered app, and use modules for what is the same for everyone."
         },
         {
           "kind": "recap",
           "points": [
-            "`setContext(key, value)` shares a value with every descendant; `getContext(key)` reads it.",
-            "Call both at the top level of the script, while the component is created.",
-            "The nearest ancestor that set the key wins; keys are compared with `===`.",
-            "`$state` exported from a `.svelte.js` module is one object shared by all importers."
+            "`setContext(key, value)` shares a value with every descendant and `getContext(key)` reads it, at the top level of the script; the nearest ancestor wins, and `createContext()` gives a matching pair with no key.",
+            "Context is not reactive by itself: put `$state` in it, change its properties, never reassign the variable or copy a value out.",
+            "A `.svelte.js` module is evaluated once, so an exported `$state` object or class instance is shared by every importer; export an object you change, not a reassigned `let`.",
+            "On a server, module state is shared by every request: keep per-user data in context."
           ]
         }
       ],
@@ -2409,7 +2656,11 @@
         "svelte-s1-lifecycle-a",
         "svelte-s1-lifecycle-b",
         "svelte-s1-lifecycle-c",
-        "svelte-s1-lifecycle-d"
+        "svelte-s1-lifecycle-d",
+        "svelte-s1-lifecycle-e",
+        "svelte-s1-lifecycle-f",
+        "svelte-s1-lifecycle-g",
+        "svelte-s1-lifecycle-h"
       ],
       "steps": [
         {
@@ -2441,9 +2692,15 @@
         },
         {
           "kind": "explain",
+          "title": "onDestroy and the older hooks",
+          "text": "`onDestroy(fn)` is a second way to run code just before a component is removed. Unlike `onMount` and its returned cleanup, it also runs when the component is rendered on a server, so use it for cleanup that must happen there too. Older code also uses `beforeUpdate` and `afterUpdate`, which run before and after each page update. A component that uses runes cannot import them (`runes_mode_invalid_import`); use `$effect.pre` for the first and `$effect` for the second. In the example, the child logs open when it is created, and pressing Hide logs closed.",
+          "code": "<script>\n  import { onDestroy } from 'svelte';\n  console.log('open');\n  onDestroy(() => console.log('closed'));\n</script>\n\n<p>Connected</p>"
+        },
+        {
+          "kind": "explain",
           "title": "tick: wait for the page to update",
-          "text": "Changing state doesn't update the page at that instant: Svelte collects changes and updates the page a moment later, all at once. So code right after `items.push('Jam')` still sees the old page. `await tick()`, with `tick` from 'svelte', waits until pending updates have been applied. In the example, the list element has 2 children before the `await` and 3 after it.",
-          "code": "<script>\n  import { tick } from 'svelte';\n  let list = $state();\n  let items = $state(['Tea', 'Cake']);\n  async function add() {\n    items.push('Jam');\n    console.log(list.children.length);\n    await tick();\n    console.log(list.children.length);\n  }\n</script>\n\n<button onclick={add}>Add</button>\n<ul bind:this={list}>{#each items as item}<li>{item}</li>{/each}</ul>"
+          "text": "Changing state doesn't update the page at that instant: Svelte collects changes and updates the page a moment later, all at once. So code right after `items.push('Jam')` still sees the old page. `await tick()`, with `tick` from 'svelte', waits until pending updates have been applied. It resumes as a promise callback, which runs before any timer callback; `requestAnimationFrame(fn)` runs `fn` just before the browser next paints. In the example, the list has 2 children before the `await` and 3 after it, and the timer, though set before the `await`, logs last.",
+          "code": "<script>\n  import { tick } from 'svelte';\n  let list = $state();\n  let items = $state(['Tea', 'Cake']);\n  async function add() {\n    items.push('Jam');\n    setTimeout(() => console.log('timer'), 0);\n    console.log(list.children.length);\n    await tick();\n    console.log(list.children.length);\n  }\n</script>\n<button onclick={add}>Add</button>\n<ul bind:this={list}>{#each items as item}<li>{item}</li>{/each}</ul>"
         },
         {
           "kind": "explain",
@@ -2451,20 +2708,26 @@
           "text": "When a page is rendered to HTML on a server first (as SvelteKit does), each component's script runs and the markup is turned into text, so the script's values and `$derived` values read in the markup are in that HTML. Nothing that needs a real page runs there: `onMount` callbacks, `$effect`s and `bind:this` happen only later, in the browser. So code that uses browser features, such as `window` or `localStorage`, belongs in `onMount` or an effect, not at the top of the script."
         },
         {
+          "kind": "explain",
+          "title": "Guarding browser-only code",
+          "text": "Code at the top of a script, or in a shared module, runs on the server too, where `window`, `document` and `localStorage` do not exist: `window.innerWidth` there throws `window is not defined`. Move such code into `onMount` or an `$effect`, which never run on a server. For a helper that must run outside them, add a guard: `typeof window === 'undefined'` is true on a server (`typeof` on a missing name gives 'undefined' instead of throwing), so `if (typeof window === 'undefined') return 0;` stops early. In the example, the guard returns 0 on a server; in the browser preview it returns the real width, so the paragraph reads \"in a browser\".",
+          "code": "<script>\n  function viewportWidth() {\n    if (typeof window === 'undefined') return 0;\n    return window.innerWidth;\n  }\n  const width = viewportWidth();\n</script>\n\n<p>{width > 0 ? 'in a browser' : 'on a server'}</p>"
+        },
+        {
           "kind": "watch",
           "text": "Press \"Render the snippet\": the number counts up once a second from the timer started in `onMount`, and each click adds one more. The timer is cleared when the component is removed."
         },
         {
           "kind": "gotcha",
-          "text": "`onMount` does not run during server-side rendering, so browser-only APIs belong inside it."
+          "text": "Browser-only code at the top of a script or module also runs on the server, and throws there (`window is not defined`). Put it in `onMount` or an `$effect`, or guard it with `typeof window === 'undefined'`. `onMount` itself never runs on the server."
         },
         {
           "kind": "recap",
           "points": [
-            "Script runs at creation, `onMount` after mounting (children first), its returned function on destroy.",
+            "Script runs at creation, `onMount` after mounting (children first), its returned function on destroy; `onDestroy` also runs on a server.",
             "An `async` onMount can't return a cleanup.",
-            "`await tick()` waits until state changes have reached the page.",
-            "On the server only the script and markup run; `onMount`, effects and `bind:this` wait for the browser."
+            "`await tick()` waits until state changes have reached the page; it resumes before any timer callback.",
+            "On the server only the script, markup and `onDestroy` run; keep browser-only code in `onMount`, an effect, or behind a `typeof window` guard."
           ]
         }
       ],
@@ -2489,7 +2752,10 @@
         "svelte-s1-stores-a",
         "svelte-s1-stores-b",
         "svelte-s1-stores-c",
-        "svelte-s1-stores-d"
+        "svelte-s1-stores-d",
+        "svelte-s1-stores-e",
+        "svelte-s1-stores-f",
+        "svelte-s1-stores-g"
       ],
       "steps": [
         {
@@ -2507,13 +2773,13 @@
         {
           "kind": "explain",
           "title": "Stores",
-          "text": "Before runes, Svelte shared changing values through stores, and many libraries still use them. A store is an object that holds a value and tells subscribers when it changes. `writable(1)` from 'svelte/store' makes one: `count.set(5)` replaces the value and `count.update((n) => n * 2)` computes the new value from the old. Inside a component, `$count` reads the store's current value and keeps the markup up to date; assigning to it, as in `$count += 2`, calls `set`. In the example, Add, Double, Add gives 3, 6, 8.",
+          "text": "Before runes, Svelte shared changing values through stores, and many libraries still use them. A store is an object that holds a value and tells subscribers when it changes. `writable(1)` from 'svelte/store' makes one: `count.set(5)` replaces the value and `count.update((n) => n * 2)` computes the new value from the old. Inside a component, `$count` reads the store's current value and keeps the markup up to date; assigning to it, as in `$count += 2`, calls `set`. In new code prefer runes; reach for a store to work with a library that already uses one, or for async data streams. In the example, Add, Double, Add gives 3, 6, 8.",
           "code": "<script>\n  import { writable } from 'svelte/store';\n  const count = writable(1);\n</script>\n\n<button onclick={() => ($count += 2)}>Add</button>\n<button onclick={() => count.update((n) => n * 2)}>Double</button>\n<p>{$count}</p>"
         },
         {
           "kind": "explain",
           "title": "Stores and runes together",
-          "text": "`$store` can be used anywhere a value can, including inside `$derived`, and it counts as a dependency like rune state. So `$derived($price * qty)` follows both the store and `qty`. In the other direction, an `$effect` can copy rune state into a store: `$effect(() => total.set(n))` re-runs when `n` changes. In the example, Raise price and More make the total 10 × 3 = 30, and the store `total` mirrors it.",
+          "text": "`$store` works in a component's script and markup, so it can sit inside `$derived`, and it counts as a dependency like rune state. So `$derived($price * qty)` follows both the store and `qty`. The store must be declared at the top level of the component, not inside a function. In the other direction, an `$effect` can copy rune state into a store: `$effect(() => total.set(sum))` re-runs when `sum` changes. In the example, Raise and More make the total 10 × 3 = 30, and the store `total` mirrors it.",
           "code": "<script>\n  import { writable } from 'svelte/store';\n  const price = writable(4);\n  const total = writable(0);\n  let qty = $state(2);\n  let sum = $derived($price * qty);\n  $effect(() => total.set(sum));\n</script>\n\n<button onclick={() => price.set(10)}>Raise</button>\n<button onclick={() => qty++}>More</button>\n<p>{sum} {$total}</p>"
         },
         {
@@ -2521,6 +2787,12 @@
           "title": "What counts as a store",
           "text": "Anything with a `subscribe(run)` method that calls `run` with the current value (and again on each change), and returns a function to unsubscribe, is a store, and works with `$`. That is the store contract. `readable(5)` makes a store whose value only its own setup code can change, and `derived(source, fn)` makes one computed from another store. A plain object such as `{ value: 5 }` or a promise has no `subscribe`, so `$thing` throws an error. In the example, all three stores show 5.",
           "code": "<script>\n  import { readable, derived, writable } from 'svelte/store';\n  const a = { subscribe(run) { run(5); return () => {}; } };\n  const b = readable(5);\n  const c = derived(writable(2), (n) => n + 3);\n</script>\n\n<p>{$a} {$b} {$c}</p>"
+        },
+        {
+          "kind": "explain",
+          "title": "Stores outside components",
+          "text": "The `$` prefix is compiler syntax for `.svelte` files only. In a `.svelte.js` module, `$count` is a compile error (`store_invalid_subscription_module`), and so is `$count` for a store declared inside a function (`store_invalid_scoped_subscription`). There, read the current value with `get(count)` from 'svelte/store': it subscribes, reads and unsubscribes at once, so it is a snapshot the page does not follow. For a live view, call `count.subscribe(fn)` and keep the function it returns. In the example, `doubled()` returns 6 while the store holds 3.",
+          "code": "import { writable, get } from 'svelte/store';\n\nexport const count = writable(3);\n\nexport function doubled() {\n  return get(count) * 2;\n}"
         },
         {
           "kind": "watch",
@@ -2533,8 +2805,8 @@
         {
           "kind": "recap",
           "points": [
-            "`writable(v)` has `set` and `update`; `$store` reads it in a component and assigning to `$store` calls `set`.",
-            "`$store` works in `$derived` and markup like rune state.",
+            "`writable(v)` has `set` and `update`; `$store` reads it in a component and assigning to `$store` calls `set`. Prefer runes in new code.",
+            "`$store` works in `$derived` and markup like rune state, but only in `.svelte` files and for stores declared at the top level; elsewhere use `get(store)` or `store.subscribe`.",
             "Any object with a proper `subscribe` is a store; `readable` and `derived` make others."
           ]
         }
@@ -2564,7 +2836,10 @@
         "svelte-s1-transitions-a",
         "svelte-s1-transitions-b",
         "svelte-s1-transitions-c",
-        "svelte-s1-transitions-d"
+        "svelte-s1-transitions-d",
+        "svelte-s1-transitions-e",
+        "svelte-s1-transitions-f",
+        "svelte-s1-transitions-g"
       ],
       "steps": [
         {
@@ -2581,7 +2856,7 @@
         {
           "kind": "explain",
           "title": "Animating in and out",
-          "text": "`transition:fade` on an element animates it as it enters and leaves the page; `fade`, `slide`, `fly` and others come from 'svelte/transition', and take options such as `{{ duration: 400 }}` (milliseconds). `in:fade` animates only the entry and `out:fade` only the exit. The state changes at once: right after a click, `visible` is already false. But the leaving element stays in the page, fading, until its out-transition ends, and only then is it removed.",
+          "text": "`transition:fade` on an element animates it as it enters and leaves the page; `fade` (opacity), `slide`, `fly` and others come from 'svelte/transition' and take options such as `{{ duration: 400 }}` (milliseconds). `in:fade` animates only the entry and `out:fade` only the exit. The state changes at once: right after a click, `visible` is already false. But the leaving element stays in the page, fading, until its out-transition ends, and only then is it removed.",
           "code": "<script>\n  import { fade } from 'svelte/transition';\n  let visible = $state(true);\n</script>\n\n<button onclick={() => (visible = !visible)}>Toggle</button>\n<span>visible={visible}</span>\n{#if visible}\n  <p transition:fade={{ duration: 400 }}>Autosaved</p>\n{/if}",
           "files": {
             "anim.js": "Element.prototype.animate = function (keyframes, options) {\n  const a = { playState: 'running', currentTime: 0, onfinish: null, cancel() { this.playState = 'idle'; } };\n  setTimeout(() => { if (a.playState === 'running') { a.playState = 'finished'; a.onfinish && a.onfinish(); } }, options.duration);\n  return a;\n};"
@@ -2590,7 +2865,7 @@
         {
           "kind": "explain",
           "title": "Transitions are local",
-          "text": "By default a transition plays only when the block it belongs to adds or removes its element. A `<li out:fade>` inside an `{#each}` fades when its item leaves the list; if an outer `{#if}` removes the whole list, the `{#each}` itself didn't change, so the items vanish at once. Add `|global`, as in `out:fade|global`, to play the transition whenever the element leaves for any reason. For the same reason, when the page first appears, a block created as part of it doesn't play its in-transition.",
+          "text": "By default a transition plays only when the block it belongs to adds or removes its element. A `<li out:fade>` inside an `{#each}` fades when its item leaves the list; if an outer `{#if}` removes the whole list, the `{#each}` itself didn't change, so the items vanish at once. A component boundary is not a block: if `<Panel />` sits in an `{#if}` and Panel's root element has `transition:fade`, that `{#if}` triggers it. Add `|global`, as in `out:fade|global`, to play the transition whenever the element leaves for any reason. Also, a block created along with its page doesn't play a local in-transition when the page first appears.",
           "code": "<script>\n  import { fade } from 'svelte/transition';\n  let open = $state(true);\n  let results = ['Invoice 104', 'Invoice 105'];\n</script>\n\n<button onclick={() => (open = !open)}>Toggle</button>\n{#if open}\n  <ul>\n    {#each results as result}\n      <li out:fade|global={{ duration: 300 }}>{result}</li>\n    {/each}\n  </ul>\n{/if}",
           "files": {
             "anim.js": "Element.prototype.animate = function (keyframes, options) {\n  const a = { playState: 'running', currentTime: 0, onfinish: null, cancel() { this.playState = 'idle'; } };\n  setTimeout(() => { if (a.playState === 'running') { a.playState = 'finished'; a.onfinish && a.onfinish(); } }, options.duration);\n  return a;\n};"
@@ -2599,17 +2874,35 @@
         {
           "kind": "explain",
           "title": "When a transition function runs",
-          "text": "A transition is a function that Svelte calls when the element enters or leaves, returning the animation's settings. Counting its calls shows when transitions play. In the example, the custom `chime` is an `in:` transition. When the page first loads, the `{#if}` block is created along with the component, so `chime` doesn't run. Hiding the paragraph doesn't run it either: it is only an in-transition. Showing it again runs it once.",
-          "code": "<script>\n  let open = $state(true);\n  let plays = 0;\n  function chime(node) {\n    console.log('chime run ' + ++plays);\n    return { duration: 40, tick() {} };\n  }\n</script>\n\n<button onclick={() => (open = !open)}>Toggle</button>\n{#if open}<p in:chime>Saved</p>{/if}",
+          "text": "A transition is a function that Svelte calls with the element (`node`) when it enters or leaves; it returns an object of settings. Counting its calls shows when transitions play. In the example, the custom `chime` is an `in:` transition that returns only a `duration` (the next part covers the rest). When the page first loads, the `{#if}` block is created along with the component, so `chime` doesn't run. Hiding the paragraph doesn't run it either: it is only an in-transition. Showing it again runs it once.",
+          "code": "<script>\n  let open = $state(true);\n  let plays = 0;\n  function chime(node) {\n    console.log('chime run ' + ++plays);\n    return { duration: 40 };\n  }\n</script>\n\n<button onclick={() => (open = !open)}>Toggle</button>\n{#if open}<p in:chime>Saved</p>{/if}",
           "files": {
             "anim.js": "Element.prototype.animate = function (keyframes, options) {\n  const a = { playState: 'running', currentTime: 0, onfinish: null, cancel() { this.playState = 'idle'; } };\n  setTimeout(() => { if (a.playState === 'running') { a.playState = 'finished'; a.onfinish && a.onfinish(); } }, options.duration);\n  return a;\n};"
           }
         },
         {
           "kind": "explain",
+          "title": "Writing your own transition",
+          "text": "A custom transition is a function Svelte calls with the element (`node`) and the parameters you pass, as in `out:drop={{ distance: 40 }}`. It returns an object: `duration` in milliseconds, optionally `delay` and `easing`, and `css(t, u)`, a function that returns CSS declarations for each moment of the animation. `t` runs from 0 to 1 when an element enters and from 1 to 0 when it leaves; `u` is `1 - t`. Prefer `css`; the alternative, `tick(t, u)`, runs your own JavaScript on every frame. In the example, as the paragraph leaves, `u` grows from 0 to 1, so it moves from 0px to 40px.",
+          "code": "<script>\n  let open = $state(true);\n  function drop(node, { distance }) {\n    return { duration: 200, css: (t, u) => 'transform: translateY(' + u * distance + 'px)' };\n  }\n</script>\n\n<button onclick={() => (open = false)}>Close</button>\n{#if open}<p out:drop={{ distance: 40 }}>Bye</p>{/if}",
+          "files": {
+            "anim.js": "Element.prototype.animate = function (keyframes, options) {\n  const a = { playState: 'running', currentTime: 0, onfinish: null, cancel() { this.playState = 'idle'; } };\n  const px = (f) => /translate[XY]\\(([\\d.]+)px/.exec(f.transform)[1];\n  if (options.duration > 0) console.log(px(keyframes[0]) + ' ' + px(keyframes[keyframes.length - 1]));\n  setTimeout(() => { if (a.playState === 'running') { a.playState = 'finished'; a.onfinish && a.onfinish(); } }, options.duration);\n  return a;\n};"
+          }
+        },
+        {
+          "kind": "explain",
           "title": "Keys decide which row leaves",
           "text": "In an `{#each}` without a key, rows are matched to items by position (Chapter 3). Removing the first item then removes the last row and changes the text of the others, so the transition plays on the wrong row: the visible effect is \"Ship\" sliding away while the list text shifts. With a key, `{#each tasks as task (task.id)}`, the row that belonged to the removed item is the one that leaves, so its `slide` plays on the right row.",
-          "code": "<script>\n  import { slide } from 'svelte/transition';\n  let tasks = $state([{ id: 1, title: 'Write' }, { id: 2, title: 'Test' }]);\n</script>\n\n<button onclick={() => tasks.shift()}>Done first</button>\n<ul>\n  {#each tasks as task (task.id)}\n    <li transition:slide={{ duration: 300 }}>{task.title}</li>\n  {/each}\n</ul>",
+          "code": "<script>\n  import { slide } from 'svelte/transition';\n  let tasks = $state([{ id: 1, title: 'Write' }, { id: 2, title: 'Test' }, { id: 3, title: 'Ship' }]);\n</script>\n\n<button onclick={() => tasks.shift()}>Done first</button>\n<ul>\n  {#each tasks as task (task.id)}\n    <li transition:slide={{ duration: 300 }}>{task.title}</li>\n  {/each}\n</ul>",
+          "files": {
+            "anim.js": "Element.prototype.animate = function (keyframes, options) {\n  const a = { playState: 'running', currentTime: 0, onfinish: null, cancel() { this.playState = 'idle'; } };\n  setTimeout(() => { if (a.playState === 'running') { a.playState = 'finished'; a.onfinish && a.onfinish(); } }, options.duration);\n  return a;\n};"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Options, reversal and moving lists",
+          "text": "Built-in transitions accept `delay` (milliseconds before they start), `duration` and `easing` (a function that shapes the speed). If the state flips again while a `transition:` is running, it reverses smoothly from where it is. When a keyed list is reordered, `animate:flip` (from 'svelte/animate') slides each row to its new place. It must sit on the only element directly inside a keyed `{#each}` (without a key it is a compile error) and does not play for rows that are added or removed. To move an element between two lists, `crossfade()` from 'svelte/transition' returns a `[send, receive]` pair. In the example, Reverse turns Tea, Cake, Jam into Jam, Cake, Tea over 200 ms.",
+          "code": "<script>\n  import { flip } from 'svelte/animate';\n  let items = $state(['Tea', 'Cake', 'Jam']);\n</script>\n\n<button onclick={() => items.reverse()}>Reverse</button>\n<ul>\n  {#each items as item (item)}\n    <li animate:flip={{ duration: 200 }}>{item}</li>\n  {/each}\n</ul>",
           "files": {
             "anim.js": "Element.prototype.animate = function (keyframes, options) {\n  const a = { playState: 'running', currentTime: 0, onfinish: null, cancel() { this.playState = 'idle'; } };\n  setTimeout(() => { if (a.playState === 'running') { a.playState = 'finished'; a.onfinish && a.onfinish(); } }, options.duration);\n  return a;\n};"
           }
@@ -2625,10 +2918,10 @@
         {
           "kind": "recap",
           "points": [
-            "`transition:` animates entry and exit; `in:` and `out:` only one of them.",
-            "State changes at once; the leaving element stays until its out-transition ends.",
-            "Transitions are local: add `|global` to play them when an outer block removes the element.",
-            "Key each blocks so the transition plays on the row that was removed."
+            "`transition:` animates entry and exit; `in:` and `out:` only one of them. State changes at once; the leaving element stays until its out-transition ends.",
+            "Transitions are local to the block that holds the element (a component boundary does not count): add `|global` to play them when an outer block removes it.",
+            "A custom transition is a function of `(node, params)` that returns `duration` and `css(t, u)`; `t` runs 0 to 1 on entry and 1 to 0 on exit.",
+            "Key each blocks so the transition plays on the row that was removed, and use `animate:flip` on keyed rows that move."
           ]
         }
       ],
@@ -2642,12 +2935,12 @@
           "url": "https://svelte.dev/docs/svelte/in-and-out"
         },
         {
-          "title": "Svelte tutorial: Global transitions",
-          "url": "https://svelte.dev/tutorial/svelte/global-transitions"
+          "title": "Svelte docs: animate:",
+          "url": "https://svelte.dev/docs/svelte/animate"
         },
         {
-          "title": "Svelte tutorial: The transition directive",
-          "url": "https://svelte.dev/tutorial/svelte/transition"
+          "title": "Svelte docs: svelte/transition",
+          "url": "https://svelte.dev/docs/svelte/svelte-transition"
         }
       ]
     },
@@ -2788,7 +3081,7 @@
         {
           "kind": "explain",
           "title": "Layouts and merged data",
-          "text": "A `+layout.svelte` wraps every page in its folder and below; it shows the page where it writes `{@render children()}`. A `+layout.js` or `+layout.server.js` load provides data too. A page's `data` is all the layout loads above it and its own load merged into one object. The merge is shallow: when two return the same key, the page's value replaces the layout's whole value. In the example, both files export a function named `load`, and the page's `site` replaces the layout's, so `data.site.theme` is undefined, while `user` comes from the layout.",
+          "text": "A `+layout.svelte` wraps every page in its folder and below; it shows the page where it writes `{@render children()}`. A `+layout.js` or `+layout.server.js` load provides data too. A page's `data` is all the layout loads above it and its own load merged into one object. The merge is shallow: when two return the same key, the page's value replaces the layout's whole value. In the example, both files export a function named `load`, and the page's `site` replaces the layout's, so `data.site.theme` is undefined, while `user` comes from the layout. With several layouts, the nearer one's key wins, and `parent()` (next) returns that merged result.",
           "code": "// src/routes/+layout.js\nexport function load() {\n  return { site: { name: 'Inkling', theme: 'dark' }, user: 'Ada' };\n}\n\n// src/routes/pricing/+page.js\nexport function load() {\n  return { site: { name: 'Pricing' } };\n}"
         },
         {
@@ -2800,7 +3093,7 @@
         {
           "kind": "explain",
           "title": "Universal and server load",
-          "text": "A `load` in `+page.js` is universal. For a visitor's first page it runs on the server while the page is rendered, then again in the browser while the page hydrates (becomes interactive), reusing the `fetch` responses; after that it runs in the browser whenever they follow a link to the page. So a `console.log` in it appears twice at first. One in `+page.server.js` runs only on the server. Secrets, such as database modules under `#lib/server` and private settings from `$app/env/private` (the server lesson explains both), belong there; `+page.js` can't use them, since it also runs in the browser."
+          "text": "A `load` in `+page.js` is universal. On a first visit it runs on the server while rendering, then again in the browser while the page hydrates (becomes interactive), reusing the `fetch` responses; after that it runs in the browser whenever they follow a link to the page. So a `console.log` in it appears twice at first. One in `+page.server.js` runs only on the server: on a link click the browser asks the server to run it and receives the result, so the code is never bundled into the client (shipped to the browser). Secrets, such as database modules under `#lib/server` and private settings from `$app/env/private` (the server lesson explains both), belong there; `+page.js` can't use them."
         },
         {
           "kind": "explain",
@@ -2878,7 +3171,7 @@
         {
           "kind": "explain",
           "title": "Never trust request data",
-          "text": "`await request.json()` gives whatever the client sent, and clients can send anything: a number as text, a negative amount, a missing field. Check every value before using it. `Number.isInteger(qty)` is false for the string '3', so { \"qty\": \"3\" } is refused, as is 0 with `qty < 1`. In the example, four requests give 201, 400, 400, 201: only two are accepted. Refuse bad input with a 400 response that says what was wrong."
+          "text": "`await request.json()` reads the request body, the data sent with the request, here JSON (a form post uses `request.formData()`). It gives whatever the client sent, and clients can send anything: a number as text, a negative amount, a missing field. Check every value before using it. `Number.isInteger(qty)` is false for the string '3', so { \"qty\": \"3\" } is refused, as is 0 with `qty < 1`. In the example, four requests give 201, 400, 400, 201: only two are accepted. Refuse bad input with a 400 response that says what was wrong."
         },
         {
           "kind": "explain",
@@ -3076,7 +3369,7 @@
         {
           "kind": "explain",
           "title": "redirect() and the order of checks",
-          "text": "`redirect(303, '/login')` also throws, and sends the visitor to another URL instead of showing the page. Each helper ends the load where it is called, so the order of the checks decides what a visitor gets. This layout load guards everything under /admin. `url` is the requested URL, `url.pathname` its path; `encodeURIComponent` escapes characters such as `/` so the path travels safely inside the query. An anonymous visitor is redirected before the role check; a member gets 403 Forbidden (you may not see this page); an admin gets the data.",
+          "text": "`redirect(303, '/login')` also throws, and sends the visitor to another URL instead of showing the page. Each helper ends the load where it is called, so the order of the checks decides what a visitor gets. This layout load guards everything under /admin. `url` is the requested URL, `url.pathname` its path; `encodeURIComponent` escapes characters such as `/` (it becomes `%2F`, so /admin gives %2Fadmin) so the path travels safely inside the query. An anonymous visitor is redirected before the role check; a member gets 403 Forbidden (you may not see this page); an admin gets the data.",
           "code": "// src/routes/admin/+layout.server.js\nimport { error, redirect } from '@sveltejs/kit';\n\nexport function load({ locals, url }) {\n  if (!locals.user) {\n    redirect(303, '/login?next=' + encodeURIComponent(url.pathname));\n  }\n  if (locals.user.role !== 'admin') error(403, 'Admins only');\n  return { user: locals.user };\n}"
         },
         {
@@ -3437,7 +3730,7 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Fill the blanks so the link goes to `/books/dune` and its aria-label reads `Read dune`.\n\n```svelte\n<script>\n  const slug = 'dune';\n</script>\n\n<a href=\"/books/___\" aria-label=\"Read ___\">Open</a>\n```",
+      "prompt": "Fill the blanks, using the variable, so the link goes to `/books/dune` and its aria-label reads `Read dune`.\n\n```svelte\n<script>\n  const slug = 'dune';\n</script>\n\n<a href=\"/books/___\" aria-label=\"Read ___\">Open</a>\n```",
       "answerKey": {
         "blanks": [
           [
@@ -4371,7 +4664,7 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Fill the blank so the status line reacts while the user types a city and ticks the box.\n\n```svelte\n<script>\n  let form = ___({ city: '', newsletter: false });\n</script>\n\n<input bind:value={form.city} />\n<label><input type=\"checkbox\" bind:checked={form.newsletter} /> Send me news</label>\n<p>{form.newsletter ? 'Subscribed: ' + form.city : 'Not yet'}</p>\n```",
+      "prompt": "Fill the blank so the status line reacts while the user types a city and ticks the box. (A `<label>` around a checkbox makes its text click the box.)\n\n```svelte\n<script>\n  let form = ___({ city: '', newsletter: false });\n</script>\n\n<input bind:value={form.city} />\n<label><input type=\"checkbox\" bind:checked={form.newsletter} /> Send me news</label>\n<p>{form.newsletter ? 'Subscribed: ' + form.city : 'Not yet'}</p>\n```",
       "answerKey": {
         "blanks": [
           [
@@ -4639,12 +4932,12 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "The user clicks only the first button, Via draft. What does the paragraph show afterwards?\n\n```svelte\n<script>\n  const draft = { title: 'Pay rent', done: false };\n  let todos = $state([draft]);\n</script>\n\n<button onclick={() => (draft.done = true)}>Via draft</button>\n<button onclick={() => (todos[0].done = true)}>Via list</button>\n<p>{todos[0].title}: {todos[0].done}</p>\n```",
+      "prompt": "The user clicks only the first button, Via draft. What does the paragraph show afterwards?\n\n```svelte\n<script>\n  const draft = { title: 'Water plants', done: false };\n  let todos = $state([draft]);\n</script>\n\n<button onclick={() => (draft.done = true)}>Via draft</button>\n<button onclick={() => (todos[0].done = true)}>Via list</button>\n<p>{todos[0].title}: {todos[0].done}</p>\n```",
       "choices": [
-        "`Pay rent: true`, because `todos[0]` is the same object as `draft`",
-        "`Pay rent: false`, because the write goes around the proxy and nothing is notified",
+        "`Water plants: true`, because `todos[0]` is the same object as `draft`",
+        "`Water plants: false`, because `draft` is the original object, not the state, so the page is never told about a change to it",
         "An error, because `$state` locks the original object it was given, so `draft` cannot be changed",
-        "`Pay rent: true`, because the click re-runs the whole component"
+        "`Water plants: true`, because the click re-runs the whole component"
       ],
       "answerKey": {
         "correct": 1
@@ -4687,6 +4980,65 @@
       },
       "hints": [
         "The handler runs and the object really changes; ask whether the object it changes is observed property by property."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-state-proxies-e",
+      "conceptIds": [
+        "svelte-state-proxies"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The user clicks B once, and then clicks A once. What does the paragraph show afterwards?\n\n```svelte\n<script>\n  class Score {\n    points = 0;\n  }\n  let a = $state(new Score());\n  let b = $state({ points: 0 });\n</script>\n\n<button onclick={() => a.points++}>A</button>\n<button onclick={() => b.points++}>B</button>\n<p>A: {a.points} B: {b.points}</p>\n```",
+      "choices": [
+        "`A: 1 B: 1`, because `$state` makes both objects reactive",
+        "`A: 0 B: 0`, because a click handler cannot change a property of state",
+        "`A: 0 B: 1`, because only the plain object is a proxy; the class instance is stored as it is",
+        "An error, because a class instance cannot be given to `$state`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Ask which of the two values `$state` wraps in a proxy that reports changes, and which it leaves alone."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-state-proxies-f",
+      "conceptIds": [
+        "svelte-state-proxies"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The user clicks Mark, then Replace, then Mark. What does the paragraph show? Answer as the two words separated by a space.\n\n```svelte\n<script>\n  let tasks = $state([{ id: 1, done: false }, { id: 2, done: false }]);\n  const second = tasks[1];\n</script>\n\n<button onclick={() => (second.done = true)}>Mark</button>\n<button onclick={() => (tasks[1] = { id: 2, done: false })}>Replace</button>\n<p>{tasks[1].done} {second.done}</p>\n```",
+      "answerKey": {
+        "accept": [
+          "false true"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "`second` holds one particular object. Ask which object it is after Replace puts a new one into the list."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-state-proxies-g",
+      "conceptIds": [
+        "svelte-state-proxies"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Clicking Add should show `1`, but the number stays at 0. The class and the button must stay as they are, and only one line needs to change. Click the line responsible.\n\n```svelte\n<script>\n  class Tally {\n    count = $state(0);\n    add() { this.count++; }\n  }\n  const tally = new Tally();\n</script>\n\n<button onclick={tally.add}>Add</button>\n<p>{tally.count}</p>\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "Look at what `this` is when the browser calls the method straight from the button."
       ],
       "difficulty": 4
     },
@@ -4773,6 +5125,84 @@
       "difficulty": 4
     },
     {
+      "id": "svelte-s1-derived-e",
+      "conceptIds": [
+        "svelte-derived"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The user clicks More, then Free, then More. What number does the paragraph show then?\n\n```svelte\n<script>\n  let n = $state(3);\n  let cost = $derived(n * 5);\n</script>\n\n<button onclick={() => n++}>More</button>\n<button onclick={() => (cost = 0)}>Free</button>\n<p>{cost}</p>\n```",
+      "answerKey": {
+        "accept": [
+          "25"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Assigning to `cost` replaces its value only until `n` changes; work out each click in turn."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-derived-f",
+      "conceptIds": [
+        "svelte-derived"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The user clicks Hide done once. What do the two lines show afterwards?\n\n```svelte\n<script>\n  let items = $state([\n    { title: 'a', done: true },\n    { title: 'b', done: false },\n    { title: 'c', done: false },\n    { title: 'd', done: true },\n    { title: 'e', done: false },\n  ]);\n  let hideDone = $state(false);\n  let shown = $derived(hideDone ? items.filter((i) => !i.done) : items);\n</script>\n\n<button onclick={() => (hideDone = true)}>Hide done</button>\n<p>List: {shown.length}</p>\n<p>Count: {items.length}</p>\n```",
+      "choices": [
+        "`List: 3`, `Count: 3`",
+        "`List: 5`, `Count: 5`",
+        "`List: 3`, `Count: 5`",
+        "`List: 2`, `Count: 5`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "One line reads the derived view, the other reads the state it is made from; ask which one the click changes."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-derived-g",
+      "conceptIds": [
+        "svelte-derived"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The shop takes `discount` percent off the full price, so with these numbers the paragraph should read `Total: 108`. It reads `Total: 119.9`. Click the line responsible.\n\n```svelte\n<script>\n  let price = $state(40);\n  let qty = $state(3);\n  let discount = $state(10);\n  let total = $derived(price * qty - discount / 100);\n</script>\n\n<p>Total: {total}</p>\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "The line is reactive and runs; check what the formula does with `discount`, not how it is declared."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-derived-h",
+      "conceptIds": [
+        "svelte-derived"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The page loads (which logs `verdict` once) and the user clicks +2 three times. How many `verdict` lines have been logged in all, counting the first?\n\n```svelte\n<script>\n  let score = $state(1);\n  let passed = $derived(score >= 4);\n  let verdict = $derived.by(() => {\n    console.log('verdict');\n    return passed ? 'pass' : 'fail';\n  });\n</script>\n\n<button onclick={() => (score += 2)}>+2</button>\n<p>{verdict}</p>\n```",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "`verdict` depends on `passed`, not on `score`; ask after which clicks the value of `passed` actually changes."
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "svelte-s1-derived-by-a",
       "conceptIds": [
         "svelte-derived-by"
@@ -4849,6 +5279,43 @@
       },
       "hints": [
         "A derivation only depends on the values it actually read during its latest run; and assigning a value equal to the current one is not a change."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-derived-by-e",
+      "conceptIds": [
+        "svelte-derived-by"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The user clicks Blue. What does the paragraph show afterwards? Answer exactly as displayed.\n\n```svelte\n<script>\n  let people = $state([\n    { name: 'Ana', score: 4, team: 'red' },\n    { name: 'Bo', score: 7, team: 'blue' },\n    { name: 'Cy', score: 9, team: 'blue' },\n    { name: 'Di', score: 1, team: 'blue' },\n  ]);\n  let team = $state('red');\n  let top = $derived.by(() =>\n    people.filter((p) => p.team === team).filter((p) => p.score > 2).toSorted((a, b) => b.score - a.score).map((p) => p.name).join(','));\n</script>\n\n<button onclick={() => (team = 'blue')}>Blue</button>\n<p>{top}</p>\n```",
+      "answerKey": {
+        "accept": [
+          "Cy,Bo"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Read the chain left to right: which people keep passing each step, and in which order does `toSorted` put them?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-derived-by-f",
+      "conceptIds": [
+        "svelte-derived-by"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The paragraph should show `10 20 30`, but the component fails with a `state_unsafe_mutation` error. The list must still be sorted from smallest to largest. Click the line responsible.\n\n```svelte\n<script>\n  let scores = $state([30, 10, 20]);\n  let ranked = $derived(scores.sort((a, b) => a - b));\n</script>\n\n<p>{ranked.join(' ')}</p>\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "One array method changes the array it is called on; another returns a sorted copy."
       ],
       "difficulty": 4
     },
@@ -4933,6 +5400,74 @@
       "difficulty": 4
     },
     {
+      "id": "svelte-s1-effects-e",
+      "conceptIds": [
+        "svelte-effects"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "A component declares the state below. Each choice is the full body of an `$effect` placed after these declarations. After the page loads, a button runs `list.push(4)` once. Which effects run a second time?\n\n```svelte\n<script>\n  let list = $state([1, 2, 3]);\n  let tag = $state({ name: 'a' });\n</script>\n```",
+      "choices": [
+        "list.length;",
+        "list[0];",
+        "list.at(-1);",
+        "setTimeout(() => list.length, 0);",
+        "JSON.stringify(list);",
+        "tag.name;"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "A push changes the length and adds a new last item, but leaves the first item alone; ask which reads touch what changed."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-effects-f",
+      "conceptIds": [
+        "svelte-effects"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The page has loaded and has logged its first lines. Then the user clicks Raise once. What numbers does the first effect log after the click, in order? Answer as the numbers separated by spaces.\n\n```svelte\n<script>\n  let price = $state(10);\n  let tax = $state(0);\n\n  $effect(() => console.log('total', price + tax));\n  $effect(() => {\n    tax = price / 10;\n  });\n</script>\n\n<button onclick={() => (price = 20)}>Raise</button>\n```",
+      "answerKey": {
+        "accept": [
+          "21 22",
+          "21, 22"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The first effect runs when `price` changes, and runs again when the second effect has changed `tax`."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-effects-g",
+      "conceptIds": [
+        "svelte-effects"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The user clicks Push, then Replace, then Push. What numbers has the effect logged in all, in order? Answer as the numbers separated by spaces.\n\n```svelte\n<script>\n  let list = $state.raw([1, 2]);\n\n  $effect(() => console.log('length', list.length));\n</script>\n\n<button onclick={() => list.push(3)}>Push</button>\n<button onclick={() => (list = [...list, 4])}>Replace</button>\n```",
+      "answerKey": {
+        "accept": [
+          "2 4",
+          "2, 4"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "`$state.raw` is not watched inside: ask which clicks reassign the variable and which only change the array."
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "svelte-s1-effect-phases-a",
       "conceptIds": [
         "svelte-effect-phases"
@@ -5010,6 +5545,28 @@
       "difficulty": 4
     },
     {
+      "id": "svelte-s1-effect-phases-e",
+      "conceptIds": [
+        "svelte-effect-phases"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "The page loads, waits a moment, and the user clicks Slower. The old timer must stop when the effect re-runs, so the log reads just `beat 50` (the one tick before the click). Fill the blank with the line that does it.\n\n```svelte\n<script>\n  let beat = $state(50);\n\n  $effect(() => {\n    const id = setInterval(() => console.log('beat', beat), beat);\n    ___\n  });\n</script>\n\n<button onclick={() => (beat = 100000)}>Slower</button>\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "return () => clearInterval(id);",
+            "return () => clearInterval(id)",
+            "return () => { clearInterval(id); };"
+          ]
+        ]
+      },
+      "hints": [
+        "The effect has to return a function that stops this run's timer; `id` is the value `setInterval` gave back."
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "svelte-s1-pitfalls-a",
       "conceptIds": [
         "svelte-pitfalls"
@@ -5021,7 +5578,7 @@
         "`Count: 1`, because a getter always reads the latest state",
         "`Count: 0`, because `makeLabel` received the number 0, not the live `count`",
         "An error, because `n` is not declared with `$state`",
-        "`Count: 1`, but only after the next click flushes the update"
+        "`Count: 1`, but only after a second click"
       ],
       "answerKey": {
         "correct": 1
@@ -5096,6 +5653,62 @@
       "difficulty": 4
     },
     {
+      "id": "svelte-s1-pitfalls-e",
+      "conceptIds": [
+        "svelte-pitfalls"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The page fails with `effect_update_depth_exceeded`. It should log each new `count` once: clicking + twice must give `0,1,2`. The `push` call has to stay, and the effect must still run for every change of `count`. Click the line responsible.\n\n```svelte\n<script>\n  import { untrack } from 'svelte';\n  let count = $state(0);\n  let log = $state([]);\n\n  $effect(() => {\n    log.push(count);\n  });\n</script>\n\n<button onclick={() => count++}>+</button>\n<p>{log.join(',')}</p>\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "`push` reads the length of `log` before it writes, so the effect depends on state it writes; the write has to be hidden from tracking, but not the read of `count`."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-pitfalls-f",
+      "conceptIds": [
+        "svelte-pitfalls"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The page fails with `effect_update_depth_exceeded`. Clicking + twice must give `0,1,2`, with the effect running once for each change of `count`. The `Stack` class has to stay as it is. Click the line responsible.\n\n```svelte\n<script>\n  import { untrack } from 'svelte';\n  class Stack {\n    items = $state([]);\n    add(value) {\n      this.items.push(value);\n    }\n  }\n  const stack = new Stack();\n  let count = $state(0);\n\n  $effect(() => {\n    stack.add(count);\n  });\n</script>\n\n<button onclick={() => count++}>+</button>\n<p>{stack.items.join(',')}</p>\n```",
+      "answerKey": {
+        "lines": [
+          13
+        ]
+      },
+      "hints": [
+        "The loop is not written in the effect itself; ask what the method it calls reads and writes."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "svelte-s1-pitfalls-g",
+      "conceptIds": [
+        "svelte-pitfalls"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Svelte's compiler warns `state_referenced_locally` on line 3 of this component. What does the warning mean, and what does the page show after the button is clicked once?\n\n```svelte\n<script>\n  let price = $state(5);\n  let tax = price * 0.2;\n</script>\n\n<button onclick={() => price++}>Raise</button>\n<p>{price} {tax}</p>\n```",
+      "choices": [
+        "`tax` captures only the starting value of `price`, so the page shows `6 1`",
+        "`price` is not declared with `$state`, so the page shows `5 1`",
+        "`tax` is recomputed on every click, so the page shows `6 1.2`",
+        "`price` is read too early, so the page shows nothing until a second click"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 5
+    },
+    {
       "id": "svelte-s1-control-a",
       "conceptIds": [
         "svelte-control"
@@ -5122,12 +5735,11 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Row.svelte shows a button `<name>: <clicks>` whose own `clicks` state grows when pressed. The user presses Tea's button once, then presses Drop first. Fill the blank so the remaining row correctly shows `Cake: 0`.\n\n```svelte\n<script>\n  import Row from './Row.svelte';\n  let rows = $state([{ id: 1, name: 'Tea' }, { id: 2, name: 'Cake' }]);\n</script>\n\n<button class=\"drop\" onclick={() => rows.shift()}>Drop first</button>\n{#each rows as row (___)}\n  <Row name={row.name} />\n{/each}\n```",
+      "prompt": "Row.svelte shows a button `<name>: <clicks>` whose own `clicks` state grows when pressed. The user presses the first Latte's button once, then presses Drop first. Fill the blank with a key that is unique for every row, so the remaining rows correctly show `Mocha: 0` and `Latte: 0`.\n\n```svelte\n<script>\n  import Row from './Row.svelte';\n  let rows = $state([{ id: 1, name: 'Latte' }, { id: 2, name: 'Mocha' }, { id: 3, name: 'Latte' }]);\n</script>\n\n<button class=\"drop\" onclick={() => rows.shift()}>Drop first</button>\n{#each rows as row (___)}\n  <Row name={row.name} />\n{/each}\n```",
       "answerKey": {
         "blanks": [
           [
-            "row.id",
-            "row.name"
+            "row.id"
           ]
         ]
       },
@@ -5179,6 +5791,96 @@
       },
       "hints": [
         "Think about what happens to the Counter instance while `show` is false."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-control-e",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The page renders this list. What happens?\n\n```svelte\n<script>\n  let tags = $state(['sale', 'new', 'sale']);\n</script>\n\n{#each tags as tag (tag)}\n  <p>{tag}</p>\n{/each}\n```",
+      "choices": [
+        "Three paragraphs: `sale`, `new`, `sale`",
+        "Two paragraphs: `sale`, `new`, because the repeated key is shown once",
+        "Svelte throws `each_key_duplicate`, because two items have the key `sale`",
+        "Three paragraphs sorted by key: `new`, `sale`, `sale`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "What must be true of the keys in one `{#each}` block?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-control-f",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Row.svelte shows a button `<name>: <clicks>` whose own `clicks` state grows when pressed. The user presses Ann's button twice, then presses Remove first. The `{#each}` block has no key. What does the first remaining row show? (Answer with the exact text.)\n\n```svelte\n<script>\n  import Row from './Row.svelte';\n  let people = $state(['Ann', 'Bo', 'Cy']);\n</script>\n\n<button class=\"drop\" onclick={() => people.shift()}>Remove first</button>\n{#each people as person}\n  <Row name={person} />\n{/each}\n```",
+      "answerKey": {
+        "accept": [
+          "Bo: 2"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Without a key, rows match items by position; which row is left over after the first item is removed?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-control-g",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Tally.svelte is a button `Marks {marks}` with its own `marks` state, starting at 0. The user presses Score twice, presses Marks three times, then presses Toggle twice. What do the Score and Marks buttons show?\n\n```svelte\n<script>\n  import Tally from './Tally.svelte';\n  let open = $state(true);\n  let score = $state(0);\n</script>\n\n<button class=\"toggle\" onclick={() => (open = !open)}>Toggle</button>\n{#if open}\n  <button class=\"score\" onclick={() => score++}>Score {score}</button>\n  <Tally />\n{/if}\n```",
+      "choices": [
+        "`Score 2` and `Marks 3`, because hiding the block keeps all state",
+        "`Score 0` and `Marks 0`, because the block starts again",
+        "`Score 0` and `Marks 3`",
+        "`Score 2` and `Marks 0`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Ask which of the two states is declared outside the `{#if}` block, and which belongs to a component inside it."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-control-h",
+      "conceptIds": [
+        "svelte-control"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "The `{@const}` line is wrapped in a different pair of lines each time. Which wrappers let the page compile?\n\n```svelte\n<script>\n  let items = [{ price: 3, qty: 2 }];\n</script>\n\n{#each items as item}\n  OPEN\n    {@const total = item.price * item.qty}\n    <b>{total}</b>\n  CLOSE\n{/each}\n```",
+      "choices": [
+        "`{#if item.qty > 0}`",
+        "`<li>`",
+        "`{#each [1, 2] as n}`",
+        "`<div class=\"row\">`",
+        "`{#key item}`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "`{@const}` must be the direct child of a block or a component, not of an element."
       ],
       "difficulty": 4
     },
@@ -5266,6 +5968,28 @@
       "difficulty": 4
     },
     {
+      "id": "svelte-s1-await-e",
+      "conceptIds": [
+        "svelte-await"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The promise rejects 20 ms after the component mounts. What does the page show 100 ms after mounting, and what does the console report?\n\n```svelte\n<script>\n  const price = new Promise((_, reject) => setTimeout(() => reject(new Error('Offline')), 20));\n</script>\n\n{#await price}\n  <p>Loading</p>\n{:then amount}\n  <p>Price: {amount}</p>\n{/await}\n```",
+      "choices": [
+        "`Loading` for ever, and nothing in the console",
+        "`Price: undefined`, because the `{:then}` branch runs with no value",
+        "A blank area where the loading text was, and an uncaught `Offline` error in the console",
+        "`Failed: Offline`, because Svelte adds a default `{:catch}` branch"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Which branch of the block would run for a rejection, and what happens when that branch does not exist?"
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "svelte-s1-bindings-a",
       "conceptIds": [
         "svelte-bindings"
@@ -5346,23 +6070,103 @@
       "difficulty": 4
     },
     {
+      "id": "svelte-s1-bindings-e",
+      "conceptIds": [
+        "svelte-bindings"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The user picks M in the list. What does the paragraph show?\n\n```svelte\n<script>\n  let size = $state('S');\n</script>\n\n<select value={size}>\n  <option>S</option>\n  <option>M</option>\n</select>\n<p>Size: {size}</p>\n```",
+      "choices": [
+        "`Size: M`, because the list shows the state and also writes the choice back",
+        "`Size: ` with nothing after it, because picking an option clears the state",
+        "An error, because a `<select>` can only be used with `bind:value`",
+        "`Size: S`, because `value={size}` only shows the state and nothing writes the choice back"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Ask what sends the picked option back into `size`: a binding, or an event handler."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-bindings-f",
+      "conceptIds": [
+        "svelte-bindings"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The field starts at 2. The user deletes the number so the field is empty. What does the paragraph show?\n\n```svelte\n<script>\n  let qty = $state(2);\n</script>\n\n<input type=\"number\" bind:value={qty} />\n<p>Cost: {qty * 5}</p>\n```",
+      "choices": [
+        "`Cost: 0`, because an empty number field stores `null` and `null * 5` is 0",
+        "`Cost: NaN`, because an empty field is not a number",
+        "`Cost: 10`, because the state keeps its last number",
+        "`Cost: ` with nothing after it"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "What does a number field give to `bind:value` when nothing is typed in it?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-bindings-g",
+      "conceptIds": [
+        "svelte-bindings"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The page should show one box per name and keep `names` in step with what is typed, but it fails to compile. Click the line responsible.\n\n```svelte\n<script>\n  let names = $state(['Ada', 'Bo']);\n</script>\n\n{#each names as name, i}\n  <label>{i + 1}. <input bind:value={name} /></label>\n{/each}\n<p>{names.join(', ')}</p>\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "Inside `{#each names as name, i}`, `name` is only that row's value; where does the value actually live?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-bindings-h",
+      "conceptIds": [
+        "svelte-bindings"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The user types `go` followed by an accidental space. The page should still say `Welcome`, but it says `Try again`. Click the line responsible.\n\n```svelte\n<script>\n  let code = $state('');\n  let ok = $derived(code === 'go');\n</script>\n\n<input bind:value={code} />\n<p>{ok ? 'Welcome' : 'Try again'}</p>\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "A text box gives exactly what was typed; the space is part of the string that line 3 compares."
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "svelte-s1-attributes-a",
       "conceptIds": [
         "svelte-attributes"
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "The button is clicked four times. What is the value of its `class` attribute then? Write the class names in alphabetical order, separated by single spaces.\n\n```svelte\n<script>\n  let clicks = $state(0);\n</script>\n\n<button class=\"btn\" class:active={clicks > 1} class:danger={clicks > 3} onclick={() => clicks++}>\n  Clicked {clicks}\n</button>\n```",
+      "prompt": "The button is clicked three times. What is the value of its `class` attribute then? Write the class names separated by single spaces, in the order they appear in the page.\n\n```svelte\n<script>\n  let likes = $state(0);\n</script>\n\n<button class=\"chip\" class:hot={likes > 2} class:liked={likes > 0} onclick={() => likes++}>\n  Likes {likes}\n</button>\n```",
       "answerKey": {
         "accept": [
-          "active btn danger"
+          "chip liked hot"
         ],
         "match": "text"
       },
       "hints": [
-        "Evaluate both directive conditions against the final value of `clicks`; the plain `class=\"btn\"` is always kept."
+        "The plain `class=\"chip\"` comes first; the directives add their classes in the order their conditions turn true, and `liked` turns true on the first click."
       ],
-      "difficulty": 1
+      "difficulty": 2
     },
     {
       "id": "svelte-s1-attributes-b",
@@ -5423,6 +6227,76 @@
         "correct": 1
       },
       "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-attributes-e",
+      "conceptIds": [
+        "svelte-attributes"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "`off` is `false`. Which values for `ATTR` leave an attribute on the button?\n\n```svelte\n<script>\n  let off = false;\n</script>\n\n<button ATTR>Go</button>\n```",
+      "choices": [
+        "`aria-hidden={off}`",
+        "`hidden={off}`",
+        "`data-id={null}`",
+        "`disabled={0}`",
+        "`disabled=\"false\"`",
+        "`data-n={0}`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          4,
+          5
+        ]
+      },
+      "hints": [
+        "Only `undefined`, `null` and a false value of a real boolean attribute remove an attribute; everything else is written as text."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-attributes-f",
+      "conceptIds": [
+        "svelte-attributes"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "The stylesheet (not shown) spaces the children with `margin-left: var(--gap)`. Fill the blank so the custom property `--gap` is set from `gap`.\n\n```svelte\n<script>\n  let gap = $state(8);\n</script>\n\n<div class=\"row\" style:___=\"{gap}px\">\n  <b>1</b>\n  <b>2</b>\n</div>\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "--gap"
+          ]
+        ]
+      },
+      "hints": [
+        "A custom property is a name that starts with two dashes, written after `style:` like any other property."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-attributes-g",
+      "conceptIds": [
+        "svelte-attributes"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "`comment` holds text a visitor typed. What does `{@html comment}` do with it?\n\n```svelte\n<script>\n  let comment = '<img src=\"x\" onerror=\"alert(1)\">';\n</script>\n\n<p>{@html comment}</p>\n```",
+      "choices": [
+        "Shows the tag as plain text, because `{@html}` escapes its input",
+        "Builds an `<img>` element from the string, so its `onerror` code can run in the visitor's browser",
+        "Removes the `onerror` attribute and builds a harmless `<img>`",
+        "Fails to compile, because `{@html}` only accepts string literals"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Compare the page with `{comment}` and with `{@html comment}`: which one builds elements?"
+      ],
       "difficulty": 4
     },
     {
@@ -5501,6 +6375,73 @@
         "A snippet reads variables from where it is written, not from where it is rendered."
       ],
       "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-snippets-e",
+      "conceptIds": [
+        "svelte-snippets"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Menu.svelte builds `attrs` (a class) and calls `{@render child({ props: attrs, open: true })}`. Fill the blanks so the Save button receives those attributes and can tell whether the menu is open.\n\n```svelte\n<script>\n  import Menu from './Menu.svelte';\n</script>\n\n<Menu>\n  {#snippet child({ ___, open })}\n    <button {...___}>Save ({open ? 'open' : 'closed'})</button>\n  {/snippet}\n</Menu>\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "props"
+          ],
+          [
+            "props"
+          ]
+        ]
+      },
+      "hints": [
+        "The snippet's parameter is an object; its property names are the ones Menu puts in the object it passes."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-snippets-f",
+      "conceptIds": [
+        "svelte-snippets"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What text does the page show?\n\n```svelte\n{#snippet tag({ label, count = 1 })}\n  <b>{label}{count}</b>\n{/snippet}\n\n{@render tag({ label: 'A', count: 0 })}\n{@render tag({ label: 'B' })}\n{@render tag({ label: 'C', count: undefined })}\n{@render tag({ label: 'D', count: null })}\n```",
+      "choices": [
+        "`A1 B1 C1 D1`, because every call gets the default",
+        "`A0 B1 C1 D0`",
+        "`A0 B1 C1 D`",
+        "`A0 B1 C1 Dnull`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "A default value applies only when the property is missing or `undefined`; `0` and `null` are values."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-snippets-g",
+      "conceptIds": [
+        "svelte-snippets"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The promise rejects after 20 ms. What does the page show 100 ms after mounting?\n\n```svelte\n<script>\n  const report = new Promise((_, reject) => setTimeout(() => reject(new Error('Offline')), 20));\n</script>\n\n<svelte:boundary>\n  {#await report}\n    <p>Loading</p>\n  {:then rows}\n    <p>{rows.length} rows</p>\n  {/await}\n  {#snippet failed(error)}\n    <p>Boundary: {error.message}</p>\n  {/snippet}\n</svelte:boundary>\n```",
+      "choices": [
+        "`Boundary: Offline`, because the boundary catches every error inside it",
+        "A blank area and an uncaught error: the boundary does not catch a rejected promise",
+        "`Loading` for ever, because the boundary keeps the pending branch",
+        "`0 rows`, because the `{:then}` branch runs with an empty value"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Which kinds of failure does a boundary catch, and where does the block rethrow a rejection?"
+      ],
+      "difficulty": 5
     },
     {
       "id": "svelte-s1-composition-a",
@@ -5583,15 +6524,96 @@
       "difficulty": 4
     },
     {
+      "id": "svelte-s1-composition-e",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Menu passes a wrapped callback to Item, and App's callback pushes whatever it receives onto `log`. The user clicks Tea, then Cake, then Tea. What does the paragraph show? (Answer with the exact text.)\n\n```svelte\n<!-- Item.svelte -->\n<script>\n  let { name, onpick } = $props();\n</script>\n\n<button onclick={() => onpick(name)}>{name}</button>\n\n<!-- Menu.svelte -->\n<script>\n  import Item from './Item.svelte';\n  let { items, onpick } = $props();\n</script>\n\n{#each items as name}\n  <Item {name} onpick={(n) => onpick(n + '!')} />\n{/each}\n\n<!-- App.svelte -->\n<script>\n  import Menu from './Menu.svelte';\n  let log = $state([]);\n</script>\n\n<Menu items={['Tea', 'Cake']} onpick={(n) => log.push(n)} />\n<p>{log.join(' ')}</p>\n```",
+      "answerKey": {
+        "accept": [
+          "Tea! Cake! Tea!"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Follow the click from Item's button: which function does `onpick` mean in Item, and what does that function do before calling the next one?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-composition-f",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "App renders `<Panel bind:city />` and `<p>City: {city}</p>`, with `city` declared as `$state('Oslo')`. Field.svelte declares `city` with `$bindable()` and binds its input to it. Typing Rome in the input leaves the paragraph at `City: Oslo`. Below is Panel.svelte. Click the line responsible.\n\n```svelte\n<script>\n  import Field from './Field.svelte';\n  let { city = $bindable() } = $props();\n</script>\n\n<Field {city} />\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "Panel can accept the binding from App, but how does it hand it on to Field?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-composition-g",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The user clicks one Row button. Code runs in several components, in some order. Count a component only if its own code runs a handler or function on this click, or shows the new result; a component that only passes props or a callback on does not count. In which order do the counted components run?\n\n```svelte\n<!-- Row.svelte -->\n<script>\n  let { item, onremove } = $props();\n</script>\n\n<button onclick={() => onremove(item.id)}>{item.name}</button>\n\n<!-- List.svelte -->\n<script>\n  import Row from './Row.svelte';\n  let { items, onremove } = $props();\n</script>\n\n{#each items as item (item.id)}\n  <Row {item} {onremove} />\n{/each}\n\n<!-- Summary.svelte -->\n<script>\n  let { count } = $props();\n</script>\n\n<p>{count} left</p>\n\n<!-- App.svelte -->\n<script>\n  import List from './List.svelte';\n  import Summary from './Summary.svelte';\n  let items = $state([{ id: 1, name: 'Ink' }, { id: 2, name: 'Paper' }]);\n  function remove(id) {\n    items = items.filter((i) => i.id !== id);\n  }\n</script>\n\n<List {items} onremove={remove} />\n<Summary count={items.length} />\n```",
+      "choices": [
+        "Row, then App, then Summary",
+        "App, then List, then Row",
+        "Row, then List, then App, then Summary",
+        "Summary, then App, then Row"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Start where the click lands; the callback it calls was written in the component that owns `items`."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-composition-h",
+      "conceptIds": [
+        "svelte-composition"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Counter changes the `stats` object it receives and has no callback. The user clicks Hit twice. What number follows `Hits:` in the paragraph?\n\n```svelte\n<!-- Counter.svelte -->\n<script>\n  let { stats } = $props();\n</script>\n\n<button onclick={() => stats.hits++}>Hit</button>\n\n<!-- App.svelte -->\n<script>\n  import Counter from './Counter.svelte';\n  let stats = $state({ hits: 0 });\n</script>\n\n<Counter {stats} />\n<p>Hits: {stats.hits}</p>\n```",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Both components hold the same object; does a change made through one of them reach the other?"
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "svelte-s1-context-a",
       "conceptIds": [
         "svelte-context"
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "A parent calls `setContext('cart', { items: ['Tea', 'Cake'] })` while it initialises and then renders this Badge. Fill the blank so Badge shows how many items the parent provided.\n\n```svelte\n<script>\n  import { getContext } from 'svelte';\n  const cart = ___('cart');\n</script>\n\n<p>{cart.items.length} items</p>\n```",
+      "prompt": "A parent calls `setContext('cart', { items: ['Tea', 'Cake'] })` while it initialises and then renders this Badge. Fill the blank so Badge shows how many items the parent provided.\n\n```svelte\n<script>\n  import { ___ } from 'svelte';\n  const cart = ___('cart');\n</script>\n\n<p>{cart.items.length} items</p>\n```",
       "answerKey": {
         "blanks": [
+          [
+            "getContext"
+          ],
           [
             "getContext"
           ]
@@ -5626,7 +6648,7 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "Two Tally components are rendered. The first Vote button is clicked once, the second twice. What do the two paragraphs show, in order?\n\n```svelte\n<!-- votes.svelte.js -->\nexport const shared = $state({ n: 0 });\n\n<!-- Tally.svelte -->\n<script>\n  import { shared } from './votes.svelte.js';\n  let own = $state(0);\n</script>\n\n<button onclick={() => { shared.n++; own++; }}>Vote</button>\n<p>{shared.n} / {own}</p>\n\n<!-- App.svelte -->\n<script>\n  import Tally from './Tally.svelte';\n</script>\n\n<Tally />\n<Tally />\n```",
+      "prompt": "Two Tally components are rendered. The first Vote button is clicked once, the second twice. What do the two paragraphs show, in order?\n\n```svelte\n// votes.svelte.js\nexport const shared = $state({ n: 0 });\n\n<!-- Tally.svelte -->\n<script>\n  import { shared } from './votes.svelte.js';\n  let own = $state(0);\n</script>\n\n<button onclick={() => { shared.n++; own++; }}>Vote</button>\n<p>{shared.n} / {own}</p>\n\n<!-- App.svelte -->\n<script>\n  import Tally from './Tally.svelte';\n</script>\n\n<Tally />\n<Tally />\n```",
       "choices": [
         "`1 / 1` and `2 / 2`, because each component gets its own copy of the module state",
         "`3 / 3` and `3 / 3`, because `own` is shared along with `shared`",
@@ -5646,7 +6668,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "The parent runs `setContext(CART, cart)` with `CART` imported from keys.js (`export const CART = Symbol('cart')`). Rendering AddButton should show `0 in cart` and then `1 in cart` after a click, but it throws a TypeError while rendering. Click the line responsible.\n\n```svelte\n<script>\n  import { getContext } from 'svelte';\n  import { CART } from './keys.js';\n  let { item } = $props();\n  const cart = getContext(Symbol('cart'));\n</script>\n\n<button onclick={() => cart.items.push(item)}>Add {item}</button>\n<p>{cart.items.length} in cart</p>\n```",
+      "prompt": "The parent keeps `let cart = $state({ items: [] })` and runs `setContext(CART, cart)`, with `CART` imported from keys.js (`export const CART = Symbol('cart')`). Rendering AddButton should show `0 in cart` and then `1 in cart` after a click, but it throws a TypeError while rendering. Click the line that makes the lookup fail.\n\n```svelte\n<script>\n  import { getContext } from 'svelte';\n  import { CART } from './keys.js';\n  let { item } = $props();\n  const cart = getContext(Symbol('cart'));\n</script>\n\n<button onclick={() => cart.items.push(item)}>Add {item}</button>\n<p>{cart.items.length} in cart</p>\n```",
       "answerKey": {
         "lines": [
           5
@@ -5656,6 +6678,92 @@
         "Two symbols with the same description are different values; what does line 5 look the context up with?"
       ],
       "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-context-e",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Up is clicked twice. What does Meter show?\n\n```svelte\n<!-- App.svelte -->\n<script>\n  import { setContext } from 'svelte';\n  import Meter from './Meter.svelte';\n  let level = $state(1);\n  setContext('live', { get level() { return level; } });\n  setContext('copy', { level });\n</script>\n\n<button onclick={() => level++}>Up</button>\n<Meter />\n\n<!-- Meter.svelte -->\n<script>\n  import { getContext } from 'svelte';\n  const live = getContext('live');\n  const copy = getContext('copy');\n  const start = live.level;\n</script>\n\n<p>live {live.level}, copy {copy.level}, start {start}</p>\n```",
+      "choices": [
+        "`live 3, copy 3, start 3`, because every read of context follows `level`",
+        "`live 1, copy 1, start 1`, because context never changes after it is set",
+        "`live 3, copy 3, start 1`, because only the value kept in the script is stale",
+        "`live 3, copy 1, start 1`, because only the getter reads the current `level`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Ask of each read whether it looks at `level` again, or at a value that was copied earlier."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-context-f",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Two components import `cart` and `clear` from this `cart.svelte.js` file. The build fails with an error about exporting state. Click the line that must change.\n\n```js\nexport let cart = $state({ items: [] });\n\nexport function clear() {\n  cart = { items: [] };\n}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "The error says exported state may not be reassigned; which line assigns a new value to `cart`?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-context-g",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "A project defines this pair once and imports it in many components. Which statements are true?\n\n```js\nimport { createContext } from 'svelte';\nexport const [getTheme, setTheme] = createContext();\n```",
+      "choices": [
+        "`getTheme()` throws an error in a component that has no ancestor calling `setTheme`",
+        "`getTheme()` returns `undefined` in that case, like `getContext` with an unknown key",
+        "Two pairs from two `createContext()` calls never clash, because there is no key to mistype",
+        "`setTheme(value)` makes `value` reactive, so children see later changes to a plain object",
+        "`setTheme` can be called from a click handler, after the component has been created",
+        "`getTheme()` returns the value given by the nearest ancestor that called `setTheme`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          5
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-context-h",
+      "conceptIds": [
+        "svelte-context"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The first Add button is clicked once and the second twice. What do the two paragraphs show, in order?\n\n```svelte\n// basket.svelte.js\nexport class Basket {\n  count = $state(0);\n  add = () => {\n    this.count++;\n  };\n}\n\nexport const shared = new Basket();\n\n<!-- Panel.svelte -->\n<script>\n  import { Basket, shared } from './basket.svelte.js';\n  const own = new Basket();\n  const { count } = shared;\n</script>\n\n<button onclick={() => { shared.add(); own.add(); }}>Add</button>\n<p>{shared.count} / {own.count} / {count}</p>\n\n<!-- App.svelte -->\n<script>\n  import Panel from './Panel.svelte';\n</script>\n\n<Panel />\n<Panel />\n```",
+      "choices": [
+        "`3 / 1 / 0` and `3 / 2 / 0`, because `shared` is one object, each `own` is new, and `count` is a copy",
+        "`3 / 1 / 3` and `3 / 2 / 3`, because `count` follows `shared.count`",
+        "`1 / 1 / 1` and `2 / 2 / 2`, because each Panel gets its own `shared`",
+        "`3 / 3 / 0` and `3 / 3 / 0`, because `own` is shared along with `shared`"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 5
     },
     {
       "id": "svelte-s1-lifecycle-a",
@@ -5683,9 +6791,12 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "After Add is pressed, the console should print 3, the number of `<li>` elements once the new item is in the page. Fill the blank.\n\n```svelte\n<script>\n  import { tick } from 'svelte';\n  let list = $state();\n  let items = $state(['Tea', 'Cake']);\n  async function add() {\n    items.push('Jam');\n    await ___();\n    console.log(list.children.length);\n  }\n</script>\n\n<button onclick={add}>Add</button>\n<ul bind:this={list}>\n  {#each items as item}<li>{item}</li>{/each}\n</ul>\n```",
+      "prompt": "After Add is pressed, the console should print 3, the number of `<li>` elements once the new item is in the page. Fill the blank.\n\n```svelte\n<script>\n  import { ___ } from 'svelte';\n  let list = $state();\n  let items = $state(['Tea', 'Cake']);\n  async function add() {\n    items.push('Jam');\n    await ___();\n    console.log(list.children.length);\n  }\n</script>\n\n<button onclick={add}>Add</button>\n<ul bind:this={list}>\n  {#each items as item}<li>{item}</li>{/each}\n</ul>\n```",
       "answerKey": {
         "blanks": [
+          [
+            "tick"
+          ],
           [
             "tick"
           ]
@@ -5737,6 +6848,89 @@
         "What does an `async` function return, and what does `onMount` expect to receive back to use as cleanup?"
       ],
       "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-lifecycle-e",
+      "conceptIds": [
+        "svelte-lifecycle"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The page is mounted and then Hide B is pressed once. Each console line is a single word such as `create-app`. List every line in the order it is written, separated by spaces.\n\n```svelte\n<!-- App.svelte -->\n<script>\n  import { onMount } from 'svelte';\n  import A from './A.svelte';\n  import B from './B.svelte';\n  let showB = $state(true);\n  console.log('create-app');\n  onMount(() => console.log('mount-app'));\n</script>\n\n<button onclick={() => (showB = false)}>Hide B</button>\n<A />\n{#if showB}<B />{/if}\n\n<!-- A.svelte -->\n<script>\n  import { onMount } from 'svelte';\n  console.log('create-a');\n  onMount(() => console.log('mount-a'));\n</script>\n\n<p>A</p>\n\n<!-- B.svelte -->\n<script>\n  import { onMount, onDestroy } from 'svelte';\n  console.log('create-b');\n  onMount(() => console.log('mount-b'));\n  onDestroy(() => console.log('destroy-b'));\n</script>\n\n<p>B</p>\n```",
+      "answerKey": {
+        "accept": [
+          "create-app create-a create-b mount-a mount-b mount-app destroy-b"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "A script runs when its component is created, the parent first. `onMount` runs once the markup is in the page, so children come before their parent."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-lifecycle-f",
+      "conceptIds": [
+        "svelte-lifecycle"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This component is rendered on a server first, and rendering fails with `window is not defined`. In a browser it would have worked. Click the line responsible.\n\n```svelte\n<script>\n  import { onMount } from 'svelte';\n  let width = $state(0);\n  let ready = $state(false);\n  onMount(() => (ready = true));\n  width = window.innerWidth;\n</script>\n\n<p>{ready ? 'Ready' : 'Loading'}: {width}</p>\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "Which line runs on the server but needs a real page?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-lifecycle-g",
+      "conceptIds": [
+        "svelte-lifecycle"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about lifecycle hooks and server rendering are true?",
+      "choices": [
+        "`onDestroy` runs when a component is rendered on a server",
+        "`onMount` runs when a component is rendered on a server",
+        "`typeof window === 'undefined'` is true while a component renders on a server",
+        "A component that uses `$state` can import `beforeUpdate`",
+        "`$effect.pre` is the rune-mode replacement for `beforeUpdate`",
+        "The code inside an `onMount` callback needs a `typeof window` guard"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-lifecycle-h",
+      "conceptIds": [
+        "svelte-lifecycle"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Add is clicked once. Which lines are written to the console, in order?\n\n```svelte\n<script>\n  import { tick } from 'svelte';\n  let table = $state();\n  let rows = $state(['Write', 'Test']);\n  async function add() {\n    rows.push('Ship');\n    setTimeout(() => console.log('timer ' + table.children.length), 0);\n    console.log('sync ' + table.children.length);\n    await tick();\n    console.log('tick ' + table.children.length);\n  }\n</script>\n\n<button onclick={add}>Add</button>\n<ol bind:this={table}>\n  {#each rows as row}<li>{row}</li>{/each}\n</ol>\n```",
+      "choices": [
+        "`sync 2`, `tick 3`, `timer 3`: the page updates before the timer fires",
+        "`sync 3`, `tick 3`, `timer 3`: `push` updates the page at once",
+        "`sync 2`, `timer 3`, `tick 3`: timers run before promise callbacks",
+        "`sync 2`, `tick 2`, `timer 3`: `tick` returns before the page is patched"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 5
     },
     {
       "id": "svelte-s1-stores-a",
@@ -5811,19 +7005,82 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Rune state `n` must be mirrored into the store `total`, and the paragraph must show the store's current value. Fill both blanks. The Add button is pressed once.\n\n```svelte\n<script>\n  import { writable } from 'svelte/store';\n  const total = writable(0);\n  let n = $state(0);\n  $effect(() => total.___(n));\n</script>\n\n<button onclick={() => n++}>Add</button>\n<p>Stored: {___total}</p>\n```",
+      "prompt": "Rune state `n` must be mirrored into the store `total`, and the paragraph must show the store's current value. Fill both blanks. The Add button is pressed once.\n\n```svelte\n<script>\n  import { writable } from 'svelte/store';\n  const total = writable(0);\n  let n = $state(0);\n  $effect(() => total.___(n));\n</script>\n\n<button onclick={() => n++}>Add</button>\n<p>Stored: {___}</p>\n```",
       "answerKey": {
         "blanks": [
           [
             "set"
           ],
           [
-            "$"
+            "$total"
           ]
         ]
       },
       "hints": [],
       "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-stores-e",
+      "conceptIds": [
+        "svelte-stores"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A component imports `take` and `isLow` from this `stock.svelte.js` module, and the build fails to compile the module. Click the line responsible.\n\n```js\nimport { writable, get } from 'svelte/store';\n\nexport const stock = writable(5);\n\nexport function take(n) {\n  stock.set(get(stock) - n);\n}\n\nexport function isLow() {\n  return $stock < 3;\n}\n```",
+      "answerKey": {
+        "lines": [
+          10
+        ]
+      },
+      "hints": [
+        "The `$` prefix is compiler syntax that only works in `.svelte` files; the other function already shows how to read a store here."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-stores-f",
+      "conceptIds": [
+        "svelte-stores"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Two Meter components are on the page. Drop is clicked, which removes the second Meter, and then Set is clicked. Which statements are true?\n\n```svelte\n// level.js\nimport { writable } from 'svelte/store';\n\nconst inner = writable(1);\n\nexport const level = {\n  set: inner.set,\n  subscribe(run) {\n    console.log('subscribe');\n    const stop = inner.subscribe(run);\n    return () => {\n      console.log('unsubscribe');\n      stop();\n    };\n  },\n};\n\n<!-- Meter.svelte -->\n<script>\n  import { level } from './level.js';\n</script>\n\n<p>{$level}</p>\n\n<!-- App.svelte -->\n<script>\n  import { tick } from 'svelte';\n  import Meter from './Meter.svelte';\n  import { level } from './level.js';\n  let both = $state(true);\n  async function drop() {\n    both = false;\n    await tick();\n    console.log('dropped');\n  }\n</script>\n\n<button class=\"d\" onclick={drop}>Drop</button>\n<button class=\"s\" onclick={() => { console.log('set'); level.set(5); }}>Set</button>\n<Meter />\n{#if both}<Meter />{/if}\n```",
+      "choices": [
+        "Svelte calls `subscribe` once for each Meter that reads `$level`",
+        "Dropping the second Meter calls its unsubscribe function at once",
+        "The returned function only runs if the component calls it itself",
+        "`level.set(5)` makes Svelte call `subscribe` again for each Meter",
+        "After `level.set(5)` the remaining Meter shows 5"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          4
+        ]
+      },
+      "hints": [],
+      "difficulty": 5
+    },
+    {
+      "id": "svelte-s1-stores-g",
+      "conceptIds": [
+        "svelte-stores"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Click is pressed twice. What do the two paragraphs show?\n\n```svelte\n<script>\n  import { writable, get } from 'svelte/store';\n  const clicks = writable(0);\n</script>\n\n<button onclick={() => clicks.update((n) => n + 1)}>Click</button>\n<p>auto {$clicks}</p>\n<p>get {get(clicks)}</p>\n```",
+      "choices": [
+        "`auto 0` and `get 0`, because stores are only read when the page loads",
+        "`auto 2` and `get 2`, because both read the current value",
+        "`auto 0` and `get 2`, because `get` follows the store and `$clicks` does not",
+        "`auto 2` and `get 0`, because `$clicks` follows the store and `get(clicks)` ran once"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [],
+      "difficulty": 5
     },
     {
       "id": "svelte-s1-transitions-a",
@@ -5832,7 +7089,7 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "The page loads, then the learner clicks Toggle twice, waiting a moment after each click. How many times does `chime` run in total?\n\n```svelte\n<script>\n  let open = $state(true);\n  let plays = 0;\n  function chime(node) {\n    console.log('chime run ' + ++plays);\n    return { duration: 40, tick() {} };\n  }\n</script>\n\n<button onclick={() => (open = !open)}>Toggle</button>\n{#if open}\n  <p in:chime>Saved</p>\n{/if}\n```",
+      "prompt": "The page loads, then the learner clicks Toggle twice, waiting a moment after each click. How many times does `chime` run in total?\n\n```svelte\n<script>\n  let open = $state(true);\n  let plays = 0;\n  function chime(node) {\n    console.log('chime run ' + ++plays);\n    return { duration: 40 };\n  }\n</script>\n\n<button onclick={() => (open = !open)}>Toggle</button>\n{#if open}\n  <p in:chime>Saved</p>\n{/if}\n```",
       "answerKey": {
         "accept": [
           "1"
@@ -5899,6 +7156,7 @@
         "blanks": [
           [
             "task.id",
+            "task",
             "task.title"
           ]
         ]
@@ -5907,6 +7165,70 @@
         "Without a key, Svelte reuses rows by position; which unique value identifies a task regardless of its position?"
       ],
       "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-transitions-e",
+      "conceptIds": [
+        "svelte-transitions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Panel.svelte is either version 1 or version 2 (two separate runs). Toggle is clicked once. In which version is the paragraph still on the page 100ms later, fading out?\n\n```svelte\n<!-- App.svelte -->\n<script>\n  import Panel from './Panel.svelte';\n  let show = $state(true);\n</script>\n\n<button onclick={() => (show = !show)}>Toggle</button>\n{#if show}\n  <Panel />\n{/if}\n\n<!-- Panel.svelte, version 1 -->\n<script>\n  import { fade } from 'svelte/transition';\n</script>\n\n<p transition:fade={{ duration: 300 }}>Panel</p>\n\n<!-- Panel.svelte, version 2 -->\n<script>\n  import { fade } from 'svelte/transition';\n  let open = $state(true);\n</script>\n\n<button onclick={() => (open = !open)}>Close</button>\n{#if open}\n  <p transition:fade={{ duration: 300 }}>Panel</p>\n{/if}\n```",
+      "choices": [
+        "Version 1 only: its paragraph belongs to the `{#if show}` block, even through the component",
+        "Version 2 only: its own `{#if open}` block can run the transition",
+        "Both versions, because both paragraphs have `transition:fade`",
+        "Neither version, because a component boundary stops transitions"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "A transition plays when the block that directly holds its element is added or removed. Which block is that in each version?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-transitions-f",
+      "conceptIds": [
+        "svelte-transitions"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Reversing the steps should slide each row to its new place. Fill both blanks with the name of the animation from `svelte/animate`.\n\n```svelte\n<script>\n  import { ___ } from 'svelte/animate';\n  let steps = $state(['Plan', 'Build', 'Test']);\n</script>\n\n<button onclick={() => steps.reverse()}>Flip order</button>\n{#each steps as step (step)}\n  <p animate:___={{ duration: 200 }}>{step}</p>\n{/each}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "flip"
+          ],
+          [
+            "flip"
+          ]
+        ]
+      },
+      "hints": [
+        "It works on the only element inside a keyed `{#each}` and plays when rows move, not when they are added or removed."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-transitions-g",
+      "conceptIds": [
+        "svelte-transitions"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Open is clicked. Svelte asks `css` for every frame of the animation. What `translateX` offsets, in px, do the first frame and the last frame have? Answer with two numbers separated by a space (first, then last).\n\n```svelte\n<script>\n  let open = $state(false);\n  function slideIn(node, { distance }) {\n    return { duration: 200, css: (t, u) => 'transform: translateX(' + u * distance + 'px)' };\n  }\n</script>\n\n<button onclick={() => (open = true)}>Open</button>\n{#if open}<p in:slideIn={{ distance: 30 }}>Hello</p>{/if}\n```",
+      "answerKey": {
+        "accept": [
+          "30 0"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "For an entry, `t` runs from 0 to 1 and `u` is `1 - t`."
+      ],
+      "difficulty": 5
     },
     {
       "id": "svelte-s1-routing-a",
