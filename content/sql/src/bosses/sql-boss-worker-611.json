@@ -9,11 +9,11 @@
     "Compare the database column type with the type used for the supplied identifier list.",
     "Check the explicit array cast in the predicate that selects locked jobs."
   ],
-  "tracePrompt": "Start at the worker that held the job and end where the job queue’s lock is cleared. Add each step on the way, in the order it runs. The worker file only calls a `failJob` callback that is wired up outside this snapshot; after the worker, name the SQL helper that callback ends up running.",
+  "tracePrompt": "Start at the code that supervises the workers during shutdown and end where the job queue’s lock is cleared. Add each step on the way, in the order it runs.",
   "goldTrace": [
     {
-      "file": "src/worker.ts",
-      "name": "makeNewWorker"
+      "file": "src/main.ts",
+      "name": "_runTaskList"
     },
     {
       "file": "src/sql/failJobs.ts",

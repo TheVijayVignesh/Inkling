@@ -1,5 +1,14 @@
 [
   {
+    "file": "src/main.ts",
+    "name": "_runTaskList",
+    "kind": "function",
+    "range": [
+      559,
+      1422
+    ]
+  },
+  {
     "file": "src/worker.ts",
     "name": "makeNewWorker",
     "kind": "function",
