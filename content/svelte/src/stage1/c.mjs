@@ -259,6 +259,112 @@ const shopTree = `src/routes/
 │           └── +page.svelte
 └── +page.svelte`;
 
+// Stand-ins for SvelteKit modules, so a check can run a route file as written (imports included) under Node.
+const KIT_STUB = {
+  'node_modules/@sveltejs/kit/package.json': '{"name":"@sveltejs/kit","type":"module","exports":{".":"./index.js","./hooks":"./hooks.js"}}',
+  'node_modules/@sveltejs/kit/index.js': `export class HttpError { constructor(status, message) { this.status = status; this.body = { message }; } }
+export class Redirect { constructor(status, location) { this.status = status; this.location = location; } }
+export const error = (status, message) => { throw new HttpError(status, message); };
+export const redirect = (status, location) => { throw new Redirect(status, location); };
+export const isHttpError = (e) => e instanceof HttpError;
+export const isRedirect = (e) => e instanceof Redirect;
+export const fail = (status, data) => ({ status, data });`,
+  'node_modules/@sveltejs/kit/hooks.js': `export const sequence = (...handlers) => ({ event, resolve }) => handlers.reduceRight((next, h) => (e) => h({ event: e, resolve: next }), resolve)(event);`,
+};
+const NAV_STUB = {
+  'node_modules/$app/package.json': '{"name":"$app","type":"module","exports":{"./navigation":"./navigation.js"}}',
+  'node_modules/$app/navigation.js': `export const invalidate = (test) => console.log(['/api/cards?col=todo', '/api/cards/7', '/api/users'].map((p) => test(new URL(p, 'http://localhost'))).join(' '));`,
+};
+const fenceTree = (tree) => '```\n' + tree + '\n```';
+const itemsTree = `src/routes/items/
+├── [id=integer]/
+│   └── +page.svelte
+└── [slug]/
+    └── +page.svelte`;
+const groupTree = `src/routes/
+├── +layout.svelte
+├── (app)/
+│   ├── +layout.svelte
+│   ├── dashboard/
+│   │   └── +page.svelte
+│   └── settings/
+│       └── +page@.svelte
+└── (shop)/
+    └── cart/
+        └── +page.svelte`;
+const errorTree = `src/
+├── error.html
+└── routes/
+    ├── +error.svelte
+    ├── +layout.server.js
+    └── shop/
+        ├── +error.svelte
+        ├── +layout.server.js
+        └── [id]/
+            ├── +error.svelte
+            └── +page.server.js`;
+const adminTree = `src/routes/admin/
+├── +layout.server.js   // load: redirect(303, '/login') when locals.user is missing
+├── +page.svelte
+└── api/
+    └── +server.js      // GET returns { orders: [] } and never looks at locals.user`;
+const seqCode = `// src/hooks.server.js
+import { sequence } from '@sveltejs/kit/hooks';
+
+const authenticate = async ({ event, resolve }) => {
+  event.locals.user = { name: 'Ana' };
+  return resolve(event);
+};
+const greet = async ({ event, resolve }) => {
+  event.locals.hello = 'Hi ' + (event.locals.user?.name ?? 'guest');
+  return resolve(event);
+};
+
+export const handle = sequence(greet, authenticate);
+
+// src/routes/account/+page.server.js
+export function load({ locals }) {
+  return { hello: locals.hello };
+}`;
+const guardCode = `// src/routes/admin/+layout.server.js
+import { error, redirect } from '@sveltejs/kit';
+
+export function load({ locals, url }) {
+  if (!locals.user) {
+    redirect(303, '/login?next=' + encodeURIComponent(url.pathname));
+  }
+  if (locals.user.role !== 'admin') error(403, 'Admins only');
+  return { user: locals.user };
+}`;
+const dashCode = `// src/routes/dashboard/+page.server.js
+import { error, isRedirect, redirect } from '@sveltejs/kit';
+
+const sessions = new Map([['abc', { name: 'Ana' }]]);
+
+export function load({ cookies }) {
+  try {
+    const user = sessions.get(cookies.get('session'));
+    if (!user) redirect(303, '/login');
+    return { user };
+  } catch (e) {
+    error(500, 'Session lookup failed');
+  }
+}`;
+const usersCode = `// src/routes/users/[id]/+page.server.js
+import { error, isHttpError } from '@sveltejs/kit';
+import { findUser } from '#lib/server/users.js';
+
+export async function load({ params }) {
+  try {
+    const user = await findUser(params.id);
+    if (!user) error(404, 'No such user');
+    return { user };
+  } catch (e) {
+    if (isHttpError(e)) throw e;
+    error(502, 'User service failed');
+  }
+}`;
+
 export default [
   // =====================================================================================================
   {
@@ -580,25 +686,75 @@ export function load({ params }) {
       {
         key: 'c',
         type: 'short_answer',
-        prompt: `A visitor opens /invoices/9. What value does \`nextId\` hold in the returned data? Type it as it would print.\n\n${jsfence(`// src/routes/invoices/[id]/+page.js\nexport function load({ params }) {\n  const nextId = params.id + 1;\n  return { nextId };\n}`)}`,
-        answerKey: { accept: ['91', '"91"', "'91'"], match: 'text' },
+        prompt: `A visitor opens /invoices/12. What value does \`nextId\` hold in the returned data? Type it as it would print.\n\n${jsfence(`// src/routes/invoices/[id]/+page.js\nexport function load({ params }) {\n  const nextId = params.id + 1;\n  return { nextId };\n}`)}`,
+        answerKey: { accept: ['121', '"121"', "'121'"], match: 'text' },
         difficulty: 3,
         hints: ['Think about what type `params.id` has when it comes out of the URL.'],
         verify: {
-          reasoning: 'Route params are always strings extracted from the URL path, so params.id is the string "9" and + concatenates.',
-          checks: [{ js: `const load = ({ params }) => ({ nextId: params.id + 1 });\nconsole.log(JSON.stringify(load({ params: { id: '9' } })));`, output: '{"nextId":"91"}' }],
+          reasoning: 'Route params are always strings extracted from the URL path, so params.id is the string "12" and + concatenates.',
+          checks: [{ js: `const load = ({ params }) => ({ nextId: params.id + 1 });\nconsole.log(JSON.stringify(load({ params: { id: '12' } })));`, output: '{"nextId":"121"}' }],
         },
       },
       {
         key: 'd',
         type: 'short_answer',
-        prompt: `A visitor opens /docs/guides/setup/linux. What is \`segments.length\`?\n\n${jsfence(`// src/routes/docs/[...path]/+page.js\nexport function load({ params }) {\n  return { segments: params.path.split('/') };\n}`)}`,
-        answerKey: { accept: ['3'], match: 'number' },
+        prompt: `A visitor opens /docs/api/v2/auth/tokens. What is \`segments.length\`?\n\n${jsfence(`// src/routes/docs/[...path]/+page.js\nexport function load({ params }) {\n  return { segments: params.path.split('/') };\n}`)}`,
+        answerKey: { accept: ['4'], match: 'number' },
         difficulty: 4,
         hints: ['A rest parameter captures the remainder of the URL after the part of the path that the route fixes by name.'],
         verify: {
-          reasoning: 'For src/routes/docs/[...path], the rest parameter captures everything after /docs as one string: params.path === "guides/setup/linux".',
-          checks: [{ js: `const load = ({ params }) => ({ segments: params.path.split('/') });\nconsole.log(load({ params: { path: 'guides/setup/linux' } }).segments.length);`, output: '3' }],
+          reasoning: 'For src/routes/docs/[...path], the rest parameter captures everything after /docs as one string: params.path === "api/v2/auth/tokens".',
+          checks: [{ js: `const load = ({ params }) => ({ segments: params.path.split('/') });\nconsole.log(load({ params: { path: 'api/v2/auth/tokens' } }).segments.length);`, output: '4' }],
+        },
+      },
+      {
+        key: 'e',
+        type: 'short_answer',
+        prompt: `A visitor opens /files (nothing after "files"). What is \`depth\`?\n\n${jsfence(`// src/routes/files/[...path]/+page.js\nexport function load({ params }) {\n  return { depth: params.path.split('/').length };\n}`)}`,
+        answerKey: { accept: ['1'], match: 'number' },
+        difficulty: 4,
+        hints: ['Decide what value a rest parameter holds when it matches no segment, then what `split` gives for that value.'],
+        verify: {
+          reasoning:
+            'A rest parameter may match zero segments; SvelteKit then sets params.path to the empty string (kit/src/utils/routing.js, exec(): `value = ""` for a rest parameter with no match; read from the Kit source). "".split("/") is [""], so the length is 1.',
+          checks: [{ js: `const load = ({ params }) => ({ depth: params.path.split('/').length });\nconsole.log(load({ params: { path: '' } }).depth);`, output: '1' }],
+        },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: `The project has only the two routes below, and \`integer\` is a matcher that accepts a parameter only when it consists of digits. Which route renders /items/42, and which renders /items/new?\n\n${fenceTree(itemsTree)}`,
+        choices: [
+          '`[slug]` renders both, because routes are tried in alphabetical order',
+          '`[id=integer]` renders both, because it is the more specific route',
+          '`[id=integer]` renders /items/42, and `[slug]` renders /items/new',
+          '`[id=integer]` renders /items/42, and /items/new is a 404 because the matcher rejected it',
+        ],
+        answerKey: { correct: 2 },
+        difficulty: 4,
+        hints: ['A matcher that rejects a value does not end the search; ask what SvelteKit tries next, and which of two matching routes it prefers.'],
+        verify: {
+          reasoning:
+            'Docs (advanced-routing, Matching and Sorting): if a matcher rejects the value the route does not match and SvelteKit "tries other routes in sort order before returning a 404"; routes whose parameters have matchers rank above plain ones. So /items/42 matches both routes and the matcher route wins; /items/new fails the matcher and falls through to [slug]. Not run in a Kit app (no install); read from the docs.',
+        },
+      },
+      {
+        key: 'g',
+        type: 'multi_select',
+        prompt: `Which statements about these routes are true?\n\n${fenceTree(groupTree)}`,
+        choices: [
+          '/dashboard is rendered inside `(app)/+layout.svelte`, which sits inside the root `+layout.svelte`',
+          'The URL of the dashboard page is /(app)/dashboard',
+          '/settings is rendered inside the root layout only, because of the `@` in `+page@.svelte`',
+          '/settings is rendered inside `(app)/+layout.svelte` too, because the page is in the (app) folder',
+          '/cart is rendered inside `(app)/+layout.svelte`, because all groups share one layout',
+        ],
+        answerKey: { correct: [0, 2] },
+        difficulty: 4,
+        hints: ['A group name never appears in the URL; the `@` suffix on a page name chooses which layout it resets to.'],
+        verify: {
+          reasoning:
+            'Docs (advanced-routing, Advanced layouts): a (group) folder shares a layout without adding to the URL; `+page@.svelte` ("@ alone resets to the root layout") skips the group layouts; a route outside a group does not inherit that group\'s layouts. So the dashboard has root + (app) layouts, /settings only the root layout, /cart only the root layout. Read from the docs.',
         },
       },
     ],
@@ -649,13 +805,13 @@ export async function load() {
       {
         key: 'b',
         type: 'short_answer',
-        prompt: `On the /pricing page, what does \`data.site.theme\` evaluate to?\n\n${jsfence(`// src/routes/+layout.js\nexport function load() {\n  return { site: { name: 'Inkling', theme: 'dark' } };\n}\n\n// src/routes/pricing/+page.js\nexport function load() {\n  return { site: { name: 'Pricing' } };\n}`)}`,
+        prompt: `On the /dashboard page, what does \`data.prefs.density\` evaluate to?\n\n${jsfence(`// src/routes/+layout.js\nexport function load() {\n  return { prefs: { mode: 'dark', density: 'compact' } };\n}\n\n// src/routes/dashboard/+page.js\nexport function load() {\n  return { prefs: { mode: 'light' } };\n}`)}`,
         answerKey: { accept: ['undefined'], match: 'text' },
         difficulty: 3,
         hints: ['When two loads return the same top-level key, ask whether SvelteKit combines the two values or keeps only one of them.'],
         verify: {
-          reasoning: 'Data from layout and page loads is merged key by key at the top level (page keys win); nested objects are not merged, so site is the page\'s object, which has no theme.',
-          checks: [{ js: `const layout = { site: { name: 'Inkling', theme: 'dark' } };\nconst page = { site: { name: 'Pricing' } };\nconst data = { ...layout, ...page };\nconsole.log(data.site.theme);`, output: 'undefined' }],
+          reasoning: 'Data from layout and page loads is merged key by key at the top level (page keys win); nested objects are not merged, so prefs is the page\'s object, which has no density.',
+          checks: [{ js: `const layout = { prefs: { mode: 'dark', density: 'compact' } };\nconst page = { prefs: { mode: 'light' } };\nconst data = { ...layout, ...page };\nconsole.log(data.prefs.density);`, output: 'undefined' }],
         },
       },
       {
@@ -681,18 +837,82 @@ export async function load() {
       {
         key: 'd',
         type: 'short_answer',
-        prompt: `What does the page render for \`{data.greeting}, {data.user.name}\`?\n\n${jsfence(`// src/routes/+layout.js\nexport function load() {\n  return { user: { name: 'Ada' }, flags: ['beta'] };\n}\n\n// src/routes/inbox/+page.js\nexport async function load({ parent }) {\n  const { user } = await parent();\n  return { greeting: 'Hi ' + user.name, user: { name: 'Guest' } };\n}`)}`,
-        answerKey: { accept: ['Hi Ada, Guest', 'Hi Ada Guest'], match: 'text' },
+        prompt: `What does the page render for \`{data.title}, {data.owner.name}\`?\n\n${jsfence(`// src/routes/+layout.js\nexport function load() {\n  return { owner: { name: 'Bo' }, flags: ['beta'] };\n}\n\n// src/routes/projects/+page.js\nexport async function load({ parent }) {\n  const { owner } = await parent();\n  return { title: 'Hello ' + owner.name, owner: { name: 'Anon' } };\n}`)}`,
+        answerKey: { accept: ['Hello Bo, Anon', 'Hello Bo Anon'], match: 'text' },
         difficulty: 4,
-        hints: ['`parent()` hands the page load the layout\'s data, but the final `data` is still assembled from the returned objects; check which source owns `user` there.'],
+        hints: ['`parent()` hands the page load the layout\'s data, but the final `data` is still assembled from the returned objects; check which source owns `owner` there.'],
         verify: {
-          reasoning: 'parent() resolves with the data of parent layout loads, so user.name is "Ada" inside the page load; the page then returns its own user key, which overrides the layout\'s user in the final merged data.',
+          reasoning: 'parent() resolves with the data of parent layout loads, so owner.name is "Bo" inside the page load; the page then returns its own owner key, which overrides the layout\'s owner in the final merged data.',
           checks: [
             {
-              js: `const layoutData = { user: { name: 'Ada' }, flags: ['beta'] };\nconst load = async ({ parent }) => {\n  const { user } = await parent();\n  return { greeting: 'Hi ' + user.name, user: { name: 'Guest' } };\n};\nconst pageData = await load({ parent: async () => layoutData });\nconst data = { ...layoutData, ...pageData };\nconsole.log(data.greeting + ', ' + data.user.name);`,
-              output: 'Hi Ada, Guest',
+              js: `const layoutData = { owner: { name: 'Bo' }, flags: ['beta'] };\nconst load = async ({ parent }) => {\n  const { owner } = await parent();\n  return { title: 'Hello ' + owner.name, owner: { name: 'Anon' } };\n};\nconst pageData = await load({ parent: async () => layoutData });\nconst data = { ...layoutData, ...pageData };\nconsole.log(data.title + ', ' + data.owner.name);`,
+              output: 'Hello Bo, Anon',
             },
           ],
+        },
+      },
+      {
+        key: 'e',
+        type: 'short_answer',
+        prompt: `The visitor types /list in the address bar, so the page loads fresh. Then they follow a link to /about, and a link back to /list. The terminal shows the server's logs and the browser console shows the browser's. How many \`list load\` lines have been logged in total, counting both?\n\n${jsfence(`// src/routes/list/+page.js\nexport function load() {\n  console.log('list load');\n  return { items: ['Lamp', 'Desk'] };\n}`)}`,
+        answerKey: { accept: ['3'], match: 'number' },
+        difficulty: 4,
+        hints: ['A universal load runs in more than one place on a first visit; then ask when it runs again.'],
+        verify: {
+          reasoning:
+            'Docs (load): universal load functions "run on the server during SSR on the first visit, then run again during hydration"; after that they run only in the browser, when the route is navigated to. First visit: server (1) + hydration in the browser (1). The link to /about does not run the /list load. The link back runs it in the browser (1). Total 3. Read from the docs; not run in a Kit app.',
+          checks: [{ js: `const logs = [];\nconst load = (where) => logs.push(where);\nload('server render');\nload('browser hydration');\n// link to /about: the /list load is not active, nothing runs\nload('browser link back');\nconsole.log(logs.length + ' lines');`, output: '3 lines' }],
+        },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: `The visitor opens /blog/intro. What does \`data.meta\` hold in the page?\n\n${jsfence(`// src/routes/+layout.js\nexport function load() {\n  return { meta: { title: 'Site' }, user: 'Ada' };\n}\n\n// src/routes/blog/+layout.js\nexport function load() {\n  return { meta: { title: 'Blog', tags: ['js'] } };\n}\n\n// src/routes/blog/[slug]/+page.js\nexport async function load({ parent }) {\n  const { meta } = await parent();\n  return { meta: { ...meta, title: 'Post' } };\n}`)}`,
+        choices: [
+          "`{ title: 'Post' }`",
+          "`{ title: 'Post', tags: ['js'] }`",
+          "`{ title: 'Blog', tags: ['js'] }`",
+          "`{ title: 'Site', tags: ['js'] }`",
+        ],
+        answerKey: { correct: 1 },
+        difficulty: 4,
+        hints: ['First work out what `parent()` returns: both layouts merged, and the nearer layout wins for a shared key.'],
+        verify: {
+          reasoning:
+            'parent() gives the merged data of the layouts above: the blog layout\'s meta replaces the root layout\'s whole meta (shallow merge), so meta is { title: "Blog", tags: ["js"] }. The page copies it and sets title, then its own meta replaces the layouts\' meta: { title: "Post", tags: ["js"] }.',
+          checks: [{ js: `const root = { meta: { title: 'Site' }, user: 'Ada' };\nconst blog = { meta: { title: 'Blog', tags: ['js'] } };\nconst parent = async () => ({ ...root, ...blog });\nconst load = async ({ parent }) => {\n  const { meta } = await parent();\n  return { meta: { ...meta, title: 'Post' } };\n};\nconst data = { ...root, ...blog, ...(await load({ parent })) };\nconsole.log(JSON.stringify(data.meta));`, output: '{"title":"Post","tags":["js"]}' }],
+        },
+      },
+      {
+        key: 'g',
+        type: 'multi_select',
+        prompt: 'Each of these is returned by a `load` in a `+page.server.js`. Which can SvelteKit send to the browser?',
+        choices: [
+          "`return { since: new Date('2020-01-01') };`",
+          "`return { tags: new Set(['a', 'b']) };`",
+          '`return { format: (n) => n.toFixed(2) };`',
+          '`return { user: new User(\'Ada\') };`, where `User` is a class you wrote',
+          '`return { prices: { lamp: 12, desk: 80 } };`',
+        ],
+        answerKey: { correct: [0, 1, 4] },
+        difficulty: 4,
+        hints: ['A server load result is serialised with devalue: think of what it can encode beyond JSON.'],
+        verify: {
+          reasoning:
+            'Docs (load): a server load must return data serialisable with devalue, "anything that can be represented as JSON plus things like BigInt, Date, Map, Set and RegExp". A function and an instance of a custom class are not serialisable by default (devalue refuses non-plain objects). Read from the docs; not run in a Kit app.',
+        },
+      },
+      {
+        key: 'h',
+        type: 'short_answer',
+        prompt: `The project has no layouts. How many keys does the \`data\` object in \`+page.svelte\` have?\n\n${jsfence(`// src/routes/team/+page.server.js\nexport function load() {\n  return { members: 4, plan: 'pro' };\n}\n\n// src/routes/team/+page.js\nexport function load({ data }) {\n  return { members: data.members * 2 };\n}`)}`,
+        answerKey: { accept: ['1'], match: 'number' },
+        difficulty: 4,
+        hints: ['The server load result goes to the universal load, not to the page; ask which of the two results the page receives.'],
+        verify: {
+          reasoning:
+            'Docs (load): when a route has both, the server load runs first and its return value is passed to the universal load as its `data` property, not directly to the page; the page gets the universal load\'s return value. Here only `members` is returned, so `plan` is dropped and the page has one key. Read from the docs; not run in a Kit app.',
+          checks: [{ js: `const serverLoad = () => ({ members: 4, plan: 'pro' });\nconst universalLoad = ({ data }) => ({ members: data.members * 2 });\nconst data = universalLoad({ data: serverLoad() });\nconsole.log(Object.keys(data).length);`, output: '1' }],
         },
       },
     ],
@@ -789,18 +1009,92 @@ export const actions = {
       {
         key: 'd',
         type: 'short_answer',
-        prompt: `A form with action="?/add" and use:enhance is submitted three times with the titles "Tea", "   " (spaces only) and "Rice". After the last response, how many todos does the page list?\n\n${jsfence(`// src/routes/todos/+page.server.js\nimport { fail } from '@sveltejs/kit';\n\nconst todos = ['Buy milk', 'Call Ana'];\n\nexport function load() {\n  return { todos: [...todos] };\n}\n\nexport const actions = {\n  add: async ({ request }) => {\n    const data = await request.formData();\n    const title = data.get('title')?.trim();\n    if (!title) return fail(400, { title });\n    todos.push(title);\n    return { success: true };\n  }\n};`)}`,
-        answerKey: { accept: ['4'], match: 'number' },
+        prompt: `A form with action="?/add" and use:enhance is submitted four times with the titles "Soup", "" (empty), "Bread" and "   " (spaces only). After the last response, how many todos does the page list?\n\n${jsfence(`// src/routes/todos/+page.server.js\nimport { fail } from '@sveltejs/kit';\n\nconst todos = ['Buy milk', 'Call Ana', 'Pay rent'];\n\nexport function load() {\n  return { todos: [...todos] };\n}\n\nexport const actions = {\n  add: async ({ request }) => {\n    const data = await request.formData();\n    const title = data.get('title')?.trim();\n    if (!title) return fail(400, { title });\n    todos.push(title);\n    return { success: true };\n  }\n};`)}`,
+        answerKey: { accept: ['5'], match: 'number' },
         difficulty: 4,
         hints: ['Decide for each submission whether `todos.push` is reached, and remember that `use:enhance` re-runs load after a successful action.'],
         verify: {
-          reasoning: 'After a successful action, use:enhance (default update) invalidates all load data, so the list re-reads the server array; the failed submission leaves it unchanged.',
+          reasoning: 'After a successful action, use:enhance (default update) invalidates all load data, so the list re-reads the server array; the failed submissions leave it unchanged.',
           checks: [
             {
-              js: `const todos = ['Buy milk', 'Call Ana'];\nconst load = () => ({ todos: [...todos] });\nconst add = (raw) => {\n  const title = raw?.trim();\n  if (!title) return { status: 400 };\n  todos.push(title);\n  return { success: true };\n};\nlet data = load();\nfor (const raw of ['Tea', '   ', 'Rice']) {\n  const result = add(raw);\n  if (result.success) data = load();\n}\nconsole.log(data.todos.length);`,
-              output: '4',
+              js: `const todos = ['Buy milk', 'Call Ana', 'Pay rent'];\nconst load = () => ({ todos: [...todos] });\nconst add = (raw) => {\n  const title = raw?.trim();\n  if (!title) return { status: 400 };\n  todos.push(title);\n  return { success: true };\n};\nlet data = load();\nfor (const raw of ['Soup', '', 'Bread', '   ']) {\n  const result = add(raw);\n  if (result.success) data = load();\n}\nconsole.log(data.todos.length);`,
+              output: '5',
             },
           ],
+        },
+      },
+      {
+        key: 'e',
+        type: 'multi_select',
+        prompt: `JavaScript is on, and the form uses \`use:enhance\` with \`action="?/add"\`. The visitor types "milk" and submits. Which statements are true once the response has arrived?\n\n${jsfence(`// src/routes/notes/+page.server.js\nconst notes = [];\n\nexport function load() {\n  return { notes: [...notes] };\n}\n\nexport const actions = {\n  add: async ({ request }) => {\n    const data = await request.formData();\n    notes.push(String(data.get('text')));\n    return { success: true };\n  }\n};`)}`,
+        choices: [
+          'The text input is cleared, because `use:enhance` resets the form after a success',
+          "The page's `load` runs again, so the list shows the new note",
+          '`form` holds `{ success: true }`',
+          'The browser loads a new document, as it would without JavaScript',
+          'The input keeps its text until the page is reloaded by hand',
+        ],
+        answerKey: { correct: [0, 1, 2] },
+        difficulty: 4,
+        hints: [],
+        verify: {
+          reasoning:
+            'Docs (form-actions, use:enhance): by default it updates `form`, "resets the <form> element" and calls refreshAll on a successful response ("refreshAll defaults to true for successful results"); there is no full reload. Read from the docs; not run in a Kit app.',
+        },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: `The visitor types "lamp" and presses Search. What happens?\n\n${jsfence(`// src/routes/search/+page.server.js\nexport const actions = {\n  search: async ({ request }) => {\n    const data = await request.formData();\n    return { q: String(data.get('q')) };\n  }\n};\n\n// src/routes/search/+page.svelte (the form)\n<form action="?/search">\n  <input name="q" />\n  <button>Search</button>\n</form>`)}`,
+        choices: [
+          'The `search` action runs, because `?/search` names it',
+          'The `search` action runs, with `q` in `url.searchParams` instead of in the form data',
+          'The build fails because the form has no `method`',
+          'The browser sends a GET request, so the `search` action does not run and the page loads again',
+        ],
+        answerKey: { correct: 3 },
+        difficulty: 4,
+        hints: ['A form without a `method` attribute uses the browser default; which kind of request do actions answer?'],
+        verify: {
+          reasoning:
+            'Docs (form-actions): actions always use POST ("GET requests should never have side-effects"); a form without method="POST" is a GET form, which the browser submits as a navigation (it replaces the action URL\'s query with the fields), so no action runs. Read from the docs; not run in a Kit app.',
+        },
+      },
+      {
+        key: 'g',
+        type: 'multi_select',
+        prompt: `The form below is submitted and the \`add\` action succeeds. Which statements are true?\n\n${jsfence(`<form method="POST" action="?/add" use:enhance={() => async ({ result }) => {\n  await applyAction(result);\n}}>\n  <input name="title" />\n  <button>Add</button>\n</form>`)}`,
+        choices: [
+          '`form` is set to what the action returned',
+          "The input's text is cleared",
+          "The page's loads run again",
+          'Calling `update()` in the callback as well would bring back the default clearing and refreshing',
+          'Returning a callback changes nothing: the default behaviour runs anyway',
+        ],
+        answerKey: { correct: [0, 3] },
+        difficulty: 4,
+        hints: [],
+        verify: {
+          reasoning:
+            'Docs (form-actions, Customising use:enhance): "If you return a callback, you override the default post-submission behavior"; `update` "triggers the default logic that would be triggered if this callback wasn\'t set", and `applyAction` "does not navigate to the location of a non-redirect result or refresh data": it updates `form` and the status but does not reset the form or rerun loads. Read from the docs.',
+        },
+      },
+      {
+        key: 'h',
+        type: 'mcq',
+        prompt: 'Your app runs in production with no `csrf.trustedOrigins`. Which one of these requests does SvelteKit refuse with a 403 response?',
+        choices: [
+          'A POST form submission sent from a page of your own site',
+          'A POST form submission sent from a page on https://evil.example',
+          'A GET search form submitted from a page on https://evil.example',
+          'A POST form submission from https://evil.example when that origin is listed in `csrf.trustedOrigins`',
+        ],
+        answerKey: { correct: 1 },
+        difficulty: 4,
+        hints: ['SvelteKit compares the `Origin` header of a form post with the site\'s own origin.'],
+        verify: {
+          reasoning:
+            'Source and docs: respond.js answers a failed is_csrf_forbidden() check with status 403 and the text "Cross-site POST form submissions are forbidden"; docs (configuration, csrf): the origin of POST, PUT, PATCH and DELETE form submissions is checked in production, and trustedOrigins lists origins allowed to make cross-origin form submissions. A same-origin post and a GET are not refused. Read from the docs and the Kit source; not run in a Kit app.',
         },
       },
     ],
@@ -890,17 +1184,73 @@ export async function GET() {
       {
         key: 'd',
         type: 'short_answer',
-        prompt: `A client posts these four JSON bodies one after another: {"qty": 3}, {"qty": "3"}, {"qty": 0}, {"qty": 2}. How many of the responses have status 201?\n\n${jsfence(`// src/routes/api/total/+server.js\nconst PRICE = 12;\n\nexport async function POST({ request }) {\n  const { qty } = await request.json();\n  if (!Number.isInteger(qty) || qty < 1) {\n    return Response.json({ error: 'qty must be a positive integer' }, { status: 400 });\n  }\n  return Response.json({ total: qty * PRICE }, { status: 201 });\n}`)}`,
-        answerKey: { accept: ['2'], match: 'number' },
+        prompt: `A client posts these six JSON bodies one after another: {"qty": 5}, {"qty": 2.5}, {"qty": -1}, {"qty": 10}, {"qty": "8"}, {"qty": 7}. How many of the responses have status 201?\n\n${jsfence(`// src/routes/api/total/+server.js\nconst PRICE = 9;\n\nexport async function POST({ request }) {\n  const { qty } = await request.json();\n  if (!Number.isInteger(qty) || qty < 1) {\n    return Response.json({ error: 'qty must be a positive integer' }, { status: 400 });\n  }\n  return Response.json({ total: qty * PRICE }, { status: 201 });\n}`)}`,
+        answerKey: { accept: ['3'], match: 'number' },
         difficulty: 4,
-        hints: ['JSON keeps the difference between the number 3 and the string "3"; check each body against `Number.isInteger`.'],
+        hints: ['JSON keeps the difference between a number and a string; check each body against `Number.isInteger`.'],
         verify: {
           checks: [
             {
-              js: `const PRICE = 12;\nasync function POST(text) {\n  const { qty } = JSON.parse(text);\n  if (!Number.isInteger(qty) || qty < 1) return Response.json({ error: 'qty must be a positive integer' }, { status: 400 });\n  return Response.json({ total: qty * PRICE }, { status: 201 });\n}\nconst statuses = [];\nfor (const body of ['{"qty": 3}', '{"qty": "3"}', '{"qty": 0}', '{"qty": 2}']) statuses.push((await POST(body)).status);\nconsole.log(statuses.join(' ') + ' => ' + statuses.filter((s) => s === 201).length + ' created');`,
-              output: '201 400 400 201 => 2 created',
+              js: `const PRICE = 9;\nasync function POST(text) {\n  const { qty } = JSON.parse(text);\n  if (!Number.isInteger(qty) || qty < 1) return Response.json({ error: 'qty must be a positive integer' }, { status: 400 });\n  return Response.json({ total: qty * PRICE }, { status: 201 });\n}\nconst statuses = [];\nfor (const body of ['{"qty": 5}', '{"qty": 2.5}', '{"qty": -1}', '{"qty": 10}', '{"qty": "8"}', '{"qty": 7}']) statuses.push((await POST(body)).status);\nconsole.log(statuses.join(' ') + ' => ' + statuses.filter((s) => s === 201).length + ' created');`,
+              output: '201 400 400 201 400 201 => 3 created',
             },
           ],
+        },
+      },
+      {
+        key: 'e',
+        type: 'short_answer',
+        prompt: `The two handlers below are combined with \`sequence\`. A visitor opens /account. What does the page's \`data.hello\` hold?\n\n${jsfence(seqCode)}`,
+        answerKey: { accept: ['Hi guest'], match: 'text' },
+        difficulty: 4,
+        hints: ['In `sequence(a, b)`, `a` runs its code before `resolve` first; check what `locals.user` is when `greet` reads it.'],
+        verify: {
+          reasoning:
+            'Docs (hooks, sequence): "Calling resolve invokes the next handler in the sequence (or SvelteKit itself, if it is the last one)", so code before resolve runs in the order given. greet runs first, while locals.user is not yet set, so hello is "Hi guest"; authenticate only sets the user afterwards. The check runs the file as written with a stand-in for sequence that implements this order.',
+          checks: [
+            {
+              files: { ...KIT_STUB, 'hooks.js': seqCode },
+              driver: "import { handle, load } from './hooks.js';\nconst event = { locals: {} };\nconsole.log(await handle({ event, resolve: async (e) => load({ locals: e.locals }).hello }));",
+              output: 'Hi guest',
+            },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: `An anonymous visitor (no session) sends GET /admin/api. What happens?\n\n${fenceTree(adminTree)}`,
+        choices: [
+          'A 303 redirect to /login, because the layout guards everything under /admin',
+          'A 401 response, because SvelteKit rejects anonymous requests to folders that have a server layout',
+          "The endpoint answers with `{ orders: [] }`, because a layout's load does not run for a `+server.js` request",
+          'A 404, because `+server.js` files cannot live below a `+layout.server.js`',
+        ],
+        answerKey: { correct: 2 },
+        difficulty: 4,
+        hints: ['Think about which kinds of request a `+layout` load takes part in.'],
+        verify: {
+          reasoning:
+            'Docs (routing, +server): "+layout files have no effect on +server.js" (use the handle hook for logic that runs before every request). The endpoint therefore runs with no auth check and returns its data. Read from the docs; not run in a Kit app.',
+        },
+      },
+      {
+        key: 'g',
+        type: 'multi_select',
+        prompt: 'Which statements about hooks are true?',
+        choices: [
+          '`handleFetch` can change a request that a load makes with `fetch` while rendering on the server',
+          '`handle` runs for every request the browser makes, including images served from `static/`',
+          'A `redirect()` thrown in a load is passed to `handleError`',
+          '`handleError` can return an object that replaces the message shown for an unexpected error',
+          'In `sequence(a, b)`, the code in `b` after `await resolve(event)` finishes before the code in `a` after it',
+        ],
+        answerKey: { correct: [0, 3, 4] },
+        difficulty: 4,
+        hints: [],
+        verify: {
+          reasoning:
+            'Docs (hooks): handleFetch "modifies or replaces the result of event.fetch calls that run on the server"; "Requests for static assets are not handled by SvelteKit" (so handle does not see them); handleError: "Redirects are not errors and never reach the hook", and it "can return a custom object" that becomes the error shown; sequence: calling resolve runs the next handler and code after resolve runs as the call stack unwinds, so b finishes before a. Read from the docs.',
         },
       },
     ],
@@ -970,16 +1320,16 @@ export function load({ locals, params }) {
       {
         key: 'c',
         type: 'short_answer',
-        prompt: `findInvoice resolves to null for the id 999 (it finds nothing, and no database error occurs). Which HTTP status code does the visitor of /invoices/999 get?\n\n${jsfence(`// src/routes/invoices/[id]/+page.server.js\nimport { error } from '@sveltejs/kit';\nimport { findInvoice } from '#lib/server/invoices.js';\n\nexport async function load({ params }) {\n  try {\n    const invoice = await findInvoice(params.id);\n    if (!invoice) error(404, 'Invoice not found');\n    return { invoice };\n  } catch {\n    error(500, 'Could not load invoice');\n  }\n}`)}`,
-        answerKey: { accept: ['500'], match: 'number' },
+        prompt: `findInvoice resolves to null for the id 999 (it finds nothing, and no database error occurs). Which HTTP status code does the visitor of /invoices/999 get?\n\n${jsfence(`// src/routes/invoices/[id]/+page.server.js\nimport { error } from '@sveltejs/kit';\nimport { findInvoice } from '#lib/server/invoices.js';\n\nexport async function load({ params }) {\n  try {\n    const invoice = await findInvoice(params.id);\n    if (!invoice) error(404, 'Invoice not found');\n    return { invoice };\n  } catch {\n    error(502, 'Billing service unavailable');\n  }\n}`)}`,
+        answerKey: { accept: ['502'], match: 'number' },
         difficulty: 3,
         hints: ['Follow where the 404 error goes after it is raised inside the `try` block.'],
         verify: {
-          reasoning: 'error() works by throwing; inside try, the HttpError(404) is caught by the catch clause, which raises a new error(500).',
+          reasoning: 'error() works by throwing; inside try, the HttpError(404) is caught by the catch clause, which raises a new error(502).',
           checks: [
             {
-              js: `class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }\nconst error = (status, message) => { throw new HttpError(status, message); };\nconst findInvoice = async () => null;\nasync function load({ params }) {\n  try {\n    const invoice = await findInvoice(params.id);\n    if (!invoice) error(404, 'Invoice not found');\n    return { invoice };\n  } catch {\n    error(500, 'Could not load invoice');\n  }\n}\ntry { await load({ params: { id: '999' } }); } catch (e) { console.log(e.status); }`,
-              output: '500',
+              js: `class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }\nconst error = (status, message) => { throw new HttpError(status, message); };\nconst findInvoice = async () => null;\nasync function load({ params }) {\n  try {\n    const invoice = await findInvoice(params.id);\n    if (!invoice) error(404, 'Invoice not found');\n    return { invoice };\n  } catch {\n    error(502, 'Billing service unavailable');\n  }\n}\ntry { await load({ params: { id: '999' } }); } catch (e) { console.log(e.status); }`,
+              output: '502',
             },
           ],
         },
@@ -987,26 +1337,98 @@ export function load({ locals, params }) {
       {
         key: 'd',
         type: 'multi_select',
-        prompt: `Which statements about this load function are true?\n\n${jsfence(`// src/routes/billing/+page.server.js  (also used for /admin/users in this exercise)\nimport { error, redirect } from '@sveltejs/kit';\n\nexport function load({ locals, url }) {\n  if (!locals.user) redirect(303, '/login?next=' + url.pathname);\n  if (url.pathname.startsWith('/admin') && locals.user.role !== 'admin') error(403, 'Admins only');\n  return { user: locals.user };\n}`)}`,
+        prompt: `This layout load guards the two pages /admin/users and /admin/reports. Which statements are true?\n\n${jsfence(guardCode)}`,
         choices: [
-          'An anonymous visitor at /billing is redirected to /login?next=/billing',
+          'An anonymous visitor at /admin/users is redirected to /login?next=%2Fadmin%2Fusers',
           'A signed-in member (role "member") at /admin/users gets a 403 error page',
           'An admin at /admin/users receives `data.user`',
           'An anonymous visitor at /admin/users gets a 403 error page',
-          'A signed-in member at /billing is redirected to /login',
+          'A signed-in member at /admin/reports is redirected to /login',
         ],
         answerKey: { correct: [0, 1, 2] },
         difficulty: 4,
         hints: [],
         verify: {
-          reasoning: 'redirect() and error() end the function when called, so the first matching guard decides the outcome; the redirect guard comes first.',
+          reasoning: 'redirect() and error() end the function when called, so the first matching guard decides the outcome; the redirect guard comes first. The check runs the layout file as written against stand-ins for the SvelteKit helpers.',
           checks: [
             {
-              js: `class Redirect { constructor(status, location) { this.status = status; this.location = location; } }\nclass HttpError { constructor(status) { this.status = status; } }\nconst redirect = (s, l) => { throw new Redirect(s, l); };\nconst error = (s) => { throw new HttpError(s); };\nfunction load({ locals, url }) {\n  if (!locals.user) redirect(303, '/login?next=' + url.pathname);\n  if (url.pathname.startsWith('/admin') && locals.user.role !== 'admin') error(403, 'Admins only');\n  return { user: locals.user };\n}\nconst cases = [\n  ['anonymous /billing', {}, '/billing'],\n  ['member /admin/users', { user: { role: 'member' } }, '/admin/users'],\n  ['admin /admin/users', { user: { role: 'admin' } }, '/admin/users'],\n  ['anonymous /admin/users', {}, '/admin/users'],\n  ['member /billing', { user: { role: 'member' } }, '/billing'],\n];\nfor (const [label, locals, path] of cases) {\n  try {\n    const data = load({ locals, url: { pathname: path } });\n    console.log(label + ': data.user.role=' + data.user.role);\n  } catch (e) {\n    console.log(label + ': ' + e.status + (e.location ? ' ' + e.location : ''));\n  }\n}`,
+              files: { ...KIT_STUB, 'load.js': guardCode },
+              driver: `import { load } from './load.js';\nconst cases = [\n  ['anonymous /admin/users', {}, '/admin/users'],\n  ['member /admin/users', { user: { role: 'member' } }, '/admin/users'],\n  ['admin /admin/users', { user: { role: 'admin' } }, '/admin/users'],\n  ['anonymous /admin/reports', {}, '/admin/reports'],\n  ['member /admin/reports', { user: { role: 'member' } }, '/admin/reports'],\n];\nfor (const [label, locals, path] of cases) {\n  try {\n    const data = load({ locals, url: { pathname: path } });\n    console.log(label + ': data.user.role=' + data.user.role);\n  } catch (e) {\n    console.log(label + ': ' + e.status + (e.location ? ' ' + e.location : ''));\n  }\n}`,
               output:
-                'anonymous /billing: 303 /login?next=/billing\nmember /admin/users: 403\nadmin /admin/users: data.user.role=admin\nanonymous /admin/users: 303 /login?next=/admin/users\nmember /billing: data.user.role=member',
+                'anonymous /admin/users: 303 /login?next=%2Fadmin%2Fusers\nmember /admin/users: 403\nadmin /admin/users: data.user.role=admin\nanonymous /admin/reports: 303 /login?next=%2Fadmin%2Freports\nmember /admin/reports: 403',
             },
           ],
+        },
+      },
+      {
+        key: 'e',
+        type: 'spot_error',
+        prompt: `An anonymous visitor (no session cookie) opens /dashboard and gets a 500 error page instead of the login page. Click the line responsible.\n\n${jsfence(dashCode)}`,
+        answerKey: { lines: [9, 11, 12] },
+        difficulty: 4,
+        hints: ['`redirect` works by throwing; follow where the thrown value goes.'],
+        verify: {
+          files: KIT_STUB,
+          as: 'load.js',
+          driver: "import { load } from './load.js';\nimport { isRedirect } from '@sveltejs/kit';\ntry {\n  console.log(JSON.stringify(load({ cookies: { get: () => undefined } })));\n} catch (e) {\n  console.log(isRedirect(e) ? 'redirect ' + e.location : 'error ' + e.status);\n}",
+          fix: { line: 12, text: '    if (isRedirect(e)) throw e;\n    error(500, \'Session lookup failed\');' },
+          intended: 'redirect /login',
+        },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: 'An action saves a new invoice. The visitor should land on the invoice page, and refreshing that page must not send the form again. Which call does that?',
+        choices: [
+          "`redirect(307, '/invoices/7')`",
+          "`redirect(303, '/invoices/7')`",
+          "`redirect(301, '/invoices/7')`",
+          "`return fail(303, { next: '/invoices/7' })`",
+        ],
+        answerKey: { correct: 1 },
+        difficulty: 4,
+        hints: ['Which redirect status tells the browser to fetch the new URL with GET?'],
+        verify: {
+          reasoning:
+            'MDN: 303 See Other: "the method to retrieve the redirected resource is always GET"; 307 Temporary Redirect reuses the method and body of the original request, so the POST would be sent again; 301 is permanent and browsers remember it, which is wrong for a one-off result; `fail` returns data to the same page and is not a redirect. Docs (form-actions): redirects in actions work like redirects in load. Read from MDN and the docs.',
+        },
+      },
+      {
+        key: 'g',
+        type: 'mcq',
+        prompt: `findUser resolves to null for /users/5 and throws a TypeError for /users/6. Which statuses do the two visitors get, in that order?\n\n${jsfence(usersCode)}`,
+        choices: ['404 and 500', '502 and 502', '404 and 502', '500 and 500'],
+        answerKey: { correct: 2 },
+        difficulty: 4,
+        hints: ['`isHttpError(e)` is true for what `error()` threw, and false for a TypeError.'],
+        verify: {
+          reasoning: 'error(404) throws an HttpError; the catch sees isHttpError(e) true and rethrows it, so the status stays 404. The TypeError is not an HttpError, so it reaches error(502). The check runs the file as written against stand-ins for the SvelteKit helpers.',
+          checks: [
+            {
+              files: { ...KIT_STUB, 'load.js': usersCode.replace("import { findUser } from '#lib/server/users.js';", "const findUser = async (id) => { if (id === '6') throw new TypeError('down'); return null; };") },
+              driver: "import { load } from './load.js';\nfor (const id of ['5', '6']) {\n  try {\n    await load({ params: { id } });\n  } catch (e) {\n    console.log(id + ': ' + e.status);\n  }\n}",
+              output: '5: 404\n6: 502',
+            },
+          ],
+        },
+      },
+      {
+        key: 'h',
+        type: 'multi_select',
+        prompt: `The project has the files below. Which statements are true?\n\n${fenceTree(errorTree)}`,
+        choices: [
+          'If the load in shop/[id]/+page.server.js calls `error(404, ...)`, shop/[id]/+error.svelte renders the error',
+          'If the load in shop/+layout.server.js calls `error(500, ...)`, shop/+error.svelte renders the error',
+          'If the load in shop/+layout.server.js calls `error(500, ...)`, routes/+error.svelte renders the error',
+          'If the load in routes/+layout.server.js calls `error(500, ...)`, routes/+error.svelte renders the error',
+          'If the load in routes/+layout.server.js calls `error(500, ...)`, SvelteKit falls back to src/error.html',
+        ],
+        answerKey: { correct: [0, 2, 4] },
+        difficulty: 4,
+        hints: ['For a failing layout load, the search for an error page starts above that layout; for a page load it starts in the page\'s own folder.'],
+        verify: {
+          reasoning:
+            'Docs (routing, +error and errors): SvelteKit walks up from the route\'s own directory to the closest +error.svelte; "errors in a layout\'s load go to the closest +error above that layout" (so shop/+layout.server.js falls to routes/+error.svelte); if the root layout\'s load fails, the static fallback src/error.html is used. Read from the docs; not run in a Kit app.',
         },
       },
     ],
@@ -1114,6 +1536,57 @@ export async function load({ fetch, depends }) {
               output: '3 lines: page load, layout load, page load',
             },
           ],
+        },
+      },
+      {
+        key: 'e',
+        type: 'mcq',
+        prompt: `The tasks page is open, and its component calls \`invalidate('/api/tasks')\` after saving a task. Does this load run again?\n\n${jsfence(`// src/routes/tasks/+page.server.js\nexport async function load({ fetch }) {\n  const res = await fetch('/api/tasks');\n  return { tasks: await res.json() };\n}`)}`,
+        choices: [
+          'Yes: the load fetched /api/tasks, so that URL is its dependency',
+          "No: a server load does not depend on fetched URLs; it needs `depends('app:tasks')` and `invalidate('app:tasks')`",
+          'No: `invalidate` accepts only keys that start with `app:`',
+          'Yes, but only after the visitor navigates to another page',
+        ],
+        answerKey: { correct: 1 },
+        difficulty: 4,
+        hints: ['Look at the file name: which kind of load is it?'],
+        verify: {
+          reasoning:
+            'Docs (load, Rerunning load functions): the fetch dependency is "(universal load only)"; "Server load functions will never automatically depend on a fetched url to avoid leaking secrets to the client". A server load needs depends(key) and invalidate(key). invalidate(url) is not limited to app: keys. Read from the docs; not run in a Kit app.',
+        },
+      },
+      {
+        key: 'f',
+        type: 'fill_blank',
+        prompt: `Fill the blank so that every load that depends on a URL under /api/cards (such as /api/cards?col=todo and /api/cards/7) runs again, but not one that depends on /api/users.\n\n${jsfence(`import { invalidate } from '$app/navigation';\n\ninvalidate((url) => url.pathname.___('/api/cards'));`)}`,
+        answerKey: { blanks: [['startsWith', 'includes']] },
+        difficulty: 4,
+        hints: ['The test must be true when the path begins with the text, whatever follows.'],
+        verify: {
+          files: NAV_STUB,
+          as: 'invalidate.js',
+          driver: "import './invalidate.js';",
+          output: 'true true false',
+        },
+      },
+      {
+        key: 'g',
+        type: 'multi_select',
+        prompt: 'Which statements about moving between pages are true?',
+        choices: [
+          'Following an `<a href="/boards/2">` link from inside the app navigates without a full page reload',
+          "`goto('/boards/2')` always reloads the whole page, like typing the URL",
+          'A callback passed to `afterNavigate` also runs once when the component first mounts',
+          '`page` is imported from `$app/stores` in SvelteKit 3',
+          '`afterNavigate` can be called at any time, for example inside a click handler',
+        ],
+        answerKey: { correct: [0, 2] },
+        difficulty: 4,
+        hints: [],
+        verify: {
+          reasoning:
+            'Docs ($app/navigation): goto "returns a Promise that resolves when SvelteKit navigates" (client-side); afterNavigate "runs the supplied callback when the current component mounts" and after each navigation, and "must be called during a component initialization"; docs ($app/state) and the migration page: `page` comes from $app/state in SvelteKit 3. Link clicks inside the app are client-side navigations (docs: routing). Read from the docs.',
         },
       },
     ],

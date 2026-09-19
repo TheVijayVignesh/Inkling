@@ -1,12 +1,14 @@
-// Svelte Chapter 5 · SvelteKit (scope B rework, 2026-10-14). Assumes JavaScript Chapters 0–5 and Svelte Chapters 0–4.
-// SvelteKit 3 naming (`#lib`, `$app/env/private`). Route files only run inside a SvelteKit app, so examples are shown as
+// Svelte Chapter 5 · SvelteKit (scope B rework, 2026-10-14; audit fix WP-SV-5, 2026-10-21). Assumes JavaScript Chapters 0–5 and Svelte Chapters 0–4.
+// SvelteKit 3 naming (`#lib`, `$app/env/private`, `$app/state`, `defineParams`). Route files only run inside a SvelteKit app, so examples are shown as
 // the real files and the build runs their functions as plain JavaScript (imports removed, SvelteKit helpers replaced by
 // small stand-ins) to check what the text says. Facts follow svelte.dev/docs/kit; the checks were verified in a real
-// SvelteKit 3.0.1 app (DECISIONS: SvelteKit questions).
+// SvelteKit 3.0.1 app (DECISIONS: SvelteKit questions) or against the docs where noted in their `verify.reasoning`.
 const L = (...lines) => lines.join('\n');
 const explain = (title, text, code, verify) => ({ kind: 'explain', title, text, ...(code ? { code } : {}), ...(verify ? { verify } : {}) });
 /** Runs a route file's code as plain JS: drops imports and `export`, prepends `stubs`, appends `call`. */
 const run = (code, call, output, stubs = '') => ({ js: [stubs, code.replace(/^import .*$/gm, '').replace(/^export /gm, ''), call].join('\n'), output });
+/** The `load` function of a route file as a value (imports and `export` removed), so two files can both define `load`. */
+const fn = (code) => `(() => { ${code.replace(/^import .*$/gm, '').replace(/^export /gm, '')}\nreturn load; })()`;
 const ERR = "function error(status, message) { throw { status, message }; }\nfunction redirect(status, location) { throw { status, location }; }";
 const watch = (text, code) => ({ kind: 'watch', text, ...(code ? { code } : {}) });
 const gotcha = { kind: 'gotcha' };
@@ -16,30 +18,44 @@ const reasoned = (prompt, choices, correct, reveal, reasoning) => ({ kind: 'gues
 
 const nextId = L('// src/routes/invoices/[id]/+page.js', 'export function load({ params }) {', '  const nextId = params.id + 1;', '  const asNumber = Number(params.id) + 1;', '  return { nextId, asNumber };', '}');
 const rest = L('// src/routes/docs/[...path]/+page.js', 'export function load({ params }) {', "  return { segments: params.path.split('/') };", '}');
+const matcher = L('// src/params.js', "import { defineParams } from '@sveltejs/kit/params';", '', 'export const params = defineParams({', '  integer: (param) => (/^\\d+$/.test(param) ? param : undefined),', '});', '', '// src/routes/items/[id=integer]/+page.svelte   /items/42', '// src/routes/items/[slug]/+page.svelte         /items/new', '// src/routes/[[lang]]/home/+page.svelte        /home, /fr/home');
+const groups = L('src/routes/', '├── +layout.svelte', '├── (app)/', '│   ├── +layout.svelte', '│   ├── dashboard/', '│   │   └── +page.svelte', '│   └── settings/', '│       └── +page@.svelte', '└── (shop)/', '    └── cart/', '        └── +page.svelte');
+const eventLoad = L('// src/routes/search/+page.js', 'export async function load({ url, fetch }) {', "  const q = url.searchParams.get('q') ?? '';", "  const res = await fetch('/api/search?q=' + encodeURIComponent(q));", '  return { q, hits: await res.json() };', '}');
 const merge = L('// src/routes/+layout.js', 'export function load() {', "  return { site: { name: 'Inkling', theme: 'dark' }, user: 'Ada' };", '}', '', '// src/routes/pricing/+page.js', 'export function load() {', "  return { site: { name: 'Pricing' } };", '}');
-const parent = L('// src/routes/inbox/+page.js', 'export async function load({ parent }) {', '  const { user } = await parent();', "  return { greeting: 'Hi ' + user.name, user: { name: 'Guest' } };", '}');
+const layoutOnly = L('export function load() {', "  return { site: { name: 'Inkling', theme: 'dark' }, user: 'Ada' };", '}');
+const pageOnly = L('export function load() {', "  return { site: { name: 'Pricing' } };", '}');
+const parent = L('// src/routes/inbox/+page.js', 'export async function load({ parent }) {', "  const stats = fetch('/api/stats');", '  const { user } = await parent();', "  return { greeting: 'Hi ' + user.name, user: { name: 'Guest' } };", '}');
+const bothServer = L('// src/routes/team/+page.server.js', 'export function load() {', "  return { members: 2, since: new Date('2020-01-01') };", '}');
+const bothUniversal = L('// src/routes/team/+page.js', 'export function load({ data }) {', "  return { ...data, label: data.members + ' members' };", '}');
 const total = L('// src/routes/api/total/+server.js', 'export async function POST({ request }) {', '  const { qty } = await request.json();', '  if (!Number.isInteger(qty) || qty < 1) {', "    return Response.json({ error: 'qty must be a positive integer' }, { status: 400 });", '  }', '  return Response.json({ total: qty * 12 }, { status: 201 });', '}');
 const hooks = L('// src/hooks.server.js', 'export async function handle({ event, resolve }) {', "  event.locals.user = { name: 'Ana' };", '  return resolve(event);', '}', '', '// src/routes/account/+page.server.js (called by resolve)', 'export function load({ locals }) {', "  return { name: locals.user?.name ?? 'guest' };", '}');
+const seq = L('// src/hooks.server.js', "import { sequence } from '@sveltejs/kit/hooks';", '', 'const authenticate = async ({ event, resolve }) => {', "  event.locals.user = { name: 'Ana' };", '  return resolve(event);', '};', 'const greet = async ({ event, resolve }) => {', "  event.locals.hello = 'Hi ' + event.locals.user.name;", '  return resolve(event);', '};', '', 'export const handle = sequence(authenticate, greet);');
+const signin = L('// src/hooks.server.js', 'export async function handle({ event, resolve }) {', "  const id = event.cookies.get('session');", '  event.locals.user = id ? await findUser(id) : null;', '  return resolve(event);', '}', '', '// src/routes/api/orders/+server.js', 'export function GET({ locals }) {', "  if (!locals.user) return Response.json({ error: 'sign in' }, { status: 401 });", '  return Response.json({ orders: [] });', '}');
 const action = L('// src/routes/todos/+page.server.js', "import { fail } from '@sveltejs/kit';", "const todos = ['Buy milk', 'Call Ana'];", '', 'export const actions = {', '  add: async ({ request }) => {', '    const data = await request.formData();', "    const title = data.get('title')?.trim();", '    if (!title) return fail(400, { title });', '    todos.push(title);', '    return { success: true };', '  },', '};');
+const enhanceForm = L('<script>', "  import { enhance } from '$app/forms';", '  let { form } = $props();', '</script>', '', '<form method="POST" use:enhance>', '  <input name="title" />', '  <button>Add</button>', '</form>', '<p>{form?.message}</p>');
+const applyForm = L('<script>', "  import { enhance, applyAction } from '$app/forms';", '  let { form } = $props();', '', '  const keepFields = () => async ({ result }) => {', '    await applyAction(result);', '  };', '</script>', '', '<form method="POST" use:enhance={keepFields}>', '  <input name="title" />', '  <button>Add</button>', '</form>');
 const blog = L('// src/routes/blog/[slug]/+page.server.js', "import { error } from '@sveltejs/kit';", "const posts = [{ slug: 'hello', title: 'Hello' }];", '', 'export function load({ params }) {', '  const post = posts.find((p) => p.slug === params.slug);', "  if (!post) error(404, 'Post not found');", '  return { title: post.title };', '}');
+const guard = L('// src/routes/admin/+layout.server.js', "import { error, redirect } from '@sveltejs/kit';", '', 'export function load({ locals, url }) {', '  if (!locals.user) {', "    redirect(303, '/login?next=' + encodeURIComponent(url.pathname));", '  }', "  if (locals.user.role !== 'admin') error(403, 'Admins only');", '  return { user: locals.user };', '}');
 const swallowed = L('// src/routes/invoices/[id]/+page.server.js', "import { error } from '@sveltejs/kit';", '', 'export async function load({ params }) {', '  try {', '    const invoice = null;', "    if (!invoice) error(404, 'Invoice not found');", '    return { invoice };', '  } catch {', "    error(500, 'Could not load invoice');", '  }', '}');
-const guard = L('// src/routes/billing/+page.server.js', "import { error, redirect } from '@sveltejs/kit';", '', 'export function load({ locals, url }) {', "  if (!locals.user) redirect(303, '/login?next=' + url.pathname);", "  if (url.pathname.startsWith('/admin') && locals.user.role !== 'admin') error(403, 'Admins only');", '  return { user: locals.user };', '}');
+const rethrown = L('// src/routes/invoices/[id]/+page.server.js', "import { error, isHttpError, isRedirect } from '@sveltejs/kit';", "import { findInvoice } from '#lib/server/invoices.js';", '', 'export async function load({ params }) {', '  try {', '    const invoice = await findInvoice(params.id);', "    if (!invoice) error(404, 'Invoice not found');", '    return { invoice };', '  } catch (e) {', '    if (isHttpError(e) || isRedirect(e)) throw e;', "    error(500, 'Could not load invoice');", '  }', '}');
+const predicate = L("import { invalidate } from '$app/navigation';", '', '// every load that depends on a URL under /api/tasks', "invalidate((url) => url.pathname.startsWith('/api/tasks'));", '', '// exactly the path /api/tasks, whatever the query', "invalidate((url) => url.pathname === '/api/tasks');");
+const navigation = L('<script>', "  import { goto, afterNavigate } from '$app/navigation';", "  import { page } from '$app/state';", '', "  afterNavigate(() => console.log('now at', page.url.pathname));", '</script>', '', "<button onclick={() => goto('/boards/2')}>Board 2</button>", '<p>Path: {page.url.pathname}</p>');
 const tryLoad = (fn, args) => `try { console.log(JSON.stringify(${fn}(${args}))); } catch (e) { console.log(JSON.stringify(e)); }`;
 
 export const sources = {
-  'svelte-routing': [kit('routing', 'Routing'), kit('advanced-routing', 'Advanced routing (rest parameters)'), kit('load', 'Loading data')],
+  'svelte-routing': [kit('routing', 'Routing'), kit('advanced-routing#Matching', 'Advanced routing: matchers'), kit('advanced-routing#Advanced-layouts', 'Advanced routing: groups and layouts')],
   'svelte-load': [kit('load', 'Loading data'), kit('routing#layout', 'Routing: layouts'), kit('server-only-modules', 'Server-only modules')],
-  'svelte-server': [kit('routing#server', 'Routing: +server'), kit('hooks', 'Hooks'), kit('server-only-modules', 'Server-only modules')],
-  'svelte-actions': [kit('form-actions', 'Form actions'), kit('form-actions#progressive-enhancement', 'Progressive enhancement'), { title: 'MDN: The form element', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/form' }],
-  'svelte-errors': [kit('errors', 'Errors'), kit('load#redirects', 'Loading data: redirects'), kit('routing#error', 'Routing: +error')],
-  'svelte-invalidation': [kit('load#rerunning-load-functions', 'Rerunning load functions'), kit('$app-navigation', '$app/navigation')],
+  'svelte-server': [kit('routing#server', 'Routing: +server'), kit('hooks', 'Hooks'), kit('server-only-modules', 'Server-only modules'), kit('auth', 'Auth')],
+  'svelte-actions': [kit('form-actions', 'Form actions'), kit('form-actions#Progressive-enhancement', 'Progressive enhancement'), kit('configuration', 'Configuration (csrf)'), { title: 'MDN: The form element', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/form' }],
+  'svelte-errors': [kit('errors', 'Errors'), kit('load#Redirects', 'Loading data: redirects'), kit('routing#error', 'Routing: +error'), { title: 'MDN: 303 See Other', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/303' }],
+  'svelte-invalidation': [kit('load#Rerunning-load-functions', 'Rerunning load functions'), kit('$app-navigation', '$app/navigation'), kit('$app-state', '$app/state')],
 };
 
 export default {
   'svelte-routing': [
     explain(
       'SvelteKit: from components to an app',
-      'Svelte builds components; SvelteKit builds whole web apps from them. It decides which page to show for each URL (routing), loads the data a page needs, runs code on a server, handles forms and errors. This course teaches SvelteKit 3. A SvelteKit app is a project of files in agreed places, and SvelteKit calls the functions in them when a request arrives, so these files only run inside such an app. The lessons show them as files; the build checked what each example does by running its functions.',
+      'Svelte builds components; SvelteKit builds whole web apps from them. It decides which page to show for each URL (routing), loads the data a page needs, runs code on a server, handles forms and errors. This course teaches SvelteKit 3. A SvelteKit app is a project of files in agreed places, and SvelteKit calls the functions in them when a request arrives, so these files run only inside such an app. The lessons show them as file listings; the preview in each Watch it run step is only a stand-in component with sample data.',
     ),
     reasoned('A file is at `src/routes/blog/[slug]/+page.svelte`. Which URL does it render?', ['/blog/[slug]', '/blog/hello-world (any value for slug)', '/src/routes/blog'], 1, 'A bracketed folder is a parameter: it matches any one path segment, available as `params.slug`.', 'SvelteKit routing docs: [param] directories define dynamic route parameters.'),
     explain(
@@ -48,22 +64,33 @@ export default {
     ),
     explain(
       'Parameters are strings',
-      'A folder name in square brackets, such as `[id]`, is a parameter: it matches any one segment, and SvelteKit hands the value to the route\'s `load` function as `params.id`. Values come from the URL text, so they are always strings: for /invoices/9, `params.id` is \'9\', and `params.id + 1` joins text to make 91. Convert first, `Number(params.id)`, and check the result is a valid number before trusting it. `load` returns an object, which the page receives as its `data` prop (next lesson).',
+      'A folder name in square brackets, such as `[id]`, is a parameter: it matches any one segment. SvelteKit calls the route\'s `load` function (next lesson) with one object whose `params` member holds the values; `load({ params })` picks `params` out of that object. Values come from the URL text, so they are always strings: for /invoices/9, `params.id` is \'9\', and `params.id + 1` joins text to make 91. Convert first, `Number(params.id)`, and check the result is a valid number before trusting it. What `load` returns reaches the page as its `data` prop.',
       nextId,
       run(nextId, "console.log(JSON.stringify(load({ params: { id: '9' } })));", '{"nextId":"91","asNumber":10}'),
     ),
     explain(
       'Rest parameters',
-      'A folder named `[...path]` is a rest parameter: it matches any number of segments, slashes included, and `params.path` holds them all as one string. For /docs/guides/setup/linux, `params.path` is guides/setup/linux. Splitting it at the slashes with `split(\'/\')` gives an array of the segments, 3 here. Rest parameters suit documentation pages or file browsers, where the depth of the path varies.',
+      'A folder named `[...path]` is a rest parameter: it matches any number of segments, slashes included, and `params.path` holds them all as one string. For /docs/guides/setup/linux, `params.path` is guides/setup/linux. Splitting it at the slashes with `split(\'/\')` gives an array of the segments, 3 here. It also matches zero segments: for /docs, `params.path` is an empty string, and splitting that gives an array of length 1, not 0. Rest parameters suit documentation pages or file browsers, where the depth varies.',
       rest,
-      run(rest, "console.log(load({ params: { path: 'guides/setup/linux' } }).segments.length);", '3'),
+      run(rest, "console.log(load({ params: { path: 'guides/setup/linux' } }).segments.length, load({ params: { path: '' } }).segments.length);", '3 1'),
     ),
-    watch('Press "Render the snippet": this preview stands in for the page, showing the `data.name` its load function would return for /projects/7.', L('<script>', "  let { data = { name: 'Project 7' } } = $props();", '</script>', '', '<h1>{data.name}</h1>')),
+    explain(
+      'Matchers and optional parameters',
+      '`[slug]` also takes /items/rocketship when you wanted numbers. A param matcher narrows it. In SvelteKit 3 you define matchers in `src/params.js` with `defineParams`; a matcher returns the value to accept it, or nothing to reject it. You name it in the folder, `[id=integer]`. If the matcher rejects, SvelteKit tries the other routes, and only then gives 404; routes whose parameter has a matcher rank above plain ones. Double brackets, `[[lang]]`, make a parameter optional: `[[lang]]/home` serves both /home and /fr/home, and `params.lang` is undefined for the first.',
+      matcher,
+      run(matcher, "console.log(params.integer('42'), params.integer('new'));", '42 undefined', 'const defineParams = (m) => m;'),
+    ),
+    explain(
+      'Groups, layouts and special files',
+      'A `+layout.svelte` wraps the pages below it with shared parts such as a header. A folder in parentheses, `(app)`, is a group: its routes share a layout, but the name adds nothing to the URL, so the dashboard is /dashboard. A page named `+page@.svelte` skips the groups\' layouts and uses the root layout only. The files SvelteKit treats specially are `+page.svelte`, `+page.js`, `+page.server.js`, `+layout.svelte`, `+layout.js`, `+layout.server.js`, `+error.svelte` and `+server.js`; any other file in a route folder is ignored, so components can sit beside their page.',
+      groups,
+    ),
+    watch('Press "Render the snippet": this preview is only a stand-in component with sample data, showing the `data.name` the load function would return for /projects/7. The SvelteKit files are in the listings above.', L('<script>', "  let { data = { name: 'Project 7' } } = $props();", '</script>', '', '<h1>{data.name}</h1>')),
     gotcha,
     recap(
-      'Folders in `src/routes` are URL paths; `+page.svelte` is the page for its folder.',
-      'Each segment matches one folder; unmatched URLs give 404.',
-      '`[id]` matches one segment, `[...path]` any number; their values are strings.',
+      'Folders in `src/routes` are URL paths; `+page.svelte` is the page for its folder, and unmatched URLs give 404.',
+      '`[id]` matches one segment, `[...path]` zero or more, `[[lang]]` is optional; their values are strings.',
+      '`[id=integer]` uses a matcher from `src/params.js`; `(group)` folders share a layout without changing the URL.',
     ),
   ],
   'svelte-load': [
@@ -75,13 +102,19 @@ export default {
       { js: L('async function load() {', "  return { title: 'Inventory', items: ['Lamp', 'Desk'] };", '}', 'const data = await load();', 'console.log(data.title, data.items.length);'), output: 'Inventory 2' },
     ),
     explain(
+      'What load receives',
+      'SvelteKit calls `load` with one object, the event, and `load({ url, fetch })` picks members out of it by name (destructuring). The ones used in this chapter: `params`, the route\'s parameter values; `url`, the requested URL, where `url.pathname` is its path (/search for /search?q=lamp) and `url.searchParams` its query; `fetch`, SvelteKit\'s own `fetch`, which also works while rendering on the server; `parent`, the layout data; `depends`, which registers a key (the last lesson). A server load also gets `locals` and `cookies`.',
+      eventLoad,
+      run(eventLoad, "const fetch = async (u) => ({ json: async () => [u] });\nconst data = await load({ url: new URL('http://x/search?q=a b'), fetch });\nconsole.log(data.q + ' | ' + data.hits[0]);", 'a b | /api/search?q=a%20b'),
+    ),
+    explain(
       'Layouts and merged data',
-      'A `+layout.svelte` wraps every page in its folder and below, for shared parts such as a header; it shows the page where it writes `{@render children()}`. A `+layout.js` load provides data too. A page\'s `data` is all the layout loads above it and its own load merged into one object. The merge is shallow: when two return the same key, the page\'s value replaces the layout\'s whole value. In the example, both files export a function named `load`, and the page\'s `site` replaces the layout\'s, so `data.site.theme` is undefined, while `user` comes from the layout.',
+      'A `+layout.svelte` wraps every page in its folder and below; it shows the page where it writes `{@render children()}`. A `+layout.js` or `+layout.server.js` load provides data too. A page\'s `data` is all the layout loads above it and its own load merged into one object. The merge is shallow: when two return the same key, the page\'s value replaces the layout\'s whole value. In the example, both files export a function named `load`, and the page\'s `site` replaces the layout\'s, so `data.site.theme` is undefined, while `user` comes from the layout.',
       merge,
       {
         js: [
-          "const layoutLoad = (() => { function load() { return { site: { name: 'Inkling', theme: 'dark' }, user: 'Ada' }; } return load; })();",
-          "const pageLoad = (() => { function load() { return { site: { name: 'Pricing' } }; } return load; })();",
+          `const layoutLoad = ${fn(layoutOnly)};`,
+          `const pageLoad = ${fn(pageOnly)};`,
           'const data = { ...layoutLoad(), ...pageLoad() };',
           'console.log(data.site.name, data.site.theme, data.user);',
         ].join('\n'),
@@ -90,21 +123,35 @@ export default {
     ),
     explain(
       'Reading layout data: parent',
-      'A page\'s `load` can read the data of the layout loads above it with `await parent()`. That is useful when the page\'s data depends on the layout\'s, such as a greeting for the signed-in user. The page\'s returned object is still merged on top afterwards, so a key it returns replaces the layout\'s. In the example, the greeting is built from the layout\'s user, Ada, but the page also returns `user`, so `data.user.name` is Guest.',
+      'A page\'s `load` can read the data of the layout loads above it with `await parent()`. That is useful when its data depends on the layout\'s, such as a greeting for the signed-in user. The page\'s returned object is still merged on top afterwards, so a key it returns replaces the layout\'s: here the greeting uses the layout\'s user, Ada, but the page also returns `user`, so `data.user.name` is Guest. Awaiting `parent()` waits for the layout loads, so start independent work, like the `fetch` above it, first; otherwise the requests run one after another, a waterfall.',
       parent,
-      run(parent, "const fromLayout = { user: { name: 'Ada' }, flags: ['beta'] };\nconst data = { ...fromLayout, ...(await load({ parent: async () => fromLayout })) };\nconsole.log(data.greeting + ', ' + data.user.name);", 'Hi Ada, Guest'),
+      run(parent, "const fetch = async () => ({});\nconst fromLayout = { user: { name: 'Ada' }, flags: ['beta'] };\nconst data = { ...fromLayout, ...(await load({ parent: async () => fromLayout })) };\nconsole.log(data.greeting + ', ' + data.user.name);", 'Hi Ada, Guest'),
     ),
     explain(
       'Universal and server load',
-      'A `load` in `+page.js` is universal: it runs on the server for the first page a visitor opens, and in the browser when they move to the page by a link. One in `+page.server.js` runs only on the server; the browser fetches its result when needed. Only server-only code may use secrets: database modules under `#lib/server` and private settings from `$app/env/private`. Code in `+page.js` can\'t, since it also runs in the browser, and browser-only features aren\'t safe there either, since it also runs on the server.',
+      'A `load` in `+page.js` is universal. For a visitor\'s first page it runs on the server while the page is rendered, then again in the browser while the page hydrates (becomes interactive), reusing the `fetch` responses; after that it runs in the browser whenever they follow a link to the page. So a `console.log` in it appears twice at first. One in `+page.server.js` runs only on the server. Secrets, such as database modules under `#lib/server` and private settings from `$app/env/private` (the server lesson explains both), belong there; `+page.js` can\'t use them, since it also runs in the browser.',
     ),
-    watch('Press "Render the snippet": this preview stands in for the page with sample `data`, a title and two items.', L('<script>', "  let { data = { title: 'Inventory', items: [{ id: 1, label: 'Lamp' }, { id: 2, label: 'Desk' }] } } = $props();", '</script>', '', '<h1>{data.title}</h1>', '<ul>', '  {#each data.items as item (item.id)}', '    <li>{item.label}</li>', '  {/each}', '</ul>')),
+    explain(
+      'Both files, and what crosses the wire',
+      'A route may have both files. The server `load` runs first, and its result goes not to the page but to the universal `load`, as its `data` argument; the page receives what the universal one returns, so spread `data` to keep it. A server `load` must return data SvelteKit can serialise (turn into text to send to the browser). By default that is anything JSON can hold, plus `Date`, `Map`, `Set`, `BigInt` and `RegExp`; functions and instances of your own classes are not allowed.',
+      L(bothServer, '', bothUniversal),
+      {
+        js: [
+          `const serverLoad = ${fn(bothServer)};`,
+          `const universalLoad = ${fn(bothUniversal)};`,
+          'const data = universalLoad({ data: serverLoad() });',
+          'console.log(data.label, data.since.getFullYear());',
+        ].join('\n'),
+        output: '2 members 2020',
+      },
+    ),
+    watch('Press "Render the snippet": this preview is only a stand-in component with sample `data`, a title and two items.', L('<script>', "  let { data = { title: 'Inventory', items: [{ id: 1, label: 'Lamp' }, { id: 2, label: 'Desk' }] } } = $props();", '</script>', '', '<h1>{data.title}</h1>', '<ul>', '  {#each data.items as item (item.id)}', '    <li>{item.label}</li>', '  {/each}', '</ul>')),
     gotcha,
     recap(
-      '`load` returns the page\'s data; the page reads it as `data` from `$props()`.',
-      'Layout and page data merge shallowly; the page\'s keys replace the layout\'s.',
-      '`await parent()` reads layout data inside a page load.',
-      '`+page.js` runs on server and browser; `+page.server.js` only on the server, so only it may use secrets.',
+      '`load` receives one event object (`params`, `url`, `fetch`, `parent`...) and returns the page\'s data; the page reads it as `data` from `$props()`.',
+      'Layout and page data merge shallowly; the page\'s keys replace the layout\'s. `await parent()` reads layout data but waits for it.',
+      '`+page.js` runs on the server, then again while hydrating, then in the browser on links; `+page.server.js` only on the server, with serialisable results.',
+      'With both files, the server result reaches the page through `data` in the universal `load`.',
     ),
   ],
   'svelte-server': [
@@ -121,76 +168,118 @@ export default {
     ),
     explain(
       'Server-only code',
-      'Secrets such as database passwords must never reach the browser. SvelteKit treats some modules as server-only: anything under `#lib/server` (the `src/lib/server` folder), files named `*.server.js`, and `$app/env/private` (private settings). Only files that run solely on the server may import them: `+page.server.js`, `+layout.server.js`, `+server.js` and `src/hooks.server.js`. Importing one from `+page.svelte`, `+page.js`, or from any module those import, even indirectly (such as `src/lib/format.js` used by a page), is an error, so nothing leaks.',
+      'Secrets such as database passwords must never reach the browser. SvelteKit treats some modules as server-only: anything in a `server` folder outside `src/routes`, such as `src/lib/server` (imported as `#lib/server`), files with `.server` in the name, such as `secrets.server.js`, and `$app/env/private` (private settings). Only files that run solely on the server may import them: `+page.server.js`, `+layout.server.js`, `+server.js` and `src/hooks.server.js`. Importing one from `+page.svelte`, `+page.js`, or from any module those import, even indirectly (such as `src/lib/format.js` used by a page), is an error, so nothing leaks.',
     ),
     explain(
       'Hooks and locals',
-      '`src/hooks.server.js` can export a `handle` function that SvelteKit calls for every request, with the request `event` and a `resolve` function. `resolve(event)` runs the route, its loads and rendering, and returns the response. `event.locals` is an object for passing data, such as the signed-in user, from `handle` to the loads and endpoints of that request. Set it before calling `resolve`: anything assigned afterwards is too late, because the loads have already run. In the example, the order is right, so the page gets Ana.',
+      '`src/hooks.server.js` can export a `handle` function that SvelteKit calls for each request it handles (static files and prerendered pages are served without it), with the request `event` and a `resolve` function. `resolve(event)` runs the route, its loads and rendering, and returns the response. `event.locals` is an object for passing data, such as the signed-in user, from `handle` to the loads and endpoints of that request. Set it before calling `resolve`: anything assigned afterwards is too late, because the loads have already run. Here the order is right, so the page gets Ana.',
       hooks,
       run(hooks, "const event = { locals: {} };\nconsole.log(JSON.stringify(await handle({ event, resolve: (e) => load({ locals: e.locals }) })));", '{"name":"Ana"}'),
     ),
-    watch('Press "Render the snippet": this preview stands in for a page that shows the health endpoint\'s JSON.', L('<script>', "  let { health = { status: 'ok', users: 3 } } = $props();", '</script>', '', '<p>Status: {health.status}, {health.users} users</p>')),
+    explain(
+      'More hooks: sequence, handleFetch, handleError',
+      'Several `handle` functions combine with `sequence(first, second)` from \'@sveltejs/kit/hooks\': the code before `resolve` runs in the order given, and the code after it in reverse. In the example, `authenticate` sets the user before `greet` reads it. `handleFetch` can rewrite a server-side `fetch` made through SvelteKit, for example to call an API at an internal address. `handleError` runs for errors thrown while handling a request: log them there, and return a small object to decide what the visitor sees. Redirects never reach it.',
+      seq,
+      {
+        js: [
+          'const sequence = (...hs) => ({ event, resolve }) => hs.reduceRight((next, h) => (e) => h({ event: e, resolve: next }), resolve)(event);',
+          seq.replace(/^import .*$/gm, '').replace(/^export /gm, ''),
+          'const event = { locals: {} };',
+          'console.log(await handle({ event, resolve: async (e) => e.locals.hello }));',
+        ].join('\n'),
+        output: 'Hi Ana',
+      },
+    ),
+    explain(
+      'Signing visitors in',
+      'A common pattern: `handle` reads the session cookie with `event.cookies.get(...)`, looks the user up, and sets `event.locals.user`; every load and endpoint then checks that one place. Layouts do not protect endpoints: a `+layout` load never runs for a `+server.js` request, so each endpoint, or `handle` itself, must check `locals.user`. In the example, a visitor with a session cookie gets 200 from the orders endpoint, and one without gets 401 (not signed in).',
+      signin,
+      run(signin, "const visitor = (id) => ({ cookies: { get: () => id }, locals: {} });\nconst a = visitor('abc');\nawait handle({ event: a, resolve: async () => 0 });\nconst b = visitor(undefined);\nawait handle({ event: b, resolve: async () => 0 });\nconsole.log(GET(a).status, GET(b).status);", '200 401', "const findUser = async () => ({ name: 'Ana' });"),
+    ),
+    watch('Press "Render the snippet": this preview is only a stand-in component, showing the health endpoint\'s JSON as a page might.', L('<script>', "  let { health = { status: 'ok', users: 3 } } = $props();", '</script>', '', '<p>Status: {health.status}, {health.users} users</p>')),
     gotcha,
     recap(
-      '`+server.js` exports handlers named after methods; a missing method gives 405.',
-      'Validate every value from `request.json()`; answer 400 for bad input.',
+      '`+server.js` exports handlers named after methods; a missing method gives 405. Validate every value from `request.json()`.',
       '`#lib/server`, `*.server.js` and `$app/env/private` may only be imported by server-only files.',
-      'Set `event.locals` in `handle` before `resolve(event)`.',
+      'Set `event.locals` in `handle` before `resolve(event)`; `sequence` combines handlers, and layouts never guard `+server.js`.',
     ),
   ],
   'svelte-actions': [
     reasoned('JavaScript is turned off in the browser. Does a form with a default action still submit?', ['Yes: it posts like a plain HTML form', 'No: actions need `use:enhance`', 'Only with `method="GET"`'], 0, 'Actions handle ordinary form posts; `use:enhance` only improves the experience when JavaScript is available.', 'SvelteKit docs (Form actions, progressive enhancement).'),
     explain(
       'Forms send named fields',
-      'An HTML `<form method="POST">` sends its fields to the server when submitted, without any JavaScript: the browser does it. Only fields with a `name` attribute are sent, under that name; an input with just an `id` sends nothing. In SvelteKit, `+page.server.js` exports `actions`, functions that receive these posts. `await request.formData()` gives the fields, and `data.get(\'title\')` reads one by its name; a field that wasn\'t sent gives `null`. A form posting to the page runs the action called `default`.',
+      'An HTML `<form method="POST">` sends its fields to the server when submitted, without any JavaScript: the browser does it, to the current URL unless the form has an `action` attribute. Only fields with a `name` attribute are sent, under that name; an input with just an `id` sends nothing. In SvelteKit, `+page.server.js` exports `actions`, functions that receive these posts. `await request.formData()` gives the fields, and `data.get(\'title\')` reads one by its name; a field that wasn\'t sent gives `null`. A form posting to the page runs the action called `default`.',
       L('// src/routes/tickets/+page.server.js', 'export const actions = {', '  default: async ({ request }) => {', '    const data = await request.formData();', "    return { title: data.get('title'), note: data.get('note') };", '  },', '};'),
       run(L('const actions = {', '  default: async ({ request }) => {', '    const data = await request.formData();', "    return { title: data.get('title'), note: data.get('note') };", '  },', '};'), "const fields = new Map([['title', 'Fix login']]);\nconst request = { formData: async () => ({ get: (k) => fields.get(k) ?? null }) };\nconsole.log(JSON.stringify(await actions.default({ request })));", '{"title":"Fix login","note":null}'),
     ),
     explain(
       'Results reach the page as form',
-      'What an action returns is passed to the page as its `form` prop (`let { form } = $props();`), and the page is shown again with it. To report a problem, return `fail(400, { missing: true })` from \'@sveltejs/kit\': the status says the request failed, and the object becomes `form`, so the page can show "Title required". A `fail` is not an error: it doesn\'t show the error page, and the page\'s `data` is unchanged. Without JavaScript, the browser receives the re-rendered page as the answer to its post, at the same URL.',
+      'What an action returns is passed to the page as its `form` prop (`let { form } = $props();`), and the page is shown again with it. To report a problem, return `fail(400, { missing: true })` from \'@sveltejs/kit\': the status says the request failed, and the object becomes `form`, so the page can show "Title required". Tests such as `email.includes(\'@\')`, true when the text contains an @, decide when to fail. A `fail` is not an error: it doesn\'t show the error page, and the page\'s `data` is unchanged. Without JavaScript, the browser receives the re-rendered page as the answer to its post.',
     ),
     explain(
-      'use:enhance and named actions',
-      '`use:enhance` on the form, imported from \'$app/forms\', submits in the background when JavaScript is on: no full page reload, the page stays where it is, and `form` is updated with the result. After a successful action it also reruns the page\'s loads, so a list on the page shows the new item. A page can have several actions; `action="?/add"` on the form calls the one named `add`. In the example, posting Tea, spaces only and Rice adds two todos, so the list has 4.',
+      'use:enhance',
+      '`use:enhance` on the form, imported from \'$app/forms\', submits it in the background when JavaScript is on. (`use:` attaches behaviour to an element; here, the form.) The page stays where it is, with no full reload, and `form` is updated with the result. After a successful action it also clears the form and reruns the page\'s loads, so a list on the page shows the new item. After a `fail` it does neither: the fields keep what the visitor typed, and the loads stay as they were.',
+      enhanceForm,
+    ),
+    explain(
+      'Named actions',
+      'A page can have several actions, exported by name. `action="?/add"` on the form calls the one named `add`, and a button\'s `formaction` can pick another. A page has either a `default` action or named ones, not both. Without JavaScript, the answer page then sits at /todos?/add instead of /todos. The `todos` array is module state: it lives as long as the server runs, unlike `locals`, which is rebuilt for each request. In the example, posting Tea, spaces only and Rice adds two todos, so the list has 4.',
       action,
       run(action, "for (const t of ['Tea', '   ', 'Rice']) {\n  const request = { formData: async () => ({ get: () => t }) };\n  console.log(JSON.stringify(await actions.add({ request })));\n}\nconsole.log(todos.length);", '{"success":true}\n{"status":400,"data":{"title":""}}\n{"success":true}\n4', 'const fail = (status, data) => ({ status, data });'),
     ),
-    watch('Press "Render the snippet": this preview stands in for the page after a failed post, showing the message from `form`.', L('<script>', "  let { form = { message: 'Write something first' } } = $props();", '</script>', '', '<form method="POST">', '  <textarea name="text"></textarea>', '  <button>Post</button>', '</form>', '<p>{form?.message}</p>')),
+    explain(
+      'After a successful post',
+      'An action can end with `redirect(303, \'/todos/7\')`, which works as in a load: the visitor goes to the new page. For other behaviour, give `use:enhance` a function that returns a callback. A returned callback replaces the default: call `update()` inside it to get the default back, or `applyAction(result)` to only put the result into `form` (and follow a redirect), without clearing the form or rerunning loads. In the example, the fields and loads are left alone.',
+      applyForm,
+    ),
+    explain(
+      'POST only, and the origin check',
+      'Actions answer only POST. A form without `method="POST"` sends GET, which never runs an action, so the page just loads again. Posts from other sites are blocked too: in production, SvelteKit compares the request\'s `Origin` header with your own site and refuses a cross-site form post with 403 Forbidden (you may not do this). That defends against cross-site request forgery, where another site makes a visitor\'s browser submit your form. A site that must accept such posts lists their origins in `csrf.trustedOrigins` in its config.',
+    ),
+    watch('Press "Render the snippet": this preview is only a stand-in component, showing the message from `form` after a failed post.', L('<script>', "  let { form = { message: 'Write something first' } } = $props();", '</script>', '', '<form method="POST">', '  <textarea name="text"></textarea>', '  <button>Post</button>', '</form>', '<p>{form?.message}</p>')),
     gotcha,
     recap(
-      'Forms send fields by `name`; an action reads them with `request.formData()`.',
-      'The action\'s return value is the page\'s `form`; `fail(status, data)` reports problems without an error page.',
-      'Without JavaScript the browser posts and gets the re-rendered page; `use:enhance` does it without a reload and reruns loads on success.',
-      '`action="?/name"` calls a named action.',
+      'Forms send fields by `name`; an action reads them with `request.formData()`; its return value is the page\'s `form`, and `fail(status, data)` reports problems without an error page.',
+      '`use:enhance` posts without a reload; on success it clears the form and reruns loads, on `fail` it does neither. `action="?/name"` calls a named action.',
+      'Actions are POST only; cross-site form posts get 403 unless the origin is trusted.',
     ),
   ],
   'svelte-errors': [
     reasoned('A load function calls `error(404, "Not found")` inside a `try { … } catch {}`. What happens?', ['The 404 page is shown', 'The catch swallows it and load carries on', 'The build fails'], 1, '`error()` works by throwing; an empty catch catches it like any other exception.', 'SvelteKit docs: error() and redirect() throw; a try/catch must rethrow them.'),
     explain(
       'error() stops the load',
-      '`error(404, \'Post not found\')`, from \'@sveltejs/kit\', throws: the `load` stops at that line, so code after it never runs (here, `post.title` would have failed). SvelteKit catches it and shows an error page with that status and message. The page shown is the nearest `+error.svelte` above the route: for a load in `routes/blog/[slug]`, `routes/blog/+error.svelte` wins over `routes/+error.svelte`. Errors in the root layout use a fallback page instead.',
+      '`error(404, \'Post not found\')`, from \'@sveltejs/kit\', throws: the `load` stops at that line, so code after it never runs. (`posts.find(fn)` returns the first item for which `fn` is true, or undefined.) SvelteKit shows an error page with that status and message: the closest `+error.svelte`, starting in the route\'s own folder and walking up, so `routes/blog/[slug]`, then `routes/blog`, then `routes`. For a failing layout load, the search starts above that layout. If the root layout\'s load fails, SvelteKit uses `src/error.html`, a plain static page.',
       blog,
       run(blog, `${tryLoad('load', "{ params: { slug: 'hello' } }")}\n${tryLoad('load', "{ params: { slug: 'missing' } }")}`, '{"title":"Hello"}\n{"status":404,"message":"Post not found"}', ERR),
     ),
     explain(
       'redirect() and the order of checks',
-      '`redirect(303, \'/login\')` also throws, and sends the visitor to another URL instead of showing the page; 303 is the usual status after a form post or for "go and sign in". Because each helper ends the load where it is called, the order of the checks decides what a visitor gets. In the example, an anonymous visitor is redirected before the admin check is reached; a member at /admin/users gets 403; an admin gets the data.',
+      '`redirect(303, \'/login\')` also throws, and sends the visitor to another URL instead of showing the page. Each helper ends the load where it is called, so the order of the checks decides what a visitor gets. This layout load guards everything under /admin. `url` is the requested URL, `url.pathname` its path; `encodeURIComponent` escapes characters such as `/` so the path travels safely inside the query. An anonymous visitor is redirected before the role check; a member gets 403 Forbidden (you may not see this page); an admin gets the data.',
       guard,
-      run(guard, `${tryLoad('load', "{ locals: {}, url: { pathname: '/admin/users' } }")}\n${tryLoad('load', "{ locals: { user: { role: 'member' } }, url: { pathname: '/admin/users' } }")}\n${tryLoad('load', "{ locals: { user: { role: 'admin' } }, url: { pathname: '/admin/users' } }")}`, '{"status":303,"location":"/login?next=/admin/users"}\n{"status":403,"message":"Admins only"}\n{"user":{"role":"admin"}}', ERR),
+      run(guard, `${tryLoad('load', "{ locals: {}, url: { pathname: '/admin/users' } }")}\n${tryLoad('load', "{ locals: { user: { role: 'member' } }, url: { pathname: '/admin/users' } }")}\n${tryLoad('load', "{ locals: { user: { role: 'admin' } }, url: { pathname: '/admin/users' } }")}`, '{"status":303,"location":"/login?next=%2Fadmin%2Fusers"}\n{"status":403,"message":"Admins only"}\n{"user":{"role":"admin"}}', ERR),
+    ),
+    explain(
+      'Which redirect status',
+      'The number tells the browser how to follow. 303 See Other means "fetch the new URL with GET", the right choice after a form post, because refreshing the new page then does not send the form again. 307 Temporary Redirect repeats the original method and body, so a POST would be sent again. 301 Moved Permanently says the move is forever: browsers and search engines remember it, so keep it for URLs that really moved. If the login page sends visitors back to the `next` value, follow it only when it starts with `/` and not `//`, or a link could send them to another site.',
     ),
     explain(
       'try/catch catches them too',
-      'Since `error()` and `redirect()` work by throwing, a surrounding `try...catch` catches them like any other error. In the example, finding nothing calls `error(404, ...)` inside `try`, the `catch` catches it and calls `error(500, ...)`, so the visitor gets 500 instead of 404. Keep these calls outside `try` blocks, or rethrow what you didn\'t mean to catch. Any other error thrown in a load, such as a TypeError, is unexpected: SvelteKit answers 500 with a generic "Internal Error" message, hiding the details.',
+      'Since `error()` and `redirect()` work by throwing, a surrounding `try...catch` catches them like any other error. In the example, finding nothing calls `error(404, ...)` inside `try`, the `catch` catches it and calls `error(500, ...)`, so the visitor gets 500 instead of 404. Keep these calls outside `try` blocks, or rethrow what you didn\'t mean to catch (next part).',
       swallowed,
       run(swallowed, "try { await load({ params: { id: '999' } }); } catch (e) { console.log(e.status); }", '500', ERR),
     ),
-    watch('Press "Render the snippet": this preview stands in for the error page for a missing project, showing the status and message.', L('<script>', "  let { status = 404, message = 'Project not found' } = $props();", '</script>', '', '<h1>{status}</h1>', '<p>{message}</p>')),
+    explain(
+      'Rethrowing, and unexpected errors',
+      'When a `try` must surround these calls, rethrow them: `isHttpError(e)` is true for what `error()` threw, `isRedirect(e)` for what `redirect()` threw. Only real failures then become your own answer. Any other error nobody expected, such as a TypeError, is unexpected: SvelteKit answers 500 with the generic message "Internal Error", hiding the details from visitors, and passes it to the `handleError` hook (previous lesson) for logging. In the example, a missing invoice gives 404, and a failing database 500.',
+      rethrown,
+      run(rethrown, "for (const id of ['999', '5']) {\n  try { await load({ params: { id } }); } catch (e) { console.log(e.status); }\n}", '404\n500', `${ERR}\nconst isHttpError = (e) => !(e instanceof Error) && e.message !== undefined;\nconst isRedirect = (e) => e.location !== undefined;\nconst findInvoice = async (id) => { if (id === '5') throw new TypeError('db down'); return null; };`),
+    ),
+    watch('Press "Render the snippet": this preview is only a stand-in component for the error page of a missing project, showing the status and message.', L('<script>', "  let { status = 404, message = 'Project not found' } = $props();", '</script>', '', '<h1>{status}</h1>', '<p>{message}</p>')),
     gotcha,
     recap(
-      '`error(status, msg)` and `redirect(status, url)` throw, ending the load at that line.',
-      'The nearest `+error.svelte` above the route shows the error.',
-      'A `try...catch` around them swallows them; other thrown errors become a 500.',
+      '`error(status, msg)` and `redirect(status, url)` throw, ending the load at that line; the closest `+error.svelte` shows the error, and `src/error.html` covers the root layout.',
+      'After a form post, redirect with 303 (GET), not 307 or 301.',
+      'A `try...catch` swallows them: keep them outside `try` or rethrow with `isHttpError`/`isRedirect`; other thrown errors become a generic 500.',
     ),
   ],
   'svelte-invalidation': [
@@ -201,7 +290,13 @@ export default {
     ),
     explain(
       'depends and invalidate',
-      'To rerun loads on purpose, for example after data changed on the server, a load declares a dependency with `depends(\'app:board\')`, a made-up key of the form name:something. Calling `invalidate(\'app:board\')`, imported from \'$app/navigation\', reruns every load on the current page that depends on that key, layouts included, and the page shows the new data, without a reload. A universal load (`+page.js`, `+layout.js`) that calls `fetch(url)` depends on that exact URL, query included, so `invalidate(\'/api/tasks?status=open\')` matches it and `invalidate(\'/api/tasks\')` doesn\'t. A server load never depends on a fetched URL: give it `depends(...)`.',
+      'To rerun loads on purpose, for example after data changed on the server, a load declares a dependency with `depends(\'app:board\')`, a made-up key of the form name:something. Calling `invalidate(\'app:board\')`, imported from \'$app/navigation\', reruns every load on the current page that depends on that key, layouts included, and the page shows the new data, without a reload. A universal load (`+page.js`, `+layout.js`) that calls `fetch(url)` depends on that exact URL, query included, so `invalidate(\'/api/cards?col=todo\')` matches it and `invalidate(\'/api/cards\')` doesn\'t. A server load never depends on a fetched URL: give it `depends(...)`.',
+    ),
+    explain(
+      'Matching many URLs',
+      '`invalidate` also accepts a function. SvelteKit calls it with the URL of each dependency of the page\'s loads, and reruns every load for which it returns true. That is how to match all of /api/tasks whatever its query: test `url.pathname`. `url.pathname.startsWith(\'/api/tasks\')` is true when the path begins with that text, so it also matches /api/tasks/7; `url.pathname === \'/api/tasks\'` matches that one path with any query. In the example, the first test is true for /api/tasks?status=open and /api/tasks/7 but false for /api/users; the second only for the first.',
+      predicate,
+      run(predicate, '', 'true true false\ntrue false false', "const invalidate = (test) => console.log(['/api/tasks?status=open', '/api/tasks/7', '/api/users'].map((p) => test(new URL(p, 'http://x'))).join(' '));"),
     ),
     explain(
       'Wait before you invalidate',
@@ -209,13 +304,17 @@ export default {
       L('// src/routes/board/+page.svelte (script)', '//   async function addCard() {', "//     await fetch('/api/cards', { method: 'POST', body });", "//     await invalidate('app:board');", '//   }'),
       { js: L('const log = [];', "const post = () => new Promise((r) => setTimeout(() => { log.push('saved'); r(); }, 10));", "const invalidate = async () => log.push('reloaded');", 'post(); await invalidate();', 'console.log(log.join());', 'await new Promise((r) => setTimeout(r, 20));', 'log.length = 0;', 'await post(); await invalidate();', 'console.log(log.join());'), output: 'reloaded\nsaved,reloaded' },
     ),
-    watch('Press "Render the snippet": this preview stands in for the board with sample cards.', L('<script>', "  let { data = { cards: [{ id: 1, title: 'Plan' }, { id: 2, title: 'Build' }] } } = $props();", '</script>', '', '<ul>', '  {#each data.cards as card (card.id)}', '    <li>{card.title}</li>', '  {/each}', '</ul>')),
+    explain(
+      'Links, goto and the page',
+      'Following an `<a href>` link inside the app is a client-side navigation: SvelteKit swaps the page without a reload and reruns the loads that need it. `goto(url)` does the same from code and returns a promise. `afterNavigate(callback)` runs the callback when the component mounts and after every navigation, so call it while the component is being set up. `page` from \'$app/state\' is a reactive object, `page.url`, `page.params`, `page.data` and `page.form` among its members: `{page.url.pathname}` in a template updates on every navigation.',
+      navigation,
+    ),
+    watch('Press "Render the snippet": this preview is only a stand-in component for the board, showing sample cards.', L('<script>', "  let { data = { cards: [{ id: 1, title: 'Plan' }, { id: 2, title: 'Build' }] } } = $props();", '</script>', '', '<ul>', '  {#each data.cards as card (card.id)}', '    <li>{card.title}</li>', '  {/each}', '</ul>')),
     gotcha,
     recap(
       'On navigation, only loads whose params, url parts or parent changed rerun.',
-      '`depends(key)` + `invalidate(key)` rerun the loads that depend on the key.',
-      'A universal load that calls `fetch(url)` depends on that exact URL; a server load needs `depends(key)`.',
-      '`invalidate` reruns at once and changes no server data: await your change first.',
+      '`depends(key)` + `invalidate(key)` rerun the loads that depend on the key; `invalidate(fn)` matches dependency URLs with a test. A universal load that calls `fetch(url)` depends on that exact URL; a server load needs `depends(key)`.',
+      '`invalidate` reruns at once and changes no server data: await your change first. Links and `goto` navigate in the app; `page` from `$app/state` follows the current page.',
     ),
   ],
 };

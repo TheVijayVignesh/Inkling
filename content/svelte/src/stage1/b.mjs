@@ -1,11 +1,11 @@
 // ---------- svelte-events ----------
 const stepper = `<script>
   let count = $state(0);
-  let step = $state(2);
+  let step = $state(3);
 </script>
 
 <button onclick={() => (count += step)}>Add</button>
-<button onclick={() => (step = 5)}>Bigger steps</button>
+<button onclick={() => (step = 7)}>Bigger steps</button>
 <p>{count}</p>`;
 
 const searchBug = `<script>
@@ -26,7 +26,7 @@ const stepperApp = `<script>
   let qty = $state(1);
 </script>
 
-<Stepper value={qty} onchange={(next) => (qty = next * 2)} />
+<Stepper value={qty} onchange={(next) => (qty = next * 3)} />
 <p>Quantity: {qty}</p>`;
 
 const removeList = `<script>
@@ -39,7 +39,7 @@ const removeList = `<script>
 {/each}`;
 const removeApp = (attr) => `<script>
   import List from './List.svelte';
-  let items = $state([{ id: 1, name: 'Tea' }, { id: 2, name: 'Cake' }]);
+  let items = $state([{ id: 7, name: 'Pen' }, { id: 9, name: 'Ink' }]);
   function remove(id) {
     items = items.filter((i) => i.id !== id);
   }
@@ -50,8 +50,64 @@ const removeAttrs = ['remove', '(id) => remove(id)', '() => remove', '() => remo
 const removeCheck = (attr, removed) => ({
   files: { 'App.svelte': removeApp(attr), 'List.svelte': removeList },
   actions: [{ click: 'button:nth-of-type(2)' }],
-  text: removed ? 'Tea Remove' : 'Tea RemoveCake Remove',
+  text: removed ? 'Pen Remove' : 'Pen RemoveInk Remove',
 });
+
+const itemList = `<script>
+  let { items, onpick } = $props();
+</script>
+
+{#each items as item (item.id)}
+  <button onclick={() => onpick(item.title)}>{item.title}</button>
+{/each}`;
+const itemApp = `<script>
+  import ItemList from './ItemList.svelte';
+  const items = [{ id: 1, title: 'Tea' }, { id: 2, title: 'Cake' }];
+  let picked = $state(null);
+</script>
+
+<ItemList {items} onpick={(v) => (picked = v)} />
+<p>{items.find((i) => i.id === picked)?.title ?? 'nothing'}</p>`;
+
+// The build's jsdom runner has no HTMLMediaElement, which Svelte checks when it attaches a non-delegated listener such as
+// `onclickcapture` (real browsers have it). This harness App defines it before the component under test is mounted.
+const capHarness = (name) => `<script>
+  import ${name} from './${name}.svelte';
+  globalThis.HTMLMediaElement ??= class {};
+</script>
+
+<${name} />`;
+
+const likeBug = `<script>
+  let likes = $state(0);
+</script>
+
+<button onClick={() => likes++}>Likes: {likes}</button>`;
+
+const saveChild = `<script>
+  let { onclick, ...rest } = $props();
+</script>
+
+<button {...rest}>Save</button>`;
+const saveApp = `<script>
+  import Save from './Save.svelte';
+  let saved = $state(0);
+</script>
+
+<Save onclick={() => saved++} title="Save" />
+<p>Saved: {saved}</p>`;
+
+const nestedClicks = `<section
+  onclickcapture={() => console.log('section capture')}
+  onclick={() => console.log('section')}
+>
+  <div
+    onclick={() => console.log('div')}
+    onclickcapture={() => console.log('div capture')}
+  >
+    <button onclick={() => console.log('button')}>Go</button>
+  </div>
+</section>`;
 
 // ---------- svelte-bindings ----------
 const qtyInput = `<script>
@@ -559,16 +615,16 @@ export default [
       {
         key: 'a',
         type: 'short_answer',
-        prompt: `The buttons are clicked in this order: Add, Bigger steps, Add, Add. What number does the paragraph show at the end?\n\n\`\`\`svelte\n${stepper}\n\`\`\``,
-        answerKey: { accept: ['12'], match: 'number' },
+        prompt: `The buttons are clicked in this order: Add, Add, Bigger steps, Add. What number does the paragraph show at the end?\n\n\`\`\`svelte\n${stepper}\n\`\`\``,
+        answerKey: { accept: ['13'], match: 'number' },
         difficulty: 1,
         hints: ['The second button does not change `count`; it changes what each later Add click contributes.'],
         verify: {
           checks: [
             {
               files: { 'App.svelte': stepper },
-              actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }, { click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(1)' }],
-              texts: ['Add Bigger steps 0', 'Add Bigger steps 2', 'Add Bigger steps 2', 'Add Bigger steps 7', 'Add Bigger steps 12'],
+              actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }, { click: 'button:nth-of-type(1)' }],
+              texts: ['Add Bigger steps 0', 'Add Bigger steps 3', 'Add Bigger steps 6', 'Add Bigger steps 6', 'Add Bigger steps 13'],
             },
           ],
         },
@@ -589,12 +645,12 @@ export default [
       {
         key: 'c',
         type: 'mcq',
-        prompt: `A Stepper child calls the callback it receives; the parent passes a function that doubles. The + button is clicked twice. What does the paragraph show?\n\n\`\`\`svelte\n<!-- Stepper.svelte -->\n${stepperChild}\n\n<!-- App.svelte -->\n${stepperApp}\n\`\`\``,
+        prompt: `A Stepper child calls the callback it receives; the parent passes a function that triples. The + button is clicked twice. What does the paragraph show?\n\n\`\`\`svelte\n<!-- Stepper.svelte -->\n${stepperChild}\n\n<!-- App.svelte -->\n${stepperApp}\n\`\`\``,
         choices: [
           '`Quantity: 3`, because every click adds one to the quantity',
-          '`Quantity: 5`, because only the first click is doubled',
-          '`Quantity: 10`, because each click passes value + 1 and the parent doubles it',
-          '`Quantity: 4`, because the second click passes the same number again',
+          '`Quantity: 7`, because only the first click is tripled',
+          '`Quantity: 21`, because each click passes value + 1 and the parent triples it',
+          '`Quantity: 6`, because the second click passes the same number again',
         ],
         answerKey: { correct: 2 },
         difficulty: 3,
@@ -604,7 +660,7 @@ export default [
             {
               files: { 'App.svelte': stepperApp, 'Stepper.svelte': stepperChild },
               actions: [{ click: 'button' }, { click: 'button' }],
-              texts: ['+ 1 Quantity: 1', '+ 4 Quantity: 4', '+ 10 Quantity: 10'],
+              texts: ['+ 1 Quantity: 1', '+ 6 Quantity: 6', '+ 21 Quantity: 21'],
             },
           ],
         },
@@ -612,12 +668,89 @@ export default [
       {
         key: 'd',
         type: 'multi_select',
-        prompt: `List calls \`onremove(item.id)\` when its Remove button is pressed. The parent below fills in the attribute marked \`ATTR\`. Which values for it make pressing the Remove button next to Cake remove only Cake from the list?\n\n\`\`\`svelte\n<!-- List.svelte -->\n${removeList}\n\n<!-- App.svelte -->\n${removeApp('ATTR')}\n\`\`\``,
+        prompt: `List calls \`onremove(item.id)\` when its Remove button is pressed. The parent below fills in the attribute marked \`ATTR\`. Which values for it make pressing the Remove button next to Ink remove only Ink from the list?\n\n\`\`\`svelte\n<!-- List.svelte -->\n${removeList}\n\n<!-- App.svelte -->\n${removeApp('ATTR')}\n\`\`\``,
         choices: removeAttrs.map((a) => '`' + a + '`'),
         answerKey: { correct: [0, 1] },
         difficulty: 4,
         hints: ['A callback prop is only useful if the value passed in is itself a function that accepts the id and does the removal.'],
         verify: { checks: removeAttrs.map((a, i) => removeCheck(a, i <= 1)) },
+      },
+      {
+        key: 'e',
+        type: 'spot_error',
+        prompt: `The page renders \`<ItemList {items} onpick={(v) => (picked = v)} />\`, where \`items\` is \`[{ id: 1, title: 'Tea' }, { id: 2, title: 'Cake' }]\`, and shows \`items.find((i) => i.id === picked)?.title ?? 'nothing'\` (\`find\` returns the first item for which the function returns true, or \`undefined\`). After the user clicks Cake, the page shows \`nothing\`. \`{#each}\` repeats its markup once per item. Click the line responsible.\n\n\`\`\`svelte\n${itemList}\n\`\`\``,
+        answerKey: { lines: [6] },
+        difficulty: 4,
+        hints: ['Compare what line 6 sends to the parent with what the parent compares it against.'],
+        verify: {
+          as: 'ItemList.svelte',
+          entry: 'App.svelte',
+          files: { 'App.svelte': itemApp },
+          actions: [{ click: 'button:nth-of-type(2)' }],
+          fix: { line: 6, text: '  <button onclick={() => onpick(item.id)}>{item.title}</button>' },
+          intended: { texts: ['TeaCake nothing', 'TeaCake Cake'] },
+        },
+      },
+      {
+        key: 'f',
+        type: 'spot_error',
+        prompt: `Each click on the button should raise the number of likes by one, but the count never changes. Click the line responsible.\n\n\`\`\`svelte\n${likeBug}\n\`\`\``,
+        answerKey: { lines: [5] },
+        difficulty: 4,
+        hints: ['The handler body is fine and `likes` is state; look at how the attribute that carries the handler is spelled.'],
+        verify: {
+          as: 'Like.svelte',
+          entry: 'App.svelte',
+          files: { 'App.svelte': capHarness('Like') },
+          actions: [{ click: 'button' }, { click: 'button' }],
+          fix: { line: 5, text: '<button onclick={() => likes++}>Likes: {likes}</button>' },
+          intended: { texts: ['Likes: 0', 'Likes: 1', 'Likes: 2'] },
+        },
+      },
+      {
+        key: 'g',
+        type: 'mcq',
+        prompt: `\`Save.svelte\` is shown first, then the page that renders it. The user clicks Save twice. What does the paragraph show?\n\n\`\`\`svelte\n<!-- Save.svelte -->\n${saveChild}\n\n<!-- App.svelte -->\n${saveApp}\n\`\`\``,
+        choices: [
+          '`Saved: 2`, because every prop in `rest` reaches the button',
+          '`Saved: 0`, because `onclick` was taken out of `rest` and never put on the button',
+          '`Saved: 1`, because only the first click is delivered',
+          'An error, because `onclick` is declared but never used',
+        ],
+        answerKey: { correct: 1 },
+        difficulty: 5,
+        hints: ['Named props are left out of `rest`. Which props does `rest` hold here, and which of them does the button receive?'],
+        verify: {
+          checks: [
+            {
+              files: { 'App.svelte': saveApp, 'Save.svelte': saveChild },
+              actions: [{ click: 'button' }, { click: 'button' }],
+              texts: ['Save Saved: 0', 'Save Saved: 0', 'Save Saved: 0'],
+            },
+            {
+              files: { 'App.svelte': saveApp, 'Save.svelte': saveChild.replace('<button {...rest}>', '<button {onclick} {...rest}>') },
+              actions: [{ click: 'button' }, { click: 'button' }],
+              texts: ['Save Saved: 0', 'Save Saved: 1', 'Save Saved: 2'],
+            },
+          ],
+        },
+      },
+      {
+        key: 'h',
+        type: 'mcq',
+        prompt: `The user clicks the Go button once. In what order does the console print?\n\n\`\`\`svelte\n${nestedClicks}\n\`\`\``,
+        choices: [
+          '`button`, `div`, `section`, `section capture`, `div capture`',
+          '`section capture`, `div capture`, `button`, `div`, `section`',
+          '`section`, `div`, `button`, `div capture`, `section capture`',
+          '`section capture`, `section`, `div capture`, `div`, `button`',
+        ],
+        answerKey: { correct: 1 },
+        difficulty: 5,
+        hints: ['Capture handlers run on the way down from the outermost element; plain `onclick` handlers run on the way back up.'],
+        verify: {
+          checks: [{ files: { 'App.svelte': capHarness('Nested'), 'Nested.svelte': nestedClicks }, actions: [{ click: 'button' }], logs: 'section capture\ndiv capture\nbutton\ndiv\nsection' }],
+        },
       },
     ],
   },

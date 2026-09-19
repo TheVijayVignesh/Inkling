@@ -1,13 +1,23 @@
 const F = (code) => '```svelte\n' + code + '\n```';
 
 // ---------- svelte-components ----------
-const cartHeader = `<script>
-  let items = ['pen', 'ink', 'pad'];
-  const label = 'Cart';
+const rowChild = `<script>
+  console.log('row created');
 </script>
 
-<h2>{label}: {items.length} item{items.length === 1 ? '' : 's'}</h2>
-<p>{items[1].toUpperCase()}</p>`;
+<li>Row</li>`;
+const rowModuleChild = `<script module>
+  console.log('row created');
+</script>
+
+<li>Row</li>`;
+const rowApp = `<script>
+  import Row from './Row.svelte';
+</script>
+
+<Row />
+<Row />
+<Row />`;
 
 const productCard = `<script>
   import Badge from './Badge.svelte';
@@ -23,12 +33,31 @@ const counter = `<script>
 
 <button onclick={() => clicks++}>{clicks}</button>`;
 
-const priceVariant = (markup) => `<script>
-  const price = 20;
-  const qty = 3;
+const ticketChild = `<script module>
+  console.log('module');
+  let issued = 0;
 </script>
 
-${markup}`;
+<script>
+  issued += 1;
+  let mine = issued;
+  console.log('ticket', mine);
+</script>
+
+<p>Ticket {mine}</p>`;
+const ticketApp = `<script>
+  import Ticket from './Ticket.svelte';
+</script>
+
+<Ticket />
+<Ticket />
+<Ticket />`;
+
+const moduleCounter = `<script module>
+  let clicks = $state(0);
+</script>
+
+<button onclick={() => clicks++}>{clicks}</button>`;
 
 // ---------- svelte-props ----------
 const priceTag = `<script>
@@ -37,23 +66,49 @@ const priceTag = `<script>
 
 <p>{amount + tax} {currency}</p>`;
 
-const greeting = `<script>
-  let { name = 'guest' } = $props();
-</script>
-
-<p>[{name}]</p>`;
-
 const buttonForward = `<script>
   let { label, ...rest } = $props();
 </script>
 
 <button>{label}</button>`;
 
-const chip = `<script>
-  let { label, size = 'm', ...rest } = $props();
+const pill = `<script>
+  let { text, tone = 'calm', ...rest } = $props();
 </script>
 
-<button class={size} {...rest}>{label}</button>`;
+<button class={tone} {...rest}>{text}</button>`;
+
+const note = `<script>
+  let { text = 'empty' } = $props();
+</script>
+
+<p>[{text}]</p>`;
+
+const panelSpread = `<script>
+  let { ...rest } = $props();
+</script>
+
+<div {...rest} class="panel" role="region">Hi</div>`;
+
+const renameBlank = `<script>
+  let { ___: klass = 'plain', title } = $props();
+</script>
+
+<button class={klass} title={title}>Go</button>`;
+
+const priceChild = `<script>
+  let { price } = $props();
+  let label = 'Price: ' + price;
+</script>
+
+<p>{label} / {price}</p>`;
+const priceParent = `<script>
+  import PriceTag from './PriceTag.svelte';
+  let price = $state(5);
+</script>
+
+<button onclick={() => price++}>Raise</button>
+<PriceTag {price} />`;
 
 // ---------- svelte-bindable ----------
 const stepper = `<script>
@@ -102,6 +157,27 @@ const dialogChild = `<script>
   <button onclick={() => (open = false)}>Close</button>
 {/if}`;
 
+const fieldWrap = `<script>
+  import TextField from './TextField.svelte';
+  let { value = $bindable('') } = $props();
+</script>
+
+<TextField {value} />`;
+const fieldApp = `<script>
+  import Field from './Field.svelte';
+  let name = $state('');
+</script>
+
+<Field bind:value={name} />
+<p>Hello {name}</p>`;
+const unsetApp = (init) => `<script>
+  import Stepper from './Stepper.svelte';
+  let seats = ${init};
+</script>
+
+<Stepper bind:count={seats} />
+<p>Seats: {seats}</p>`;
+
 // ---------- svelte-state ----------
 const steps = `<script>
   let steps = $state([]);
@@ -110,29 +186,65 @@ const steps = `<script>
 <button onclick={() => steps.push(steps.length + 1)}>Add step</button>
 <p>{steps.length}: {steps.join(',')}</p>`;
 
-const seatsBug = `<script>
-  let { capacity = 10 } = $props();
-  let booked = 0;
+const stockBug = `<script>
+  let { stock = 12 } = $props();
+  let sold = 0;
 </script>
 
-<button onclick={() => booked++}>Book</button>
-<p>{capacity - booked} seats left</p>`;
+<button onclick={() => sold++}>Sell</button>
+<p>{stock - sold} in stock</p>`;
 
 const destructured = `<script>
-  let cart = $state({ qty: 1 });
-  let { qty } = cart;
+  let basket = $state({ items: 3 });
+  let { items } = basket;
 </script>
 
-<button onclick={() => cart.qty++}>Add</button>
-<p>{qty} / {cart.qty}</p>`;
+<button onclick={() => basket.items++}>Add</button>
+<p>{items} / {basket.items}</p>`;
 
 const formFill = `<script>
-  let form = ___({ name: '', agreed: false });
+  let form = ___({ city: '', newsletter: false });
 </script>
 
-<input bind:value={form.name} />
-<label><input type="checkbox" bind:checked={form.agreed} /> I agree</label>
-<p>{form.agreed ? 'Ready: ' + form.name : 'Pending'}</p>`;
+<input bind:value={form.city} />
+<label><input type="checkbox" bind:checked={form.newsletter} /> Send me news</label>
+<p>{form.newsletter ? 'Subscribed: ' + form.city : 'Not yet'}</p>`;
+
+const editorChild = `<script>
+  let { entry } = $props();
+  let draft = $state({ ...entry });
+</script>
+
+<input bind:value={draft.title} />`;
+const editorApp = `<script>
+  import Editor from './Editor.svelte';
+  let entry = $state({ title: 'Tea' });
+</script>
+
+<Editor {entry} />
+<p>{entry.title}</p>`;
+
+const pushChild = (body) => `<script>
+  let { items } = $props();
+</script>
+
+<button onclick={() => ${body}}>Go</button>`;
+const pushApp = `<script>
+  import Adder from './Adder.svelte';
+  let items = $state([]);
+</script>
+
+<Adder {items} />
+<p>{items.length}</p>`;
+const pushHandlers = ['items.push(1)', 'items = [...items, 1]', 'items.unshift(1)', 'items = items.concat(1)'];
+
+const nestedCopy = `<script>
+  let cart = $state({ line: { n: 1 }, total: 5 });
+  let { line, total } = cart;
+</script>
+
+<button onclick={() => { line.n++; cart.total++; }}>Add</button>
+<p>{line.n}/{cart.line.n} {total}/{cart.total}</p>`;
 
 // ---------- svelte-state-proxies ----------
 const snapLog = `<script>
@@ -385,14 +497,20 @@ export default [
       {
         key: 'a',
         type: 'mcq',
-        prompt: `What text does this component display?\n\n${F(cartHeader)}`,
-        choices: ['`Cart: 3 items ink`', '`Cart: 3 items INK`', '`Cart: 3 item INK`', '`Cart: 3 items PAD`'],
+        prompt: `\`Row.svelte\` is shown below. A page renders \`<Row />\` three times, one after the other. How many times does \`row created\` appear in the console?\n\n${F(rowChild)}`,
+        choices: [
+          'Once, because the file is loaded only once',
+          'Three times, once for each instance',
+          'Three times, but only after each row is clicked',
+          'Never, because a script only declares things',
+        ],
         answerKey: { correct: 1 },
         difficulty: 1,
         hints: [],
         verify: {
           checks: [
-            { files: { 'App.svelte': cartHeader }, text: 'Cart: 3 items INK' },
+            { files: { 'Row.svelte': rowChild, 'App.svelte': rowApp }, logs: 'row created\nrow created\nrow created' },
+            { files: { 'Row.svelte': rowModuleChild, 'App.svelte': rowApp }, logs: 'row created' },
           ],
         },
       },
@@ -412,16 +530,16 @@ export default [
       {
         key: 'c',
         type: 'short_answer',
-        prompt: `\`Counter.svelte\` is shown below. A page renders \`<Counter />\` twice, side by side. The user clicks the first button twice and the second button once. What do the two buttons show, left to right? Answer as two numbers separated by a space.\n\n${F(counter)}`,
-        answerKey: { accept: ['2 1'], match: 'text' },
+        prompt: `\`Counter.svelte\` is shown below. A page renders \`<Counter />\` twice, side by side. The user clicks the first button three times and the second button twice. What do the two buttons show, left to right? Answer as two numbers separated by a space.\n\n${F(counter)}`,
+        answerKey: { accept: ['3 2'], match: 'text' },
         difficulty: 2,
         hints: ['Each rendered copy of the component runs its own script, so each gets its own `clicks`.'],
         verify: {
           checks: [
             {
               files: { 'Counter.svelte': counter, 'App.svelte': `<script>\n  import Counter from './Counter.svelte';\n</script>\n\n<Counter />\n<Counter />` },
-              actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }],
-              texts: ['0 0', '1 0', '2 0', '2 1'],
+              actions: [...Array(3).fill({ click: 'button:nth-of-type(1)' }), ...Array(2).fill({ click: 'button:nth-of-type(2)' })],
+              texts: ['0 0', '1 0', '2 0', '3 0', '3 1', '3 2'],
             },
           ],
         },
@@ -429,25 +547,38 @@ export default [
       {
         key: 'd',
         type: 'multi_select',
-        prompt: 'The script declares `const price = 20;` and `const qty = 3;`. Which of these paragraphs display exactly `60`?',
+        prompt: `\`Ticket.svelte\` is rendered three times by the page below. Which statements are true?\n\n${F(`<!-- Ticket.svelte -->\n${ticketChild}\n\n<!-- App.svelte -->\n${ticketApp}`)}`,
         choices: [
-          '`<p>{price * qty}</p>`',
-          '`<p>{price}{qty}</p>`',
-          '`<p>{`${price * qty}`}</p>`',
-          '`<p>price * qty</p>`',
-          '`<p>{String(price * qty)}</p>`',
+          'The page shows `Ticket 1 Ticket 2 Ticket 3`.',
+          'The page shows `Ticket 3` three times, because `issued` is shared.',
+          'The `module` log runs once, while the instance script runs three times.',
+          'The line `let mine = issued;` runs only once, so all three tickets get the same number.',
+          '`issued` is created again for every Ticket, starting from 0 each time.',
         ],
-        answerKey: { correct: [0, 2, 4] },
+        answerKey: { correct: [0, 2] },
         difficulty: 3,
         hints: [],
         verify: {
           checks: [
-            { files: { 'App.svelte': priceVariant('<p>{price * qty}</p>') }, text: '60' },
-            { files: { 'App.svelte': priceVariant('<p>{price}{qty}</p>') }, text: '203' },
-            { files: { 'App.svelte': priceVariant('<p>{`${price * qty}`}</p>') }, text: '60' },
-            { files: { 'App.svelte': priceVariant('<p>price * qty</p>') }, text: 'price * qty' },
-            { files: { 'App.svelte': priceVariant('<p>{String(price * qty)}</p>') }, text: '60' },
+            { files: { 'Ticket.svelte': ticketChild, 'App.svelte': ticketApp }, text: 'Ticket 1 Ticket 2 Ticket 3' },
+            { files: { 'Ticket.svelte': ticketChild, 'App.svelte': ticketApp }, logs: 'module\nticket 1\nticket 2\nticket 3' },
           ],
+        },
+      },
+      {
+        key: 'e',
+        type: 'spot_error',
+        prompt: `\`Counter.svelte\` is shown below. A page renders \`<Counter />\` twice, and each button should count only its own clicks. Instead, clicking either button changes both. Click the line that must change.\n\n${F(moduleCounter)}`,
+        answerKey: { lines: [1, 2] },
+        difficulty: 4,
+        hints: ['The declaration itself is fine; which script block it sits in decides whether there is one copy or one per instance.'],
+        verify: {
+          as: 'Counter.svelte',
+          entry: 'App.svelte',
+          files: { 'App.svelte': `<script>\n  import Counter from './Counter.svelte';\n</script>\n\n<Counter />\n<Counter />` },
+          actions: [{ click: 'button:nth-of-type(1)' }],
+          fix: { line: 1, text: '<script>' },
+          intended: { texts: ['0 0', '1 0'] },
         },
       },
     ],
@@ -484,19 +615,19 @@ export default [
       {
         key: 'b',
         type: 'mcq',
-        prompt: `\`Greeting.svelte\` is shown below. A page renders \`<Greeting name={undefined} />\`, then \`<Greeting name={null} />\`, then \`<Greeting name="" />\`. What does the page display?\n\n${F(greeting)}`,
-        choices: ['`[guest] [guest] [guest]`', '`[] [] []`', '`[guest] [null] []`', '`[guest] [] []`'],
-        answerKey: { correct: 3 },
+        prompt: `\`Note.svelte\` is shown below. A page renders \`<Note text={undefined} />\`, then \`<Note text="" />\`, then \`<Note text={0} />\`. What does the page display?\n\n${F(note)}`,
+        choices: ['`[empty] [empty] [0]`', '`[empty] [] []`', '`[empty] [] [0]`', '`[] [] [0]`'],
+        answerKey: { correct: 2 },
         difficulty: 2,
         hints: [],
         verify: {
           checks: [
             {
               files: {
-                'Greeting.svelte': greeting,
-                'App.svelte': `<script>\n  import Greeting from './Greeting.svelte';\n</script>\n\n<Greeting name={undefined} />\n<Greeting name={null} />\n<Greeting name="" />`,
+                'Note.svelte': note,
+                'App.svelte': `<script>\n  import Note from './Note.svelte';\n</script>\n\n<Note text={undefined} />\n<Note text="" />\n<Note text={0} />`,
               },
-              text: '[guest] [] []',
+              text: '[empty] [] [0]',
             },
           ],
         },
@@ -519,14 +650,14 @@ export default [
       {
         key: 'd',
         type: 'multi_select',
-        prompt: `\`Chip.svelte\` is shown below. A page renders \`<Chip label="Hi" size="l" title="Greeting" data-id="7" />\`. Which statements about the rendered \`<button>\` are true?\n\n${F(chip)}`,
+        prompt: `\`Pill.svelte\` is shown below. A page renders \`<Pill text="Go" tone="loud" id="save" aria-label="Save now" />\`. Which statements about the rendered \`<button>\` are true?\n\n${F(pill)}`,
         choices: [
-          'It has the attribute `title="Greeting"`.',
-          'It has the attribute `size="l"`.',
-          'Its class is `l`.',
-          'It has the attribute `label="Hi"`.',
-          'Its class is `m`, because the default wins.',
-          'It has the attribute `data-id="7"`.',
+          'It has the attribute `id="save"`.',
+          'It has the attribute `tone="loud"`.',
+          'Its class is `loud`.',
+          'It has the attribute `text="Go"`.',
+          'Its class is `calm`, because the default wins.',
+          'It has the attribute `aria-label="Save now"`.',
         ],
         answerKey: { correct: [0, 2, 5] },
         difficulty: 4,
@@ -535,10 +666,66 @@ export default [
           checks: [
             {
               files: {
-                'Chip.svelte': chip,
-                'App.svelte': `<script>\n  import Chip from './Chip.svelte';\n</script>\n\n<Chip label="Hi" size="l" title="Greeting" data-id="7" />`,
+                'Pill.svelte': pill,
+                'App.svelte': `<script>\n  import Pill from './Pill.svelte';\n</script>\n\n<Pill text="Go" tone="loud" id="save" aria-label="Save now" />`,
               },
-              html: '<button class="l" title="Greeting" data-id="7">Hi</button>',
+              html: '<button class="loud" id="save" aria-label="Save now">Go</button>',
+            },
+          ],
+        },
+      },
+      {
+        key: 'e',
+        type: 'mcq',
+        prompt: `\`Panel.svelte\` is shown below. A page renders \`<Panel class="wide" role="note" id="p1" />\`. Which attributes does the rendered \`<div>\` have?\n\n${F(panelSpread)}`,
+        choices: [
+          '`class="wide"`, `role="note"` and `id="p1"`',
+          '`class="panel"`, `role="region"` and `id="p1"`',
+          '`class="panel wide"`, `role="region"` and `id="p1"`',
+          'Only `class="panel"` and `role="region"`; `id` is dropped',
+        ],
+        answerKey: { correct: 1 },
+        difficulty: 4,
+        hints: ['Later attributes replace earlier ones; nothing is merged. Which comes later, the spread or `class` and `role`?'],
+        verify: {
+          checks: [
+            {
+              files: {
+                'Panel.svelte': panelSpread,
+                'App.svelte': `<script>\n  import Panel from './Panel.svelte';\n</script>\n\n<Panel class="wide" role="note" id="p1" />`,
+              },
+              html: '<div class="panel" role="region" id="p1">Hi</div>',
+            },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'fill_blank',
+        prompt: `A page renders \`<Btn class="big" title="Go on" />\`. Fill the blank so the button gets the class \`big\`, using a variable called \`klass\` (\`class\` itself cannot be a variable name).\n\n${F(renameBlank)}`,
+        answerKey: { blanks: [['class']] },
+        difficulty: 4,
+        hints: ['Destructuring renames with `name: variable`. Which prop name goes before the colon?'],
+        verify: {
+          as: 'Btn.svelte',
+          entry: 'App.svelte',
+          files: { 'App.svelte': `<script>\n  import Btn from './Btn.svelte';\n</script>\n\n<Btn class="big" title="Go on" />` },
+          html: '<button class="big" title="Go on">Go</button>',
+        },
+      },
+      {
+        key: 'g',
+        type: 'short_answer',
+        prompt: `\`PriceTag.svelte\` is shown first, then the page that renders it. The user clicks Raise once. What does the paragraph in \`PriceTag\` show? Answer exactly as displayed.\n\n${F(`<!-- PriceTag.svelte -->\n${priceChild}\n\n<!-- App.svelte -->\n${priceParent}`)}`,
+        answerKey: { accept: ['Price: 5 / 6', 'Price: 5/6'], match: 'text' },
+        difficulty: 5,
+        hints: ['Which of the two values is read again when the parent changes the prop, and which was worked out once?'],
+        verify: {
+          checks: [
+            {
+              files: { 'PriceTag.svelte': priceChild, 'App.svelte': priceParent },
+              actions: [{ click: 'button' }],
+              texts: ['Raise Price: 5 / 5', 'Raise Price: 5 / 6'],
             },
           ],
         },
@@ -561,11 +748,11 @@ export default [
       {
         key: 'a',
         type: 'mcq',
-        prompt: `\`Stepper.svelte\` is shown below. A page declares \`let seats = $state(2);\`, renders \`<Stepper bind:count={seats} />\` and shows \`{seats}\` in a paragraph. The user clicks the button three times. What does the paragraph show?\n\n${F(stepper)}`,
+        prompt: `\`Stepper.svelte\` is shown below. A page declares \`let seats = $state(4);\`, renders \`<Stepper bind:count={seats} />\` and shows \`{seats}\` in a paragraph. The user clicks the button twice. What does the paragraph show?\n\n${F(stepper)}`,
         choices: [
-          '`2`, because the child only changes its own copy',
-          '`3`, because only the first click is passed up',
-          '`5`, because each click updates the parent\'s `seats`',
+          '`4`, because the child only changes its own copy',
+          '`5`, because only the first click is passed up',
+          '`6`, because each click updates the parent\'s `seats`',
           'Nothing, because the child must dispatch an event to the parent',
         ],
         answerKey: { correct: 2 },
@@ -576,18 +763,18 @@ export default [
             {
               files: {
                 'Stepper.svelte': stepper,
-                'App.svelte': `<script>\n  import Stepper from './Stepper.svelte';\n  let seats = $state(2);\n</script>\n\n<Stepper bind:count={seats} />\n<p>{seats}</p>`,
+                'App.svelte': `<script>\n  import Stepper from './Stepper.svelte';\n  let seats = $state(4);\n</script>\n\n<Stepper bind:count={seats} />\n<p>{seats}</p>`,
               },
-              actions: [{ click: 'button' }, { click: 'button' }, { click: 'button' }],
-              texts: ['+1 2', '+1 3', '+1 4', '+1 5'],
+              actions: [{ click: 'button' }, { click: 'button' }],
+              texts: ['+1 4', '+1 5', '+1 6'],
             },
             {
               files: {
                 'Stepper.svelte': stepper,
-                'App.svelte': `<script>\n  import Stepper from './Stepper.svelte';\n  let seats = $state(2);\n</script>\n\n<Stepper count={seats} />\n<p>{seats}</p>`,
+                'App.svelte': `<script>\n  import Stepper from './Stepper.svelte';\n  let seats = $state(4);\n</script>\n\n<Stepper count={seats} />\n<p>{seats}</p>`,
               },
-              actions: [{ click: 'button' }, { click: 'button' }, { click: 'button' }],
-              text: '+1 2',
+              actions: [{ click: 'button' }, { click: 'button' }],
+              text: '+1 4',
             },
           ],
         },
@@ -595,8 +782,8 @@ export default [
       {
         key: 'b',
         type: 'short_answer',
-        prompt: `\`TextField.svelte\` is shown below. A page declares \`let form = $state({ email: '' });\`, renders \`<TextField bind:value={form.email} />\` and shows \`{form.email.length}\` in a paragraph. The user types \`ana@mail.io\` into the input. What number does the paragraph show?\n\n${F(textField)}`,
-        answerKey: { accept: ['11'], match: 'number' },
+        prompt: `\`TextField.svelte\` is shown below. A page declares \`let form = $state({ email: '' });\`, renders \`<TextField bind:value={form.email} />\` and shows \`{form.email.length}\` in a paragraph. The user types \`bo@x.dev\` into the input. What number does the paragraph show?\n\n${F(textField)}`,
+        answerKey: { accept: ['8'], match: 'number' },
         difficulty: 2,
         hints: ['Count the characters of the typed address; the binding carries each edit up to `form.email`.'],
         verify: {
@@ -606,8 +793,8 @@ export default [
                 'TextField.svelte': textField,
                 'App.svelte': `<script>\n  import TextField from './TextField.svelte';\n  let form = $state({ email: '' });\n</script>\n\n<TextField bind:value={form.email} />\n<p>{form.email.length}</p>`,
               },
-              actions: [{ input: 'input', value: 'ana@mail.io' }],
-              texts: ['0', '11'],
+              actions: [{ input: 'input', value: 'bo@x.dev' }],
+              texts: ['0', '8'],
             },
           ],
         },
@@ -642,12 +829,48 @@ export default [
         prompt: `\`Dialog.svelte\` declares \`let { open = $bindable(false) } = $props();\` and shows a Close button only while \`open\` is true; the button runs \`open = false\`. After clicking Close, the status line below should read \`Status: closed\`, but it still says \`Status: open\`. Click the line responsible.\n\n${F(dialogParent)}`,
         answerKey: { lines: [6] },
         difficulty: 4,
-        hints: ['The child hides its button, so it did change something: the question is whether that change travels back to `isOpen`.'],
+        hints: ['Compare how line 6 passes `isOpen` with how a parent passes a value the child should be able to change.'],
         verify: {
           files: { 'Dialog.svelte': dialogChild },
           actions: [{ click: 'button' }],
           fix: { line: 6, text: '<Dialog bind:open={isOpen} />' },
           intended: { texts: ['Close Status: open', 'Status: closed'] },
+        },
+      },
+      {
+        key: 'e',
+        type: 'mcq',
+        prompt: `\`Stepper.svelte\` declares \`let { count = $bindable(0) } = $props();\` and has a +1 button. The page below declares \`seats\` with no value and binds it. What happens when the page loads?\n\n${F(unsetApp('$state()'))}`,
+        choices: [
+          'It shows `Seats:` with nothing after it, and the clicks work normally',
+          'It shows `Seats: 0`, because the child\'s fallback fills the gap',
+          'It throws an error, because a bound prop with a fallback needs a parent value that is not `undefined`',
+          'It shows `Seats: undefined` until the first click',
+        ],
+        answerKey: { correct: 2 },
+        difficulty: 4,
+        hints: ['Look at what `$state()` with no argument holds, and at the rule for binding a prop that has a fallback.'],
+        verify: {
+          checks: [
+            { files: { 'Stepper.svelte': stepper, 'App.svelte': unsetApp('$state()') }, error: 'props_invalid_value' },
+            { files: { 'Stepper.svelte': stepper, 'App.svelte': unsetApp('$state(0)') }, actions: [{ click: 'button' }], text: '+1 Seats: 1' },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'spot_error',
+        prompt: `\`Field.svelte\` sits between the page and \`TextField.svelte\` (which has \`<input bind:value />\`). The page renders \`<Field bind:value={name} />\` and shows \`Hello {name}\`, but typing in the box never changes the greeting. Click the line responsible.\n\n${F(fieldWrap)}`,
+        answerKey: { lines: [6] },
+        difficulty: 4,
+        hints: ['Typing changes the `value` inside `TextField`. Does line 6 pass that value on in a way that can travel back up?'],
+        verify: {
+          as: 'Field.svelte',
+          entry: 'App.svelte',
+          files: { 'TextField.svelte': textField, 'App.svelte': fieldApp },
+          actions: [{ input: 'input', value: 'Ana' }],
+          fix: { line: 6, text: '<TextField bind:value />' },
+          intended: { texts: ['Hello', 'Hello Ana'] },
         },
       },
     ],
@@ -670,51 +893,98 @@ export default [
       {
         key: 'a',
         type: 'short_answer',
-        prompt: `The user clicks the button three times. What does the paragraph show afterwards? Answer exactly as displayed.\n\n${F(steps)}`,
-        answerKey: { accept: ['3: 1,2,3', '3:1,2,3'], match: 'text' },
+        prompt: `The user clicks the button four times. What does the paragraph show afterwards? Answer exactly as displayed.\n\n${F(steps)}`,
+        answerKey: { accept: ['4: 1,2,3,4', '4:1,2,3,4'], match: 'text' },
         difficulty: 1,
         hints: [],
         verify: {
           checks: [
-            { files: { 'App.svelte': steps }, actions: [{ click: 'button' }, { click: 'button' }, { click: 'button' }], text: 'Add step 3: 1,2,3' },
+            { files: { 'App.svelte': steps }, actions: [{ click: 'button' }, { click: 'button' }, { click: 'button' }, { click: 'button' }], text: 'Add step 4: 1,2,3,4' },
           ],
         },
       },
       {
         key: 'b',
         type: 'spot_error',
-        prompt: `Each click on Book should lower the seats left by one, but the paragraph always says \`10 seats left\`. Click the line responsible.\n\n${F(seatsBug)}`,
+        prompt: `Each click on Sell should lower the stock by one, but the paragraph always says \`12 in stock\`. Click the line responsible.\n\n${F(stockBug)}`,
         answerKey: { lines: [3] },
         difficulty: 2,
-        hints: ['The click handler does run and does change a number; ask which declaration lets the markup notice that change.'],
+        hints: ['The click handler does run and does change a number; what does Svelte need to see on a declaration before it tracks the variable?'],
         verify: {
           actions: [{ click: 'button' }, { click: 'button' }],
-          fix: { line: 3, text: '  let booked = $state(0);' },
-          intended: { texts: ['Book 10 seats left', 'Book 9 seats left', 'Book 8 seats left'] },
+          fix: { line: 3, text: '  let sold = $state(0);' },
+          intended: { texts: ['Sell 12 in stock', 'Sell 11 in stock', 'Sell 10 in stock'] },
         },
       },
       {
         key: 'c',
         type: 'mcq',
-        prompt: `The user clicks Add once. What does the paragraph show afterwards?\n\n${F(destructured)}`,
-        choices: ['`1 / 2`', '`2 / 2`', '`1 / 1`', '`2 / 1`'],
+        prompt: `The user clicks Add twice. What does the paragraph show afterwards?\n\n${F(destructured)}`,
+        choices: ['`3 / 5`', '`5 / 5`', '`3 / 3`', '`5 / 3`'],
         answerKey: { correct: 0 },
         difficulty: 3,
         hints: [],
         verify: {
-          checks: [{ files: { 'App.svelte': destructured }, actions: [{ click: 'button' }], texts: ['Add 1 / 1', 'Add 1 / 2'] }],
+          checks: [{ files: { 'App.svelte': destructured }, actions: [{ click: 'button' }, { click: 'button' }], texts: ['Add 3 / 3', 'Add 3 / 4', 'Add 3 / 5'] }],
         },
       },
       {
         key: 'd',
         type: 'fill_blank',
-        prompt: `Fill the blank so the status line reacts while the user types a name and ticks the box.\n\n${F(formFill)}`,
+        prompt: `Fill the blank so the status line reacts while the user types a city and ticks the box.\n\n${F(formFill)}`,
         answerKey: { blanks: [['$state']] },
         difficulty: 3,
         hints: ['Typing and ticking assign into the properties of `form`; what must `form` be for those writes to update the paragraph?'],
         verify: {
-          actions: [{ input: 'input:not([type=checkbox])', value: 'Ana' }, { check: 'input[type=checkbox]', checked: true }],
-          texts: ['I agree Pending', 'I agree Pending', 'I agree Ready: Ana'],
+          actions: [{ input: 'input:not([type=checkbox])', value: 'Oslo' }, { check: 'input[type=checkbox]', checked: true }],
+          texts: ['Send me news Not yet', 'Send me news Not yet', 'Send me news Subscribed: Oslo'],
+        },
+      },
+      {
+        key: 'e',
+        type: 'mcq',
+        prompt: `The user types \`Cake\` into the input. What does the paragraph in the page show afterwards?\n\n${F(`<!-- Editor.svelte -->\n${editorChild}\n\n<!-- App.svelte -->\n${editorApp}`)}`,
+        choices: [
+          '`Cake`, because the draft and `entry` are the same object',
+          '`Tea`, because the spread made the draft a separate object',
+          '`Cake`, but only after the input loses focus',
+          '`Tea`, because an input cannot write into state',
+        ],
+        answerKey: { correct: 1 },
+        difficulty: 4,
+        hints: ['Ask what `{ ...entry }` builds, and who else holds a reference to the object it builds.'],
+        verify: {
+          checks: [
+            { files: { 'Editor.svelte': editorChild, 'App.svelte': editorApp }, actions: [{ input: 'input', value: 'Cake' }], texts: ['Tea', 'Tea'] },
+            { files: { 'Editor.svelte': editorChild + '\n<span>{draft.title}</span>', 'App.svelte': editorApp }, actions: [{ input: 'input', value: 'Cake' }], texts: ['Tea Tea', 'Cake Tea'] },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'multi_select',
+        prompt: `\`Adder.svelte\` receives \`items\` from a page that declares \`let items = $state([]);\`, renders \`<Adder {items} />\` and shows \`{items.length}\` in a paragraph. Adder's button runs one of the statements below (a different Adder for each). The user clicks the button twice. After which statements does the paragraph show \`2\`?\n\n${F(`<!-- Adder.svelte, with STATEMENT in the handler -->\n${pushChild('STATEMENT')}`)}`,
+        choices: pushHandlers.map((h) => '`' + h + '`'),
+        answerKey: { correct: [0, 2] },
+        difficulty: 4,
+        hints: ['One statement changes the array the parent also holds; another assigns a new array to the child\'s own variable.'],
+        verify: {
+          checks: pushHandlers.map((h, i) => ({
+            files: { 'Adder.svelte': pushChild(h), 'App.svelte': pushApp },
+            actions: [{ click: 'button' }, { click: 'button' }],
+            text: `Go ${i === 0 || i === 2 ? 2 : 0}`,
+          })),
+        },
+      },
+      {
+        key: 'g',
+        type: 'short_answer',
+        prompt: `The user clicks Add once. What does the paragraph show afterwards? Answer exactly as displayed.\n\n${F(nestedCopy)}`,
+        answerKey: { accept: ['2/2 5/6'], match: 'text' },
+        difficulty: 5,
+        hints: ['`line` holds an object and `total` a number. Which kind of value is copied out of state, and which kind is still the same proxy?'],
+        verify: {
+          checks: [{ files: { 'App.svelte': nestedCopy }, actions: [{ click: 'button' }], texts: ['Add 1/1 5/5', 'Add 2/2 5/6'] }],
         },
       },
     ],
