@@ -335,12 +335,12 @@ const cart = `<script>
 const pricing = `<script>
   let mode = $state('net');
   let net = $state(100);
-  let tax = $derived(net * 0.2);
+  let tax = $derived(net * 0.25);
   let gross = $derived(net + tax);
   let shown = $derived(mode === 'net' ? net : gross);
 </script>
 
-<button onclick={() => (net = 150)}>Raise</button>
+<button onclick={() => (net = 200)}>Raise</button>
 <button onclick={() => (mode = 'gross')}>Gross</button>
 <p>{shown}</p>`;
 
@@ -1239,7 +1239,7 @@ export default [
       {
         key: 'g',
         type: 'spot_error',
-        prompt: `Clicking Add should show \`1\`, but the number stays at 0. The class and the button must stay as they are, and only one line needs to change. Click the line responsible.\n\n${F(tallyClass('add() { this.count++; }'))}`,
+        prompt: `Clicking Add should show \`1\`, but the number stays at 0. The button and the \`const tally\` line must stay as they are; exactly one line inside the class needs to change. Click the line responsible.\n\n${F(tallyClass('add() { this.count++; }'))}`,
         answerKey: { lines: [4] },
         difficulty: 4,
         hints: ['Look at what `this` is when the browser calls the method straight from the button.'],
@@ -1282,12 +1282,12 @@ export default [
         key: 'c',
         type: 'mcq',
         prompt: `The user clicks Raise, then clicks Gross. What does the paragraph show afterwards?\n\n${F(pricing)}`,
-        choices: ['`150`', '`120`', '`130`', '`180`'],
+        choices: ['`200`', '`125`', '`150`', '`250`'],
         answerKey: { correct: 3 },
         difficulty: 3,
         hints: [],
         verify: {
-          checks: [{ files: { 'App.svelte': pricing }, actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], texts: ['Raise Gross 100', 'Raise Gross 150', 'Raise Gross 180'] }],
+          checks: [{ files: { 'App.svelte': pricing }, actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], texts: ['Raise Gross 100', 'Raise Gross 200', 'Raise Gross 250'] }],
         },
       },
       {
@@ -1502,7 +1502,7 @@ console.log(saves);`,
       {
         key: 'b',
         type: 'spot_error',
-        prompt: `Every edit to the input should log \`search\` followed by the new text, but after typing, the log never gets past the first line \`search ink\`. Click the line responsible.\n\n${F(searchEffect)}`,
+        prompt: `Every edit to the input should log \`search\` followed by the new text, but after typing, the log never gets past the first line \`search ink\`. Click the line that holds the read of \`query\` the effect cannot see.\n\n${F(searchEffect)}`,
         answerKey: { lines: [5] },
         difficulty: 3,
         hints: ['Which reads of `query` happen while the effect function is running, and which happen later, from a timer callback?'],

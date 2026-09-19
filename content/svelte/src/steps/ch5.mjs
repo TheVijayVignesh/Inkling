@@ -21,8 +21,8 @@ const rest = L('// src/routes/docs/[...path]/+page.js', 'export function load({ 
 const matcher = L('// src/params.js', "import { defineParams } from '@sveltejs/kit/params';", '', 'export const params = defineParams({', '  integer: (param) => (/^\\d+$/.test(param) ? param : undefined),', '});', '', '// src/routes/items/[id=integer]/+page.svelte   /items/42', '// src/routes/items/[slug]/+page.svelte         /items/new', '// src/routes/[[lang]]/home/+page.svelte        /home, /fr/home');
 const groups = L('src/routes/', '├── +layout.svelte', '├── (app)/', '│   ├── +layout.svelte', '│   ├── dashboard/', '│   │   └── +page.svelte', '│   └── settings/', '│       └── +page@.svelte', '└── (shop)/', '    └── cart/', '        └── +page.svelte');
 const eventLoad = L('// src/routes/search/+page.js', 'export async function load({ url, fetch }) {', "  const q = url.searchParams.get('q') ?? '';", "  const res = await fetch('/api/search?q=' + encodeURIComponent(q));", '  return { q, hits: await res.json() };', '}');
-const merge = L('// src/routes/+layout.js', 'export function load() {', "  return { site: { name: 'Inkling', theme: 'dark' }, user: 'Ada' };", '}', '', '// src/routes/pricing/+page.js', 'export function load() {', "  return { site: { name: 'Pricing' } };", '}');
-const layoutOnly = L('export function load() {', "  return { site: { name: 'Inkling', theme: 'dark' }, user: 'Ada' };", '}');
+const merge = L('// src/routes/+layout.js', 'export function load() {', "  return { site: { name: 'Inkling', theme: 'dark' }, user: { name: 'Ada' } };", '}', '', '// src/routes/pricing/+page.js', 'export function load() {', "  return { site: { name: 'Pricing' } };", '}');
+const layoutOnly = L('export function load() {', "  return { site: { name: 'Inkling', theme: 'dark' }, user: { name: 'Ada' } };", '}');
 const pageOnly = L('export function load() {', "  return { site: { name: 'Pricing' } };", '}');
 const parent = L('// src/routes/inbox/+page.js', 'export async function load({ parent }) {', "  const stats = fetch('/api/stats');", '  const { user } = await parent();', "  return { greeting: 'Hi ' + user.name, user: { name: 'Guest' } };", '}');
 const bothServer = L('// src/routes/team/+page.server.js', 'export function load() {', "  return { members: 2, since: new Date('2020-01-01') };", '}');
@@ -116,7 +116,7 @@ export default {
           `const layoutLoad = ${fn(layoutOnly)};`,
           `const pageLoad = ${fn(pageOnly)};`,
           'const data = { ...layoutLoad(), ...pageLoad() };',
-          'console.log(data.site.name, data.site.theme, data.user);',
+          'console.log(data.site.name, data.site.theme, data.user.name);',
         ].join('\n'),
         output: 'Pricing undefined Ada',
       },
@@ -214,7 +214,7 @@ export default {
     ),
     explain(
       'Results reach the page as form',
-      'What an action returns is passed to the page as its `form` prop (`let { form } = $props();`), and the page is shown again with it. To report a problem, return `fail(400, { missing: true })` from \'@sveltejs/kit\': the status says the request failed, and the object becomes `form`, so the page can show "Title required". Tests such as `email.includes(\'@\')`, true when the text contains an @, decide when to fail. A `fail` is not an error: it doesn\'t show the error page, and the page\'s `data` is unchanged. Without JavaScript, the browser receives the re-rendered page as the answer to its post.',
+      'What an action returns is passed to the page as its `form` prop (`let { form } = $props();`), and the page is shown again with it. To report a problem, return `fail(400, { missing: true })` from \'@sveltejs/kit\': the status says the request failed, and the object becomes `form`, so the page can show "Title required". Tests such as `email.includes(\'@\')`, true when the text contains an @, decide when to fail. `String(x)` turns a value into text: `String(data.get(\'email\') ?? \'\')` is text even if the field is missing. A `fail` is not an error: it doesn\'t show the error page, and the page\'s `data` is unchanged. Without JavaScript, the browser gets the re-rendered page as the answer.',
     ),
     explain(
       'use:enhance',

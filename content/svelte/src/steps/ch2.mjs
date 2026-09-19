@@ -51,13 +51,13 @@ export default {
     ),
     explain(
       'Not everything is proxied',
-      'Only plain objects and arrays become proxies. A class instance, a `Map` or a `Set` is kept as it is, so changing it inside `$state` tells the page nothing: after `s.n++` on `$state(new Counter())`, the page still shows the old number. For a `Map` or `Set`, import `SvelteMap` or `SvelteSet` from \'svelte/reactivity\': they work like the built-ins, but the page is told about each change. In the example, Map makes the size 1. Class changes `s.n`, but the page keeps showing 0 until something else redraws it.',
+      'Only plain objects and arrays become proxies. A class instance, a `Map` or a `Set` is kept as it is (`n = 0;` in a class body declares a field: each new instance gets its own `n`, starting at 0), so changing it inside `$state` tells the page nothing: after `s.n++` on `$state(new Counter())`, the page still shows the old number. For a `Map` or `Set`, import `SvelteMap` or `SvelteSet` from \'svelte/reactivity\': they work like the built-ins, but the page is told about each change. In the example, Map makes the size 1. Class changes `s.n`, but the page keeps showing 0 until something else redraws it.',
       L('<script>', "  import { SvelteMap } from 'svelte/reactivity';", '  class Counter { n = 0; }', '  let s = $state(new Counter());', '  const seen = new SvelteMap();', '</script>', '', '<button onclick={() => s.n++}>Class</button>', "<button onclick={() => seen.set('a', 1)}>Map</button>", '<p>{s.n} {seen.size}</p>'),
       { actions: [{ click: 'button:nth-of-type(2)' }, { click: 'button:nth-of-type(1)' }], texts: ['Class Map 0 0', 'Class Map 0 1', 'Class Map 0 1'] },
     ),
     explain(
       'State inside a class',
-      'To make a class reactive, put the rune on its fields: `n = $state(0);`. Each such field is state, and the class\'s methods can change it through `this`, which means the instance the method belongs to. A method passed as a handler (`onclick={c.inc}`) loses its `this`, so the click fails and nothing changes. Write it as an arrow-function field instead, `inc = () => { this.n++; };`, which keeps `this` fixed to the instance (a wrapper such as `onclick={() => c.inc()}` also works). In the example, two clicks show 2.',
+      'To make a class reactive, put the rune on its fields: `n = $state(0);`. Each such field is state, and the class\'s methods can change it through `this`, which means the instance the method belongs to. A method passed as a handler (`onclick={c.inc}`) loses its `this`, so the click fails and nothing changes. Write it as an arrow-function field instead, `inc = () => { this.n++; };` (a field whose value is a function), which keeps `this` fixed to the instance (a wrapper such as `onclick={() => c.inc()}` also works). In the example, two clicks show 2.',
       L('<script>', '  class Counter {', '    n = $state(0);', '    inc = () => {', '      this.n++;', '    };', '  }', '  const c = new Counter();', '</script>', '', '<button onclick={c.inc}>+</button>', '<p>{c.n}</p>'),
       { actions: clicks(2), texts: ['+ 0', '+ 1', '+ 2'] },
     ),
@@ -80,9 +80,9 @@ export default {
     ),
     explain(
       'Chains of derived values',
-      'A derived value can use other derived values, and Svelte updates the whole chain in the right order. In the example, `tax` comes from `net`, `gross` from `net` and `tax`, and `shown` picks one of them depending on `mode`. After Raise, `net` is 150, so `tax` is 30 and `gross` 180; after Gross, `shown` follows `gross`: 180. A `const` works as well as a `let` for a derived value.',
-      L('<script>', "  let mode = $state('net');", '  let net = $state(100);', '  const tax = $derived(net * 0.2);', '  const gross = $derived(net + tax);', "  let shown = $derived(mode === 'net' ? net : gross);", '</script>', '', '<button onclick={() => (net = 150)}>Raise</button>', "<button onclick={() => (mode = 'gross')}>Gross</button>", '<p>{shown}</p>'),
-      { actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], texts: ['Raise Gross 100', 'Raise Gross 150', 'Raise Gross 180'] },
+      'A derived value can use other derived values, and Svelte updates the whole chain in the right order. In the example, `tax` comes from `net`, `gross` from `net` and `tax`, and `shown` picks one of them depending on `mode`. After Raise, `net` is 200, so `tax` is 50 and `gross` 250; after Gross, `shown` follows `gross`: 250. A `const` works as well as a `let` for a derived value.',
+      L('<script>', "  let mode = $state('net');", '  let net = $state(100);', '  const tax = $derived(net * 0.25);', '  const gross = $derived(net + tax);', "  let shown = $derived(mode === 'net' ? net : gross);", '</script>', '', '<button onclick={() => (net = 200)}>Raise</button>', "<button onclick={() => (mode = 'gross')}>Gross</button>", '<p>{shown}</p>'),
+      { actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], texts: ['Raise Gross 100', 'Raise Gross 200', 'Raise Gross 250'] },
     ),
     explain(
       'Other ways that do or don\'t follow',
@@ -98,7 +98,7 @@ export default {
     ),
     explain(
       'What a derived value is not',
-      'A derived value is lazy: it is worked out when something reads it, so one that nothing reads is never computed. It skips needless updates: when the new result equals the old one, as `n > 5` does while `n` climbs from 1 to 4, whatever uses it is not updated. And it is not deep: an object made by `$derived({ a: n })` is not a proxy, so changing `d.a` is not noticed by the page. In the example, `label` logs once at the start and once when `big` flips: two logs in all after six clicks. `unused` never logs.',
+      'A derived value is lazy: it is worked out when something reads it, so one that nothing reads is never computed. It skips needless updates: when the new result equals the old one, as `n > 5` does while `n` climbs from 1 to 4, whatever uses it is not updated. And it is not deep: an object made by `$derived({ a: n })` is not a proxy, so changing `d.a` is not noticed by the page. `$derived.by(() => { ... return value; })` is `$derived` with a function body (the next lesson). In the example, `label` logs once at the start and once when `big` flips: two logs in all after six clicks. `unused` never logs.',
       L('<script>', '  let n = $state(1);', '  let big = $derived(n > 5);', '  let label = $derived.by(() => {', "    console.log('label');", "    return big ? 'big' : 'small';", '  });', "  let unused = $derived.by(() => console.log('unused'));", '</script>', '', '<button onclick={() => n++}>+</button>', '<p>{label}</p>'),
       { actions: clicks(6), logs: 'label\nlabel' },
     ),
@@ -172,7 +172,7 @@ export default {
     ),
     explain(
       'What counts as a read',
-      'On a state array or object, an effect depends on exactly what it touches. `arr.length`, a loop, `map`, `at(-1)`, `includes` and `JSON.stringify(arr)` re-run when items are added; `arr[0]` ignores a `push` but re-runs when `arr[0]` is assigned. `Object.keys(o)` and `\'k\' in o` re-run when a key is added, not when a value changes. `push` itself reads `length` before it writes. A `$state.raw` array re-runs the effect only when it is reassigned. In the example, Push re-runs the length effect but not the first-item effect; Set first re-runs only the second.',
+      'On a state array or object, an effect depends on exactly what it touches. `arr.length`, a loop, `map`, `at(-1)` (the last item), `includes(x)` (is `x` in the array?) and `JSON.stringify(arr)` re-run when items are added, even when written as a bare statement like `arr.length;`; `arr[0]` ignores a `push` but re-runs when `arr[0]` is assigned. `Object.keys(o)` and `\'k\' in o` re-run when a key is added, not when a value changes. `push` itself reads `length` before it writes. A `$state.raw` array re-runs the effect only when it is reassigned. In the example, Push re-runs the length effect but not the first-item effect; Set first re-runs only the second.',
       L('<script>', '  let arr = $state([1, 2, 3]);', "  $effect(() => console.log('length', arr.length));", "  $effect(() => console.log('first', arr[0]));", '</script>', '', '<button onclick={() => arr.push(4)}>Push</button>', '<button onclick={() => (arr[0] = 9)}>Set first</button>'),
       { actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], logs: 'length 3\nfirst 1\nlength 4\nfirst 9' },
     ),

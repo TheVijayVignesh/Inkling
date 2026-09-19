@@ -1646,10 +1646,10 @@ export default [
       {
         key: 'a',
         type: 'short_answer',
-        prompt: `The button is clicked three times. What is the value of its \`class\` attribute then? Write the class names separated by single spaces, in the order they appear in the page.\n\n\`\`\`svelte\n${classChip}\n\`\`\``,
-        answerKey: { accept: ['chip liked hot'], match: 'text' },
+        prompt: `The button is clicked three times. What is the value of its \`class\` attribute then? Write the class names separated by single spaces, in alphabetical order.\n\n\`\`\`svelte\n${classChip}\n\`\`\``,
+        answerKey: { accept: ['chip hot liked'], match: 'text' },
         difficulty: 2,
-        hints: ['The plain `class="chip"` comes first; the directives add their classes in the order their conditions turn true, and `liked` turns true on the first click.'],
+        hints: ['`chip` is always there; `liked` is added once the count is above 0 and `hot` once it is above 2. Then put the three names in alphabetical order.'],
         verify: {
           checks: [
             {
@@ -1657,6 +1657,8 @@ export default [
               actions: [{ click: 'button' }, { click: 'button' }, { click: 'button' }],
               html: '<button class="chip liked hot">Likes 3</button>',
             },
+            // the rendered classes above, put in alphabetical order as the prompt asks
+            { js: "console.log('chip liked hot'.split(' ').sort().join(' '));", output: 'chip hot liked' },
           ],
         },
       },
@@ -1833,7 +1835,7 @@ export default [
       {
         key: 'f',
         type: 'spot_error',
-        prompt: `Two components import \`cart\` and \`clear\` from this \`cart.svelte.js\` file. The build fails with an error about exporting state. Click the line that must change.\n\n\`\`\`js\n${cartModuleBug}\n\`\`\``,
+        prompt: `Two components import \`cart\` and \`clear\` from this \`cart.svelte.js\` file. The build fails because exported state may not be reassigned. Click the line that must change for the module to compile.\n\n\`\`\`js\n${cartModuleBug}\n\`\`\``,
         answerKey: { lines: [4] },
         difficulty: 4,
         hints: ['The error says exported state may not be reassigned; which line assigns a new value to `cart`?'],

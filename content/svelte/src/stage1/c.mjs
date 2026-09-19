@@ -230,11 +230,11 @@ const loopStack = `<script>
 
 const taxCopy = `<script>
   let price = $state(5);
-  let tax = price * 0.2;
+  let twice = price * 2;
 </script>
 
 <button onclick={() => price++}>Raise</button>
-<p>{price} {tax}</p>`;
+<p>{price} {twice}</p>`;
 
 // ---- composition ----
 const tagsFile = `<!-- Tag.svelte -->
@@ -857,7 +857,7 @@ export default [
       {
         key: 'f',
         type: 'spot_error',
-        prompt: `The page fails with \`effect_update_depth_exceeded\`. Clicking + twice must give \`0,1,2\`, with the effect running once for each change of \`count\`. The \`Stack\` class has to stay as it is. Click the line responsible.\n\n${fence(loopStack)}`,
+        prompt: `The page fails with \`effect_update_depth_exceeded\`. Clicking + twice must give \`0,1,2\`, with the effect running once for each change of \`count\`. The \`Stack\` class has to stay as it is. Click the line in the effect that has to be rewritten (the fix may replace it with more than one statement).\n\n${fence(loopStack)}`,
         answerKey: { lines: [13] },
         difficulty: 5,
         hints: ['The loop is not written in the effect itself; ask what the method it calls reads and writes.'],
@@ -872,16 +872,16 @@ export default [
         type: 'mcq',
         prompt: `Svelte's compiler warns \`state_referenced_locally\` on line 3 of this component. What does the warning mean, and what does the page show after the button is clicked once?\n\n${fence(taxCopy)}`,
         choices: [
-          '`tax` captures only the starting value of `price`, so the page shows `6 1`',
-          '`price` is not declared with `$state`, so the page shows `5 1`',
-          '`tax` is recomputed on every click, so the page shows `6 1.2`',
+          '`twice` captures only the starting value of `price`, so the page shows `6 10`',
+          '`price` is not declared with `$state`, so the page shows `5 10`',
+          '`twice` is recomputed on every click, so the page shows `6 12`',
           '`price` is read too early, so the page shows nothing until a second click',
         ],
         answerKey: { correct: 0 },
         difficulty: 5,
         hints: [],
         verify: {
-          checks: [{ files: { 'App.svelte': taxCopy }, actions: [{ click: 'button' }], texts: ['Raise 5 1', 'Raise 6 1'] }],
+          checks: [{ files: { 'App.svelte': taxCopy }, actions: [{ click: 'button' }], texts: ['Raise 5 10', 'Raise 6 10'] }],
           reasoning: 'The compiler warning state_referenced_locally ("This reference only captures the initial value of `price`") was confirmed with svelte/compiler on this component.',
         },
       },
@@ -1009,7 +1009,7 @@ export default [
       {
         key: 'g',
         type: 'mcq',
-        prompt: `The user clicks one Row button. Code runs in several components, in some order. Count a component only if its own code runs a handler or function on this click, or shows the new result; a component that only passes props or a callback on does not count. In which order do the counted components run?\n\n${fence(traceFiles)}`,
+        prompt: `The user clicks one Row button. Code runs in several components, in some order. Count a component only if it runs a function on this click, or its own text shows the changed number. A component that only passes props, items or a callback on to others, such as one that just draws a Row for each item, does not count. In which order do the counted components run?\n\n${fence(traceFiles)}`,
         choices: ['Row, then App, then Summary', 'App, then List, then Row', 'Row, then List, then App, then Summary', 'Summary, then App, then Row'],
         answerKey: { correct: 0 },
         difficulty: 4,

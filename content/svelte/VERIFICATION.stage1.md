@@ -101,7 +101,7 @@ checked when the pack was built; the build fails on any mismatch.
 | `svelte-s1-snippets-e` | fill_blank | execution | filled code gives the expected result |
 | `svelte-s1-snippets-f` | mcq | execution | 1 check(s) pass |
 | `svelte-s1-snippets-g` | mcq | execution | 1 check(s) pass |
-| `svelte-s1-attributes-a` | short_answer | execution | 1 check(s) pass |
+| `svelte-s1-attributes-a` | short_answer | execution | 2 check(s) pass |
 | `svelte-s1-attributes-b` | fill_blank | execution | filled code gives the expected result (+3 alternative answers) |
 | `svelte-s1-attributes-c` | spot_error | execution | faulty ≠ intended; line 9 fixed = intended |
 | `svelte-s1-attributes-d` | mcq | execution | 1 check(s) pass |
