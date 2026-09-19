@@ -60,7 +60,7 @@ export default {
     ),
     explain(
       'Chains of derived values',
-      'A derived value can use other derived values, and Svelte updates the whole chain in the right order. In the example, `tax` comes from `net`, `gross` from `net` and `tax`, and `shown` picks one of them depending on `mode`. After Raise, `net` is 150, so `tax` is 30 and `gross` 180; after Gross, `shown` follows `gross`: 180. A derived value can\'t be assigned to; change the state it comes from. `const` works as well as `let` for it.',
+      'A derived value can use other derived values, and Svelte updates the whole chain in the right order. In the example, `tax` comes from `net`, `gross` from `net` and `tax`, and `shown` picks one of them depending on `mode`. After Raise, `net` is 150, so `tax` is 30 and `gross` 180; after Gross, `shown` follows `gross`: 180. You normally change the state a derived value comes from. A `let` derived can be reassigned (Svelte 5.25 and later), which overrides it until a dependency next changes; assigning to a `const` derived is a compile error.',
       L('<script>', "  let mode = $state('net');", '  let net = $state(100);', '  const tax = $derived(net * 0.2);', '  const gross = $derived(net + tax);', "  let shown = $derived(mode === 'net' ? net : gross);", '</script>', '', '<button onclick={() => (net = 150)}>Raise</button>', "<button onclick={() => (mode = 'gross')}>Gross</button>", '<p>{shown}</p>'),
       { actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], texts: ['Raise Gross 100', 'Raise Gross 150', 'Raise Gross 180'] },
     ),

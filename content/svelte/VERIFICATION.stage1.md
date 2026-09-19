@@ -63,7 +63,7 @@ checked when the pack was built; the build fails on any mismatch.
 | `svelte-s1-snippets-b` | mcq | execution | 1 check(s) pass |
 | `svelte-s1-snippets-c` | spot_error | execution | faulty ≠ intended; line 10 fixed = intended |
 | `svelte-s1-snippets-d` | short_answer | execution | 1 check(s) pass |
-| `svelte-s1-attributes-a` | short_answer | execution | 1 check(s) pass |
+| `svelte-s1-attributes-a` | short_answer | execution | 2 check(s) pass |
 | `svelte-s1-attributes-b` | fill_blank | execution | filled code gives the expected result (+3 alternative answers) |
 | `svelte-s1-attributes-c` | spot_error | execution | faulty ≠ intended; line 9 fixed = intended |
 | `svelte-s1-attributes-d` | mcq | execution | 1 check(s) pass |

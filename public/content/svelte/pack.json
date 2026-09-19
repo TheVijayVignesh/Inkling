@@ -445,7 +445,7 @@
       "conceptId": "svelte-expressions",
       "mentalModel": "Curly braces in the markup hold a JavaScript expression: Svelte works it out and shows the result as text. Anything that produces a value works there: a name, a sum, a method call, a `condition ? a : b` choice. Braces also work inside attribute values, as in `src=\"/img/{name}.png\"`. Statements such as `let` or `if` don't go in braces; they belong in the script.",
       "snippet": "<script>\n  const name = 'Ada';\n  const items = ['pen', 'ink'];\n  const price = 4;\n</script>\n\n<h1>Hello, {name.toUpperCase()}!</h1>\n<p>{items.length} items, {items.length * price} EUR</p>\n<p>{items.length > 1 ? 'Free delivery' : 'Delivery: 2 EUR'}</p>\n<img src=\"/avatars/{name}.png\" alt=\"{name}'s avatar\" />",
-      "gotcha": "Braces show a value; they don't run statements. `{let t = price * qty}` or `{if (a) b}` won't compile. Work the value out in the script, or use an expression such as `{a ? b : c}` in the markup.",
+      "gotcha": "Braces show a value; they don't run statements. `{if (a) b}` won't compile. (`{let}` and `{const}` are a separate kind of tag: they declare a name and show nothing.) Work the value out in the script, or use an expression such as `{a ? b : c}` in the markup.",
       "questionIds": [
         "svelte-s1-expressions-a",
         "svelte-s1-expressions-b",
@@ -474,7 +474,7 @@
         {
           "kind": "explain",
           "title": "Expressions, not statements",
-          "text": "An expression is a piece of code that produces a value: `7`, `price`, `apples * price`. A statement is an instruction that does something, such as `let t = 5;` or an `if`. Curly braces in the markup take exactly one expression: anything you could write on the right of `const x = …`. Svelte works it out and shows the result as text. Only the part inside the braces is worked out; text around them stays as written. In the example, the paragraph shows 4 apples cost 12 EUR. A statement in braces, such as `{let t = 5}`, doesn't compile: statements belong in the script.",
+          "text": "An expression is a piece of code that produces a value: `7`, `price`, `apples * price`. A statement is an instruction that does something, such as `let t = 5;` or an `if`. Curly braces in the markup take exactly one expression: anything you could write on the right of `const x = …`. Svelte works it out and shows the result as text. Only the part inside the braces is worked out; text around them stays as written. In the example, the paragraph shows 4 apples cost 12 EUR. A statement in braces, such as `{if (a) b}`, doesn't compile: statements belong in the script.",
           "code": "<script>\n  const apples = 4;\n  const price = 3;\n</script>\n\n<p>{apples} apples cost {apples * price} EUR</p>"
         },
         {
@@ -507,14 +507,14 @@
         },
         {
           "kind": "gotcha",
-          "text": "Braces show a value; they don't run statements. `{let t = price * qty}` or `{if (a) b}` won't compile. Work the value out in the script, or use an expression such as `{a ? b : c}` in the markup."
+          "text": "Braces show a value; they don't run statements. `{if (a) b}` won't compile. (`{let}` and `{const}` are a separate kind of tag: they declare a name and show nothing.) Work the value out in the script, or use an expression such as `{a ? b : c}` in the markup."
         },
         {
           "kind": "recap",
           "points": [
             "`{expression}` shows the value of one expression as text.",
             "Properties (`.length`) and methods (`.toUpperCase()`, `.join(sep)`) work in braces.",
-            "`a ? b : c` chooses between two values; statements such as `let` and `if` belong in the script.",
+            "`a ? b : c` chooses between two values; statements such as `if` belong in the script.",
             "Braces work in attribute values; `{src}` is short for `src={src}`."
           ]
         }
@@ -1344,7 +1344,7 @@
         {
           "kind": "explain",
           "title": "Chains of derived values",
-          "text": "A derived value can use other derived values, and Svelte updates the whole chain in the right order. In the example, `tax` comes from `net`, `gross` from `net` and `tax`, and `shown` picks one of them depending on `mode`. After Raise, `net` is 150, so `tax` is 30 and `gross` 180; after Gross, `shown` follows `gross`: 180. A derived value can't be assigned to; change the state it comes from. `const` works as well as `let` for it.",
+          "text": "A derived value can use other derived values, and Svelte updates the whole chain in the right order. In the example, `tax` comes from `net`, `gross` from `net` and `tax`, and `shown` picks one of them depending on `mode`. After Raise, `net` is 150, so `tax` is 30 and `gross` 180; after Gross, `shown` follows `gross`: 180. You normally change the state a derived value comes from. A `let` derived can be reassigned (Svelte 5.25 and later), which overrides it until a dependency next changes; assigning to a `const` derived is a compile error.",
           "code": "<script>\n  let mode = $state('net');\n  let net = $state(100);\n  const tax = $derived(net * 0.2);\n  const gross = $derived(net + tax);\n  let shown = $derived(mode === 'net' ? net : gross);\n</script>\n\n<button onclick={() => (net = 150)}>Raise</button>\n<button onclick={() => (mode = 'gross')}>Gross</button>\n<p>{shown}</p>"
         },
         {
@@ -1834,7 +1834,7 @@
         {
           "kind": "explain",
           "title": "Late failures still reach catch",
-          "text": "A promise counts as pending until it settles, however it gets there. `Promise.resolve().then(() => { throw ... })` starts fulfilled but becomes a rejected promise once its handler throws, so the block ends in `{:catch}`. `Promise.reject(...)` is rejected from the start. Either way the catch branch shows the error's message, and nothing is left unhandled. In the example, the page ends with Failed late.",
+          "text": "A settled promise never changes state. `Promise.resolve()` is already fulfilled, but `.then(() => { throw ... })` returns a new promise: pending until the handler runs, then rejected because the handler threw. That new promise is what the block awaits, so it ends in `{:catch}`. `Promise.reject(...)` is rejected from the start. Either way the catch branch shows the error's message, and nothing is left unhandled. In the example, the page ends with Failed late.",
           "code": "<script>\n  const source = Promise.resolve().then(() => { throw new Error('late'); });\n</script>\n\n{#await source}<p>Pending</p>{:then v}<p>Got {v}</p>{:catch e}<p>Failed {e.message}</p>{/await}"
         },
         {
@@ -1989,7 +1989,7 @@
         {
           "kind": "explain",
           "title": "class: directives",
-          "text": "`class:active={condition}` adds the class `active` to the element while the condition is true and removes it when it turns false. It sits next to an ordinary `class=\"...\"`, and several can be combined, each with its own condition; the classes appear after the static ones, in the order written. When the class has the same name as a variable, `class:active` alone is short for `class:active={active}`. In the example, after four clicks both conditions are true, so the class is btn active danger.",
+          "text": "`class:active={condition}` adds the class `active` to the element while the condition is true and removes it when it turns false. It sits next to an ordinary `class=\"...\"`, and several can be combined, each with its own condition; the static classes come first, and later classes are added in the order their conditions turn true, so don't rely on the order of class names. When the class has the same name as a variable, `class:active` alone is short for `class:active={active}`. In the example, after four clicks both conditions are true, so the button has the classes btn, active and danger (`active` turned true first).",
           "code": "<script>\n  let clicks = $state(0);\n</script>\n\n<button class=\"btn\" class:active={clicks > 1} class:danger={clicks > 3} onclick={() => clicks++}>\n  Clicked {clicks}\n</button>"
         },
         {
@@ -2667,8 +2667,8 @@
         {
           "kind": "explain",
           "title": "Layouts and merged data",
-          "text": "A `+layout.svelte` wraps every page in its folder and below, for shared parts such as a header; it shows the page where it writes `{@render children()}`. A `+layout.js` load provides data too. A page's `data` is all the layout loads above it and its own load merged into one object. The merge is shallow: when two return the same key, the page's value replaces the layout's whole value. In the example, the page's `site` replaces the layout's, so `data.site.theme` is undefined, while `user` comes from the layout.",
-          "code": "// src/routes/+layout.js\nexport function layoutLoad() {\n  return { site: { name: 'Inkling', theme: 'dark' }, user: 'Ada' };\n}\n\n// src/routes/pricing/+page.js\nexport function pageLoad() {\n  return { site: { name: 'Pricing' } };\n}"
+          "text": "A `+layout.svelte` wraps every page in its folder and below, for shared parts such as a header; it shows the page where it writes `{@render children()}`. A `+layout.js` load provides data too. A page's `data` is all the layout loads above it and its own load merged into one object. The merge is shallow: when two return the same key, the page's value replaces the layout's whole value. In the example, both files export a function named `load`, and the page's `site` replaces the layout's, so `data.site.theme` is undefined, while `user` comes from the layout.",
+          "code": "// src/routes/+layout.js\nexport function load() {\n  return { site: { name: 'Inkling', theme: 'dark' }, user: 'Ada' };\n}\n\n// src/routes/pricing/+page.js\nexport function load() {\n  return { site: { name: 'Pricing' } };\n}"
         },
         {
           "kind": "explain",
@@ -2719,7 +2719,7 @@
       "id": "svelte-lesson-server",
       "conceptId": "svelte-server",
       "mentalModel": "Server-only modules keep database access, credentials, and other private logic out of browser bundles. `+server.js` endpoints return HTTP responses, hooks wrap request handling, and `src/lib/server` (imported as `#lib/server/...`; SvelteKit 3 replaced `$lib` with the `#lib` subpath import) holds private library code. Private environment variables are declared in `src/env.js` and read from `$app/env/private`, which client code cannot import either.",
-      "snippet": "// src/lib/server/db.js\nexport const db = { users: { count: async () => 3 } };\n\n// src/routes/api/health/+server.js\nimport { json } from '@sveltejs/kit';\nimport { db } from '#lib/server/db.js';\n\nexport async function GET() {\n  return json({ status: 'ok', users: await db.users.count() });\n}",
+      "snippet": "// src/lib/server/db.js\nexport const db = { users: { count: async () => 3 } };\n\n// src/routes/api/health/+server.js\nimport { db } from '#lib/server/db.js';\n\nexport async function GET() {\n  return Response.json({ status: 'ok', users: await db.users.count() });\n}",
       "gotcha": "The server-only guarantee holds only while client code never reaches the module: importing `#lib/server/...` from a `+page.svelte` or `+page.js` fails the build instead of leaking it.",
       "questionIds": [
         "svelte-s1-server-a",
@@ -2742,8 +2742,8 @@
         {
           "kind": "explain",
           "title": "Endpoints: +server.js",
-          "text": "A `+server.js` file makes a route that answers requests with data instead of a page: an API endpoint. It exports functions named after HTTP methods, the kind of request: `GET` to read, `POST` to create, `PUT`, `PATCH`, `DELETE`. Each receives the request event and returns a response; `json(data, { status })` from '@sveltejs/kit' builds a JSON one. A request using a method the file doesn't export, such as DELETE here, gets 405 Method Not Allowed. Status 201 means created; 400 means the request was bad.",
-          "code": "// src/routes/api/total/+server.js\nimport { json } from '@sveltejs/kit';\n\nexport async function POST({ request }) {\n  const { qty } = await request.json();\n  if (!Number.isInteger(qty) || qty < 1) {\n    return json({ error: 'qty must be a positive integer' }, { status: 400 });\n  }\n  return json({ total: qty * 12 }, { status: 201 });\n}"
+          "text": "A `+server.js` file makes a route that answers requests with data instead of a page: an API endpoint. It exports functions named after HTTP methods, the kind of request: `GET` to read, `POST` to create, `PUT`, `PATCH`, `DELETE`. Each receives the request event and returns a response; `Response.json(data, { status })` builds a JSON one. A request using a method the file doesn't export, such as DELETE here, gets 405 Method Not Allowed. Status 201 means created; 400 means the request was bad.",
+          "code": "// src/routes/api/total/+server.js\nexport async function POST({ request }) {\n  const { qty } = await request.json();\n  if (!Number.isInteger(qty) || qty < 1) {\n    return Response.json({ error: 'qty must be a positive integer' }, { status: 400 });\n  }\n  return Response.json({ total: qty * 12 }, { status: 201 });\n}"
         },
         {
           "kind": "explain",
@@ -2977,7 +2977,7 @@
         {
           "kind": "explain",
           "title": "depends and invalidate",
-          "text": "To rerun loads on purpose, for example after data changed on the server, a load declares a dependency with `depends('app:board')`, a made-up key of the form name:something. Calling `invalidate('app:board')`, imported from '$app/navigation', reruns every load on the current page that depends on that key, layouts included, and the page shows the new data, without a reload. A load that calls `fetch(url)` depends on that exact URL, query included, so `invalidate('/api/tasks?status=open')` matches it and `invalidate('/api/tasks')` doesn't."
+          "text": "To rerun loads on purpose, for example after data changed on the server, a load declares a dependency with `depends('app:board')`, a made-up key of the form name:something. Calling `invalidate('app:board')`, imported from '$app/navigation', reruns every load on the current page that depends on that key, layouts included, and the page shows the new data, without a reload. A universal load (`+page.js`, `+layout.js`) that calls `fetch(url)` depends on that exact URL, query included, so `invalidate('/api/tasks?status=open')` matches it and `invalidate('/api/tasks')` doesn't. A server load never depends on a fetched URL: give it `depends(...)`."
         },
         {
           "kind": "explain",
@@ -2999,7 +2999,7 @@
           "points": [
             "On navigation, only loads whose params, url parts or parent changed rerun.",
             "`depends(key)` + `invalidate(key)` rerun the loads that depend on the key.",
-            "`fetch(url)` in a load makes it depend on that exact URL.",
+            "A universal load that calls `fetch(url)` depends on that exact URL; a server load needs `depends(key)`.",
             "`invalidate` reruns at once and changes no server data: await your change first."
           ]
         }
@@ -3173,7 +3173,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "This component should show `Total: 12`, but it doesn't compile. Click the line responsible.\n\n```svelte\n<script>\n  const price = 4;\n  const qty = 3;\n</script>\n\n<p>Total: {let t = price * qty}</p>\n```",
+      "prompt": "This component should show `Total: 12`, but it doesn't compile. Click the line responsible.\n\n```svelte\n<script>\n  const price = 4;\n  const qty = 3;\n</script>\n\n<p>Total: {if (qty > 0) price * qty}</p>\n```",
       "answerKey": {
         "lines": [
           6
@@ -3870,7 +3870,7 @@
       "choices": [
         "`Pay rent: true`, because `todos[0]` is the same object as `draft`",
         "`Pay rent: false`, because the write goes around the proxy and nothing is notified",
-        "`Pay rent: false`, because `$state` stored a separate copy of `draft`",
+        "An error, because `$state` locks the original object it was given, so `draft` cannot be changed",
         "`Pay rent: true`, because the click re-runs the whole component"
       ],
       "answerKey": {
@@ -4579,10 +4579,10 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "The button is clicked four times. What is the value of its `class` attribute then? Write the class names separated by single spaces, in the order they appear.\n\n```svelte\n<script>\n  let clicks = $state(0);\n</script>\n\n<button class=\"btn\" class:active={clicks > 1} class:danger={clicks > 3} onclick={() => clicks++}>\n  Clicked {clicks}\n</button>\n```",
+      "prompt": "The button is clicked four times. What is the value of its `class` attribute then? Write the class names in alphabetical order, separated by single spaces.\n\n```svelte\n<script>\n  let clicks = $state(0);\n</script>\n\n<button class=\"btn\" class:active={clicks > 1} class:danger={clicks > 3} onclick={() => clicks++}>\n  Clicked {clicks}\n</button>\n```",
       "answerKey": {
         "accept": [
-          "btn active danger"
+          "active btn danger"
         ],
         "match": "text"
       },
@@ -5309,7 +5309,7 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "A client sends `DELETE /api/notes`. How does SvelteKit respond?\n\n```js\n// src/routes/api/notes/+server.js\nimport { json } from '@sveltejs/kit';\n\nexport async function GET() {\n  return json(await listNotes());\n}\n\nexport async function POST({ request }) {\n  const note = await request.json();\n  return json(await saveNote(note), { status: 201 });\n}\n```",
+      "prompt": "A client sends `DELETE /api/notes`. How does SvelteKit respond?\n\n```js\n// src/routes/api/notes/+server.js\nexport async function GET() {\n  return Response.json(await listNotes());\n}\n\nexport async function POST({ request }) {\n  const note = await request.json();\n  return Response.json(await saveNote(note), { status: 201 });\n}\n```",
       "choices": [
         "404 Not Found, because the route has no DELETE handler",
         "It runs `GET`, the closest exported handler",
@@ -5375,7 +5375,7 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "A client posts these four JSON bodies one after another: {\"qty\": 3}, {\"qty\": \"3\"}, {\"qty\": 0}, {\"qty\": 2}. How many of the responses have status 201?\n\n```js\n// src/routes/api/total/+server.js\nimport { json } from '@sveltejs/kit';\n\nconst PRICE = 12;\n\nexport async function POST({ request }) {\n  const { qty } = await request.json();\n  if (!Number.isInteger(qty) || qty < 1) {\n    return json({ error: 'qty must be a positive integer' }, { status: 400 });\n  }\n  return json({ total: qty * PRICE }, { status: 201 });\n}\n```",
+      "prompt": "A client posts these four JSON bodies one after another: {\"qty\": 3}, {\"qty\": \"3\"}, {\"qty\": 0}, {\"qty\": 2}. How many of the responses have status 201?\n\n```js\n// src/routes/api/total/+server.js\nconst PRICE = 12;\n\nexport async function POST({ request }) {\n  const { qty } = await request.json();\n  if (!Number.isInteger(qty) || qty < 1) {\n    return Response.json({ error: 'qty must be a positive integer' }, { status: 400 });\n  }\n  return Response.json({ total: qty * PRICE }, { status: 201 });\n}\n```",
       "answerKey": {
         "accept": [
           "2"
@@ -5582,7 +5582,7 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "Which call makes this load run again?\n\n```js\n// src/routes/tasks/+page.js\nexport async function load({ fetch }) {\n  const res = await fetch('/api/tasks?status=open');\n  return { tasks: await res.json() };\n}\n```",
+      "prompt": "Which call makes this universal load run again?\n\n```js\n// src/routes/tasks/+page.js\nexport async function load({ fetch }) {\n  const res = await fetch('/api/tasks?status=open');\n  return { tasks: await res.json() };\n}\n```",
       "choices": [
         "`invalidate('app:tasks')`",
         "`invalidate('/api/tasks')`",
@@ -5879,7 +5879,7 @@
       ],
       "stage": 2,
       "type": "short_answer",
-      "prompt": "With a valid description and amount, what status message appears after Save expense is clicked?",
+      "prompt": "The parent passes the entry `{ label: \"Cab fare\", amount: 100, category: \"travel\" }`. After Save expense is clicked, what status message appears?",
       "codeRef": {
         "repoId": "svelte-s2-expense",
         "file": "src/ExpenseEditor.svelte"

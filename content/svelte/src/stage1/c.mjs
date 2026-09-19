@@ -816,11 +816,10 @@ export const actions = {
 export const db = { users: { count: async () => 3 } };
 
 // src/routes/api/health/+server.js
-import { json } from '@sveltejs/kit';
 import { db } from '#lib/server/db.js';
 
 export async function GET() {
-  return json({ status: 'ok', users: await db.users.count() });
+  return Response.json({ status: 'ok', users: await db.users.count() });
 }`,
       gotcha:
         'The server-only guarantee holds only while client code never reaches the module: importing `#lib/server/...` from a `+page.svelte` or `+page.js` fails the build instead of leaking it.',
@@ -829,7 +828,7 @@ export async function GET() {
       {
         key: 'a',
         type: 'mcq',
-        prompt: `A client sends \`DELETE /api/notes\`. How does SvelteKit respond?\n\n${jsfence(`// src/routes/api/notes/+server.js\nimport { json } from '@sveltejs/kit';\n\nexport async function GET() {\n  return json(await listNotes());\n}\n\nexport async function POST({ request }) {\n  const note = await request.json();\n  return json(await saveNote(note), { status: 201 });\n}`)}`,
+        prompt: `A client sends \`DELETE /api/notes\`. How does SvelteKit respond?\n\n${jsfence(`// src/routes/api/notes/+server.js\nexport async function GET() {\n  return Response.json(await listNotes());\n}\n\nexport async function POST({ request }) {\n  const note = await request.json();\n  return Response.json(await saveNote(note), { status: 201 });\n}`)}`,
         choices: [
           '404 Not Found, because the route has no DELETE handler',
           'It runs `GET`, the closest exported handler',
@@ -891,14 +890,14 @@ export async function GET() {
       {
         key: 'd',
         type: 'short_answer',
-        prompt: `A client posts these four JSON bodies one after another: {"qty": 3}, {"qty": "3"}, {"qty": 0}, {"qty": 2}. How many of the responses have status 201?\n\n${jsfence(`// src/routes/api/total/+server.js\nimport { json } from '@sveltejs/kit';\n\nconst PRICE = 12;\n\nexport async function POST({ request }) {\n  const { qty } = await request.json();\n  if (!Number.isInteger(qty) || qty < 1) {\n    return json({ error: 'qty must be a positive integer' }, { status: 400 });\n  }\n  return json({ total: qty * PRICE }, { status: 201 });\n}`)}`,
+        prompt: `A client posts these four JSON bodies one after another: {"qty": 3}, {"qty": "3"}, {"qty": 0}, {"qty": 2}. How many of the responses have status 201?\n\n${jsfence(`// src/routes/api/total/+server.js\nconst PRICE = 12;\n\nexport async function POST({ request }) {\n  const { qty } = await request.json();\n  if (!Number.isInteger(qty) || qty < 1) {\n    return Response.json({ error: 'qty must be a positive integer' }, { status: 400 });\n  }\n  return Response.json({ total: qty * PRICE }, { status: 201 });\n}`)}`,
         answerKey: { accept: ['2'], match: 'number' },
         difficulty: 4,
         hints: ['JSON keeps the difference between the number 3 and the string "3"; check each body against `Number.isInteger`.'],
         verify: {
           checks: [
             {
-              js: `const json = (body, init = {}) => ({ status: init.status ?? 200, body });\nconst PRICE = 12;\nasync function POST(text) {\n  const { qty } = JSON.parse(text);\n  if (!Number.isInteger(qty) || qty < 1) return json({ error: 'qty must be a positive integer' }, { status: 400 });\n  return json({ total: qty * PRICE }, { status: 201 });\n}\nconst statuses = [];\nfor (const body of ['{"qty": 3}', '{"qty": "3"}', '{"qty": 0}', '{"qty": 2}']) statuses.push((await POST(body)).status);\nconsole.log(statuses.join(' ') + ' => ' + statuses.filter((s) => s === 201).length + ' created');`,
+              js: `const PRICE = 12;\nasync function POST(text) {\n  const { qty } = JSON.parse(text);\n  if (!Number.isInteger(qty) || qty < 1) return Response.json({ error: 'qty must be a positive integer' }, { status: 400 });\n  return Response.json({ total: qty * PRICE }, { status: 201 });\n}\nconst statuses = [];\nfor (const body of ['{"qty": 3}', '{"qty": "3"}', '{"qty": 0}', '{"qty": 2}']) statuses.push((await POST(body)).status);\nconsole.log(statuses.join(' ') + ' => ' + statuses.filter((s) => s === 201).length + ' created');`,
               output: '201 400 400 201 => 2 created',
             },
           ],
@@ -1064,7 +1063,7 @@ export async function load({ fetch, depends }) {
       {
         key: 'b',
         type: 'mcq',
-        prompt: `Which call makes this load run again?\n\n${jsfence(`// src/routes/tasks/+page.js\nexport async function load({ fetch }) {\n  const res = await fetch('/api/tasks?status=open');\n  return { tasks: await res.json() };\n}`)}`,
+        prompt: `Which call makes this universal load run again?\n\n${jsfence(`// src/routes/tasks/+page.js\nexport async function load({ fetch }) {\n  const res = await fetch('/api/tasks?status=open');\n  return { tasks: await res.json() };\n}`)}`,
         choices: [
           "`invalidate('app:tasks')`",
           "`invalidate('/api/tasks')`",

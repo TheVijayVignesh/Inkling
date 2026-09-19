@@ -45,7 +45,7 @@ const exprSnippet = L(
 const exprA = L('<script>', '  const qty = 3;', '  const price = 2;', '</script>', '', '<p>{qty} x {price} = {qty * price}</p>');
 const exprB = L('<script>', '  const stock = 0;', '</script>', '', "<p>{stock === 0 ___ 'Sold out' : 'In stock'}</p>");
 const exprC = L('<script>', "  const tags = ['a', 'b', 'c'];", '</script>', '', "<p>{tags.join('-')} ({tags.length})</p>");
-const exprD = L('<script>', '  const price = 4;', '  const qty = 3;', '</script>', '', '<p>Total: {let t = price * qty}</p>');
+const exprD = L('<script>', '  const price = 4;', '  const qty = 3;', '</script>', '', '<p>Total: {if (qty > 0) price * qty}</p>');
 
 // ---- svelte-styles
 const styleSnippet = L(
@@ -260,7 +260,7 @@ const entries = [
         'Curly braces in the markup hold a JavaScript expression: Svelte works it out and shows the result as text. Anything that produces a value works there: a name, a sum, a method call, a `condition ? a : b` choice. Braces also work inside attribute values, as in `src="/img/{name}.png"`. Statements such as `let` or `if` don\'t go in braces; they belong in the script.',
       snippet: exprSnippet,
       gotcha:
-        'Braces show a value; they don\'t run statements. `{let t = price * qty}` or `{if (a) b}` won\'t compile. Work the value out in the script, or use an expression such as `{a ? b : c}` in the markup.',
+        'Braces show a value; they don\'t run statements. `{if (a) b}` won\'t compile. (`{let}` and `{const}` are a separate kind of tag: they declare a name and show nothing.) Work the value out in the script, or use an expression such as `{a ? b : c}` in the markup.',
       verify: { texts: ['Hello, ADA! 2 items, 8 EUR Free delivery'] },
       sources: [
         docs('basic-markup', 'Basic markup'),
@@ -287,7 +287,7 @@ const entries = [
         {
           kind: 'explain',
           title: 'Expressions, not statements',
-          text: 'An expression is a piece of code that produces a value: `7`, `price`, `apples * price`. A statement is an instruction that does something, such as `let t = 5;` or an `if`. Curly braces in the markup take exactly one expression: anything you could write on the right of `const x = …`. Svelte works it out and shows the result as text. Only the part inside the braces is worked out; text around them stays as written. In the example, the paragraph shows 4 apples cost 12 EUR. A statement in braces, such as `{let t = 5}`, doesn\'t compile: statements belong in the script.',
+          text: 'An expression is a piece of code that produces a value: `7`, `price`, `apples * price`. A statement is an instruction that does something, such as `let t = 5;` or an `if`. Curly braces in the markup take exactly one expression: anything you could write on the right of `const x = …`. Svelte works it out and shows the result as text. Only the part inside the braces is worked out; text around them stays as written. In the example, the paragraph shows 4 apples cost 12 EUR. A statement in braces, such as `{if (a) b}`, doesn\'t compile: statements belong in the script.',
           code: L('<script>', '  const apples = 4;', '  const price = 3;', '</script>', '', '<p>{apples} apples cost {apples * price} EUR</p>'),
           verify: { text: '4 apples cost 12 EUR' },
         },
@@ -327,7 +327,7 @@ const entries = [
           points: [
             '`{expression}` shows the value of one expression as text.',
             'Properties (`.length`) and methods (`.toUpperCase()`, `.join(sep)`) work in braces.',
-            '`a ? b : c` chooses between two values; statements such as `let` and `if` belong in the script.',
+            '`a ? b : c` chooses between two values; statements such as `if` belong in the script.',
             'Braces work in attribute values; `{src}` is short for `src={src}`.',
           ],
         },

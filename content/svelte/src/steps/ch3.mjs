@@ -75,7 +75,7 @@ export default {
     ),
     explain(
       'Late failures still reach catch',
-      'A promise counts as pending until it settles, however it gets there. `Promise.resolve().then(() => { throw ... })` starts fulfilled but becomes a rejected promise once its handler throws, so the block ends in `{:catch}`. `Promise.reject(...)` is rejected from the start. Either way the catch branch shows the error\'s message, and nothing is left unhandled. In the example, the page ends with Failed late.',
+      'A settled promise never changes state. `Promise.resolve()` is already fulfilled, but `.then(() => { throw ... })` returns a new promise: pending until the handler runs, then rejected because the handler threw. That new promise is what the block awaits, so it ends in `{:catch}`. `Promise.reject(...)` is rejected from the start. Either way the catch branch shows the error\'s message, and nothing is left unhandled. In the example, the page ends with Failed late.',
       L('<script>', "  const source = Promise.resolve().then(() => { throw new Error('late'); });", '</script>', '', '{#await source}<p>Pending</p>{:then v}<p>Got {v}</p>{:catch e}<p>Failed {e.message}</p>{/await}'),
       { actions: [{ wait: 20 }], text: 'Failed late' },
     ),
@@ -133,7 +133,7 @@ export default {
     guess('Which classes does the button have after one click?', L('<script>', '  let on = $state(false);', '</script>', '', '<button class="btn" class:on onclick={() => (on = !on)}>Go</button>'), ['btn', 'btn on', 'on'], 1, { actions: clicks(1), html: '<button class="btn on">Go</button>' }, '`class:on` adds the class `on` whenever the variable `on` is true, next to the static `btn`.'),
     explain(
       'class: directives',
-      '`class:active={condition}` adds the class `active` to the element while the condition is true and removes it when it turns false. It sits next to an ordinary `class="..."`, and several can be combined, each with its own condition; the classes appear after the static ones, in the order written. When the class has the same name as a variable, `class:active` alone is short for `class:active={active}`. In the example, after four clicks both conditions are true, so the class is btn active danger.',
+      '`class:active={condition}` adds the class `active` to the element while the condition is true and removes it when it turns false. It sits next to an ordinary `class="..."`, and several can be combined, each with its own condition; the static classes come first, and later classes are added in the order their conditions turn true, so don\'t rely on the order of class names. When the class has the same name as a variable, `class:active` alone is short for `class:active={active}`. In the example, after four clicks both conditions are true, so the button has the classes btn, active and danger (`active` turned true first).',
       L('<script>', '  let clicks = $state(0);', '</script>', '', '<button class="btn" class:active={clicks > 1} class:danger={clicks > 3} onclick={() => clicks++}>', '  Clicked {clicks}', '</button>'),
       { actions: clicks(4), html: '<button class="btn active danger">Clicked 4</button>' },
     ),

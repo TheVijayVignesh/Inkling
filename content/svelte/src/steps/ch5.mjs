@@ -8,7 +8,6 @@ const explain = (title, text, code, verify) => ({ kind: 'explain', title, text, 
 /** Runs a route file's code as plain JS: drops imports and `export`, prepends `stubs`, appends `call`. */
 const run = (code, call, output, stubs = '') => ({ js: [stubs, code.replace(/^import .*$/gm, '').replace(/^export /gm, ''), call].join('\n'), output });
 const ERR = "function error(status, message) { throw { status, message }; }\nfunction redirect(status, location) { throw { status, location }; }";
-const JSON_STUB = 'const json = (body, init) => ({ status: init?.status ?? 200, body });';
 const watch = (text, code) => ({ kind: 'watch', text, ...(code ? { code } : {}) });
 const gotcha = { kind: 'gotcha' };
 const recap = (...points) => ({ kind: 'recap', points });
@@ -17,9 +16,9 @@ const reasoned = (prompt, choices, correct, reveal, reasoning) => ({ kind: 'gues
 
 const nextId = L('// src/routes/invoices/[id]/+page.js', 'export function load({ params }) {', '  const nextId = params.id + 1;', '  const asNumber = Number(params.id) + 1;', '  return { nextId, asNumber };', '}');
 const rest = L('// src/routes/docs/[...path]/+page.js', 'export function load({ params }) {', "  return { segments: params.path.split('/') };", '}');
-const merge = L('// src/routes/+layout.js', 'export function layoutLoad() {', "  return { site: { name: 'Inkling', theme: 'dark' }, user: 'Ada' };", '}', '', '// src/routes/pricing/+page.js', 'export function pageLoad() {', "  return { site: { name: 'Pricing' } };", '}');
+const merge = L('// src/routes/+layout.js', 'export function load() {', "  return { site: { name: 'Inkling', theme: 'dark' }, user: 'Ada' };", '}', '', '// src/routes/pricing/+page.js', 'export function load() {', "  return { site: { name: 'Pricing' } };", '}');
 const parent = L('// src/routes/inbox/+page.js', 'export async function load({ parent }) {', '  const { user } = await parent();', "  return { greeting: 'Hi ' + user.name, user: { name: 'Guest' } };", '}');
-const total = L('// src/routes/api/total/+server.js', "import { json } from '@sveltejs/kit';", '', 'export async function POST({ request }) {', '  const { qty } = await request.json();', '  if (!Number.isInteger(qty) || qty < 1) {', "    return json({ error: 'qty must be a positive integer' }, { status: 400 });", '  }', '  return json({ total: qty * 12 }, { status: 201 });', '}');
+const total = L('// src/routes/api/total/+server.js', 'export async function POST({ request }) {', '  const { qty } = await request.json();', '  if (!Number.isInteger(qty) || qty < 1) {', "    return Response.json({ error: 'qty must be a positive integer' }, { status: 400 });", '  }', '  return Response.json({ total: qty * 12 }, { status: 201 });', '}');
 const hooks = L('// src/hooks.server.js', 'export async function handle({ event, resolve }) {', "  event.locals.user = { name: 'Ana' };", '  return resolve(event);', '}', '', '// src/routes/account/+page.server.js (called by resolve)', 'export function load({ locals }) {', "  return { name: locals.user?.name ?? 'guest' };", '}');
 const action = L('// src/routes/todos/+page.server.js', "import { fail } from '@sveltejs/kit';", "const todos = ['Buy milk', 'Call Ana'];", '', 'export const actions = {', '  add: async ({ request }) => {', '    const data = await request.formData();', "    const title = data.get('title')?.trim();", '    if (!title) return fail(400, { title });', '    todos.push(title);', '    return { success: true };', '  },', '};');
 const blog = L('// src/routes/blog/[slug]/+page.server.js', "import { error } from '@sveltejs/kit';", "const posts = [{ slug: 'hello', title: 'Hello' }];", '', 'export function load({ params }) {', '  const post = posts.find((p) => p.slug === params.slug);', "  if (!post) error(404, 'Post not found');", '  return { title: post.title };', '}');
@@ -77,9 +76,17 @@ export default {
     ),
     explain(
       'Layouts and merged data',
-      'A `+layout.svelte` wraps every page in its folder and below, for shared parts such as a header; it shows the page where it writes `{@render children()}`. A `+layout.js` load provides data too. A page\'s `data` is all the layout loads above it and its own load merged into one object. The merge is shallow: when two return the same key, the page\'s value replaces the layout\'s whole value. In the example, the page\'s `site` replaces the layout\'s, so `data.site.theme` is undefined, while `user` comes from the layout.',
+      'A `+layout.svelte` wraps every page in its folder and below, for shared parts such as a header; it shows the page where it writes `{@render children()}`. A `+layout.js` load provides data too. A page\'s `data` is all the layout loads above it and its own load merged into one object. The merge is shallow: when two return the same key, the page\'s value replaces the layout\'s whole value. In the example, both files export a function named `load`, and the page\'s `site` replaces the layout\'s, so `data.site.theme` is undefined, while `user` comes from the layout.',
       merge,
-      run(merge, 'const data = { ...layoutLoad(), ...pageLoad() };\nconsole.log(data.site.name, data.site.theme, data.user);', 'Pricing undefined Ada'),
+      {
+        js: [
+          "const layoutLoad = (() => { function load() { return { site: { name: 'Inkling', theme: 'dark' }, user: 'Ada' }; } return load; })();",
+          "const pageLoad = (() => { function load() { return { site: { name: 'Pricing' } }; } return load; })();",
+          'const data = { ...layoutLoad(), ...pageLoad() };',
+          'console.log(data.site.name, data.site.theme, data.user);',
+        ].join('\n'),
+        output: 'Pricing undefined Ada',
+      },
     ),
     explain(
       'Reading layout data: parent',
@@ -104,9 +111,9 @@ export default {
     reasoned('A `+page.svelte` imports `#lib/server/db.js`. What happens?', ['It works, and the database code ships to the browser', 'The build fails', 'It works only on the server'], 1, 'SvelteKit refuses to let client code import server-only modules, so the build fails rather than leak them.', 'SvelteKit docs (Server-only modules): importing from lib/server in client code is a build error.'),
     explain(
       'Endpoints: +server.js',
-      'A `+server.js` file makes a route that answers requests with data instead of a page: an API endpoint. It exports functions named after HTTP methods, the kind of request: `GET` to read, `POST` to create, `PUT`, `PATCH`, `DELETE`. Each receives the request event and returns a response; `json(data, { status })` from \'@sveltejs/kit\' builds a JSON one. A request using a method the file doesn\'t export, such as DELETE here, gets 405 Method Not Allowed. Status 201 means created; 400 means the request was bad.',
+      'A `+server.js` file makes a route that answers requests with data instead of a page: an API endpoint. It exports functions named after HTTP methods, the kind of request: `GET` to read, `POST` to create, `PUT`, `PATCH`, `DELETE`. Each receives the request event and returns a response; `Response.json(data, { status })` builds a JSON one. A request using a method the file doesn\'t export, such as DELETE here, gets 405 Method Not Allowed. Status 201 means created; 400 means the request was bad.',
       total,
-      run(total, "for (const qty of [3, '3', 0, 2]) {\n  const res = await POST({ request: { json: async () => ({ qty }) } });\n  console.log(res.status);\n}", '201\n400\n400\n201', JSON_STUB),
+      run(total, "for (const qty of [3, '3', 0, 2]) {\n  const res = await POST({ request: { json: async () => ({ qty }) } });\n  console.log(res.status);\n}", '201\n400\n400\n201'),
     ),
     explain(
       'Never trust request data',
@@ -194,7 +201,7 @@ export default {
     ),
     explain(
       'depends and invalidate',
-      'To rerun loads on purpose, for example after data changed on the server, a load declares a dependency with `depends(\'app:board\')`, a made-up key of the form name:something. Calling `invalidate(\'app:board\')`, imported from \'$app/navigation\', reruns every load on the current page that depends on that key, layouts included, and the page shows the new data, without a reload. A load that calls `fetch(url)` depends on that exact URL, query included, so `invalidate(\'/api/tasks?status=open\')` matches it and `invalidate(\'/api/tasks\')` doesn\'t.',
+      'To rerun loads on purpose, for example after data changed on the server, a load declares a dependency with `depends(\'app:board\')`, a made-up key of the form name:something. Calling `invalidate(\'app:board\')`, imported from \'$app/navigation\', reruns every load on the current page that depends on that key, layouts included, and the page shows the new data, without a reload. A universal load (`+page.js`, `+layout.js`) that calls `fetch(url)` depends on that exact URL, query included, so `invalidate(\'/api/tasks?status=open\')` matches it and `invalidate(\'/api/tasks\')` doesn\'t. A server load never depends on a fetched URL: give it `depends(...)`.',
     ),
     explain(
       'Wait before you invalidate',
@@ -207,7 +214,7 @@ export default {
     recap(
       'On navigation, only loads whose params, url parts or parent changed rerun.',
       '`depends(key)` + `invalidate(key)` rerun the loads that depend on the key.',
-      '`fetch(url)` in a load makes it depend on that exact URL.',
+      'A universal load that calls `fetch(url)` depends on that exact URL; a server load needs `depends(key)`.',
       '`invalidate` reruns at once and changes no server data: await your change first.',
     ),
   ],

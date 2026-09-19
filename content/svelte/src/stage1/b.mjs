@@ -907,8 +907,8 @@ export default [
       {
         key: 'a',
         type: 'short_answer',
-        prompt: `The button is clicked four times. What is the value of its \`class\` attribute then? Write the class names separated by single spaces, in the order they appear.\n\n\`\`\`svelte\n${classBtn}\n\`\`\``,
-        answerKey: { accept: ['btn active danger'], match: 'text' },
+        prompt: `The button is clicked four times. What is the value of its \`class\` attribute then? Write the class names in alphabetical order, separated by single spaces.\n\n\`\`\`svelte\n${classBtn}\n\`\`\``,
+        answerKey: { accept: ['active btn danger'], match: 'text' },
         difficulty: 1,
         hints: ['Evaluate both directive conditions against the final value of `clicks`; the plain `class="btn"` is always kept.'],
         verify: {
@@ -918,6 +918,7 @@ export default [
               actions: [{ click: 'button' }, { click: 'button' }, { click: 'button' }, { click: 'button' }],
               html: '<button class="btn active danger">Clicked 4</button>',
             },
+            { js: "console.log(['btn', 'active', 'danger'].sort().join(' '));", output: 'active btn danger' },
           ],
         },
       },

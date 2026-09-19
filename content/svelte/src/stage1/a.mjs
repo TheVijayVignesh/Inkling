@@ -756,7 +756,7 @@ export default [
         choices: [
           '`Pay rent: true`, because `todos[0]` is the same object as `draft`',
           '`Pay rent: false`, because the write goes around the proxy and nothing is notified',
-          '`Pay rent: false`, because `$state` stored a separate copy of `draft`',
+          'An error, because `$state` locks the original object it was given, so `draft` cannot be changed',
           '`Pay rent: true`, because the click re-runs the whole component',
         ],
         answerKey: { correct: 1 },
