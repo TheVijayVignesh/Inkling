@@ -2,13 +2,13 @@ PASS: original generated failJobs SQL schedules retry_delay=10 at an additive 11
 BEFORE 
 
 
-4cdd3bf3-683f-4f5b-aeb9-4521c9cf1a65
+8709aa79-9d99-4696-8c2d-bc9aad896beb
 1
-retry|11.575
+retry|11.709
 AFTER 
 
 
-1449fcb9-58fe-4709-ac15-1a112aa7421c
+d974386a-669d-442d-8e45-5a5e515f3e27
 1
-retry|18.270
-TRACE src/manager.ts:fail -> src/plans.ts:failJobsById -> src/plans.ts:failJobs -> src/plans.ts:retry_backoff
+retry|16.674
+TRACE src/manager.ts:fail -> src/plans.ts:failJobsById -> src/plans.ts:failJobs -> src/plans.ts:start_after

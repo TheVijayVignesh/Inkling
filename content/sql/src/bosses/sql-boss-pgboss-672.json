@@ -3,13 +3,13 @@
   "repoId": "sql-boss-pgboss-672",
   "title": "The Retry Clock Runs Short",
   "art": "short-fuse-metronome",
-  "text": "A queue is configured with a 10-second retry delay and exponential backoff. The first retry is scheduled after roughly 11–12 seconds instead of the expected 10–20 seconds, and later attempts do not grow at the expected rate.",
+  "text": "A queue is configured with a 10-second retry delay, exponential backoff and jitter. After a job fails for the first time, its next attempt becomes available only about 11 to 12 seconds later, and after further failures the wait grows far more slowly than the backoff setting should produce. Reading notes: the retry SQL is assembled inside TypeScript template strings (backtick text where `${...}` is replaced by a value, so read the final SQL with the pieces filled in). In PostgreSQL `^` raises to a power, `random()` returns a number from 0 up to but not including 1, and `LEAST` ignores NULL arguments.",
   "hints": [
     "Trace the retry scheduling expression used after a failed attempt.",
     "Separate the configured base delay from the jittered multiplier.",
     "Compare how the base delay combines with the exponential term."
   ],
-  "tracePrompt": "Start where a job is reported as failed and end at the expression that schedules its next attempt. Add each step on the way, in the order it runs.",
+  "tracePrompt": "Start at the manager method that records a job failure. End at the SQL expression, inside the statement the planner builds, that works out when the job may run again: click a line inside that expression to add it as the last step. In between, list only the functions that build the statement, in call order. Leave out argument checks, the queue lookup and the database call.",
   "goldTrace": [
     {
       "file": "src/manager.ts",
@@ -25,7 +25,7 @@
     },
     {
       "file": "src/plans.ts",
-      "name": "retry_backoff"
+      "name": "start_after"
     }
   ],
   "goldFiles": [
@@ -79,17 +79,24 @@
   "regressionRubric": [
     {
       "id": "rt1",
-      "point": "Evaluate the planner’s original expression for retryDelay 10 and retryCount 0.",
+      "point": "Evaluate the planner’s original expression for retryDelay 10 and retryCount 0, repeatedly (random jitter), and show the results sit near 11–12 seconds.",
       "weight": 3
     },
     {
       "id": "rt2",
-      "point": "Assert the fixed expression yields a first-retry interval in the expected 10–20 second range and later retries grow.",
+      "point": "Assert the fixed expression yields a first-retry interval in the expected 10–20 second range and that later retries grow; because the jitter uses random(), assert bounds over many evaluations, not an exact value.",
       "weight": 3
     }
   ],
   "graderContext": {
     "rootCause": [
+      {
+        "file": "src/plans.ts",
+        "range": [
+          898,
+          903
+        ]
+      },
       {
         "file": "src/plans.ts",
         "range": [
@@ -100,8 +107,8 @@
       {
         "file": "src/manager.ts",
         "range": [
-          1,
-          120
+          699,
+          707
         ]
       },
       {

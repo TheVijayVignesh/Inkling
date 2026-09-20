@@ -3,13 +3,13 @@
   "repoId": "sql-boss-pgboss-535",
   "title": "The Singleton Queue Duplicates Work",
   "art": "twin-conductor",
-  "text": "A worker requests a batch containing a retried job and a new job with singleton key `invoice:7`. The batch request quietly comes back empty even though work is waiting, and no job is marked active; the queue allows only one active job for that key at a time. A normal-policy job in the same batch should still be eligible and come back.",
+  "text": "A worker requests a batch of jobs from a queue. The candidates include a retried job and a new job that share the singleton key `invoice:7`, plus a normal-policy job. The batch request quietly comes back empty even though work is waiting, and no job is marked active; the database allows only one active job for that key at a time. The normal-policy job should still be eligible and come back. Reading notes: the SQL is assembled inside JavaScript template strings (backtick text where `${...}` is replaced by a value and `${flag ? 'text' : ''}` adds or drops that text), and `$1`, `$2` are parameters the database call fills in order. Job states compare in the order the enum is declared in the enum declared by `createEnumJobState`, whose comment explains the order.",
   "hints": [
     "Trace the batch selection before the update marks jobs active.",
     "Follow how queue policy and the singleton key travel through the candidate rows.",
-    "Check whether the batch update filters duplicate keys before promoting the selected rows."
+    "Compare which rows the candidate query can return together with which rows the active-job unique index allows, and look at what stands between selection and update."
   ],
-  "tracePrompt": "Start where the queue manager is set up and end where the batch-fetch SQL is executed. Add each step on the way, in the order it runs.",
+  "tracePrompt": "Start at the queue manager’s constructor (the class counts as that step) and end at the database wrapper’s method that runs the batch query. In between, list the routines that build and then use the batch SQL, in the order they run: the SQL is built during setup, before any batch request. Leave out argument checks, the worker loop and the inner function the plan builder returns.",
   "goldTrace": [
     {
       "file": "src/manager.js",
@@ -76,6 +76,11 @@
       "id": "rc3",
       "point": "A retried job and a newer job can coexist in that candidate set even when each was individually eligible.",
       "weight": 2
+    },
+    {
+      "id": "rc4",
+      "point": "The fetch routine swallows the database error in an empty catch and returns an empty list, so the failure looks like \"no work\" and the standard-policy job in the batch is lost too.",
+      "weight": 1
     }
   ],
   "fixRubric": [
@@ -107,6 +112,20 @@
       {
         "file": "src/plans.js",
         "range": [
+          104,
+          117
+        ]
+      },
+      {
+        "file": "src/plans.js",
+        "range": [
+          335,
+          349
+        ]
+      },
+      {
+        "file": "src/plans.js",
+        "range": [
           490,
           540
         ]
@@ -114,8 +133,15 @@
       {
         "file": "src/manager.js",
         "range": [
-          1,
-          140
+          35,
+          50
+        ]
+      },
+      {
+        "file": "src/manager.js",
+        "range": [
+          435,
+          449
         ]
       },
       {

@@ -32,19 +32,10 @@
     },
     {
       "file": "src/plans.ts",
-      "name": "retry_delay",
-      "kind": "variable",
-      "range": [
-        960,
-        960
-      ]
-    },
-    {
-      "file": "src/plans.ts",
-      "name": "retry_backoff",
+      "name": "start_after",
       "kind": "column",
       "range": [
-        961,
+        963,
         972
       ]
     }

@@ -6755,13 +6755,13 @@
       "repoId": "sql-boss-pgboss-535",
       "title": "The Singleton Queue Duplicates Work",
       "art": "twin-conductor",
-      "text": "A worker requests a batch containing a retried job and a new job with singleton key `invoice:7`. The batch request quietly comes back empty even though work is waiting, and no job is marked active; the queue allows only one active job for that key at a time. A normal-policy job in the same batch should still be eligible and come back.",
+      "text": "A worker requests a batch of jobs from a queue. The candidates include a retried job and a new job that share the singleton key `invoice:7`, plus a normal-policy job. The batch request quietly comes back empty even though work is waiting, and no job is marked active; the database allows only one active job for that key at a time. The normal-policy job should still be eligible and come back. Reading notes: the SQL is assembled inside JavaScript template strings (backtick text where `${...}` is replaced by a value and `${flag ? 'text' : ''}` adds or drops that text), and `$1`, `$2` are parameters the database call fills in order. Job states compare in the order the enum is declared in the enum declared by `createEnumJobState`, whose comment explains the order.",
       "hints": [
         "Trace the batch selection before the update marks jobs active.",
         "Follow how queue policy and the singleton key travel through the candidate rows.",
-        "Check whether the batch update filters duplicate keys before promoting the selected rows."
+        "Compare which rows the candidate query can return together with which rows the active-job unique index allows, and look at what stands between selection and update."
       ],
-      "tracePrompt": "Start where the queue manager is set up and end where the batch-fetch SQL is executed. Add each step on the way, in the order it runs.",
+      "tracePrompt": "Start at the queue manager’s constructor (the class counts as that step) and end at the database wrapper’s method that runs the batch query. In between, list the routines that build and then use the batch SQL, in the order they run: the SQL is built during setup, before any batch request. Leave out argument checks, the worker loop and the inner function the plan builder returns.",
       "goldTrace": [
         {
           "file": "src/manager.js",
@@ -6828,6 +6828,11 @@
           "id": "rc3",
           "point": "A retried job and a newer job can coexist in that candidate set even when each was individually eligible.",
           "weight": 2
+        },
+        {
+          "id": "rc4",
+          "point": "The fetch routine swallows the database error in an empty catch and returns an empty list, so the failure looks like \"no work\" and the standard-policy job in the batch is lost too.",
+          "weight": 1
         }
       ],
       "fixRubric": [
@@ -6859,6 +6864,20 @@
           {
             "file": "src/plans.js",
             "range": [
+              104,
+              117
+            ]
+          },
+          {
+            "file": "src/plans.js",
+            "range": [
+              335,
+              349
+            ]
+          },
+          {
+            "file": "src/plans.js",
+            "range": [
               490,
               540
             ]
@@ -6866,8 +6885,15 @@
           {
             "file": "src/manager.js",
             "range": [
-              1,
-              140
+              35,
+              50
+            ]
+          },
+          {
+            "file": "src/manager.js",
+            "range": [
+              435,
+              449
             ]
           },
           {
@@ -6903,13 +6929,13 @@
       "repoId": "sql-boss-pgboss-672",
       "title": "The Retry Clock Runs Short",
       "art": "short-fuse-metronome",
-      "text": "A queue is configured with a 10-second retry delay and exponential backoff. The first retry is scheduled after roughly 11–12 seconds instead of the expected 10–20 seconds, and later attempts do not grow at the expected rate.",
+      "text": "A queue is configured with a 10-second retry delay, exponential backoff and jitter. After a job fails for the first time, its next attempt becomes available only about 11 to 12 seconds later, and after further failures the wait grows far more slowly than the backoff setting should produce. Reading notes: the retry SQL is assembled inside TypeScript template strings (backtick text where `${...}` is replaced by a value, so read the final SQL with the pieces filled in). In PostgreSQL `^` raises to a power, `random()` returns a number from 0 up to but not including 1, and `LEAST` ignores NULL arguments.",
       "hints": [
         "Trace the retry scheduling expression used after a failed attempt.",
         "Separate the configured base delay from the jittered multiplier.",
         "Compare how the base delay combines with the exponential term."
       ],
-      "tracePrompt": "Start where a job is reported as failed and end at the expression that schedules its next attempt. Add each step on the way, in the order it runs.",
+      "tracePrompt": "Start at the manager method that records a job failure. End at the SQL expression, inside the statement the planner builds, that works out when the job may run again: click a line inside that expression to add it as the last step. In between, list only the functions that build the statement, in call order. Leave out argument checks, the queue lookup and the database call.",
       "goldTrace": [
         {
           "file": "src/manager.ts",
@@ -6925,7 +6951,7 @@
         },
         {
           "file": "src/plans.ts",
-          "name": "retry_backoff"
+          "name": "start_after"
         }
       ],
       "goldFiles": [
@@ -6979,17 +7005,24 @@
       "regressionRubric": [
         {
           "id": "rt1",
-          "point": "Evaluate the planner’s original expression for retryDelay 10 and retryCount 0.",
+          "point": "Evaluate the planner’s original expression for retryDelay 10 and retryCount 0, repeatedly (random jitter), and show the results sit near 11–12 seconds.",
           "weight": 3
         },
         {
           "id": "rt2",
-          "point": "Assert the fixed expression yields a first-retry interval in the expected 10–20 second range and later retries grow.",
+          "point": "Assert the fixed expression yields a first-retry interval in the expected 10–20 second range and that later retries grow; because the jitter uses random(), assert bounds over many evaluations, not an exact value.",
           "weight": 3
         }
       ],
       "graderContext": {
         "rootCause": [
+          {
+            "file": "src/plans.ts",
+            "range": [
+              898,
+              903
+            ]
+          },
           {
             "file": "src/plans.ts",
             "range": [
@@ -7000,8 +7033,8 @@
           {
             "file": "src/manager.ts",
             "range": [
-              1,
-              120
+              699,
+              707
             ]
           },
           {
@@ -7037,13 +7070,13 @@
       "repoId": "sql-boss-worker-611",
       "title": "The Stuck Worker Queue",
       "art": "keyhole-clerk",
-      "text": "During shutdown, a worker releases a locked job whose sequence-generated id is `3000000000`. The release query errors before clearing the lock, leaving the job unavailable to other workers.",
+      "text": "During shutdown, a worker releases a locked job whose sequence-generated id is `3000000000`. The release query errors before clearing the lock, leaving the job unavailable to other workers. Reading notes: the TypeScript source passes the SQL as `text` with its parameters in `values`; `$1`, `$2`, `$3` are filled in order from that list, `${...}` in the backtick string is replaced by a value, and `$1::sometype` converts parameter 1 to that type. The jobs table is declared in `__tests__/schema.sql`.",
       "hints": [
         "Trace the shutdown failure through the SQL used to release held jobs.",
         "Compare the database column type with the type used for the supplied identifier list.",
         "Check the explicit array cast in the predicate that selects locked jobs."
       ],
-      "tracePrompt": "Start at the code that supervises the workers during shutdown and end where the job queue’s lock is cleared. Add each step on the way, in the order it runs.",
+      "tracePrompt": "Start at the main function that supervises the worker pool and releases held jobs when it shuts down. Then follow the release statement: the routine that runs it, the named query step that frees the jobs, and the named query step that clears the queue’s lock, which is where you stop. Leave out the worker loop, the connection pool and the other release routines.",
       "goldTrace": [
         {
           "file": "src/main.ts",
