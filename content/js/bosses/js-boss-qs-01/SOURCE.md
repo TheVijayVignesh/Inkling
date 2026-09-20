@@ -7,3 +7,5 @@ Snapshot: `js/repos/js-boss-qs/files` at original paths. Upstream source was clo
 Downloads: Git clone `https://github.com/ljharb/qs.git` under TMPDIR; no npm runtime dependencies.
 
 The full merged pull-request diff is stored unmodified in `upstream.diff`. `referenceDiff` includes only the fixing source hunk(s). The verification script demonstrates the issue on the captured snapshot, applies those fixing hunks, and checks the corrected result.
+
+`referenceDiff` differs from `upstream.diff` in one way (WP-BRIDGE): it inlines `Array.isArray(val)` and omits the upstream `var isArray = Array.isArray;` line near the top of `lib/parse.js`. That alias line is a pure insertion, so the build's gold-range rule would have forced line 5 (`var has = ...`, not buggy) to count as a full-credit pin. The behaviour is identical.

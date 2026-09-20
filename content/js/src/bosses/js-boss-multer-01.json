@@ -3,18 +3,14 @@
   "repoId": "js-boss-multer",
   "title": "The Vanishing Context",
   "art": "ronin",
-  "text": "An upload service stores the request-local correlation value `trace-7` before parsing a multipart form. JSON requests preserve it in the downstream callback, but multipart uploads sometimes arrive without it. The app expects the callback to retain the same request context for either body type. Node's `async_hooks` module can capture the current async context in an `AsyncResource` and later run a function back inside it with `runInAsyncScope`.",
+  "text": "An upload service stores the request-local correlation value `trace-7` before parsing a multipart form. JSON requests preserve it in the downstream callback, but multipart uploads sometimes arrive without it. The app expects the callback to retain the same request context for either body type. The Node I/O lesson’s part on context that follows async work is the background for this bug.",
   "hints": [
     "Follow the multipart request after the parser accepts it.",
     "Compare the request stream callbacks with the callback passed by the caller.",
     "Look at how completion reaches the downstream continuation."
   ],
-  "tracePrompt": "Start where the app creates the upload middleware and end where the downstream callback is reached after a successful multipart upload. Add each function on the way, in the order it runs.",
+  "tracePrompt": "Start at the app’s call to the exported `multer()` function with no options (the app itself is not in the repo), and end at the helper that drains the unread request stream while the middleware finishes, just before the caller’s `next` is called. Name each function of this package once, in the order the path first enters it, constructors included. Skip libraries from node_modules and anything the file outline does not list.",
   "goldTrace": [
-    {
-      "file": "storage/memory.js",
-      "name": "MemoryStorage"
-    },
     {
       "file": "index.js",
       "name": "multer"
@@ -22,6 +18,10 @@
     {
       "file": "index.js",
       "name": "Multer"
+    },
+    {
+      "file": "storage/memory.js",
+      "name": "MemoryStorage"
     },
     {
       "file": "lib/make-middleware.js",

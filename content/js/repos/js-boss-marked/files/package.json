@@ -4,25 +4,13 @@
   "author": "Christopher Jeffrey",
   "version": "4.0.15",
   "type": "module",
-  "main": "./lib/marked.cjs",
-  "module": "./lib/marked.esm.js",
-  "browser": "./lib/marked.umd.js",
-  "bin": {
-    "marked": "bin/marked.js"
-  },
-  "man": "./man/marked.1",
+  "main": "./src/marked.js",
+  "module": "./src/marked.js",
   "files": [
-    "bin/",
-    "lib/",
-    "src/",
-    "man/",
-    "marked.min.js"
+    "src/"
   ],
   "exports": {
-    ".": {
-      "import": "./lib/marked.esm.js",
-      "default": "./lib/marked.cjs"
-    },
+    ".": "./src/marked.js",
     "./package.json": "./package.json"
   },
   "repository": "git://github.com/markedjs/marked.git",

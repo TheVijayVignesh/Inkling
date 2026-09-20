@@ -14749,13 +14749,13 @@
       "repoId": "js-boss-marked",
       "title": "The Missing Footnote",
       "art": "unbound-folio",
-      "text": "A guide renders a reference link in the heading and body of a Markdown grid, with the definition later in the document. For example, the label “release notes” points to a URL below the grid. Both cells show plain text, although the same reference resolves in an ordinary paragraph.",
+      "text": "A guide uses reference links inside the header row and a body row of its Markdown tables (rows separated by pipes, with a dashed line under the header), and writes each definition at the end of the document. For example, the label “release notes” points to a URL given below those tables. Both links show as plain text, although the same reference resolves in an ordinary paragraph.",
       "hints": [
-        "Follow how grid cells are converted to inline tokens during block parsing.",
+        "Follow how the cells of tables are converted to inline tokens during block parsing.",
         "Compare their timing with reference definitions collected later in the document.",
         "Check how the deferred inline queue treats those cell tokens."
       ],
-      "tracePrompt": "Start where the guide’s Markdown is handed to the library and end where the HTML is produced. Add each function on the way, in the order it runs.",
+      "tracePrompt": "Start at the library function the guide’s code calls with its Markdown string, and end at the Parser method that turns the finished tokens into HTML. Name each function once, in the order the path first enters it; a static method and the instance method with the same name count as one step. Include the entry function and the Lexer and Parser methods that carry the text forward, plus only the one Tokenizer method that handles the construct the issue describes. Leave out helper functions and the Renderer.",
       "goldTrace": [
         {
           "file": "src/marked.js",
@@ -14766,12 +14766,16 @@
           "name": "lex"
         },
         {
+          "file": "src/Lexer.js",
+          "name": "blockTokens"
+        },
+        {
           "file": "src/Tokenizer.js",
           "name": "table"
         },
         {
           "file": "src/Lexer.js",
-          "name": "inline"
+          "name": "inlineTokens"
         },
         {
           "file": "src/Parser.js",
@@ -14894,18 +14898,14 @@
       "repoId": "js-boss-multer",
       "title": "The Vanishing Context",
       "art": "ronin",
-      "text": "An upload service stores the request-local correlation value `trace-7` before parsing a multipart form. JSON requests preserve it in the downstream callback, but multipart uploads sometimes arrive without it. The app expects the callback to retain the same request context for either body type. Node's `async_hooks` module can capture the current async context in an `AsyncResource` and later run a function back inside it with `runInAsyncScope`.",
+      "text": "An upload service stores the request-local correlation value `trace-7` before parsing a multipart form. JSON requests preserve it in the downstream callback, but multipart uploads sometimes arrive without it. The app expects the callback to retain the same request context for either body type. The Node I/O lesson’s part on context that follows async work is the background for this bug.",
       "hints": [
         "Follow the multipart request after the parser accepts it.",
         "Compare the request stream callbacks with the callback passed by the caller.",
         "Look at how completion reaches the downstream continuation."
       ],
-      "tracePrompt": "Start where the app creates the upload middleware and end where the downstream callback is reached after a successful multipart upload. Add each function on the way, in the order it runs.",
+      "tracePrompt": "Start at the app’s call to the exported `multer()` function with no options (the app itself is not in the repo), and end at the helper that drains the unread request stream while the middleware finishes, just before the caller’s `next` is called. Name each function of this package once, in the order the path first enters it, constructors included. Skip libraries from node_modules and anything the file outline does not list.",
       "goldTrace": [
-        {
-          "file": "storage/memory.js",
-          "name": "MemoryStorage"
-        },
         {
           "file": "index.js",
           "name": "multer"
@@ -14913,6 +14913,10 @@
         {
           "file": "index.js",
           "name": "Multer"
+        },
+        {
+          "file": "storage/memory.js",
+          "name": "MemoryStorage"
         },
         {
           "file": "lib/make-middleware.js",
@@ -15060,7 +15064,7 @@
         "Look at how the parser combines values for a repeated key.",
         "Check what happens to a comma-split value when the parameter uses bracket notation."
       ],
-      "tracePrompt": "Start where the service parses the failing query string and end where the values for a repeated key have been combined. Add each function on the way, in the order it runs.",
+      "tracePrompt": "Start at the function that splits the query string into its key=value pairs (the exported `parse` function has no name of its own, so skip it), and end at the function that merges the nested result for each key into the final object. Name each function once, in the order the path first enters it. Leave out option setup, decoding and the clean-up pass that runs after the merge.",
       "goldTrace": [
         {
           "file": "lib/parse.js",
@@ -15073,6 +15077,10 @@
         {
           "file": "lib/parse.js",
           "name": "parseKeys"
+        },
+        {
+          "file": "lib/parse.js",
+          "name": "parseObject"
         },
         {
           "file": "lib/utils.js",
@@ -15092,19 +15100,12 @@
         {
           "file": "lib/parse.js",
           "range": [
-            5,
-            5
-          ]
-        },
-        {
-          "file": "lib/parse.js",
-          "range": [
             86,
             91
           ]
         }
       ],
-      "referenceDiff": "diff --git a/lib/parse.js b/lib/parse.js\nindex 53c30db..7cca884 100644\n--- a/lib/parse.js\n+++ b/lib/parse.js\n@@ -3,4 +3,5 @@\n var utils = require('./utils');\n \n var has = Object.prototype.hasOwnProperty;\n+var isArray = Array.isArray;\n \n@@ -86,5 +87,9 @@ var parseValues = function parseQueryStringValues(str, options) {\n         if (val && typeof val === 'string' && options.comma && val.indexOf(',') > -1) {\n             val = val.split(',');\n         }\n \n+        if (part.indexOf('[]=') > -1) {\n+            val = isArray(val) ? [val] : val;\n+        }\n+\n         if (has.call(obj, key)) {\n",
+      "referenceDiff": "diff --git a/lib/parse.js b/lib/parse.js\n--- a/lib/parse.js\n+++ b/lib/parse.js\n@@ -86,5 +86,9 @@ var parseValues = function parseQueryStringValues(str, options) {\n         if (val && typeof val === 'string' && options.comma && val.indexOf(',') > -1) {\n             val = val.split(',');\n         }\n \n+        if (part.indexOf('[]=') > -1) {\n+            val = Array.isArray(val) ? [val] : val;\n+        }\n+\n         if (has.call(obj, key)) {\n",
       "rootCauseRubric": [
         {
           "id": "rc1",

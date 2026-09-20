@@ -35,7 +35,7 @@ req.headers = { 'content-type': 'multipart/form-data; boundary=' + boundary, 'co
 file.on('end', () => req.end(last));
 const store = new AsyncLocalStorage();
 store.run('trace-7', () => {
-  multer({ storage: multer.memoryStorage() }).single('small0')(req, null, (err) => {
+  multer().single('small0')(req, null, (err) => {
     console.log('RESULT ' + JSON.stringify({ error: err?.message ?? null, context: store.getStore() ?? null, file: req.file ? req.file.originalname : null, size: req.file?.size ?? null }));
   });
   req.write(first);

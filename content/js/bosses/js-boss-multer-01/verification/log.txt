@@ -1,4 +1,4 @@
 PASS: captured file upload succeeds before and after; original callback loses trace-7, exact AsyncResource fix restores it.
 BEFORE {"error":null,"context":null,"file":"small0.dat","size":1778}
 AFTER {"error":null,"context":"trace-7","file":"small0.dat","size":1778}
-TRACE storage/memory.js:MemoryStorage -> index.js:multer -> index.js:Multer -> lib/make-middleware.js:makeMiddleware -> lib/counter.js:Counter -> lib/file-appender.js:FileAppender -> lib/make-middleware.js:drainStream
+TRACE index.js:multer -> index.js:Multer -> storage/memory.js:MemoryStorage -> lib/make-middleware.js:makeMiddleware -> lib/counter.js:Counter -> lib/file-appender.js:FileAppender -> lib/make-middleware.js:drainStream

@@ -20,13 +20,13 @@ const patch = (map) => {
 const driver = "import { marked } from './src/marked.js'; const md='| Name | Link |\\n| --- | --- |\\n| x | [guide][later] |\\n\\n[later]: https://example.test'; console.log(marked(md));";
 const run = async (map) => {
   const f = { ...map };
-  for (const [file, names] of [['src/marked.js', ['marked', 'lexer', 'parser']], ['src/Lexer.js', ['lex', 'inline', 'inlineTokens']], ['src/Tokenizer.js', ['table']], ['src/Parser.js', ['parse']]]) f[file] = instrument(file, f[file], names);
+  for (const [file, names] of [['src/marked.js', ['marked', 'lexer', 'parser']], ['src/Lexer.js', ['lex', 'blockTokens', 'inlineTokens']], ['src/Tokenizer.js', ['table']], ['src/Parser.js', ['parse']]]) f[file] = instrument(file, f[file], names);
   return splitTrace(await runDriver(f, driver));
 };
 const before = await run(files);
 if (!before.output || before.output.includes('href="https://example.test"')) throw Error('pre-fix table unexpectedly resolved a later reference');
 const after = await run(patch(files));
 if (!after.output.includes('href="https://example.test"')) throw Error('reference fix did not restore the table link');
-const steps = ['src/marked.js:marked', 'src/Lexer.js:lex', 'src/Tokenizer.js:table', 'src/Lexer.js:inlineTokens', 'src/Parser.js:parse'].map((s) => { const [file, name] = s.split(':'); return { file, name }; });
+const steps = JSON.parse(readFileSync(resolve(here, '../../../src/bosses/js-boss-marked-01.json'), 'utf8')).goldTrace;
 if (!isSubsequence(steps, before.trace)) throw Error('instrumented calls do not follow the gold path: ' + before.trace.join(' -> '));
 console.log('PASS: baseline renders the later table reference as plain text; exact source hunk resolves it.'); console.log('TRACE ' + before.trace.join(' -> '));

@@ -9,7 +9,7 @@
     "Look at how the parser combines values for a repeated key.",
     "Check what happens to a comma-split value when the parameter uses bracket notation."
   ],
-  "tracePrompt": "Start where the service parses the failing query string and end where the values for a repeated key have been combined. Add each function on the way, in the order it runs.",
+  "tracePrompt": "Start at the function that splits the query string into its key=value pairs (the exported `parse` function has no name of its own, so skip it), and end at the function that merges the nested result for each key into the final object. Name each function once, in the order the path first enters it. Leave out option setup, decoding and the clean-up pass that runs after the merge.",
   "goldTrace": [
     {
       "file": "lib/parse.js",
@@ -22,6 +22,10 @@
     {
       "file": "lib/parse.js",
       "name": "parseKeys"
+    },
+    {
+      "file": "lib/parse.js",
+      "name": "parseObject"
     },
     {
       "file": "lib/utils.js",
@@ -41,19 +45,12 @@
     {
       "file": "lib/parse.js",
       "range": [
-        5,
-        5
-      ]
-    },
-    {
-      "file": "lib/parse.js",
-      "range": [
         86,
         91
       ]
     }
   ],
-  "referenceDiff": "diff --git a/lib/parse.js b/lib/parse.js\nindex 53c30db..7cca884 100644\n--- a/lib/parse.js\n+++ b/lib/parse.js\n@@ -3,4 +3,5 @@\n var utils = require('./utils');\n \n var has = Object.prototype.hasOwnProperty;\n+var isArray = Array.isArray;\n \n@@ -86,5 +87,9 @@ var parseValues = function parseQueryStringValues(str, options) {\n         if (val && typeof val === 'string' && options.comma && val.indexOf(',') > -1) {\n             val = val.split(',');\n         }\n \n+        if (part.indexOf('[]=') > -1) {\n+            val = isArray(val) ? [val] : val;\n+        }\n+\n         if (has.call(obj, key)) {\n",
+  "referenceDiff": "diff --git a/lib/parse.js b/lib/parse.js\n--- a/lib/parse.js\n+++ b/lib/parse.js\n@@ -86,5 +86,9 @@ var parseValues = function parseQueryStringValues(str, options) {\n         if (val && typeof val === 'string' && options.comma && val.indexOf(',') > -1) {\n             val = val.split(',');\n         }\n \n+        if (part.indexOf('[]=') > -1) {\n+            val = Array.isArray(val) ? [val] : val;\n+        }\n+\n         if (has.call(obj, key)) {\n",
   "rootCauseRubric": [
     {
       "id": "rc1",

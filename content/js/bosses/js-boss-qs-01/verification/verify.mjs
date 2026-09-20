@@ -38,7 +38,7 @@ function run(files) {
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, s);
   }
-  for (const [file, names] of [['lib/index.js', ['parse']], ['lib/parse.js', ['parseValues', 'parseKeys']], ['lib/utils.js', ['merge', 'combine']]]) {
+  for (const [file, names] of [['lib/index.js', ['parse']], ['lib/parse.js', ['parseValues', 'parseObject', 'parseKeys']], ['lib/utils.js', ['merge', 'combine']]]) {
     const p = join(dir, file);
     writeFileSync(p, instrument(file, readFileSync(p, 'utf8'), names));
   }
@@ -56,8 +56,7 @@ const before = run(source);
 if (before.output !== '["1","2","3","4","5","6"]') throw Error(`pre-fix output did not flatten: ${before.output}`);
 const after = run(withPatch(source));
 if (after.output !== '[["1","2","3"],["4","5","6"]]') throw Error(`fix did not preserve comma groups: ${after.output}`);
-const steps = ['lib/parse.js:parseValues', 'lib/utils.js:combine', 'lib/parse.js:parseKeys', 'lib/utils.js:merge']
-  .map((s) => { const [file, name] = s.split(':'); return { file, name }; });
+const steps = issue.goldTrace;
 if (!isSubsequence(steps, before.trace)) throw Error(`instrumented calls do not follow the gold path: ${before.trace.join(' -> ')}`);
 console.log('PASS: baseline returns a flat list; referenceDiff preserves each bracketed comma group.');
 console.log(`TRACE ${before.trace.join(' -> ')}`);

@@ -1,2 +1,2 @@
 PASS: baseline renders the later table reference as plain text; exact source hunk resolves it.
-TRACE src/marked.js:marked -> src/Lexer.js:lex -> src/Lexer.js:lex -> src/Tokenizer.js:table -> src/Lexer.js:inlineTokens -> src/Lexer.js:inlineTokens -> src/Lexer.js:inlineTokens -> src/Lexer.js:inlineTokens -> src/Parser.js:parse -> src/Parser.js:parse
+TRACE src/marked.js:marked -> src/Lexer.js:lex -> src/Lexer.js:lex -> src/Lexer.js:blockTokens -> src/Tokenizer.js:table -> src/Lexer.js:inlineTokens -> src/Lexer.js:inlineTokens -> src/Lexer.js:inlineTokens -> src/Lexer.js:inlineTokens -> src/Parser.js:parse -> src/Parser.js:parse

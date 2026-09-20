@@ -3,13 +3,13 @@
   "repoId": "js-boss-marked",
   "title": "The Missing Footnote",
   "art": "unbound-folio",
-  "text": "A guide renders a reference link in the heading and body of a Markdown grid, with the definition later in the document. For example, the label “release notes” points to a URL below the grid. Both cells show plain text, although the same reference resolves in an ordinary paragraph.",
+  "text": "A guide uses reference links inside the header row and a body row of its Markdown tables (rows separated by pipes, with a dashed line under the header), and writes each definition at the end of the document. For example, the label “release notes” points to a URL given below those tables. Both links show as plain text, although the same reference resolves in an ordinary paragraph.",
   "hints": [
-    "Follow how grid cells are converted to inline tokens during block parsing.",
+    "Follow how the cells of tables are converted to inline tokens during block parsing.",
     "Compare their timing with reference definitions collected later in the document.",
     "Check how the deferred inline queue treats those cell tokens."
   ],
-  "tracePrompt": "Start where the guide’s Markdown is handed to the library and end where the HTML is produced. Add each function on the way, in the order it runs.",
+  "tracePrompt": "Start at the library function the guide’s code calls with its Markdown string, and end at the Parser method that turns the finished tokens into HTML. Name each function once, in the order the path first enters it; a static method and the instance method with the same name count as one step. Include the entry function and the Lexer and Parser methods that carry the text forward, plus only the one Tokenizer method that handles the construct the issue describes. Leave out helper functions and the Renderer.",
   "goldTrace": [
     {
       "file": "src/marked.js",
@@ -20,12 +20,16 @@
       "name": "lex"
     },
     {
+      "file": "src/Lexer.js",
+      "name": "blockTokens"
+    },
+    {
       "file": "src/Tokenizer.js",
       "name": "table"
     },
     {
       "file": "src/Lexer.js",
-      "name": "inline"
+      "name": "inlineTokens"
     },
     {
       "file": "src/Parser.js",
