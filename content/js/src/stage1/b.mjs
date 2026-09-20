@@ -29,105 +29,233 @@ const thisBind = L(
   'console.log(a(), b(), holder.tagOf(), a.call({ tag: "D" }));',
 );
 
+const thisCart = L(
+  'const cart = {',
+  '  owed: 0,',
+  '  prices: [4, 6, 10],',
+  '  sum() {',
+  '    this.prices.forEach(function (p) {',
+  '      this.owed += p;',
+  '    });',
+  '    return this.owed;',
+  '  },',
+  '};',
+  'console.log(cart.sum());',
+);
+const thisStrict = L(
+  'function loose() { return typeof this; }',
+  'function strict() {',
+  "  'use strict';",
+  '  return typeof this;',
+  '}',
+  'console.log(loose(), strict());',
+);
+const thisBuild = L(
+  'function build() {',
+  '  return { n: 1, read: () => this.n, bump() { this.n += 1; return this.n; } };',
+  '}',
+  'const o = build.call({ n: 10 });',
+  'o.bump();',
+  'console.log(o.read(), o.n, o.bump());',
+);
+const thisReport = (callback) =>
+  L(
+    'const report = {',
+    "  title: 'Q3',",
+    '  lines(items) {',
+    callback,
+    '  },',
+    '};',
+    "console.log(report.lines(['a', 'b']).join());",
+  );
+const thisReportBase = thisReport(L('    return items.map(function (item) {', "      return this.title + ':' + item;", '    });'));
+const thisReportVariants = [
+  thisReport(L('    return items.map((item) => this.title + \':\' + item);')),
+  thisReport(L('    return items.map(function (item) {', "      return this.title + ':' + item;", '    }.bind(this));')),
+  thisReport(L('    return items.map(function (item) {', "      return this.title + ':' + item;", '    }.call(this));')),
+  thisReport(L('    return items.map(function (item) {', "      return report.title + ':' + item;", '    });')),
+  '"use strict";\n' + thisReportBase,
+  thisReport(L('    const self = this;', '    return items.map(function (item) {', "      return self.title + ':' + item;", '    });')),
+];
+const thisRunVariant = (code) => code.replace("console.log(report.lines(['a', 'b']).join());", "try {\n  console.log(report.lines(['a', 'b']).join() === 'Q3:a,Q3:b');\n} catch (e) {\n  console.log(false);\n}");
+
 // ---------- js-objects ----------
-const objInvoice = L(
-  'const invoice = {};',
-  'Object.defineProperty(invoice, "id", { value: 42 });',
-  'invoice.id = 99;',
-  'delete invoice.id;',
-  'console.log(invoice.id);',
+const objExisting = L(
+  'const p = { x: 1 };',
+  'Object.defineProperty(p, "x", { writable: false });',
+  'p.x = 5;',
+  'console.log(p.x, Object.keys(p));',
 );
 const objSettings = L(
   'const settings = { theme: "dark" };',
   'Object.defineProperty(settings, "token", { value: "k-1", writable: true });',
   'console.log(JSON.stringify(settings));',
 );
-const objSpread = L(
-  'const base = {',
-  '  _n: 1,',
-  '  get next() { return this._n + 1; },',
-  '};',
-  'const copy = { ...base };',
-  'base._n = 10;',
-  'console.log(copy.next, base.next);',
+const objOrder = L(
+  'const o = { b: 1, 2: "x", a: 2, 1: "y" };',
+  'Object.defineProperty(o, "a", { enumerable: false });',
+  'console.log(Object.keys(o).join(), JSON.stringify(o));',
+);
+const objCart = L(
+  'const cart = { items: ["pen"], get count() { return this.items.length; } };',
+  'const snap = { ...cart };',
+  'cart.items.push("ink");',
+  'console.log(snap.count, cart.count, snap.items.length);',
+);
+const objGauge = L(
+  '"use strict";',
+  'const gauge = { _level: 3, get level() { return this._level; } };',
+  'gauge.level = 9;',
+  'console.log(gauge.level);',
 );
 
 // ---------- js-prototypes ----------
-const protoInvoice = L(
-  'class Invoice {',
-  '  constructor(number) { this.number = number; }',
-  '  total() { return 100; }',
-  '}',
-  'const inv = new Invoice(7);',
-  'const other = new Invoice(8);',
-  'inv.total = () => 5;',
+const protoBase = L(
+  'const base = { kind: "base", hi() { return "hi " + this.id; } };',
+  'const item = Object.create(base);',
+  'item.id = 7;',
 );
-const protoTicket = L(
-  'class Ticket {',
-  '  static issued = 0;',
-  '  #id;',
-  '  constructor() {',
-  '    ___.issued += 1;',
-  '    this.#id = Ticket.issued;',
+const protoPet = L(
+  'class Pet {',
+  '  static count = 0;',
+  '  constructor(name) {',
+  '    this.name = name;',
+  '    ___.count += 1;',
   '  }',
-  '  get id() { return this.#id; }',
+  '  static from(data) { return new ___(data.name); }',
   '}',
-  'const first = new Ticket();',
-  'const second = new Ticket();',
-  'console.log(first.id, second.id, Ticket.issued);',
+  'new Pet("Rex");',
+  'const p = Pet.from({ name: "Ola" });',
+  'console.log(Pet.count, p.name);',
 );
-const protoSavings = L(
-  'class Account {',
-  '  constructor(owner) { this.owner = owner; }',
-  '  describe() { return `Account of ${this.owner}`; }',
+const protoFn = L(
+  'function Base(name) { this.name = name; }',
+  'Base.prototype.hello = function () { return "hi " + this.name; };',
+  'function Sub(name, n) { Base.call(this, name); this.n = n; }',
+  'Sub.prototype = Object.create(Base.prototype);',
+  'const s = new Sub("Ann", 2);',
+  'console.log(s.hello(), s instanceof Base, s.constructor === Sub, Object.keys(s).join());',
+);
+const protoAdmin = L(
+  'class User {',
+  '  constructor(name) { this.name = name; }',
   '}',
-  'class Savings extends Account {',
-  '  describe() { return `${this.describe()} (savings)`; }',
+  'class Admin extends User {',
+  '  constructor(name) {',
+  '    this.role = "admin";',
+  '  }',
   '}',
-  'console.log(new Savings("Ira").describe());',
+  'console.log(new Admin("Ira").role);',
+);
+const protoStatic = L(
+  'class T {',
+  '  static n = 0;',
+  '  constructor() { this.constructor.n += 1; }',
+  '}',
+  'class V extends T {}',
+  'new T();',
+  'new V();',
+  'new V();',
+  'console.log(T.n, V.n, Object.hasOwn(V, "n"));',
 );
 
 // ---------- js-arrays ----------
-const arrSort = L('const ranks = [3, 12, 5];', 'const ordered = ranks.sort();', 'console.log(ordered.join(), ranks.join());');
-const arrReduce = L(
-  'const orders = [{ c: "ann", t: 5 }, { c: "bo", t: 3 }, { c: "ann", t: 4 }];',
-  'const byCustomer = orders.reduce((acc, o) => {',
-  '  acc[o.c] = (acc[o.c] ?? 0) + o.t;',
-  '  return ___;',
-  '}, ___);',
-  'console.log(JSON.stringify(byCustomer));',
+const arrNums = L(
+  'const nums = [30, 4, 21];',
+  'const copy = nums.toSorted();',
+  'const same = nums.sort((a, b) => b - a);',
+  'console.log(copy.join(), nums.join(), same === nums);',
+);
+const arrQueue = L(
+  'const queue = ["a", "b", "c"];',
+  'const first = queue.___();',
+  'queue.___("z");',
+  'console.log(first, queue.join());',
+);
+const arrEmpty = L(
+  'const tasks = [{ done: true, mins: 30 }, { done: true, mins: 15 }];',
+  'const open = tasks.filter((t) => !t.done);',
+  'const left = open.reduce((sum, t) => sum + t.mins);',
+  'console.log(left);',
+);
+const arrHoles = L(
+  'const a = [1, 2];',
+  'a[4] = 5;',
+  'const b = a.concat(6, [7, [8]]);',
+  'console.log(a.length, Object.keys(a).join(), b.length, b.slice(-2).length);',
 );
 const arrParse = L('const raw = ["10", "20", "30"];', 'const nums = raw.map(parseInt);', 'console.log(nums.reduce((sum, n) => sum + n, 0));');
+const arrPeople = L(
+  'const people = [{ n: "Zed", age: 30 }, { n: "amy", age: 25 }, { n: "Bo", age: 30 }];',
+  'const byAge = [...people].sort((a, b) => a.age - b.age).map((p) => p.n).join();',
+  'const byName = people.map((p) => p.n).sort((a, b) => a.localeCompare(b)).join();',
+  'console.log(byAge, byName, people.findIndex((p) => p.age > 30), people.every((p) => p.age >= 25));',
+);
 
 // ---------- js-collections ----------
-const colLookup = L(
-  'const lookup = new Map();',
-  'lookup.set({ sku: "A" }, 5);',
-  'lookup.set({ sku: "A" }, 5);',
-  'lookup.set("A", 1);',
-  'lookup.set("A", 2);',
-  'lookup.set(NaN, 1);',
-  'lookup.set(NaN, 2);',
+const colSize = L(
+  'const m = new Map();',
+  'const k = {};',
+  'm.set(1, "a");',
+  'm.set("1", "b");',
+  'm.set(0, "c");',
+  'm.set(-0, "d");',
+  'm.set(k, 1);',
+  'm.set(k, 2);',
+  'm.set({}, 3);',
 );
-const colVisits = L(
-  'const visits = [{ user: 1 }, { user: 2 }, { user: 1 }];',
-  'const unique = new Set(visits);',
-  'console.log(unique.size);',
+const colBucket = L(
+  'const byLen = new Map();',
+  'for (const w of ["ab", "cd", "efg"]) {',
+  '  byLen.set(w.length, [w]);',
+  '}',
+  'console.log(byLen.get(2).join());',
 );
-const colWeak = L('let el = { id: 1 };', 'const meta = new WeakMap();', 'meta.set(el, "x");');
+const colSeen = L('const seen = new WeakSet();', 'const node = { id: 1 };', 'seen.add(node);');
+const colOrder = L(
+  'const m = new Map([["a", 1], ["b", 2], ["c", 3]]);',
+  'm.set("a", 9);',
+  'm.delete("b");',
+  'm.set("b", 4).set("d", 5);',
+  'console.log([...m.keys()].join(), [...m.values()].join(), m.size);',
+);
+const colReduce = L(
+  'const counts = ["b", "a", "b"].reduce((m, w) => {',
+  '  m.set(w, (m.get(w) ?? 0) + 1);',
+  '}, new Map());',
+  'console.log(counts.get("b"));',
+);
 const catchName = (expr) => `try { ${expr}; console.log("no error"); } catch (e) { console.log(e.name); }`;
 
 // ---------- js-destructuring ----------
-const desDefaults = L('const { port = 8080, host = "local" } = { port: null, host: undefined };', 'console.log(port, host);');
-const desSwap = L(
-  'let low = 10, high = 3;',
-  'if (low > high) [low, high] = [___, ___];',
-  'console.log(low, high);',
+const desDefaults = L(
+  'const cfg = { size: 0, name: null, tags: undefined };',
+  'const { size = 5, name = "anon", tags = [] } = cfg;',
+  'console.log(size, name, tags.length);',
 );
-const desCities = L(
-  'const users = [{ name: "Ana", profile: { city: "Pune" } }, { name: "Bo" }];',
-  'const cities = users.map((u) => u?.profile.city ?? "unknown");',
-  'console.log(cities.join());',
+const desRename = L(
+  'const cfg = { port: 8080, host: "local", tls: true };',
+  'const { port: ___, ...___ } = cfg;',
+  'console.log(p, Object.keys(rest).join());',
+);
+const desOrders = L(
+  'const orders = [{ id: 1, customer: { email: "a@x.io" } }, { id: 2 }];',
+  'const emails = orders.map((o) => o?.customer.email ?? "none");',
+  'console.log(emails.join());',
+);
+const desParams = L(
+  'function f({ id, tags: [first = "none"] = [], ...rest } = {}) {',
+  '  return [id, first, Object.keys(rest).join("+")];',
+  '}',
+  'console.log(f(), f({ id: 1, tags: [], extra: true, more: 1 }), f({ id: 2, tags: ["t"] }));',
+);
+const desAssign = L(
+  'const opts = { retries: 0, name: null, label: "" };',
+  'opts.retries ??= 3;',
+  'opts.name ??= "anon";',
+  'opts.label ||= "none";',
+  'opts.mode ??= "fast";',
+  'console.log(Object.values(opts).join("|"));',
 );
 
 // ---------- js-modules ----------
@@ -162,6 +290,30 @@ const mod = (body) => ({ files: { 'counter.js': cntJs, 'main.js': cntHead + '\n'
 const cycA = L('import { b } from "./b.js";', 'export const a = "A";', 'console.log("a sees", b);');
 const cycB = L('import { a } from "./a.js";', 'export const b = "B";', 'console.log("b sees", a);');
 const cycDriver = "try { await import('./main.js'); } catch (e) { console.log(e.name); }";
+
+const cjsA = L("exports.name = 'A';", "const b = require('./b.cjs');", "exports.late = 'L';", "console.log('a sees', b.name);");
+const cjsB = L("const a = require('./a.cjs');", "console.log('b sees', a.name, a.late);", "exports.name = 'B';");
+const cjsMain = "require('./a.cjs');";
+const cjsFilesCycle = { 'a.cjs': cjsA, 'b.cjs': cjsB, 'main.cjs': cjsMain };
+
+const slugPkg = '{ "name": "slug", "main": "dist/slug.js" }';
+const slugFiles = {
+  'node_modules/slug/package.json': slugPkg,
+  'node_modules/slug/index.js': "module.exports = () => 'index.js';",
+  'node_modules/slug/src/slug.js': "module.exports = () => 'src/slug.js';",
+  'node_modules/slug/dist/slug.js': "module.exports = () => 'dist/slug.js';",
+  'main.cjs': "console.log(require('slug')());",
+};
+
+const coreJs = L("export default function plan() { return 'plan'; }", "export function run() { return 'run'; }");
+const apiJs = L("export { default as start, run } from './core.js';", 'export const version = 2;');
+const apiMain = L("import { start, run, version } from './api.js';", 'console.log(start(), run(), version);');
+
+const diaShared = "console.log('shared'); export const n = 1;";
+const diaA = "import { n } from './shared.js'; console.log('a', n);";
+const diaB = "import { n } from './shared.js'; console.log('b', n);";
+const diaMain = "import './a.js'; import './b.js'; console.log('main');";
+const listing = (files) => Object.entries(files).map(([n, src]) => '// ' + n + '\n' + src).join('\n\n');
 
 // ---------- js-errors ----------
 const errConfig = L(
@@ -204,6 +356,68 @@ const errStatus = L(
   '}',
 );
 
+const errLimit = L(
+  'class LimitError extends Error {',
+  '  constructor(max) {',
+  "    super('over ' + max);",
+  "    this.name = 'LimitError';",
+  '  }',
+  '}',
+  'function guard(n) {',
+  '  try {',
+  '    if (n > 10) throw new LimitError(10);',
+  "    return 'ok';",
+  '  } catch (e) {',
+  "    return e.name + ' ' + e.message;",
+  '  } finally {',
+  "    console.log('checked ' + n);",
+  '  }',
+  '}',
+  'console.log(guard(3));',
+  'console.log(guard(30));',
+);
+const errFinal = L(
+  'function run(items) {',
+  '  try {',
+  "    return 'done ' + items.length;",
+  '  } finally {',
+  "    if (items.length > 2) throw new Error('too many');",
+  '  }',
+  '}',
+);
+const errSwallow = L(
+  'function parse(text) {',
+  "  if (text === '') throw new RangeError('empty');",
+  '  return JSON.parse(text).items.length;',
+  '}',
+  'function count(text) {',
+  '  try {',
+  '    return parse(text);',
+  '  } catch (e) {',
+  '    return 0;',
+  '  }',
+  '}',
+  "console.log(count(''));",
+  "try { count('{}'); } catch (e) { console.log(e.name); }",
+);
+const errWrap = L(
+  'class DbError extends Error {',
+  "  constructor(msg, cause) { super(msg, { cause }); this.name = 'DbError'; }",
+  '}',
+  'function query(sql) {',
+  '  try {',
+  "    if (!sql) throw new RangeError('empty sql');",
+  "    return 'rows';",
+  '  } catch (e) {',
+  "    throw new DbError('query failed', e);",
+  '  } finally {',
+  "    console.log('closed');",
+  '  }',
+  '}',
+  "console.log(query('select 1'));",
+  "try { query(''); } catch (e) { console.log(e.name, e.cause.name, e.cause.message); }",
+);
+
 // ---------- js-iterators ----------
 const itLines = L(
   'function* readLines() {',
@@ -225,19 +439,39 @@ const itRoster = L(
   '};',
   'console.log([...roster].join("-"));',
 );
-const itCountdown = L(
-  'function* countdown(n) {',
+const itTake = L(
+  'function* take(n, items) {',
+  '  let i = 0;',
   '  try {',
-  '    while (n > 0) yield n--;',
+  '    for (const x of items) {',
+  '      if (i++ >= n) return;',
+  '      yield x;',
+  '    }',
   '  } finally {',
-  '    console.log("cleanup");',
+  '    console.log("closed");',
   '  }',
   '}',
-  'for (const n of countdown(5)) {',
-  '  if (n < 4) break;',
-  '  console.log(n);',
+  'for (const x of take(2, "abcd")) console.log(x);',
+  'console.log("end");',
+);
+const itFeed = L(
+  'function* ids() {',
+  '  let n = 100;',
+  '  while (true) yield n++;',
   '}',
-  'console.log("done");',
+  'const feed = ids();',
+  'const [x, y] = feed;',
+  'console.log(x, y, feed.next().done);',
+);
+const itPair = L(
+  'function* pair() {',
+  '  yield 1;',
+  '  yield 2;',
+  '}',
+  'const g = pair();',
+  'const first = Array.from(g);',
+  'const second = Array.from(g);',
+  'console.log(first.length, second.length, Array.from(pair(), (v) => v * 10).join());',
 );
 
 export default [
@@ -302,6 +536,64 @@ export default [
         hints: [],
         verify: { output: 'A A A A' },
       },
+      {
+        key: 'e',
+        type: 'spot_error',
+        prompt: q('Assume non-strict (sloppy) mode. `cart.sum()` should return `20`, but it returns `0`. Click the line where the callback that loses `this` is written.', thisCart),
+        answerKey: { lines: [5] },
+        difficulty: 4,
+        hints: ['The callback is an ordinary function called by `forEach`, not a method of `cart`.'],
+        verify: { fix: { line: 5, text: '    this.prices.forEach((p) => {' }, intended: '20' },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: q("Assume non-strict (sloppy) mode, the mode of the Run box. What does the last line print? Write the two words separated by a single space.", thisStrict),
+        answerKey: { accept: ['object undefined'], match: 'text' },
+        difficulty: 4,
+        hints: ['In a bare call, `this` is the global object unless the function is strict.'],
+        verify: { checks: [{ code: thisStrict, output: 'object undefined' }] },
+      },
+      {
+        key: 'g',
+        type: 'mcq',
+        prompt: q('After `build.call({ n: 10 })` and one `bump()`, what do the three values on the last line show?', thisBuild),
+        choices: [
+          '`2 2 3`, because `read` is a method of `o` and sees its `n`',
+          '`10 10 11`, because `bump` was called on the object given to `call`',
+          '`10 2 3`, because `read` is an arrow and keeps the `this` of the `build` call',
+          '`undefined 2 3`, because an arrow function has no `this`',
+        ],
+        answerKey: { correct: 2 },
+        difficulty: 5,
+        hints: ['Ask which object `this` is while `build` runs, and which one `bump` uses when it is called as `o.bump()`.'],
+        verify: { checks: [{ code: thisBuild, output: '10 2 3' }] },
+      },
+      {
+        key: 'h',
+        type: 'multi_select',
+        prompt: q(
+          'In non-strict mode this prints `undefined:a,undefined:b`; it should print `Q3:a,Q3:b`. Which changes fix it? Select all that apply.',
+          thisReportBase,
+        ),
+        choices: [
+          'Replace the callback with an arrow function: `(item) => this.title + ":" + item`',
+          'Add `.bind(this)` right after the callback\'s closing brace',
+          'Add `.call(this)` right after the callback\'s closing brace',
+          'Write `report.title` instead of `this.title` in the callback',
+          'Add `"use strict";` as the first line',
+          'Add `const self = this;` before the `return` and write `self.title` in the callback',
+        ],
+        answerKey: { correct: [0, 1, 3, 5] },
+        difficulty: 5,
+        hints: ['A fix must make the callback reach `report`, either through its own `this` or through another name.'],
+        verify: {
+          checks: [
+            { code: thisRunVariant(thisReportBase), output: 'false' },
+            ...thisReportVariants.map((code, i) => ({ code: thisRunVariant(code), output: ['true', 'true', 'false', 'true', 'false', 'true'][i] })),
+          ],
+        },
+      },
     ],
   },
   {
@@ -321,12 +613,11 @@ export default [
       },
       {
         key: 'b',
-        type: 'short_answer',
-        prompt: q('Assume non-strict (sloppy) mode, where a failed assignment or delete is silently ignored. What value does the last line print?', objInvoice),
-        answerKey: { accept: ['42'], match: 'number' },
+        type: 'predict_output',
+        prompt: q('Assume non-strict (sloppy) mode, where a failed assignment is silently ignored. What does the last line print?', objExisting),
         difficulty: 2,
-        hints: ['Flags left out of a descriptor default to false, and two of those flags guard the assignment and the delete.'],
-        verify: { checks: [{ code: objInvoice, output: '42' }] },
+        hints: ['`x` already exists, so the flags missing from the descriptor keep their current values; only `writable` changes.'],
+        verify: { output: '1 [ \'x\' ]' },
       },
       {
         key: 'c',
@@ -342,21 +633,49 @@ export default [
       },
       {
         key: 'd',
+        type: 'predict_output',
+        prompt: q('Predict the exact output: which keys are listed, in what order, and what the JSON text holds.', objOrder),
+        difficulty: 3,
+        hints: ['Keys that look like whole numbers come first, in ascending order. A property that is not enumerable is left out of both.'],
+        verify: { output: '1,2,b {"1":"y","2":"x","b":1}' },
+      },
+      {
+        key: 'e',
         type: 'mcq',
-        prompt: q('What does this print after the copy is made, and why?', objSpread),
+        prompt: q('What does this print after the copy is made, and why?', objCart),
         choices: [
-          '2 11, because spread read `base.next` once and stored the result as a plain value',
-          '11 11, because the copy keeps a getter that reads `base._n`',
-          '2 2, because `base._n = 10` creates a new property instead of changing `_n`',
-          'undefined 11, because spread skips accessor properties',
+          '2 2 2, because the copy keeps the getter and reads the shared array',
+          '1 1 1, because the push only changes the original `cart`',
+          '1 2 2, because `count` was copied as a plain value, but `items` is still the same array',
+          '1 2 1, because spread copies the array as well',
         ],
-        answerKey: { correct: 0 },
+        answerKey: { correct: 2 },
         difficulty: 4,
-        hints: ['Spread copies each own enumerable property using an ordinary property read.'],
+        hints: ['Spread reads `count` once and copies the result; for `items` it copies the reference to the array, not the array.'],
         verify: {
           checks: [
-            { code: objSpread, output: '2 11' },
-            { code: objSpread.replace('console.log(copy.next, base.next);', 'const d = Object.getOwnPropertyDescriptor(copy, "next");\nconsole.log(d.value, typeof d.get);'), output: '2 undefined' },
+            { code: objCart, output: '1 2 2' },
+            { code: objCart.replace(/console\.log\(.*\);$/, 'console.log(typeof Object.getOwnPropertyDescriptor(snap, "count").get, snap.items === cart.items);'), output: 'undefined true' },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: q('This code runs in strict mode, as classes and modules do. What happens at `gauge.level = 9`?', objGauge),
+        choices: [
+          'Nothing: the assignment is silently ignored and the code prints 3',
+          'It creates a new own property, so the code prints 9',
+          'The getter returns whatever was assigned, so the code prints 9',
+          'It throws a TypeError, because `level` has a getter but no setter',
+        ],
+        answerKey: { correct: 3 },
+        difficulty: 5,
+        hints: ['Without a setter, an assignment to the property can never succeed; strict code reports that instead of hiding it.'],
+        verify: {
+          checks: [
+            { code: objGauge.replace('"use strict";\n', ''), output: '3' },
+            { code: objGauge.replace('gauge.level = 9;\nconsole.log(gauge.level);', 'try { gauge.level = 9; console.log("no error"); } catch (e) { console.log(e.name); }'), output: 'TypeError' },
           ],
         },
       },
@@ -364,6 +683,10 @@ export default [
   },
   {
     concept: 'js-prototypes',
+    lesson: {
+      gotcha:
+        'A subclass constructor that uses `this` before calling `super(...)` throws a ReferenceError. And an override that calls `this.speak()` instead of `super.speak()` calls itself again and again until the stack overflows.',
+    },
     questions: [
       {
         key: 'a',
@@ -376,44 +699,60 @@ export default [
       {
         key: 'b',
         type: 'multi_select',
-        prompt: q('After this code runs, which statements are true? Select all that apply.', protoInvoice),
+        prompt: q('After this code runs, which statements are true? Select all that apply.', protoBase),
         choices: [
-          '`inv.total()` returns 5, because the own property is found before the prototype method',
-          '`other.total()` returns 5, because assigning on an instance edits the shared method',
-          'After `delete inv.total`, `inv.total()` returns 100 again',
-          '`Invoice.prototype.total()` returns 5, because `inv` and the class share one function',
-          '`other.hasOwnProperty("total")` is true, because every instance holds a copy of the method',
+          '`\'kind\' in item` is true, because `in` also looks along the prototype chain',
+          '`item.hasOwnProperty(\'kind\')` is true, because `item.kind` reads \'base\'',
+          '`Object.keys(item)` is `[\'id\', \'kind\']`, because keys include inherited ones',
+          '`item.hi()` returns \'hi 7\', because `this` is `item` when it is called',
+          '`for (const k in item)` visits `id`, and then the inherited `kind` and `hi`',
         ],
-        answerKey: { correct: [0, 2] },
+        answerKey: { correct: [0, 3, 4] },
         difficulty: 2,
         hints: [],
         verify: {
           checks: [
-            { code: protoInvoice + '\nconsole.log(inv.total());', output: '5' },
-            { code: protoInvoice + '\nconsole.log(other.total());', output: '100' },
-            { code: protoInvoice + '\ndelete inv.total;\nconsole.log(inv.total());', output: '100' },
-            { code: protoInvoice + '\nconsole.log(Invoice.prototype.total());', output: '100' },
-            { code: protoInvoice + '\nconsole.log(other.hasOwnProperty("total"));', output: 'false' },
+            { code: protoBase + '\nconsole.log("kind" in item);', output: 'true' },
+            { code: protoBase + '\nconsole.log(item.hasOwnProperty("kind"));', output: 'false' },
+            { code: protoBase + '\nconsole.log(item.hi());', output: 'hi 7' },
+            { code: protoBase + '\nconsole.log(Object.keys(item));', output: "[ 'id' ]" },
+            { code: protoBase + '\nconst seen = [];\nfor (const k in item) seen.push(k);\nconsole.log(seen.join());', output: 'id,kind,hi' },
           ],
         },
       },
       {
         key: 'c',
         type: 'fill_blank',
-        prompt: q('Fill the blank so the class counts every ticket it creates, and the code prints `1 2 2`.', protoTicket),
-        answerKey: { blanks: [['Ticket', 'this.constructor', 'new.target']] },
+        prompt: q('Fill the two blanks so the class counts every `Pet` it creates, and the code prints `2 Ola`.', protoPet),
+        answerKey: { blanks: [['Pet', 'this.constructor', 'new.target'], ['Pet', 'this']] },
         difficulty: 3,
-        hints: [],
-        verify: { output: '1 2 2' },
+        hints: ['Static state lives on the class, and a static method runs with the class as `this`.'],
+        verify: { output: '2 Ola' },
       },
       {
         key: 'd',
+        type: 'predict_output',
+        prompt: q('Predict the exact output of this pre-`class` code.', protoFn),
+        difficulty: 4,
+        hints: ['Replacing `Sub.prototype` threw away the `constructor` property the old one had; `Object.keys` lists only own properties.'],
+        verify: { output: 'hi Ann true false name,n' },
+      },
+      {
+        key: 'e',
         type: 'spot_error',
-        prompt: q('A savings account should describe itself as `Account of Ira (savings)`. Instead the program crashes with a stack-overflow error. Click the line responsible.', protoSavings),
+        prompt: q('An admin should have the role `admin`, but the program throws a ReferenceError. Click the line responsible.', protoAdmin),
         answerKey: { lines: [6] },
         difficulty: 4,
         hints: [],
-        verify: { fix: { line: 6, text: '  describe() { return `${super.describe()} (savings)`; }' }, intended: 'Account of Ira (savings)' },
+        verify: { fix: { line: 6, text: '    super(name);\n    this.role = "admin";' }, intended: 'admin' },
+      },
+      {
+        key: 'f',
+        type: 'predict_output',
+        prompt: q('Predict the exact output. `Object.hasOwn(V, "n")` asks whether `n` is a property of the class `V` itself.', protoStatic),
+        difficulty: 5,
+        hints: ['`V` inherits the static `n` from `T`, but `V.n += 1` reads the inherited value and then stores a new own property on `V`.'],
+        verify: { output: '1 3 true' },
       },
     ],
   },
@@ -431,35 +770,51 @@ export default [
       {
         key: 'b',
         type: 'mcq',
-        prompt: q('What does this print, and why?', arrSort),
+        prompt: q('What does this print, and why?', arrNums),
         choices: [
-          '3,5,12 3,12,5, because the numbers are sorted into a copy',
-          '12,3,5 3,12,5, because `sort` returns a sorted copy and leaves `ranks` alone',
-          '3,5,12 3,5,12, because `sort` compares the numbers and changes `ranks`',
-          '12,3,5 12,3,5, because the default order compares strings and `sort` changes `ranks` in place',
+          '21,30,4 30,21,4 true, because `toSorted` compares as text, while `sort` with a comparator changes `nums` and returns it',
+          '4,21,30 30,21,4 true, because `toSorted` sorts numbers by default',
+          '21,30,4 30,4,21 false, because `sort` returns a copy',
+          '30,21,4 30,21,4 true, because both calls use the comparator',
         ],
-        answerKey: { correct: 3 },
+        answerKey: { correct: 0 },
         difficulty: 2,
-        hints: ['Compare the strings "12" and "3" one character at a time, and ask whether `ordered` and `ranks` are the same array.'],
+        hints: ['`toSorted` with no argument compares text, like `sort`; the difference is only that it works on a copy.'],
         verify: {
           checks: [
-            { code: arrSort, output: '12,3,5 12,3,5' },
-            { code: arrSort.replace('ranks.sort()', 'ranks.sort((a, b) => a - b)'), output: '3,5,12 3,5,12' },
-            { code: arrSort.replace('console.log(ordered.join(), ranks.join());', 'console.log(ordered === ranks);'), output: 'true' },
+            { code: arrNums, output: '21,30,4 30,21,4 true' },
+            { code: arrNums.replace('console.log(copy.join(), nums.join(), same === nums);', 'console.log(nums.toSorted().join());'), output: '21,30,4' },
           ],
         },
       },
       {
         key: 'c',
         type: 'fill_blank',
-        prompt: q('Fill the two blanks so the reducer totals each customer\'s orders and the code prints `{"ann":9,"bo":3}`.', arrReduce),
-        answerKey: { blanks: [['acc'], ['{}', 'Object.create(null)']] },
-        difficulty: 3,
+        prompt: q('Fill the two blanks so the first item is taken off the front of the queue and `"z"` is added at the back. The code prints `a b,c,z`.', arrQueue),
+        answerKey: { blanks: [['shift'], ['push']] },
+        difficulty: 2,
         hints: [],
-        verify: { output: '{"ann":9,"bo":3}' },
+        verify: { output: 'a b,c,z' },
       },
       {
         key: 'd',
+        type: 'spot_error',
+        prompt: q('All the tasks are done, so the program should print 0 minutes left, but it throws a TypeError. Click the line responsible.', arrEmpty),
+        answerKey: { lines: [3] },
+        difficulty: 3,
+        hints: ['`filter` returned an empty array, and a `reduce` without a start value cannot begin with no items.'],
+        verify: { fix: { line: 3, text: 'const left = open.reduce((sum, t) => sum + t.mins, 0);' }, intended: '0' },
+      },
+      {
+        key: 'e',
+        type: 'predict_output',
+        prompt: q('Predict the exact output: the length and keys of `a`, then the length of `b` and of its last two items.', arrHoles),
+        difficulty: 4,
+        hints: ['`concat` adds 6 as one item and spreads `[7, [8]]` by one level, so the inner `[8]` stays one item.'],
+        verify: { output: '5 0,1,4 8 2' },
+      },
+      {
+        key: 'f',
         type: 'spot_error',
         prompt: q('Parsing the three strings and adding them should print 60, but it prints NaN. Click the line responsible.', arrParse),
         answerKey: { lines: [2] },
@@ -467,10 +822,48 @@ export default [
         hints: ['`map` passes each callback three arguments: the element, its index and the array.'],
         verify: { fix: { line: 2, text: 'const nums = raw.map((text) => parseInt(text, 10));' }, intended: '60' },
       },
+      {
+        key: 'g',
+        type: 'predict_output',
+        prompt: q('Predict the exact output. Remember that `sort` is stable.', arrPeople),
+        difficulty: 5,
+        hints: ['Zed comes before Bo in the list, and both are 30, so a stable sort keeps that order.'],
+        verify: { output: 'amy,Zed,Bo amy,Bo,Zed -1 true' },
+      },
+      {
+        key: 'h',
+        type: 'multi_select',
+        prompt: 'Which of these expressions are `true`? Select all that apply.',
+        choices: [
+          '`[1, 2, 3][-1] === 3`',
+          '`[].every((x) => x > 0)`',
+          '`[NaN].indexOf(NaN) !== -1`',
+          '`[1, 2, 3].at(-1) === 3`',
+          '`Array.isArray({ length: 0 })`',
+          '`[3, 1].find((x) => x > 5) === undefined`',
+        ],
+        answerKey: { correct: [1, 3, 5] },
+        difficulty: 5,
+        hints: [],
+        verify: {
+          checks: [
+            { code: 'console.log([].every((x) => x > 0));', output: 'true' },
+            { code: 'console.log([NaN].indexOf(NaN) !== -1);', output: 'false' },
+            { code: 'console.log([1, 2, 3].at(-1) === 3);', output: 'true' },
+            { code: 'console.log([1, 2, 3][-1] === 3);', output: 'false' },
+            { code: 'console.log([3, 1].find((x) => x > 5) === undefined);', output: 'true' },
+            { code: 'console.log(Array.isArray({ length: 0 }));', output: 'false' },
+          ],
+        },
+      },
     ],
   },
   {
     concept: 'js-collections',
+    lesson: {
+      gotcha:
+        '`map.get(key)` gives `undefined` for a missing key, so `map.get(k).push(x)` throws the first time a key is seen. Create the empty bucket with `map.set(k, [])` first.',
+    },
     questions: [
       {
         key: 'a',
@@ -483,42 +876,83 @@ export default [
       {
         key: 'b',
         type: 'short_answer',
-        prompt: q('How many entries does `lookup.size` report after this code runs?', colLookup),
-        answerKey: { accept: ['4'], match: 'number' },
+        prompt: q('How many entries does `m.size` report after this code runs?', colSize),
+        answerKey: { accept: ['5'], match: 'number' },
         difficulty: 2,
-        hints: ['Primitive keys match by value, `NaN` included; object keys match only when they are the very same object.'],
-        verify: { checks: [{ code: colLookup + '\nconsole.log(lookup.size);', output: '4' }] },
+        hints: ['Numbers and strings are different keys; `0` and `-0` are the same key; an object key matches only the very same object.'],
+        verify: { checks: [{ code: colSize + '\nconsole.log(m.size);', output: '5' }] },
       },
       {
         key: 'c',
         type: 'spot_error',
-        prompt: q('Two distinct users visited, so this should print 2, but it prints 3. Click the line responsible.', colVisits),
-        answerKey: { lines: [2] },
+        prompt: q('Words of the same length should be grouped, so this should print `ab,cd`, but it prints only `cd`. Click the line responsible.', colBucket),
+        answerKey: { lines: [3] },
         difficulty: 3,
         hints: [],
-        verify: { fix: { line: 2, text: 'const unique = new Set(visits.map((v) => v.user));' }, intended: '2' },
+        verify: { fix: { line: 3, text: '  byLen.set(w.length, [...(byLen.get(w.length) ?? []), w]);' }, intended: 'ab,cd' },
       },
       {
         key: 'd',
         type: 'multi_select',
-        prompt: q('Which statements about this WeakMap are true? Select all that apply.', colWeak),
+        prompt: q('Which statements about this WeakSet are true? Select all that apply.', colSeen),
         choices: [
-          '`meta.get({ id: 1 })` returns `undefined`, because that object literal is a different object',
-          '`meta.set("session", 1)` throws a TypeError, because only objects can be keys',
-          '`meta.size` is 1, because one entry was added',
-          'Spreading with `[...meta]` throws a TypeError, because a WeakMap is not iterable',
-          '`for (const k of meta.keys())` visits `el` once',
+          '`seen.has({ id: 1 })` is true, because the contents match',
+          '`seen.has(node)` is true',
+          '`seen.size` is 1, because one object was added',
+          '`seen.add("x")` throws a TypeError, because only objects can be members',
+          '`[...seen]` throws a TypeError, because a WeakSet is not iterable',
         ],
-        answerKey: { correct: [0, 1, 3] },
+        answerKey: { correct: [1, 3, 4] },
         difficulty: 4,
         hints: [],
         verify: {
           checks: [
-            { code: colWeak + '\nconsole.log(meta.get({ id: 1 }));', output: 'undefined' },
-            { code: colWeak + '\n' + catchName('meta.set("session", 1)'), output: 'TypeError' },
-            { code: colWeak + '\nconsole.log(meta.size);', output: 'undefined' },
-            { code: colWeak + '\n' + catchName('[...meta]'), output: 'TypeError' },
-            { code: colWeak + '\nconsole.log(typeof meta.keys);', output: 'undefined' },
+            { code: colSeen + '\nconsole.log(seen.has(node));', output: 'true' },
+            { code: colSeen + '\nconsole.log(seen.has({ id: 1 }));', output: 'false' },
+            { code: colSeen + '\n' + catchName('seen.add("x")'), output: 'TypeError' },
+            { code: colSeen + '\nconsole.log(seen.size);', output: 'undefined' },
+            { code: colSeen + '\n' + catchName('[...seen]'), output: 'TypeError' },
+          ],
+        },
+      },
+      {
+        key: 'e',
+        type: 'predict_output',
+        prompt: q('Predict the exact output: the keys and the values in iteration order, and the size.', colOrder),
+        difficulty: 4,
+        hints: ['Setting an existing key keeps its place in the order; deleting a key and setting it again puts it at the end.'],
+        verify: { output: 'a,c,b,d 9,3,4,5 4' },
+      },
+      {
+        key: 'f',
+        type: 'spot_error',
+        prompt: q('The words should be counted, so this should print 2, but it throws a TypeError. Click the line responsible.', colReduce),
+        answerKey: { lines: [2] },
+        difficulty: 4,
+        hints: ['A `reduce` callback must return the accumulator, and `set` returns the Map it was called on.'],
+        verify: { fix: { line: 2, text: '  return m.set(w, (m.get(w) ?? 0) + 1);' }, intended: '2' },
+      },
+      {
+        key: 'g',
+        type: 'multi_select',
+        prompt: 'Which statements about a `Map` and a plain object used as a dictionary are true? Select all that apply.',
+        choices: [
+          "`Object.keys({ 2: 'x', b: 1, 1: 'y' })` lists `b` first, because keys keep insertion order",
+          "`{}['constructor']` is a function, but `new Map().get('constructor')` is `undefined`",
+          "A Map reports its entry count with `.size`, while an object needs `Object.keys(obj).length`",
+          "`new Map().set(1, 'a').get('1')` is `'a'`, because Map keys are converted to strings",
+          "`[...new Map([['x', 1]])]` is `[['x', 1]]`, a list of key-value pairs",
+        ],
+        answerKey: { correct: [1, 2, 4] },
+        difficulty: 5,
+        hints: [],
+        verify: {
+          checks: [
+            { code: "console.log(typeof {}['constructor'], new Map().get('constructor'));", output: 'function undefined' },
+            { code: "console.log(Object.keys({ 2: 'x', b: 1, 1: 'y' })[0]);", output: '1' },
+            { code: "console.log(new Map([['x', 1]]).size, Object.keys({ x: 1 }).length);", output: '1 1' },
+            { code: "console.log(new Map().set(1, 'a').get('1'));", output: 'undefined' },
+            { code: "console.log(JSON.stringify([...new Map([['x', 1]])]));", output: '[["x",1]]' },
           ],
         },
       },
@@ -538,41 +972,83 @@ export default [
       {
         key: 'b',
         type: 'mcq',
-        prompt: q('Which pair of values is printed, and what rule produces it?', desDefaults),
+        prompt: q('Which values are printed, and what rule produces them?', desDefaults),
         choices: [
-          '8080 local, because both defaults replace values that look missing',
-          'null local, because a default replaces only `undefined`',
-          'null undefined, because defaults apply only when the key is absent',
-          '8080 undefined, because defaults replace only `null`',
+          '5 anon 0, because defaults replace every falsy value',
+          '0 null 0, because a default replaces only `undefined`',
+          '0 anon 0, because a default also replaces `null`',
+          '5 null 0, because a default replaces zero but not `null`',
         ],
         answerKey: { correct: 1 },
         difficulty: 2,
         hints: [],
         verify: {
           checks: [
-            { code: desDefaults, output: 'null local' },
-            { code: 'const { host = "local" } = { host: undefined };\nconsole.log(host);', output: 'local' },
-            { code: 'const { port = 8080 } = {};\nconsole.log(port);', output: '8080' },
+            { code: desDefaults, output: '0 null 0' },
+            { code: 'const { name = "anon" } = { name: undefined };\nconsole.log(name);', output: 'anon' },
+            { code: 'const { size = 5 } = { size: 0 };\nconsole.log(size);', output: '0' },
           ],
         },
       },
       {
         key: 'c',
         type: 'fill_blank',
-        prompt: q('The range must end up ordered as `low <= high`. Fill the blanks so the code prints `3 10`.', desSwap),
-        answerKey: { blanks: [['high'], ['low']] },
+        prompt: q('Fill the blanks so `port` is read into a variable called `p`, the other properties are collected in `rest`, and the code prints `8080 host,tls`.', desRename),
+        answerKey: { blanks: [['p'], ['rest']] },
         difficulty: 3,
-        hints: [],
-        verify: { output: '3 10' },
+        hints: ['A colon renames: `{ port: p }` creates `p`. A `...` element collects the leftovers into a new object.'],
+        verify: { output: '8080 host,tls' },
       },
       {
         key: 'd',
         type: 'spot_error',
-        prompt: q('Users without a profile should show `unknown`, so this should print `Pune,unknown`. Instead it throws a TypeError. Click the line responsible.', desCities),
+        prompt: q('Orders without a customer should show `none`, so this should print `a@x.io,none`. Instead it throws a TypeError. Click the line responsible.', desOrders),
         answerKey: { lines: [2] },
         difficulty: 4,
         hints: ['Optional chaining guards only the access it is attached to, and only against that exact value being nullish.'],
-        verify: { fix: { line: 2, text: 'const cities = users.map((u) => u.profile?.city ?? "unknown");' }, intended: 'Pune,unknown' },
+        verify: { fix: { line: 2, text: 'const emails = orders.map((o) => o.customer?.email ?? "none");' }, intended: 'a@x.io,none' },
+      },
+      {
+        key: 'e',
+        type: 'predict_output',
+        prompt: q('Predict the exact output of the three calls.', desParams),
+        difficulty: 4,
+        hints: ['`= {}` makes a missing argument an empty object; the `= []` makes a missing `tags` an empty array; `...rest` collects the properties not named in the pattern.'],
+        verify: { output: "[ undefined, 'none', '' ] [ 1, 'none', 'extra+more' ] [ 2, 't', '' ]" },
+      },
+      {
+        key: 'f',
+        type: 'predict_output',
+        prompt: q('Predict the exact output.', desAssign),
+        difficulty: 4,
+        hints: ['`??=` assigns only when the left side is `null` or `undefined`; `||=` assigns whenever it is falsy.'],
+        verify: { output: '0|anon|none|fast' },
+      },
+      {
+        key: 'g',
+        type: 'multi_select',
+        prompt: 'Each statement runs on its own. Which of them throw a TypeError? Select all that apply.',
+        choices: [
+          '`const { a } = null;`',
+          '`const [x] = undefined;`',
+          '`const { a } = {};`',
+          '`const [y] = [];`',
+          '`const { a: { b } } = { a: {} };`',
+          '`const { a: { b } } = {};`',
+        ],
+        answerKey: { correct: [0, 1, 5] },
+        difficulty: 5,
+        hints: [],
+        verify: {
+          checks: [
+            { code: catchName('const { a } = null'), output: 'TypeError' },
+            { code: catchName('const [x] = undefined'), output: 'TypeError' },
+            { code: catchName('const { a } = {}'), output: 'no error' },
+            { code: catchName('const [y] = []'), output: 'no error' },
+            { code: catchName('const { a: { b } } = { a: {} }'), output: 'no error' },
+            { code: catchName('const { a: { b } } = {}'), output: 'TypeError' },
+          ],
+        },
       },
     ],
   },
@@ -671,6 +1147,73 @@ export default [
           ],
         },
       },
+      {
+        key: 'e',
+        type: 'mcq',
+        prompt:
+          'These three files are CommonJS, and `main.cjs` is the entry point. What does the program print?\n\n```js\n' + listing(cjsFilesCycle) + '\n```',
+        choices: [
+          '`b sees A L`, then `a sees B`, because `require(\'./a.cjs\')` waits until `a.cjs` has finished',
+          'It fails with a ReferenceError inside `b.cjs`, as the same cycle would with ES modules',
+          '`b sees A undefined`, then `a sees B`, because `require` returns what `a.cjs` has exported so far',
+          '`b sees undefined undefined`, because a file that is still loading exports nothing',
+        ],
+        answerKey: { correct: 2 },
+        difficulty: 4,
+        hints: ['Ask which of `a.cjs`\'s two `exports` lines has already run when `b.cjs` calls `require`.'],
+        verify: {
+          checks: [
+            { files: cjsFilesCycle, driver: "import './main.cjs';", output: 'b sees A undefined\na sees B' },
+            { files: { ...cjsFilesCycle, 'a.cjs': L("const b = require('./b.cjs');", "exports.name = 'A';", "console.log('a sees', b.name);") }, driver: "import './main.cjs';", output: 'b sees undefined undefined\na sees B' },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt:
+          'The `slug` package is installed in `node_modules`. `main.cjs` calls `require(\'slug\')()`. Which file runs the function it prints?\n\n```js\n' + listing(slugFiles) + '\n```',
+        choices: ['`node_modules/slug/dist/slug.js`', '`node_modules/slug/src/slug.js`', '`node_modules/slug/index.js`', 'None: `require` fails because `main` is not `index.js`'],
+        answerKey: { correct: 0 },
+        difficulty: 4,
+        hints: [],
+        verify: {
+          checks: [
+            { files: slugFiles, driver: "import './main.cjs';", output: 'dist/slug.js' },
+            { files: { ...slugFiles, 'node_modules/slug/package.json': '{ "name": "slug" }' }, driver: "import './main.cjs';", output: 'index.js' },
+          ],
+        },
+      },
+      {
+        key: 'g',
+        type: 'short_answer',
+        prompt:
+          'These three files are real ES modules. What does `main.js` print? Answer as three words or numbers separated by spaces.\n\n```js\n' + listing({ 'core.js': coreJs, 'api.js': apiJs, 'main.js': apiMain }) + '\n```',
+        answerKey: { accept: ['plan run 2'], match: 'text' },
+        difficulty: 4,
+        hints: ['`api.js` defines only `version`; the other two names come through its `export ... from` line, one of them renamed.'],
+        verify: { checks: [{ files: { 'core.js': coreJs, 'api.js': apiJs, 'main.js': apiMain }, driver: "import './main.js';", output: 'plan run 2' }] },
+      },
+      {
+        key: 'h',
+        type: 'mcq',
+        prompt:
+          'These four files are real ES modules, and `main.js` is the entry point. In what order are the lines printed?\n\n```js\n' + listing({ 'shared.js': diaShared, 'a.js': diaA, 'b.js': diaB, 'main.js': diaMain }) + '\n```',
+        choices: [
+          '`shared`, `a 1`, `shared`, `b 1`, `main`, because each importer runs its own copy of `shared.js`',
+          '`a 1`, `b 1`, `shared`, `main`, because a file\'s own code runs before the files it imports',
+          '`main`, `shared`, `a 1`, `b 1`, because `main.js` runs first',
+          '`shared`, `a 1`, `b 1`, `main`, because imports run first and `shared.js` runs only once',
+        ],
+        answerKey: { correct: 3 },
+        difficulty: 5,
+        hints: [],
+        verify: {
+          checks: [
+            { files: { 'shared.js': diaShared, 'a.js': diaA, 'b.js': diaB, 'main.js': diaMain }, driver: "import './main.js';", output: 'shared\na 1\nb 1\nmain' },
+          ],
+        },
+      },
     ],
   },
   {
@@ -705,15 +1248,64 @@ export default [
         key: 'd',
         type: 'short_answer',
         prompt: q('What does `console.log(status(200), status(500), status(404))` print? Answer as three words separated by spaces.', errStatus),
-        answerKey: { accept: ['ok failed missing'], match: 'text' },
+        answerKey: { accept: ['ok failed missing', 'ok,failed,missing'], match: 'text' },
         difficulty: 4,
         hints: [],
         verify: { checks: [{ code: errStatus + '\nconsole.log(status(200), status(500), status(404));', output: 'ok failed missing' }] },
+      },
+      {
+        key: 'e',
+        type: 'predict_output',
+        prompt: q('Predict the exact output, including where the `checked` lines appear.', errLimit),
+        difficulty: 4,
+        hints: ['`finally` runs when the function is left, before the caller prints what was returned.'],
+        verify: { output: 'checked 3\nok\nchecked 30\nLimitError over 10' },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: q('What reaches the caller of `run([1, 2, 3])`?', errFinal),
+        choices: [
+          'The string `done 3`: the `return` in `try` is already decided, so the error in `finally` is ignored',
+          'The `too many` error is thrown to the caller, and `done 3` is lost',
+          'Both: `done 3` is returned, and then the error is thrown',
+          'Neither: an error thrown in `finally` is only logged',
+        ],
+        answerKey: { correct: 1 },
+        difficulty: 4,
+        hints: [],
+        verify: {
+          checks: [
+            { code: errFinal + "\ntry { console.log(run([1, 2, 3])); } catch (e) { console.log('caught ' + e.message); }", output: 'caught too many' },
+            { code: errFinal + "\nconsole.log(run([1, 2]));", output: 'done 2' },
+          ],
+        },
+      },
+      {
+        key: 'g',
+        type: 'spot_error',
+        prompt: q('Only an empty text should give `0`; any other error must reach the caller, which prints its name. The code prints `0` and then nothing. Click the line that makes every error give `0`.', errSwallow),
+        answerKey: { lines: [9] },
+        difficulty: 4,
+        hints: [],
+        verify: { fix: { line: 9, text: '    if (e instanceof RangeError) return 0;\n    throw e;' }, intended: '0\nTypeError' },
+      },
+      {
+        key: 'h',
+        type: 'predict_output',
+        prompt: q('Predict the exact output, including the `closed` lines and the last line.', errWrap),
+        difficulty: 5,
+        hints: ['A `catch` that throws still lets `finally` run, and `cause` holds the error that was caught.'],
+        verify: { output: 'closed\nrows\nclosed\nDbError RangeError empty sql' },
       },
     ],
   },
   {
     concept: 'js-iterators',
+    lesson: {
+      gotcha:
+        'An iterator is single-use: once a generator has been looped over or spread, doing it again gives nothing, because the generator is already finished. Call the generator function again for a fresh one.',
+    },
     questions: [
       {
         key: 'a',
@@ -755,10 +1347,38 @@ export default [
       {
         key: 'd',
         type: 'predict_output',
-        prompt: q('Predict the output, including when `cleanup` appears.', itCountdown),
+        prompt: q('Predict the output, including when `closed` appears.', itTake),
         difficulty: 4,
-        hints: [],
-        verify: { output: '5\n4\ncleanup\ndone' },
+        hints: ['When the generator returns, its `try` block is left, so `finally` runs before the loop ends.'],
+        verify: { output: 'a\nb\nclosed\nend' },
+      },
+      {
+        key: 'e',
+        type: 'predict_output',
+        prompt: q('Predict the exact output. The generator never ends by itself.', itFeed),
+        difficulty: 4,
+        hints: ['Array destructuring takes two values and then closes the iterator, the way `break` does in a loop.'],
+        verify: { output: '100 101 true' },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: q('Which three values are printed, and why?', itPair),
+        choices: [
+          '2 2 10,20, because every `Array.from` restarts the generator',
+          '2 0 10,20, because the first `Array.from` used the generator up',
+          '2 0 1,2, because `Array.from` ignores its second argument',
+          '2 1 10,20, because `Array.from` leaves one value behind',
+        ],
+        answerKey: { correct: 1 },
+        difficulty: 5,
+        hints: ['`Array.from(iterable, fn)` applies `fn` to every item. A generator object can be consumed only once.'],
+        verify: {
+          checks: [
+            { code: itPair, output: '2 0 10,20' },
+            { code: itPair.replace(/console\.log\(.*\);$/, 'console.log(second.length, Array.from(pair()).length);'), output: '0 2' },
+          ],
+        },
       },
     ],
   },

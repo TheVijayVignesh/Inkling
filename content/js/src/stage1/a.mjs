@@ -3,11 +3,11 @@ const fence = (code) => '```js\n' + code + '\n```';
 
 // ---- values-copy
 const vcB = L(
-  "const cart = { owner: 'ana', items: ['pen'] };",
-  'const draft = { ...cart };',
-  "draft.items.push('ink');",
-  "draft.owner = 'bo';",
-  'console.log(cart.owner, cart.items.length);',
+  "const profile = { name: 'Mo', tags: ['new'] };",
+  "const update = { ...profile, name: 'Jo' };",
+  "update.tags.push('vip');",
+  "profile.name = 'Al';",
+  'console.log(update.name, profile.tags.length);',
 );
 const vcC = L(
   "const defaults = { theme: 'light', panel: { open: true } };",
@@ -16,6 +16,36 @@ const vcC = L(
   'user.panel.open = false;',
   'console.log(defaults.panel.open);',
 );
+const vcE = L(
+  'function addTag(list) {',
+  "  list.push('new');",
+  "  list = ['x'];",
+  '  return list;',
+  '}',
+  "const tags = ['a'];",
+  'const out = addTag(tags);',
+  'console.log(tags.length, out.length);',
+);
+const vcF = L(
+  'const rows = [{ n: 1 }, { n: 2 }];',
+  'const copy = [...rows];',
+  'copy[0].n = 9;',
+  'copy.push({ n: 3 });',
+  'console.log(rows[0].n, rows.length);',
+);
+const vcGSetup = L(
+  'const original = { when: new Date(0), score: NaN, tags: [\'a\'] };',
+  'const viaJson = JSON.parse(JSON.stringify(original));',
+  'const viaClone = structuredClone(original);',
+);
+const vcGExprs = [
+  "typeof viaJson.when === 'string'",
+  "typeof viaClone.when === 'object'",
+  'Number.isNaN(viaJson.score)',
+  'Number.isNaN(viaClone.score)',
+  'viaClone.tags === original.tags',
+  'viaJson.tags === original.tags',
+];
 const vcDSetup = "const original = { id: 7, address: { city: 'Oslo' } };\n";
 const vcDExprs = [
   '{ ...original }',
@@ -55,10 +85,23 @@ const tyC = L(
   '}',
   'console.log(isRecord({ id: 1 }), isRecord([1]), isRecord(null));',
 );
+const tyE = L(
+  'function describe(v) {',
+  "  if (v === undefined) return 'missing';",
+  "  if (v === null) return 'empty';",
+  "  if (Array.isArray(v)) return 'list';",
+  '  return typeof v;',
+  '}',
+  'const config = { retries: 0, label: null };',
+  'console.log(describe(config.retries), describe(config.label), describe(config.mode), describe([]), describe(5n));',
+);
+const tyFExprs = ['typeof ghost', 'ghost === undefined', "typeof ghost === 'undefined'", 'ghost == null', 'typeof ghost.name', 'Array.isArray(ghost)'];
 const tyDExprs = ['typeof new Number(5)', 'typeof NaN', 'typeof /\\d+/', "typeof Symbol('id')", 'typeof new Map()', 'typeof class Cart {}'];
 
 // ---- equality
 const eqB = L("const flags = [ '' == 0, null == 0, '0' == false, [] == '', NaN == NaN ];", 'console.log(flags.filter(Boolean).length);');
+const eqE = L("console.log('2' < '12', '2' < 12, null <= 0, [3] == 3, [3] === [3]);");
+const eqFExprs = ["[1, 2] == '1,2'", '({ n: 1 }) == ({ n: 1 })', 'Object.is(NaN, NaN)', '[NaN].indexOf(NaN) !== -1', 'undefined >= 0', "'abc' < 'abd'"];
 const eqC = L(
   'function hasValue(field) {',
   "  return field != '';",
@@ -89,6 +132,22 @@ const nuC = L(
   '}',
   'console.log(isPaidInFull(0.3, [0.1, 0.2]));',
 );
+const nuE = L(
+  "const fields = ['5', '', 'x', '7px'];",
+  'for (const text of fields) {',
+  '  const n = Number(text);',
+  '  if (Number.isFinite(n)) console.log(n, parseInt(text, 10));',
+  '}',
+);
+const nuF = L(
+  'function sameAmount(a, b) {',
+  '  return Math.abs(a - b) < Number.EPSILON;',
+  '}',
+  'console.log(sameAmount(0.1 + 0.2, 0.3));',
+  'console.log(sameAmount(1000.1 + 1000.2, 2000.3));',
+);
+const nuGExprs = ["Number.isNaN('abc')", "Number.isFinite('5')", '1 / 0 === Infinity', "parseInt('12px', 10) === 12", "Number('') === 0", 'Number.isFinite(0 / 0)'];
+const nuH = L('const fee = (2.5).toFixed(2);', 'console.log(fee + 1, fee * 2, typeof fee);');
 const nuDExprs = ['2 ** 53 + 1 === 2 ** 53', 'Number.isSafeInteger(2 ** 53)', '0.5 + 0.25 === 0.75', '0.1 * 3 === 0.3', 'NaN === NaN', 'Number.isInteger(5.0)'];
 
 // ---- strings
@@ -99,6 +158,14 @@ const stB = L(
   "status = status.replace('p', 'P');",
   'console.log(status, note);',
 );
+const stE = L(
+  "const entry = 'page:7:draft';",
+  "const first = entry.indexOf(':');",
+  'console.log(entry.slice(first + 1), entry.slice(0, first), entry.at(-1));',
+);
+const stF = L("const path = 'a/b/a/c';", "console.log(path.replace('a', 'x'));", "console.log(path.replaceAll('a', 'x'));", "console.log(path.split('/').join('+'));");
+const stG = L("const word = 'noon';", 'console.log(word[0], word[4], word.at(-1), word.slice(-2));');
+const stHExprs = ["'Zoe'.startsWith('Z')", "'zoe'.includes('Z')", "'Zebra' < 'apple'", "'apple'.localeCompare('Zebra') > 0", "'7'.padStart(3, '0') === '007'", "'a,b,'.split(',').length === 2"];
 const stC = L(
   "const user = 'Mira';",
   'const items = 3;',
@@ -131,12 +198,56 @@ const scD = L(
   'function setup() {',
   '  return [typeof helper, typeof alias, typeof missing];',
   '  function helper() {}',
-  '  var alias = () => 1;',
+  '  var alias = function () { return 1; };',
   '}',
   "console.log(setup().join(' '));",
 );
 
+const scE = L(
+  'const level = 3;',
+  'function show() {',
+  '  console.log(level);',
+  '  const level = 5;',
+  '  return level;',
+  '}',
+  'show();',
+);
+const scF = L(
+  'function loose() {',
+  '  bonusPoints = 1;',
+  '  return typeof bonusPoints;',
+  '}',
+  'function strict() {',
+  "  'use strict';",
+  '  try {',
+  '    capLevel = 1;',
+  '    return typeof capLevel;',
+  '  } catch (e) {',
+  '    return e.name;',
+  '  }',
+  '}',
+  'console.log(loose(), strict());',
+);
+
 // ---- functions
+const fnE = L(
+  'console.log(perimeter(2));',
+  'console.log(area(2));',
+  'function perimeter(r) { return 6 * r; }',
+  'var area = function (r) { return 3 * r * r; };',
+);
+const fnF = L(
+  'function span(a, b = a + 1, c = a + b) {',
+  "  return a + '/' + b + '/' + c;",
+  '}',
+  'console.log(span(1), span(1, undefined, 0), span(1, null));',
+);
+const fnG = L(
+  'function describe(first) {',
+  "  return arguments.length + ':' + first + ':' + arguments[2];",
+  '}',
+  "console.log(describe('a', 'b', 'c'), describe());",
+);
 const fnB = L(
   "function formatPrice(amount, currency = 'USD', decimals = 2) {",
   '  return `${amount.toFixed(decimals)} ${currency}`;',
@@ -163,6 +274,19 @@ const fnD = L(
 );
 
 // ---- arrows
+const arE = L(
+  'function outer() {',
+  '  const inner = () => arguments.length;',
+  '  return inner(9, 9, 9, 9);',
+  '}',
+  'console.log(outer(1, 2));',
+);
+const arF = L(
+  'const a = (x, y = 2) => x + y;',
+  'const b = (...rest) => rest.length;',
+  'const c = (x, y) => x;',
+  'console.log(a.length, b.length, c.length);',
+);
 const arB = L(
   'const prices = [10, 20, 30];',
   'const withShipping = prices.map((price) => { price + 5 });',
@@ -200,17 +324,17 @@ export default [
         key: 'b',
         type: 'mcq',
         prompt: 'What does the last line print?\n\n' + fence(vcB),
-        choices: ['ana 1', 'ana 2', 'bo 1', 'bo 2'],
-        answerKey: { correct: 1 },
+        choices: ['Al 1', 'Jo 1', 'Al 2', 'Jo 2'],
+        answerKey: { correct: 3 },
         difficulty: 2,
-        hints: ['Only one of the two assignments to `draft` reaches an object that `cart` also points to.'],
-        verify: { checks: [{ code: vcB, output: 'ana 2' }] },
+        hints: ['The spread gives `update` its own `name`, but the `tags` array is not copied.'],
+        verify: { checks: [{ code: vcB, output: 'Jo 2' }] },
       },
       {
         key: 'c',
         type: 'spot_error',
         prompt:
-          'A user starts from the shared defaults and changes their own settings. `defaults.panel.open` must stay `true`, but the program prints `false`. Click the line responsible.\n\n' +
+          'A user starts from the shared defaults and changes their own settings. `defaults.panel.open` must stay `true`, but the program prints `false`. Click the line that makes `user.panel` the same object as `defaults.panel`.\n\n' +
           fence(vcC),
         answerKey: { lines: [2] },
         difficulty: 3,
@@ -228,6 +352,33 @@ export default [
         difficulty: 4,
         hints: ['Ask for each expression whether `copy.address` and `original.address` can end up as the same object.'],
         verify: { checks: [{ code: vcDCheck, output: 'false,false,true,true,true,false' }] },
+      },
+      {
+        key: 'e',
+        type: 'predict_output',
+        prompt: 'Predict the two numbers the last line prints, then run it.\n\n' + fence(vcE),
+        difficulty: 4,
+        hints: ['`push` works on the array both names share; the assignment `list = [\'x\']` only changes the parameter.'],
+        verify: { output: '2 1' },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: 'What does the last line print: `rows[0].n`, then `rows.length`? Give the two numbers separated by a space.\n\n' + fence(vcF),
+        answerKey: { accept: ['9 2'], match: 'exact' },
+        difficulty: 4,
+        hints: ['A copied array has its own list of positions, but the objects at those positions are shared.'],
+        verify: { checks: [{ code: vcF, output: '9 2' }] },
+      },
+      {
+        key: 'g',
+        type: 'multi_select',
+        prompt: 'Given the setup below, which expressions are `true`? Select all that apply.\n\n' + fence(vcGSetup),
+        choices: vcGExprs,
+        answerKey: { correct: [0, 1, 3] },
+        difficulty: 4,
+        hints: ['A JSON round trip passes through text: ask what text can hold. `structuredClone` copies values directly.'],
+        verify: { checks: [{ code: vcGSetup + `\nconsole.log([${vcGExprs.join(', ')}].join());`, output: 'true,true,false,true,false,false' }] },
       },
     ],
   },
@@ -279,6 +430,31 @@ export default [
           checks: [{ code: `console.log([${tyDExprs.join(', ')}].map((t) => t === 'object').join());`, output: 'true,false,true,false,true,false' }],
         },
       },
+      {
+        key: 'e',
+        type: 'predict_output',
+        prompt: 'Predict the line this prints (five words), then run it.\n\n' + fence(tyE),
+        difficulty: 4,
+        hints: ['`config.mode` is a property that does not exist, and `0` is neither `undefined` nor `null`.'],
+        verify: { output: 'number empty missing list bigint' },
+      },
+      {
+        key: 'f',
+        type: 'multi_select',
+        prompt: 'The name `ghost` is not declared anywhere in the program. Which expressions run without throwing an error? Select all that apply.',
+        choices: tyFExprs,
+        answerKey: { correct: [0, 2] },
+        difficulty: 4,
+        hints: ['Reading an undeclared name is an error, except in one operator made for this case.'],
+        verify: {
+          checks: [
+            {
+              code: `const ok = [];\nconst tests = [${tyFExprs.map((e) => `() => ${e}`).join(', ')}];\nfor (const t of tests) {\n  try { t(); ok.push('ok'); } catch (e) { ok.push('throws'); }\n}\nconsole.log(ok.join());`,
+              output: 'ok,throws,ok,throws,throws,throws',
+            },
+          ],
+        },
+      },
     ],
   },
   {
@@ -295,7 +471,7 @@ export default [
       {
         key: 'b',
         type: 'short_answer',
-        prompt: 'How many of the five entries in `flags` are `true`?\n\n' + fence(eqB),
+        prompt: 'How many of the five entries in `flags` are `true`? (`filter(Boolean)` keeps the `true` entries and `length` counts them.)\n\n' + fence(eqB),
         answerKey: { accept: ['3'], match: 'number' },
         difficulty: 2,
         hints: ['`null` is special under `==`: it equals only `undefined` (and itself), never `0`.'],
@@ -316,12 +492,30 @@ export default [
         key: 'd',
         type: 'fill_blank',
         prompt:
-          '`isBlank` must treat `undefined` as blank but not `0`; `isZero` must accept only the number `0`. Fill in the two operators (each `==` or `===`) so the program prints `true false false false`.\n\n' +
+          '`isBlank` must treat `undefined` as blank but not `0`, and `isZero("0")` and `isZero(false)` must both be false. Fill in the two operators (each `==` or `===`) so the program prints `true false false false`.\n\n' +
           fence(eqD),
         answerKey: { blanks: [['=='], ['===']] },
         difficulty: 4,
         hints: ['Under `==`, which values equal `null`, and which values equal `0`?'],
         verify: { output: 'true false false false' },
+      },
+      {
+        key: 'e',
+        type: 'predict_output',
+        prompt: 'Predict the five results this prints on one line, then run it.\n\n' + fence(eqE),
+        difficulty: 4,
+        hints: ['Two strings compare as text; anything else compares as numbers. An array compared with a number first becomes text.'],
+        verify: { output: 'false true true true false' },
+      },
+      {
+        key: 'f',
+        type: 'multi_select',
+        prompt: 'Which of these comparisons come out `true`? Select all that apply.',
+        choices: eqFExprs,
+        answerKey: { correct: [0, 2, 5] },
+        difficulty: 4,
+        hints: ['Ask for each one: does it compare two separate objects, convert a value, or treat NaN specially?'],
+        verify: { checks: [{ code: `console.log([${eqFExprs.join(', ')}].join());`, output: 'true,false,true,false,false,true' }] },
       },
     ],
   },
@@ -362,8 +556,45 @@ export default [
         choices: nuDExprs,
         answerKey: { correct: [0, 2, 5] },
         difficulty: 4,
-        hints: ['One sum is exact because every term is a sum of powers of two; one comparison is true only because of rounding at the top of the safe range.'],
+        hints: ['Decide separately which sums are exact in binary and which comparisons only look equal because of rounding.'],
         verify: { checks: [{ code: `console.log([${nuDExprs.join(', ')}].join());`, output: 'true,false,true,false,false,true' }] },
+      },
+      {
+        key: 'e',
+        type: 'predict_output',
+        prompt: 'Predict what this prints (two lines), then run it.\n\n' + fence(nuE),
+        difficulty: 4,
+        hints: ['Work out `Number(text)` for each entry first and decide which results `Number.isFinite` lets through.'],
+        verify: { output: '5 5\n0 NaN' },
+      },
+      {
+        key: 'f',
+        type: 'spot_error',
+        prompt: 'Both calls should print `true`: the sums differ from the targets only by rounding. The second call prints `false`. Click the line responsible.\n\n' + fence(nuF),
+        answerKey: { lines: [2] },
+        difficulty: 4,
+        hints: ['`Number.EPSILON` is the gap between 1 and the next number. How big is the rounding error near 2000?'],
+        verify: { fix: { line: 2, text: '  return Math.abs(a - b) < 1e-9;' }, intended: 'true\ntrue' },
+      },
+      {
+        key: 'g',
+        type: 'multi_select',
+        prompt: 'Which of these number checks and conversions give `true`? Select all that apply.',
+        choices: nuGExprs,
+        answerKey: { correct: [2, 3, 4] },
+        difficulty: 4,
+        hints: ['`Number.isNaN` and `Number.isFinite` do not convert their argument; `Number(...)` and `parseInt` read text.'],
+        verify: { checks: [{ code: `console.log([${nuGExprs.join(', ')}].join());`, output: 'false,false,true,true,true,false' }] },
+      },
+      {
+        key: 'h',
+        type: 'mcq',
+        prompt: 'What does the last line print for the `fee` text?\n\n' + fence(nuH),
+        choices: ['3.5 5 number', '2.501 5 string', '3.50 5 string', '2.501 NaN string'],
+        answerKey: { correct: 1 },
+        difficulty: 5,
+        hints: ['`toFixed` returns text. Which operator joins text, and which one converts it to a number?'],
+        verify: { checks: [{ code: nuH, output: '2.501 5 string' }] },
       },
     ],
   },
@@ -407,6 +638,43 @@ export default [
         difficulty: 4,
         hints: ['Count the line break and the indentation spaces inside the template, as well as the visible characters.'],
         verify: { checks: [{ code: stD, output: '13' }] },
+      },
+      {
+        key: 'e',
+        type: 'short_answer',
+        prompt: 'What does the last line print: three values separated by spaces?\n\n' + fence(stE),
+        answerKey: { accept: ['7:draft page t'], match: 'exact' },
+        difficulty: 4,
+        hints: ['`indexOf` gives the position of the first colon. `slice(a, b)` stops before `b`.'],
+        verify: { checks: [{ code: stE, output: '7:draft page t' }] },
+      },
+      {
+        key: 'f',
+        type: 'predict_output',
+        prompt: 'Predict the three lines this prints, then run it.\n\n' + fence(stF),
+        difficulty: 4,
+        hints: ['One of the two replacing calls changes every `a`; the other stops at the first.'],
+        verify: { output: 'x/b/a/c\nx/b/x/c\na+b+a+c' },
+      },
+      {
+        key: 'g',
+        type: 'mcq',
+        prompt: 'What does the last line print for these index and slice calls?\n\n' + fence(stG),
+        choices: ['n undefined n on', 'n o n on', 'n undefined n no', 'n n n on'],
+        answerKey: { correct: 0 },
+        difficulty: 4,
+        hints: ['The last position of a four-letter word is 3. `at` and `slice` accept negative numbers; `[ ]` does not need to.'],
+        verify: { checks: [{ code: stG, output: 'n undefined n on' }] },
+      },
+      {
+        key: 'h',
+        type: 'multi_select',
+        prompt: 'Which of these string expressions give `true`? Select all that apply.',
+        choices: stHExprs,
+        answerKey: { correct: [0, 2, 4] },
+        difficulty: 5,
+        hints: ['Work out the pieces `split` makes, including an empty last piece, and remember that `<` compares character codes.'],
+        verify: { checks: [{ code: `console.log([${stHExprs.join(', ')}].join());`, output: 'true,false,true,false,true,false' }] },
       },
     ],
   },
@@ -455,6 +723,35 @@ export default [
         hints: ['Statements after a `return` never run, but declarations in the same function are still processed first.'],
         verify: { checks: [{ code: scD, output: 'function undefined undefined' }] },
       },
+      {
+        key: 'e',
+        type: 'mcq',
+        prompt: 'What happens when `show()` runs?\n\n' + fence(scE),
+        choices: [
+          'It prints 3, because `console.log` runs before the `const level` line, so the outer `level` is used',
+          'It throws a ReferenceError, because the inner `const level` covers the whole function and cannot be used before its line',
+          'It prints undefined, because the inner `level` is hoisted like a `var`',
+          'It prints 5, because declarations are moved to the top together with their values',
+        ],
+        answerKey: { correct: 1 },
+        difficulty: 4,
+        hints: ['Ask which `level` the first line of `show` refers to, and whether that one has been set up yet.'],
+        verify: {
+          checks: [
+            { code: scE.replace('show();', 'try { show(); } catch (e) { console.log(e.name); }'), output: 'ReferenceError' },
+            { code: scE.replace('const level = 5', 'var level = 5'), output: 'undefined' },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: 'What does the last line print? Answer with the two words separated by a single space.\n\n' + fence(scF),
+        answerKey: { accept: ['number ReferenceError'], match: 'text' },
+        difficulty: 4,
+        hints: ['Only one of the two functions opts in to strict mode. What does a plain assignment to an undeclared name do in each mode?'],
+        verify: { checks: [{ code: scF, output: 'number ReferenceError' }] },
+      },
     ],
   },
   {
@@ -497,6 +794,44 @@ export default [
         difficulty: 4,
         hints: ['One call supplies its own array for `log`; ask which calls fall back to `seen`.'],
         verify: { checks: [{ code: fnD, output: '1,3' }] },
+      },
+      {
+        key: 'e',
+        type: 'mcq',
+        prompt: 'Read the program line by line. Which description of what happens is correct?\n\n' + fence(fnE),
+        choices: [
+          'It prints 12 and then 12',
+          'It throws a ReferenceError on the first line, because `perimeter` is declared further down',
+          'It prints 12, then throws a TypeError, because `area` is still `undefined` when it is called',
+          'It prints undefined and then 12, because only the second function is hoisted',
+        ],
+        answerKey: { correct: 2 },
+        difficulty: 4,
+        hints: ['One function is a declaration and the other is a function expression stored in a `var`.'],
+        verify: {
+          checks: [
+            { code: 'const out = [];\ntry {\n  out.push(perimeter(2));\n  out.push(area(2));\n} catch (e) {\n  out.push(e.name);\n}\nconsole.log(out.join());\nfunction perimeter(r) { return 6 * r; }\nvar area = function (r) { return 3 * r * r; };', output: '12,TypeError' },
+            { code: fnE.replace('console.log(area(2));\n', '').replace('var area', 'console.log(typeof area);\nvar area'), output: '12\nundefined' },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: 'What does the last line print? Write the three results separated by single spaces.\n\n' + fence(fnF),
+        answerKey: { accept: ['1/2/3 1/2/0 1/null/1'], match: 'text' },
+        difficulty: 4,
+        hints: ['A default may use earlier parameters. `undefined` triggers it; `null` does not.'],
+        verify: { checks: [{ code: fnF, output: '1/2/3 1/2/0 1/null/1' }] },
+      },
+      {
+        key: 'g',
+        type: 'short_answer',
+        prompt: 'What does the last line print? Write the two results separated by a single space.\n\n' + fence(fnG),
+        answerKey: { accept: ['3:a:c 0:undefined:undefined'], match: 'text' },
+        difficulty: 4,
+        hints: ['`arguments` holds what the caller passed, not what the function declares.'],
+        verify: { checks: [{ code: fnG, output: '3:a:c 0:undefined:undefined' }] },
       },
     ],
   },
@@ -547,6 +882,24 @@ export default [
         hints: ['The arrow inside `record` reads `this` from the `record` call that created it, and each `record` call gets `this` from the object before the dot.'],
         verify: { output: 'ana@2,ana@3 bo@1' },
       },
+      {
+        key: 'e',
+        type: 'short_answer',
+        prompt: 'What does the last line print? Answer with a single number.\n\n' + fence(arE),
+        answerKey: { accept: ['2'], match: 'number' },
+        difficulty: 4,
+        hints: ['An arrow function has no `arguments` of its own. Whose `arguments` does `inner` see?'],
+        verify: { checks: [{ code: arE, output: '2' }] },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: 'What does the last line print? Write the three numbers separated by single spaces.\n\n' + fence(arF),
+        answerKey: { accept: ['1 0 2'], match: 'text' },
+        difficulty: 4,
+        hints: ['`length` counts the parameters before the first default or rest parameter.'],
+        verify: { checks: [{ code: arF, output: '1 0 2' }] },
+      },
     ],
   },
   {
@@ -581,7 +934,7 @@ export default [
         key: 'c',
         type: 'spot_error',
         prompt:
-          'Each handler should describe the button it was created for, so `handlers[0]()` should return `clicked save`. Instead every handler describes a button that does not exist. Click the line responsible.\n\n```js\nconst buttons = ["save", "share", "delete"];\nconst handlers = [];\nfor (var i = 0; i < buttons.length; i++) {\n  handlers.push(() => `clicked ${buttons[i]}`);\n}\nconsole.log(handlers[0]());\n```',
+          'Each handler should describe the button it was created for, so `handlers[0]()` should return `clicked save`. Instead every handler describes a button that does not exist. Click the line whose declaration makes every handler share one `i`.\n\n```js\nconst buttons = ["save", "share", "delete"];\nconst handlers = [];\nfor (var i = 0; i < buttons.length; i++) {\n  handlers.push(() => `clicked ${buttons[i]}`);\n}\nconsole.log(handlers[0]());\n```',
         answerKey: { lines: [3] },
         difficulty: 3,
         hints: [],
@@ -609,6 +962,40 @@ export default [
             },
           ],
         },
+      },
+      {
+        key: 'e',
+        type: 'multi_select',
+        prompt:
+          'Two tallies are made by two calls of `makeTally`. Which of these expressions are true after the code runs? Select all that apply.\n\n```js\nfunction makeTally() {\n  let total = 0;\n  return {\n    add(n) { total += n; },\n    read() { return total; },\n    reset() { total = 0; },\n  };\n}\nconst a = makeTally();\nconst b = makeTally();\na.add(5);\nb.add(2);\na.reset();\na.add(1);\n```',
+        choices: ['a.read() === 1', 'b.read() === 2', 'a.read() === 6', 'b.read() === 0', 'a.read() === b.read()', 'a.read() + b.read() === 3'],
+        answerKey: { correct: [0, 1, 5] },
+        difficulty: 4,
+        hints: ['`add`, `read` and `reset` of one tally close over the same `total`; the other tally has a different one.'],
+        verify: {
+          checks: [
+            {
+              code: "function makeTally() {\n  let total = 0;\n  return {\n    add(n) { total += n; },\n    read() { return total; },\n    reset() { total = 0; },\n  };\n}\nconst a = makeTally();\nconst b = makeTally();\na.add(5);\nb.add(2);\na.reset();\na.add(1);\nconsole.log([a.read() === 1, b.read() === 2, a.read() === 6, b.read() === 0, a.read() === b.read(), a.read() + b.read() === 3].join());",
+              output: 'true,true,false,false,false,true',
+            },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt:
+          '`load` has returned and no other variable refers to `rows`. Which statement about `rows` is true?\n\n```js\nfunction load() {\n  const rows = new Array(1000).fill(0);\n  return { size: () => rows.length, grow: () => rows.push(0) };\n}\nconst api = load();\n```',
+        choices: [
+          'It is freed as soon as `load` returns, because the function has finished',
+          'It is copied into `api.size`, so `api.grow()` would not change what `api.size()` reports',
+          'It stays in memory for the rest of the program, whatever happens to `api`',
+          'It stays in memory while `api.size` or `api.grow` can still be reached, because they use it',
+        ],
+        answerKey: { correct: 3 },
+        difficulty: 5,
+        hints: ['A closure keeps a live link to the variable it uses, not a copy of its value.'],
+        verify: { checks: [{ code: "function load() {\n  const rows = new Array(1000).fill(0);\n  return { size: () => rows.length, grow: () => rows.push(0) };\n}\nconst api = load();\napi.grow();\nconsole.log(api.size());", output: '1001' }] },
       },
     ],
   },

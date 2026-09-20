@@ -1,6 +1,8 @@
 // Chapter 0 theory (M10 follow-up): for learners who have never programmed, each lesson opens with an introduction
 // (before the warm-up guess), gets deeper explanation parts before "Watch it run", and ends with further reading.
-// Written against MDN and javascript.info (links below, checked 2026-10-14); every code sample is run by the build.
+// Written against MDN and javascript.info (links below, checked 2026-10-14 and again 2026-10-22); every code sample is
+// run by the build. WP-JS-0 (2026-10-22): repeated "more" parts merged into the base parts; new parts for the ternary,
+// the value of && and ||, NaN, loops (do...while, continue), early return, function-local names and const objects.
 const L = (...lines) => lines.join('\n');
 const mdn = (path, title) => ({ title: `MDN: ${title}`, url: `https://developer.mozilla.org/en-US/docs/${path}` });
 const jsinfo = (path, title) => ({ title: `javascript.info: ${title}`, url: `https://javascript.info/${path}` });
@@ -8,45 +10,47 @@ const jsinfo = (path, title) => ({ title: `javascript.info: ${title}`, url: `htt
 export default {
   'js-run': {
     intro: {
-      title: 'What a program is',
-      text: 'A program is a list of instructions for the computer, written in a language it can follow exactly. JavaScript is the language every web browser understands, and it also runs on servers (Node.js). The computer does nothing clever on its own: it follows each instruction precisely, in order. Most of learning to program is learning to predict what those instructions will do. `console.log(...)` is your window into a running program: it prints a value so you can see it.',
+      title: 'Running code here',
+      text: "You have read the primer, so briefly: a program is a list of instructions, and `console.log(...)` prints a value so you can see it. In this app code runs in three places. In the predict-then-run check you type what you expect, press Lock in and run, and the real output appears. In Watch it run, you press Step and the program runs one line at a time. In the Experiment panel under the lesson you type your own code and press Run (or Ctrl/Cmd and Enter); each run starts fresh. Every `console.log` prints one line. If the program fails, an error line comes last, marked error, and the program stops.",
       code: L("console.log('I am running');", 'console.log(1 + 1);'),
     },
     more: [
       {
-        title: 'Statements and semicolons',
-        text: 'Each instruction is called a statement. By convention each one sits on its own line and ends with a semicolon `;`. JavaScript can often guess where a missing semicolon belongs, but the guesses are sometimes wrong, so writing them is the safe habit. Spaces and blank lines between statements are ignored; use them to make code readable.',
-        code: L("console.log('one'); console.log('two');", '', "console.log('three');"),
+        title: 'Values have types',
+        text: "Every value has a type, and the type decides what you can do with it. Numbers (`42`, `3.5`, `-7`) can be added and multiplied. Strings are text in single or double quotes (`'hello'`, `\"hello\"`); they can be joined but not multiplied. Booleans are the two values `true` and `false`, the answers to yes-or-no questions. Two special values mean \"nothing\": `undefined` (no value has been given; printing it shows the word undefined) and `null` (deliberately empty). `typeof value` gives the type's name as text: `typeof 42` is `'number'` and `typeof 'hi'` is `'string'`, which print as number and string.",
+        code: L('console.log(42, 3.5);', "console.log('hello', \"also text\");", 'console.log(true, false);', "console.log(typeof 42, typeof 'hi');"),
+        verify: { output: '42 3.5\nhello also text\ntrue false\nnumber string' },
       },
       {
-        title: 'Values have types',
-        text: 'Every value has a type. The first ones you will meet are numbers (`42`, `3.5`), strings, which are text in quotes (`\'hello\'` or `"hello"`), and booleans (`true`, `false`). The type decides what you can do with a value: numbers can be multiplied, strings can be joined.',
-        code: L('console.log(42, 3.5);', "console.log('hello', \"also text\");", 'console.log(true, false);'),
+        title: 'Reading an error',
+        text: "A program that cannot continue stops with an error. The app prints it as the last line, marked error: the kind of error, a colon, then what went wrong. `ReferenceError: conzole is not defined` means the program used a name that does not exist, usually a typo (here `console` misspelled). Lines before the failing one already ran, so their output stays; lines after it never run. To fix an error, find the name in the message, find the line that uses it, and correct that line. Later lessons meet other kinds, such as `TypeError`.",
+        code: L("console.log('Hello');", "conzole.log('Hi');", "console.log('Bye');"),
+        verify: { output: 'Hello\nUncaught ReferenceError: conzole is not defined' },
       },
     ],
     sources: [
-      mdn('Learn_web_development/Core/Scripting/What_is_JavaScript', 'What is JavaScript?'),
       jsinfo('hello-world', 'Hello, world!'),
       jsinfo('structure', 'Code structure'),
       mdn('Web/API/console/log_static', 'console.log()'),
+      mdn('Web/JavaScript/Reference/Errors/Not_defined', 'ReferenceError: "x" is not defined'),
     ],
   },
   'js-variables': {
     intro: {
       title: 'Why programs need names',
       text: 'Programs work with values that come and go: a score, a user name, the items in a basket. A variable is a named box that holds a value, so you can store something once and use it, or change it, later by name. Without variables you would have to write every value out again wherever you need it, and you could never remember anything a program worked out.',
-      code: L("const user = 'Ada';", "console.log('Hello, ' + user);", "console.log('Bye, ' + user);"),
+      code: L("const user = 'Ada';", "console.log('Hello,', user);", "console.log('Bye,', user);"),
     },
     more: [
       {
-        title: 'Choosing names',
-        text: 'Names may contain letters, digits, `$` and `_`, but cannot start with a digit, and some words are reserved (`let`, `if`, `return`…). Case matters: `score` and `Score` are different variables. The usual style is camelCase: `totalPrice`, `isLoggedIn`. A good name says what the value means, not what type it is.',
-        code: L('const totalPrice = 12;', 'const isLoggedIn = true;', 'console.log(totalPrice, isLoggedIn);'),
+        title: 'Declared once, used many times',
+        text: 'A variable is declared once, with `let` or `const`, then used by name as often as you like. Declaring the same name twice with `let` or `const` in the same place is a SyntaxError (the program is rejected before anything runs), which protects you from making a second variable when you meant to update the first. Using a name that was never declared stops the program with a ReferenceError ("lives is not defined"), almost always a typo. The example updates `lives` twice; each line reads the current value, subtracts one and stores the result.',
+        code: L('let lives = 3;', 'lives = lives - 1;', 'lives = lives - 1;', 'console.log(lives);'),
       },
       {
-        title: 'Declared once, used many times',
-        text: 'A variable is declared once, with `let` or `const`. Declaring the same name twice in the same place is an error. After that, you just use the name. Reading a name that was never declared stops the program with a ReferenceError, which usually means a typo.',
-        code: L('let lives = 3;', 'lives = lives - 1;', 'lives = lives - 1;', 'console.log(lives);'),
+        title: 'Copying a value',
+        text: 'In `let backup = score;` JavaScript works out the right side, the number now in `score`, and stores a copy of it in `backup`. The two boxes are separate: changing `score` later does not change `backup`, and a variable never follows another one. In the example `backup` keeps the 7 it received even after `score` becomes 20. To bring it up to date, assign again: `backup = score;`. The last line prints 20 20. This is why a value can be saved before it is changed.',
+        code: L('let score = 7;', 'let backup = score;', 'score = 20;', 'console.log(score, backup);', 'backup = score;', 'console.log(score, backup);'),
       },
     ],
     sources: [jsinfo('variables', 'Variables'), mdn('Web/JavaScript/Reference/Statements/let', 'let'), mdn('Web/JavaScript/Reference/Statements/const', 'const')],
@@ -59,17 +63,22 @@ export default {
     },
     more: [
       {
-        title: 'Remainder and powers',
-        text: '`a % b` gives the remainder after dividing `a` by `b`, which is handy for "every other" and "is it even?" checks (`n % 2 === 0`). `a ** b` raises `a` to the power `b`. Division `/` always gives the exact result, decimals included: there is no separate whole-number division.',
-        code: L('console.log(10 % 3, 9 % 3);', 'console.log(2 ** 3);', 'console.log(7 / 2);'),
+        title: 'Text to number, and NaN',
+        text: "`Number('5')` turns the text `'5'` into the number 5, so `Number('5') + 1` is 6. If the text is not a number, as in `Number('abc')`, the result is `NaN`, short for \"not a number\": the value JavaScript gives when maths makes no sense. `0 / 0` is NaN too, and so is `'abc' * 2`, because `-`, `*` and `/` turn text into numbers first (only `+` joins instead): `'6' * 2` is 12. NaN spreads through any calculation it joins. And `1 / 0` is `Infinity`, the other special number.",
+        code: L("console.log(Number('5') + 1);", "console.log(Number('abc'));", 'console.log(0 / 0);', "console.log('6' * 2, 'abc' * 2);", 'console.log(1 / 0);'),
       },
       {
         title: 'Shortcuts for updating',
-        text: '`x += 5` is short for `x = x + 5`, and the same works for `-=`, `*=` and `/=`. `x++` adds one and `x--` takes one away; you will see them in loops.',
-        code: L('let score = 10;', 'score += 5;', 'score *= 2;', 'score++;', 'console.log(score);'),
+        text: 'Changing a variable from its own value is so common that there are shortcuts. `x += 5` means `x = x + 5`; likewise `-=`, `*=`, `/=` and `%=`. `x++` adds 1 and `x--` subtracts 1, as in nearly every counting loop. Here score starts at 10, `+= 5` makes it 15, `*= 2` makes it 30 and `++` makes it 31. These need `let`, since they reassign. Inside a bigger expression, `x++` gives the value from before the add: after `const b = a++;` with `a` at 5, `b` is 5 and `a` is 6.',
+        code: L('let score = 10;', 'score += 5;', 'score *= 2;', 'score++;', 'console.log(score);', 'let a = 5;', 'const b = a++;', 'console.log(a, b);'),
       },
     ],
-    sources: [jsinfo('operators', 'Basic operators, maths'), mdn('Web/JavaScript/Guide/Expressions_and_operators', 'Expressions and operators')],
+    sources: [
+      jsinfo('operators', 'Basic operators, maths'),
+      mdn('Web/JavaScript/Guide/Expressions_and_operators', 'Expressions and operators'),
+      mdn('Web/JavaScript/Reference/Global_Objects/NaN', 'NaN'),
+      mdn('Web/JavaScript/Reference/Operators/Increment', 'Increment (++)'),
+    ],
   },
   'js-booleans': {
     intro: {
@@ -79,17 +88,17 @@ export default {
     },
     more: [
       {
-        title: 'Strict comparisons',
-        text: '`===` asks "same type and same value?" and `!==` asks the opposite. There is also a loose `==`, which converts types first, so `1 == "1"` is true. That conversion causes surprising bugs, so use `===` and `!==`. Strings compare letter by letter, so `\'apple\' < \'banana\'` is true.',
-        code: L("console.log(1 === 1, 1 === '1');", "console.log('cat' !== 'dog');", "console.log('apple' < 'banana');"),
+        title: 'Loose == and comparing text',
+        text: "There is also a loose `==`, which converts types before comparing, so `1 == '1'` is true. That conversion causes surprising bugs, so use `===` and `!==`. Text compares character by character from the left, by each character's code, so `'apple' < 'banana'` is true; capital letters come before lowercase ones, so `'Zebra' < 'apple'` is true as well. Numbers compare by value, but text that looks like numbers compares as characters: `9 < 10` is true, `'9' < '10'` is false.",
+        code: L("console.log(1 == '1', 1 === '1');", "console.log('apple' < 'banana');", "console.log('Zebra' < 'apple');", "console.log(9 < 10, '9' < '10');"),
       },
       {
-        title: 'Reading && and ||',
-        text: 'Read `a && b` as "a and b": true only when both are. Read `a || b` as "a or b": true when at least one is. `!a` flips true and false. JavaScript stops as soon as it knows the answer: in `false && anything`, the right side is never even looked at.',
-        code: L('const sunny = true;', 'const warm = false;', 'console.log(sunny && warm, sunny || warm, !warm);'),
+        title: 'The value `&&` and `||` give back',
+        text: "`&&` and `||` do not always give `true` or `false`: they give back one of their two values. `a || b` gives `a` if `a` is truthy, otherwise `b`, so `nick || 'guest'` means \"nick, or 'guest' when nick is empty\", a common way to supply a default. `a && b` gives `a` if `a` is falsy, otherwise `b`. JavaScript stops as soon as it knows: in `false && anything` the right side is never looked at. `!!x` (not, twice) turns any value into `true` or `false`, like `Boolean(x)`.",
+        code: L("const nick = '';", "console.log(nick || 'guest');", "console.log('Ada' || 'guest');", "console.log(0 && 'adult');", "console.log(5 && 'adult');", "console.log(!!nick, !!'Ada');"),
       },
     ],
-    sources: [jsinfo('comparison', 'Comparisons'), jsinfo('logical-operators', 'Logical operators'), mdn('Glossary/Truthy', 'Truthy')],
+    sources: [jsinfo('comparison', 'Comparisons'), jsinfo('logical-operators', 'Logical operators'), mdn('Glossary/Truthy', 'Truthy'), mdn('Glossary/Falsy', 'Falsy')],
   },
   'js-conditionals': {
     intro: {
@@ -99,16 +108,20 @@ export default {
     },
     more: [
       {
-        title: 'Conditions are booleans',
-        text: 'The part in parentheses after `if` is any expression. JavaScript turns its value into true or false: comparisons are already booleans, and other values follow the truthy/falsy rule from the previous lesson, so `if (name)` means "if name is not empty".',
-        code: L("const name = '';", 'if (name) {', "  console.log('Hi ' + name);", '} else {', "  console.log('Who are you?');", '}'),
+        title: 'The ternary operator',
+        text: "`condition ? a : b` is the conditional (ternary) operator, a short `if`/`else` that produces a value. JavaScript works out the condition: if it is truthy the result is `a`, otherwise `b`, and only that one is worked out. Because it is an expression, you can store it or print it straight away. Chains read like `else if`: `x ? a : y ? b : c`. Use it to choose a value; use `if` when you need to run several statements.",
+        code: L('const seats = 3;', "const word = seats === 1 ? 'seat' : 'seats';", 'console.log(seats, word);', "console.log(seats > 0 ? 'open' : 'full');"),
       },
       {
         title: 'Indentation is for people',
-        text: 'Lines inside a block are indented (usually two spaces) so a reader can see at a glance what belongs to which branch. JavaScript ignores the indentation: only the braces decide. Always write the braces, even for one line, so adding a second line later can\'t silently fall outside the block.',
+        text: "Lines inside a block are indented (usually two spaces) so a reader can see at a glance what belongs to which branch. JavaScript ignores the indentation: only the braces decide. Always write the braces, even for one line, so adding a second line later can't silently fall outside the block.",
       },
     ],
-    sources: [jsinfo('ifelse', "Conditional branching: if, '?'"), jsinfo('switch', 'The "switch" statement')],
+    sources: [
+      jsinfo('ifelse', "Conditional branching: if, '?'"),
+      jsinfo('switch', 'The "switch" statement'),
+      mdn('Web/JavaScript/Reference/Operators/Conditional_operator', 'Conditional (ternary) operator'),
+    ],
   },
   'js-loops': {
     intro: {
@@ -119,16 +132,16 @@ export default {
     more: [
       {
         title: 'Which loop when',
-        text: 'Use `for (const item of list)` to visit each item of a list: it is the clearest. Use the counting `for (let i = 0; i < n; i++)` when you need the position number or a fixed number of rounds. Use `while (condition)` when you don\'t know in advance how many rounds it will take, such as "keep doubling until it passes 100".',
-        code: L('let n = 1;', 'let rounds = 0;', 'while (n <= 100) {', '  n = n * 2;', '  rounds++;', '}', 'console.log(n, rounds);'),
+        text: 'Choose by the job. `for (const item of list)` visits each item of a list and is the clearest. The counting `for (let i = 0; i < n; i++)` suits a position number or a fixed number of rounds. `while (condition)` suits "keep going until", when you cannot know the number of rounds in advance. `do { ... } while (condition)` is a while that checks after each round, so its body always runs at least once. The example doubles `n` until it passes 100: 128, after 7 rounds.',
+        code: L('let n = 1;', 'let rounds = 0;', 'do {', '  n = n * 2;', '  rounds++;', '} while (n <= 100);', 'console.log(n, rounds);'),
       },
       {
-        title: 'continue and break',
-        text: '`continue` skips the rest of the current iteration and moves to the next one. `break` leaves the loop entirely. Use them sparingly: a loop condition that says when to stop is usually easier to read.',
-        code: L('for (const n of [1, 2, 3, 4]) {', '  if (n === 2) continue;', '  if (n === 4) break;', '  console.log(n);', '}'),
+        title: 'Skipping with continue',
+        text: '`continue` skips the rest of the current round and moves on to the next one, while `break` leaves the loop for good. Here the loop adds up only the odd numbers: for an even `n`, `continue` jumps past the `total = total + n` line, so the accumulator `total` ends as 1 + 3 + 5 = 9. Use `continue` sparingly: an `if` around the work often reads just as well.',
+        code: L('let total = 0;', 'for (const n of [1, 2, 3, 4, 5, 6]) {', '  if (n % 2 === 0) {', '    continue;', '  }', '  total = total + n;', '}', 'console.log(total);'),
       },
     ],
-    sources: [jsinfo('while-for', 'Loops: while and for'), mdn('Web/JavaScript/Reference/Statements/for...of', 'for...of')],
+    sources: [jsinfo('while-for', 'Loops: while and for'), mdn('Web/JavaScript/Reference/Statements/for...of', 'for...of'), mdn('Web/JavaScript/Reference/Statements/do...while', 'do...while')],
   },
   'js-function-basics': {
     intro: {
@@ -138,14 +151,15 @@ export default {
     },
     more: [
       {
-        title: 'Parameters and arguments',
-        text: 'The names in the function\'s parentheses are parameters: placeholders. The values you pass when calling are arguments, and they fill the parameters in order. A parameter with no argument gets `undefined`. Variables created inside a function exist only inside it.',
-        code: L('function describe(item, count) {', "  console.log(count + ' x ' + item);", '}', "describe('pen', 3);", "describe('ink');"),
+        title: 'Returning early',
+        text: "A function can `return` from inside an `if`, which ends the call at that point. A common pattern is the guard: check for the awkward input first and return right away, so the rest of the function only handles the normal case. In the example `!name` is true for an empty string, so `greet('')` returns the stranger greeting and never reaches the last line. Without a guard you would wrap the normal case in an `else`.",
+        code: L('function greet(name) {', '  if (!name) {', "    return 'Hello, stranger';", '  }', "  return 'Hello, ' + name;", '}', "console.log(greet('Ada'));", "console.log(greet(''));"),
       },
       {
-        title: 'Printing is not returning',
-        text: '`console.log` inside a function only shows a value on the screen. `return` hands the value back to the code that called the function, so it can be stored or used in a calculation. Most useful functions return something.',
-        code: L('function double(n) {', '  return n * 2;', '}', 'const result = double(4) + 1;', 'console.log(result);'),
+        title: 'Names inside a function',
+        text: "A variable created inside a function, including its parameters, exists only while that call runs and only inside the function. Code outside cannot see it: using it there is a ReferenceError. The function can read names from outside, such as `rate` here. Two functions can each have their own `total` without clashing. What a function wants to share goes out through `return`. The example prints 10, then its last line fails.",
+        code: L('const rate = 2;', 'function cost(units) {', '  const total = units * rate;', '  return total;', '}', 'console.log(cost(5));', 'console.log(total);'),
+        verify: { output: '10\nUncaught ReferenceError: total is not defined' },
       },
     ],
     sources: [jsinfo('function-basics', 'Functions'), mdn('Web/JavaScript/Guide/Functions', 'Functions')],
@@ -158,16 +172,17 @@ export default {
     },
     more: [
       {
-        title: 'Arrays: length and changes',
-        text: '`list.length` tells how many items there are, so the last item is at `list.length - 1`. `push` adds an item at the end and `pop` removes the last one. Reading a position that doesn\'t exist gives `undefined`, not an error.',
-        code: L("const letters = ['a', 'b'];", "letters.push('c');", 'console.log(letters.length, letters[letters.length - 1]);', 'console.log(letters[10]);'),
+        title: 'const and what it holds',
+        text: "`const` stops the variable from pointing at a different value; it does not freeze what is inside. A `const` object or array can still change: `box.n = 2` and `list.push('a')` work, because they change the existing object. Assigning a brand-new object, `box = { n: 3 }`, is a reassignment and stops the program with a TypeError. Think of `const` as a label glued to one object: you can rearrange the contents, but not move the label to another object. The example prints 2 and the list, then stops at `box = { n: 3 }`.",
+        code: L('const box = { n: 1 };', 'box.n = 2;', 'console.log(box.n);', 'const list = [];', "list.push('a');", 'console.log(list);', 'box = { n: 3 };', "console.log('never reached');"),
+        verify: { output: "2\n[ 'a' ]\nUncaught TypeError: Assignment to constant variable." },
       },
       {
-        title: 'Objects: dot or brackets',
-        text: 'Read a property with a dot (`user.name`) or with brackets and a string (`user["name"]`); brackets also work when the name is in a variable. Assigning to a property that doesn\'t exist yet creates it. A property that was never set reads as `undefined`.',
-        code: L("const user = { name: 'Ada' };", "const field = 'name';", 'user.city = \'London\';', 'console.log(user[field], user.city, user.email);'),
+        title: 'Containers inside containers',
+        text: "Arrays and objects can hold each other, and you read through them one step at a time, left to right. In `order.items.length`, `order.items` is the array, and `.length` asks that array for its size. `order.items[1]` is the second item of the same array, and `order.buyer.name` goes into the inner object. Each step gives a value, and the next step works on that value. A step that finds nothing gives `undefined`, and a further step on `undefined` stops the program with an error.",
+        code: L("const order = { id: 7, items: ['pen', 'ink'], buyer: { name: 'Ada' } };", 'console.log(order.items.length);', 'console.log(order.items[1]);', 'console.log(order.buyer.name);'),
       },
     ],
-    sources: [jsinfo('array', 'Arrays'), jsinfo('object', 'Objects')],
+    sources: [jsinfo('array', 'Arrays'), jsinfo('object', 'Objects'), mdn('Web/JavaScript/Reference/Statements/const', 'const (what it does not freeze)')],
   },
 };

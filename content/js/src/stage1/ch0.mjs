@@ -19,6 +19,8 @@ const runSnippet = L(
 const runB = L("console.log('one');", "// console.log('two');", "console.log('three'); // console.log('four');");
 const runC = L("console.log('Total:', 3 ___ 4);");
 const runD = L("console.log('Adding two numbers');", "console.log('15 + 27');", "console.log('Done');");
+const runE = L("console.log('Start');", 'console.log(10 + 5);', "consle.log('Done');");
+const runF = L('console.log(typeof 9);', "console.log(typeof '9');", 'console.log(typeof true);');
 
 // ---- js-variables
 const varSnippet = L(
@@ -32,6 +34,7 @@ const varSnippet = L(
 );
 const varB = L('let total = 0;', 'const tax = 2;', 'total = total + 5;', 'tax = tax + 1;', 'console.log(total);');
 const varC = L('let a = 3;', 'let b = a;', 'a = 10;', 'console.log(a, b);');
+const varF = L('let score = 5;', 'let score = score + 1;', 'console.log(score);');
 const varD = [
   'let x = 4; x = x * 2; console.log(x);',
   'const x = 4; console.log(x + x);',
@@ -53,10 +56,12 @@ const opSnippet = L(
 const opB = L("const price = '5';", 'console.log(price + 1);', 'console.log(Number(price) + 1);');
 const opD = L(
   'const minutes = 135;',
-  'const hours = (minutes - minutes % 60) / 60;',
   'const rest = minutes ___ 60;',
+  'const hours = (minutes - rest) / 60;',
   "console.log(hours, 'h', rest, 'min');",
 );
+const opE = L('let stock = 20;', 'stock -= 5;', 'stock /= 3;', 'stock++;', 'console.log(stock);');
+const opG = L('let next = 7;', "const code = 'T' + next++;", 'console.log(code, next);');
 
 // ---- js-booleans
 const boolSnippet = L(
@@ -75,6 +80,9 @@ const boolC = L(
   "console.log(items === 0 || name === '');",
   'console.log(!(items === 0));',
 );
+
+const boolE = L("console.log(0 || 'guest');", "console.log('Ada' && 'ok');", "console.log(null && 'never');", "console.log('' || null);");
+const boolG = L('const left = 3;', "const label = left > 5 && 'plenty';", 'console.log(label);', 'console.log(!!label, !!left);');
 
 // ---- js-conditionals
 const ifSnippet = L(
@@ -114,6 +122,19 @@ const ifD = L(
   '}',
 );
 
+const ifE = L('const temp = -5;', "console.log(temp ? 'warm' : 'freezing');", "console.log(temp > 0 ? 'warm' : 'freezing');");
+const ifG = L(
+  "const day = 'thu';",
+  'switch (day) {',
+  "  case 'tue':",
+  '  ___:',
+  "    console.log('Class');",
+  '    break;',
+  '  default:',
+  "    console.log('Free');",
+  '}',
+);
+
 // ---- js-loops
 const loopSnippet = L(
   'for (let i = 0; i < 3; i++) {',
@@ -132,6 +153,20 @@ const loopSnippet = L(
 const loopB = L('for (let i = 5; i > 0; ___) {', '  console.log(i);', '}');
 const loopC = L('let count = 0;', 'for (let i = 0; i <= 10; i += 5) {', '  count = count + 1;', '}', 'console.log(count);');
 const loopD = L('const nums = [3, 8, 2, 9];', 'for (const x of nums) {', '  if (x > 5) {', '    break;', '  }', '  console.log(x);', '}');
+
+const loopE = L(
+  'const nums = [4, 12, 7, 15];',
+  'let sum = 0;',
+  'for (const x of nums) {',
+  '  if (x <= 6) {',
+  '    continue;',
+  '  }',
+  '  sum = sum + x;',
+  '}',
+  'console.log(sum);',
+);
+const loopF = L('let fuel = 0;', 'do {', '  fuel = fuel + 5;', "  console.log('fuel', fuel);", '} while (fuel < 0);', "console.log('done');");
+const loopG = L('let a = 1;', 'let b = 1;', 'while (b < 30) {', '  const next = a + b;', '  a = b;', '  b = next;', '}', 'console.log(a, b);');
 
 // ---- js-function-basics
 const fnSnippet = L(
@@ -160,6 +195,26 @@ const fnD = L(
   'console.log(check(10), check(11));',
 );
 
+const fnE = L(
+  'function label(score) {',
+  '  if (!score) {',
+  "    return 'none';",
+  '  }',
+  "  return 'score ' + score;",
+  '}',
+  'console.log(label(0), label(7));',
+);
+const fnF = L('function show(label, value) {', '  console.log(label, value);', '}', "show('size', 9);", "show('colour');");
+const fnG = L(
+  'function double(n) {',
+  '  const result = n * 2;',
+  '  return result;',
+  '}',
+  'const answer = double(4);',
+  'console.log(answer);',
+  'console.log(result);',
+);
+
 // ---- js-collection-basics
 const colSnippet = L(
   "const colors = ['red', 'green'];",
@@ -179,6 +234,26 @@ const colD = L(
   'const order = { items: cart, paid: false };',
   'order.paid = true;',
   'console.log(order.items.length, order.paid, order.total);',
+);
+
+const colE = L('const hero = { hp: 10 };', 'hero.hp = 7;', 'hero = { hp: 99 };', 'console.log(hero.hp);');
+const colF = L(
+  'const crew = [',
+  "  { name: 'Ann', age: 30 },",
+  "  { name: 'Bo', age: 25 },",
+  '];',
+  'for (const person of crew) {',
+  '  console.log(person.name, person.age + 1);',
+  '}',
+  'console.log(crew[1]);',
+);
+const colG = L(
+  'const stock = { apples: 4, pears: 0 };',
+  "const kind = 'pears';",
+  'stock[kind] = stock[kind] + 6;',
+  'const list = [stock.apples, stock.pears];',
+  'list.pop();',
+  'console.log(list, stock);',
 );
 
 const entries = [
@@ -204,7 +279,7 @@ const entries = [
           kind: 'explain',
           title: 'Top to bottom',
           text: 'Each line is a statement. JavaScript runs the first, then the second, and so on, so the output comes out in the same order as the lines.',
-          code: L("console.log('first');", "console.log('second');", "console.log('third');"),
+          code: L("console.log('first');", "console.log('second'); console.log('third');", '', "console.log('fourth');"),
         },
         {
           kind: 'explain',
@@ -226,7 +301,7 @@ const entries = [
             'Statements run top to bottom, one at a time.',
             '`console.log` prints its values on one line; commas put spaces between them.',
             "Quotes make text: `'2 + 3'` prints as written, `2 + 3` prints 5.",
-            '`//` comments never run.',
+            '`//` comments never run; an error stops the program at its line.',
           ],
         },
       ],
@@ -268,6 +343,25 @@ const entries = [
         hints: ['Look at what the quotes do to a calculation.'],
         verify: { fix: { line: 2, text: 'console.log(15 + 27);' }, intended: 'Adding two numbers\n42\nDone' },
       },
+      {
+        key: 'e',
+        type: 'spot_error',
+        prompt:
+          'This program should print Start, 15 and Done. It prints Start and 15, then stops with `ReferenceError: consle is not defined`. Which line causes the error?\n' +
+          fence(runE),
+        answerKey: { lines: [3] },
+        difficulty: 2,
+        hints: ['The message names the thing JavaScript could not find.'],
+        verify: { fix: { line: 3, text: "console.log('Done');" }, intended: 'Start\n15\nDone' },
+      },
+      {
+        key: 'f',
+        type: 'predict_output',
+        prompt: 'Types are printed as words. What do the three lines print?\n' + fence(runF),
+        difficulty: 2,
+        hints: ['Anything inside quotes is a string, even when it looks like a number.'],
+        verify: { output: 'number\nstring\nboolean' },
+      },
     ],
   },
   {
@@ -304,6 +398,8 @@ const entries = [
           kind: 'explain',
           title: "`const` can't",
           text: 'Reassigning a `const` stops the program with a TypeError. Use `const` by default and `let` only when the value has to change; then a reader knows at a glance which names move.',
+          code: L('const price = 4;', 'console.log(price);', 'price = 5;', "console.log('never reached');"),
+          verify: { output: '4\nUncaught TypeError: Assignment to constant variable.' },
         },
         { kind: 'watch', text: 'Watch the variables table: `city` and `visits` show "(not set yet)" until their line has run, and `visits` changes twice.' },
         { kind: 'gotcha' },
@@ -313,6 +409,7 @@ const entries = [
             '`const` names a value for good; `let` names one you can reassign.',
             'Reassign with `name = value`, without `let`.',
             'The right side runs first: `n = n + 1` uses the old `n`.',
+            '`let b = a` copies the value: changing `a` later does not change `b`.',
           ],
         },
       ],
@@ -354,6 +451,24 @@ const entries = [
         hints: ['Work each one out in order, left to right.'],
         verify: { checks: varD.map((code, i) => ({ code, output: ['8', '8', '4', '8', '4'][i] })) },
       },
+      {
+        key: 'e',
+        type: 'short_answer',
+        prompt: 'A program assigns a new value to a `const` variable and stops with an error. What is the kind of error called? Type the one-word name.',
+        answerKey: { accept: ['TypeError'], match: 'text' },
+        difficulty: 2,
+        hints: ['The name appears right before the colon in the error line.'],
+        verify: { checks: [{ code: L('const limit = 3;', 'limit = 4;'), output: 'Uncaught TypeError: Assignment to constant variable.' }] },
+      },
+      {
+        key: 'f',
+        type: 'spot_error',
+        prompt: 'This program should print 6, but it is rejected before anything runs. Which line is wrong?\n' + fence(varF),
+        answerKey: { lines: [2] },
+        difficulty: 3,
+        hints: ['`let` is written only where a variable is first created.'],
+        verify: { fix: { line: 2, text: 'score = score + 1;' }, intended: '6' },
+      },
     ],
   },
   {
@@ -390,7 +505,7 @@ const entries = [
           kind: 'explain',
           title: 'Joining text',
           text: "With strings, `+` glues them together. It doesn't add spaces for you.",
-          code: L("const first = 'Ada';", "const last = 'Lovelace';", 'console.log(first + last);', "console.log(first + ' ' + last);"),
+          code: L("const first = 'Ada';", "const last = 'Lovelace';", 'console.log(first + last);', "console.log(first + ' ' + last);", "console.log('5' + 1);"),
         },
         { kind: 'watch', text: 'Each `console.log` works out one expression. Compare the two lines with brackets and without.' },
         { kind: 'gotcha' },
@@ -400,7 +515,7 @@ const entries = [
             'Expressions produce values; operators combine them.',
             '`*` and `/` come before `+` and `-`; brackets go first.',
             '`%` is the remainder, and `/` never rounds.',
-            '`+` joins text whenever a string is involved.',
+            '`+` joins text whenever a string is involved; `Number(...)` turns text into a number.',
           ],
         },
       ],
@@ -426,11 +541,11 @@ const entries = [
         key: 'c',
         type: 'mcq',
         prompt: 'Eight slices are shared equally by three friends, whole slices only. Which expression gives the number of slices left over?',
-        choices: ['`8 / 3`', '`8 % 3`', '`8 - 3`', '`3 % 8`'],
-        answerKey: { correct: 1 },
+        choices: ['`8 / 3`', '`8 - 3`', '`8 % 3`', '`3 % 8`'],
+        answerKey: { correct: 2 },
         difficulty: 2,
         hints: ['Left over after dividing is a remainder.'],
-        verify: { checks: [{ code: 'console.log(8 / 3 === 2, 8 % 3, 8 - 3, 3 % 8);', output: 'false 2 5 3' }] },
+        verify: { checks: [{ code: 'console.log(8 / 3 === 2, 8 - 3, 8 % 3, 3 % 8);', output: 'false 5 2 3' }] },
       },
       {
         key: 'd',
@@ -441,6 +556,32 @@ const entries = [
         hints: ['The minutes that do not make a whole hour.'],
         verify: { output: '2 h 15 min' },
       },
+      {
+        key: 'e',
+        type: 'predict_output',
+        prompt: 'The shortcuts update `stock` three times. What does the program print?\n' + fence(opE),
+        difficulty: 3,
+        hints: ['Work down the lines, using the value `stock` has at each step.'],
+        verify: { output: '6' },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: 'Which of these expressions gives `NaN`?',
+        choices: ["`'4' * 2`", '`1 / 0`', '`10 % 4`', '`0 / 0`'],
+        answerKey: { correct: 3 },
+        difficulty: 3,
+        hints: ['NaN is what maths gives when the question has no sensible answer.'],
+        verify: { checks: [{ code: "console.log('4' * 2, 1 / 0, 10 % 4, 0 / 0);", output: '8 Infinity 2 NaN' }] },
+      },
+      {
+        key: 'g',
+        type: 'predict_output',
+        prompt: 'The `++` sits inside a larger expression. What does the program print?\n' + fence(opG),
+        difficulty: 4,
+        hints: ['The value of `next++` is the value from before the add.'],
+        verify: { output: 'T7 8' },
+      },
     ],
   },
   {
@@ -450,7 +591,7 @@ const entries = [
         "A boolean is `true` or `false`. Comparisons produce booleans: `===` (same value), `!==` (different), `<`, `>`, `<=`, `>=`. Combine them with `&&` (and: both must be true), `||` (or: at least one) and `!` (not). Where JavaScript expects a yes or no, other values count as truthy or falsy: `0`, `''` (empty text), `null`, `undefined` and `NaN` are falsy, and almost everything else is truthy.",
       snippet: boolSnippet + '\n',
       gotcha:
-        "Use `===` to compare, never a single `=`. One `=` stores a value: `if (score = 10)` puts 10 into `score` and is always truthy. (The two-sign `==` also exists, but it converts types in surprising ways; Chapter 1 shows why.)",
+        "Use `===` to compare, never a single `=`. One `=` stores a value, and `score = 10` is itself worth 10, which is truthy: written as the condition of an `if` (next lesson) it would always pass and overwrite `score`. (The two-sign `==` also exists, but it converts types in surprising ways; Chapter 1 shows why.)",
       steps: [
         {
           kind: 'guess',
@@ -487,6 +628,7 @@ const entries = [
             'Comparisons answer `true` or `false`; use `===` and `!==`.',
             '`&&` needs both, `||` needs one, `!` flips.',
             "Falsy: `false`, `0`, `''`, `null`, `undefined`, `NaN`. Everything else is truthy.",
+            "`&&` and `||` give back one of their two values: `'' || 'guest'` is `'guest'`.",
           ],
         },
       ],
@@ -539,6 +681,42 @@ const entries = [
           reasoning: 'Only the second rule gives free delivery at exactly 50 (true), to a member with a small order (true), and not to a non-member with a small order (false).',
         },
       },
+      {
+        key: 'e',
+        type: 'predict_output',
+        prompt: 'Each line gives back one of its two values. What do the four lines print?\n' + fence(boolE),
+        difficulty: 3,
+        hints: ['`||` keeps the left value if it is truthy, `&&` keeps it if it is falsy.'],
+        verify: { output: 'guest\nok\nnull\nnull' },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: 'A settings screen stores `pageSize`, where 0 means "not chosen yet". Which expression gives `pageSize` when it has been chosen and 10 when it has not?',
+        choices: ['`pageSize && 10`', '`pageSize === 10`', '`!pageSize`', '`pageSize || 10`'],
+        answerKey: { correct: 3 },
+        difficulty: 3,
+        hints: ['Zero is falsy, so the expression must fall back to 10 when the left side is falsy.'],
+        verify: {
+          checks: [
+            {
+              code: L(
+                'const tries = [(p) => p && 10, (p) => p === 10, (p) => !p, (p) => p || 10];',
+                'for (const t of tries) console.log(t(0), t(25));',
+              ),
+              output: '0 10\nfalse false\ntrue false\n10 25',
+            },
+          ],
+        },
+      },
+      {
+        key: 'g',
+        type: 'predict_output',
+        prompt: 'The `&&` hands back the first falsy value it meets. What does the program print?\n' + fence(boolG),
+        difficulty: 4,
+        hints: ['`left > 5` is false, so `&&` never looks at `\'plenty\'`; `!!` then turns each value into a boolean.'],
+        verify: { output: 'false\nfalse true' },
+      },
     ],
   },
   {
@@ -585,6 +763,7 @@ const entries = [
             '`if` runs its block only when the condition is truthy.',
             'In an `else if` chain the first true condition wins.',
             '`switch` matches one value against cases; end each case with `break`.',
+            '`condition ? a : b` gives `a` when the condition is truthy, otherwise `b`.',
           ],
         },
       ],
@@ -609,7 +788,7 @@ const entries = [
       {
         key: 'c',
         type: 'spot_error',
-        prompt: "This should print 'Teen' for ages 13 to 19, but for 15 it prints 'Adult'. Which line is the bug?\n" + fence(ifC),
+        prompt: "This should print 'Teen' for ages 13 to 19, but for 15 it prints 'Adult'. Which line has the faulty condition?\n" + fence(ifC),
         answerKey: { lines: [4] },
         difficulty: 2,
         hints: ['Which condition is meant to catch 15?'],
@@ -622,6 +801,43 @@ const entries = [
         difficulty: 3,
         hints: ['After a matching case, the code keeps running down until a `break`.'],
         verify: { output: 'medium\nlarge' },
+      },
+      {
+        key: 'e',
+        type: 'predict_output',
+        prompt: 'The condition of `?` follows the same truthy rules as `if`. What do the two lines print?\n' + fence(ifE),
+        difficulty: 3,
+        hints: ['Any number except 0 is truthy, even a negative one.'],
+        verify: { output: 'warm\nfreezing' },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: "Which expression gives 'even' for an even `n` and 'odd' for an odd one?",
+        choices: ["`n % 2 ? 'even' : 'odd'`", "`n % 2 === 0 ? 'odd' : 'even'`", "`n / 2 === 0 ? 'even' : 'odd'`", "`n % 2 === 0 ? 'even' : 'odd'`"],
+        answerKey: { correct: 3 },
+        difficulty: 3,
+        hints: ['Try n = 4 and n = 7 in each: the remainder of an odd number is 1, which is truthy.'],
+        verify: {
+          checks: [
+            {
+              code: L(
+                "const f = [(n) => (n % 2 ? 'even' : 'odd'), (n) => (n % 2 === 0 ? 'odd' : 'even'), (n) => (n / 2 === 0 ? 'even' : 'odd'), (n) => (n % 2 === 0 ? 'even' : 'odd')];",
+                'for (const g of f) console.log(g(4), g(7));',
+              ),
+              output: 'odd even\nodd even\nodd odd\neven odd',
+            },
+          ],
+        },
+      },
+      {
+        key: 'g',
+        type: 'fill_blank',
+        prompt: "Fill the blank so that both 'tue' and 'thu' print Class. The day is 'thu' now.\n" + fence(ifG),
+        answerKey: { blanks: [["case 'thu'", 'case "thu"']] },
+        difficulty: 3,
+        hints: ['A `case` with no `break` runs on into the next one, so the blank is another `case` line.'],
+        verify: { output: 'Class' },
       },
     ],
   },
@@ -667,8 +883,8 @@ const entries = [
           kind: 'recap',
           points: [
             '`for` has a start, a condition and a step.',
-            '`for...of` visits each item of an array.',
-            '`while` repeats while its condition is true; `break` leaves early.',
+            '`for...of` visits each item of an array; `while` repeats while its condition is true, `do...while` at least once.',
+            '`break` leaves the loop; `continue` skips to the next round.',
             'Check the boundary: `<` versus `<=` changes the number of rounds.',
           ],
         },
@@ -687,7 +903,7 @@ const entries = [
         key: 'b',
         type: 'fill_blank',
         prompt: 'Fill the blank so the loop counts down: 5, 4, 3, 2, 1, one per line.\n' + fence(loopB),
-        answerKey: { blanks: [['i--', 'i -= 1', 'i = i - 1']] },
+        answerKey: { blanks: [['i--', '--i', 'i -= 1', 'i-=1', 'i -=1', 'i-= 1', 'i = i - 1', 'i=i-1', 'i = i-1', 'i =i - 1']] },
         difficulty: 2,
         hints: ['The step has to make `i` smaller each round.'],
         verify: { output: '5\n4\n3\n2\n1' },
@@ -709,6 +925,30 @@ const entries = [
         difficulty: 3,
         hints: ['`break` ends the whole loop, not just the current round.'],
         verify: out(loopD, '3'),
+      },
+      {
+        key: 'e',
+        type: 'predict_output',
+        prompt: 'The loop adds up only the numbers over 6, skipping the others with `continue`. What does it print?\n' + fence(loopE),
+        difficulty: 3,
+        hints: ['`continue` jumps to the next round before the `sum = sum + x` line runs.'],
+        verify: { output: '34' },
+      },
+      {
+        key: 'f',
+        type: 'predict_output',
+        prompt: 'The condition is false from the start. What does the program print?\n' + fence(loopF),
+        difficulty: 3,
+        hints: ['A `do...while` checks its condition after the first round, not before.'],
+        verify: { output: 'fuel 5\ndone' },
+      },
+      {
+        key: 'g',
+        type: 'predict_output',
+        prompt: 'Two variables change together in every round. What does the program print?\n' + fence(loopG),
+        difficulty: 4,
+        hints: ['Write down a and b after each round; the loop stops when b is no longer below 30.'],
+        verify: { output: '21 34' },
       },
     ],
   },
@@ -740,7 +980,7 @@ const entries = [
           kind: 'explain',
           title: 'Parameters',
           text: 'Parameters are names for the values passed in. Each call can pass different values, and they line up by position.',
-          code: L('function introduce(name, city) {', "  console.log(name + ' lives in ' + city);", '}', "introduce('Ada', 'London');", "introduce('Lin', 'Taipei');"),
+          code: L('function introduce(name, city) {', "  console.log(name + ' lives in ' + city);", '}', "introduce('Ada', 'London');", "introduce('Lin', 'Taipei');", "introduce('Ada');"),
         },
         {
           kind: 'explain',
@@ -756,6 +996,7 @@ const entries = [
             'Define once with `function name(params) { ... }`, call with `name(args)`.',
             'Arguments fill the parameters by position.',
             '`return` hands back a value and ends the function; no `return` means `undefined`.',
+            'A guard (`if (!x) { return ...; }`) deals with bad input first; names made inside a function stay inside it.',
           ],
         },
       ],
@@ -780,7 +1021,7 @@ const entries = [
       {
         key: 'c',
         type: 'spot_error',
-        prompt: 'This should print 25 once, but it prints 25 and then `undefined`. Which line is the bug?\n' + fence(fnC),
+        prompt: '`square` should hand the square back, so that the last line prints 25 once. Instead 25 is printed twice, the second time as `undefined`. Which line is the bug?\n' + fence(fnC),
         answerKey: { lines: [2] },
         difficulty: 2,
         hints: ['Does `square` give anything back to `result`?'],
@@ -795,6 +1036,32 @@ const entries = [
         difficulty: 3,
         hints: ['The first `return` reached ends the call.'],
         verify: out(fnD, 'small big'),
+      },
+      {
+        key: 'e',
+        type: 'predict_output',
+        prompt: 'The guard uses `!score`. What does the program print?\n' + fence(fnE),
+        difficulty: 3,
+        hints: ['Is 0 truthy or falsy? The guard asks whether `!score` is true.'],
+        verify: { output: 'none score 7' },
+      },
+      {
+        key: 'f',
+        type: 'predict_output',
+        prompt: 'The second call passes only one argument. What does the program print?\n' + fence(fnF),
+        difficulty: 3,
+        hints: ['A parameter with no matching argument holds `undefined`.'],
+        verify: { output: 'size 9\ncolour undefined' },
+      },
+      {
+        key: 'g',
+        type: 'mcq',
+        prompt: 'One line of this program stops it with an error. Which line is it?\n' + fence(fnG),
+        choices: ['Line 2', 'Line 5', 'Line 7', 'None: it prints 8 twice'],
+        answerKey: { correct: 2 },
+        difficulty: 4,
+        hints: ['Where was `result` created, and where is it used?'],
+        verify: out(fnG, '8\nUncaught ReferenceError: result is not defined'),
       },
     ],
   },
@@ -820,19 +1087,30 @@ const entries = [
           kind: 'explain',
           title: 'Arrays: lists in order',
           text: 'Square brackets make a list. `length` counts the items, `push` adds one at the end, and `[i]` reads the item at position `i`, counting from 0.',
-          code: L("const queue = ['Ann', 'Bo'];", 'console.log(queue.length);', "queue.push('Cy');", 'console.log(queue);', 'console.log(queue[queue.length - 1]);'),
+          code: L("const queue = ['Ann', 'Bo'];", 'console.log(queue.length);', "queue.push('Cy');", 'console.log(queue);', 'queue.pop();', 'console.log(queue[queue.length - 1]);', 'console.log(queue[5]);'),
         },
         {
           kind: 'explain',
           title: 'Objects: named values',
           text: 'Braces make an object: pairs of a name (the key) and a value. A dot reads a key. Assigning to a key changes it, or adds it if it is new.',
-          code: L("const book = { title: 'Dune', pages: 412 };", 'console.log(book.title);', 'book.pages = 400;', 'book.read = true;', 'console.log(book);'),
+          code: L("const book = { title: 'Dune', pages: 412 };", 'console.log(book.title);', 'book.pages = 400;', 'book.read = true;', 'console.log(book);', "const key = 'pages';", 'console.log(book[key], book.author);'),
         },
         {
           kind: 'explain',
           title: 'Lists and loops together',
           text: 'A `for...of` loop and an array go together: visit every item and do something with each.',
-          code: L('const prices = [3, 5, 2];', 'for (const p of prices) {', "  console.log('Item costs', p);", '}'),
+          code: L(
+            'const cart = [',
+            "  { item: 'pen', price: 3 },",
+            "  { item: 'ink', price: 5 },",
+            '];',
+            'let total = 0;',
+            'for (const line of cart) {',
+            '  console.log(line.item, line.price);',
+            '  total = total + line.price;',
+            '}',
+            'console.log(total);',
+          ),
         },
         { kind: 'watch', text: 'Watch `colors` grow with `push`, and `pet` change as one property is updated and another is added.' },
         { kind: 'gotcha' },
@@ -842,6 +1120,7 @@ const entries = [
             'Arrays are ordered and counted from 0; `length` is how many.',
             "Objects hold named values: `obj.key` or `obj['key']`.",
             'Missing items and keys read as `undefined`, not an error.',
+            '`const` fixes which object the name points at, not the contents: `box.n = 2` works, `box = {}` does not.',
           ],
         },
       ],
@@ -879,8 +1158,34 @@ const entries = [
         type: 'predict_output',
         prompt: 'An order holds the cart. What does the last line print?\n' + fence(colD),
         difficulty: 3,
-        hints: ['`order.items` is the same list as `cart`.', 'Which key was never set?'],
+        hints: ['Read `order.items` first, then take the `.length` of that list.', 'Which key was never set?'],
         verify: { output: '2 true undefined' },
+      },
+      {
+        key: 'e',
+        type: 'mcq',
+        prompt: 'What happens when this program runs?\n' + fence(colE),
+        choices: ['Line 3 stops the program with an error, and nothing is printed', 'Line 2 stops the program with an error', 'It prints 7', 'It prints 99'],
+        answerKey: { correct: 0 },
+        difficulty: 3,
+        hints: ['Changing a property changes the existing object; assigning a new object to a `const` is a reassignment.'],
+        verify: out(colE, 'Uncaught TypeError: Assignment to constant variable.'),
+      },
+      {
+        key: 'f',
+        type: 'predict_output',
+        prompt: 'A list of objects, read in a loop. What does the program print?\n' + fence(colF),
+        difficulty: 3,
+        hints: ['Each round `person` is one whole object; the last line prints one whole object.'],
+        verify: { output: "Ann 31\nBo 26\n{ name: 'Bo', age: 25 }" },
+      },
+      {
+        key: 'g',
+        type: 'predict_output',
+        prompt: 'Brackets with a variable, `pop` and printing two containers at once. What does the program print?\n' + fence(colG),
+        difficulty: 4,
+        hints: ['`stock[kind]` is `stock.pears`; `list` is a separate array built from the two values.'],
+        verify: { output: '[ 4 ] { apples: 4, pears: 6 }' },
       },
     ],
   },

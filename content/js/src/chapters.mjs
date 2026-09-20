@@ -35,9 +35,9 @@ export const concepts = [
 
   { id: 'js-objects', chapter: 3 },
   { id: 'js-prototypes', chapter: 3 },
+  { id: 'js-destructuring', chapter: 3, prerequisites: ['js-objects'] },
   { id: 'js-arrays', chapter: 3, buildsOn: ['js-collection-basics', 'js-loops'] },
   { id: 'js-collections', chapter: 3 },
-  { id: 'js-destructuring', chapter: 3 },
   { id: 'js-immutability', chapter: 3 },
   { id: 'js-iterators', chapter: 3 },
 
@@ -51,4 +51,5 @@ export const concepts = [
   { id: 'js-regex', chapter: 5 },
   { id: 'js-dates', chapter: 5 },
   { id: 'js-bug-patterns', chapter: 5 },
+  { id: 'js-node-io', chapter: 5, new: true, title: 'Node I/O: events, streams, and bytes', prerequisites: ['js-event-loop'], buildsOn: ['js-modules'] },
 ];
