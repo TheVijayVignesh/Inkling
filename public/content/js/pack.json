@@ -13025,7 +13025,7 @@
       "hints": [
         "Track which helper reads source strings and which helper derives a day key."
       ],
-      "difficulty": 2
+      "difficulty": 3
     },
     {
       "id": "js-s2-agenda-q2",
@@ -13034,7 +13034,7 @@
       ],
       "stage": 2,
       "type": "short_answer",
-      "prompt": "For a slot from 2025-01-01 10:15+02:00 to 2025-01-01 09:45Z, what number does `durationMinutes` return?",
+      "prompt": "For a slot whose `start` is `2025-01-01T10:15:00+02:00` and whose `end` is `2025-01-01T09:45:00Z`, what number does `durationMinutes` return?",
       "codeRef": {
         "repoId": "js-s2-agenda",
         "file": "src/index.js"
@@ -13100,7 +13100,7 @@
         ]
       },
       "hints": [],
-      "difficulty": 4
+      "difficulty": 3
     },
     {
       "id": "js-s2-agenda-q5",
@@ -13110,7 +13110,7 @@
       ],
       "stage": 2,
       "type": "free_text",
-      "prompt": "Explain how a slot is validated and how the agenda is ordered and grouped. Describe the current comparator accurately, including how it differs from chronological ordering for offset-bearing timestamps.",
+      "prompt": "Explain how a slot is validated and how the agenda is ordered and grouped, and how availability and clash checks treat two times that are exactly equal. Describe the current comparator accurately, including how it differs from chronological ordering for offset-bearing timestamps.",
       "codeRef": {
         "repoId": "js-s2-agenda",
         "file": "src/index.js"
@@ -13124,7 +13124,7 @@
         },
         {
           "id": "order",
-          "point": "Explains sortSlots sorts a copy by lexicographic comparison of the original start strings, which can disagree with instant order.",
+          "point": "Explains sortSlots sorts a copy by string comparison (`localeCompare`) of the original start strings, which can disagree with instant order.",
           "weight": 2
         },
         {
@@ -13150,14 +13150,14 @@
       ],
       "stage": 2,
       "type": "predict_output",
-      "prompt": "Parse the valid rows, exclude held and malformed rows from the accepted totals, and print both outputs. What appears?\n\n```js\nimport { parseBatch, report, rowIds } from './src/index.js';\nconst text='A12|ok|4\\nA13|hold|8\\nB3|ok|2'; const rows=parseBatch(text);\nconsole.log(report(text).map(([zone,n])=>zone+':'+n).join('|')); console.log(rowIds(rows).join(','));\n```",
+      "prompt": "`report(text)` totals the units per zone for the accepted rows, and `rowIds(rows)` lists the ids of every row that `parseBatch` returned. What do the two printed lines show?\n\n```js\nimport { parseBatch, report, rowIds } from './src/index.js';\nconst text='A12|ok|4\\nA13|hold|8\\nB3|ok|2'; const rows=parseBatch(text);\nconsole.log(report(text).map(([zone,n])=>zone+':'+n).join('|')); console.log(rowIds(rows).join(','));\n```",
       "codeRef": {
         "repoId": "js-s2-ingest",
         "file": "src/index.js"
       },
       "answerKey": null,
       "hints": [
-        "The regular expression has four capture groups; malformed lines become null before aggregation."
+        "Which of the two outputs filters rows by status, and which does not?"
       ],
       "difficulty": 2
     },
@@ -13255,7 +13255,7 @@
         "match": "exact"
       },
       "hints": [],
-      "difficulty": 5
+      "difficulty": 3
     },
     {
       "id": "js-s2-orchard-q1",
@@ -13273,7 +13273,7 @@
       },
       "answerKey": null,
       "hints": [
-        "Track the cart quantity before evaluating each derived value."
+        "Which objects do `before` and `after` share, and when is each `subtotal` call evaluated?"
       ],
       "difficulty": 2
     },
@@ -13338,7 +13338,7 @@
       ],
       "stage": 2,
       "type": "click_line",
-      "prompt": "While reviewing index.js, a promotion preview changes the amount in the customer’s active cart before checkout, even though it is meant to be disposable. Click the line that lets the shared state leak.",
+      "prompt": "A promotion preview applies a percentage discount to the lines of the customer’s cart, and the price in the active cart changes before checkout, although the preview is meant to be disposable. In index.js, inside the function that applies the discount, click the line that lets the shared state leak.",
       "codeRef": {
         "repoId": "js-s2-orchard",
         "file": "src/index.js"
@@ -13347,7 +13347,7 @@
         "file": "src/index.js",
         "range": [
           30,
-          30
+          31
         ]
       },
       "hints": [
@@ -13423,7 +13423,7 @@
       ],
       "stage": 2,
       "type": "short_answer",
-      "prompt": "Start with a fresh active session from `createSession(\"a\")`. Save its `touch` method, call the saved function with label `x`, then print `String(returnValue)` and `s.status().eventCount`. What two values appear?",
+      "prompt": "These files are ES modules, so their code runs in strict mode. Start with a fresh active session from `createSession(\"a\")`. Save its `touch` method in a variable, call the saved function with label `x`, then print `String(returnValue)` and `s.status().eventCount`. What two values appear? Write them separated by one space.",
       "codeRef": {
         "repoId": "js-s2-sessions",
         "file": "src/index.js"
@@ -13473,7 +13473,7 @@
       ],
       "stage": 2,
       "type": "click_function",
-      "prompt": "A telemetry hook records the event, but its caller cannot chain the returned session because a saved method was invoked without its object. While reviewing index.js, locate the wrapper causing the detached call.",
+      "prompt": "A telemetry hook records the event, but its caller cannot chain the returned session. While reviewing index.js, locate the wrapper that causes it.",
       "codeRef": {
         "repoId": "js-s2-sessions",
         "file": "src/index.js"
@@ -13485,7 +13485,7 @@
       "hints": [
         "Follow the function value after it is assigned to a local binding."
       ],
-      "difficulty": 4
+      "difficulty": 3
     },
     {
       "id": "js-s2-sessions-q5",
@@ -13494,7 +13494,7 @@
       ],
       "stage": 2,
       "type": "free_text",
-      "prompt": "Explain how the registry avoids duplicate sessions and how a session retains and exposes its history. Include what closing changes.",
+      "prompt": "Explain how the registry avoids duplicate sessions and how a session keeps its history and hands it out. Include what closing changes.",
       "codeRef": {
         "repoId": "js-s2-sessions",
         "file": "src/index.js"
@@ -13508,8 +13508,13 @@
         },
         {
           "id": "state",
-          "point": "Identifies active, lastSeen, and events as state captured by the session methods.",
-          "weight": 3
+          "point": "Identifies the session history (the events list, with active and lastSeen) as local variables captured by the session methods, so only those methods can reach it.",
+          "weight": 2
+        },
+        {
+          "id": "copies",
+          "point": "Explains history returns copies of the events (map plus spread), so callers cannot change the log.",
+          "weight": 2
         },
         {
           "id": "touch",
@@ -13543,7 +13548,7 @@
       "hints": [
         "Track each task result and audit entry as separate outputs."
       ],
-      "difficulty": 2
+      "difficulty": 3
     },
     {
       "id": "js-s2-tasks-q2",
@@ -13554,7 +13559,7 @@
       ],
       "stage": 2,
       "type": "short_answer",
-      "prompt": "Call `runOne` for `{id:\"x\"}` with `execute` rejecting `Error(\"no\")` and `close` resolving. Print, in order, the returned `id`, returned `error`, last log state, and whether close ran. What exact four values appear?",
+      "prompt": "Call `runOne` for `{id:\"x\"}` with an empty `log` array as the third argument, an `execute` that rejects with `Error(\"no\")`, and a `close` that sets a variable `closed` to `true`. Then run `console.log(r.id, r.error, log[0].state, closed)`, where `r` is the returned result. What exact four values appear? Write them separated by single spaces.",
       "codeRef": {
         "repoId": "js-s2-tasks",
         "file": "src/index.js"
@@ -13577,7 +13582,7 @@
       ],
       "stage": 2,
       "type": "multi_select",
-      "prompt": "Which statements describe the two batch runners? Select all that apply.",
+      "prompt": "Which statements about this file are true? Select all that apply.",
       "codeRef": {
         "repoId": "js-s2-tasks",
         "file": "src/index.js"
@@ -13643,17 +13648,18 @@
         "match": "exact"
       },
       "hints": [],
-      "difficulty": 5
+      "difficulty": 3
     },
     {
       "id": "js-s3-dispatch-q1",
       "conceptIds": [
+        "js-modules",
         "js-promises",
         "js-async"
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Start at the entry point, where requested job ids go in, and end where the reports are printed. Add each function on that path in the order it runs.",
+      "prompt": "Start at the entry point, where requested job ids go in, and end where the reports are printed. Counting rule: list every function this repo defines that runs on the path, once each, in the order it starts running. A factory such as `createX` and the lookups it calls count; built-ins do not.",
       "codeRef": {
         "repoId": "js-s3-dispatch",
         "file": "src/index.js"
@@ -13700,10 +13706,10 @@
       ],
       "stage": 3,
       "type": "click_line",
-      "prompt": "A six-character payload is being flagged for manual review, although the service policy sends only longer payloads there. While reviewing index.js, click the line that assigns this outcome.",
+      "prompt": "A six-character payload is being flagged for manual review, although the service policy sends only longer payloads there. In jobs.js, click the line that assigns this outcome.",
       "codeRef": {
         "repoId": "js-s3-dispatch",
-        "file": "src/index.js"
+        "file": "src/jobs.js"
       },
       "answerKey": {
         "file": "src/jobs.js",
@@ -13799,7 +13805,7 @@
       ],
       "stage": 3,
       "type": "free_text",
-      "prompt": "Trace the data flow from a requested ID through lookup, outcome selection, and report formatting. Explain how missing IDs differ between the queue and preview paths.",
+      "prompt": "Trace the data flow from a requested ID through lookup, outcome selection, and report formatting. Explain how a missing ID is treated by the queue path and by the preview path, and in what order the queue returns its reports.",
       "codeRef": {
         "repoId": "js-s3-dispatch",
         "file": "src/index.js"
@@ -13809,22 +13815,27 @@
         {
           "id": "entry",
           "point": "Explains how the entry module supplies the repository to the queue and waits for reports.",
-          "weight": 2
+          "weight": 1
         },
         {
           "id": "load",
-          "point": "Explains missing jobs reject during the load step before a report is formatted.",
-          "weight": 2
+          "point": "Explains that the queue path rejects for a missing job during the load step (RangeError), so Promise.all rejects the whole run and no partial report is formatted.",
+          "weight": 3
+        },
+        {
+          "id": "preview",
+          "point": "Explains that preview fetches each id itself, filters out missing jobs and formats the rest without calling executeJob, so a missing id is dropped and the outcomes in its reports are undefined.",
+          "weight": 3
         },
         {
           "id": "transform",
-          "point": "Explains payload length determines the outcome attached to a job.",
-          "weight": 2
+          "point": "Explains payload length determines the outcome attached to a job on the queue path.",
+          "weight": 1
         },
         {
           "id": "order",
           "point": "Explains Promise.all returns reports in the input ID order even if work resolves at different times.",
-          "weight": 3
+          "weight": 2
         }
       ],
       "hints": [],
@@ -13850,18 +13861,23 @@
         {
           "file": "src/report.js",
           "name": "formatReport"
+        },
+        {
+          "file": "src/index.js",
+          "name": "preview"
         }
       ]
     },
     {
       "id": "js-s3-monthly-q1",
       "conceptIds": [
+        "js-modules",
         "js-dates",
         "js-collections"
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Start where the monthly report is requested and end at its formatted text. Add each function on the way, in the order it runs.",
+      "prompt": "Start at the entry point, where the monthly report is requested, and end at its formatted text. Counting rule: list every function this repo defines that runs on the path, once each, in the order it starts running. A factory such as `createX` and the lookups it calls count; built-ins do not.",
       "codeRef": {
         "repoId": "js-s3-monthly",
         "file": "src/index.js"
@@ -13893,6 +13909,10 @@
             "name": "utcDay"
           },
           {
+            "file": "src/clock.js",
+            "name": "parseInstant"
+          },
+          {
             "file": "src/report.js",
             "name": "formatMonthly"
           }
@@ -13908,10 +13928,10 @@
       ],
       "stage": 3,
       "type": "click_line",
-      "prompt": "An event recorded before midnight locally appears under the next day’s column in the monthly report. Click the line that turns an event’s timestamp into the day it is filed under.",
+      "prompt": "An event recorded before midnight locally appears under the next day’s column in the monthly report. In clock.js, click the line that turns an event’s timestamp into the day it is filed under.",
       "codeRef": {
         "repoId": "js-s3-monthly",
-        "file": "src/index.js"
+        "file": "src/clock.js"
       },
       "answerKey": {
         "file": "src/clock.js",
@@ -14062,12 +14082,13 @@
     {
       "id": "js-s3-packets-q1",
       "conceptIds": [
+        "js-modules",
         "js-arrays",
         "js-immutability"
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Start at the report request and end at the returned text. Add each function on the way, in the order it runs, across the modules.",
+      "prompt": "Start at the entry point, where the report is requested, and end at the returned text. Counting rule: list every function this repo defines that runs on the path, once each, in the order it starts running. A factory such as `createX` and the lookups it calls count; built-ins do not.",
       "codeRef": {
         "repoId": "js-s3-packets",
         "file": "src/index.js"
@@ -14124,10 +14145,10 @@
       ],
       "stage": 3,
       "type": "click_line",
-      "prompt": "The intake screen still shows packets in arrival order after a report is generated, while the printed report is ordered by weight. While reviewing index.js, click the line that determines the report ordering.",
+      "prompt": "The intake screen still shows packets in arrival order after a report is generated, while the printed report is ordered by weight. In rank.js, click the line that determines the report ordering.",
       "codeRef": {
         "repoId": "js-s3-packets",
-        "file": "src/index.js"
+        "file": "src/rank.js"
       },
       "answerKey": {
         "file": "src/rank.js",
@@ -14172,7 +14193,7 @@
         "file": "src/index.js"
       },
       "choices": [
-        "A non-ready packet contributes to readyWeight.",
+        "In the report built by buildReport, a non-ready packet adds to readyWeight.",
         "Equal weights compare as zero, so their relative order is not explicitly changed by the comparator.",
         "copyPackets creates a new packet object for each item.",
         "rankPackets mutates the input array."
@@ -14274,13 +14295,14 @@
     {
       "id": "js-s3-shift-q1",
       "conceptIds": [
+        "js-modules",
         "js-arrays",
         "js-closures",
         "js-immutability"
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Start at the entry point and end at the formatted history of one full shift. Add each function on the way, in the order it runs.",
+      "prompt": "Start at the entry point and end at the formatted history of one full shift. Counting rule: list every function this repo defines that runs on the path, once each, in the order it starts running. A factory such as `createX` and the lookups it calls count; built-ins do not.",
       "codeRef": {
         "repoId": "js-s3-shift",
         "file": "src/index.js"
@@ -14302,6 +14324,10 @@
           {
             "file": "src/policy.js",
             "name": "isUsable"
+          },
+          {
+            "file": "src/ledger.js",
+            "name": "createLedger"
           },
           {
             "file": "src/shift.js",
@@ -14337,10 +14363,10 @@
       ],
       "stage": 3,
       "type": "click_line",
-      "prompt": "Within one shift instance, repeated advances continue from the next entry even though the caller never passes an offset. While reviewing index.js, click the line that keeps this progress between calls.",
+      "prompt": "Within one shift instance, repeated advances continue from the next entry even though the caller never passes an offset. In shift.js, click the line that declares the variable that keeps this progress between calls.",
       "codeRef": {
         "repoId": "js-s3-shift",
-        "file": "src/index.js"
+        "file": "src/shift.js"
       },
       "answerKey": {
         "file": "src/shift.js",
@@ -14489,26 +14515,19 @@
     {
       "id": "js-s3-workshop-q1",
       "conceptIds": [
+        "js-modules",
         "js-dates",
         "js-collections"
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Start at the entry point’s request to borrow a book and end at the receipt text. Add each function on the way, in the order it runs.",
+      "prompt": "The entry point has already created its context. Start at the route it calls to borrow a book, and end at the receipt text. Counting rule: list every function this repo defines that runs on the path, once each, in the order it starts running. A factory such as `createX` and the lookups it calls count; built-ins do not.",
       "codeRef": {
         "repoId": "js-s3-workshop",
         "file": "src/index.js"
       },
       "answerKey": {
         "steps": [
-          {
-            "file": "src/index.js",
-            "name": "main"
-          },
-          {
-            "file": "src/context.js",
-            "name": "createContext"
-          },
           {
             "file": "src/routes/checkout.js",
             "name": "routeCheckout"
@@ -14532,6 +14551,14 @@
           {
             "file": "src/policy/dates.js",
             "name": "dueDate"
+          },
+          {
+            "file": "src/clock.js",
+            "name": "now"
+          },
+          {
+            "file": "src/policy/dates.js",
+            "name": "addUtcDays"
           },
           {
             "file": "src/repositories/loans.js",
@@ -14559,7 +14586,7 @@
       ],
       "stage": 3,
       "type": "click_line",
-      "prompt": "After a patron borrows a copy, their report still shows the old loan count because a cached summary was reused. While reviewing index.js, click the line that rebuilds the report from the stale cached value.",
+      "prompt": "After a patron borrows a copy, their report still shows the old loan count because a cached summary was reused. In the service that creates the loan, click the line where the report is read right after the loan is written, before the cache has been cleared.",
       "codeRef": {
         "repoId": "js-s3-workshop",
         "file": "src/index.js"
@@ -14579,13 +14606,14 @@
     {
       "id": "js-s3-workshop-q3",
       "conceptIds": [
+        "js-modules",
         "js-dates",
         "js-collections",
         "js-immutability"
       ],
       "stage": 3,
       "type": "predict_output",
-      "prompt": "Check out the student member’s available book with a fixed context date, then print its receipt and the open loan count. What appears?\n\n```js\nimport { routeCheckout } from './src/routes/checkout.js'; import { createContext } from './src/context.js'; import { openForMember } from './src/repositories/loans.js';\nconst c=createContext('2024-02-15T12:00:00Z'); const r=routeCheckout({memberId:'m2',bookId:'b1'},c); console.log(r.receipt); console.log(openForMember('m2').length);\n```",
+      "prompt": "In a fresh run of this code (no loan has been created before), check out the student member’s available book with a fixed context date, then print its receipt and the open loan count. What appears?\n\n```js\nimport { routeCheckout } from './src/routes/checkout.js'; import { createContext } from './src/context.js'; import { openForMember } from './src/repositories/loans.js';\nconst c=createContext('2024-02-15T12:00:00Z'); const r=routeCheckout({memberId:'m2',bookId:'b1'},c); console.log(r.receipt); console.log(openForMember('m2').length);\n```",
       "codeRef": {
         "repoId": "js-s3-workshop",
         "file": "src/index.js"
@@ -14635,7 +14663,7 @@
       ],
       "stage": 3,
       "type": "short_answer",
-      "prompt": "With a fresh context at 2024-02-15T12:00:00Z, check out available book `b3` to standard member `m1` through `routeCheckout`. Print the created loan’s `dueOn` and whether `context.clock.now().toISOString()` still equals the initial instant. What exact two values appear?",
+      "prompt": "With a fresh context at 2024-02-15T12:00:00Z, check out available book `b3` to standard member `m1` through `routeCheckout`. Print the created loan’s `dueOn` and whether `context.clock.now().toISOString()` still equals the initial instant. What exact two values appear? Write them separated by one space.",
       "codeRef": {
         "repoId": "js-s3-workshop",
         "file": "src/index.js"
@@ -15352,13 +15380,16 @@
         "js-arrays",
         "js-collections",
         "js-values-copy",
-        "js-strings"
+        "js-strings",
+        "js-destructuring",
+        "js-conditionals"
       ],
       "lookFor": [
-        "The same instant can be written as different text. For each comparison, ask whether it works on `Date` values or on the original strings.",
-        "Edges matter in scheduling. Read each comparison operator and decide what it does with two times that are exactly equal.",
-        "A day key has to come from some time zone. Work out which one `toISOString()` uses before you trust a grouping.",
-        "Note which helpers build a new array, `Map` or object and which hand back what they were given."
+        "Find each helper that turns a timestamp string into a `Date` or an instant, and each one that compares or slices the original string instead.",
+        "Read the comparison operators in `isAvailable`, `overlaps` and `sortSlots`. For two times that are exactly equal, write down what each one returns.",
+        "In `dayGroups`, follow one slot that has an offset from `slot.start` through `new Date`, `toISOString` and `slice` to its `Map` key.",
+        "`a.localeCompare(b)` compares two texts character by character and returns a negative number, zero or a positive number. Find where `sortSlots` uses it and what it is given.",
+        "For `sortSlots`, `dayGroups` and `firstOpenAfter`, note whether the result is a new array or object, or something that was passed in."
       ]
     },
     "js-s2-ingest": {
@@ -15374,13 +15405,16 @@
         "js-arrays",
         "js-collections",
         "js-strings",
-        "js-destructuring"
+        "js-destructuring",
+        "js-conditionals",
+        "js-numbers"
       ],
       "lookFor": [
-        "Read `rowPattern` piece by piece first: its anchors, capture groups and allowed statuses decide what every other helper sees.",
-        "The pattern is tested in more than one place. Compare what each place does to the text before testing it.",
-        "Captured groups are always strings. Note where they become numbers and where they stay text.",
-        "A `Map` keeps keys in the order they were first set. Use that order when you read a total or a count."
+        "Read `rowPattern` piece by piece first: its anchors, capture groups and the words allowed in the status slot decide what every other helper sees.",
+        "Find every place `rowPattern` is used and write down, for each, exactly what text it receives.",
+        "In `parseRow`, follow each captured group from `match` to the returned object, and note the type of every field before and after the conversion.",
+        "`totalsByZone` and `countByStatus` build a `Map` inside `reduce`, and `report` then sorts its entries. Write down what each starts from, what each step returns and the order the entries come out in.",
+        "`text.split(/\\r?\\n/)` cuts text at each line break, and `({ zone }) =>` takes the `zone` field out of the argument. Find where `split` and these object-pattern parameters are used."
       ]
     },
     "js-s2-orchard": {
@@ -15397,13 +15431,17 @@
         "js-collections",
         "js-arrays",
         "js-closures",
-        "js-destructuring"
+        "js-destructuring",
+        "js-functions",
+        "js-conditionals",
+        "js-modules"
       ],
       "lookFor": [
-        "Spread (`{ ...x }`) copies one level. For each copy, ask which nested objects and arrays are still shared with the original.",
-        "The catalogue lives at module level, so every cart reaches the same objects. Find each function that can change them.",
-        "The cart's `lines` array is private to a closure. Decide what a caller can and cannot change through the cart's methods.",
-        "Check what each stock comparison does when two numbers are exactly equal."
+        "For every place that copies an object or an array (`{ ...x }`, `[...x]`, `map`), write down which of its fields hold objects or arrays, and who else can reach them.",
+        "Find every function that assigns to a property of an object it did not create, and say whose object it is.",
+        "`createCart` keeps `lines` inside a closure. List what `add` and `snapshot` hand back to the caller, and whether each is the stored value or a copy.",
+        "For each stock or quantity comparison, decide what it returns at the exact boundary value.",
+        "`find(fn)` returns the first item for which `fn` is true, or `undefined`; `cond ? a : b` gives `a` when `cond` is truthy, else `b`. Read `add` and `itemInfo` with those in mind."
       ]
     },
     "js-s2-sessions": {
@@ -15420,13 +15458,16 @@
         "js-collections",
         "js-functions",
         "js-values-copy",
-        "js-arrays"
+        "js-arrays",
+        "js-destructuring",
+        "js-scope",
+        "js-modules"
       ],
       "lookFor": [
-        "Each session keeps its state in a closure. Work out which variables each method can see and which callers only see through the methods.",
-        "`this` is set by how a function is called, not where it was written. Check every call, including ones that store a method in a variable first.",
-        "Note which methods hand out the real data and which hand out copies.",
-        "Follow `open` closely to see when the registry creates a session and when it reuses one."
+        "List the variables declared in `createSession` and which methods can read or write each one. Then list what `status` and `history` hand back to the caller.",
+        "For each helper at the bottom of the file, find how it calls a session method: what, if anything, stands before the dot when the method runs.",
+        "Read `open`, `activeUsers` and `closeAll` in `makeRegistry`. For each, say what it does to the `sessions` Map and what is left in it afterwards.",
+        "`[...sessions.values()]` spreads a Map's values into an array, and `.at(-1)` is the last item of an array. Find where each is used and what it is given."
       ]
     },
     "js-s2-tasks": {
@@ -15442,13 +15483,16 @@
         "js-async",
         "js-errors",
         "js-collections",
-        "js-arrays"
+        "js-arrays",
+        "js-functions",
+        "js-prototypes",
+        "js-modules"
       ],
       "lookFor": [
-        "`finally` runs whether the `try` block returned or threw. Think about what happens when the code inside `finally` fails itself.",
-        "An `await` inside a loop and `Promise.all` over a mapped array schedule work differently. Work out when each callback starts.",
-        "Follow every rejection: where it is caught, where it becomes a plain value, and where it reaches the caller.",
-        "A `Map` keeps one value per key. Check what happens when the same id appears twice in the log."
+        "In `runOne`, list what the `try`, `catch` and `finally` blocks each do, in the order they run, for a task that succeeds and for one that rejects. Note which of them can reach the caller.",
+        "In `runBatch`, `runConcurrent` and `retry`, find each call to `execute` and the line that decides whether the next call waits for it.",
+        "Result objects are told apart with `'error' in result`, which asks whether that key exists. Find every helper that relies on it and what each does with the answer.",
+        "`auditStates` is a `reduce` that starts from a `new Map()`, and `set` returns that Map. Write down what the Map holds after each log entry, for a log you choose."
       ]
     },
     "js-s3-dispatch": {
@@ -15481,13 +15525,20 @@
         "js-async",
         "js-errors",
         "js-collections",
-        "js-strings"
+        "js-strings",
+        "js-closures",
+        "js-arrows",
+        "js-arrays",
+        "js-functions",
+        "js-conditionals",
+        "js-bug-patterns"
       ],
       "lookFor": [
         "Trace one id from `main` to the printed line. Note each module you cross and what is handed over at each step.",
-        "Two paths turn ids into reports. Compare how each treats an id the store does not know.",
-        "When one promise given to `Promise.all` rejects, think about what happens to the results of the others.",
-        "Read the outcome rule word by word: its operator decides what happens at the exact boundary length."
+        "`main` and `preview` in `index.js` both turn ids into reports. For each, read how it looks up an id and what it does between the lookup and the formatting.",
+        "In `queue.js`, `run` gives `Promise.all` one async callback per id. Follow one id through the callback, then follow the results back out.",
+        "Read `loadJob` and `executeJob` in `jobs.js` line by line, including each comparison and the value it compares with.",
+        "`{ run, size }` and `createQueue({ fetchJob })` use property shorthand (the key is the variable's name); `async (id) => ...` is an arrow function that returns a promise."
       ]
     },
     "js-s3-monthly": {
@@ -15520,13 +15571,17 @@
         "js-arrays",
         "js-modules",
         "js-errors",
-        "js-strings"
+        "js-strings",
+        "js-destructuring",
+        "js-numbers",
+        "js-bug-patterns"
       ],
       "lookFor": [
-        "A day key depends on a time zone. Decide which zone each step uses, and what that means for an evening event with an offset.",
-        "Grouping, filtering and sorting happen in different files. Follow one row through each and note its shape at every step.",
-        "`main` returns two totals. Work out which events each one counts.",
-        "A parse error is thrown deep inside the call chain. Follow where it would surface."
+        "Follow one event's `at` string through `utcDay` in `clock.js`. Write down the value after `parseInstant`, after `toISOString` and after `slice`.",
+        "Grouping, filtering and sorting happen in `group.js` and `report.js`. Follow one row through them and note its shape at every step.",
+        "`main` returns `monthTotal` and `allEvents`. Find where each is computed and which events each one adds up.",
+        "Find where `parseInstant` can throw, and list the functions waiting on it when it does. `reportFor` takes any events; `main` reads the sample ones.",
+        "`startsWith(prefix)` tests how a string begins, `a.localeCompare(b)` orders two texts, and `slice(0, 10)` keeps the first ten characters (`substring(0, 10)` does the same). Find where each is used."
       ]
     },
     "js-s3-packets": {
@@ -15557,13 +15612,17 @@
         "js-arrays",
         "js-values-copy",
         "js-immutability",
-        "js-modules"
+        "js-modules",
+        "js-strings",
+        "js-arrows",
+        "js-bug-patterns"
       ],
       "lookFor": [
-        "Find each place a new array or object is made and each place one is passed on as it is. That tells you what the report can change.",
-        "`sort` reorders the array it is called on. Check what each sort is called on.",
-        "A comparator's sign decides the order. Work out which way this one sorts and what it does with equal weights.",
-        "The report is built from a filtered list. Note which packets every later number is based on."
+        "Find each place a new array or object is made and each place one is passed on as it is: start with `main`, `copyPackets`, `buildReport` and `rankPackets`.",
+        "Find every call to `sort` and name the array it is called on and where that array came from.",
+        "Read the comparator in `rank.js` for two weights you choose, including two equal ones: what does it return, and which packet comes first?",
+        "In `buildReport`, note which list each of `rankCodes`, `totalWeight` and `ready.length` is given.",
+        "`at(-1)` is the last item of an array; `find(fn)` returns the first item for which `fn` is true, or `undefined`. Find where `rank.js` and `source.js` use them."
       ]
     },
     "js-s3-shift": {
@@ -15596,13 +15655,15 @@
         "js-values-copy",
         "js-immutability",
         "js-modules",
-        "js-numbers"
+        "js-numbers",
+        "js-bug-patterns"
       ],
       "lookFor": [
-        "A shift and a ledger each keep private state in a closure. List the variables each owns and which functions can change them.",
-        "Some data is copied on the way in and some on the way out. Work out which objects a caller could still change afterwards.",
-        "Read the entry rules before you count steps: which entries reach the queue at all?",
-        "`advance` and `run` share one position. Think about what a later call sees after an earlier one."
+        "`createShift` and `createLedger` each keep private state in a closure. List the variables each owns and which inner functions can change them.",
+        "Follow an entry object from `entries` in `index.js` through `normalizeEntries` and `queue` into `record`. At each hop, is it the same object or a copy?",
+        "Read `normalizeEntries` and `isUsable` with a few entries you choose, such as an amount written as text, `0` and a word, and note which reach `queue`.",
+        "`advance` and `run` in `shift.js` both read and write `cursor`. Walk through two calls in a row and say what the second one sees.",
+        "`Number(x)` converts to a number, and `Number.isFinite(x)` is false for `NaN` and `Infinity`. Find where `policy.js` uses them and what `isUsable` receives."
       ]
     },
     "js-s3-workshop": {
@@ -15693,13 +15754,17 @@
         "js-values-copy",
         "js-errors",
         "js-closures",
-        "js-prototypes"
+        "js-prototypes",
+        "js-conditionals",
+        "js-operators",
+        "js-destructuring",
+        "js-bug-patterns"
       ],
       "lookFor": [
         "Follow one request from `index.js` through route, service, repositories and formatting. Note which layer each step lives in.",
-        "Some repository functions hand out their stored objects, not copies. Find which changes stay in the shared state after a call returns.",
-        "A cache is only right while nothing it summarises has changed. For each path that changes loans, ask whether the cached report is cleared.",
-        "Errors are thrown before or after state changes. Check the order to see what a failed request leaves behind.",
+        "Repositories keep records in module-level `Map`s; `[...map.values()]` spreads a Map's values into an array. For each repository function, say whether it returns a stored object, a new object or a new array.",
+        "List the cache calls made by `checkout`, `returnBook` and `readMemberReport`, and the loan or book changes made in the same functions.",
+        "In `checkout`, note which lines read, check, write or throw, and which of them come before and which after each state change.",
         "Dates pass through the clock, the policy and the formatting. Note where a `Date` is copied and where only a date string is kept."
       ]
     }
