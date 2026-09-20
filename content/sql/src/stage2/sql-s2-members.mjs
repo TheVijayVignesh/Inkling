@@ -21,13 +21,16 @@ export default {
       "sql-windows",
       "sql-jsonb",
       "sql-cte",
-      "sql-expressions"
+      "sql-expressions",
+      "sql-time",
+      "sql-views"
     ],
     "lookFor": [
-      "The join type decides who stays. Work out what happens to a member with no matching activity, and what their counts become.",
-      "Follow the tier from the JSON profile into the window's partition, including members whose profile has no tier.",
-      "`rank()` gives tied rows the same number. Check which rows tie and what number comes next.",
-      "`count(*) FILTER (...)` counts only rows that pass its condition. Note which rows each count sees, including the date filter above it."
+      "`recent_activity` filters and groups `activity` before any join, and `member_facts` joins its output to `member`. Read the join type and `USING (member_id)`, and what `coalesce(a, b)` (first non-NULL) fills in.",
+      "In `member_facts`, find where `tier` is read out of the JSON `profile`, and the type that arrow returns.",
+      "`count(*) FILTER (WHERE ...)` counts only the rows that pass its condition. Find each `count` and `max` in `recent_activity` and the rows each one sees, including the date test above them.",
+      "`ranked` has `rank() OVER (PARTITION BY tier ORDER BY purchases DESC)`. For each seed member write down the partition it lands in and the number `rank()` gives it.",
+      "`display_rows`, `engagement` and `report_rows` mostly pass columns along. Find the one among them that adds a new column, and what it is computed from."
     ]
   },
   "setup": [
@@ -44,7 +47,7 @@ export default {
         "sql-aggregate"
       ],
       "prompt": "A newly registered member with no activity still appears in the engagement export with zero event counts. In report.sql, click the line that allows this row to appear.",
-      "file": "setup/seed.sql",
+      "file": "queries/report.sql",
       "difficulty": 2,
       "hints": [],
       "answerKey": {
@@ -67,7 +70,7 @@ export default {
         "sql-aggregate",
         "sql-joins"
       ],
-      "prompt": "After member 2 is moved to the gold tier and makes one purchase, how many gold members share rank 1?",
+      "prompt": "After member 2 is moved to the gold tier and makes one purchase on 2026-05-15, how many gold members share rank 1?",
       "file": "queries/report.sql",
       "difficulty": 2,
       "hints": [],
@@ -91,7 +94,7 @@ export default {
         "sql-null",
         "sql-jsonb"
       ],
-      "prompt": "What tier value does the report show for member 2?",
+      "prompt": "What tier value does the report show for member 2? Write NULL if there is no value.",
       "file": "queries/report.sql",
       "difficulty": 3,
       "hints": [],
@@ -99,7 +102,11 @@ export default {
         "accept": [
           "∅",
           "NULL",
-          "(null)"
+          "(null)",
+          "NULL value",
+          "SQL NULL",
+          "it returns NULL",
+          "returns NULL"
         ],
         "match": "text"
       },
@@ -163,7 +170,7 @@ export default {
         "sql-windows",
         "sql-jsonb"
       ],
-      "prompt": "How many members are placed in the NULL tier partition after JSON text extraction?",
+      "prompt": "With the seeded members only, how many are placed in the NULL tier partition after the tier is read from the profile as text?",
       "file": "queries/report.sql",
       "difficulty": 4,
       "hints": [],

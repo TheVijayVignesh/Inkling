@@ -18,7 +18,16 @@
       "kind": "cte",
       "range": [
         3,
-        11
+        10
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "dated",
+      "kind": "cte",
+      "range": [
+        11,
+        17
       ]
     },
     {
@@ -27,7 +36,7 @@
       "kind": "cte",
       "range": [
         18,
-        26
+        25
       ]
     },
     {
@@ -36,7 +45,7 @@
       "kind": "cte",
       "range": [
         26,
-        38
+        37
       ]
     },
     {
@@ -45,7 +54,16 @@
       "kind": "cte",
       "range": [
         38,
-        47
+        46
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "with_prior_day",
+      "kind": "cte",
+      "range": [
+        47,
+        56
       ]
     },
     {
@@ -54,7 +72,7 @@
       "kind": "cte",
       "range": [
         57,
-        70
+        69
       ]
     }
   ]

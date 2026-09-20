@@ -48,7 +48,7 @@
       ]
     },
     {
-      "file": "reports/decision_audit.sql",
+      "file": "reports/audit_report.sql",
       "name": "review_counts",
       "kind": "cte",
       "range": [
@@ -57,7 +57,7 @@
       ]
     },
     {
-      "file": "reports/decision_audit.sql",
+      "file": "reports/audit_report.sql",
       "name": "decision_audit",
       "kind": "view",
       "range": [

@@ -24,10 +24,10 @@ export default {
       "sql-views"
     ],
     "lookFor": [
-      "A window function keeps every row and adds a value worked out over other rows. For each `OVER`, read its `PARTITION BY`, `ORDER BY` and frame.",
-      "A row can be left out before any sums happen. Check which entries reach the first CTE, and why.",
-      "The CTEs change the grain from one row per entry to one per account and day. Note where that happens and what each later row stands for.",
-      "`lag` and `nullif` both deal with missing values. Work out what each returns at the edges."
+      "`report.sql` is one `WITH` of seven CTEs. For each, write down what one of its rows stands for (an entry, or an account on a day) and which columns it adds.",
+      "`posted` and `dated` decide which entries are read and which day each belongs to. `AT TIME ZONE 'UTC'` converts an instant to UTC clock time; `::date` keeps only its day.",
+      "Three `OVER (...)` clauses sit in `running`, `shares` and `with_prior_day`. For each, read its `PARTITION BY`, `ORDER BY` and frame, and list the rows it can see.",
+      "`lag(x)` reads the previous row's x within its partition, and `nullif(a, b)` gives NULL when a equals b. Find each, the inputs it receives and what the `CASE` does with its result."
     ]
   },
   "setup": [
@@ -44,7 +44,7 @@ export default {
         "sql-aggregate"
       ],
       "prompt": "An account has a 50.00 credit in the transaction feed, but that entry does not change the balance in the daily ledger. In report.sql, click the line responsible for the difference.",
-      "file": "setup/seed.sql",
+      "file": "queries/report.sql",
       "difficulty": 2,
       "hints": [],
       "answerKey": {
@@ -187,7 +187,16 @@ export default {
       "kind": "cte",
       "range": [
         3,
-        11
+        10
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "dated",
+      "kind": "cte",
+      "range": [
+        11,
+        17
       ]
     },
     {
@@ -196,7 +205,7 @@ export default {
       "kind": "cte",
       "range": [
         18,
-        26
+        25
       ]
     },
     {
@@ -205,7 +214,7 @@ export default {
       "kind": "cte",
       "range": [
         26,
-        38
+        37
       ]
     },
     {
@@ -214,7 +223,16 @@ export default {
       "kind": "cte",
       "range": [
         38,
-        47
+        46
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "with_prior_day",
+      "kind": "cte",
+      "range": [
+        47,
+        56
       ]
     },
     {
@@ -223,7 +241,7 @@ export default {
       "kind": "cte",
       "range": [
         57,
-        70
+        69
       ]
     }
   ]

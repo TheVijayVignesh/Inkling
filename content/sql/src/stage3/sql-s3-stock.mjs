@@ -19,7 +19,7 @@ export default {
       },
       {
         "path": "migrations/002_seed.sql",
-        "role": "Adds two items and three stock events, then moves the item id sequence on."
+        "role": "Adds two items and three stock events, then a `DO` block calls `setval` on one sequence."
       },
       {
         "path": "views/reorder_queue.sql",
@@ -34,13 +34,15 @@ export default {
       "sql-joins",
       "sql-views",
       "sql-cte",
-      "sql-migrations"
+      "sql-migrations",
+      "sql-null"
     ],
     "lookFor": [
-      "Quantity is never stored; it is summed from events. Follow one event from the function into that sum.",
-      "Think about an item with no events at all: follow it through the join, the sum and the filter.",
-      "A function can check its inputs before it writes. List what this one checks and what it lets through.",
-      "Rules in the schema and checks in the function can overlap. Note which rule lives where."
+      "Quantity is not a column. In `reorder_queue.sql`, read `on_hand` from `FROM` to `GROUP BY` and write down what one of its rows stands for, which rows it starts from and which it joins in.",
+      "`coalesce(a, b)` gives its first non-NULL argument, and `GROUP BY i.item_id` groups by the table's primary key. For each seed item, follow the `WHERE`, the join and the sum, then the view's own filter.",
+      "`record_stock_movement` takes three parameters, inserts with `RETURNING ... INTO` (store the new id in a variable) and returns it. List each statement in the order it runs.",
+      "Compare the rules in `001_schema.sql` (`CHECK`, `NOT NULL`, `REFERENCES`) with the tests inside the function. List which values each place accepts and which it refuses.",
+      "A trace question lists the functions, tables, CTEs and views the data passes through, once each, in the order it reaches them; a routine comes before the table it writes."
     ]
   },
   "setup": [
@@ -214,7 +216,7 @@ export default {
         "sql-constraints",
         "sql-cte"
       ],
-      "prompt": "A clerk records a stock change. Start at the routine the clerk calls and end at the replenishment report. A step is a function, table, CTE or view the data passes through; list each once, in the order the data reaches it.",
+      "prompt": "A clerk records a stock change. Start at the routine the clerk calls and end at the replenishment report. A step is a function, table, CTE or view the data passes through; list each once, in the order the data reaches it, so a routine comes before the table it writes.",
       "file": "views/reorder_queue.sql",
       "answerKey": {
         "steps": [
@@ -302,13 +304,13 @@ export default {
         "sql-routines",
         "sql-constraints"
       ],
-      "prompt": "A pick of 30 units succeeds even though item 1 has only 17 on hand. In functions/record_movement.sql, click the line that records the delta without first guarding the available quantity.",
-      "file": "views/reorder_queue.sql",
+      "prompt": "A pick of 30 units succeeds even though item 1 has only 17 on hand. In functions/record_movement.sql, click the statement that writes the movement.",
+      "file": "functions/record_movement.sql",
       "answerKey": {
         "file": "functions/record_movement.sql",
         "range": [
           15,
-          15
+          17
         ]
       },
       "verify": {

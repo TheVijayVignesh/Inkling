@@ -1,9 +1,15 @@
+import { readFileSync } from 'node:fs';
+
+// The repo's own invoice statement, run with its two placeholders filled in, so the keys below test the real file.
+const INVOICE = readFileSync(new URL('../../repos/sql-s3-subscriptions/files/queries/create_invoice.sql', import.meta.url), 'utf8').trim().replace(/;$/, '');
+const bill = (from, to) => `DO $q$ BEGIN EXECUTE '${INVOICE.replace(/'/g, "''")}' USING '${from}'::date, '${to}'::date; END $q$;`;
+
 export default {
   "id": "sql-s3-subscriptions",
   "stage": 3,
   "sizeTier": "small",
   "briefing": {
-    "about": "Monthly billing for subscriptions. The migrations create `subscription`, `invoice` and `payment` (with an optional `settled_at` time), then add one subscription, one invoice and one payment. `queries/create_invoice.sql` is a parameterised query: given a cycle's start and end as `$1` and `$2`, it invoices every subscription active in that cycle, and says what to do when that cycle has already been invoiced. The `invoice_balance` view totals the qualifying payments for each invoice and works out what is still owed. The README says how a caller is meant to use them.",
+    "about": "Monthly billing for subscriptions. The migrations create `subscription`, `invoice` and `payment` (with an optional `settled_at` time), then add one subscription, one invoice and one payment. `queries/create_invoice.sql` is a parameterised query: given a cycle's start and end as placeholders `$1` and `$2` (see sql-app), it invoices every subscription active in that cycle, and says what to do when that cycle has already been invoiced. The `invoice_balance` view totals the qualifying payments for each invoice and works out what is still owed. The README says how a caller is meant to use them.",
     "files": [
       {
         "path": "README.md",
@@ -35,13 +41,15 @@ export default {
       "sql-views",
       "sql-cte",
       "sql-time",
-      "sql-app"
+      "sql-app",
+      "sql-migrations",
+      "sql-expressions"
     ],
     "lookFor": [
-      "Date ranges need clear edges. Read each comparison in the eligibility rule and decide what happens on the exact start and end dates.",
-      "`ON CONFLICT` turns a duplicate insert into something else. Work out which key counts as a duplicate and what changes then.",
-      "Follow a payment row into the view and check which payments the CTE adds up.",
-      "An invoice with no matching payment total still needs a row. Check whether the join keeps it."
+      "`create_invoice.sql` is an `INSERT ... SELECT`: it adds one invoice row for each subscription its `WHERE` keeps. For a subscription whose start or end date equals a cycle date, write down what each comparison returns.",
+      "`ON CONFLICT (subscription_id, cycle_start) DO UPDATE` relies on a constraint in `001_schema.sql`. Find it, then list the columns `SET` rewrites; `EXCLUDED` is the row the insert proposed.",
+      "In `account_balance.sql`, read the `paid` CTE and say which `payment` rows it adds up. Then read how the outer `SELECT` combines `invoice` with `paid`: the join, `coalesce(a, b)` and the `::numeric(10,2)` casts.",
+      "A trace question lists the query files, tables, CTEs and views the data passes through, once each, in the order it reaches them; a query comes before the table it writes."
     ]
   },
   "setup": [
@@ -147,7 +155,7 @@ export default {
         "sql-dml",
         "sql-constraints"
       ],
-      "prompt": "The invoice creation statement is retried for the same subscription and cycle start with a revised amount of 21. What amount is stored after conflict handling?",
+      "prompt": "The subscription's monthly_amount is changed to 21, and the invoice statement is run again for the same subscription and cycle start. What amount is stored on that invoice afterwards?",
       "file": "queries/create_invoice.sql",
       "answerKey": {
         "accept": [
@@ -158,7 +166,8 @@ export default {
       "verify": {
         "checks": [
           {
-            "sql": "INSERT INTO invoice(subscription_id,cycle_start,cycle_end,amount) VALUES(1,'2026-01-01','2026-02-01',21.00) ON CONFLICT(subscription_id,cycle_start) DO UPDATE SET amount=EXCLUDED.amount RETURNING amount;",
+            "setup": "UPDATE subscription SET monthly_amount=21 WHERE subscription_id=1;",
+            "sql": bill('2026-01-01', '2026-02-01') + " SELECT amount FROM invoice WHERE subscription_id=1 AND cycle_start='2026-01-01';",
             "output": "21.00"
           }
         ]
@@ -174,32 +183,32 @@ export default {
         "sql-constraints",
         "sql-null"
       ],
-      "prompt": "Which cycle-boundary outcomes match the recurring-invoice eligibility rule?",
+      "prompt": "Which statements about the invoice statement and the payments behind the balance are true?",
       "file": "queries/create_invoice.sql",
-      "choices": ["A duplicate invoice for the same subscription and cycle start is accepted.","A subscription starting on 2026-03-01 is excluded from a cycle ending that date.","A subscription ending on 2026-02-01 overlaps a cycle beginning that date.","A payment with settled_at NULL contributes to paid_amount."],
+      "choices": ["After the invoice statement runs twice for the same subscription and cycle start, the invoice table holds two rows for that pair.","A subscription starting on 2026-03-01 is excluded from a cycle ending that date.","A subscription ending on 2026-02-01 overlaps a cycle beginning that date.","A payment with settled_at NULL contributes to paid_amount."],
       "answerKey": {
         "correct": [1,2]
       },
       "verify": {
         "checks": [
           {
+            "sql": bill('2026-01-01', '2026-02-01') + " " + bill('2026-01-01', '2026-02-01') + " SELECT count(*) FROM invoice WHERE subscription_id=1 AND cycle_start='2026-01-01';",
+            "output": "1"
+          },
+          {
             "setup": "INSERT INTO subscription(subscription_id,member_id,started_on,ended_on,monthly_amount) VALUES(2,50,'2026-03-01',NULL,15);",
-            "sql": "SELECT count(*) FROM subscription WHERE subscription_id=2 AND started_on<'2026-03-01' AND (ended_on IS NULL OR ended_on>='2026-02-01');",
+            "sql": bill('2026-02-01', '2026-03-01') + " SELECT count(*) FROM invoice WHERE subscription_id=2;",
             "output": "0"
           },
           {
             "setup": "INSERT INTO subscription(subscription_id,member_id,started_on,ended_on,monthly_amount) VALUES(3,51,'2026-01-01','2026-02-01',15);",
-            "sql": "SELECT count(*) FROM subscription WHERE subscription_id=3 AND started_on<'2026-03-01' AND (ended_on IS NULL OR ended_on>='2026-02-01');",
+            "sql": bill('2026-02-01', '2026-03-01') + " SELECT count(*) FROM invoice WHERE subscription_id=3;",
             "output": "1"
           },
           {
             "setup": "INSERT INTO payment(invoice_id,amount,settled_at) VALUES(1,5,NULL);",
-            "sql": "SELECT sum(amount) FROM payment WHERE invoice_id=1 AND settled_at IS NOT NULL;",
+            "sql": "SELECT paid_amount FROM invoice_balance WHERE invoice_id=1;",
             "output": "10.00"
-          },
-          {
-            "sql": "INSERT INTO invoice(subscription_id,cycle_start,cycle_end,amount) VALUES(1,'2026-01-01','2026-02-01',19);",
-            "error": "unique"
           }
         ]
       },
@@ -216,7 +225,7 @@ export default {
         "sql-cte",
         "sql-aggregate"
       ],
-      "prompt": "A monthly charge is billed. Start at the query that bills the charge and end at the account balance report. A step is a query file, table, CTE or view the charge flows through; list each once, in order, and leave out the payment table and the CTE that sums it, which are fed by payments, not by the charge.",
+      "prompt": "A monthly charge is billed. Start at the query that bills the charge and end at the account balance report. A step is a query file, table, CTE or view the charge flows through; list each once, in order (a query comes before the table it writes), and leave out the payment table and the CTE that sums it, which are fed by payments, not by the charge.",
       "file": "views/account_balance.sql",
       "answerKey": {
         "steps": [
@@ -299,8 +308,8 @@ export default {
         "sql-null",
         "sql-joins"
       ],
-      "prompt": "An invoice with no settled payment is missing from the balance export. In views/account_balance.sql, click the join responsible.",
-      "file": "migrations/001_schema.sql",
+      "prompt": "An invoice with no settled payment is missing from the balance listing. In views/account_balance.sql, click the join responsible.",
+      "file": "views/account_balance.sql",
       "answerKey": {
         "file": "views/account_balance.sql",
         "range": [

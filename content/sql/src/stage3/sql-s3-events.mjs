@@ -3,7 +3,7 @@ export default {
   "stage": 3,
   "sizeTier": "medium",
   "briefing": {
-    "about": "The database behind an event-booking site, in layers. The migrations create events, seats, booking orders (held, confirmed or cancelled, with a hold expiry time), the seats in each order and provider payments, add constraints and indexes, then add one event, two seats and one held order. PL/pgSQL functions reserve a seat, expire old holds and record a payment, and a trigger writes to an audit table when an order's status is updated. `queries/` holds what the application runs with bound `$1` and `$2` values. A view lists seats by checking their orders, a report sums sales, a maintenance query looks for double bookings, and `security/` sets up a customer role and row-level security.",
+    "about": "The database behind an event-booking site, in layers. The migrations create events, seats, booking orders (held, confirmed or cancelled, with a hold expiry time), the seats in each order and provider payments, add constraints and indexes, then add one event, two seats and one held order. PL/pgSQL functions reserve a seat, expire old holds and record a payment, and a trigger writes to an audit table when an order's status is updated. `queries/` holds what the application runs, with `$1` and `$2` as placeholders (see sql-app). A view lists seats by their orders, a report sums sales, a maintenance query looks for double bookings, and `security/` sets up a customer role and row-level security.",
     "files": [
       {
         "path": "README.md",
@@ -70,7 +70,7 @@ export default {
         "role": "An audit table, and a trigger that records order status updates in it."
       },
       {
-        "path": "views/available_seats.sql",
+        "path": "views/seat_availability.sql",
         "role": "The `available_seats` view: seats without a blocking order."
       }
     ],
@@ -84,14 +84,18 @@ export default {
       "sql-time",
       "sql-locks",
       "sql-rls",
-      "sql-app"
+      "sql-app",
+      "sql-null",
+      "sql-aggregate",
+      "sql-cte",
+      "sql-migrations"
     ],
     "lookFor": [
-      "A seat is taken for as long as some order holds it. Compare how each place that asks \"is this seat taken?\" defines it.",
-      "Time decides a lot here. Note each comparison with `now()` or a given time, and what happens at the exact moment a hold runs out.",
-      "Follow a settlement from `record_payment` through the order update to the trigger and the view, naming each object on the way.",
-      "`IS DISTINCT FROM` and `ON CONFLICT ... WHERE` both decide when nothing should happen. Work out when each one skips.",
-      "Read the README as a set of claims, then check each claim against the files."
+      "Find each place that joins `order_seat` to `booking_order` to decide whether a seat is free (`functions/`, `maintenance/`, `views/`) and list the `status` and `hold_expires_at` conditions it uses.",
+      "Hold times are compared in `expire_holds.sql`, `confirm_order.sql`, `reserve_seats.sql` and the view. `now()` is the current time. Write down each comparison, its operator and the time it uses.",
+      "`record_payment.sql` ends by updating `booking_order`, `triggers/order_audit.sql` fires on that update, and the view reads the table. Follow one settlement through them, naming each object.",
+      "`ON CONFLICT (...) DO UPDATE ... WHERE` and `IS DISTINCT FROM` each decide when a write happens. Read both and the inputs they receive. A rule on `booking_order` also sits in `002_constraints.sql`.",
+      "A trace question lists the functions, tables and views the data passes through, once each, in the order it reaches them; a routine comes before the table it writes."
     ]
   },
   "setup": [
@@ -102,7 +106,7 @@ export default {
     "functions/expire_holds.sql",
     "functions/record_payment.sql",
     "functions/reserve_seats.sql",
-    "views/available_seats.sql"
+    "views/seat_availability.sql"
   ],
   "symbols": [
     {
@@ -178,7 +182,7 @@ export default {
       ]
     },
     {
-      "file": "views/available_seats.sql",
+      "file": "views/seat_availability.sql",
       "name": "available_seats",
       "kind": "view",
       "range": [
@@ -270,7 +274,7 @@ export default {
         "sql-routines",
         "sql-constraints"
       ],
-      "prompt": "Which outcomes follow from the seeded hold expiry and status-audit trigger?",
+      "prompt": "Which outcomes follow from the schema's hold-expiry rule, the expiry worker and the status-audit trigger?",
       "file": "triggers/order_audit.sql",
       "choices": ["The expiry worker cancels an order whose hold deadline has passed.","Updating an order to its existing status creates a status audit row.","The trigger records a status transition from held to cancelled.","A confirmed order may retain a non-NULL hold expiry."],
       "answerKey": {
@@ -308,7 +312,7 @@ export default {
         "sql-views",
         "sql-constraints"
       ],
-      "prompt": "A provider settlement arrives for a held order. Start at the routine that receives the settlement and end at the seat availability report. A step is a function, trigger function, table or view on the path; list each once, in the order it runs or is read, and leave out side tables such as payment and order_audit.",
+      "prompt": "A provider settlement arrives for a held order. Start at the routine that receives the settlement and end at the seat availability report. A step is a function, trigger function, table or view on the path; list each once, in the order it runs or is read (a routine comes before the table it writes), and leave out side tables such as payment and order_audit.",
       "file": "triggers/order_audit.sql",
       "answerKey": {
         "steps": [
@@ -325,7 +329,7 @@ export default {
             "name": "audit_order_status"
           },
           {
-            "file": "views/available_seats.sql",
+            "file": "views/seat_availability.sql",
             "name": "available_seats"
           }
         ]
@@ -361,7 +365,7 @@ export default {
           "name": "audit_order_status"
         },
         {
-          "file": "views/available_seats.sql",
+          "file": "views/seat_availability.sql",
           "name": "available_seats"
         }
       ],
@@ -386,7 +390,7 @@ export default {
         "evidence": {
           "hold": "functions/reserve_seats.sql:4-10 — the seat is locked before the held order and order-seat row are created",
           "settlement": "functions/record_payment.sql:8-10 — the settled branch confirms a held order and clears expiry without testing the expiry time",
-          "audit": "triggers/order_audit.sql:2-10 — distinct status changes create an audit row; views/available_seats.sql:4-8 — the current filter excludes confirmed only, leaving live held orders visible"
+          "audit": "triggers/order_audit.sql:2-10 — distinct status changes create an audit row; views/seat_availability.sql:4-8 — the current filter excludes confirmed only, leaving live held orders visible"
         }
       },
       "difficulty": 5,
@@ -399,10 +403,10 @@ export default {
         "sql-joins",
         "sql-views"
       ],
-      "prompt": "A seat attached to a live reservation appears in the public export. In the availability query, click the line responsible.",
-      "file": "queries/search_events.sql",
+      "prompt": "A seat that belongs to a live reservation is still listed as available. In seat_availability.sql, click the line responsible.",
+      "file": "views/seat_availability.sql",
       "answerKey": {
-        "file": "views/available_seats.sql",
+        "file": "views/seat_availability.sql",
         "range": [
           6,
           6

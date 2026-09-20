@@ -3,7 +3,7 @@ export default {
   "stage": 2,
   "sizeTier": "file",
   "briefing": {
-    "about": "A support dashboard for ticket queues. `setup/seed.sql` creates `agent`, with an `active` flag, and `ticket`, with a queue, a priority, who claimed it and when, and when it closed, then adds three agents and four tickets. `queries/report.sql` defines a view, `queue_dashboard`, as a chain of CTEs. It picks the tickets still in play, then aggregates them twice: once per queue for the backlog figures, and once per queue and agent for the claims. A left join puts the two together, missing claims get default values, and a window count shows how many staff rows each queue has.",
+    "about": "A support dashboard for ticket queues. `setup/seed.sql` creates `agent`, with an `active` flag, and `ticket`, with a queue, a priority, who claimed it and when, and when it closed, then adds three agents and five tickets. `queries/report.sql` defines a view, `queue_dashboard`, as a chain of CTEs. It picks the tickets still in play, then aggregates them twice: once per queue for the backlog figures, and once per queue and agent for the claims. A left join puts the two together, missing claims get default values, and a window count shows how many rows each queue produces.",
     "files": [
       {
         "path": "setup/seed.sql",
@@ -19,13 +19,15 @@ export default {
       "sql-null",
       "sql-aggregate",
       "sql-windows",
-      "sql-cte"
+      "sql-cte",
+      "sql-views"
     ],
     "lookFor": [
-      "The same tickets feed two aggregations with different filters and joins. Compare which tickets each one counts.",
-      "An inner join drops rows with no match; a left join keeps them with `NULL`s. Note which kind each join is and who it can drop.",
-      "`count(*) FILTER (...)` and `max` work within each group. Read the `GROUP BY` before you predict a figure.",
-      "The final join can repeat a queue's totals on several rows. Count the rows a queue produces before you read its numbers."
+      "`eligible` reads `ticket` once, and both `queue_totals` and `claims` read `eligible`. Write down the `GROUP BY` of each and which tickets each one counts.",
+      "`claims` joins `eligible` to `agent` and then has a `WHERE` of its own. List every condition a ticket must meet to reach `claims`, and whether it sits in `ON` or `WHERE`.",
+      "`staffed` joins `queue_totals` to `claims` with `LEFT JOIN ... USING (queue)`, and `display_rows` uses `coalesce(a, b)` (first non-NULL). Count the rows each queue produces at that point.",
+      "`count(*) FILTER (WHERE ...)`, `max(...)` and `count(*) OVER (PARTITION BY queue)` each work on a different set of rows. For each one, name the set.",
+      "Follow each ticket in `setup/seed.sql` through every CTE and write down which CTEs keep it."
     ]
   },
   "setup": [
@@ -53,7 +55,7 @@ export default {
       },
       "verify": {
         "mutation": {"line": 30, "text": "    WHERE true"},
-        "check": {"sql": "INSERT INTO ticket VALUES (24,'sales',2,3,'2026-03-02+00',NULL); SELECT open_count || '/' || count(*) FILTER (WHERE agent_name = 'Inactive') FROM queue_dashboard WHERE queue = 'sales' GROUP BY open_count;", "output": "2/0"}
+        "check": {"sql": "SELECT open_count || '/' || count(*) FILTER (WHERE agent_name = 'Inactive') FROM queue_dashboard WHERE queue = 'sales' GROUP BY open_count;", "output": "2/0"}
       }
     },
     {
@@ -158,25 +160,25 @@ export default {
       "rubric": [
         {
           "id": "backlog",
-          "point": "Explains that eligible filters closed tickets before queue_totals counts the backlog.",
+          "point": "Explains that queue_totals counts every open ticket of a queue, including tickets nobody has claimed, while claims keeps only tickets that match an agent, so unclaimed tickets add to the backlog but to no claim count.",
           "weight": 2
         },
         {
-          "id": "claims",
-          "point": "Explains that claims joins a ticket to an agent and applies the active-agent predicate at a separate grain.",
+          "id": "inactive",
+          "point": "Explains that the active-agent predicate in claims drops tickets held by an inactive agent from the claim figures, while queue_totals still counts them.",
           "weight": 2
         },
         {
           "id": "display",
-          "point": "Explains how the final left join and coalesce preserve a queue without a staffed claim row.",
+          "point": "Explains that the two aggregates have different grains (per queue, and per queue and agent) and that the final LEFT JOIN keeps a queue with no claim row, with coalesce supplying only the placeholder label and the zero.",
           "weight": 2
         }
       ],
       "verify": {
         "evidence": {
-          "backlog": "queries/report.sql:3-19 — eligible rows feed the one-row-per-queue aggregate",
-          "claims": "queries/report.sql:20-31 — claims joins the agent relation and filters active agents",
-          "display": "queries/report.sql:32-68 — the dashboard left joins the aggregates and supplies a display label"
+          "backlog": "queries/report.sql:3-19 — queue_totals counts every eligible ticket of a queue, claimed or not, in one row per queue; claims (20-31) inner joins agent on claimed_by, so a NULL claimed_by never matches",
+          "inactive": "queries/report.sql:30 — WHERE a.active removes the inactive agent's claim rows; the same ticket (seed ticket 24) is still counted at line 15",
+          "display": "queries/report.sql:32-53 — queue_totals left joins claims (one row per queue and agent) and display_rows applies coalesce only to the claim columns after the join"
         }
       }
     }
@@ -225,6 +227,15 @@ export default {
       "range": [
         32,
         43
+      ]
+    },
+    {
+      "file": "queries/report.sql",
+      "name": "display_rows",
+      "kind": "cte",
+      "range": [
+        44,
+        53
       ]
     },
     {

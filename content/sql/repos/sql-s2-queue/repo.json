@@ -50,6 +50,15 @@
     },
     {
       "file": "queries/report.sql",
+      "name": "display_rows",
+      "kind": "cte",
+      "range": [
+        44,
+        53
+      ]
+    },
+    {
+      "file": "queries/report.sql",
       "name": "queue_ranked",
       "kind": "cte",
       "range": [

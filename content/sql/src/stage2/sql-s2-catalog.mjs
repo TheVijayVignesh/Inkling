@@ -21,13 +21,15 @@ export default {
       "sql-cte",
       "sql-windows",
       "sql-aggregate",
-      "sql-joins"
+      "sql-joins",
+      "sql-views"
     ],
     "lookFor": [
-      "A row can drop out at any CTE. To explain a missing product, follow it one step at a time and find the first filter it fails.",
-      "`->` and `->>` both read from JSON but return different types. Keep track of which one feeds each later step.",
-      "`@>` asks whether one JSON value contains another. Decide which `attrs` objects pass that test, and why.",
-      "`NULL` is not a value you can compare. Watch how each `WHERE` and `CASE` treats a product with no price."
+      "`report.sql` is one `WITH` of seven CTEs, each reading the one before it. For each, write down what it reads from, which rows it keeps and which columns it adds.",
+      "`active_products` reads `color` and `tags` out of `attrs` with two different arrows. Note the type each returns, then read the `@>` test in `matching_products`.",
+      "`classified` has a `CASE` and `coalesce(a, b)` (its first argument that is not NULL) around `jsonb_array_length` (the number of items in a JSON array). Read them in order.",
+      "`ranked` numbers rows with `row_number()`, `facet_totals` groups by `color`, and `enriched` joins both with `USING (color)`. Compare the row count before and after each.",
+      "Pick one product from `setup/seed.sql` and follow it through every CTE to the last `SELECT`. `CREATE TEMP VIEW` makes a view that lasts only for this session."
     ]
   },
   "setup": [
@@ -43,7 +45,7 @@ export default {
         "sql-null"
       ],
       "prompt": "The old blue mug is cheaper than the current mug, yet it never appears in the catalog search. In report.sql, click the line responsible for its omission.",
-      "file": "setup/seed.sql",
+      "file": "queries/report.sql",
       "difficulty": 2,
       "hints": [],
       "answerKey": {
@@ -87,7 +89,7 @@ export default {
       "concepts": [
         "sql-jsonb"
       ],
-      "prompt": "What value does attrs->>'color' return for product 4, whose attrs object has no color key?",
+      "prompt": "What value does attrs->>'color' return for product 4, whose attrs object has no color key? Write NULL if there is no value.",
       "file": "queries/report.sql",
       "difficulty": 3,
       "hints": [],
@@ -95,7 +97,11 @@ export default {
         "accept": [
           "∅",
           "NULL",
-          "(null)"
+          "(null)",
+          "NULL value",
+          "SQL NULL",
+          "it returns NULL",
+          "returns NULL"
         ],
         "match": "text"
       },
@@ -115,11 +121,11 @@ export default {
         "sql-jsonb",
         "sql-null"
       ],
-      "prompt": "Which product rows satisfy candidates before the price filter?",
+      "prompt": "Which products reach the price filter in the priced CTE?",
       "file": "queries/report.sql",
       "difficulty": 4,
       "hints": [],
-      "choices": ["The active Mug.","The retired Old mug.","The active Lamp.","Only retired rows satisfy the active blue-product filter."],
+      "choices": ["The active Mug.","The retired Old mug.","The active Lamp.","The Unlabeled item, whose attrs object is empty."],
       "answerKey": {
         "correct": [0]
       },

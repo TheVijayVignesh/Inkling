@@ -20,13 +20,15 @@ export default {
       "sql-aggregate",
       "sql-time",
       "sql-cte",
-      "sql-expressions"
+      "sql-expressions",
+      "sql-views"
     ],
     "lookFor": [
-      "An outer join keeps rows with no match and fills the gaps with `NULL`. Follow such a row through every later CTE and check whether it survives.",
-      "`count` and `sum` treat `NULL` and empty groups in their own ways. Note where `coalesce` steps in, and what the value is before it does.",
-      "Months are cut in UTC. Work out which month a timestamp near midnight with an offset lands in.",
-      "`IS NOT DISTINCT FROM` matches two `NULL`s where `=` does not. Think about why the regional join needs it."
+      "Follow each seed customer from `invoice_rows` through `month_rows`, `monthly` and `display_rows` to the last `SELECT`, writing down its row, or the absence of a row, at each step.",
+      "`sum(total) FILTER (WHERE state = 'paid')` adds only the rows that pass its condition, and `coalesce(a, b)` gives its first non-NULL argument. Find each one and the values it reads.",
+      "`invoice_rows` converts with `AT TIME ZONE 'UTC'` and `month_rows` cuts a month with `date_trunc`. Write down the month each seed invoice lands in.",
+      "`regional` totals by month and region, and `display_rows` joins it back with `IS NOT DISTINCT FROM` (two NULLs match). Read the `WHERE` in `regional` and every condition of that join.",
+      "The view ends in a `SELECT ... FROM display_rows` with its own clause. Read it and list which rows of `display_rows` can reach the output."
     ]
   },
   "setup": [
@@ -42,7 +44,7 @@ export default {
         "sql-null",
         "sql-joins"
       ],
-      "prompt": "Finance analysts say customers without invoices vanish; in report.sql, locate the report condition that removes their grouped row.",
+      "prompt": "Customers without invoices do not appear in the view's output. In report.sql, click the line in the view's final statement that removes their row.",
       "file": "queries/report.sql",
       "difficulty": 2,
       "hints": [],
@@ -71,7 +73,7 @@ export default {
         "sql-time",
         "sql-aggregate"
       ],
-      "prompt": "For customer 1 (Asha), insert a March 1, 2026 open invoice for 8.00 and correct it to 9.00. What invoice count and open total does March show?",
+      "prompt": "For customer 1 (Asha), insert one open invoice for 8.00 issued at 2026-03-01 00:00 UTC, then change that same invoice's total to 9.00 with an UPDATE. What invoice count and open total does March show?",
       "file": "queries/report.sql",
       "difficulty": 2,
       "hints": [],
@@ -95,7 +97,7 @@ export default {
         "sql-time",
         "sql-null"
       ],
-      "prompt": "For customer 1, what does the uncoalesced paid FILTER sum return for the UTC February bucket?",
+      "prompt": "For customer 1 and the UTC February month, what does sum(total) FILTER (WHERE state = 'paid') return before any coalesce? Write NULL if there is no value.",
       "file": "queries/report.sql",
       "difficulty": 3,
       "hints": [],
@@ -103,7 +105,11 @@ export default {
         "accept": [
           "∅",
           "NULL",
-          "(null)"
+          "(null)",
+          "NULL value",
+          "SQL NULL",
+          "it returns NULL",
+          "returns NULL"
         ],
         "match": "text"
       },
@@ -180,7 +186,7 @@ export default {
         },
         {
           "id": "filter",
-          "point": "Explains why the outer month predicate removes that group and what the filtered sums display.",
+          "point": "Explains why the final month predicate removes that group, and that the paid and open sums, NULL where no row matches, are displayed as 0.00 through coalesce.",
           "weight": 2
         }
       ],

@@ -19,10 +19,10 @@ export default {
       },
       {
         "path": "migrations/002_seed.sql",
-        "role": "Adds two applications and three reviews, then moves the application id sequence on."
+        "role": "Adds two applications and three reviews, then a `DO` block calls `setval` on one sequence."
       },
       {
-        "path": "reports/decision_audit.sql",
+        "path": "reports/audit_report.sql",
         "role": "The `decision_audit` view: review counts per application joined onto the applications."
       }
     ],
@@ -35,20 +35,22 @@ export default {
       "sql-cte",
       "sql-views",
       "sql-null",
-      "sql-migrations"
+      "sql-migrations",
+      "sql-relations"
     ],
     "lookFor": [
-      "Constraints are rules the database enforces on every write. For each one in the schema, think of an insert it would refuse.",
-      "`coalesce` only helps if a row reaches it. Work out whether a `NULL` count can ever get there.",
-      "Follow a recommendation from the function call into the table and on to the view, naming each object it passes through.",
-      "Identity columns hand out the next number from a sequence. Note how the seed affects the number a later insert gets."
+      "`001_schema.sql` puts rules on most columns and one on the pair `(application_id, reviewer)`. For each `CHECK`, `UNIQUE`, `REFERENCES` and `DEFAULT`, write down one insert it accepts and one it refuses.",
+      "`002_seed.sql` inserts some rows with an id and some without, then a `DO` block calls `setval`. An identity column takes its next number from a sequence; find which columns do and which sequence is moved.",
+      "`record_application_review` declares a variable, inserts a row and stores its id with `RETURNING ... INTO`. List what it checks before the insert and what it hands back.",
+      "In `audit_report.sql` a CTE counts with `count(*) FILTER (WHERE ...)`, and the view reads it with `coalesce` and `JOIN ... USING`. Say what each part reads for an application that has reviews and one that has none.",
+      "A trace question lists the functions, tables, CTEs and views the data passes through, once each, in the order it reaches them; a routine comes before the table it writes."
     ]
   },
   "setup": [
     "migrations/001_schema.sql",
     "migrations/002_seed.sql",
     "functions/record_review.sql",
-    "reports/decision_audit.sql"
+    "reports/audit_report.sql"
   ],
   "symbols": [
     {
@@ -79,7 +81,7 @@ export default {
       ]
     },
     {
-      "file": "reports/decision_audit.sql",
+      "file": "reports/audit_report.sql",
       "name": "review_counts",
       "kind": "cte",
       "range": [
@@ -88,7 +90,7 @@ export default {
       ]
     },
     {
-      "file": "reports/decision_audit.sql",
+      "file": "reports/audit_report.sql",
       "name": "decision_audit",
       "kind": "view",
       "range": [
@@ -122,8 +124,8 @@ export default {
         "sql-aggregate",
         "sql-joins"
       ],
-      "prompt": "After the review migration and fixture rows are loaded, what audit summary is reported for the first application?",
-      "file": "reports/decision_audit.sql",
+      "prompt": "After the review migration and fixture rows are loaded, what audit summary is reported for application 1?",
+      "file": "reports/audit_report.sql",
       "choices": ["pending|1|1|0","accepted|1|1|0","pending|2|1|0","pending|2|0|1"],
       "answerKey": {
         "correct": 2
@@ -146,19 +148,21 @@ export default {
         "sql-dml",
         "sql-routines"
       ],
-      "prompt": "The review routine adds a third reviewer to application 1 after the seed migration. What review_id does it return?",
+      "prompt": "After both migrations have run, a new application is inserted with only a learner_email, and the review routine is then called for it with reviewer r3 and recommendation accept. Which application_id did the new application get, and which review_id does the routine return? Write the two numbers separated by one space.",
       "file": "functions/record_review.sql",
       "answerKey": {
         "accept": [
-          "4"
+          "3 4",
+          "3,4"
         ],
-        "match": "number"
+        "match": "text"
       },
       "verify": {
         "checks": [
           {
-            "sql": "SELECT record_application_review(1,'r3','accept');",
-            "output": "4"
+            "setup": "INSERT INTO application_record(learner_email) VALUES ('new@example.test');",
+            "sql": "SELECT application_id || ' ' || record_application_review(application_id,'r3','accept') FROM application_record WHERE learner_email = 'new@example.test';",
+            "output": "3 4"
           }
         ]
       },
@@ -172,7 +176,7 @@ export default {
         "sql-dml",
         "sql-constraints"
       ],
-      "prompt": "Which outcomes follow when an application is inserted and review integrity constraints are exercised?",
+      "prompt": "Which statements about inserting applications and reviews are true?",
       "file": "migrations/001_schema.sql",
       "choices": ["A review may reference an application id that does not exist.","A new application without an explicit state receives pending.","A recommendation outside accept, decline, or hold is rejected.","The same reviewer may submit twice for one application."],
       "answerKey": {
@@ -210,8 +214,8 @@ export default {
         "sql-aggregate",
         "sql-constraints"
       ],
-      "prompt": "A reviewer records a recommendation. Start at the routine the reviewer calls and end at the audit report. A step is a function, table, CTE or view the data passes through; list each once, in the order the data reaches it.",
-      "file": "reports/decision_audit.sql",
+      "prompt": "A reviewer records a recommendation. Start at the routine the reviewer calls and end at the audit report. A step is a function, table, CTE or view the data passes through; list each once, in the order the data reaches it, so a routine comes before the table it writes.",
+      "file": "reports/audit_report.sql",
       "answerKey": {
         "steps": [
           {
@@ -223,11 +227,11 @@ export default {
             "name": "application_review"
           },
           {
-            "file": "reports/decision_audit.sql",
+            "file": "reports/audit_report.sql",
             "name": "review_counts"
           },
           {
-            "file": "reports/decision_audit.sql",
+            "file": "reports/audit_report.sql",
             "name": "decision_audit"
           }
         ]
@@ -248,7 +252,7 @@ export default {
         "sql-constraints"
       ],
       "prompt": "Explain how reviewer identity and recommendation constraints protect the write path and how the resulting grouped counts reach the audit view, including why zero-review applications are absent.",
-      "file": "reports/decision_audit.sql",
+      "file": "reports/audit_report.sql",
       "task": "data-flow",
       "graderContext": [
         {
@@ -260,7 +264,7 @@ export default {
           "name": "record_application_review"
         },
         {
-          "file": "reports/decision_audit.sql",
+          "file": "reports/audit_report.sql",
           "name": "review_counts"
         }
       ],
@@ -285,7 +289,7 @@ export default {
         "evidence": {
           "integrity": "migrations/001_schema.sql:9-17 — foreign key, recommendation check and composite uniqueness constrain reviews",
           "write": "functions/record_review.sql:10-14 — the insert captures and returns review_id",
-          "join": "reports/decision_audit.sql:10-16 — current join requires a review_counts row; the coalesced counts describe the zero-count behavior after a left-join repair"
+          "join": "reports/audit_report.sql:10-16 — current join requires a review_counts row; the coalesced counts describe the zero-count behavior after a left-join repair"
         }
       },
       "difficulty": 5,
@@ -297,10 +301,10 @@ export default {
       "concepts": [
         "sql-joins"
       ],
-      "prompt": "A newly submitted application with no reviews is missing from the export. In the report query, click the join responsible.",
-      "file": "migrations/001_schema.sql",
+      "prompt": "A newly submitted application with no reviews is missing from the audit. In audit_report.sql, click the join responsible.",
+      "file": "reports/audit_report.sql",
       "answerKey": {
-        "file": "reports/decision_audit.sql",
+        "file": "reports/audit_report.sql",
         "range": [
           15,
           15

@@ -93,7 +93,7 @@
       ]
     },
     {
-      "file": "views/available_seats.sql",
+      "file": "views/seat_availability.sql",
       "name": "available_seats",
       "kind": "view",
       "range": [
