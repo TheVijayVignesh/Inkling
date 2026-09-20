@@ -346,7 +346,7 @@ const entries = [
       {
         key: 'g',
         type: 'mcq',
-        prompt: `The second statement fails with: invalid input syntax for type integer: "ten". Which statements does the app run?\n\n${F(tabG)}`,
+        prompt: `The second statement fails with: invalid input syntax for type integer: "ten". Which statements does the app run? A statement that fails still counts as run.\n\n${F(tabG)}`,
         choices: ['Statements 1 and 2 only', 'Statements 1, 3 and 4', 'All four', 'Statement 1 only'],
         answerKey: { correct: 0 },
         difficulty: 3,
@@ -617,7 +617,7 @@ const entries = [
       {
         key: 'c',
         type: 'short_answer',
-        prompt: `How many cities does the final query return? Type the number.\n\n${F(whereC)}`,
+        prompt: `How many stalls does the final query return? Type the number.\n\n${F(whereC)}`,
         answerKey: { accept: ['3'], match: 'number' },
         difficulty: 3,
         hints: ['Put in the parentheses that AND-before-OR implies, then check each row.'],
@@ -1019,7 +1019,7 @@ const entries = [
         },
         {
           kind: 'guess',
-          prompt: 'What does the last query return for `pinned`?',
+          prompt: 'The column list `(body)` fills only `body`, and `DEFAULT true` is the value `pinned` gets when an INSERT leaves it out. What does the last query return for `pinned`?',
           code: insGuess,
           choices: ['true', 'false', 'Nothing: it is empty (NULL)'],
           correct: 0,
@@ -1029,7 +1029,7 @@ const entries = [
         {
           kind: 'explain',
           title: 'Make the table',
-          text: '`CREATE TABLE task (...)` gives the table name and then, in parentheses, one entry per column: a name and a type, separated by commas. A column can also have a default, the value used whenever an INSERT doesn\'t give one: `done boolean DEFAULT false` means new tasks start not done. A column without a DEFAULT gets NULL, no value, when an INSERT leaves it out. Creating a table that already exists is an error, which is why every lesson example starts in a fresh, empty database. The statement reports CREATE.',
+          text: '`CREATE TABLE task (...)` gives the table name and then, in parentheses, one entry per column: a name and a type, separated by commas. A column can also have a default, the value used whenever an INSERT doesn\'t give one: `done boolean DEFAULT false` means new tasks start not done. A column without a DEFAULT gets NULL, no value, when an INSERT leaves it out. Writing NULL yourself stores NULL: it does not trigger the default. Creating a table that already exists is an error, which is why every lesson example starts in a fresh, empty database. The statement reports CREATE.',
           code: 'CREATE TABLE task (title text, done boolean DEFAULT false, minutes int);',
         },
         {
@@ -1108,7 +1108,7 @@ const entries = [
       {
         key: 'd',
         type: 'spot_error',
-        prompt: `The script should store one city (Lima, 9.7 million people), but the INSERT fails with: invalid input syntax for type numeric: "Lima". Click the line responsible.\n\n${F(insD)}`,
+        prompt: `The script should store one city (Lima, 9.7 million people), but the INSERT fails with: invalid input syntax for type numeric: "Lima". Click a line responsible (either line of the INSERT is accepted).\n\n${F(insD)}`,
         answerKey: { lines: [2, 3] },
         difficulty: 3,
         hints: ['Compare the order of the named columns with the order of the values.'],

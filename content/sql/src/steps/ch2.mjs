@@ -120,7 +120,7 @@ export default {
     ),
     explain(
       'Counting over a LEFT JOIN',
-      'To count each customer\'s orders, with 0 for those with none, LEFT JOIN and GROUP BY, and count a column of the right table: `count(o.id)` skips the NULL of the null-extended row, so Ben gets 0, while `count(*)` counts that row and says 1. Here GROUP BY lists only `c.id`, yet `c.name` is allowed: when GROUP BY lists a table\'s primary key, that table\'s other columns are allowed too, because the key fixes them. Without the key, list `c.name` as well.',
+      'To count each customer\'s orders, with 0 for those with none, LEFT JOIN and GROUP BY, and count a column of the right table: `count(o.id)` skips the NULL of the null-extended row, so Ben gets 0, while `count(*)` counts that row and says 1. Here GROUP BY lists only `c.id`, yet `c.name` is allowed: when GROUP BY lists a table\'s primary key, that table\'s other columns are allowed too, because the key fixes them. A foreign key such as `o.customer_id` does not do this for another table\'s columns; only a table\'s own primary key does. Without the key, list `c.name` as well.',
       L('CREATE TABLE customer (id int PRIMARY KEY, name text);', 'CREATE TABLE ord (id int PRIMARY KEY, customer_id int);', "INSERT INTO customer VALUES (1, 'Ada'), (2, 'Ben'), (3, 'Cy');", 'INSERT INTO ord VALUES (10, 1), (11, 1), (12, 3);', 'SELECT c.name, count(*) AS all_rows, count(o.id) AS orders', 'FROM customer c LEFT JOIN ord o ON o.customer_id = c.id', 'GROUP BY c.id ORDER BY c.name;'),
       'Ada|2|2\nBen|1|0\nCy|1|1',
     ),
@@ -186,7 +186,7 @@ export default {
     ),
     explain(
       'Many values: IN and ANY',
-      '`x IN (SELECT ...)` is true when x equals any value the subquery returns, which may be many rows of one column. It is how you filter by a set of ids, as in the first query: the players of the Oslo teams. `x = ANY (array)` means the same with an array on the right, a list of values held in one value and written `ARRAY[2, 3]`: the second query is `team_id IN (2, 3)`. Applications often pass such an array as a single parameter. A NULL never matches, either way. `IN (subquery)` is the same as `= ANY (subquery)`.',
+      '`x IN (SELECT ...)` is true when x equals any value the subquery returns, which may be many rows of one column. It is how you filter by a set of ids, as in the first query: the players of the Oslo teams. `x = ANY (array)` means the same with an array on the right, a list of values held in one value and written `ARRAY[2, 3]`: the second query is `team_id IN (2, 3)`. Applications often pass such an array as a single parameter. A NULL never matches, either way: a NULL row value finds nothing, and a NULL element in the array (`ARRAY[2, NULL]`) equals nothing, not even a NULL row. `IN (subquery)` is the same as `= ANY (subquery)`.',
       L('CREATE TABLE team (id int, city text);', 'CREATE TABLE player (name text, team_id int);', "INSERT INTO team VALUES (1, 'Oslo'), (2, 'Rome'), (3, 'Oslo');", "INSERT INTO player VALUES ('Ana', 1), ('Bo', 2), ('Cy', 3), ('Di', 3);", "SELECT name FROM player WHERE team_id IN (SELECT id FROM team WHERE city = 'Oslo')", '  ORDER BY name;', 'SELECT name FROM player WHERE team_id = ANY (ARRAY[2, 3]) ORDER BY name;'),
       'Ana\nCy\nDi\nBo\nCy\nDi',
     ),
@@ -252,19 +252,19 @@ export default {
     ),
     explain(
       'A CTE is still a set of rows',
-      'Joining with a CTE follows the usual join rules: a row appears once per match. Here `big` holds the people with an invoice over 100, Ada and Ben. Joining all invoices to big on the customer keeps every invoice whose customer is in big: Ada\'s two and Ben\'s one, so the count is 3, not 2. Aggregates follow the usual rules too: `WHERE t > avg(t)` fails, because an aggregate can\'t be used in WHERE; compute it in a scalar subquery, as in the previous part.',
+      'Joining with a CTE follows the usual join rules: a row appears once per match. A CTE keeps duplicate rows like any query: `big` has one row per invoice over 100, so a customer with two such invoices would appear twice in it, and each of their invoices would then match twice. Here `big` holds Ada and Ben once each. Joining all invoices to big on the customer keeps every invoice whose customer is in big: Ada\'s two and Ben\'s one, so ids 1, 2 and 3 come back (3 rows, not 2). Aggregates follow the usual rules too: `WHERE t > avg(t)` fails, because an aggregate can\'t be used in WHERE; compute it in a scalar subquery, as in the previous part.',
       L('CREATE TABLE invoice (id int, customer text, total int);', "INSERT INTO invoice VALUES (1, 'Ada', 120), (2, 'Ada', 80), (3, 'Ben', 200),", "  (4, 'Cy', 90);", 'WITH big AS (SELECT customer FROM invoice WHERE total > 100)', 'SELECT i.id FROM invoice i JOIN big b ON b.customer = i.customer', 'ORDER BY i.id;'),
       '1\n2\n3',
     ),
     explain(
       'Several CTEs in one WITH',
-      'Write several CTEs in one WITH, separated by commas, with no second WITH. Each can read the CTEs written above it, so a long query becomes a pipeline you read from the top: `totals` sums per category, `big` keeps the large totals, and the final SELECT reads `big`. A CTE can\'t read one written below it: that fails with relation "big" does not exist. When a result is wrong, check the steps in order and find the first CTE whose rows are already wrong, or whose rows have disappeared.',
+      'Write several CTEs in one WITH, separated by commas, with no second WITH. Each can read the CTEs written above it, so a long query becomes a pipeline you read from the top: `totals` sums per category, `big` keeps the large totals, and the final SELECT reads `big`. A CTE can\'t read one written below it: that fails with relation "big" does not exist. Each CTE name in one WITH must be unique: a second CTE called `totals` is an error. When a result is wrong, check the steps in order and find the first CTE whose rows are already wrong, or whose rows have disappeared.',
       L('CREATE TABLE sale (cat text, amount int);', "INSERT INTO sale VALUES ('toy', 10), ('toy', 30), ('book', 12), ('food', 50);", 'WITH totals AS (', '  SELECT cat, sum(amount) AS t FROM sale GROUP BY cat', '), big AS (', '  SELECT cat, t FROM totals WHERE t >= 40', ')', 'SELECT cat FROM big ORDER BY cat;'),
       'food\ntoy',
     ),
     explain(
       'A CTE that changes data',
-      'A CTE can change data. `DELETE FROM job WHERE ...` removes rows, and `RETURNING id` makes it hand back the removed rows like a SELECT (Chapter 3 covers both). Name it in WITH and the next statement can use those rows: `moved` deletes the finished jobs and the INSERT copies their ids into `done`, moving rows in one statement. All parts see one snapshot of the database and talk only through RETURNING, so the second statement\'s main query still counts the row that its CTE deletes. A data-modifying CTE always runs once to the end, even if nothing reads it.',
+      'A CTE can change data. `DELETE FROM job WHERE ...` removes rows, and `RETURNING id` makes it hand back the removed rows like a SELECT (Chapter 3 covers both). Name it in WITH and the next statement can use those rows: `moved` deletes the finished jobs and the INSERT copies their ids into `done`, moving rows in one statement. All parts see one snapshot of the database (its state when the statement began) and talk only through RETURNING, so the last statement prints 1: its main query still counts the bad job that its CTE deletes. A data-modifying CTE always runs once to the end, even if nothing reads it.',
       L('CREATE TABLE job (id int, state text);', 'CREATE TABLE done (id int);', "INSERT INTO job VALUES (1, 'ok'), (2, 'bad'), (3, 'ok');", 'WITH moved AS (', "  DELETE FROM job WHERE state = 'ok' RETURNING id", ')', 'INSERT INTO done SELECT id FROM moved;', 'SELECT (SELECT count(*) FROM job) AS jobs, (SELECT count(*) FROM done) AS done;', 'WITH gone AS (DELETE FROM job RETURNING id) SELECT count(*) FROM job;'),
       '1|2\n1',
     ),
@@ -281,7 +281,7 @@ export default {
       'Ben\nCy\nEve',
     ),
     watch('Run the statements one at a time. The seed finds root (depth 0). Round 1 finds the folders whose parent is root, docs and img (depth 1); round 2 finds cv inside docs (depth 2); round 3 finds nothing, so it stops: root 0, docs 1, cv 2, img 1.'),
-    gotcha('If the data has a loop, such as two folders that are each other\'s parent, UNION ALL keeps finding rows and the query never ends. Stop it with `WHERE depth < 10`, with UNION instead of UNION ALL when the repeated rows are identical, or with PostgreSQL\'s `CYCLE id SET is_cycle USING path` after the CTE.'),
+    gotcha('If the data has a loop, such as two folders that are each other\'s parent, UNION ALL keeps finding rows and the query never ends. Stop it with `WHERE depth < 10`, with UNION instead of UNION ALL when the repeated rows are identical, or with PostgreSQL\'s `CYCLE id SET is_cycle USING path` after the CTE, which stops a branch once an id repeats on its path and flags it in is_cycle.'),
     recap('`WITH name AS (query)` names a query for one statement; several CTEs are comma-separated and each reads the ones above it. A CTE joins and aggregates like any table.', 'A CTE with DELETE ... RETURNING moves rows in one statement; all parts share one snapshot.', 'WITH RECURSIVE: the seed runs once, the recursive term runs on the last round\'s rows, until a round is empty.', 'The join in the recursive term decides the direction of the walk.'),
   ],
   'sql-windows': [

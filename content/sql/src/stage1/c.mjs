@@ -562,7 +562,7 @@ SELECT booking_id FROM held_booking ORDER BY booking_id;`,
     {
       key: 'b',
       type: 'mcq',
-      prompt: `What do the two SELECT statements print, in order?\n\n${fence(saleScript('CREATE MATERIALIZED VIEW', 'REFRESH MATERIALIZED VIEW sale_total;'))}`,
+      prompt: `What do the two SELECT statements print, in order?\n\n${fence(saleScript('CREATE MATERIALIZED VIEW', 'REFRESH MATERIALIZED VIEW pay_total;'))}`,
       choices: ['20, then 45', '45, then 80', '20, then 80', '45, then 45'],
       answerKey: { correct: 0 },
       difficulty: 2,
@@ -1403,7 +1403,7 @@ SELECT note_id, body FROM note ORDER BY note_id;
     {
       key: 'c',
       type: 'spot_error',
-      prompt: `Tenant 20 must see only its own invoices (2 and 3). The role tenant_owner owns the table (it runs the migrations) and is also the role the application connects as, and the application sees invoice 1 as well. Without changing who owns the table, click the line responsible.\n\n${fence(invoiceScript('ALTER TABLE invoice ENABLE ROW LEVEL SECURITY;'))}`,
+      prompt: `Tenant 20 must see only its own invoices (2 and 3). The role tenant_owner owns the table (it runs the migrations) and is also the role the application connects as, and the application sees invoice 1 as well. Without changing who owns the table, click the line that must be extended.\n\n${fence(invoiceScript('ALTER TABLE invoice ENABLE ROW LEVEL SECURITY;'))}`,
       answerKey: { lines: [5] },
       difficulty: 3,
       hints: ['ENABLE alone does not bind the table owner. Which ALTER TABLE option does?'],
@@ -1687,7 +1687,7 @@ INSERT INTO task VALUES (1, 'ana', 'open'), (2, 'ana', 'done'), (3, 'bo', 'open'
     {
       key: 'g',
       type: 'multi_select',
-      prompt: `Table task has the columns (id, owner, status). A request for ana's open tasks (open = true) also returns tasks it should not, because the code below joins the two conditions with OR instead of AND. A regression test seeds rows and asserts which ids come back. Which seed rows must the test include so that it fails with this code and passes after the OR is changed to AND?\n\n${jsFence(`const sql = \x60SELECT id FROM task WHERE owner = $1 \${open ? "OR status = 'open'" : ''}\x60;
+      prompt: `Table task has the columns (id, owner, status). A request for ana's open tasks (open = true) also returns tasks it should not, because the code below joins the two conditions with OR instead of AND. A regression test seeds rows and asserts which ids come back. Which seed rows make the test fail with this code but pass after the OR is changed to AND? (A row that both versions treat the same does not count.)\n\n${jsFence(`const sql = \x60SELECT id FROM task WHERE owner = $1 \${open ? "OR status = 'open'" : ''}\x60;
 await db.query(sql, ['ana']);`)}`,
       choices: ["a task of ana's with status 'open'", "a task of bo's with status 'open'", "a task of ana's with status 'done'", "a task of bo's with status 'done'"],
       answerKey: { correct: [1, 2] },

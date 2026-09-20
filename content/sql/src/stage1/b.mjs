@@ -1528,7 +1528,7 @@ SELECT account_id, balance FROM account ORDER BY account_id;
       {
         key: 'f',
         type: 'short_answer',
-        prompt: f('How many of the tables a, b and c exist after the script has run?', tDdl),
+        prompt: f('How many of the tables a, b and c exist after the script has run? (`information_schema.tables` lists the existing tables, and `current_schema()` is the schema in use.)', tDdl),
         answerKey: { accept: ['2'], match: 'number' },
         difficulty: 4,
         hints: [],

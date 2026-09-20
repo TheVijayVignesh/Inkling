@@ -594,7 +594,7 @@ LIMIT 2 OFFSET 1;
       {
         key: 'd',
         type: 'mcq',
-        prompt: `The board must list the most recently completed tasks first, with unfinished tasks (NULL \`done_at\`) at the bottom, ties broken by \`id\`. Which \`ORDER BY\` clause does that?\n\n${F(fltDdata)}`,
+        prompt: `The board must list the most recently completed tasks first, with unfinished tasks (NULL \`done_at\`) at the bottom, ties broken by \`id\`. Which \`ORDER BY\` clause does that? (\`x IS NULL\` is true when x has no value, and true sorts after false.)\n\n${F(fltDdata)}`,
         choices: [
           '`ORDER BY done_at DESC, id`',
           '`ORDER BY done_at ASC NULLS LAST, id`',
@@ -1177,7 +1177,7 @@ ORDER BY t.name, p.name;
       {
         key: 'a',
         type: 'fill_blank',
-        prompt: `Fill the blank so every product appears in the result, including the ones that were never sold.\n\n${F(jnA)}`,
+        prompt: `Fill the blank so every product appears in the result, including the ones that were never sold. (\`REFERENCES product\` makes \`sku\` a foreign key: each sale's sku must match a product's key.)\n\n${F(jnA)}`,
         answerKey: { blanks: [['LEFT', 'LEFT OUTER', 'FULL', 'FULL OUTER']] },
         difficulty: 1,
         hints: [],
@@ -1286,7 +1286,7 @@ ORDER BY t.name, p.name;
       {
         key: 'h',
         type: 'spot_error',
-        prompt: `Ada was billed 150 and has paid 150 (60 + 40 on order 1, 50 on order 2). The report should show Ada|150|150, but billed comes out too high. Click the line responsible.\n\n${F(jnH)}`,
+        prompt: `Ada was billed 150 and has paid 150 (60 + 40 on order 1, 50 on order 2). The report should show Ada|150|150, but billed comes out too high. Click the line that makes each order count more than once.\n\n${F(jnH)}`,
         answerKey: { lines: [6] },
         difficulty: 5,
         hints: ['How many joined rows does order 1 produce, and what does sum(o.total) do with each of them?'],

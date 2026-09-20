@@ -55,7 +55,7 @@ export default {
     ),
     explain(
       'How SQL lessons work here',
-      'SQL lessons have the same parts as all lessons: a warm-up guess that is never scored, explanations with examples you can run, Watch it run, a Watch out part with the common mistake, a recap, and then the checks, which count towards mastering the topic. Every check can be answered from what the lesson taught. Under each lesson, the Experiment console runs your own SQL in a fresh database: change an example, add a row, and see how the answer changes.',
+      'SQL lessons have the same parts as all lessons: a warm-up guess that is never scored, explanations with examples you can run, Watch it run, a Watch out part with the common mistake, a recap, and then the checks, which count towards mastering the topic. Every check can be answered from what the lesson taught. In a spot-the-error check you click a line of the whole script as shown, counted from 1; where more than one line of the broken statement could be blamed, each of them is accepted. Under each lesson, the Experiment console runs your own SQL in a fresh database.',
     ),
     {
       kind: 'selfcheck',

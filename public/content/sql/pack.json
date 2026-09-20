@@ -821,7 +821,7 @@
         },
         {
           "kind": "guess",
-          "prompt": "What does the last query return for `pinned`?",
+          "prompt": "The column list `(body)` fills only `body`, and `DEFAULT true` is the value `pinned` gets when an INSERT leaves it out. What does the last query return for `pinned`?",
           "code": "CREATE TABLE note (body text, pinned boolean DEFAULT true);\nINSERT INTO note (body) VALUES ('hi');\nSELECT pinned FROM note;",
           "choices": [
             "true",
@@ -834,7 +834,7 @@
         {
           "kind": "explain",
           "title": "Make the table",
-          "text": "`CREATE TABLE task (...)` gives the table name and then, in parentheses, one entry per column: a name and a type, separated by commas. A column can also have a default, the value used whenever an INSERT doesn't give one: `done boolean DEFAULT false` means new tasks start not done. A column without a DEFAULT gets NULL, no value, when an INSERT leaves it out. Creating a table that already exists is an error, which is why every lesson example starts in a fresh, empty database. The statement reports CREATE.",
+          "text": "`CREATE TABLE task (...)` gives the table name and then, in parentheses, one entry per column: a name and a type, separated by commas. A column can also have a default, the value used whenever an INSERT doesn't give one: `done boolean DEFAULT false` means new tasks start not done. A column without a DEFAULT gets NULL, no value, when an INSERT leaves it out. Writing NULL yourself stores NULL: it does not trigger the default. Creating a table that already exists is an error, which is why every lesson example starts in a fresh, empty database. The statement reports CREATE.",
           "code": "CREATE TABLE task (title text, done boolean DEFAULT false, minutes int);"
         },
         {
@@ -1044,7 +1044,7 @@
         {
           "kind": "explain",
           "title": "Keyset paging: start after the last row seen",
-          "text": "OFFSET has a cost: the skipped rows still have to be computed, so a large OFFSET is slow (the PostgreSQL docs say so). Keyset paging remembers the last row of the page instead and asks for the rows after it, so nothing is skipped, and a row added earlier in the order can't shift the page. With one unique sort column that is `WHERE id > 7 ORDER BY id LIMIT n`. With two, compare them as a pair: row values compare left to right, so `(done, id) > (false, 3)` means after chore 3 in the order of `ORDER BY done, id`. The example reads the next two chores after id 3: plan, then draft.",
+          "text": "OFFSET has a cost: the skipped rows still have to be computed, so a large OFFSET is slow (the PostgreSQL docs say so). Keyset paging remembers the last row of the page instead and asks for the rows after it, so nothing is skipped, and a row added earlier in the order can't shift the page. With one unique sort column that is `WHERE id > 7 ORDER BY id LIMIT n`. With two, compare them as a pair: row values compare left to right, so `(done, id) > (false, 3)` means after chore 3 in the order of `ORDER BY done, id`. A quoted date such as `('2024-05-02', 7)` is read as a date when the other side is a date column. The example reads the next two chores after id 3: plan, then draft.",
           "code": "CREATE TABLE chore (id int, title text, done boolean);\nINSERT INTO chore VALUES (1, 'draft', true), (2, 'review', false), (3, 'ship', false), (4, 'plan', false);\nSELECT id, title FROM chore\nWHERE (done, id) > (false, 3)\nORDER BY done, id LIMIT 2;"
         },
         {
@@ -1326,7 +1326,7 @@
         {
           "kind": "explain",
           "title": "Exact and approximate numbers",
-          "text": "numeric stores decimal digits exactly, so 0.1 + 0.2 is exactly 0.3. `numeric(5,2)` limits it to 5 digits, 2 after the point, which suits money: extra decimals are rounded (`12.345` is stored as 12.35) and too many digits before the point is an error. `real` and `double precision` (also written `float8`) store numbers in binary, like Python floats or Java doubles: fast, but most decimals can only be approximated, so 0.1 + 0.2 is 0.30000000000000004, not 0.3. `sum` and `avg` of a double precision column stay double precision. Use numeric for exact amounts; never compare approximate numbers with `=`.",
+          "text": "numeric stores decimal digits exactly, so 0.1 + 0.2 is exactly 0.3. `numeric(5,2)` allows 5 digits, 2 after the point, so 3 before it; that suits money. Extra decimals are rounded first (`12.345` is stored as 12.35, and 9.96 into `numeric(3,1)` becomes 10.0 and fits); too many digits before the point is an error. `real` and `double precision` (also written `float8`) store numbers in binary, like Python floats or Java doubles: most decimals can only be approximated, so 0.1 + 0.2 is 0.30000000000000004, not 0.3, and `approx` below is f. `sum` and `avg` of a double precision column stay double precision. Use numeric for exact amounts; never compare approximate numbers with `=`.",
           "code": "CREATE TABLE coin (x double precision);\nINSERT INTO coin VALUES (0.1), (0.2);\nSELECT 0.1::numeric + 0.2::numeric = 0.3 AS exact,\n       sum(x) = 0.3 AS approx, sum(x) AS total,\n       12.345::numeric(5,2) AS rounded\nFROM coin;"
         },
         {
@@ -1338,7 +1338,7 @@
         {
           "kind": "explain",
           "title": "Two kinds of timestamp",
-          "text": "`timestamp` (in full, timestamp without time zone) is a wall-clock reading with no zone, like a note saying \"12:00\". `timestamptz` (timestamp with time zone) is one instant, the same moment everywhere. You write it with an offset from UTC: '+00' is UTC, '+09' is Tokyo, and '2024-03-10 21:00+09' is the same instant as 12:00 UTC. It is always shown in the session time zone, a setting of the connection; this app's database uses UTC, so both values print as 12:00:00+00. `||` joins two texts, so `'2024-07-01 08:00' || '-04'` cast to timestamptz is the instant 12:00 UTC (column d).",
+          "text": "`timestamp` (in full, timestamp without time zone) is a wall-clock reading with no zone. `timestamptz` (timestamp with time zone) is one instant, the same moment everywhere. You write it with an offset from UTC: '+00' is UTC, '+09' is Tokyo, and '2024-03-10 21:00+09' is the same instant as 12:00 UTC. It is always shown in the session time zone, a setting of the connection; this app's database uses UTC, so a and b both print as 12:00:00+00. `||` joins two texts, so `'2024-07-01 08:00' || '-04'` cast to timestamptz is the instant 12:00 UTC (column d); `::text` turns a timestamp into such a text, '2024-07-01 08:00:00', so the same trick works on a column.",
           "code": "SELECT timestamptz '2024-03-10 12:00+00' AS a,\n       timestamptz '2024-03-10 21:00+09' AS b,\n       timestamp '2024-03-10 12:00' AS c,\n       ('2024-07-01 08:00' || '-04')::timestamptz AS d;"
         },
         {
@@ -1350,14 +1350,14 @@
         {
           "kind": "explain",
           "title": "Whose midnight?",
-          "text": "`date_trunc('day', value)` cuts a timestamp down to the start of its day (with 'month', of its month). For a timestamptz, \"the start of the day\" depends on a zone, and date_trunc uses the session time zone. Order 1 was paid at 16:30 UTC on 1 March, which is already 01:30 on 2 March in Tokyo (UTC+9). Truncated as is, both orders fall on 1 March. To count Tokyo days, convert to Tokyo's wall clock first with AT TIME ZONE, then truncate: order 1 moves to 2 March. In a query, `GROUP BY 1` or `ORDER BY 1` means the first entry of the select list.",
+          "text": "`date_trunc('day', value)` cuts a timestamp down to the start of its day (with 'month', of its month). For a timestamptz, \"the start of the day\" depends on a zone, and date_trunc uses the session time zone. Order 1 was paid at 16:30 UTC on 1 March, which is already 01:30 on 2 March in Tokyo (UTC+9). Truncated as is, both orders fall on 1 March. To count Tokyo days, convert to Tokyo's wall clock first with AT TIME ZONE, then truncate: order 1 moves to 2 March. `GROUP BY x` gives one result row per distinct x (Chapter 2 teaches it), and `GROUP BY 1` or `ORDER BY 1` means the first entry of the select list.",
           "code": "CREATE TABLE ord (id int, paid_at timestamptz);\nINSERT INTO ord VALUES (1, '2024-03-01 16:30+00'), (2, '2024-03-01 10:00+00');\nSELECT id, date_trunc('day', paid_at) AS utc_day,\n       date_trunc('day', paid_at AT TIME ZONE 'Asia/Tokyo') AS tokyo_day\nFROM ord ORDER BY id;"
         },
         {
           "kind": "explain",
           "title": "Now, and spans that touch",
-          "text": "`now()` is the moment the current transaction began: every call inside it gives the same value, while `clock_timestamp()` reads the real clock. An interval can be multiplied, so `now() + 3 * interval '1 minute'` is three minutes ahead. Treat a span as half-open: the start counts, the end does not. A hold from 10:00 to 10:30 and the next from 10:30 touch without overlapping, and at exactly 10:30 only the second is live: test `starts <= t AND ends > t`. With `>=` both match. The last query waits 20 ms (`pg_sleep`) so the clock can move on.",
-          "code": "CREATE TABLE hold (id int, starts timestamptz, ends timestamptz);\nINSERT INTO hold VALUES (1, '2024-05-01 10:00+00', '2024-05-01 10:30+00'),\n  (2, '2024-05-01 10:30+00', '2024-05-01 11:00+00');\nSELECT id FROM hold WHERE starts <= '2024-05-01 10:30+00' AND ends > '2024-05-01 10:30+00';\nSELECT id FROM hold WHERE starts <= '2024-05-01 10:30+00' AND ends >= '2024-05-01 10:30+00';\nSELECT now() = transaction_timestamp() AS frozen, now() < clock_timestamp() AS moved,\n       3 * interval '1 second' AS three FROM pg_sleep(0.02);"
+          "text": "`now()` is the moment the current transaction (statements that succeed or fail together) began: every call inside it gives the same value, while `clock_timestamp()` reads the real clock. An interval can be multiplied and added to a timestamptz: the last query prints 2024-05-01 10:03:00+00. Treat a span as half-open: the start counts, the end does not. A hold from 10:00 to 10:30 and the next from 10:30 touch without overlapping, and at exactly 10:30 only the second is live: test `starts <= t AND ends > t`. With `>=` both match. It waits 20 ms (`pg_sleep`, a function that can stand in FROM like a one-row table) so the clock can move on.",
+          "code": "CREATE TABLE hold (id int, starts timestamptz, ends timestamptz);\nINSERT INTO hold VALUES (1, '2024-05-01 10:00+00', '2024-05-01 10:30+00'),\n  (2, '2024-05-01 10:30+00', '2024-05-01 11:00+00');\nSELECT id FROM hold WHERE starts <= '2024-05-01 10:30+00' AND ends > '2024-05-01 10:30+00';\nSELECT id FROM hold WHERE starts <= '2024-05-01 10:30+00' AND ends >= '2024-05-01 10:30+00';\nSELECT now() = transaction_timestamp() AS frozen, now() < clock_timestamp() AS moved,\n       timestamptz '2024-05-01 10:00+00' + 3 * interval '1 minute' AS later FROM pg_sleep(0.02);"
         },
         {
           "kind": "watch",
@@ -1553,7 +1553,7 @@
         {
           "kind": "explain",
           "title": "Counting over a LEFT JOIN",
-          "text": "To count each customer's orders, with 0 for those with none, LEFT JOIN and GROUP BY, and count a column of the right table: `count(o.id)` skips the NULL of the null-extended row, so Ben gets 0, while `count(*)` counts that row and says 1. Here GROUP BY lists only `c.id`, yet `c.name` is allowed: when GROUP BY lists a table's primary key, that table's other columns are allowed too, because the key fixes them. Without the key, list `c.name` as well.",
+          "text": "To count each customer's orders, with 0 for those with none, LEFT JOIN and GROUP BY, and count a column of the right table: `count(o.id)` skips the NULL of the null-extended row, so Ben gets 0, while `count(*)` counts that row and says 1. Here GROUP BY lists only `c.id`, yet `c.name` is allowed: when GROUP BY lists a table's primary key, that table's other columns are allowed too, because the key fixes them. A foreign key such as `o.customer_id` does not do this for another table's columns; only a table's own primary key does. Without the key, list `c.name` as well.",
           "code": "CREATE TABLE customer (id int PRIMARY KEY, name text);\nCREATE TABLE ord (id int PRIMARY KEY, customer_id int);\nINSERT INTO customer VALUES (1, 'Ada'), (2, 'Ben'), (3, 'Cy');\nINSERT INTO ord VALUES (10, 1), (11, 1), (12, 3);\nSELECT c.name, count(*) AS all_rows, count(o.id) AS orders\nFROM customer c LEFT JOIN ord o ON o.customer_id = c.id\nGROUP BY c.id ORDER BY c.name;"
         },
         {
@@ -1723,7 +1723,7 @@
         {
           "kind": "explain",
           "title": "Many values: IN and ANY",
-          "text": "`x IN (SELECT ...)` is true when x equals any value the subquery returns, which may be many rows of one column. It is how you filter by a set of ids, as in the first query: the players of the Oslo teams. `x = ANY (array)` means the same with an array on the right, a list of values held in one value and written `ARRAY[2, 3]`: the second query is `team_id IN (2, 3)`. Applications often pass such an array as a single parameter. A NULL never matches, either way. `IN (subquery)` is the same as `= ANY (subquery)`.",
+          "text": "`x IN (SELECT ...)` is true when x equals any value the subquery returns, which may be many rows of one column. It is how you filter by a set of ids, as in the first query: the players of the Oslo teams. `x = ANY (array)` means the same with an array on the right, a list of values held in one value and written `ARRAY[2, 3]`: the second query is `team_id IN (2, 3)`. Applications often pass such an array as a single parameter. A NULL never matches, either way: a NULL row value finds nothing, and a NULL element in the array (`ARRAY[2, NULL]`) equals nothing, not even a NULL row. `IN (subquery)` is the same as `= ANY (subquery)`.",
           "code": "CREATE TABLE team (id int, city text);\nCREATE TABLE player (name text, team_id int);\nINSERT INTO team VALUES (1, 'Oslo'), (2, 'Rome'), (3, 'Oslo');\nINSERT INTO player VALUES ('Ana', 1), ('Bo', 2), ('Cy', 3), ('Di', 3);\nSELECT name FROM player WHERE team_id IN (SELECT id FROM team WHERE city = 'Oslo')\n  ORDER BY name;\nSELECT name FROM player WHERE team_id = ANY (ARRAY[2, 3]) ORDER BY name;"
         },
         {
@@ -1896,19 +1896,19 @@
         {
           "kind": "explain",
           "title": "A CTE is still a set of rows",
-          "text": "Joining with a CTE follows the usual join rules: a row appears once per match. Here `big` holds the people with an invoice over 100, Ada and Ben. Joining all invoices to big on the customer keeps every invoice whose customer is in big: Ada's two and Ben's one, so the count is 3, not 2. Aggregates follow the usual rules too: `WHERE t > avg(t)` fails, because an aggregate can't be used in WHERE; compute it in a scalar subquery, as in the previous part.",
+          "text": "Joining with a CTE follows the usual join rules: a row appears once per match. A CTE keeps duplicate rows like any query: `big` has one row per invoice over 100, so a customer with two such invoices would appear twice in it, and each of their invoices would then match twice. Here `big` holds Ada and Ben once each. Joining all invoices to big on the customer keeps every invoice whose customer is in big: Ada's two and Ben's one, so ids 1, 2 and 3 come back (3 rows, not 2). Aggregates follow the usual rules too: `WHERE t > avg(t)` fails, because an aggregate can't be used in WHERE; compute it in a scalar subquery, as in the previous part.",
           "code": "CREATE TABLE invoice (id int, customer text, total int);\nINSERT INTO invoice VALUES (1, 'Ada', 120), (2, 'Ada', 80), (3, 'Ben', 200),\n  (4, 'Cy', 90);\nWITH big AS (SELECT customer FROM invoice WHERE total > 100)\nSELECT i.id FROM invoice i JOIN big b ON b.customer = i.customer\nORDER BY i.id;"
         },
         {
           "kind": "explain",
           "title": "Several CTEs in one WITH",
-          "text": "Write several CTEs in one WITH, separated by commas, with no second WITH. Each can read the CTEs written above it, so a long query becomes a pipeline you read from the top: `totals` sums per category, `big` keeps the large totals, and the final SELECT reads `big`. A CTE can't read one written below it: that fails with relation \"big\" does not exist. When a result is wrong, check the steps in order and find the first CTE whose rows are already wrong, or whose rows have disappeared.",
+          "text": "Write several CTEs in one WITH, separated by commas, with no second WITH. Each can read the CTEs written above it, so a long query becomes a pipeline you read from the top: `totals` sums per category, `big` keeps the large totals, and the final SELECT reads `big`. A CTE can't read one written below it: that fails with relation \"big\" does not exist. Each CTE name in one WITH must be unique: a second CTE called `totals` is an error. When a result is wrong, check the steps in order and find the first CTE whose rows are already wrong, or whose rows have disappeared.",
           "code": "CREATE TABLE sale (cat text, amount int);\nINSERT INTO sale VALUES ('toy', 10), ('toy', 30), ('book', 12), ('food', 50);\nWITH totals AS (\n  SELECT cat, sum(amount) AS t FROM sale GROUP BY cat\n), big AS (\n  SELECT cat, t FROM totals WHERE t >= 40\n)\nSELECT cat FROM big ORDER BY cat;"
         },
         {
           "kind": "explain",
           "title": "A CTE that changes data",
-          "text": "A CTE can change data. `DELETE FROM job WHERE ...` removes rows, and `RETURNING id` makes it hand back the removed rows like a SELECT (Chapter 3 covers both). Name it in WITH and the next statement can use those rows: `moved` deletes the finished jobs and the INSERT copies their ids into `done`, moving rows in one statement. All parts see one snapshot of the database and talk only through RETURNING, so the second statement's main query still counts the row that its CTE deletes. A data-modifying CTE always runs once to the end, even if nothing reads it.",
+          "text": "A CTE can change data. `DELETE FROM job WHERE ...` removes rows, and `RETURNING id` makes it hand back the removed rows like a SELECT (Chapter 3 covers both). Name it in WITH and the next statement can use those rows: `moved` deletes the finished jobs and the INSERT copies their ids into `done`, moving rows in one statement. All parts see one snapshot of the database (its state when the statement began) and talk only through RETURNING, so the last statement prints 1: its main query still counts the bad job that its CTE deletes. A data-modifying CTE always runs once to the end, even if nothing reads it.",
           "code": "CREATE TABLE job (id int, state text);\nCREATE TABLE done (id int);\nINSERT INTO job VALUES (1, 'ok'), (2, 'bad'), (3, 'ok');\nWITH moved AS (\n  DELETE FROM job WHERE state = 'ok' RETURNING id\n)\nINSERT INTO done SELECT id FROM moved;\nSELECT (SELECT count(*) FROM job) AS jobs, (SELECT count(*) FROM done) AS done;\nWITH gone AS (DELETE FROM job RETURNING id) SELECT count(*) FROM job;"
         },
         {
@@ -1929,7 +1929,7 @@
         },
         {
           "kind": "gotcha",
-          "text": "If the data has a loop, such as two folders that are each other's parent, UNION ALL keeps finding rows and the query never ends. Stop it with `WHERE depth < 10`, with UNION instead of UNION ALL when the repeated rows are identical, or with PostgreSQL's `CYCLE id SET is_cycle USING path` after the CTE."
+          "text": "If the data has a loop, such as two folders that are each other's parent, UNION ALL keeps finding rows and the query never ends. Stop it with `WHERE depth < 10`, with UNION instead of UNION ALL when the repeated rows are identical, or with PostgreSQL's `CYCLE id SET is_cycle USING path` after the CTE, which stops a branch once an id repeats on its path and flags it in is_cycle."
         },
         {
           "kind": "recap",
@@ -2084,7 +2084,7 @@
         {
           "kind": "explain",
           "title": "Keys name a row",
-          "text": "A primary key is the column whose value names one row, like an id. `PRIMARY KEY` makes the database refuse NULL there and refuse a second row with the same value: inserting another member with id 1 fails with duplicate key value violates unique constraint \"member_pkey\". A key can be several columns together, written `PRIMARY KEY (student_id, course_id)`: then only the pair must be new, so student 1 may take courses 101 and 102, but not 101 twice. Choose the columns that really identify one row.",
+          "text": "A primary key is the column whose value names one row, like an id. `PRIMARY KEY` makes the database refuse NULL there and refuse a second row with the same value. A key can be several columns together, written `PRIMARY KEY (student_id, course_id)`: then only the pair must be new, so student 1 may take courses 101 and 102, but not 101 twice: the example's last INSERT fails with duplicate key value violates unique constraint \"enrol_pkey\". Choose the columns that really identify one row.",
           "code": "CREATE TABLE enrol (student_id int, course_id int,\n  PRIMARY KEY (student_id, course_id));\nINSERT INTO enrol VALUES (1, 101), (1, 102), (2, 101);\nSELECT count(*) FROM enrol;\nINSERT INTO enrol VALUES (1, 101);"
         },
         {
@@ -2199,7 +2199,7 @@
         {
           "kind": "explain",
           "title": "ON DELETE and ON UPDATE: what the children do",
-          "text": "A foreign key also says what happens to its children when the parent row is deleted. With nothing written, the delete is refused while children still point at the parent (violates foreign key constraint); `ON DELETE RESTRICT` refuses too (the two differ only for constraints set to be checked late, which is rare). `CASCADE` deletes the children with it, `SET NULL` keeps them with a NULL key, `SET DEFAULT` with the column's default. `ON UPDATE` takes the same words for a parent whose key changes. In the example deleting club 1 sets member 1's club to NULL and deletes events 1 and 2.",
+          "text": "A foreign key also says what happens to its children when the parent row is deleted. With nothing written, the delete is refused while children still point at the parent (violates foreign key constraint); `ON DELETE RESTRICT` refuses too (the two differ only for deferrable constraints, which can be checked at the end of a transaction, a rare case). `CASCADE` deletes the children with it, `SET NULL` keeps them with a NULL key, `SET DEFAULT` with the column's default. `ON UPDATE` takes the same words for a parent whose key changes. In the example deleting club 1 sets member 1's club to NULL and deletes events 1 and 2.",
           "code": "CREATE TABLE club (id int PRIMARY KEY);\nCREATE TABLE member (id int PRIMARY KEY,\n  club_id int REFERENCES club ON DELETE SET NULL);\nCREATE TABLE event (id int PRIMARY KEY,\n  club_id int REFERENCES club ON DELETE CASCADE);\nINSERT INTO club VALUES (1), (2);\nINSERT INTO member VALUES (1, 1), (2, 2);\nINSERT INTO event VALUES (1, 1), (2, 1), (3, 2);\nDELETE FROM club WHERE id = 1;\nSELECT id, club_id FROM member ORDER BY id;\nSELECT id FROM event;"
         },
         {
@@ -2402,13 +2402,13 @@
         {
           "kind": "explain",
           "title": "Refreshing without blocking readers",
-          "text": "A plain REFRESH locks the materialized view, so queries that read it wait until it finishes. `REFRESH MATERIALIZED VIEW CONCURRENTLY` lets them keep reading the old rows meanwhile. It compares the old and new rows, so it needs a unique index on the view: an index is an extra structure the database keeps to find rows by some columns fast (Chapter 4 covers them), and a unique one also refuses repeats. It must be a plain unique index on columns, no expression and no WHERE, that identify each row, here region. The view must also already hold data (the first refresh is a plain one). Otherwise the refresh fails.",
+          "text": "A plain REFRESH locks the materialized view, so queries that read it wait until it finishes. `REFRESH MATERIALIZED VIEW CONCURRENTLY` lets them keep reading the old rows meanwhile. It compares the old and new rows, so it needs a unique index on the view: an index is an extra structure the database keeps to find rows by some columns fast (Chapter 4 covers them), and a unique one also refuses repeats. It must be a plain unique index on columns, no expression and no WHERE, that identify each row, here region; one on (region, total) qualifies too. The view must also already hold data (the first refresh is a plain one). Otherwise the refresh fails.",
           "code": "CREATE TABLE sale (id int, region text, amount int);\nINSERT INTO sale VALUES (1, 'north', 10), (2, 'south', 5);\nCREATE MATERIALIZED VIEW region_total AS\n  SELECT region, sum(amount) AS total FROM sale GROUP BY region;\nCREATE UNIQUE INDEX region_total_idx ON region_total (region);\nINSERT INTO sale VALUES (3, 'north', 4);\nREFRESH MATERIALIZED VIEW CONCURRENTLY region_total;\nSELECT region, total FROM region_total ORDER BY region;"
         },
         {
           "kind": "explain",
           "title": "What a view fixes when you create it",
-          "text": "Two things are decided when a view is created. Its columns: `SELECT *` is expanded then, so a column added to the table later is not in the view; the example adds email, and only the table shows it. And whose rights it uses: a view reads its tables with its owner's rights, not the reader's, so it can show rows that a user's own permissions, or row-level security (Chapter 4), would hide from them. `WITH (security_invoker = true)`, PostgreSQL 15 and later, makes the view use the reader's rights instead.",
+          "text": "Two things are decided when a view is created. Its columns: `SELECT *` is expanded then, so a column added to the table later is not in the view; the example adds email, and only the table shows it. And whose rights it uses: a view reads its tables with its owner's rights (the permissions of whoever created it), not the reader's, so it can show rows that the reader's own permissions, or row-level security (rules that hide rows per user, Chapter 4), would hide. `WITH (security_invoker = true)`, PostgreSQL 15 and later, makes the view use the reader's rights instead.",
           "code": "CREATE TABLE person (id int PRIMARY KEY, name text);\nCREATE VIEW person_all AS SELECT * FROM person;\nCREATE VIEW person_me WITH (security_invoker = true)\n  AS SELECT id, name FROM person;\nINSERT INTO person VALUES (1, 'Ada');\nALTER TABLE person ADD COLUMN email text;\nSELECT * FROM person_all;\nSELECT * FROM person;"
         },
         {
@@ -2510,7 +2510,7 @@
         {
           "kind": "explain",
           "title": "Which tests an index can help",
-          "text": "On a large table, the database can answer a filter faster with an index, an extra structure kept to find matching rows without reading every row (Chapter 4 covers indexes). For jsonb, `CREATE INDEX ... USING gin (payload)` builds a GIN index that answers containment (@>) and key tests (?, ?|, ?&) on the whole column; adding `jsonb_path_ops` makes a smaller one for @> alone. Neither helps `payload ->> 'type' = 'click'` or a cast of an extracted value. For that, index the expression itself: `CREATE INDEX ON event ((payload ->> 'type'))`, an ordinary index on the extracted text, used when a query repeats that same expression.",
+          "text": "On a large table, the database can answer a filter faster with an index, an extra structure kept to find matching rows without reading every row (Chapter 4 covers indexes). For jsonb, `CREATE INDEX ... USING gin (payload)` builds a GIN index that answers containment (@>) and key tests (?, ?|, ?&) on the whole column; adding `jsonb_path_ops` makes a smaller one for @> alone. Neither helps `=` on an extracted value, as in `payload ->> 'type' = 'click'` or `payload -> 'type' = '\"click\"'`, nor a cast of one; use `@>` instead. Or index the expression itself: `CREATE INDEX ON event ((payload ->> 'type'))`, an ordinary index, used when a query repeats that same expression.",
           "code": "CREATE TABLE event (id int PRIMARY KEY, payload jsonb);\nCREATE INDEX event_payload_idx ON event USING gin (payload);\nCREATE INDEX event_type_idx ON event ((payload ->> 'type'));\nINSERT INTO event VALUES (1, '{\"type\": \"click\", \"user_id\": 4}'), (2, '{\"type\": \"view\"}');\nSELECT id FROM event WHERE payload @> '{\"type\": \"click\"}';\nSELECT id FROM event WHERE payload ? 'user_id';\nSELECT id FROM event WHERE payload ->> 'type' = 'view';"
         },
         {
@@ -2595,7 +2595,7 @@
         {
           "kind": "explain",
           "title": "A big table that is in use",
-          "text": "On a big table that other queries are using, mind two costs. Most ALTER TABLE forms take an ACCESS EXCLUSIVE lock, so every other query on the table waits. Some also scan or rewrite every row while holding it. `ADD COLUMN` with no default, or a constant one, is fast (the value is stored once). A volatile default such as `random()`, and usually `ALTER COLUMN ... TYPE`, rewrite the table; `SET NOT NULL` scans it. The gentle route: `ADD CONSTRAINT ... CHECK (...) NOT VALID` skips the scan, you backfill, `VALIDATE CONSTRAINT` checks old rows with a weaker lock, and then SET NOT NULL can skip its scan. DDL can run inside a transaction, so a migration wrapped in one is all or nothing (Chapter 4).",
+          "text": "On a busy big table, mind two costs. Most ALTER TABLE forms take an ACCESS EXCLUSIVE lock, a reservation that makes every other query on the table wait. Some also scan or rewrite every row. `ADD COLUMN` with no default, or a constant one, is fast. A volatile default such as `random()`, and usually `ALTER COLUMN ... TYPE`, rewrite the table; `SET NOT NULL` scans it. The gentle route: `ADD CONSTRAINT ... CHECK (...) NOT VALID` skips the scan, you backfill, `VALIDATE CONSTRAINT` checks old rows with a weaker lock, and then SET NOT NULL can skip its scan. DDL can run inside a transaction (statements that commit or roll back together, Chapter 4), so a migration wrapped in one is all or nothing.",
           "code": "CREATE TABLE big (id int PRIMARY KEY, n int);\nINSERT INTO big VALUES (1, 5), (2, NULL);\nALTER TABLE big ADD CONSTRAINT n_set CHECK (n IS NOT NULL) NOT VALID;\nUPDATE big SET n = 0 WHERE n IS NULL;\nALTER TABLE big VALIDATE CONSTRAINT n_set;\nALTER TABLE big ALTER COLUMN n SET NOT NULL;\nSELECT id, n FROM big ORDER BY id;\nINSERT INTO big VALUES (3, NULL);"
         },
         {
@@ -2607,7 +2607,7 @@
         {
           "kind": "explain",
           "title": "Numbering rows: identity columns",
-          "text": "`id int GENERATED BY DEFAULT AS IDENTITY` makes the database number new rows 1, 2, 3 ... from a counter kept beside the table (the older `serial` does the same). Such an id is a surrogate key: it names a row, nothing more. An INSERT that gives no id takes the next number; one that gives an id uses yours and leaves the counter where it was, so after a seed with ids 1 and 2 the next default insert tries 1 and fails. `setval(pg_get_serial_sequence('ticket', 'id'), 2)` moves the counter, so the next number is 3. `ALWAYS` instead of `BY DEFAULT` refuses your ids unless the INSERT says `OVERRIDING SYSTEM VALUE`. A number used by a failed or skipped insert is not given back: gaps are normal.",
+          "text": "`id int GENERATED BY DEFAULT AS IDENTITY` numbers new rows 1, 2, 3 ... from a counter (a sequence) kept beside the table (`serial` is the older form). Such an id is a surrogate key: it only names a row. An INSERT that gives no id takes the next number; one that gives an id uses yours and leaves the counter where it was, so after a seed with ids 1 and 2 the next default insert tries 1 and fails. `setval(pg_get_serial_sequence('ticket', 'id'), 2)` moves the counter, so the next number is 3. `ALWAYS` refuses your ids unless you write `INSERT INTO t OVERRIDING SYSTEM VALUE VALUES (7)`. A number used by a failed insert, or skipped by `ON CONFLICT DO NOTHING`, is not given back: gaps are normal.",
           "code": "CREATE TABLE ticket (id int GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, label text);\nINSERT INTO ticket VALUES (1, 'seed'), (2, 'seed');\nSELECT setval(pg_get_serial_sequence('ticket', 'id'), 2);\nINSERT INTO ticket (label) VALUES ('app') RETURNING id;"
         },
         {
@@ -2689,7 +2689,7 @@
         {
           "kind": "explain",
           "title": "Savepoints: undo part of it",
-          "text": "`SAVEPOINT name` marks a point inside a transaction. `ROLLBACK TO name` undoes only what came after that mark; the transaction stays open, the earlier work stays, and you can carry on and COMMIT. Here a is kept, b is undone, and c is added after, so the table ends with a and c. A plain `ROLLBACK` (without TO) still ends the whole transaction and discards everything, a included; a COMMIT after it has no transaction left to commit.",
+          "text": "`SAVEPOINT name` marks a point inside a transaction. `ROLLBACK TO name` undoes only what came after that mark, schema changes such as a CREATE TABLE included; the transaction stays open, the earlier work stays, and you can carry on and COMMIT. Here a is kept, b is undone, and c is added after, so the table ends with a and c. A plain `ROLLBACK` (without TO) still ends the whole transaction and discards everything, a included; a COMMIT after it has no transaction left to commit.",
           "code": "CREATE TABLE log (msg text);\nBEGIN;\nINSERT INTO log VALUES ('a');\nSAVEPOINT s1;\nINSERT INTO log VALUES ('b');\nROLLBACK TO s1;\nINSERT INTO log VALUES ('c');\nCOMMIT;\nSELECT msg FROM log ORDER BY msg;"
         },
         {
@@ -2701,7 +2701,7 @@
         {
           "kind": "explain",
           "title": "Isolation: what a transaction sees of the others",
-          "text": "Many connections use the database at once; isolation decides what a transaction sees of the others. READ COMMITTED (the default): each statement sees what was committed before that statement began. REPEATABLE READ: every statement sees the snapshot taken at the transaction's first statement. SERIALIZABLE: the strictest, results as if transactions ran one after another. The last two can fail with SQLSTATE 40001 (could not serialize access): the app must retry the whole transaction. A single `UPDATE counter SET n = n + 1` is safe at every level: a second writer waits, then adds 1 to the new value. The example shows that safe form: 2.",
+          "text": "Many connections use the database at once; isolation decides what a transaction sees of the others. READ COMMITTED (the default): each statement sees what was committed before that statement began. REPEATABLE READ: every statement sees the snapshot taken at the transaction's first statement. SERIALIZABLE: the strictest, results as if transactions ran one after another. The last two can fail with SQLSTATE 40001 (the error's five-character code; could not serialize access): the app must retry the whole transaction. A single `UPDATE counter SET n = n + 1` is safe at every level: a second writer waits, then adds 1 to the new value (the example prints 2).",
           "code": "CREATE TABLE counter (id int, n int);\nINSERT INTO counter VALUES (1, 0);\nUPDATE counter SET n = n + 1 WHERE id = 1;\nUPDATE counter SET n = n + 1 WHERE id = 1;\nSELECT n FROM counter;"
         },
         {
@@ -2789,7 +2789,7 @@
         {
           "kind": "explain",
           "title": "Not waiting: SKIP LOCKED and NOWAIT",
-          "text": "Workers taking jobs from one table would all wait for the same first row. Transcript, not a run: session A has locked job 1 and not committed. B runs `FOR UPDATE`: B waits until A ends. B runs `FOR UPDATE NOWAIT`: B fails at once with could not obtain lock on row. B runs `FOR UPDATE SKIP LOCKED`: B skips job 1 and returns the next unlocked job, 2. In the example nobody else holds a lock, so nothing is skipped: the LIMIT 1 query gives 1, the SKIP LOCKED query gives all three (your own locks are not skipped).",
+          "text": "Workers taking jobs from one table would all wait for the same first row. Transcript, not a run: session A has locked job 1 and not committed. B runs `FOR UPDATE`: B waits until A ends. B runs `FOR UPDATE NOWAIT`: B fails at once with could not obtain lock on row. B runs `FOR UPDATE SKIP LOCKED`: B skips job 1 and returns the next unlocked job, 2. Two sessions inserting the same primary key: A inserts id 5, B inserts id 5 and waits for A; if A commits, B fails with a duplicate key error, and if A rolls back, B succeeds. In the example nobody else holds a lock: the LIMIT 1 query gives 1, the SKIP LOCKED query all three (your own locks are not skipped).",
           "code": "CREATE TABLE task (id int PRIMARY KEY);\nINSERT INTO task VALUES (1), (2), (3);\nBEGIN;\nSELECT id FROM task ORDER BY id LIMIT 1 FOR UPDATE;\nSELECT id FROM task ORDER BY id FOR UPDATE SKIP LOCKED;\nCOMMIT;"
         },
         {
@@ -2801,7 +2801,7 @@
         {
           "kind": "explain",
           "title": "Deadlocks: lock in one order",
-          "text": "Transfer A locks account 1 and then wants 2; transfer B, at the same moment, locks 2 and then wants 1. Each waits for the other forever: a deadlock. PostgreSQL detects it (after `deadlock_timeout`, one second by default) and aborts one of them with deadlock detected; which one is not predictable. The fix is to lock rows in the same order everywhere, for example both rows in one statement sorted by id, `WHERE id IN (2, 1) ORDER BY id FOR UPDATE`. Then whoever locks row 1 first also gets row 2, and the other simply waits.",
+          "text": "Transfer A locks account 1 and then wants 2; transfer B, at the same moment, locks 2 and then wants 1. Each waits for the other forever: a deadlock. PostgreSQL detects it (after `deadlock_timeout`, one second by default) and aborts one of them with deadlock detected; which one is not predictable. The fix is to lock rows in the same order everywhere, for example both rows in one statement sorted by id, `WHERE id IN (2, 1) ORDER BY id FOR UPDATE`. Then whoever locks row 1 first also gets row 2, and the other simply waits. A stricter isolation level such as SERIALIZABLE does not change lock order, so it is no cure for deadlocks.",
           "code": "CREATE TABLE account (id int, balance int);\nINSERT INTO account VALUES (1, 100), (2, 100);\nBEGIN;\nSELECT id, balance FROM account WHERE id IN (2, 1) ORDER BY id FOR UPDATE;\nUPDATE account SET balance = balance - 10 WHERE id = 2;\nUPDATE account SET balance = balance + 10 WHERE id = 1;\nCOMMIT;\nSELECT id, balance FROM account ORDER BY id;"
         },
         {
@@ -2884,7 +2884,7 @@
         {
           "kind": "explain",
           "title": "Filter on the column, or index the expression",
-          "text": "An index on `joined` answers conditions on joined itself: =, <, >, BETWEEN. A calculation on the column, such as `extract(month FROM joined) = 3`, can't use it: the plan is a Seq Scan with a Filter (tested on every row read), not an Index Cond (answered inside the index); Index Scan and Bitmap Index Scan both use the index. Rewrite it as a range on the column: March is `joined >= '2024-03-01' AND joined < '2024-04-01'`. When the filter must be a calculation, index the calculation: `CREATE INDEX ... ON member (lower(email))` serves `WHERE lower(email) = ...` but only that exact expression, and a plain index on email does not.",
+          "text": "An index on `joined` answers conditions on joined itself: =, <, >, BETWEEN. A calculation on the column, such as `extract(month FROM joined) = 3`, can't use it: the plan is a Seq Scan with a Filter (tested on every row read), not an Index Cond (answered inside the index); Index Scan and Bitmap Index Scan (which first gathers the matching row positions) both use the index. Rewrite it as a range on the column: March is `joined >= '2024-03-01' AND joined < '2024-04-01'`. When the filter must be a calculation, index the calculation: `CREATE INDEX ... ON member (lower(email))` serves `WHERE lower(email) = ...` but only that exact expression, and a plain index on email does not.",
           "code": "CREATE TABLE member (id int PRIMARY KEY, email text, joined date);\nINSERT INTO member SELECT g, 'u' || g || '@Example.com', date '2024-01-01' + g FROM generate_series(1, 300) AS g;\nCREATE INDEX member_joined_idx ON member (joined);\nCREATE INDEX member_email_lower_idx ON member (lower(email));\nSET enable_seqscan = off;\nEXPLAIN (COSTS OFF) SELECT id FROM member\n  WHERE joined >= '2024-03-01' AND joined < '2024-04-01';\nEXPLAIN (COSTS OFF) SELECT id FROM member\n  WHERE lower(email) = 'u7@example.com';"
         },
         {
@@ -2896,13 +2896,13 @@
         {
           "kind": "explain",
           "title": "Composite indexes and order",
-          "text": "An index on `(member_id, created_at DESC)` is sorted by member_id, and within one member by created_at, newest first. So `WHERE member_id = 7 ORDER BY created_at DESC` reads rows already in order, with no Sort step, and `ORDER BY created_at` reads the same index backwards (Index Scan Backward). Sorting by another column, such as total, needs a Sort. A filter on created_at alone isn't on the leading column: PostgreSQL 18 can sometimes skip-scan the index, but rows still come out in member_id order, so the Sort stays. Every index is also updated on each write.",
+          "text": "An index on `(member_id, created_at DESC)` is sorted by member_id, and within one member by created_at, newest first. So `WHERE member_id = 7 ORDER BY created_at DESC` reads rows already in order, with no Sort step, and `ORDER BY created_at` reads the same index backwards (Index Scan Backward). Sorting by another column, such as total, needs a Sort. created_at is sorted only within one member_id, so a range on the leading column (`member_id >= 7`) or a filter on created_at alone loses that order and the Sort stays, even with PostgreSQL 18's skip scan. Every index is also updated on each write.",
           "code": "CREATE TABLE purchase (id int PRIMARY KEY, member_id int, created_at date, total int);\nINSERT INTO purchase VALUES (1, 7, '2024-01-05', 30), (2, 7, '2024-02-01', 12);\nCREATE INDEX purchase_member_created_idx ON purchase (member_id, created_at DESC);\nSET enable_seqscan = off;\nEXPLAIN (COSTS OFF) SELECT id FROM purchase\n  WHERE member_id = 7 ORDER BY created_at;\nEXPLAIN (COSTS OFF) SELECT id FROM purchase\n  WHERE member_id = 7 ORDER BY total;"
         },
         {
           "kind": "explain",
           "title": "Covering and partial indexes: can this one serve my query?",
-          "text": "`INCLUDE (col)` stores extra columns in the index without sorting by them, so a query that reads only indexed and included columns can be answered from the index alone: an Index Only Scan (after VACUUM marks the pages all-visible). Included columns can be returned but not searched. A partial index serves only a query whose WHERE implies its predicate: `state = 'new'` is covered, `state <> 'done'` is not, even if it matches the same rows. In the example the first query uses job_new_idx; the second falls back to a (discouraged) Seq Scan.",
+          "text": "`INCLUDE (col)` stores extra columns in the index without sorting by them, so a query that reads only indexed and included columns can be answered from the index alone: an Index Only Scan (once VACUUM, the table clean-up command, has marked the pages all-visible). Included columns can be returned but not searched. A partial index serves only a query whose WHERE implies its predicate: `state = 'new'` is covered, `state <> 'done'` is not, even if it matches the same rows. In the example the first query uses job_new_idx; the second falls back to a (discouraged) Seq Scan.",
           "code": "CREATE TABLE job (id int PRIMARY KEY, kind text, state text, prio int);\nINSERT INTO job SELECT g, 'k' || g % 3, CASE WHEN g % 5 = 0 THEN 'done' ELSE 'new' END, g FROM generate_series(1, 400) AS g;\nCREATE INDEX job_new_idx ON job (kind, prio) INCLUDE (id) WHERE state = 'new';\nVACUUM ANALYZE job;\nSET enable_seqscan = off;\nEXPLAIN (COSTS OFF) SELECT id FROM job\n  WHERE state = 'new' AND kind = 'k1' AND prio > 390;\nEXPLAIN (COSTS OFF) SELECT id FROM job\n  WHERE state <> 'done' AND kind = 'k1' AND prio > 390;"
         },
         {
@@ -2986,7 +2986,7 @@
         {
           "kind": "explain",
           "title": "A function with logic",
-          "text": "PL/pgSQL adds variables and control flow. `DECLARE` lists variables; `UPDATE ... RETURNING qty INTO left_over` stores the changed row's value in one (NULL if no row matched); `IF ... THEN ... END IF` branches; `RAISE EXCEPTION 'not enough %', p_item` stops with that message and rolls back what the statement did; `RETURN` hands the value back. `PERFORM query` runs a query and discards its result (a bare SELECT is an error in a function body); `GET DIAGNOSTICS n = ROW_COUNT` counts the rows the last command changed. The first call leaves 6; the second raises.",
+          "text": "PL/pgSQL adds variables and control flow. `DECLARE` lists variables; `UPDATE ... RETURNING qty INTO left_over` stores the changed row's value in one (NULL if no row matched), and `SELECT count(*) INTO n FROM t` does the same for a query; `IF ... THEN ... END IF` branches; `RAISE EXCEPTION 'not enough %', p_item` stops with that message and rolls back what the statement did; `RETURN` hands the value back. `PERFORM query` runs a query and discards its result (a bare SELECT is an error in a function body); `GET DIAGNOSTICS n = ROW_COUNT` counts the rows the last command changed. The first call leaves 6; the second raises.",
           "code": "CREATE TABLE stock (item text PRIMARY KEY, qty int);\nINSERT INTO stock VALUES ('pen', 10);\nCREATE FUNCTION take(p_item text, p_n int) RETURNS int LANGUAGE plpgsql AS $$\nDECLARE left_over int;\nBEGIN\n  UPDATE stock SET qty = qty - p_n WHERE item = p_item RETURNING qty INTO left_over;\n  IF left_over < 0 THEN RAISE EXCEPTION 'not enough %', p_item; END IF;\n  RETURN left_over;\nEND;\n$$;\nSELECT take('pen', 4);\nSELECT take('pen', 9);"
         },
         {
@@ -3087,7 +3087,7 @@
         {
           "kind": "explain",
           "title": "Row-level security: default deny",
-          "text": "GRANT works per table (or column). Row-level security (RLS) adds a filter on which rows a role may see and change. `ALTER TABLE note ENABLE ROW LEVEL SECURITY` switches it on, and from then on a role sees only the rows some policy allows. With no policy at all nothing is allowed, so the query doesn't fail, it just sees no rows: the count is 0 though the table holds 2, and the role has SELECT. Unlike an `if` in your app code, a policy binds every client that connects as that role, psql included.",
+          "text": "GRANT works per table (or column). Row-level security (RLS) adds a filter on which rows a role may see and change. `ALTER TABLE note ENABLE ROW LEVEL SECURITY` switches it on, and from then on a role sees only the rows some policy allows. With no policy at all nothing is allowed, so the query doesn't fail, it just sees no rows: the count is 0 though the table holds 2, and the role has SELECT. Unlike an `if` in your app code, a policy binds every client that connects as that role, psql (the command-line client) included.",
           "code": "CREATE ROLE demo_rls;\nCREATE TABLE note (id int PRIMARY KEY, owner_id int, body text);\nINSERT INTO note VALUES (1, 1, 'groceries'), (2, 2, 'taxes');\nGRANT SELECT ON note TO demo_rls;\nALTER TABLE note ENABLE ROW LEVEL SECURITY;\nSET ROLE demo_rls;\nSELECT count(*) FROM note;"
         },
         {
@@ -3195,7 +3195,7 @@
         {
           "kind": "explain",
           "title": "Types cross the wire",
-          "text": "A placeholder has a type, and an array parameter needs the right one: `bigint[]` for a bigint column. An `int[]` cannot hold 3000000000 (the int limit is 2147483647): the statement fails with integer out of range (SQLSTATE 22003). Drivers add their own rules: Node's pg returns bigint and `count(*)` as strings, because JavaScript numbers lose exactness above 2^53, and sends JSON as text, so write `$2::json`. A prepared statement holds one command, so a `BEGIN; SET LOCAL ...; COMMIT;` wrapper is sent as one text with its values written in. `unnest($1::bigint[])` turns an array into rows.",
+          "text": "A placeholder has a type, and an array parameter needs the right one: `bigint[]` for a bigint column. An `int[]` cannot hold 3000000000 (the int limit is 2147483647): the statement fails with integer out of range (SQLSTATE 22003, the error's standard code). Drivers add their own rules: Node's pg returns bigint and `count(*)` as strings, because JavaScript numbers lose exactness above 2^53, and sends JSON as text, so write `$2::json`. A prepared statement holds one command, so a `BEGIN; SET LOCAL ...; COMMIT;` wrapper is sent as one text with its values written in. `unnest($1::bigint[])` turns an array into rows.",
           "code": "CREATE TABLE job (id bigint PRIMARY KEY);\nINSERT INTO job VALUES (1), (3000000000);\nPREPARE by_ids(bigint[]) AS\n  SELECT id FROM job WHERE id = ANY($1) ORDER BY id;\nEXECUTE by_ids(ARRAY[3000000000]);\nPREPARE by_ids32(int[]) AS\n  SELECT id FROM job WHERE id = ANY($1);\nEXECUTE by_ids32(ARRAY[3000000000]);"
         },
         {
@@ -3392,7 +3392,7 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "The second statement fails with: invalid input syntax for type integer: \"ten\". Which statements does the app run?\n\n```sql\nCREATE TABLE tin (kind text, qty int);\nINSERT INTO tin VALUES ('tea', 'ten');\nINSERT INTO tin VALUES ('tea', 10);\nSELECT * FROM tin;\n```",
+      "prompt": "The second statement fails with: invalid input syntax for type integer: \"ten\". Which statements does the app run? A statement that fails still counts as run.\n\n```sql\nCREATE TABLE tin (kind text, qty int);\nINSERT INTO tin VALUES ('tea', 'ten');\nINSERT INTO tin VALUES ('tea', 10);\nSELECT * FROM tin;\n```",
       "choices": [
         "Statements 1 and 2 only",
         "Statements 1, 3 and 4",
@@ -3583,7 +3583,7 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "How many cities does the final query return? Type the number.\n\n```sql\nCREATE TABLE stall (name text, kind text, price int);\nINSERT INTO stall VALUES ('plum', 'fruit', 2), ('fig', 'fruit', 5), ('pecan', 'nuts', 9), ('kale', 'veg', 1), ('apple', 'fruit', 1);\nSELECT name FROM stall WHERE kind = 'fruit' AND price < 3 OR kind = 'nuts';\n```",
+      "prompt": "How many stalls does the final query return? Type the number.\n\n```sql\nCREATE TABLE stall (name text, kind text, price int);\nINSERT INTO stall VALUES ('plum', 'fruit', 2), ('fig', 'fruit', 5), ('pecan', 'nuts', 9), ('kale', 'veg', 1), ('apple', 'fruit', 1);\nSELECT name FROM stall WHERE kind = 'fruit' AND price < 3 OR kind = 'nuts';\n```",
       "answerKey": {
         "accept": [
           "3"
@@ -4040,7 +4040,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "The script should store one city (Lima, 9.7 million people), but the INSERT fails with: invalid input syntax for type numeric: \"Lima\". Click the line responsible.\n\n```sql\nCREATE TABLE city (name text, population_m numeric(4,1));\nINSERT INTO city (population_m, name)\nVALUES ('Lima', 9.7);\nSELECT name, population_m FROM city;\n```",
+      "prompt": "The script should store one city (Lima, 9.7 million people), but the INSERT fails with: invalid input syntax for type numeric: \"Lima\". Click a line responsible (either line of the INSERT is accepted).\n\n```sql\nCREATE TABLE city (name text, population_m numeric(4,1));\nINSERT INTO city (population_m, name)\nVALUES ('Lima', 9.7);\nSELECT name, population_m FROM city;\n```",
       "answerKey": {
         "lines": [
           2,
@@ -4312,7 +4312,7 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "The board must list the most recently completed tasks first, with unfinished tasks (NULL `done_at`) at the bottom, ties broken by `id`. Which `ORDER BY` clause does that?\n\n```sql\nCREATE TABLE task (id int PRIMARY KEY, title text NOT NULL, done_at date);\nINSERT INTO task VALUES (1, 'draft', '2024-05-02'), (2, 'review', NULL), (3, 'ship', '2024-05-09'), (4, 'retro', NULL);\n```",
+      "prompt": "The board must list the most recently completed tasks first, with unfinished tasks (NULL `done_at`) at the bottom, ties broken by `id`. Which `ORDER BY` clause does that? (`x IS NULL` is true when x has no value, and true sorts after false.)\n\n```sql\nCREATE TABLE task (id int PRIMARY KEY, title text NOT NULL, done_at date);\nINSERT INTO task VALUES (1, 'draft', '2024-05-02'), (2, 'review', NULL), (3, 'ship', '2024-05-09'), (4, 'retro', NULL);\n```",
       "choices": [
         "`ORDER BY done_at DESC, id`",
         "`ORDER BY done_at ASC NULLS LAST, id`",
@@ -5033,7 +5033,7 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Fill the blank so every product appears in the result, including the ones that were never sold.\n\n```sql\nCREATE TABLE product (sku text PRIMARY KEY, name text NOT NULL);\nCREATE TABLE sale (sale_id int PRIMARY KEY, sku text NOT NULL REFERENCES product, qty int NOT NULL);\nINSERT INTO product VALUES ('p1', 'lamp'), ('p2', 'desk'), ('p3', 'pen');\nINSERT INTO sale VALUES (1, 'p1', 2), (2, 'p1', 1), (3, 'p3', 5);\nSELECT p.name, s.qty\nFROM product p\n___ JOIN sale s ON s.sku = p.sku\nORDER BY p.name, s.qty;\n```",
+      "prompt": "Fill the blank so every product appears in the result, including the ones that were never sold. (`REFERENCES product` makes `sku` a foreign key: each sale's sku must match a product's key.)\n\n```sql\nCREATE TABLE product (sku text PRIMARY KEY, name text NOT NULL);\nCREATE TABLE sale (sale_id int PRIMARY KEY, sku text NOT NULL REFERENCES product, qty int NOT NULL);\nINSERT INTO product VALUES ('p1', 'lamp'), ('p2', 'desk'), ('p3', 'pen');\nINSERT INTO sale VALUES (1, 'p1', 2), (2, 'p1', 1), (3, 'p3', 5);\nSELECT p.name, s.qty\nFROM product p\n___ JOIN sale s ON s.sku = p.sku\nORDER BY p.name, s.qty;\n```",
       "answerKey": {
         "blanks": [
           [
@@ -5184,7 +5184,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "Ada was billed 150 and has paid 150 (60 + 40 on order 1, 50 on order 2). The report should show Ada|150|150, but billed comes out too high. Click the line responsible.\n\n```sql\nCREATE TABLE ord (id int PRIMARY KEY, cust text NOT NULL, total int NOT NULL);\nCREATE TABLE pay (id int PRIMARY KEY, ord_id int NOT NULL, amount int NOT NULL);\nINSERT INTO ord VALUES (1, 'Ada', 100), (2, 'Ada', 50);\nINSERT INTO pay VALUES (1, 1, 60), (2, 1, 40), (3, 2, 50);\nSELECT o.cust, sum(o.total) AS billed, sum(p.amount) AS paid\nFROM ord o JOIN pay p ON p.ord_id = o.id\nGROUP BY o.cust;\n```",
+      "prompt": "Ada was billed 150 and has paid 150 (60 + 40 on order 1, 50 on order 2). The report should show Ada|150|150, but billed comes out too high. Click the line that makes each order count more than once.\n\n```sql\nCREATE TABLE ord (id int PRIMARY KEY, cust text NOT NULL, total int NOT NULL);\nCREATE TABLE pay (id int PRIMARY KEY, ord_id int NOT NULL, amount int NOT NULL);\nINSERT INTO ord VALUES (1, 'Ada', 100), (2, 'Ada', 50);\nINSERT INTO pay VALUES (1, 1, 60), (2, 1, 40), (3, 2, 50);\nSELECT o.cust, sum(o.total) AS billed, sum(p.amount) AS paid\nFROM ord o JOIN pay p ON p.ord_id = o.id\nGROUP BY o.cust;\n```",
       "answerKey": {
         "lines": [
           6
@@ -6357,7 +6357,7 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "What do the two SELECT statements print, in order?\n\n```sql\nCREATE TABLE pay (pay_id int PRIMARY KEY, amount int);\nINSERT INTO pay VALUES (1, 5), (2, 15);\nCREATE MATERIALIZED VIEW pay_total AS SELECT sum(amount) AS total FROM pay;\nINSERT INTO pay VALUES (3, 25);\nSELECT total FROM pay_total;\nREFRESH MATERIALIZED VIEW sale_total;\nINSERT INTO pay VALUES (4, 35);\nSELECT total FROM pay_total;\n```",
+      "prompt": "What do the two SELECT statements print, in order?\n\n```sql\nCREATE TABLE pay (pay_id int PRIMARY KEY, amount int);\nINSERT INTO pay VALUES (1, 5), (2, 15);\nCREATE MATERIALIZED VIEW pay_total AS SELECT sum(amount) AS total FROM pay;\nINSERT INTO pay VALUES (3, 25);\nSELECT total FROM pay_total;\nREFRESH MATERIALIZED VIEW pay_total;\nINSERT INTO pay VALUES (4, 35);\nSELECT total FROM pay_total;\n```",
       "choices": [
         "20, then 45",
         "45, then 80",
@@ -6897,7 +6897,7 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "How many of the tables a, b and c exist after the script has run?\n\n```sql\nCREATE TABLE a (n int);\nBEGIN;\nCREATE TABLE b (n int);\nSAVEPOINT s;\nCREATE TABLE c (n int);\nROLLBACK TO s;\nCOMMIT;\nSELECT count(*) FROM information_schema.tables\nWHERE table_schema = current_schema() AND table_name IN ('a', 'b', 'c');\n```",
+      "prompt": "How many of the tables a, b and c exist after the script has run? (`information_schema.tables` lists the existing tables, and `current_schema()` is the schema in use.)\n\n```sql\nCREATE TABLE a (n int);\nBEGIN;\nCREATE TABLE b (n int);\nSAVEPOINT s;\nCREATE TABLE c (n int);\nROLLBACK TO s;\nCOMMIT;\nSELECT count(*) FROM information_schema.tables\nWHERE table_schema = current_schema() AND table_name IN ('a', 'b', 'c');\n```",
       "answerKey": {
         "accept": [
           "2"
@@ -7461,7 +7461,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "Tenant 20 must see only its own invoices (2 and 3). The role tenant_owner owns the table (it runs the migrations) and is also the role the application connects as, and the application sees invoice 1 as well. Without changing who owns the table, click the line responsible.\n\n```sql\n-- role tenant_owner already exists\nCREATE TABLE invoice (invoice_id int PRIMARY KEY, tenant_id int, total int);\nINSERT INTO invoice VALUES (1, 10, 90), (2, 20, 40), (3, 20, 15);\nALTER TABLE invoice OWNER TO tenant_owner;\nALTER TABLE invoice ENABLE ROW LEVEL SECURITY;\nCREATE POLICY tenant_only ON invoice USING (tenant_id = current_setting('app.tenant')::int);\nSET ROLE tenant_owner;\nSET app.tenant = '20';\nSELECT invoice_id FROM invoice ORDER BY invoice_id;\n```",
+      "prompt": "Tenant 20 must see only its own invoices (2 and 3). The role tenant_owner owns the table (it runs the migrations) and is also the role the application connects as, and the application sees invoice 1 as well. Without changing who owns the table, click the line that must be extended.\n\n```sql\n-- role tenant_owner already exists\nCREATE TABLE invoice (invoice_id int PRIMARY KEY, tenant_id int, total int);\nINSERT INTO invoice VALUES (1, 10, 90), (2, 20, 40), (3, 20, 15);\nALTER TABLE invoice OWNER TO tenant_owner;\nALTER TABLE invoice ENABLE ROW LEVEL SECURITY;\nCREATE POLICY tenant_only ON invoice USING (tenant_id = current_setting('app.tenant')::int);\nSET ROLE tenant_owner;\nSET app.tenant = '20';\nSELECT invoice_id FROM invoice ORDER BY invoice_id;\n```",
       "answerKey": {
         "lines": [
           5
@@ -7719,7 +7719,7 @@
       ],
       "stage": 1,
       "type": "multi_select",
-      "prompt": "Table task has the columns (id, owner, status). A request for ana's open tasks (open = true) also returns tasks it should not, because the code below joins the two conditions with OR instead of AND. A regression test seeds rows and asserts which ids come back. Which seed rows must the test include so that it fails with this code and passes after the OR is changed to AND?\n\n```js\nconst sql = `SELECT id FROM task WHERE owner = $1 ${open ? \"OR status = 'open'\" : ''}`;\nawait db.query(sql, ['ana']);\n```",
+      "prompt": "Table task has the columns (id, owner, status). A request for ana's open tasks (open = true) also returns tasks it should not, because the code below joins the two conditions with OR instead of AND. A regression test seeds rows and asserts which ids come back. Which seed rows make the test fail with this code but pass after the OR is changed to AND? (A row that both versions treat the same does not count.)\n\n```js\nconst sql = `SELECT id FROM task WHERE owner = $1 ${open ? \"OR status = 'open'\" : ''}`;\nawait db.query(sql, ['ana']);\n```",
       "choices": [
         "a task of ana's with status 'open'",
         "a task of bo's with status 'open'",
@@ -9725,7 +9725,7 @@
       {
         "kind": "explain",
         "title": "How SQL lessons work here",
-        "text": "SQL lessons have the same parts as all lessons: a warm-up guess that is never scored, explanations with examples you can run, Watch it run, a Watch out part with the common mistake, a recap, and then the checks, which count towards mastering the topic. Every check can be answered from what the lesson taught. Under each lesson, the Experiment console runs your own SQL in a fresh database: change an example, add a row, and see how the answer changes."
+        "text": "SQL lessons have the same parts as all lessons: a warm-up guess that is never scored, explanations with examples you can run, Watch it run, a Watch out part with the common mistake, a recap, and then the checks, which count towards mastering the topic. Every check can be answered from what the lesson taught. In a spot-the-error check you click a line of the whole script as shown, counted from 1; where more than one line of the broken statement could be blamed, each of them is accepted. Under each lesson, the Experiment console runs your own SQL in a fresh database."
       },
       {
         "kind": "selfcheck",
