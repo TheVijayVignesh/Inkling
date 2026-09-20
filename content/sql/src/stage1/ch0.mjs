@@ -24,6 +24,10 @@ const tabB = L('CREATE TABLE lake (name text, country text, depth_m int);', "INS
 const tabC = L('CREATE TABLE product (name text, stock int, price numeric(6,2));', "INSERT INTO product VALUES ('lamp', 'many', 19.99);");
 const tabD = L('CREATE TABLE guest (name text, nights int);', "INSERT INTO guest VALUES ('Ana', 2), ('Raj', 3, 1);", 'SELECT * FROM guest;');
 
+const tabE = L('CREATE TABLE plant (name text, height_cm int);', "INSERT INTO plant VALUES ('Fern', 40), ('Moss', NULL);", 'SELECT * FROM plant;');
+const tabF = L('CREATE TABLE tea (kind text);', "INSERT INTO tea VALUES ('green'), ('black'), ('mint');", 'SELECT * FROM tea;');
+const tabG = L('CREATE TABLE tin (kind text, qty int);', "INSERT INTO tin VALUES ('tea', 'ten');", "INSERT INTO tin VALUES ('tea', 10);", 'SELECT * FROM tin;');
+
 // ---- sql-first-select
 const menuSnippet = L(
   'CREATE TABLE menu (dish text, price numeric(5,2), vegan boolean);',
@@ -36,6 +40,9 @@ const selA = L('CREATE TABLE film (title text, year int, minutes int);', "INSERT
 const selB = L('CREATE TABLE item (name text, price int, qty int);', "INSERT INTO item VALUES ('tape', 3, 4);", 'SELECT price * qty AS total FROM item;');
 const selC = L('CREATE TABLE menu (dish text, price int);', `INSERT INTO menu VALUES ("Soup", 4), ('Pie', 5);`, 'SELECT dish FROM menu;');
 const carTable = 'CREATE TABLE car (model text, seats int, price int);';
+const selE = L('CREATE TABLE bill (total int, people int);', 'INSERT INTO bill VALUES (25, 4);', 'SELECT total / people AS each FROM bill;');
+const visitData = L('CREATE TABLE visit (city text, day int);', "INSERT INTO visit VALUES ('Oslo', 1), ('Oslo', 2), ('Rome', 1), ('Oslo', 1), ('Rome', 1);");
+const selF = L(visitData, 'SELECT DISTINCT city, day FROM visit;');
 
 // ---- sql-where
 const tripData = L(
@@ -55,7 +62,22 @@ const whereB = L(
   "INSERT INTO book VALUES ('The Hobbit'), ('Dune'), ('The Road'), ('Emma');",
   'SELECT title FROM book WHERE title LIKE ___;',
 );
-const whereC = L(tripData, "SELECT city FROM trip WHERE country = 'PT' OR country = 'FR' AND days > 4;");
+const stallData = L(
+  'CREATE TABLE stall (name text, kind text, price int);',
+  "INSERT INTO stall VALUES ('plum', 'fruit', 2), ('fig', 'fruit', 5), ('pecan', 'nuts', 9), ('kale', 'veg', 1), ('apple', 'fruit', 1);",
+);
+const whereC = L(stallData, "SELECT name FROM stall WHERE kind = 'fruit' AND price < 3 OR kind = 'nuts';");
+const itemData = L('CREATE TABLE item (name text, price int);', "INSERT INTO item VALUES ('tin', 6), ('jar', 9), ('can', 12), ('box', 9), ('urn', 5);");
+const whereF = L(
+  'CREATE TABLE visit (who text, nights int);',
+  "INSERT INTO visit VALUES ('Ana', 2), ('Bo', 4), ('Cy', NULL), ('Di', 7);",
+  'SELECT who FROM visit WHERE nights <> 4;',
+);
+const whereG = L(
+  'CREATE TABLE city (name text);',
+  "INSERT INTO city VALUES ('Berlin'), ('Bergen'), ('Bern'), ('Oslo');",
+  "SELECT name FROM city WHERE name ___ 'ber%';",
+);
 const whereD = L(
   'CREATE TABLE orders (id int, city text, status text);',
   "INSERT INTO orders VALUES (1, 'Oslo', 'shipped'), (2, 'Bergen', 'open'), (3, 'Oslo', 'shipped');",
@@ -85,6 +107,24 @@ const orderC = L(
   'FROM hotel',
   'LIMIT 3 ORDER BY price;',
 );
+const orderE = L(
+  'CREATE TABLE runner (name text, minutes int);',
+  "INSERT INTO runner VALUES ('Ana', 42), ('Ben', 38), ('Dev', 51);",
+  'SELECT name, minutes * 60 AS secs',
+  'FROM runner',
+  'WHERE secs > 2400',
+  'ORDER BY secs;',
+);
+const orderF = L(
+  'CREATE TABLE runner (name text, minutes int);',
+  "INSERT INTO runner VALUES ('Zed', 30), ('Kim', 30), ('Lou', 35);",
+  'SELECT name FROM runner ORDER BY minutes, ___ LIMIT 1;',
+);
+const orderG = L(
+  'CREATE TABLE lap (driver text, secs int);',
+  "INSERT INTO lap VALUES ('Ada', 61), ('Bo', 58), ('Cy', 64), ('Di', 59), ('Eli', 63);",
+  'SELECT driver FROM lap ORDER BY secs LIMIT 1 OFFSET 2;',
+);
 const filmData = L('CREATE TABLE film (title text, minutes int);', "INSERT INTO film VALUES ('Short', 80), ('Epic', 190), ('Saga', 170), ('Mid', 120);");
 
 // ---- sql-counting
@@ -102,6 +142,23 @@ const countC = L(
   "SELECT ___ FROM member WHERE city = 'Oslo';",
 );
 const countD = L('CREATE TABLE payment (id int, amount int);', 'INSERT INTO payment VALUES (1, 10), (2, 20), (3, 30);', 'SELECT COUNT(amount)', 'FROM payment;');
+
+const countE = L(
+  'CREATE TABLE ticket (id int, seat text);',
+  "INSERT INTO ticket VALUES (1, 'A1'), (2, NULL), (3, 'B4'), (4, NULL), (5, NULL);",
+  'SELECT COUNT(*) - COUNT(seat) FROM ticket;',
+);
+const countF = L(
+  'CREATE TABLE order_line (product text, qty int);',
+  "INSERT INTO order_line VALUES ('pen', 2), ('ink', 1), ('pad', 4);",
+  'SELECT product, COUNT(*)',
+  'FROM order_line;',
+);
+const countG = L(
+  'CREATE TABLE score (player text, pts int);',
+  "INSERT INTO score VALUES ('Ann', 6), ('Bo', NULL), ('Cy', 2), ('Di', 4), ('Eve', NULL);",
+  'SELECT AVG(pts) FROM score;',
+);
 
 // ---- sql-create-insert
 const taskSnippet = L(
@@ -122,6 +179,13 @@ const insD = L(
   'SELECT name, population_m FROM city;',
 );
 
+const insE = L(
+  'CREATE TABLE ticket (code text PRIMARY KEY, holder text NOT NULL, seat text, paid boolean DEFAULT false);',
+  "INSERT INTO ticket (code, holder) VALUES ('T1', 'Ann');",
+);
+const bookTable = 'CREATE TABLE book (title text, pages int, rating int);';
+const insG = L('CREATE SCHEMA shop;', 'CREATE TABLE shop.item (name text, price int);', "INSERT INTO shop.item VALUES ('mug', 8);");
+
 const entries = [
   {
     concept: 'sql-tables',
@@ -130,14 +194,14 @@ const entries = [
         'A database keeps its data in tables. A table has named columns, each with a type such as `text`, `int` or `numeric`, and any number of rows; each row has one value per column. A table has no built-in row order: it is a set of rows, not a list. You ask for data with queries, and the answer to every query is itself a small table.',
       snippet: petSnippet,
       gotcha:
-        'Unless a query asks for an order (with `ORDER BY`, two lessons from now), the order of the rows in an answer is not guaranteed. Small tables usually come back in the order the rows were inserted, which is exactly why it is easy to rely on it by accident.',
+        'Unless a query asks for an order (with `ORDER BY`, in the fourth lesson), the order of the rows in an answer is not guaranteed. Small tables usually come back in the order the rows were inserted, which is exactly why it is easy to rely on it by accident.',
       verify: { output: 'Rex|dog|3\nTom|cat|5\nKiwi|bird|1' },
       sources: [pg('tutorial-concepts', 'Concepts'), pg('tutorial-table', 'Creating a New Table'), pg('tutorial-populate', 'Populating a Table With Rows'), pg('tutorial-select', 'Querying a Table')],
       steps: [
         {
           kind: 'explain',
           title: 'What a database is',
-          text: 'Almost every app keeps data that must survive a restart and be shared by many users: accounts, orders, messages. A database is the program that stores it safely and answers questions about it. PostgreSQL keeps data in tables, a little like spreadsheets with strict rules. SQL is the language you use to talk to it, and each command is a statement ending in a semicolon. The example has three: `CREATE TABLE` makes a table, `INSERT` puts a row in, and `SELECT` asks for data back. Keywords are written in capitals by convention; SQL doesn\'t mind the case.',
+          text: 'Almost every app keeps data that must survive a restart and be shared by many users: accounts, orders, messages. A database is the program that stores it safely and answers questions about it. PostgreSQL keeps data in tables, a little like spreadsheets with strict rules. SQL is the language you use to talk to it, and each command is a statement ending in a semicolon. The example has three: `CREATE TABLE` makes a table, `INSERT` puts a row in, and `SELECT` asks for data back. Keywords and plain names ignore upper and lower case (capitals for keywords are only a habit), but the text inside quotes does not.',
           code: L('CREATE TABLE greeting (message text);', "INSERT INTO greeting VALUES ('Hello, database!');", 'SELECT message FROM greeting;'),
           verify: { output: 'Hello, database!' },
         },
@@ -154,14 +218,21 @@ const entries = [
         },
         {
           kind: 'explain',
+          title: 'Reading the results',
+          text: 'In this app, each statement\'s result starts with a line holding its line number, the statement and a summary. `CREATE TABLE` reports CREATE, and `INSERT` reports INSERT and the number of rows added. A `SELECT` shows a table: the column names on top, one line per row, and a row count such as 2 rows, or (no rows) when nothing matched. If a statement fails, the result shows ERROR and the reason, and the run stops: the statements after it do not run. In lesson text a result is written compactly, one row per line with `|` between values, so this one is Dune|412 and Emma|474.',
+          code: L('CREATE TABLE book (title text, pages int);', "INSERT INTO book VALUES ('Dune', 412), ('Emma', 474);", 'SELECT title, pages FROM book;'),
+          verify: { output: 'Dune|412\nEmma|474' },
+        },
+        {
+          kind: 'explain',
           title: 'Columns have names and types',
-          text: 'A table is described by its columns. `CREATE TABLE book (...)` lists them in parentheses, each with a name and a data type, separated by commas. The type is a promise about every value the column will hold: `text` holds text of any length, `int` whole numbers, `numeric(5,2)` exact decimals with up to 5 digits, 2 of them after the point, such as 123.45. `boolean` holds true or false, and `date` a date. The database checks every value as it is stored and refuses one that doesn\'t fit: putting the text \'many\' into an `int` column is an error.',
+          text: 'A table is described by its columns. `CREATE TABLE book (...)` lists them in parentheses, each with a name and a data type, separated by commas. The type is a promise about every value the column will hold: `text` holds text of any length, `int` whole numbers, `numeric(5,2)` exact decimals with up to 5 digits, 2 of them after the point, such as 123.45. `boolean` holds true or false (results show t or f), and `date` a date. The database checks every value as it is stored and refuses one that doesn\'t fit: putting the text \'many\' into an `int` column is an error.',
           code: 'CREATE TABLE book (title text, pages int, price numeric(5,2), in_stock boolean);',
         },
         {
           kind: 'explain',
           title: 'Rows are the data',
-          text: 'Where the columns say what is recorded, the rows are the records themselves. Each row describes one thing (one book, one pet, one order) and holds exactly one value for each column. `INSERT INTO book VALUES (...)` adds rows: each pair of parentheses is one row, its values in the order the columns were created, and several rows are separated by commas. Text goes in single quotes, numbers don\'t. Too many values, or a value of the wrong type, refuses the whole INSERT; fewer values than columns is allowed, and the rest are left empty (NULL, explained below). Here two books go in, so the table holds 2 rows of 2 values.',
+          text: 'Where the columns say what is recorded, the rows are the records themselves. Each row describes one thing (one book, one pet, one order) and holds exactly one value for each column. `INSERT INTO book VALUES (...)` adds rows: each pair of parentheses is one row, its values in the order the columns were created, and several rows are separated by commas. Text goes in single quotes, numbers don\'t. Too many values, or a value of the wrong type, refuses the whole INSERT; fewer values than columns is allowed, and the rest are left empty (NULL, explained below). Here two books go in, and `SELECT *` (`*` means every column) shows the table: 2 rows of 2 values.',
           code: L('CREATE TABLE book (title text, pages int);', "INSERT INTO book VALUES ('Dune', 412), ('Emma', 474);", 'SELECT * FROM book;'),
           verify: { output: 'Dune|412\nEmma|474' },
         },
@@ -171,13 +242,6 @@ const entries = [
           text: 'A query is a statement that asks for data; here, every query is a `SELECT`. The answer is a result: rows and columns, just like a table, even when it holds a single value. `SELECT * FROM pet` asks for every column (`*`) of every row, and `SELECT name FROM pet` for one column only, so the second answer is a one-column table of three names. Asking never changes the data. There is no "row 3" in a table either: rows have no position of their own, and you find them by their values, as the next lessons show.',
           code: L(petSnippet.split('\n')[0], petSnippet.split('\n')[1], 'SELECT * FROM pet;', 'SELECT name FROM pet;'),
           verify: { output: 'Rex|dog|3\nTom|cat|5\nKiwi|bird|1\nRex\nTom\nKiwi' },
-        },
-        {
-          kind: 'explain',
-          title: 'Reading the results',
-          text: 'In this app, each statement\'s result starts with a line holding its line number, the statement and a summary. `CREATE TABLE` reports CREATE and `INSERT` reports INSERT and the number of rows added. A `SELECT` shows a table: the column names on top, one line per row, and the row count, such as 2 rows, or (no rows) when nothing matched. True and false show as t and f. In lesson text, a result is often written compactly: one row per line (or rows separated by commas) with `|` between values. This example\'s result is then Dune|t and Emma|f.',
-          code: L('CREATE TABLE book (title text, in_stock boolean);', "INSERT INTO book VALUES ('Dune', true), ('Emma', false);", 'SELECT * FROM book;'),
-          verify: { output: 'Dune|t\nEmma|f' },
         },
         {
           kind: 'explain',
@@ -195,9 +259,9 @@ const entries = [
           kind: 'recap',
           points: [
             'A table has named, typed columns and any number of rows; each row has one value per column.',
-            '`CREATE TABLE` makes a table, `INSERT` adds rows, `SELECT` asks for data.',
+            '`CREATE TABLE` makes a table, `INSERT` adds rows, `SELECT` asks for data; an error stops the run.',
             'Every answer is a table, and its rows have no order of their own.',
-            'NULL means no value; lesson text writes results as `a|b` and NULL as ∅.',
+            'NULL means no value: results show NULL, and lesson text writes ∅ (and results as `a|b`).',
           ],
         },
       ],
@@ -253,16 +317,55 @@ const entries = [
         hints: ['Count the values in each parenthesised row and compare with the columns.'],
         verify: { fix: { line: 2, text: "INSERT INTO guest VALUES ('Ana', 2), ('Raj', 3);" }, intended: 'Ana|2\nRaj|3' },
       },
+      {
+        key: 'e',
+        type: 'mcq',
+        prompt: `What does the result show for Moss's \`height_cm\`?\n\n${F(tabE)}`,
+        choices: ['NULL: no value', '0', 'An empty text', 'Nothing: the INSERT fails'],
+        answerKey: { correct: 0 },
+        difficulty: 2,
+        hints: ['A value that was given as NULL is stored as missing, not as a number or as text.'],
+        verify: {
+          checks: [ok(tabE, 'Fern|40\nMoss|∅')],
+          reasoning: 'NULL is written without quotes and means no value; the INSERT is valid, and the result shows Moss with NULL (∅ in text).',
+        },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: `The script below runs in this app. What does the summary of its INSERT statement say?\n\n${F(tabF)}`,
+        choices: ['INSERT 1', '3 rows', 'CREATE', 'INSERT 3'],
+        answerKey: { correct: 3 },
+        difficulty: 2,
+        hints: ['The summary of an INSERT is the word INSERT and how many rows it added.'],
+        verify: {
+          checks: [ok(L(tabF, 'SELECT COUNT(*) FROM tea;'), 'green\nblack\nmint\n3')],
+          reasoning: 'Three pairs of parentheses are three rows; INSERT reports the rows it added (SqlResults.svelte: command and affected count).',
+        },
+      },
+      {
+        key: 'g',
+        type: 'mcq',
+        prompt: `The second statement fails with: invalid input syntax for type integer: "ten". Which statements does the app run?\n\n${F(tabG)}`,
+        choices: ['Statements 1 and 2 only', 'Statements 1, 3 and 4', 'All four', 'Statement 1 only'],
+        answerKey: { correct: 0 },
+        difficulty: 3,
+        hints: ['When a statement fails, the run stops there.'],
+        verify: {
+          checks: [{ sql: tabG, error: 'invalid input syntax for type integer: "ten"' }],
+          reasoning: 'The app runs statements in order and stops at the first error (sql.worker.ts, like psql with ON_ERROR_STOP); statement 2 is the one that fails, so 3 and 4 do not run.',
+        },
+      },
     ],
   },
   {
     concept: 'sql-first-select',
     lesson: {
       mentalModel:
-        '`SELECT columns FROM table` reads the rows of a table and returns the columns you name, in the order you name them; `*` means every column. You can also compute a value for each row, such as `price * 2`, and name the result with `AS`. A query only reads: it never changes the table.',
+        '`SELECT columns FROM table` reads the rows of a table and returns the columns you name, in the order you name them; `*` means every column. You can also compute a value for each row, such as `price * 2`, and name the result with `AS`, and `SELECT DISTINCT` returns each different row once. A query only reads: it never changes the table.',
       snippet: menuSnippet,
       gotcha:
-        "Text values go in single quotes: `'Soup'`. Double quotes mean a name, so `\"Soup\"` makes PostgreSQL look for a column called Soup and fail with: column \"Soup\" does not exist.",
+        'A missing comma does not stop a query, it renames a column. `SELECT model price FROM car` returns only the model, under the name price (an alias): the price column never appears, and no error warns you. When a result has fewer columns than you expected, or one with the wrong name, look for a missing comma first.',
       verify: { output: 'Soup|4.50\nBurger|9.00\nSalad|6.00\nSoup|9.00\nBurger|18.00\nSalad|12.00' },
       sources: [pg('tutorial-select', 'Querying a Table'), pg('queries-select-lists', 'Select Lists'), pg('sql-syntax-lexical', 'Lexical Structure')],
       steps: [
@@ -285,21 +388,21 @@ const entries = [
         {
           kind: 'explain',
           title: 'Pick columns',
-          text: 'The list after SELECT, called the select list, names the columns you want, separated by commas, in the order they should appear in the result; FROM names the table. `SELECT dish FROM menu` returns one row per dish, with only the dish. `SELECT *` means every column, in the table\'s own order: handy for a quick look, but naming the columns you need is clearer. A misspelt name stops the query with an error such as `column "colour" does not exist`, and a comma with nothing after it, as in `SELECT model, FROM car`, is a syntax error.',
+          text: 'The list after SELECT, called the select list, names the columns you want, separated by commas, in the order they should appear in the result; FROM names the table. `SELECT dish FROM menu` returns one row per dish, with only the dish. `SELECT *` means every column, in the table\'s own order: handy for a quick look, but naming the columns you need is clearer. A table with no rows is not an error: the answer is (no rows). A misspelt name stops the query with an error such as `column "colour" does not exist`, and a comma with nothing after it, as in `SELECT model, FROM car`, is a syntax error.',
           code: L(menuSnippet.split('\n')[0], menuSnippet.split('\n')[1], 'SELECT dish FROM menu;', 'SELECT * FROM menu;'),
           verify: { output: 'Soup\nBurger\nSalad\nSoup|4.50|t\nBurger|9.00|f\nSalad|6.00|t' },
         },
         {
           kind: 'explain',
           title: 'Compute per row',
-          text: 'An entry in the select list can be an expression, a calculation such as `price * 2` or `price + 1`, instead of a plain column. The database works it out separately for every row, using that row\'s own values, so each dish gets its own doubled price. The operators are `+ - * /`. Dividing two whole numbers drops the remainder, so `7 / 2` gives 3; write `7 / 2.0` to get 3.5. A SELECT without FROM works out its expressions once and returns a single row, which is handy for trying things out, as the last line shows.',
+          text: 'An entry in the select list can be an expression, a calculation such as `price * 2` or `price + 1`, instead of a plain column. The database works it out separately for every row, using that row\'s own values, so each dish gets its own doubled price. The operators are `+ - * /`. Dividing two whole numbers drops the remainder, so `7 / 2` gives 3; write `7 / 2.0` to get 3.5 (shown as 3.5000000000000000: an exact decimal keeps all its places, and `round` in a later lesson trims them). A SELECT without FROM works out its expressions once and returns a single row, which is handy for trying things out, as the last line shows.',
           code: L(menuSnippet.split('\n')[0], menuSnippet.split('\n')[1], 'SELECT dish, price * 2, price + 1 FROM menu;', 'SELECT 7 / 2, 7 / 2.0;'),
           verify: { output: 'Soup|9.00|5.50\nBurger|18.00|10.00\nSalad|12.00|7.00\n3|3.5000000000000000' },
         },
         {
           kind: 'explain',
           title: 'Naming results with AS',
-          text: 'A calculated column gets a made-up name: PostgreSQL calls `price * 2` ?column?. Give it a proper name with `AS`: `price * 2 AS for_two`. Use plain lower-case names with underscores. The word AS is optional, so `price * 2 for_two` means the same. That makes a missing comma dangerous: `SELECT model price FROM car` is not two columns but one, the model, named price, and it runs without an error. In the example the result columns are named dish and line_total.',
+          text: 'A calculated column gets a made-up name: PostgreSQL calls `price * 2` ?column?. Give it a proper name with `AS`: `price * 2 AS for_two`. The name after AS is called an alias; use plain lower-case names with underscores. The word AS is optional, so `price * 2 for_two` means the same. That makes a missing comma dangerous: `SELECT model price FROM car` is not two columns but one, the model, named price, and it runs without an error. In the example the result columns are named dish and line_total.',
           code: L('CREATE TABLE item (dish text, price int, qty int);', "INSERT INTO item VALUES ('pie', 3, 4);", 'SELECT dish, price * qty AS line_total FROM item;'),
           verify: { output: 'pie|12' },
         },
@@ -309,6 +412,13 @@ const entries = [
           text: 'SQL uses two kinds of quotes for two different jobs. Single quotes make a text value: `\'Soup\'` is the text Soup. Double quotes make a name, such as a column or table name: `"price"` is the column price. You rarely need double quotes, because plain lower-case names work without them. Mixing them up gives a confusing error: `"Soup"` is read as the name of a column, so PostgreSQL looks for a column called Soup and fails. In the example, the select list asks for the value \'Soup\' and the column "price".',
           code: L('CREATE TABLE menu (dish text, price int);', "INSERT INTO menu VALUES ('Soup', 4);", 'SELECT \'Soup\' AS label, "price" FROM menu;'),
           verify: { output: 'Soup|4' },
+        },
+        {
+          kind: 'explain',
+          title: 'Each value once with DISTINCT',
+          text: 'A column often repeats values: every trip has a country, but several trips share one. `SELECT DISTINCT country FROM trip` removes repeated rows from the answer, so each country appears once. It compares whole rows: with several columns, two rows count as the same only when every selected value matches. DISTINCT changes only the answer, never the table, and like any SELECT without a sort it promises no row order. In the example the first query returns four rows, one per trip, and the second returns just two: FR and PT, in whichever order the database picks.',
+          code: L('CREATE TABLE trip (city text, country text);', "INSERT INTO trip VALUES ('Lisbon', 'PT'), ('Porto', 'PT'), ('Paris', 'FR'), ('Lyon', 'FR');", 'SELECT country FROM trip;', 'SELECT DISTINCT country FROM trip;'),
+          verify: { output: 'PT\nPT\nFR\nFR\nFR\nPT' },
         },
         {
           kind: 'watch',
@@ -321,6 +431,7 @@ const entries = [
             '`SELECT a, b FROM t` returns those columns, in that order; `*` means every column.',
             'Expressions are worked out per row; `AS` (optional) names the result.',
             'Text values go in single quotes; double quotes are for names.',
+            '`SELECT DISTINCT` returns each different row once.',
           ],
         },
       ],
@@ -381,6 +492,24 @@ const entries = [
           ],
         },
       },
+      {
+        key: 'e',
+        type: 'short_answer',
+        prompt: `What number does the query return in its \`each\` column?\n\n${F(selE)}`,
+        answerKey: { accept: ['6'], match: 'number' },
+        difficulty: 3,
+        hints: ['Both columns hold whole numbers, so the division drops the remainder.'],
+        verify: { checks: [ok(selE, '6')] },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: `How many rows does the final query return? Type the number.\n\n${F(selF)}`,
+        answerKey: { accept: ['3'], match: 'number' },
+        difficulty: 3,
+        hints: ['DISTINCT compares whole rows: here a row is a city together with a day.'],
+        verify: { checks: [ok(L(visitData, 'SELECT COUNT(*) FROM (SELECT DISTINCT city, day FROM visit) AS d;'), '3')] },
+      },
     ],
   },
   {
@@ -397,7 +526,7 @@ const entries = [
         {
           kind: 'explain',
           title: 'Picking the rows you want',
-          text: 'Real tables hold thousands of rows, and most questions are about a few of them: orders from today, products under 10 EUR. A WHERE clause (a clause is one part of a statement, such as FROM or WHERE) adds a condition to a query. The database tests the condition on every row and keeps only the rows where it is true. Conditions are built from comparisons: `=` equal, `<>` not equal, `<`, `>`, `<=` and `>=`. In the example, only the mug and the pen cost less than 10, so the result is mug and pen.',
+          text: 'Real tables hold thousands of rows, and most questions are about a few of them: orders from today, products under 10 EUR. A WHERE clause (a clause is one part of a statement, such as FROM or WHERE) adds a condition to a query. The database tests the condition on every row and keeps only the rows where it is true. Conditions are built from comparisons: `=` equal, `<>` not equal (`!=` also works), `<`, `>`, `<=` and `>=`. Numbers compare by size, whole or decimal. In the example, only the mug and the pen cost less than 10, so the result is mug and pen.',
           code: L('CREATE TABLE product (name text, price int);', "INSERT INTO product VALUES ('mug', 8), ('lamp', 40), ('pen', 2);", 'SELECT name FROM product WHERE price < 10;'),
           verify: { output: 'mug\npen' },
         },
@@ -413,9 +542,14 @@ const entries = [
         {
           kind: 'explain',
           title: 'Keep the rows that pass',
-          text: 'WHERE comes after FROM and holds a condition: an expression that is true or false for each row. Rows where it is true go into the result; the others are skipped. Nothing is deleted: WHERE only filters what this query returns. You can test a column you don\'t show, so the example filters by country and shows only the city: Paris and Lyon. `<>` means not equal, so `days <> 4` keeps every trip that isn\'t exactly 4 days. If a value in the condition is NULL, the comparison is unknown rather than true, so that row is left out as well.',
-          code: L(tripData, "SELECT city FROM trip WHERE country = 'FR';", 'SELECT city FROM trip WHERE days <> 4;'),
-          verify: { output: 'Paris\nLyon\nPorto\nParis\nLyon' },
+          text: 'WHERE comes after FROM and holds a condition: an expression that is true or false for each row. Rows where it is true go into the result; the others are skipped. Nothing is deleted: WHERE only filters what this query returns. You can test a column you don\'t show, so the first query filters by country and shows only the city: Paris and Lyon. If a value is NULL, the comparison is neither true nor false but unknown, and an unknown row is left out too: Porto\'s days are NULL, so `days <> 4` skips it as well as Lisbon (exactly 4), and returns Paris and Lyon. So `= NULL` never matches anything; the test for missing values is `IS NULL`, which Chapter 1 teaches.',
+          code: L(
+            'CREATE TABLE trip (city text, country text, days int);',
+            "INSERT INTO trip VALUES ('Lisbon', 'PT', 4), ('Porto', 'PT', NULL), ('Paris', 'FR', 3), ('Lyon', 'FR', 5);",
+            "SELECT city FROM trip WHERE country = 'FR';",
+            'SELECT city FROM trip WHERE days <> 4;',
+          ),
+          verify: { output: 'Paris\nLyon\nParis\nLyon' },
         },
         {
           kind: 'explain',
@@ -434,7 +568,7 @@ const entries = [
         {
           kind: 'explain',
           title: 'IN and LIKE',
-          text: '`x IN (a, b, c)` is true when `x` equals any value in the list, a shorter way to write `x = a OR x = b OR x = c`. `LIKE` compares text with a pattern that has two wildcards: `%` matches any number of characters, even none, and `_` matches exactly one. So `\'L%\'` means starts with L, `\'%on\'` ends with on, and `\'_yon\'` is any one character followed by yon. LIKE is case sensitive. In the example, the first query returns Lisbon and Porto, and the second returns Lyon.',
+          text: '`x IN (a, b, c)` is true when `x` equals any value in the list, a shorter way to write `x = a OR x = b OR x = c`. `LIKE` compares text with a pattern that has two wildcards: `%` matches any number of characters, even none, and `_` matches exactly one. So `\'L%\'` means starts with L, `\'%on\'` ends with on, and `\'_yon\'` is any one character followed by yon. LIKE is case sensitive; ILIKE, a PostgreSQL extra, is LIKE ignoring case. In the example, the first query returns Lisbon and Porto, and the second returns Lyon.',
           code: L(tripData, "SELECT city FROM trip WHERE country IN ('PT', 'ES');", "SELECT city FROM trip WHERE city LIKE '_yon';"),
           verify: { output: 'Lisbon\nPorto\nLyon' },
         },
@@ -452,7 +586,11 @@ const entries = [
         { kind: 'gotcha' },
         {
           kind: 'recap',
-          points: ['WHERE keeps the rows whose condition is true.', 'AND: both; OR: either. AND goes first, so use parentheses.', "`IN (…)` checks a list; `LIKE` matches `%` (any run) and `_` (one character)."],
+          points: [
+            'WHERE keeps the rows whose condition is true; a NULL makes the comparison unknown, so the row is left out.',
+            'AND: both; OR: either. AND goes first, so use parentheses.',
+            "`IN (…)` checks a list; `LIKE` matches `%` (any run) and `_` (one character); `ILIKE` ignores case.",
+          ],
         },
       ],
     },
@@ -483,7 +621,12 @@ const entries = [
         answerKey: { accept: ['3'], match: 'number' },
         difficulty: 3,
         hints: ['Put in the parentheses that AND-before-OR implies, then check each row.'],
-        verify: { checks: [ok(whereC, 'Lisbon\nPorto\nLyon')] },
+        verify: {
+          checks: [
+            ok(whereC, 'plum\npecan\napple'),
+            ok(L(stallData, "SELECT COUNT(*) FROM stall WHERE kind = 'fruit' AND price < 3 OR kind = 'nuts';"), '3'),
+          ],
+        },
       },
       {
         key: 'd',
@@ -493,6 +636,51 @@ const entries = [
         difficulty: 3,
         hints: ['Which of AND and OR is applied first?'],
         verify: { fix: { line: 5, text: "WHERE (city = 'Oslo' OR city = 'Bergen') AND status = 'open';" }, intended: '2' },
+      },
+      {
+        key: 'e',
+        type: 'multi_select',
+        prompt: `Select every query that returns exactly three items: \`jar\`, \`can\` and \`box\`.\n\n${F(itemData)}`,
+        choices: [
+          '`SELECT name FROM item WHERE price BETWEEN 7 AND 12;`',
+          '`SELECT name FROM item WHERE price IN (9, 12);`',
+          '`SELECT name FROM item WHERE price > 7 AND price < 12;`',
+          '`SELECT name FROM item WHERE price BETWEEN 12 AND 7;`',
+          '`SELECT name FROM item WHERE price <> 6 AND price <> 5;`',
+          "`SELECT name FROM item WHERE name IN ('JAR', 'CAN', 'BOX');`",
+        ],
+        answerKey: { correct: [0, 1, 4] },
+        difficulty: 3,
+        hints: ['BETWEEN includes both ends and needs the smaller value first; text comparisons care about case.'],
+        verify: {
+          setup: itemData,
+          checks: [
+            ok('SELECT name FROM item WHERE price BETWEEN 7 AND 12;', 'jar\ncan\nbox'),
+            ok('SELECT name FROM item WHERE price IN (9, 12);', 'jar\ncan\nbox'),
+            ok('SELECT name FROM item WHERE price > 7 AND price < 12;', 'jar\nbox'),
+            ok('SELECT name FROM item WHERE price BETWEEN 12 AND 7;', ''),
+            ok('SELECT name FROM item WHERE price <> 6 AND price <> 5;', 'jar\ncan\nbox'),
+            ok("SELECT name FROM item WHERE name IN ('JAR', 'CAN', 'BOX');", ''),
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: `How many rows does the query return? Type the number.\n\n${F(whereF)}`,
+        answerKey: { accept: ['2'], match: 'number' },
+        difficulty: 3,
+        hints: ['Cy has no value for nights, so the comparison for that row is unknown.'],
+        verify: { checks: [ok(whereF, 'Ana\nDi'), ok(L(whereF.split('\n').slice(0, 2).join('\n'), 'SELECT COUNT(*) FROM visit WHERE nights <> 4;'), '2')] },
+      },
+      {
+        key: 'g',
+        type: 'fill_blank',
+        prompt: `Fill the blank with one keyword so the query returns every city that starts with Ber, whatever the case.\n\n${F(whereG)}`,
+        answerKey: { blanks: [['ILIKE', 'ilike']] },
+        difficulty: 3,
+        hints: ['One of the two pattern keywords ignores the case of the letters.'],
+        verify: { output: 'Berlin\nBergen\nBern' },
       },
     ],
   },
@@ -526,7 +714,7 @@ const entries = [
         {
           kind: 'explain',
           title: 'Sorting',
-          text: '`ORDER BY column` sorts the result by that column. Smallest first is called ascending (`ASC`) and is the default; add `DESC`, descending, for largest first. Numbers sort by size and dates from earliest to latest. Text sorts by its characters, following the database\'s collation, its rules for comparing text, so the order of capitals and lower case depends on the database: this app\'s database puts every capital letter before every lower-case one. You can sort by a column you don\'t show, or by an expression such as `-minutes`. The example lists the names backwards: Dev, Cleo, Ben, Ana.',
+          text: '`ORDER BY column` sorts the result by that column. Smallest first is called ascending (`ASC`) and is the default; add `DESC`, descending, for largest first. Numbers sort by size and dates from earliest to latest. Text follows the database\'s collation, its rules for comparing text: this app\'s database puts every capital letter before every lower-case one, but a server with a typical language collation (such as en_US) sorts apple before Banana, so never depend on it. You can sort by a column you don\'t show, or by an expression such as `-minutes`, where the minus negates, so the longest times sort first. The example lists the names backwards: Dev, Cleo, Ben, Ana.',
           code: L(runnerSnippet.split('\n')[0], runnerSnippet.split('\n')[1], 'SELECT name FROM runner ORDER BY name DESC;'),
           verify: { output: 'Dev\nCleo\nBen\nAna' },
         },
@@ -540,7 +728,7 @@ const entries = [
         {
           kind: 'explain',
           title: 'LIMIT keeps the first rows',
-          text: '`LIMIT n` keeps only the first n rows of the result. After ORDER BY, the first rows are the top of the list, so `ORDER BY minutes LIMIT 1` gives the fastest runner. Without ORDER BY, LIMIT still returns n rows, but which ones is up to the database, so they are some rows, not the top ones. LIMIT is always written last. The example adds a WHERE as well, and answers "who was the fastest runner in team red?": Cleo.',
+          text: '`LIMIT n` keeps only the first n rows of the result. After ORDER BY, the first rows are the top of the list, so `ORDER BY minutes LIMIT 1` gives a fastest runner (on a tie, add a second column to decide). Without ORDER BY, LIMIT still returns n rows, but which ones is up to the database, so they are some rows, not the top ones. LIMIT comes after ORDER BY, at the end (OFFSET, below, sits beside it). The example adds a WHERE as well, and answers "who was the fastest runner in team red?": Cleo.',
           code: L(runnerSnippet.split('\n')[0], runnerSnippet.split('\n')[1], "SELECT name FROM runner WHERE team = 'red' ORDER BY minutes LIMIT 1;"),
           verify: { output: 'Cleo' },
         },
@@ -628,6 +816,33 @@ const entries = [
           reasoning: 'Without ORDER BY, LIMIT 2 returns two arbitrary rows; it is not guaranteed to be Epic then Saga.',
         },
       },
+      {
+        key: 'e',
+        type: 'spot_error',
+        prompt: `This query should list the runners slower than 2400 seconds, but it fails with: column "secs" does not exist. Click the line responsible.\n\n${F(orderE)}`,
+        answerKey: { lines: [5] },
+        difficulty: 3,
+        hints: ['WHERE is worked out before SELECT has named secs.'],
+        verify: { fix: { line: 5, text: 'WHERE minutes * 60 > 2400' }, intended: 'Ana|2520\nDev|3060' },
+      },
+      {
+        key: 'f',
+        type: 'fill_blank',
+        prompt: `Zed and Kim tie on minutes. Fill the blank so the ties are broken by name and the query always returns Kim.\n\n${F(orderF)}`,
+        answerKey: { blanks: [['name', 'name ASC', 'name asc']] },
+        difficulty: 3,
+        hints: ['List a second column after the first; it only matters where the first is equal.'],
+        verify: { output: 'Kim' },
+      },
+      {
+        key: 'g',
+        type: 'short_answer',
+        prompt: `Which driver's name does the query return? Type it.\n\n${F(orderG)}`,
+        answerKey: { accept: ['Ada'], match: 'text' },
+        difficulty: 3,
+        hints: ['Sort first, skip the first 2 rows, then keep 1.'],
+        verify: { checks: [ok(orderG, 'Ada')] },
+      },
     ],
   },
   {
@@ -637,7 +852,7 @@ const entries = [
         'Aggregate functions turn many rows into one value. `COUNT(*)` counts rows, `SUM(col)` adds a column up, `AVG(col)` gives the average, and `MIN` and `MAX` the smallest and largest. With a WHERE, they only see the rows that pass it. However many rows go in, the answer is a single row.',
       snippet: countSnippet,
       gotcha:
-        '`COUNT(*)` counts rows, but `COUNT(column)` counts only the rows where that column has a value (is not NULL). On a column with missing values the two give different answers.',
+        '`COUNT(*)` counts rows, but `COUNT(column)` counts only the rows where that column has a value (is not NULL), so on a column with missing values the two differ. And a plain column cannot share a SELECT with an aggregate yet: `SELECT item, COUNT(*) FROM sale` fails with column "sale.item" must appear in the GROUP BY clause or be used in an aggregate function. COUNT squeezes all the rows into one, so item has no single value to show; grouping rows, in a later chapter, is the fix.',
       verify: { output: '3\n6|4.50\n15.00' },
       sources: [pg('tutorial-agg', 'Aggregate Functions (tutorial)'), pg('functions-aggregate', 'Aggregate Functions (reference)')],
       steps: [
@@ -703,6 +918,7 @@ const entries = [
             'COUNT, SUM, AVG, MIN and MAX turn many rows into one value.',
             'WHERE runs first, so aggregates only see the rows it kept.',
             '`COUNT(*)` counts rows; `COUNT(col)` and the others skip NULLs.',
+            'A plain column and an aggregate cannot share a SELECT until you group rows.',
           ],
         },
       ],
@@ -731,7 +947,7 @@ const entries = [
         key: 'c',
         type: 'fill_blank',
         prompt: `Fill the blank so the query returns how many members live in Oslo (2).\n\n${F(countC)}`,
-        answerKey: { blanks: [['COUNT(*)', 'count(*)', 'COUNT(name)', 'count(name)', 'COUNT(city)', 'count(city)']] },
+        answerKey: { blanks: [['COUNT(*)', 'count(*)', 'COUNT(1)', 'count(1)', 'COUNT(name)', 'count(name)', 'COUNT(city)', 'count(city)']] },
         difficulty: 2,
         hints: ['You want the number of rows that pass the WHERE.'],
         verify: { output: '2' },
@@ -745,25 +961,61 @@ const entries = [
         hints: ['Which aggregate adds values up rather than counting rows?'],
         verify: { fix: { line: 3, text: 'SELECT SUM(amount)' }, intended: '60' },
       },
+      {
+        key: 'e',
+        type: 'short_answer',
+        prompt: `What number does the query return? Type it.\n\n${F(countE)}`,
+        answerKey: { accept: ['3'], match: 'number' },
+        difficulty: 3,
+        hints: ['COUNT(*) counts every row; COUNT(seat) counts only the rows that have a seat.'],
+        verify: { checks: [ok(countE, '3'), ok(L(countE.split('\n').slice(0, 2).join('\n'), 'SELECT COUNT(*), COUNT(seat) FROM ticket;'), '5|2')] },
+      },
+      {
+        key: 'f',
+        type: 'spot_error',
+        prompt: `The query should count the order lines, but it fails with: column "order_line.product" must appear in the GROUP BY clause or be used in an aggregate function. Click the line responsible.\n\n${F(countF)}`,
+        answerKey: { lines: [3] },
+        difficulty: 3,
+        hints: ['COUNT(*) gives one value for the whole table; which other entry in the select list has no single value?'],
+        verify: { fix: { line: 3, text: 'SELECT COUNT(*)' }, intended: '3' },
+      },
+      {
+        key: 'g',
+        type: 'mcq',
+        prompt: `What does the query return?\n\n${F(countG)}`,
+        choices: ['2.4000000000000000', '3.0000000000000000', '4.0000000000000000', 'NULL'],
+        answerKey: { correct: 2 },
+        difficulty: 3,
+        hints: ['AVG looks only at the values that are there: the NULLs are not counted as 0.'],
+        verify: {
+          setup: countG.split('\n').slice(0, 2).join('\n'),
+          checks: [
+            ok('SELECT AVG(pts) FROM score;', '4.0000000000000000'),
+            ok('SELECT SUM(pts) / 5.0 FROM score;', '2.4000000000000000'),
+            ok('SELECT SUM(pts) / COUNT(*) FROM score;', '2'),
+          ],
+          reasoning: '6, 2 and 4 are the only values: 12 / 3 = 4. Counting the two NULLs as 0 would give 12 / 5 = 2.4.',
+        },
+      },
     ],
   },
   {
     concept: 'sql-create-insert',
     lesson: {
       mentalModel:
-        '`CREATE TABLE name (column type, …)` makes an empty table with those columns. `INSERT INTO name VALUES (…), (…)` adds rows, one parenthesised list per row, with the values in column order. To give values in another order, or leave some out, name the columns: `INSERT INTO name (b, a) VALUES (…)`. A column you leave out gets its default: NULL (no value) unless the table declared one with `DEFAULT`.',
+        '`CREATE TABLE name (column type, …)` makes an empty table with those columns, in a schema (`app.job` is the table job in schema app). `INSERT INTO name VALUES (…), (…)` adds rows, one parenthesised list per row, with the values in column order. To give values in another order, or leave some out, name the columns: `INSERT INTO name (b, a) VALUES (…)`. A column you leave out gets its default: NULL (no value) unless the table declared one with `DEFAULT`.',
       snippet: taskSnippet,
       gotcha:
         'Without a column list, values are matched to columns purely by position, so the INSERT silently depends on the table\'s column order. Into a table with text columns first_name and last_name, `VALUES (\'Smith\', \'Ada\')` stores Smith as the first name, and nothing complains, because both are text. Naming the columns makes each value say where it goes.',
       verify: { output: 'Write report|f|60\nCall Sam|f|15\nWater plants|f|∅' },
-      sources: [pg('tutorial-table', 'Creating a New Table'), pg('dml-insert', 'Inserting Data'), pg('ddl-default', 'Default Values'), pg('ddl-constraints', 'Constraints')],
+      sources: [pg('dml-insert', 'Inserting Data'), pg('ddl-default', 'Default Values'), pg('ddl-constraints', 'Constraints'), pg('ddl-schemas', 'Schemas')],
       steps: [
         {
           kind: 'explain',
-          title: 'Designing a table',
-          text: 'Before data can be stored, it needs a table to live in. Start by deciding what one row stands for (one task, one book, one customer) and which facts about it you need; each fact becomes a column with a type. CREATE TABLE writes that design down, and INSERT then adds rows. Together they are the write side of SQL, and SELECT is the read side. You have used both in every example so far; this lesson covers the parts you haven\'t seen yet: defaults, choosing which columns to fill, and rules.',
-          code: L('CREATE TABLE book (title text, author text, pages int);', "INSERT INTO book VALUES ('Dune', 'Frank Herbert', 412);", 'SELECT * FROM book;'),
-          verify: { output: 'Dune|Frank Herbert|412' },
+          title: 'Designing a table, and where it lives',
+          text: 'Start by deciding what one row stands for (one task, one book, one customer) and which facts you need; each fact becomes a column with a type. CREATE TABLE writes that design down and INSERT adds rows: the write side of SQL, with SELECT as the read side. A table also lives in a schema, a named group of tables inside the database. Without a name PostgreSQL uses its default schema (usually public). `CREATE SCHEMA app` makes a schema, and `app.job` means the table job in it: schema, a dot, table. The same table name in another schema is a different table.',
+          code: L('CREATE SCHEMA app;', 'CREATE TABLE app.job (title text, minutes int);', "INSERT INTO app.job VALUES ('Backup', 20);", 'SELECT * FROM app.job;'),
+          verify: { output: 'Backup|20' },
         },
         {
           kind: 'guess',
@@ -790,14 +1042,14 @@ const entries = [
         {
           kind: 'explain',
           title: 'Name the columns',
-          text: 'Listing columns after the table name, as in `INSERT INTO task (minutes, title)`, changes how values are matched: they go to those columns in that order, whatever the table\'s own order is. Any column you leave out gets its default, or NULL if it has none, which is how `done` becomes false (shown as f) here. Naming the columns makes an INSERT easier to read and keeps it working if someone later adds a column to the table, so it is the habit to build.',
+          text: 'Listing columns after the table name, as in `INSERT INTO task (minutes, title)`, changes how values are matched: they go to those columns in that order, whatever the table\'s own order is. Any column you leave out gets its default, or NULL if it has none, which is how `done` becomes false (shown as f) here. Naming the columns makes an INSERT easier to read, lets you give the values in any order, and makes each value say where it goes, so it is the habit to build.',
           code: L('CREATE TABLE task (title text, done boolean DEFAULT false, minutes int);', "INSERT INTO task (minutes, title) VALUES (15, 'Call Sam');", 'SELECT * FROM task;'),
           verify: { output: 'Call Sam|f|15' },
         },
         {
           kind: 'explain',
           title: 'Rules on columns',
-          text: 'A column can carry rules, called constraints, that the database enforces on every INSERT. `NOT NULL` means a value is required, so NULL is refused. `PRIMARY KEY` marks the column that identifies each row: its values must be unique and never NULL, so two members can\'t share id 1. A rule turns bad data into an error instead of storing it. In the example, the member gets id 1, the email given, and active true from its default.',
+          text: 'A column can carry rules, called constraints, that the database enforces on every INSERT. `NOT NULL` means a value is required, so NULL is refused. `PRIMARY KEY` marks the column that identifies each row: its values must be unique and never NULL, so two members can\'t share id 1. A broken rule refuses the whole INSERT with an error such as duplicate key value violates unique constraint, or null value in column "email" violates not-null constraint. In the example, the member gets id 1, the email given, and active true from its default.',
           code: L('CREATE TABLE member (id int PRIMARY KEY, email text NOT NULL, active boolean DEFAULT true);', "INSERT INTO member (id, email) VALUES (1, 'ada@example.com');", 'SELECT * FROM member;'),
           verify: { output: '1|ada@example.com|t' },
         },
@@ -815,7 +1067,12 @@ const entries = [
         { kind: 'gotcha' },
         {
           kind: 'recap',
-          points: ['CREATE TABLE names the columns and their types.', 'INSERT … VALUES adds one row per parenthesised list.', 'Name the columns to choose the order or skip some.', 'Skipped columns get their DEFAULT, or NULL.'],
+          points: [
+            'CREATE TABLE names the columns and their types; `schema.table` says which schema holds the table.',
+            'INSERT … VALUES adds one row per parenthesised list; name the columns to choose the order or skip some.',
+            'Skipped columns get their DEFAULT, or NULL.',
+            'NOT NULL and PRIMARY KEY make the database refuse bad rows.',
+          ],
         },
       ],
     },
@@ -856,6 +1113,74 @@ const entries = [
         difficulty: 3,
         hints: ['Compare the order of the named columns with the order of the values.'],
         verify: { fix: { line: 2, text: 'INSERT INTO city (name, population_m)' }, intended: 'Lima|9.7' },
+      },
+      {
+        key: 'e',
+        type: 'multi_select',
+        prompt: `Each INSERT below runs on its own, after the statements shown. Select every one the database refuses.\n\n${F(insE)}`,
+        choices: [
+          "`INSERT INTO ticket (code, holder) VALUES ('T2', 'Bo');`",
+          "`INSERT INTO ticket (code, holder) VALUES ('T1', 'Bo');`",
+          "`INSERT INTO ticket (code) VALUES ('T3');`",
+          "`INSERT INTO ticket (code, holder, seat) VALUES ('T4', 'Cy', NULL);`",
+          "`INSERT INTO ticket (holder) VALUES ('Di');`",
+          "`INSERT INTO ticket (code, holder, paid) VALUES ('T5', 'Eli', NULL);`",
+        ],
+        answerKey: { correct: [1, 2, 4] },
+        difficulty: 3,
+        hints: ['PRIMARY KEY needs a unique value that is not NULL; NOT NULL needs a value; a column with no rule accepts NULL.'],
+        verify: {
+          setup: insE,
+          checks: [
+            ok("INSERT INTO ticket (code, holder) VALUES ('T2', 'Bo');", ''),
+            { sql: "INSERT INTO ticket (code, holder) VALUES ('T1', 'Bo');", error: 'duplicate key value violates unique constraint' },
+            { sql: "INSERT INTO ticket (code) VALUES ('T3');", error: 'null value in column "holder"' },
+            ok("INSERT INTO ticket (code, holder, seat) VALUES ('T4', 'Cy', NULL);", ''),
+            { sql: "INSERT INTO ticket (holder) VALUES ('Di');", error: 'null value in column "code"' },
+            ok("INSERT INTO ticket (code, holder, paid) VALUES ('T5', 'Eli', NULL);", ''),
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: `Which of these INSERTs does the database refuse?\n\n${F(bookTable)}`,
+        choices: [
+          "`INSERT INTO book VALUES ('Dune', 412, 5, 1);`",
+          "`INSERT INTO book VALUES ('Dune', 412);`",
+          "`INSERT INTO book (title) VALUES ('Dune');`",
+          "`INSERT INTO book (pages, title) VALUES (412, 'Dune');`",
+        ],
+        answerKey: { correct: 0 },
+        difficulty: 3,
+        hints: ['Fewer values than columns is allowed; more values than columns is not.'],
+        verify: {
+          setup: bookTable,
+          checks: [
+            { sql: "INSERT INTO book VALUES ('Dune', 412, 5, 1);", error: 'INSERT has more expressions than target columns' },
+            ok("INSERT INTO book VALUES ('Dune', 412);", ''),
+            ok("INSERT INTO book (title) VALUES ('Dune');", ''),
+            ok("INSERT INTO book (pages, title) VALUES (412, 'Dune');", ''),
+          ],
+        },
+      },
+      {
+        key: 'g',
+        type: 'mcq',
+        prompt: `Which query returns the mug row?\n\n${F(insG)}`,
+        choices: ['`SELECT * FROM item;`', '`SELECT * FROM shop;`', '`SELECT * FROM item.shop;`', '`SELECT * FROM shop.item;`'],
+        answerKey: { correct: 3 },
+        difficulty: 3,
+        hints: ['The name is the schema, a dot, then the table.'],
+        verify: {
+          setup: insG,
+          checks: [
+            { sql: 'SELECT * FROM item;', error: 'relation "item" does not exist' },
+            { sql: 'SELECT * FROM shop;', error: 'relation "shop" does not exist' },
+            { sql: 'SELECT * FROM item.shop;', error: 'item' },
+            ok('SELECT * FROM shop.item;', 'mug|8'),
+          ],
+        },
       },
     ],
   },

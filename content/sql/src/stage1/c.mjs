@@ -46,34 +46,34 @@ SELECT account_id, balance FROM account ORDER BY account_id;
     {
       key: 'a',
       type: 'short_answer',
-      prompt: `Three withdrawals ran at the same moment. Each one first read the balance without locking (all three saw 100), computed the new balance in the application, and wrote it with the UPDATE shown. The writes are applied in the order shown. What does the final query return?\n\n${fence(`CREATE TABLE account (account_id int PRIMARY KEY, balance int);
-INSERT INTO account VALUES (1, 100);
-UPDATE account SET balance = 95 WHERE account_id = 1;  -- withdraw 5
-UPDATE account SET balance = 80 WHERE account_id = 1;  -- withdraw 20
-UPDATE account SET balance = 90 WHERE account_id = 1;  -- withdraw 10
-SELECT balance FROM account WHERE account_id = 1;`)}`,
-      answerKey: { accept: ['90'], match: 'number' },
+      prompt: `Three withdrawals ran at the same moment. Each one first read the balance without locking (all three saw 120), computed the new balance in the application, and wrote it with the UPDATE shown. The writes are applied in the order shown. What does the final query return?\n\n${fence(`CREATE TABLE wallet (wallet_id int PRIMARY KEY, balance int);
+INSERT INTO wallet VALUES (1, 120);
+UPDATE wallet SET balance = 100 WHERE wallet_id = 1;  -- withdraw 20
+UPDATE wallet SET balance = 85 WHERE wallet_id = 1;   -- withdraw 35
+UPDATE wallet SET balance = 110 WHERE wallet_id = 1;  -- withdraw 10
+SELECT balance FROM wallet WHERE wallet_id = 1;`)}`,
+      answerKey: { accept: ['110'], match: 'number' },
       difficulty: 1,
       hints: ['Each UPDATE assigns a fixed number; it does not look at what the previous UPDATE left in the row.'],
       verify: {
         checks: [
           {
-            sql: `CREATE TABLE account (account_id int PRIMARY KEY, balance int);
-INSERT INTO account VALUES (1, 100);
-UPDATE account SET balance = 95 WHERE account_id = 1;
-UPDATE account SET balance = 80 WHERE account_id = 1;
-UPDATE account SET balance = 90 WHERE account_id = 1;
-SELECT balance FROM account WHERE account_id = 1;`,
-            output: '90',
+            sql: `CREATE TABLE wallet (wallet_id int PRIMARY KEY, balance int);
+INSERT INTO wallet VALUES (1, 120);
+UPDATE wallet SET balance = 100 WHERE wallet_id = 1;
+UPDATE wallet SET balance = 85 WHERE wallet_id = 1;
+UPDATE wallet SET balance = 110 WHERE wallet_id = 1;
+SELECT balance FROM wallet WHERE wallet_id = 1;`,
+            output: '110',
           },
           {
-            sql: `CREATE TABLE account (account_id int PRIMARY KEY, balance int);
-INSERT INTO account VALUES (1, 100);
-UPDATE account SET balance = balance - 5 WHERE account_id = 1;
-UPDATE account SET balance = balance - 20 WHERE account_id = 1;
-UPDATE account SET balance = balance - 10 WHERE account_id = 1;
-SELECT balance FROM account WHERE account_id = 1;`,
-            output: '65',
+            sql: `CREATE TABLE wallet (wallet_id int PRIMARY KEY, balance int);
+INSERT INTO wallet VALUES (1, 120);
+UPDATE wallet SET balance = balance - 20 WHERE wallet_id = 1;
+UPDATE wallet SET balance = balance - 35 WHERE wallet_id = 1;
+UPDATE wallet SET balance = balance - 10 WHERE wallet_id = 1;
+SELECT balance FROM wallet WHERE wallet_id = 1;`,
+            output: '55',
           },
         ],
       },
@@ -128,7 +128,7 @@ UPDATE account SET balance = balance - amount WHERE account_id = from_id;
 UPDATE account SET balance = balance + amount WHERE account_id = to_id;
 COMMIT;`)}`,
       choices: [
-        'Run each transfer at SERIALIZABLE isolation so conflicting writes are ordered',
+        'Run each transfer at SERIALIZABLE isolation (the strictest level, from the Transactions lesson) so conflicting writes are ordered',
         'Add NOWAIT to both FOR UPDATE reads so a transaction never waits for a lock',
         'Replace both FOR UPDATE reads with plain SELECTs, because the UPDATEs lock the rows anyway',
         'Lock both rows in one SELECT with ORDER BY account_id FOR UPDATE, always lowest id first',
@@ -150,16 +150,131 @@ INSERT INTO account VALUES (1, 100), (2, 100);`,
           'Concurrent, so not executable in one script. With the current code transfer(1,2) holds row 1 and waits for row 2 while transfer(2,1) holds row 2 and waits for row 1: a cycle, hence a deadlock. If every transfer locks rows in ascending account_id order (the ORDER BY ... FOR UPDATE rows are locked in output order), the second transfer waits for row 1 before taking anything, so no cycle can form. SERIALIZABLE does not change lock order (it can add serialization failures); NOWAIT turns waiting into a lock_not_available error for one call; plain SELECTs leave the UPDATEs locking in from-then-to order, so the cycle remains.',
       },
     },
+    {
+      key: 'e',
+      type: 'fill_blank',
+      prompt: `Many workers run the claim below at the same moment. Fill the blank so that a worker whose first open task is locked by another worker neither waits nor fails, but takes the next open task.\n\n${fence(`CREATE TABLE task (task_id int PRIMARY KEY, state text);
+INSERT INTO task VALUES (1, 'open'), (2, 'open'), (3, 'open');
+WITH next AS (
+  SELECT task_id FROM task WHERE state = 'open'
+  ORDER BY task_id LIMIT 1 FOR UPDATE ___
+)
+UPDATE task SET state = 'taken' FROM next WHERE task.task_id = next.task_id
+RETURNING task.task_id;`)}`,
+      answerKey: { blanks: [['SKIP LOCKED', 'skip locked', 'Skip Locked']] },
+      difficulty: 4,
+      hints: ['One locking option waits, one fails at once, one passes over the locked row. Which is the third?'],
+      verify: { output: '1' },
+    },
+    {
+      key: 'f',
+      type: 'mcq',
+      prompt: `Jobs 1 to 4 are all queued. Sessions A and C hold the row locks shown and have not committed. Session B now runs the claim. Which job ids does B receive?\n\n${fence(`-- session A:  BEGIN; SELECT job_id FROM job WHERE job_id = 1 FOR UPDATE;
+-- session C:  BEGIN; SELECT job_id FROM job WHERE job_id = 3 FOR UPDATE;
+-- session B:
+WITH next AS (
+  SELECT job_id FROM job WHERE status = 'queued'
+  ORDER BY job_id LIMIT 2 FOR UPDATE SKIP LOCKED)
+UPDATE job SET status = 'running' FROM next
+WHERE job.job_id = next.job_id RETURNING job.job_id;`)}`,
+      choices: [
+        '2 and 4, at once',
+        '1 and 2, after waiting for session A to finish',
+        '2 and 3, after waiting for session C to finish',
+        'An error: could not obtain lock on row',
+      ],
+      answerKey: { correct: 0 },
+      difficulty: 4,
+      hints: ['SKIP LOCKED passes over a row another transaction has locked. LIMIT 2 asks for two rows that could be locked.'],
+      verify: {
+        checks: [
+          // what B's SELECT can lock: jobs 1 and 3 are held by A and C, so B's scan sees only jobs 2 and 4 as free
+          {
+            sql: `CREATE TABLE job (job_id int PRIMARY KEY, status text);
+INSERT INTO job VALUES (1, 'held by A'), (2, 'queued'), (3, 'held by C'), (4, 'queued');
+WITH next AS (
+  SELECT job_id FROM job WHERE status = 'queued'
+  ORDER BY job_id LIMIT 2 FOR UPDATE SKIP LOCKED)
+UPDATE job SET status = 'running' FROM next
+WHERE job.job_id = next.job_id RETURNING job.job_id;`,
+            output: '2\n4',
+          },
+        ],
+        reasoning:
+          'Two sessions at once cannot run here, so the locks of A and C are modelled by taking jobs 1 and 3 out of the free rows; the check shows the statement then claims 2 and 4. PostgreSQL docs (SELECT, locking clause): with SKIP LOCKED any selected rows that cannot be immediately locked are skipped, and locking stops once enough rows have been returned to satisfy the LIMIT; so B passes over jobs 1 and 3 without waiting or failing (NOWAIT would raise the error; plain FOR UPDATE would wait).',
+      },
+    },
+    {
+      key: 'g',
+      type: 'spot_error',
+      prompt: `Two clients both checked that seat 3 was free and now run the same booking code. Only the first booking may succeed: the second UPDATE must change no row, and the seat must stay with the first client, ana. The final query shows bo instead. Click the line responsible.\n\n${fence(`CREATE TABLE seat (seat_id int PRIMARY KEY, holder text);
+INSERT INTO seat VALUES (3, NULL);
+-- both clients saw seat 3 free; the two bookings now arrive one after the other:
+UPDATE seat SET holder = 'ana' WHERE seat_id = 3;
+UPDATE seat SET holder = 'bo' WHERE seat_id = 3;
+SELECT holder FROM seat WHERE seat_id = 3;`)}`,
+      answerKey: { lines: [4, 5] },
+      difficulty: 4,
+      hints: ['The earlier check is already stale when the UPDATE runs. What can the UPDATE itself test, in the same statement?'],
+      verify: {
+        fix: { line: 5, text: `UPDATE seat SET holder = 'bo' WHERE seat_id = 3 AND holder IS NULL;` },
+        intended: { output: 'ana' },
+      },
+    },
+    {
+      key: 'h',
+      type: 'multi_select',
+      prompt: `Two clients try to book the last seat at the same moment, under the default isolation level. Which designs guarantee that at most one of them is told the booking succeeded?\n\n${fence(`CREATE TABLE seat (seat_id int PRIMARY KEY, holder text);
+INSERT INTO seat VALUES (3, NULL);
+CREATE TABLE booking (seat_id int PRIMARY KEY, client text);`)}`,
+      choices: [
+        'Read the seat, and if holder is NULL run `UPDATE seat SET holder = \'me\' WHERE seat_id = 3;` (two separate statements)',
+        'Run `UPDATE seat SET holder = \'me\' WHERE seat_id = 3 AND holder IS NULL RETURNING seat_id;` and treat "no row returned" as refused',
+        'BEGIN; run `SELECT holder FROM seat WHERE seat_id = 3 FOR UPDATE;`; if holder is NULL, UPDATE it; COMMIT',
+        'BEGIN; run `SELECT holder FROM seat WHERE seat_id = 3;` (no lock); if holder is NULL, UPDATE it; COMMIT',
+        'Run `INSERT INTO booking VALUES (3, \'me\');` and treat a duplicate-key error as refused',
+      ],
+      answerKey: { correct: [1, 2, 4] },
+      difficulty: 4,
+      hints: [],
+      verify: {
+        setup: `CREATE TABLE seat (seat_id int PRIMARY KEY, holder text);
+INSERT INTO seat VALUES (3, NULL);
+CREATE TABLE booking (seat_id int PRIMARY KEY, client text);`,
+        checks: [
+          // 0 and 3: both clients read NULL before either writes, so both UPDATEs run and the second silently replaces the first
+          { sql: `UPDATE seat SET holder = 'ana' WHERE seat_id = 3;\nUPDATE seat SET holder = 'bo' WHERE seat_id = 3;\nSELECT holder FROM seat WHERE seat_id = 3;`, output: 'bo' },
+          // 1: the second UPDATE finds holder no longer NULL and returns no row
+          { sql: `UPDATE seat SET holder = 'ana' WHERE seat_id = 3 AND holder IS NULL RETURNING seat_id;\nUPDATE seat SET holder = 'bo' WHERE seat_id = 3 AND holder IS NULL RETURNING seat_id;\nSELECT holder FROM seat WHERE seat_id = 3;`, output: '3\nana' },
+          // 2: the second client's locked read has to wait for the first to commit, so it runs after it and sees 'ana'
+          { sql: `BEGIN;\nSELECT holder FROM seat WHERE seat_id = 3 FOR UPDATE;\nUPDATE seat SET holder = 'ana' WHERE seat_id = 3;\nCOMMIT;\nBEGIN;\nSELECT holder FROM seat WHERE seat_id = 3 FOR UPDATE;\nCOMMIT;`, output: '∅\nana' },
+          // 4: the second INSERT violates the primary key
+          { sql: `INSERT INTO booking VALUES (3, 'ana');\nINSERT INTO booking VALUES (3, 'bo');`, error: 'duplicate key value violates unique constraint' },
+        ],
+        reasoning:
+          'The two sessions are replayed one after the other in the order the database would let them proceed. Without a lock or a guard (options 0 and 3) both clients have already read NULL, so both UPDATEs run and the second wins silently: BEGIN ... COMMIT around a plain read does not lock at READ COMMITTED. Options 1, 2 and 4 make the second client see the first one\'s result: the guarded UPDATE re-checks holder against the newest committed row, FOR UPDATE makes the second reader wait for the first COMMIT, and the primary key refuses the second row.',
+      },
+    },
   ],
 };
 
 // ---------------------------------------------------------------- indexes
-const invoiceData = `CREATE TABLE invoice (invoice_id int PRIMARY KEY, due_date date, total numeric);
-INSERT INTO invoice VALUES (1, '2024-02-20', 90), (2, '2024-03-10', 45), (3, '2024-03-28', 12);
-CREATE INDEX invoice_due_idx ON invoice (due_date);`;
-const purchaseData = `CREATE TABLE purchase (purchase_id int PRIMARY KEY, member_id int, created_at date, total int);
-INSERT INTO purchase VALUES (1, 7, '2024-01-05', 30), (2, 7, '2024-02-01', 12), (3, 9, '2024-01-20', 45);
-CREATE INDEX purchase_member_created_idx ON purchase (member_id, created_at DESC);`;
+const saleData = `CREATE TABLE sale (sale_id int PRIMARY KEY, placed date, total numeric);
+INSERT INTO sale VALUES (1, '2022-12-30', 90), (2, '2023-03-10', 45), (3, '2023-11-28', 12);
+CREATE INDEX sale_placed_idx ON sale (placed);`;
+const ticketData = `CREATE TABLE ticket (ticket_id int PRIMARY KEY, event_id int, sold_at date, price int);
+INSERT INTO ticket VALUES (1, 7, '2024-01-05', 30), (2, 7, '2024-02-01', 12), (3, 9, '2024-01-20', 45);
+CREATE INDEX ticket_event_sold_idx ON ticket (event_id, sold_at DESC);
+SET enable_seqscan = off;`;
+const taskData = `CREATE TABLE task (task_id int PRIMARY KEY, queue text, state text);
+INSERT INTO task VALUES (1, 'mail', 'active'), (2, 'mail', 'created'), (3, 'sms', 'created');
+CREATE UNIQUE INDEX task_one_active_idx ON task (queue) WHERE state = 'active';`;
+const jobIdx = `CREATE TABLE job (job_id int PRIMARY KEY, queue text, run_at timestamptz, state text, size int);
+CREATE INDEX job_queued_idx ON job (queue, run_at) INCLUDE (size) WHERE state = 'queued';`;
+const logScript = `CREATE TABLE event_log (log_id int PRIMARY KEY, level text);
+INSERT INTO event_log SELECT g, CASE WHEN g % 10 = 0 THEN 'error' ELSE 'info' END FROM generate_series(1, 50) AS g;
+EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF)
+SELECT log_id FROM event_log WHERE level = 'error';`;
 
 const indexes = {
   concept: 'sql-indexes',
@@ -181,92 +296,168 @@ EXPLAIN (COSTS OFF) SELECT * FROM purchase WHERE member_id = 7;
     {
       key: 'a',
       type: 'mcq',
-      prompt: `A report needs the invoices due in March 2024. Which WHERE clause lets PostgreSQL search the index below instead of checking every invoice?\n\n${fence(invoiceData)}`,
+      prompt: `A report needs the sales placed in 2023. Which WHERE clause lets PostgreSQL search the index below instead of checking every sale?\n\n${fence(saleData)}`,
       choices: [
-        "`WHERE extract(month FROM due_date) = 3 AND extract(year FROM due_date) = 2024`",
-        "`WHERE due_date::text LIKE '2024-03%'`",
-        "`WHERE due_date >= '2024-03-01' AND due_date < '2024-04-01'`",
-        "`WHERE date_trunc('month', due_date) = '2024-03-01'`",
+        "`WHERE extract(year FROM placed) = 2023`",
+        "`WHERE placed::text LIKE '2023%'`",
+        "`WHERE placed >= '2023-01-01' AND placed < '2024-01-01'`",
+        "`WHERE date_trunc('year', placed) = '2023-01-01'`",
       ],
       answerKey: { correct: 2 },
       difficulty: 1,
       hints: [],
       verify: {
-        setup: `${invoiceData}\n${planFn}`,
+        setup: `${saleData}\n${planFn}`,
         checks: [
           ...[
-            ["extract(month FROM due_date) = 3 AND extract(year FROM due_date) = 2024", 'f'],
-            ["due_date::text LIKE '2024-03%'", 'f'],
-            ["due_date >= '2024-03-01' AND due_date < '2024-04-01'", 't'],
-            ["date_trunc('month', due_date) = '2024-03-01'", 'f'],
-          ].map(([w, o]) => ({ sql: `SELECT plan_of('SELECT invoice_id FROM invoice WHERE ${q2(w)}') LIKE '%invoice_due_idx%';`, output: o })),
-          { sql: `SELECT invoice_id FROM invoice WHERE due_date >= '2024-03-01' AND due_date < '2024-04-01' ORDER BY invoice_id;`, output: '2\n3' },
+            ['extract(year FROM placed) = 2023', 'f'],
+            ["placed::text LIKE '2023%'", 'f'],
+            ["placed >= '2023-01-01' AND placed < '2024-01-01'", 't'],
+            ["date_trunc('year', placed) = '2023-01-01'", 'f'],
+          ].map(([w, o]) => ({ sql: `SELECT plan_of('SELECT sale_id FROM sale WHERE ${q2(w)}') LIKE '%sale_placed_idx%';`, output: o })),
+          { sql: `SELECT sale_id FROM sale WHERE placed >= '2023-01-01' AND placed < '2024-01-01' ORDER BY sale_id;`, output: '2\n3' },
         ],
         reasoning:
-          'Checks run with enable_seqscan = off: only the range predicate on the bare column due_date produces a plan that mentions invoice_due_idx; the other three apply a function or cast to the column, so the plain B-tree index cannot be searched. They all return March rows when run, but only by evaluating the expression for every row.',
+          'Checks run with enable_seqscan = off: only the range predicate on the bare column placed produces a plan that mentions sale_placed_idx; the other three apply a function or cast to the column, so the plain B-tree index cannot be searched. They all return the 2023 rows when run, but only by evaluating the expression for every row.',
       },
     },
     {
       key: 'b',
       type: 'fill_blank',
-      prompt: `Members must be found by email regardless of letter case, through an index. Fill the blank so the plan below searches \`member_email_lower_idx\`. (\`enable_seqscan = off\` only makes this tiny demo show the index when one is usable.)\n\n${fence(`CREATE TABLE member (member_id int PRIMARY KEY, email text);
-INSERT INTO member VALUES (1, 'Ada@Example.com'), (2, 'bo@example.com');
+      prompt: `Accounts are looked up by handle ignoring capitals and any spaces around it, through an index. Fill the blank so the plan below searches \`account_handle_idx\`. (\`enable_seqscan = off\` only makes this tiny demo show the index when one is usable.)\n\n${fence(`CREATE TABLE account (account_id int PRIMARY KEY, handle text);
+INSERT INTO account VALUES (1, ' Ada_L '), (2, 'bo_x');
 SET enable_seqscan = off;
-CREATE INDEX member_email_lower_idx ON member (___);
-EXPLAIN (COSTS OFF) SELECT member_id FROM member WHERE lower(email) = 'ada@example.com';`)}`,
-      answerKey: { blanks: [['lower(email)', 'LOWER(email)']] },
+CREATE INDEX account_handle_idx ON account (___);
+EXPLAIN (COSTS OFF) SELECT account_id FROM account WHERE lower(trim(handle)) = 'ada_l';`)}`,
+      answerKey: { blanks: [['lower(trim(handle))', 'LOWER(TRIM(handle))', 'lower(TRIM(handle))', 'lower(btrim(handle))']] },
       difficulty: 2,
       hints: [],
       verify: {
-        output:
-          "Index Scan using member_email_lower_idx on member\n  Index Cond: (lower(email) = 'ada@example.com'::text)",
+        output: "Index Scan using account_handle_idx on account\n  Index Cond: (lower(TRIM(BOTH FROM handle)) = 'ada_l'::text)",
       },
     },
     {
       key: 'c',
       type: 'spot_error',
-      prompt: `A member may have many cancelled subscriptions but at most one active one. Subscription 1 is cancelled, yet adding an active subscription for the same member fails with a duplicate-key error. Click the line responsible.\n\n${fence(`CREATE TABLE subscription (sub_id int PRIMARY KEY, member_id int, active boolean);
-INSERT INTO subscription VALUES (1, 7, false);
-CREATE UNIQUE INDEX subscription_member_idx ON subscription (member_id);
-INSERT INTO subscription VALUES (2, 7, true);
-SELECT sub_id, active FROM subscription ORDER BY sub_id;`)}`,
+      prompt: `A customer may have many addresses but at most one default address. Address 1 is not the default, yet adding a default address for the same customer fails with a duplicate-key error. Click the line that defines the rule that is too broad.\n\n${fence(`CREATE TABLE address (address_id int PRIMARY KEY, customer_id int, is_default boolean);
+INSERT INTO address VALUES (1, 7, false);
+CREATE UNIQUE INDEX address_default_idx ON address (customer_id);
+INSERT INTO address VALUES (2, 7, true);
+SELECT address_id, is_default FROM address ORDER BY address_id;`)}`,
       answerKey: { lines: [3] },
       difficulty: 3,
-      hints: ['Which rows does this unique index cover, and should the cancelled row be one of them?'],
+      hints: ['Which rows does this unique index cover, and should the non-default row be one of them?'],
       verify: {
-        fix: { line: 3, text: 'CREATE UNIQUE INDEX subscription_member_idx ON subscription (member_id) WHERE active;' },
+        fix: { line: 3, text: 'CREATE UNIQUE INDEX address_default_idx ON address (customer_id) WHERE is_default;' },
         intended: { output: '1|f\n2|t' },
       },
     },
     {
       key: 'd',
       type: 'multi_select',
-      prompt: `With the index below, which queries can PostgreSQL answer by reading rows straight from the index in the requested order, so that the plan contains no Sort step?\n\n${fence(purchaseData)}`,
+      prompt: `With the index below, which queries can PostgreSQL answer by reading rows straight from the index in the requested order, so that the plan contains no Sort step?\n\n${fence(ticketData)}`,
       choices: [
-        '`WHERE member_id = 7 ORDER BY created_at DESC`',
-        '`WHERE member_id >= 7 ORDER BY created_at DESC`',
-        '`WHERE member_id = 7 ORDER BY created_at`',
-        "`WHERE created_at >= '2024-01-01' ORDER BY created_at DESC`",
-        '`WHERE member_id = 7 ORDER BY total`',
+        '`WHERE event_id = 7 ORDER BY sold_at DESC`',
+        '`WHERE event_id >= 7 ORDER BY sold_at DESC`',
+        '`WHERE event_id = 7 ORDER BY sold_at`',
+        "`WHERE sold_at >= '2024-01-01' ORDER BY sold_at DESC`",
+        '`WHERE event_id = 7 ORDER BY price`',
       ],
       answerKey: { correct: [0, 2] },
       difficulty: 4,
-      hints: ['An index scan returns rows ordered by member_id first, and by created_at only among rows that share one member_id.'],
+      hints: ['An index scan returns rows ordered by event_id first, and by sold_at only among rows that share one event_id.'],
       verify: {
-        setup: `${purchaseData}\n${planFn}`,
+        setup: `${ticketData}\n${planFn}`,
         checks: [
-          ['member_id = 7 ORDER BY created_at DESC', 'f'],
-          ['member_id >= 7 ORDER BY created_at DESC', 't'],
-          ['member_id = 7 ORDER BY created_at', 'f'],
-          ["created_at >= ''2024-01-01'' ORDER BY created_at DESC", 't'],
-          ['member_id = 7 ORDER BY total', 't'],
+          ['event_id = 7 ORDER BY sold_at DESC', 'f'],
+          ['event_id >= 7 ORDER BY sold_at DESC', 't'],
+          ['event_id = 7 ORDER BY sold_at', 'f'],
+          ["sold_at >= ''2024-01-01'' ORDER BY sold_at DESC", 't'],
+          ['event_id = 7 ORDER BY price', 't'],
         ].map(([w, o]) => ({
-          sql: `SELECT plan_of('SELECT purchase_id FROM purchase WHERE ${w.includes("''") ? w : q2(w)}') LIKE '%Sort%';`,
+          sql: `SELECT plan_of('SELECT ticket_id FROM ticket WHERE ${w.includes("''") ? w : q2(w)}') LIKE '%Sort%';`,
           output: o,
         })),
         reasoning:
-          'Each check prints whether the EXPLAIN text contains a Sort node (enable_seqscan = off). With member_id = 7 the index delivers created_at order directly, forwards (DESC) or by a backward scan (ASC); with a range on member_id, a filter on created_at only, or a different sort column the index order does not match, so a Sort is needed.',
+          'Each check prints whether the EXPLAIN text contains a Sort node (enable_seqscan = off). With event_id = 7 the index delivers sold_at order directly, forwards (DESC) or by a backward scan (ASC); with a range on event_id, a filter on sold_at only, or a different sort column the index order does not match, so a Sort is needed.',
       },
+    },
+    {
+      key: 'e',
+      type: 'multi_select',
+      prompt: `Which of these statements fail with a duplicate-key error (each one on its own, right after the setup; a skipped row is not an error)?\n\n${fence(taskData)}`,
+      choices: [
+        "`INSERT INTO task VALUES (4, 'mail', 'active');`",
+        "`UPDATE task SET state = 'active' WHERE task_id = 2;`",
+        "`UPDATE task SET queue = 'sms' WHERE task_id = 2;`",
+        "`INSERT INTO task VALUES (4, 'mail', 'created');`",
+        "`UPDATE task SET state = 'active' WHERE task_id = 3;`",
+        "`INSERT INTO task VALUES (4, 'mail', 'active') ON CONFLICT (queue) WHERE state = 'active' DO NOTHING;`",
+      ],
+      answerKey: { correct: [0, 1] },
+      difficulty: 4,
+      hints: ['The index holds only the rows that are active. Which statements would put a second active row into one queue?'],
+      verify: {
+        setup: taskData,
+        checks: [
+          { sql: `INSERT INTO task VALUES (4, 'mail', 'active');`, error: 'duplicate key value violates unique constraint "task_one_active_idx"' },
+          { sql: `UPDATE task SET state = 'active' WHERE task_id = 2;`, error: 'duplicate key value violates unique constraint "task_one_active_idx"' },
+          { sql: `UPDATE task SET queue = 'sms' WHERE task_id = 2;\nSELECT queue FROM task WHERE task_id = 2;`, output: 'sms' },
+          { sql: `INSERT INTO task VALUES (4, 'mail', 'created');\nSELECT count(*) FROM task WHERE queue = 'mail';`, output: '3' },
+          { sql: `UPDATE task SET state = 'active' WHERE task_id = 3;\nSELECT count(*) FROM task WHERE state = 'active';`, output: '2' },
+          { sql: `INSERT INTO task VALUES (4, 'mail', 'active') ON CONFLICT (queue) WHERE state = 'active' DO NOTHING;\nSELECT count(*) FROM task;`, output: '3' },
+        ],
+      },
+    },
+    {
+      key: 'f',
+      type: 'mcq',
+      prompt: `Which query can PostgreSQL answer using the index below (the plan mentions \`job_queued_idx\`)?\n\n${fence(jobIdx)}`,
+      choices: [
+        "`WHERE queue = 'mail' ORDER BY run_at`",
+        "`WHERE state IN ('queued', 'running') AND queue = 'mail'`",
+        "`WHERE queue = 'mail' AND state <> 'done'`",
+        "`WHERE queue = 'mail' AND state = 'queued' ORDER BY run_at`",
+      ],
+      answerKey: { correct: 3 },
+      difficulty: 4,
+      hints: ['A partial index holds only some rows. When may the planner assume every row the query needs is in it?'],
+      verify: {
+        setup: `${jobIdx}\nINSERT INTO job SELECT g, 'mail', now() + g * interval '1 minute', CASE WHEN g % 2 = 0 THEN 'queued' ELSE 'done' END, g FROM generate_series(1, 20) AS g;\n${planFn}`,
+        checks: [
+          ["queue = ''mail'' ORDER BY run_at", 'f'],
+          ["state IN (''queued'', ''running'') AND queue = ''mail''", 'f'],
+          ["queue = ''mail'' AND state <> ''done''", 'f'],
+          ["queue = ''mail'' AND state = ''queued'' ORDER BY run_at", 't'],
+        ].map(([w, o]) => ({ sql: `SELECT plan_of('SELECT job_id FROM job WHERE ${w}') LIKE '%job_queued_idx%';`, output: o })),
+        reasoning:
+          'Each check prints whether the EXPLAIN text (enable_seqscan = off) mentions the partial index. PostgreSQL docs (Partial Indexes): the index is usable only if the query\'s WHERE condition implies the index predicate; the planner has no general theorem prover, so state = \'queued\' must appear (or be implied by a simple comparison) in the query.',
+      },
+    },
+    {
+      key: 'g',
+      type: 'short_answer',
+      prompt: `There is no index on level, so the query reads the whole table. Which number does the line \`Rows Removed by Filter\` show in the plan the script prints?\n\n${fence(logScript)}`,
+      answerKey: { accept: ['45'], match: 'number' },
+      difficulty: 4,
+      hints: [],
+      verify: {
+        checks: [
+          { sql: logScript, output: "Seq Scan on event_log (actual rows=5.00 loops=1)\n  Filter: (level = 'error'::text)\n  Rows Removed by Filter: 45" },
+        ],
+      },
+    },
+    {
+      key: 'h',
+      type: 'fill_blank',
+      prompt: `Two active jobs with the same name and no key (skey is NULL) must be refused, but the index treats two NULLs as different. Fill the blank so the second INSERT fails with a duplicate-key error.\n\n${fence(`CREATE TABLE sync_job (job_id int PRIMARY KEY, name text, skey text, state text);
+CREATE UNIQUE INDEX sync_job_one_idx ON sync_job (name, ___) WHERE state = 'active';
+INSERT INTO sync_job VALUES (1, 'sync', NULL, 'active');
+INSERT INTO sync_job VALUES (2, 'sync', NULL, 'active');`)}`,
+      answerKey: { blanks: [["COALESCE(skey, '')", "coalesce(skey, '')"]] },
+      difficulty: 4,
+      hints: ['An expression that turns the missing key into a value that equals itself.'],
+      verify: { error: 'duplicate key value violates unique constraint "sync_job_one_idx"' },
     },
   ],
 };
@@ -275,21 +466,51 @@ SELECT sub_id, active FROM subscription ORDER BY sub_id;`)}`,
 const bookingData = `CREATE TABLE booking (booking_id int PRIMARY KEY, room text, status text);
 INSERT INTO booking VALUES (1, 'A1', 'held'), (2, 'A1', 'confirmed'), (3, 'B2', 'held');
 CREATE VIEW held_booking AS SELECT booking_id, room FROM booking WHERE status = 'held';`;
-const saleScript = (create, refresh) => `CREATE TABLE sale (sale_id int PRIMARY KEY, amount int);
-INSERT INTO sale VALUES (1, 10), (2, 20);
-${create} sale_total AS SELECT sum(amount) AS total FROM sale;
-INSERT INTO sale VALUES (3, 30);
-SELECT total FROM sale_total;
+const saleScript = (create, refresh) => `CREATE TABLE pay (pay_id int PRIMARY KEY, amount int);
+INSERT INTO pay VALUES (1, 5), (2, 15);
+${create} pay_total AS SELECT sum(amount) AS total FROM pay;
+INSERT INTO pay VALUES (3, 25);
+SELECT total FROM pay_total;
 ${refresh}
-INSERT INTO sale VALUES (4, 40);
-SELECT total FROM sale_total;`;
-const regionScript = (col) => `CREATE TABLE sale (sale_id int PRIMARY KEY, region text, amount int);
-INSERT INTO sale VALUES (1, 'north', 10), (2, 'north', 7), (3, 'south', 17);
-CREATE MATERIALIZED VIEW region_total AS SELECT region, sum(amount) AS total FROM sale GROUP BY region;
-CREATE UNIQUE INDEX region_total_idx ON region_total (${col});
-INSERT INTO sale VALUES (4, 'west', 9);
-REFRESH MATERIALIZED VIEW CONCURRENTLY region_total;
-SELECT region, total FROM region_total ORDER BY region;`;
+INSERT INTO pay VALUES (4, 35);
+SELECT total FROM pay_total;`;
+const regionScript = (col) => `CREATE TABLE shop_sale (sale_id int PRIMARY KEY, city text, amount int);
+INSERT INTO shop_sale VALUES (1, 'oslo', 10), (2, 'oslo', 7), (3, 'rome', 17);
+CREATE MATERIALIZED VIEW city_total AS SELECT city, sum(amount) AS total FROM shop_sale GROUP BY city;
+CREATE UNIQUE INDEX city_total_idx ON city_total (${col});
+INSERT INTO shop_sale VALUES (4, 'bern', 9);
+REFRESH MATERIALIZED VIEW CONCURRENTLY city_total;
+SELECT city, total FROM city_total ORDER BY city;`;
+const freeSeat = `CREATE TABLE seat (seat_id int PRIMARY KEY, label text);
+CREATE TABLE booking (booking_id int PRIMARY KEY, seat_id int REFERENCES seat, status text);
+INSERT INTO seat VALUES (1, 'A1'), (2, 'A2'), (3, 'A3');
+INSERT INTO booking VALUES (1, 1, 'confirmed'), (2, 2, 'held');
+CREATE VIEW free_seat AS
+SELECT label FROM seat s
+WHERE NOT EXISTS (
+  SELECT 1 FROM booking b
+  WHERE b.seat_id = s.seat_id AND b.status = 'confirmed'
+);
+SELECT label FROM free_seat ORDER BY label;`;
+const teamBase = `CREATE TABLE score (game_id int PRIMARY KEY, team text, pts int);
+INSERT INTO score VALUES (1, 'red', 10), (2, 'blue', 7);
+CREATE MATERIALIZED VIEW team_score AS SELECT team, sum(pts) AS total FROM score GROUP BY team;`;
+const teamIdx = {
+  plain: 'CREATE UNIQUE INDEX team_score_idx ON team_score (team);',
+  expr: 'CREATE UNIQUE INDEX team_score_idx ON team_score (lower(team));',
+  partial: 'CREATE UNIQUE INDEX team_score_idx ON team_score (team) WHERE total > 0;',
+  pair: 'CREATE UNIQUE INDEX team_score_idx ON team_score (team, total);',
+  nonUnique: 'CREATE INDEX team_score_idx ON team_score (team);',
+};
+const teamRefresh = `INSERT INTO score VALUES (3, 'green', 4);
+REFRESH MATERIALIZED VIEW CONCURRENTLY team_score;
+SELECT count(*) FROM team_score;`;
+const frozenStar = `CREATE TABLE room (room_id int PRIMARY KEY, label text);
+CREATE VIEW room_all AS SELECT * FROM room;
+INSERT INTO room VALUES (1, 'attic');
+ALTER TABLE room ADD COLUMN floor int;
+UPDATE room SET floor = 3;
+SELECT * FROM room_all;`;
 
 const views = {
   concept: 'sql-views',
@@ -342,35 +563,35 @@ SELECT booking_id FROM held_booking ORDER BY booking_id;`,
       key: 'b',
       type: 'mcq',
       prompt: `What do the two SELECT statements print, in order?\n\n${fence(saleScript('CREATE MATERIALIZED VIEW', 'REFRESH MATERIALIZED VIEW sale_total;'))}`,
-      choices: ['30, then 60', '60, then 100', '30, then 100', '60, then 60'],
+      choices: ['20, then 45', '45, then 80', '20, then 80', '45, then 45'],
       answerKey: { correct: 0 },
       difficulty: 2,
-      hints: ['After the REFRESH, which sale rows are in the stored result, and does the later INSERT change that result?'],
+      hints: ['After the REFRESH, which pay rows are in the stored result, and does the later INSERT change that result?'],
       verify: {
         checks: [
-          { sql: saleScript('CREATE MATERIALIZED VIEW', 'REFRESH MATERIALIZED VIEW sale_total;'), output: '30\n60' },
-          // what a plain view would print (the "60, then 100" distractor)
-          { sql: saleScript('CREATE VIEW', ''), output: '60\n100' },
+          { sql: saleScript('CREATE MATERIALIZED VIEW', 'REFRESH MATERIALIZED VIEW pay_total;'), output: '20\n45' },
+          // what a plain view would print (the "45, then 80" distractor)
+          { sql: saleScript('CREATE VIEW', ''), output: '45\n80' },
           // without any refresh the stored result never changes
-          { sql: saleScript('CREATE MATERIALIZED VIEW', ''), output: '30\n30' },
+          { sql: saleScript('CREATE MATERIALIZED VIEW', ''), output: '20\n20' },
         ],
       },
     },
     {
       key: 'c',
       type: 'spot_error',
-      prompt: `Staff add members through the view \`active_member\`, which must only accept active members. The INSERT of the inactive member Bo should be rejected with an error, but it succeeds and Bo is stored. Click the line responsible.\n\n${fence(`CREATE TABLE member (member_id int PRIMARY KEY, name text, active boolean);
-INSERT INTO member VALUES (1, 'Ada', true);
-CREATE VIEW active_member AS SELECT member_id, name, active FROM member WHERE active;
-INSERT INTO active_member VALUES (2, 'Bo', false);
-SELECT member_id, name FROM member ORDER BY member_id;`)}`,
+      prompt: `Staff add clients through the view \`live_client\`, which must only accept live clients. The INSERT of the lapsed client Kit should be rejected with an error, but it succeeds and Kit is stored. Click the line whose definition has to change.\n\n${fence(`CREATE TABLE client (client_id int PRIMARY KEY, name text, live boolean);
+INSERT INTO client VALUES (1, 'Ona', true);
+CREATE VIEW live_client AS SELECT client_id, name, live FROM client WHERE live;
+INSERT INTO live_client VALUES (2, 'Kit', false);
+SELECT client_id, name FROM client ORDER BY client_id;`)}`,
       answerKey: { lines: [3] },
       difficulty: 3,
       hints: ["The view's WHERE clause filters what you read through it, but nothing yet makes it apply to rows written through it."],
       verify: {
         fix: {
           line: 3,
-          text: 'CREATE VIEW active_member AS SELECT member_id, name, active FROM member WHERE active WITH CHECK OPTION;',
+          text: 'CREATE VIEW live_client AS SELECT client_id, name, live FROM client WHERE live WITH CHECK OPTION;',
         },
         intended: { error: 'violates check option' },
       },
@@ -378,11 +599,58 @@ SELECT member_id, name FROM member ORDER BY member_id;`)}`,
     {
       key: 'd',
       type: 'fill_blank',
-      prompt: `The dashboard must refresh \`region_total\` without blocking readers (REFRESH ... CONCURRENTLY), which requires a unique index whose columns identify each row of the materialized view. Fill the blank so the script ends by printing north|17, south|17 and west|9.\n\n${fence(regionScript('___'))}`,
-      answerKey: { blanks: [['region', 'region, total']] },
+      prompt: `The dashboard must refresh \`city_total\` without blocking readers (REFRESH ... CONCURRENTLY), which requires a plain unique index whose columns identify each row of the materialized view. Fill the blank so the script ends by printing bern|9, oslo|17 and rome|17.\n\n${fence(regionScript('___'))}`,
+      answerKey: { blanks: [['city', 'city, total', 'CITY']] },
       difficulty: 4,
       hints: [],
-      verify: { output: 'north|17\nsouth|17\nwest|9' },
+      verify: { output: 'bern|9\noslo|17\nrome|17' },
+    },
+    {
+      key: 'e',
+      type: 'spot_error',
+      prompt: `A seat is free when it has no confirmed and no held booking. The final query lists A2 and A3, but A2 is held. Click the line whose definition has to change.\n\n${fence(freeSeat)}`,
+      answerKey: { lines: [9] },
+      difficulty: 4,
+      hints: ['The view lists a seat when no booking matches the subquery. Which bookings does the subquery let through?'],
+      verify: {
+        fix: { line: 9, text: "  WHERE b.seat_id = s.seat_id AND b.status IN ('confirmed', 'held')" },
+        intended: { output: 'A3' },
+      },
+    },
+    {
+      key: 'f',
+      type: 'multi_select',
+      prompt: `Which of these unique indexes lets \`REFRESH MATERIALIZED VIEW CONCURRENTLY team_score\` run? (Each one is created on its own against the view as shown, and the refresh is tried after a new score is added.)\n\n${fence(teamBase)}`,
+      choices: [`\`${teamIdx.plain}\``, `\`${teamIdx.expr}\``, `\`${teamIdx.partial}\``, `\`${teamIdx.pair}\``, `\`${teamIdx.nonUnique}\``],
+      answerKey: { correct: [0, 3] },
+      difficulty: 4,
+      hints: [],
+      verify: {
+        setup: teamBase,
+        checks: [
+          { sql: `${teamIdx.plain}\n${teamRefresh}`, output: '3' },
+          { sql: `${teamIdx.expr}\n${teamRefresh}`, error: 'cannot refresh materialized view' },
+          { sql: `${teamIdx.partial}\n${teamRefresh}`, error: 'cannot refresh materialized view' },
+          { sql: `${teamIdx.pair}\n${teamRefresh}`, output: '3' },
+          { sql: `${teamIdx.nonUnique}\n${teamRefresh}`, error: 'cannot refresh materialized view' },
+        ],
+      },
+    },
+    {
+      key: 'g',
+      type: 'short_answer',
+      prompt: `How many columns does the final query return? (\`ALTER TABLE ... ADD COLUMN\` adds a column to an existing table.)\n\n${fence(frozenStar)}`,
+      answerKey: { accept: ['2'], match: 'number' },
+      difficulty: 4,
+      hints: ['When is the `*` in a view\'s SELECT turned into a list of columns?'],
+      verify: {
+        checks: [
+          { sql: frozenStar, output: '1|attic' },
+          // the column count itself: the keys of the row as JSON
+          { sql: frozenStar.replace('SELECT * FROM room_all;', 'SELECT count(*) FROM (SELECT row_to_json(t) AS j FROM room_all t) q, json_object_keys(q.j);'), output: '2' },
+          { sql: frozenStar.replace('SELECT * FROM room_all;', 'SELECT * FROM room;'), output: '1|attic|3' },
+        ],
+      },
     },
   ],
 };
@@ -413,30 +681,84 @@ CREATE TRIGGER ticket_close BEFORE UPDATE OF status ON ticket
   FOR EACH ROW WHEN (NEW.status = 'closed') EXECUTE FUNCTION close_stamp();
 UPDATE ticket SET status = 'closed' WHERE ticket_id = 1;
 SELECT title, status FROM ticket;`;
-const stockScript = (expr) => `CREATE TABLE stock (item text PRIMARY KEY, qty int);
-CREATE TABLE stock_log (item text, delta int);
-INSERT INTO stock VALUES ('pen', 10), ('ink', 4);
-CREATE FUNCTION log_stock() RETURNS trigger LANGUAGE plpgsql AS $$
+const memberTrig = `CREATE TABLE login (login_id int PRIMARY KEY, handle text);
+CREATE FUNCTION tidy_handle() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  INSERT INTO stock_log VALUES (NEW.item, ${expr});
-  RETURN NULL;
-END;
-$$;
-CREATE TRIGGER stock_audit AFTER UPDATE ON stock
-  FOR EACH ROW EXECUTE FUNCTION log_stock();
-UPDATE stock SET qty = qty - 3 WHERE item = 'pen';
-UPDATE stock SET qty = qty + 6 WHERE item = 'ink';
-SELECT item, delta FROM stock_log ORDER BY item;`;
-const memberTrig = `CREATE TABLE member (member_id int PRIMARY KEY, email text);
-CREATE FUNCTION normalize_email() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  NEW.email := lower(trim(NEW.email));
+  NEW.handle := trim(lower(NEW.handle)) || '@corp.io';
   RETURN NEW;
 END;
 $$;
-CREATE TRIGGER member_normalize BEFORE INSERT ON member
-  FOR EACH ROW EXECUTE FUNCTION normalize_email();
-INSERT INTO member VALUES (1, '  Ada@Example.COM ');`;
+CREATE TRIGGER login_tidy BEFORE INSERT ON login
+  FOR EACH ROW EXECUTE FUNCTION tidy_handle();
+INSERT INTO login VALUES (1, '  Kim_L ');`;
+const archiveScript = (a1, a2) => `CREATE TABLE stock (item text PRIMARY KEY, qty int);
+CREATE TABLE stock_gone (item text, qty int);
+INSERT INTO stock VALUES ('pen', 10), ('ink', 4);
+CREATE FUNCTION keep_gone() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO stock_gone VALUES (${a1}.item, ${a2}.qty);
+  RETURN NULL;
+END;
+$$;
+CREATE TRIGGER stock_archive AFTER DELETE ON stock
+  FOR EACH ROW EXECUTE FUNCTION keep_gone();
+DELETE FROM stock WHERE qty < 5;
+SELECT item, qty FROM stock_gone;`;
+const freeCount = `CREATE TABLE seat (seat_id int PRIMARY KEY, taken boolean);
+INSERT INTO seat VALUES (1, true), (2, false), (3, false), (4, true);
+CREATE FUNCTION free_count(limit_n int) RETURNS int LANGUAGE plpgsql AS $$
+DECLARE n int;
+BEGIN
+  SELECT count(*) INTO n FROM seat WHERE NOT taken;
+  IF n > limit_n THEN RETURN limit_n * 4; END IF;
+  RETURN n;
+END;
+$$;
+SELECT free_count(1) + free_count(5);`;
+const readingScript = (extra) => `CREATE TABLE reading (reading_id int PRIMARY KEY, val int);
+CREATE TABLE audit (note text);
+INSERT INTO reading VALUES (1, 5), (2, 6), (3, 7);
+CREATE FUNCTION note_row() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN INSERT INTO audit VALUES ('row'); RETURN NULL; END;
+$$;
+CREATE FUNCTION note_stmt() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN INSERT INTO audit VALUES ('stmt'); RETURN NULL; END;
+$$;
+CREATE TRIGGER reading_row AFTER UPDATE ON reading FOR EACH ROW EXECUTE FUNCTION note_row();
+CREATE TRIGGER reading_stmt AFTER UPDATE ON reading FOR EACH STATEMENT EXECUTE FUNCTION note_stmt();
+UPDATE reading SET val = val + 1;
+UPDATE reading SET val = val + 1 WHERE reading_id > ${extra};
+SELECT count(*) FROM audit;`;
+const restock = (setLine) => `CREATE TABLE item (id int PRIMARY KEY, qty int);
+INSERT INTO item VALUES (1, 5);
+CREATE FUNCTION restock(p_id int, p_n int) RETURNS int LANGUAGE plpgsql AS $$
+DECLARE new_qty int;
+BEGIN
+${setLine}
+  IF new_qty IS NULL THEN RAISE EXCEPTION 'no item %', p_id; END IF;
+  RETURN new_qty;
+END;
+$$;
+SELECT restock(1, 3);`;
+const chainScript = (limit) => `CREATE TABLE sale (sale_id int PRIMARY KEY, amount int);
+CREATE TABLE sale_log (sale_id int, amount int);
+CREATE TABLE big_sale (sale_id int);
+CREATE FUNCTION log_sale() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO sale_log VALUES (NEW.sale_id, NEW.amount);
+  RETURN NULL;
+END;
+$$;
+CREATE FUNCTION flag_big() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.amount >= ${limit} THEN INSERT INTO big_sale VALUES (NEW.sale_id); END IF;
+  RETURN NULL;
+END;
+$$;
+CREATE TRIGGER sale_log_t AFTER INSERT ON sale FOR EACH ROW EXECUTE FUNCTION log_sale();
+CREATE TRIGGER big_sale_t AFTER INSERT ON sale_log FOR EACH ROW EXECUTE FUNCTION flag_big();
+INSERT INTO sale VALUES (1, 40), (2, 250), (3, 100);
+SELECT (SELECT count(*) FROM sale_log) AS logged, (SELECT count(*) FROM big_sale) AS big;`;
 
 const routines = {
   concept: 'sql-routines',
@@ -463,14 +785,14 @@ SELECT note_id, updated_at FROM note;
     {
       key: 'a',
       type: 'short_answer',
-      prompt: `How many characters long is the stored email according to the final query?\n\n${fence(`${memberTrig}\nSELECT length(email) FROM member WHERE member_id = 1;`)}`,
-      answerKey: { accept: ['15'], match: 'number' },
+      prompt: `How many characters long is the stored handle according to the final query?\n\n${fence(`${memberTrig}\nSELECT length(handle) FROM login WHERE login_id = 1;`)}`,
+      answerKey: { accept: ['13'], match: 'number' },
       difficulty: 1,
       hints: [],
       verify: {
         checks: [
-          { sql: `${memberTrig}\nSELECT length(email) FROM member WHERE member_id = 1;`, output: '15' },
-          { sql: `${memberTrig}\nSELECT email FROM member WHERE member_id = 1;`, output: 'ada@example.com' },
+          { sql: `${memberTrig}\nSELECT length(handle) FROM login WHERE login_id = 1;`, output: '13' },
+          { sql: `${memberTrig}\nSELECT handle FROM login WHERE login_id = 1;`, output: 'kim_l@corp.io' },
         ],
       },
     },
@@ -489,11 +811,11 @@ SELECT note_id, updated_at FROM note;
     {
       key: 'c',
       type: 'fill_blank',
-      prompt: `stock_log must record how much each item's quantity changed (negative for a decrease). Fill the blank so the final query prints ink|6 and pen|-3.\n\n${fence(stockScript('___'))}`,
-      answerKey: { blanks: [['NEW.qty - OLD.qty', 'NEW.qty-OLD.qty', 'new.qty - old.qty', '-(OLD.qty - NEW.qty)']] },
+      prompt: `A trigger must copy every deleted stock row into stock_gone. Fill both blanks with the name PostgreSQL gives the row that is being deleted, so the final query prints ink|4.\n\n${fence(archiveScript('___', '___'))}`,
+      answerKey: { blanks: [['OLD', 'old'], ['OLD', 'old']] },
       difficulty: 3,
-      hints: [],
-      verify: { output: 'ink|6\npen|-3' },
+      hints: ['Which of NEW and OLD exists in a DELETE trigger?'],
+      verify: { output: 'ink|4' },
     },
     {
       key: 'd',
@@ -526,19 +848,106 @@ SELECT note_id, updated_at FROM note;
         ],
       },
     },
+    {
+      key: 'e',
+      type: 'short_answer',
+      prompt: `The final query calls the function twice and adds the two results. What number does it return?\n\n${fence(freeCount)}`,
+      answerKey: { accept: ['6'], match: 'number' },
+      difficulty: 4,
+      hints: ['Work out n first: how many seats are not taken? Then follow the IF for each argument.'],
+      verify: {
+        checks: [
+          { sql: freeCount, output: '6' },
+          { sql: freeCount.replace('free_count(1) + free_count(5)', 'free_count(1), free_count(5)'), output: '4|2' },
+        ],
+      },
+    },
+    {
+      key: 'f',
+      type: 'short_answer',
+      prompt: `How many rows does the audit table hold at the end of the script?\n\n${fence(readingScript('9'))}`,
+      answerKey: { accept: ['5'], match: 'number' },
+      difficulty: 4,
+      hints: ['Count the row-trigger calls and the statement-trigger calls for each UPDATE. Does a statement trigger need a changed row?'],
+      verify: {
+        checks: [
+          { sql: readingScript('9'), output: '5' },
+          { sql: readingScript('0'), output: '8' },
+          { sql: readingScript('9') + `\nSELECT note, count(*) FROM audit GROUP BY note ORDER BY note;`, output: '5\nrow|3\nstmt|2' },
+        ],
+      },
+    },
+    {
+      key: 'g',
+      type: 'spot_error',
+      prompt: `restock(1, 3) must add 3 to item 1 and return the new quantity, 8. Instead the call fails with "no item 1". Click the line responsible.\n\n${fence(restock('  UPDATE item SET qty = qty + p_n WHERE id = p_id;'))}`,
+      answerKey: { lines: [6] },
+      difficulty: 4,
+      hints: ['Which line puts a value into new_qty?'],
+      verify: {
+        fix: { line: 6, text: '  UPDATE item SET qty = qty + p_n WHERE id = p_id RETURNING qty INTO new_qty;' },
+        intended: { output: '8' },
+      },
+    },
+    {
+      key: 'h',
+      type: 'mcq',
+      prompt: `Three tables (sale, sale_log, big_sale), two trigger functions (log_sale, flag_big) and two triggers (sale_log_t on sale, big_sale_t on sale_log) are defined below. What does the final query print (the rows in sale_log, then the rows in big_sale)?\n\n${fence(chainScript('100'))}`,
+      choices: ['3|2', '3|3', '3|0', '1|1'],
+      answerKey: { correct: 0 },
+      difficulty: 4,
+      hints: ['The first trigger inserts into sale_log. Does that insert fire the triggers on sale_log?'],
+      verify: {
+        checks: [
+          { sql: chainScript('100'), output: '3|2' },
+          { sql: chainScript('1000'), output: '3|0' },
+          { sql: chainScript('0'), output: '3|3' },
+        ],
+      },
+    },
   ],
 };
 
 // ---------------------------------------------------------------- jsonb
 const nickData = `CREATE TABLE member (member_id int PRIMARY KEY, profile jsonb);
-INSERT INTO member VALUES (1, '{"nick": "Ace"}'), (2, '{"nick": null}'), (3, '{}'), (4, '{"nick": ""}');`;
+INSERT INTO member VALUES (1, '{"phone": "555"}'), (2, '{"phone": null}'), (3, '{"fax": "1"}'), (4, '{"phone": ""}'), (5, '{"phone": null}');`;
 const ordersData = `CREATE TABLE orders (order_id int PRIMARY KEY, meta jsonb);
 INSERT INTO orders VALUES
   (1, '{"tags": ["gift", "rush"], "ship": {"country": "DE", "express": false}}'),
   (2, '{"tags": ["rush"], "ship": {"country": "FR", "express": true}}'),
   (3, '{"tags": ["gift"], "ship": {"country": "DE", "express": true}}');`;
 const ageData = `CREATE TABLE member (member_id int PRIMARY KEY, name text, profile jsonb);
-INSERT INTO member VALUES (1, 'Kai', '{"age": 9}'), (2, 'Lu', '{"age": 25}'), (3, 'Mo', '{"age": 100}');`;
+INSERT INTO member VALUES (1, 'Ida', '{"years": 8}'), (2, 'Jo', '{"years": 45}'), (3, 'Kit', '{"years": 150}');`;
+const docData = `CREATE TABLE doc (id int PRIMARY KEY, body jsonb);
+INSERT INTO doc VALUES
+  (1, '{"tags": ["a", "b"], "lang": "en"}'),
+  (2, '{"tags": ["a"], "lang": "de"}'),
+  (3, '{"lang": null}'),
+  (4, '{"tags": ["b"]}');`;
+const docWhere = [
+  `body -> 'tags' ? 'a'`,
+  `body ? 'a'`,
+  `body @> '{"tags": "a"}'`,
+  `body @> '{"tags": ["a"]}'`,
+  `body -> 'tags' ?| array['a', 'z']`,
+  `body -> 'tags' = '["a"]'`,
+];
+const langData = `CREATE TABLE member (member_id int PRIMARY KEY, profile jsonb);
+INSERT INTO member VALUES (1, '{"langs": ["fr", "de", "en"]}'), (2, '{"langs": ["es", "it"]}');`;
+const typeData = `CREATE TABLE event (event_id int PRIMARY KEY, payload jsonb);
+INSERT INTO event VALUES (1, '{"type": "click"}'), (2, '{"type": "view"}');`;
+const typeIdx = [
+  'CREATE INDEX ev_idx ON event USING gin (payload);',
+  "CREATE INDEX ev_idx ON event ((payload ->> 'type'));",
+  'CREATE INDEX ev_idx ON event USING gin (payload jsonb_path_ops);',
+  'CREATE INDEX ev_idx ON event (payload);',
+];
+const lenData = `CREATE TABLE ord (id int PRIMARY KEY, meta jsonb);
+INSERT INTO ord VALUES
+  (1, '{"tags": ["gift", "rush", "fragile"]}'),
+  (2, '{"tags": []}'),
+  (3, '{"note": "call first"}'),
+  (4, '{"tags": ["rush"]}');`;
 const eventData = `CREATE TABLE event (event_id int PRIMARY KEY, payload jsonb);
 INSERT INTO event VALUES (1, '{"type": "click", "user_id": 4, "qty": 2}'), (2, '{"type": "view", "qty": 9}');
 CREATE INDEX event_payload_idx ON event USING gin (payload);`;
@@ -564,14 +973,14 @@ ORDER BY member_id;
     {
       key: 'a',
       type: 'short_answer',
-      prompt: `How many members does the final query count?\n\n${fence(`${nickData}\nSELECT count(*) FROM member WHERE profile ->> 'nick' IS NULL;`)}`,
-      answerKey: { accept: ['2'], match: 'number' },
+      prompt: `How many members does the final query count?\n\n${fence(`${nickData}\nSELECT count(*) FROM member WHERE profile ->> 'phone' IS NULL;`)}`,
+      answerKey: { accept: ['3'], match: 'number' },
       difficulty: 1,
       hints: ['How does ->> report a key that is absent, and how does it report a key whose JSON value is null?'],
       verify: {
         checks: [
-          { sql: `${nickData}\nSELECT count(*) FROM member WHERE profile ->> 'nick' IS NULL;`, output: '2' },
-          { sql: `${nickData}\nSELECT count(*) FROM member WHERE profile -> 'nick' IS NULL;`, output: '1' },
+          { sql: `${nickData}\nSELECT count(*) FROM member WHERE profile ->> 'phone' IS NULL;`, output: '3' },
+          { sql: `${nickData}\nSELECT count(*) FROM member WHERE profile -> 'phone' IS NULL;`, output: '1' },
         ],
       },
     },
@@ -601,17 +1010,17 @@ ORDER BY member_id;
     {
       key: 'c',
       type: 'spot_error',
-      prompt: `The query should list the members aged 18 or over (Lu and Mo), but it returns Kai and Lu. Click the line responsible.\n\n${fence(`${ageData}
+      prompt: `The query should list the members with 21 or more years (Jo and Kit), but it returns Ida and Jo. Click the line whose definition has to change.\n\n${fence(`${ageData}
 SELECT name
 FROM member
-WHERE profile ->> 'age' >= '18'
+WHERE profile ->> 'years' >= '21'
 ORDER BY member_id;`)}`,
       answerKey: { lines: [5] },
       difficulty: 3,
-      hints: ["Compare the strings '100' and '18' one character at a time, from the left."],
+      hints: ["Compare the strings '150' and '21' one character at a time, from the left."],
       verify: {
-        fix: { line: 5, text: "WHERE (profile ->> 'age')::int >= 18" },
-        intended: { output: 'Lu\nMo' },
+        fix: { line: 5, text: "WHERE (profile ->> 'years')::int >= 21" },
+        intended: { output: 'Jo\nKit' },
       },
     },
     {
@@ -644,28 +1053,104 @@ ORDER BY member_id;`)}`,
           'Checks run with enable_seqscan = off and print whether the plan mentions event_payload_idx: the default jsonb_ops GIN index supports @> and ? but not = or > on extracted values, so those fall back to scanning the table.',
       },
     },
+    {
+      key: 'e',
+      type: 'multi_select',
+      prompt: `Which WHERE clauses return exactly the documents tagged 'a' (documents 1 and 2)?\n\n${fence(docData)}`,
+      choices: docWhere.map((w) => `\`WHERE ${w}\``),
+      answerKey: { correct: [0, 3, 4] },
+      difficulty: 4,
+      hints: [],
+      verify: {
+        setup: docData,
+        checks: [
+          ...docWhere.map((w, i) => ({ sql: `SELECT id FROM doc WHERE ${w} ORDER BY id;`, output: ['1\n2', '', '', '1\n2', '1\n2', '2'][i] })),
+        ],
+      },
+    },
+    {
+      key: 'f',
+      type: 'fill_blank',
+      prompt: `Fill the blank so the query prints each member's second language: 1|de and 2|it.\n\n${fence(`${langData}
+SELECT member_id, profile -> 'langs' ->> ___ AS second
+FROM member
+ORDER BY member_id;`)}`,
+      answerKey: { blanks: [['1']] },
+      difficulty: 4,
+      hints: ['Array positions count from 0.'],
+      verify: { output: '1|de\n2|it' },
+    },
+    {
+      key: 'g',
+      type: 'mcq',
+      prompt: `The table below is large. Which single index can PostgreSQL use to answer \`WHERE payload ->> 'type' = 'click'\` without reading every row?\n\n${fence(typeData)}`,
+      choices: typeIdx.map((i) => `\`${i.replace('ev_idx ', '')}\``),
+      answerKey: { correct: 1 },
+      difficulty: 4,
+      hints: [],
+      verify: {
+        setup: `${typeData}\n${planFn}`,
+        checks: typeIdx.map((idx, i) => ({
+          sql: `${idx}\nSELECT plan_of('SELECT event_id FROM event WHERE payload ->> ''type'' = ''click''') LIKE '%ev_idx%';`,
+          output: i === 1 ? 't' : 'f',
+        })),
+        reasoning:
+          'Each check creates one index, then prints whether the EXPLAIN text (enable_seqscan = off) mentions it: only the B-tree index on the expression (payload ->> \'type\') matches the filter; GIN (either class) and a B-tree on the whole jsonb column do not support ->> equality.',
+      },
+    },
+    {
+      key: 'h',
+      type: 'short_answer',
+      prompt: `Each order stores its tags as a JSON array, and one order has no tags key at all. What number does the final query return?\n\n${fence(`${lenData}\nSELECT sum(jsonb_array_length(meta -> 'tags')) FROM ord;`)}`,
+      answerKey: { accept: ['4'], match: 'number' },
+      difficulty: 4,
+      hints: ['What does `meta -> \'tags\'` return for an order with no tags key, and what does sum do with NULL?'],
+      verify: {
+        checks: [
+          { sql: `${lenData}\nSELECT sum(jsonb_array_length(meta -> 'tags')) FROM ord;`, output: '4' },
+          { sql: `${lenData}\nSELECT id, jsonb_array_length(meta -> 'tags') FROM ord ORDER BY id;`, output: '1|3\n2|0\n3|∅\n4|1' },
+        ],
+      },
+    },
   ],
 };
 
 // ---------------------------------------------------------------- migrations
-const planScript = (add) => `CREATE TABLE member (member_id int PRIMARY KEY, name text);
-INSERT INTO member VALUES (1, 'Ada'), (2, 'Bo'), (3, 'Cy');
+const planScript = (add) => `CREATE TABLE account (account_id int PRIMARY KEY, owner text);
+INSERT INTO account VALUES (1, 'Ada'), (2, 'Bo'), (3, 'Cy'), (4, 'Dee');
 ${add}
-INSERT INTO member (member_id, name) VALUES (4, 'Di');
-SELECT count(*) FROM member WHERE plan = 'free';`;
+INSERT INTO account (account_id, owner) VALUES (5, 'Eli'), (6, 'Fay');
+SELECT count(*) FROM account WHERE status = 'active';`;
 const oldAppData = `CREATE TABLE member (member_id serial PRIMARY KEY, name text NOT NULL, email text);
 INSERT INTO member (name, email) VALUES ('Ada', 'ada@example.com');`;
 const oldApp = `INSERT INTO member (name, email) VALUES ('Bo', 'bo@example.com');
 SELECT name, email FROM member ORDER BY name;`;
-const handleScript = (add) => `CREATE TABLE member (member_id int PRIMARY KEY, email text NOT NULL);
-INSERT INTO member VALUES (1, 'ada@example.com'), (2, 'bo@example.com');
+const handleScript = (add) => `CREATE TABLE staff (staff_id int PRIMARY KEY, work_email text NOT NULL);
+INSERT INTO staff VALUES (1, 'kai@corp.io'), (2, 'lu@corp.io');
 ${add}
-UPDATE member SET handle = split_part(email, '@', 1);
-SELECT member_id, handle FROM member ORDER BY member_id;`;
-const priceScript = (using) => `CREATE TABLE price (item text PRIMARY KEY, cents text);
-INSERT INTO price VALUES ('pen', '150'), ('ink', '1250');
-ALTER TABLE price ALTER COLUMN cents TYPE int USING ${using};
-SELECT item, cents + 1 AS next FROM price ORDER BY item;`;
+UPDATE staff SET login = split_part(work_email, '@', 1);
+SELECT staff_id, login FROM staff ORDER BY staff_id;`;
+const priceScript = (using) => `CREATE TABLE gauge (site text PRIMARY KEY, mm text);
+INSERT INTO gauge VALUES ('north', '150'), ('delta', '1250');
+ALTER TABLE gauge ALTER COLUMN mm TYPE int USING ${using};
+SELECT site, mm + 1 AS next FROM gauge ORDER BY site;`;
+const identityE = `CREATE TABLE room (id int GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, name text UNIQUE);
+INSERT INTO room (name) VALUES ('attic');
+INSERT INTO room VALUES (5, 'barn');
+INSERT INTO room (name) VALUES ('attic') ON CONFLICT DO NOTHING;
+INSERT INTO room (name) VALUES ('cellar') RETURNING id;`;
+const rewriteSetup = `CREATE TABLE big (id int PRIMARY KEY, n int);
+INSERT INTO big SELECT g, g FROM generate_series(1, 100) g;`;
+const rewriteQ = [
+  'ALTER TABLE big ADD COLUMN flag int NOT NULL DEFAULT 0;',
+  'ALTER TABLE big ADD COLUMN stamp float DEFAULT random();',
+  'ALTER TABLE big ALTER COLUMN n TYPE bigint;',
+  'ALTER TABLE big ALTER COLUMN n SET NOT NULL;',
+  'ALTER TABLE big ADD COLUMN note text;',
+];
+const overrideG = `CREATE TABLE ticket (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, label text);
+INSERT INTO ticket ___ VALUES (7, 'migrated');
+SELECT id, label FROM ticket;`;
 
 const migrations = {
   concept: 'sql-migrations',
@@ -687,37 +1172,41 @@ SELECT member_id, display_name FROM member ORDER BY member_id;
     {
       key: 'a',
       type: 'short_answer',
-      prompt: `How many members does the final query count on the free plan?\n\n${fence(planScript(`ALTER TABLE member ADD COLUMN plan text;
-ALTER TABLE member ALTER COLUMN plan SET DEFAULT 'free';`))}`,
-      answerKey: { accept: ['1'], match: 'number' },
+      prompt: `How many accounts does the final query count with the status active?\n\n${fence(planScript(`ALTER TABLE account ADD COLUMN status text;
+ALTER TABLE account ALTER COLUMN status SET DEFAULT 'active';`))}`,
+      answerKey: { accept: ['2'], match: 'number' },
       difficulty: 1,
-      hints: ['Does SET DEFAULT rewrite the three rows that already exist, or only rows inserted after it?'],
+      hints: ['Does SET DEFAULT rewrite the four rows that already exist, or only rows inserted after it?'],
       verify: {
         checks: [
-          { sql: planScript(`ALTER TABLE member ADD COLUMN plan text;\nALTER TABLE member ALTER COLUMN plan SET DEFAULT 'free';`), output: '1' },
-          { sql: planScript(`ALTER TABLE member ADD COLUMN plan text DEFAULT 'free';`), output: '4' },
+          { sql: planScript(`ALTER TABLE account ADD COLUMN status text;\nALTER TABLE account ALTER COLUMN status SET DEFAULT 'active';`), output: '2' },
+          { sql: planScript(`ALTER TABLE account ADD COLUMN status text DEFAULT 'active';`), output: '6' },
         ],
       },
     },
     {
       key: 'b',
       type: 'fill_blank',
-      prompt: `The column \`cents\` holds numbers stored as text, and the migration converts it to int keeping the values. Fill the blank so the final query prints ink|1251 and pen|151.\n\n${fence(priceScript('___'))}`,
-      answerKey: { blanks: [['cents::int', 'cents::integer', 'CAST(cents AS int)', 'CAST(cents AS integer)', 'cents::int4']] },
+      prompt: `The column \`mm\` holds numbers stored as text, and the migration converts it to int keeping the values. Fill the blank so the final query prints delta|1251 and north|151.\n\n${fence(priceScript('___'))}`,
+      answerKey: {
+        blanks: [
+          ['mm::int', 'mm::integer', 'mm::int4', 'mm :: int', 'mm::INT', 'mm::INTEGER', '(mm)::int', 'CAST(mm AS int)', 'CAST(mm AS integer)', 'cast(mm as int)', 'cast(mm as integer)', 'CAST(mm AS INT)'],
+        ],
+      },
       difficulty: 2,
       hints: [],
-      verify: { output: 'ink|1251\npen|151' },
+      verify: { output: 'delta|1251\nnorth|151' },
     },
     {
       key: 'c',
       type: 'spot_error',
-      prompt: `The migration should give every existing member a handle taken from the email, and then print them. Instead it aborts with a not-null error before the backfill UPDATE runs. Click the line responsible.\n\n${fence(handleScript('ALTER TABLE member ADD COLUMN handle text NOT NULL;'))}`,
+      prompt: `The migration should give every existing staff member a login taken from the work email, and then print them. Instead it aborts with a not-null error before the backfill UPDATE runs. Click the line whose definition has to change.\n\n${fence(handleScript('ALTER TABLE staff ADD COLUMN login text NOT NULL;'))}`,
       answerKey: { lines: [3] },
       difficulty: 3,
       hints: ['At the moment this ALTER runs, what value would the existing rows get for the new column?'],
       verify: {
-        fix: { line: 3, text: 'ALTER TABLE member ADD COLUMN handle text;' },
-        intended: { output: '1|ada\n2|bo' },
+        fix: { line: 3, text: 'ALTER TABLE staff ADD COLUMN login text;' },
+        intended: { output: '1|kai\n2|lu' },
       },
     },
     {
@@ -747,6 +1236,49 @@ SELECT name, email FROM member ORDER BY name;`)}`,
           { sql: `ALTER TABLE member DROP COLUMN email;\n${oldApp}`, error: 'column "email" of relation "member" does not exist' },
         ],
       },
+    },
+    {
+      key: 'e',
+      type: 'short_answer',
+      prompt: `What id does the final INSERT return?\n\n${fence(identityE)}`,
+      answerKey: { accept: ['3'], match: 'number' },
+      difficulty: 4,
+      hints: ['The counter moves only when an insert takes a number from it. Which of these inserts do?'],
+      verify: {
+        checks: [
+          { sql: identityE, output: '3' },
+          // the explicit id 5 did not move the counter; without the skipped insert cellar would be 2
+          { sql: identityE.replace("INSERT INTO room (name) VALUES ('attic') ON CONFLICT DO NOTHING;\n", ''), output: '2' },
+        ],
+      },
+    },
+    {
+      key: 'f',
+      type: 'multi_select',
+      prompt: `The table \`big\` holds 50 million rows. Which of these statements make PostgreSQL rewrite the whole table (every row is written again)?\n\n${fence(`CREATE TABLE big (id int PRIMARY KEY, n int);`)}`,
+      choices: rewriteQ.map((q) => `\`${q}\``),
+      answerKey: { correct: [1, 2] },
+      difficulty: 4,
+      hints: [],
+      verify: {
+        setup: rewriteSetup,
+        // A rewrite gives the table a new file: relfilenode changes.
+        checks: rewriteQ.map((q, i) => ({
+          sql: `CREATE TABLE before AS SELECT relfilenode AS f FROM pg_class WHERE oid = 'big'::regclass;\n${q}\nSELECT (SELECT relfilenode FROM pg_class WHERE oid = 'big'::regclass) <> f FROM before;`,
+          output: [1, 2].includes(i) ? 't' : 'f',
+        })),
+        reasoning:
+          'Each check prints whether the ALTER gave the table a new relfilenode (a rewrite): a volatile DEFAULT (random()) and a type change to bigint rewrite it; a constant DEFAULT, SET NOT NULL (which only scans) and a nullable column do not.',
+      },
+    },
+    {
+      key: 'g',
+      type: 'fill_blank',
+      prompt: `The column \`id\` is GENERATED ALWAYS, which refuses an id you give. Fill the blank so the migration keeps the old id 7 and the final query prints 7|migrated.\n\n${fence(overrideG)}`,
+      answerKey: { blanks: [['OVERRIDING SYSTEM VALUE', 'overriding system value']] },
+      difficulty: 4,
+      hints: [],
+      verify: { output: '7|migrated' },
     },
   ],
 };
@@ -786,6 +1318,30 @@ CREATE POLICY own_insert ON journal FOR INSERT WITH CHECK (owner_id = current_se
 GRANT SELECT, INSERT, UPDATE ON journal TO journal_app;
 SET ROLE journal_app;
 SET app.user_id = '2';`;
+const receiptPrelude = `-- role till_app already exists
+CREATE TABLE receipt (receipt_id int PRIMARY KEY, till_id int, total int);
+ALTER TABLE receipt ENABLE ROW LEVEL SECURITY;
+CREATE POLICY till_insert ON receipt FOR INSERT WITH CHECK (till_id = 5);
+GRANT SELECT, INSERT ON receipt TO till_app;
+SET ROLE till_app;`;
+const diaryPrelude = `-- role diary_app already exists
+CREATE TABLE diary (entry_id int PRIMARY KEY, owner_id int, body text);
+INSERT INTO diary VALUES (1, 1, 'groceries'), (2, 2, 'taxes');
+ALTER TABLE diary ENABLE ROW LEVEL SECURITY;
+CREATE POLICY mine ON diary USING (owner_id = current_setting('app.user_id')::int);
+GRANT SELECT, INSERT, UPDATE, DELETE ON diary TO diary_app;
+SET ROLE diary_app;
+SET app.user_id = '2';`;
+const memoPrelude = (force) => `-- role viewer_app already exists
+CREATE TABLE memo (memo_id int PRIMARY KEY, tenant_id int, body text);
+INSERT INTO memo VALUES (1, 10, 'plan'), (2, 20, 'budget'), (3, 20, 'hiring');
+ALTER TABLE memo ENABLE ROW LEVEL SECURITY;
+CREATE POLICY by_tenant ON memo USING (tenant_id = current_setting('app.tenant')::int);
+CREATE VIEW memo_all AS SELECT memo_id, body FROM memo;
+CREATE VIEW memo_inv WITH (security_invoker = true) AS SELECT memo_id, body FROM memo;
+${force}GRANT SELECT ON memo, memo_all, memo_inv TO viewer_app;
+SET ROLE viewer_app;
+SET app.tenant = '20';`;
 const drop = (r) => `DROP ROLE IF EXISTS ${r};\nCREATE ROLE ${r};\nDO $$ BEGIN EXECUTE format('GRANT USAGE ON SCHEMA %I TO ${r}', current_schema()); END $$;`;
 
 const rls = {
@@ -847,10 +1403,10 @@ SELECT note_id, body FROM note ORDER BY note_id;
     {
       key: 'c',
       type: 'spot_error',
-      prompt: `Tenant 20 must see only its own invoices (2 and 3). The role tenant_owner owns the table (it runs the migrations) and is also the role the application connects as, and the application sees invoice 1 as well. Click the line responsible.\n\n${fence(invoiceScript('ALTER TABLE invoice ENABLE ROW LEVEL SECURITY;'))}`,
+      prompt: `Tenant 20 must see only its own invoices (2 and 3). The role tenant_owner owns the table (it runs the migrations) and is also the role the application connects as, and the application sees invoice 1 as well. Without changing who owns the table, click the line responsible.\n\n${fence(invoiceScript('ALTER TABLE invoice ENABLE ROW LEVEL SECURITY;'))}`,
       answerKey: { lines: [5] },
       difficulty: 3,
-      hints: ['Which kind of role is not restricted by the policies of the table it owns?'],
+      hints: ['ENABLE alone does not bind the table owner. Which ALTER TABLE option does?'],
       verify: {
         setup: drop('tenant_owner'),
         fix: { line: 5, text: 'ALTER TABLE invoice ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;' },
@@ -882,6 +1438,100 @@ SELECT note_id, body FROM note ORDER BY note_id;
         ],
       },
     },
+    {
+      key: 'e',
+      type: 'mcq',
+      prompt: `What does the final statement do?\n\n${fence(`${receiptPrelude}\nINSERT INTO receipt VALUES (3, 5, 40) RETURNING receipt_id;`)}`,
+      choices: [
+        'It inserts the row and returns 3',
+        'It fails: new row violates row-level security policy',
+        'It inserts the row and returns nothing',
+        'It fails: permission denied for table receipt',
+      ],
+      answerKey: { correct: 1 },
+      difficulty: 4,
+      hints: ['RETURNING reads the new row back. Which policy decides what the role may read?'],
+      verify: {
+        setup: drop('till_app'),
+        checks: [
+          { sql: `${receiptPrelude}\nINSERT INTO receipt VALUES (3, 5, 40) RETURNING receipt_id;`, error: 'new row violates row-level security policy' },
+          // the same INSERT without RETURNING is allowed by the INSERT policy; the role just cannot read the row back
+          { sql: `${receiptPrelude}\nINSERT INTO receipt VALUES (3, 5, 40);\nRESET ROLE;\nSELECT count(*) FROM receipt;`, output: '1' },
+        ],
+      },
+    },
+    {
+      key: 'f',
+      type: 'multi_select',
+      prompt: `The policy has no FOR and no WITH CHECK clause. Which of these statements raise an error when run as diary_app (each one on its own, right after the setup)?\n\n${fence(diaryPrelude)}`,
+      choices: [
+        "`INSERT INTO diary VALUES (3, 2, 'trip');`",
+        "`INSERT INTO diary VALUES (3, 1, 'draft');`",
+        '`UPDATE diary SET owner_id = 1 WHERE entry_id = 2;`',
+        '`DELETE FROM diary WHERE entry_id = 1;`',
+        "`UPDATE diary SET body = 'x' WHERE entry_id = 1;`",
+      ],
+      answerKey: { correct: [1, 2] },
+      difficulty: 4,
+      hints: ['With no WITH CHECK, the USING condition also tests the new version of a row being written.'],
+      verify: {
+        setup: `${drop('diary_app')}\n${diaryPrelude}`,
+        checks: [
+          { sql: `INSERT INTO diary VALUES (3, 2, 'trip');\nSELECT count(*) FROM diary;`, output: '2' },
+          { sql: `INSERT INTO diary VALUES (3, 1, 'draft');`, error: 'new row violates row-level security policy' },
+          { sql: `UPDATE diary SET owner_id = 1 WHERE entry_id = 2;`, error: 'new row violates row-level security policy' },
+          { sql: `DELETE FROM diary WHERE entry_id = 1;\nRESET ROLE;\nSELECT count(*) FROM diary;`, output: '2' },
+          { sql: `UPDATE diary SET body = 'x' WHERE entry_id = 1;\nRESET ROLE;\nSELECT body FROM diary WHERE entry_id = 1;`, output: 'groceries' },
+        ],
+      },
+    },
+    {
+      key: 'g',
+      type: 'mcq',
+      prompt: `A pooled connection serves a request that sets the tenant for its transaction only. After the request has committed, another request on the same connection reads the setting. What does the last query print?\n\n${fence(`BEGIN;
+SET LOCAL app.tenant = '20';
+COMMIT;
+SELECT current_setting('app.tenant', true) IS NULL;`)}`,
+      choices: [
+        'true (the setting is NULL again)',
+        'false (the setting is still 20)',
+        'false (the setting is an empty text, not NULL)',
+        'An error: unrecognized configuration parameter',
+      ],
+      answerKey: { correct: 2 },
+      difficulty: 4,
+      hints: ['The name app.tenant has been used in this session. What value does it fall back to when the transaction that set it locally ends?'],
+      verify: {
+        checks: [
+          { sql: `BEGIN;\nSET LOCAL app.tenant = '20';\nCOMMIT;\nSELECT current_setting('app.tenant', true) IS NULL;`, output: 'f' },
+          { sql: `BEGIN;\nSET LOCAL app.tenant = '20';\nCOMMIT;\nSELECT current_setting('app.tenant', true) = '';`, output: 't' },
+          { sql: `SELECT current_setting('app.tenant', true) IS NULL;`, output: 't' },
+        ],
+      },
+    },
+    {
+      key: 'h',
+      type: 'multi_select',
+      prompt: `viewer_app runs each query below with app.tenant set to 20. Which queries return only tenant 20's two memos? (Every setup line before SET ROLE runs as the owner, a superuser.)\n\n${fence(memoPrelude(''))}`,
+      choices: [
+        '`SELECT body FROM memo;`',
+        '`SELECT body FROM memo_all;`',
+        '`SELECT body FROM memo_inv;`',
+        '`SELECT body FROM memo_all;` after the owner has also run `ALTER TABLE memo FORCE ROW LEVEL SECURITY;`',
+      ],
+      answerKey: { correct: [0, 2] },
+      difficulty: 4,
+      hints: ['Whose rights does a view use when it reads the table, and does that role obey the policy?'],
+      verify: {
+        setup: drop('viewer_app'),
+        checks: [
+          { sql: `${memoPrelude('')}\nSELECT body FROM memo ORDER BY memo_id;`, output: 'budget\nhiring' },
+          { sql: `${memoPrelude('')}\nSELECT body FROM memo_all ORDER BY memo_id;`, output: 'plan\nbudget\nhiring' },
+          { sql: `${memoPrelude('')}\nSELECT body FROM memo_inv ORDER BY memo_id;`, output: 'budget\nhiring' },
+          { sql: `${memoPrelude('ALTER TABLE memo FORCE ROW LEVEL SECURITY;\n')}\nSELECT body FROM memo_all ORDER BY memo_id;`, output: 'plan\nbudget\nhiring' },
+        ],
+      },
+    },
   ],
 };
 
@@ -892,11 +1542,14 @@ const orderApp = `CREATE TABLE orders (order_id int PRIMARY KEY, customer_id int
 INSERT INTO orders VALUES (10, 1, 30), (11, 3, 45), (12, 1, 12), (13, 2, 8);`;
 const purchaseApp = `CREATE TABLE purchase (purchase_id int PRIMARY KEY, total int);
 INSERT INTO purchase VALUES (1, 30), (2, 12), (3, 45);`;
-const listing = (orderBy) => `${purchaseApp}
-PREPARE listing(text) AS
-SELECT purchase_id, total FROM purchase
+const productApp = `CREATE TABLE product (product_id int PRIMARY KEY, price int);
+INSERT INTO product VALUES (1, 30), (2, 12), (3, 45);`;
+const listing = (orderBy) => `${productApp}
+PREPARE catalog(text) AS
+SELECT product_id, price FROM product
 ${orderBy}
-EXECUTE listing('total');`;
+EXECUTE catalog('price');`;
+const jsFence = (code) => '```js\n' + code + '\n```';
 
 const app = {
   concept: 'sql-app',
@@ -917,7 +1570,7 @@ EXECUTE purchases_of(ARRAY[7, 9]);  -- one query for both members: 7|1, 7|3, 9|2
     {
       key: 'a',
       type: 'short_answer',
-      prompt: `The text typed into a search box is passed to the prepared statement as a bound value. A visitor types  x' OR '1'='1  into the box (the call below shows exactly that text). What number does the final statement return?\n\n${fence(`${memberApp}
+      prompt: `A driver sends the query below with the text typed into a search box as the value of $1, apart from the SQL text. A visitor types  x' OR '1'='1  into the box (the EXECUTE line writes that value as an SQL literal, with its quotes doubled). What number does the final statement return?\n\n${fence(`${memberApp}
 PREPARE find_member(text) AS SELECT count(*) FROM member WHERE name = $1;
 EXECUTE find_member('x'' OR ''1''=''1');`)}`,
       answerKey: { accept: ['0'], match: 'number' },
@@ -962,12 +1615,12 @@ EXECUTE find_member('x'' OR ''1''=''1');`,
     {
       key: 'c',
       type: 'spot_error',
-      prompt: `The listing is supposed to come back sorted by the column named in the argument (here total, so rows 2, 1, 3). Instead the rows always come back in insertion order, whatever the argument is. Click the line responsible.\n\n${fence(listing('ORDER BY $1;'))}`,
+      prompt: `The listing is supposed to come back sorted by the column named in the argument (here price, so rows 2, 1, 3). Instead the rows always come back in insertion order, whatever the argument is. Click the line responsible.\n\n${fence(listing('ORDER BY $1;'))}`,
       answerKey: { lines: [5] },
       difficulty: 3,
       hints: ['What does ORDER BY do with a value that is the same for every row?'],
       verify: {
-        fix: { line: 5, text: "ORDER BY CASE $1 WHEN 'total' THEN total END, purchase_id;" },
+        fix: { line: 5, text: "ORDER BY CASE $1 WHEN 'price' THEN price END, product_id;" },
         intended: { output: '2|12\n1|30\n3|45' },
       },
     },
@@ -994,6 +1647,77 @@ EXECUTE find_member('x'' OR ''1''=''1');`,
           { sql: 'PREPARE q(text) AS ALTER TABLE purchase RENAME COLUMN total TO $1;', error: true },
           { sql: 'PREPARE q(int, int) AS INSERT INTO purchase (purchase_id, total) VALUES ($1, $2);\nEXECUTE q(4, 9);\nSELECT count(*) FROM purchase;', output: '4' },
         ],
+      },
+    },
+    {
+      key: 'e',
+      type: 'fill_blank',
+      prompt: `A ticket id is a bigint, and the app passes the ids it wants as an array. Fill the blank with the element type so the last statement returns ticket b instead of failing.\n\n${fence(`CREATE TABLE ticket (ticket_id bigint PRIMARY KEY, title text);
+INSERT INTO ticket VALUES (1, 'a'), (4294967296, 'b');
+PREPARE by_ids(___[]) AS
+  SELECT title FROM ticket WHERE ticket_id = ANY($1) ORDER BY title;
+EXECUTE by_ids(ARRAY[4294967296]);`)}`,
+      answerKey: { blanks: [['bigint', 'int8']] },
+      difficulty: 4,
+      hints: ['The largest value an int can hold is 2147483647.'],
+      verify: { output: 'b' },
+    },
+    {
+      key: 'f',
+      type: 'short_answer',
+      prompt: `The app builds its query as a JavaScript template literal. Table task holds (id, owner, status): (1, 'ana', 'open'), (2, 'ana', 'done'), (3, 'bo', 'open'), (4, 'ana', 'open'). With open = true and first = false, the app runs the code below, and the driver binds $1 to 'ana'. What is the first id the database returns?\n\n${jsFence(`const sql = \x60SELECT id FROM task WHERE owner = $1
+  \${open ? "AND status = 'open'" : ''}
+  \${first ? 'ORDER BY id LIMIT 1' : 'ORDER BY id DESC'}\x60;
+await db.query(sql, ['ana']);`)}`,
+      answerKey: { accept: ['4'], match: 'number' },
+      difficulty: 4,
+      hints: ['Write out the final SQL first: which ternary branch is taken in each place?'],
+      verify: {
+        setup: `CREATE TABLE task (id int PRIMARY KEY, owner text, status text);
+INSERT INTO task VALUES (1, 'ana', 'open'), (2, 'ana', 'done'), (3, 'bo', 'open'), (4, 'ana', 'open');`,
+        checks: [
+          // open = true, first = false: the resolved SQL
+          { sql: `PREPARE q(text) AS SELECT id FROM task WHERE owner = $1 AND status = 'open' ORDER BY id DESC;\nEXECUTE q('ana');`, output: '4\n1' },
+          // the other branches, for comparison
+          { sql: `PREPARE q(text) AS SELECT id FROM task WHERE owner = $1 AND status = 'open' ORDER BY id LIMIT 1;\nEXECUTE q('ana');`, output: '1' },
+          { sql: `PREPARE q(text) AS SELECT id FROM task WHERE owner = $1 ORDER BY id DESC;\nEXECUTE q('ana');`, output: '4\n2\n1' },
+        ],
+      },
+    },
+    {
+      key: 'g',
+      type: 'multi_select',
+      prompt: `Table task has the columns (id, owner, status). A request for ana's open tasks (open = true) also returns tasks it should not, because the code below joins the two conditions with OR instead of AND. A regression test seeds rows and asserts which ids come back. Which seed rows must the test include so that it fails with this code and passes after the OR is changed to AND?\n\n${jsFence(`const sql = \x60SELECT id FROM task WHERE owner = $1 \${open ? "OR status = 'open'" : ''}\x60;
+await db.query(sql, ['ana']);`)}`,
+      choices: ["a task of ana's with status 'open'", "a task of bo's with status 'open'", "a task of ana's with status 'done'", "a task of bo's with status 'done'"],
+      answerKey: { correct: [1, 2] },
+      difficulty: 4,
+      hints: ['For each kind of row, would the OR version and the AND version return it? A row that both versions treat the same cannot tell them apart.'],
+      verify: {
+        setup: `CREATE TABLE task (id int PRIMARY KEY, owner text, status text);\nPREPARE with_or(text) AS SELECT id FROM task WHERE owner = $1 OR status = 'open';\nPREPARE with_and(text) AS SELECT id FROM task WHERE owner = $1 AND status = 'open';`,
+        checks: [
+          // each check seeds one row and prints what the OR version returns, a marker, then what the AND version returns
+          { sql: `INSERT INTO task VALUES (1, 'ana', 'open');\nEXECUTE with_or('ana');\nSELECT '--';\nEXECUTE with_and('ana');`, output: '1\n--\n1' },
+          { sql: `INSERT INTO task VALUES (1, 'bo', 'open');\nEXECUTE with_or('ana');\nSELECT '--';\nEXECUTE with_and('ana');`, output: '1\n--' },
+          { sql: `INSERT INTO task VALUES (1, 'ana', 'done');\nEXECUTE with_or('ana');\nSELECT '--';\nEXECUTE with_and('ana');`, output: '1\n--' },
+          { sql: `INSERT INTO task VALUES (1, 'bo', 'done');\nEXECUTE with_or('ana');\nSELECT '--';\nEXECUTE with_and('ana');`, output: '--' },
+        ],
+      },
+    },
+    {
+      key: 'h',
+      type: 'spot_error',
+      prompt: `A worker marks jobs failed by passing their ids as an array literal in text. The call for job 5000000000 fails with an error instead of updating it. Click the line to change.\n\n${fence(`CREATE TABLE job (id bigint PRIMARY KEY, state text);
+INSERT INTO job VALUES (1, 'active'), (5000000000, 'active');
+PREPARE fail_jobs(text) AS
+  UPDATE job SET state = 'failed' WHERE id = ANY($1::int[]) RETURNING id;
+EXECUTE fail_jobs('{5000000000}');`)}`,
+      answerKey: { lines: [4] },
+      difficulty: 4,
+      hints: ['What is the largest value an int can hold, and what type is the id column?'],
+      verify: {
+        fix: { line: 4, text: `  UPDATE job SET state = 'failed' WHERE id = ANY($1::bigint[]) RETURNING id;` },
+        intended: { output: '5000000000' },
       },
     },
   ],

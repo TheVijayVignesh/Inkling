@@ -22,7 +22,7 @@ const jpStaff = `CREATE TABLE staff (id int PRIMARY KEY, name text, manager_id i
 INSERT INTO staff VALUES (1, 'Ada', NULL), (2, 'Ben', 1), (3, 'Cy', 1), (4, 'Dee', 2);`;
 
 const jpPlayers = `CREATE TABLE player (id int PRIMARY KEY, name text, team text);
-INSERT INTO player VALUES (1, 'Ada', 'red'), (2, 'Ben', 'red'), (3, 'Cy', 'red'), (4, 'Dee', 'blue');`;
+INSERT INTO player VALUES (1, 'Ada', 'red'), (2, 'Ben', 'red'), (3, 'Cy', 'blue'), (4, 'Dee', 'blue'), (5, 'Eli', 'blue');`;
 const jpC = `${jpPlayers}
 
 SELECT a.name, b.name
@@ -40,6 +40,26 @@ SELECT c.name
 FROM customer c
 WHERE ___ (SELECT 1 FROM invoice i WHERE i.customer_id = c.id)
 ORDER BY c.name;`;
+
+const jpQ = {
+  notIn: `SELECT title FROM book WHERE id NOT IN (SELECT book_id FROM loan);`,
+  notExists: `SELECT title FROM book b WHERE NOT EXISTS (SELECT 1 FROM loan l WHERE l.book_id = b.id);`,
+  left: `SELECT b.title FROM book b LEFT JOIN loan l ON l.book_id = b.id WHERE l.id IS NULL;`,
+  inner: `SELECT b.title FROM book b JOIN loan l ON l.book_id = b.id WHERE l.id IS NULL;`,
+  notInFixed: `SELECT title FROM book WHERE id NOT IN (SELECT book_id FROM loan WHERE book_id IS NOT NULL);`,
+};
+
+const jpFdata = `CREATE TABLE customer (id int PRIMARY KEY, name text);
+CREATE TABLE invoice (id int PRIMARY KEY, customer_id int, total int);
+INSERT INTO customer VALUES (1, 'Ada'), (2, 'Ben'), (3, 'Cy'), (4, 'Di');
+INSERT INTO invoice VALUES (10, 1, 150), (11, 1, 20), (12, 2, 40), (13, 3, 300);`;
+const jpF = `${jpFdata}
+
+SELECT count(*)
+FROM customer c
+WHERE NOT EXISTS (
+  SELECT 1 FROM invoice i WHERE i.customer_id = c.id AND i.total > 100
+);`;
 
 // ---------- sql-subqueries ----------
 const sqItems = `CREATE TABLE item (name text, cat text, price int);
@@ -61,18 +81,35 @@ SELECT d.name,
 FROM dept d
 ORDER BY d.id;`;
 
-const sqCust = `CREATE TABLE customer (customer_id int PRIMARY KEY, name text);
-CREATE TABLE orders (order_id int PRIMARY KEY, customer_id int);
-INSERT INTO customer VALUES (1, 'Ada'), (2, 'Ben'), (3, 'Cy');
-INSERT INTO orders VALUES (10, 1), (11, 1), (12, 3);`;
+const sqCust = `CREATE TABLE teacher (teacher_id int PRIMARY KEY, name text);
+CREATE TABLE class (class_id int PRIMARY KEY, teacher_id int);
+INSERT INTO teacher VALUES (1, 'Ana'), (2, 'Bo'), (3, 'Cy');
+INSERT INTO class VALUES (10, 1), (11, 3);`;
 const sqC = `${sqCust}
 
 SELECT name
-FROM customer c
-WHERE EXISTS (
-  SELECT 1 FROM orders o WHERE customer_id = customer_id
+FROM teacher t
+WHERE NOT EXISTS (
+  SELECT 1 FROM class c WHERE teacher_id = teacher_id
 )
 ORDER BY name;`;
+
+const sqEdata = `CREATE TABLE item (id int PRIMARY KEY, kind text);
+CREATE TABLE purchase (buyer text, item_id int);
+INSERT INTO item VALUES (1, 'tool'), (2, 'toy'), (3, 'tool');
+INSERT INTO purchase VALUES ('Ola', 1), ('Pia', 2), ('Raj', 3), ('Raj', 2);`;
+const sqE = `${sqEdata}
+
+SELECT DISTINCT buyer
+FROM purchase
+WHERE item_id ___ (SELECT id FROM item WHERE kind = 'tool')
+ORDER BY buyer;`;
+const sqFdata = `CREATE TABLE t (n int);
+INSERT INTO t VALUES (1), (2), (3), (NULL), (2);`;
+const sqF = `${sqFdata}
+
+SELECT count(*) FROM t
+WHERE n = ANY (ARRAY[2, 3, 3, NULL]);`;
 
 const sqTeam = `CREATE TABLE team (id int PRIMARY KEY, name text);
 CREATE TABLE player (id int PRIMARY KEY, name text, team_id int);
@@ -109,15 +146,50 @@ const soQ = {
   all: `SELECT product FROM sale WHERE yr = 2023 EXCEPT ALL SELECT product FROM sale WHERE yr = 2024`,
 };
 
-const soC = `CREATE TABLE subscriber (email text);
-CREATE TABLE attendee (contact text);
-INSERT INTO subscriber VALUES ('zed@x.test'), ('amy@x.test');
-INSERT INTO attendee VALUES ('mia@x.test'), ('amy@x.test');
+const soC = `CREATE TABLE staff (full_name text);
+CREATE TABLE guest (alias text);
+INSERT INTO staff VALUES ('Zoe'), ('Abe');
+INSERT INTO guest VALUES ('Max'), ('Abe');
 
-SELECT email FROM subscriber
+SELECT full_name, 'staff' AS kind FROM staff
 UNION
-SELECT contact FROM attendee
-ORDER BY ___;`;
+SELECT alias, 'guest' FROM guest
+ORDER BY ___, 2;`;
+
+const soEdata = `CREATE TABLE a (x int);
+CREATE TABLE b (x int);
+INSERT INTO a VALUES (1), (2), (NULL), (NULL);
+INSERT INTO b VALUES (NULL), (2), (3);`;
+const soE = `${soEdata}
+
+SELECT count(*)
+FROM (
+  SELECT x FROM a INTERSECT SELECT x FROM b
+) AS both_sets;`;
+const soFdata = `CREATE TABLE a (x int);
+CREATE TABLE b (x int);
+INSERT INTO a VALUES (1), (NULL), (NULL);
+INSERT INTO b VALUES (NULL), (2);`;
+const soFq = {
+  inter: `SELECT x FROM a INTERSECT SELECT x FROM b`,
+  join: `SELECT a.x FROM a JOIN b ON b.x = a.x`,
+  ex: `SELECT x FROM a EXCEPT SELECT x FROM b`,
+  ne: `SELECT x FROM a WHERE NOT EXISTS (SELECT 1 FROM b WHERE b.x = a.x)`,
+  notIn: `SELECT x FROM a WHERE x NOT IN (SELECT x FROM b)`,
+};
+const soG = `CREATE TABLE a (x int);
+CREATE TABLE b (x int);
+CREATE TABLE c (x int);
+INSERT INTO a VALUES (1), (2);
+INSERT INTO b VALUES (2), (3);
+INSERT INTO c VALUES (3), (4);
+
+SELECT x FROM a
+UNION
+SELECT x FROM b
+INTERSECT
+SELECT x FROM c
+ORDER BY x;`;
 
 const soD = `CREATE TABLE online_sale (amount int); CREATE TABLE store_sale (amount int);
 INSERT INTO online_sale VALUES (20), (35); INSERT INTO store_sale VALUES (20), (10);
@@ -130,15 +202,56 @@ FROM (
 ) AS s;`;
 
 // ---------- sql-cte ----------
-const cteA = `CREATE TABLE invoice (id int PRIMARY KEY, customer text, total int);
-INSERT INTO invoice VALUES (1, 'Ada', 120), (2, 'Ada', 80), (3, 'Ben', 200), (4, 'Cy', 90);
+const cteA = `CREATE TABLE orders (id int PRIMARY KEY, customer text, total int);
+INSERT INTO orders VALUES (1, 'Di', 70), (2, 'Di', 40), (3, 'Eli', 90), (4, 'Eli', 80), (5, 'Eli', 10), (6, 'Fay', 30);
 
 WITH big AS (
-  SELECT customer, total FROM invoice WHERE total > 100
+  SELECT customer FROM orders WHERE total > 60
 )
 SELECT count(*)
-FROM invoice i
-JOIN big b ON b.customer = i.customer;`;
+FROM orders o
+JOIN big b ON b.customer = o.customer;`;
+
+const cteEdata = `CREATE TABLE t (n int);
+INSERT INTO t VALUES (1), (2);`;
+const cteEq = {
+  ok: `WITH s AS (SELECT n FROM t), d AS (SELECT n * 2 AS n FROM s) SELECT n FROM d ORDER BY n;`,
+  later: `WITH d AS (SELECT n * 2 AS n FROM s), s AS (SELECT n FROM t) SELECT n FROM d ORDER BY n;`,
+  twoWith: `WITH s AS (SELECT n FROM t) WITH d AS (SELECT n * 2 AS n FROM s) SELECT n FROM d ORDER BY n;`,
+  both: `WITH s AS (SELECT n FROM t), d AS (SELECT n * 2 AS n FROM s) SELECT s.n, d.n FROM s JOIN d ON d.n = s.n * 2 ORDER BY s.n;`,
+  twice: `WITH s AS (SELECT n FROM t), s AS (SELECT n + 1 AS n FROM t) SELECT n FROM s ORDER BY n;`,
+};
+const cteFdata = `CREATE TABLE ord (id int, cust int, total int);
+CREATE TABLE cust (id int, region text);
+INSERT INTO ord VALUES (1, 1, 50), (2, 2, 70), (3, 3, 20), (4, 1, 90), (5, 2, 80);
+INSERT INTO cust VALUES (1, 'north'), (2, 'south');`;
+const cteF = `${cteFdata}
+
+WITH a AS (
+  SELECT * FROM ord
+), b AS (
+  SELECT a.id, a.total, c.region FROM a JOIN cust c ON c.id = a.cust
+), c AS (
+  SELECT * FROM b WHERE total > 60
+)
+SELECT count(*) FROM c;`;
+const cteGdata = `CREATE TABLE task (id int, done boolean);
+INSERT INTO task VALUES (1, true), (2, false), (3, true), (4, true), (5, false);`;
+const cteG = `${cteGdata}
+
+WITH gone AS (
+  DELETE FROM task WHERE done RETURNING id
+)
+SELECT count(*) FROM task;`;
+const cteH = `CREATE TABLE link (a int, b int);
+INSERT INTO link VALUES (1, 2), (2, 1);
+
+WITH RECURSIVE walk AS (
+  SELECT 1 AS n
+  ___
+  SELECT l.b FROM link l JOIN walk w ON l.a = w.n
+)
+SELECT n FROM walk ORDER BY n;`;
 
 const cteSale = `CREATE TABLE sale (cat text, amount int);
 INSERT INTO sale VALUES ('toy', 10), ('toy', 30), ('book', 12), ('book', 12), ('food', 50);
@@ -178,7 +291,7 @@ SELECT n FROM pow ORDER BY n;`;
 
 // ---------- sql-windows ----------
 const wScore = `CREATE TABLE score (player text, pts int);
-INSERT INTO score VALUES ('Ada', 90), ('Ben', 80), ('Cy', 80), ('Dee', 70);`;
+INSERT INTO score VALUES ('Ada', 95), ('Bo', 88), ('Cy', 88), ('Di', 88), ('Eli', 70);`;
 const wA = `${wScore}
 
 SELECT player, rank() OVER (ORDER BY pts DESC) AS pos
@@ -186,7 +299,7 @@ FROM score
 ORDER BY pts DESC, player;`;
 
 const wOrders = `CREATE TABLE orders (id int PRIMARY KEY, customer text, total int);
-INSERT INTO orders VALUES (1, 'Ada', 30), (2, 'Ben', 50), (3, 'Ada', 20);`;
+INSERT INTO orders VALUES (1, 'Ada', 30), (2, 'Ben', 70), (3, 'Ada', 20);`;
 const wQ = {
   grp: `SELECT id, customer, total, sum(total) FROM orders GROUP BY customer ORDER BY id;`,
   ord: `SELECT id, customer, total, sum(total) OVER (ORDER BY customer) AS cust_total FROM orders ORDER BY id;`,
@@ -194,32 +307,63 @@ const wQ = {
   part: `SELECT id, customer, total, sum(total) OVER (PARTITION BY customer) AS cust_total FROM orders ORDER BY id;`,
 };
 
-const wC = `CREATE TABLE reading (day int, temp int);
-INSERT INTO reading VALUES (1, 10), (2, 20), (4, 40), (7, 70);
+const wC = `CREATE TABLE sales (day int, units int);
+INSERT INTO sales VALUES (1, 5), (2, 15), (5, 25), (9, 35);
 
-SELECT day, sum(temp) OVER (ORDER BY day ___ BETWEEN 1 PRECEDING AND CURRENT ROW) AS two_row_sum
-FROM reading
+SELECT day, sum(units) OVER (ORDER BY day ___ BETWEEN 1 PRECEDING AND CURRENT ROW) AS two_row_sum
+FROM sales
 ORDER BY day;`;
 
-const wD = `CREATE TABLE snap (acct text, day int, bal int);
-INSERT INTO snap VALUES ('A', 1, 100), ('A', 2, 150), ('B', 1, 70), ('B', 2, 20);
+const wD = `CREATE TABLE stock (shop text, day int, qty int);
+INSERT INTO stock VALUES ('X', 1, 8), ('X', 2, 6), ('X', 3, 9), ('Y', 1, 4), ('Y', 2, 7);
 
-SELECT acct, day, bal,
-  last_value(bal) OVER (PARTITION BY acct ORDER BY day) AS closing
-FROM snap
-ORDER BY acct, day;`;
+SELECT shop, day, qty,
+  last_value(qty) OVER (PARTITION BY shop ORDER BY day) AS closing
+FROM stock
+ORDER BY shop, day;`;
+
+const wEmp = `CREATE TABLE emp (name text, dept text, pay int);
+INSERT INTO emp VALUES ('Ada', 'ops', 50), ('Ben', 'ops', 70), ('Cy', 'dev', 90), ('Dee', 'dev', 60), ('Eve', 'dev', 90), ('Fay', 'hr', 40);`;
+const wE = `${wEmp}
+
+SELECT name, dept
+FROM emp
+WHERE rank() OVER (PARTITION BY dept ORDER BY pay DESC) = 1
+ORDER BY dept, name;`;
+const wF = `${wEmp}
+
+SELECT name
+FROM (
+  SELECT name, rank() OVER (PARTITION BY dept ORDER BY pay DESC) AS rk
+  FROM emp
+) x
+WHERE rk = 1
+ORDER BY name;`;
+const wG = `${wEmp}
+
+SELECT name,
+  lag(pay) OVER (PARTITION BY dept ORDER BY pay, name) AS prev
+FROM emp
+ORDER BY name;`;
+const wPay = `CREATE TABLE payment (id int, day int, amount int);
+INSERT INTO payment VALUES (1, 1, 15), (2, 2, 10), (3, 2, 20), (4, 3, 5);`;
+const wH = `${wPay}
+
+SELECT id, sum(amount) OVER (ORDER BY day) AS running
+FROM payment
+ORDER BY id;`;
 
 // ---------- sql-constraints ----------
-const kA = `CREATE TABLE club (id int PRIMARY KEY, name text);
-CREATE TABLE member (id int PRIMARY KEY, club_id int REFERENCES club ON DELETE SET NULL);
-INSERT INTO club VALUES (1, 'chess'), (2, 'rowing');
-INSERT INTO member VALUES (1, 1), (2, 1), (3, 2);
+const kA = `CREATE TABLE dept (id int PRIMARY KEY, name text);
+CREATE TABLE employee (id int PRIMARY KEY, dept_id int REFERENCES dept ON DELETE SET NULL);
+INSERT INTO dept VALUES (1, 'ops'), (2, 'sales'), (3, 'legal');
+INSERT INTO employee VALUES (1, 1), (2, 1), (3, 2), (4, 3), (5, 1);
 
-DELETE FROM club WHERE id = 1;
-SELECT count(*) FROM member WHERE club_id IS NULL;`;
+DELETE FROM dept WHERE id = 1;
+SELECT count(*) FROM employee WHERE dept_id IS NULL;`;
 
-const kCoupon = `CREATE TABLE coupon (id int PRIMARY KEY, code text UNIQUE);
-INSERT INTO coupon VALUES (1, 'SAVE10'), (2, NULL);`;
+const kCoupon = `CREATE TABLE promo (id int PRIMARY KEY, code text UNIQUE);
+INSERT INTO promo VALUES (1, 'SPRING'), (2, NULL);`;
 
 const kC = `CREATE TABLE customer (id int PRIMARY KEY, name text);
 CREATE TABLE orders (id int PRIMARY KEY, customer_id int REFERENCES customer(id), total int);
@@ -235,6 +379,34 @@ const kItem = `CREATE TABLE item (
   qty int NOT NULL DEFAULT 0
 );
 INSERT INTO item VALUES ('A1', 5, 10);`;
+const kRev = `CREATE TABLE application (id int PRIMARY KEY);
+CREATE TABLE review (
+  id int PRIMARY KEY,
+  application_id int NOT NULL REFERENCES application ON DELETE RESTRICT,
+  reviewer text,
+  verdict text NOT NULL,
+  note text,
+  UNIQUE (application_id, reviewer),
+  CHECK (verdict <> 'decline' OR note IS NOT NULL)
+);
+INSERT INTO application VALUES (1), (2);
+INSERT INTO review VALUES (1, 1, 'ana', 'accept', NULL);`;
+const kRevQ = {
+  samePair: `INSERT INTO review VALUES (2, 1, 'ana', 'decline', 'too weak');`,
+  otherApp: `INSERT INTO review VALUES (2, 2, 'ana', 'accept', NULL);`,
+  nullReviewer: `INSERT INTO review VALUES (2, 1, NULL, 'accept', NULL), (3, 1, NULL, 'accept', NULL);`,
+  noNote: `INSERT INTO review VALUES (2, 1, 'bo', 'decline', NULL);`,
+  del: `DELETE FROM application WHERE id = 1;`,
+};
+const kStage = `CREATE TYPE page_stage AS ENUM ('draft', 'review', 'live', 'retired');
+CREATE TABLE page (id int PRIMARY KEY, stage page_stage);
+INSERT INTO page VALUES (1, 'live'), (2, 'draft'), (3, 'retired'), (4, 'review'), (5, 'live');
+ALTER TYPE page_stage ADD VALUE 'beta' AFTER 'review';
+INSERT INTO page VALUES (6, 'beta');
+SELECT count(*) FROM page WHERE stage < 'live';`;
+const kSeat = `CREATE TABLE seat (row_no int, seat_no int, PRIMARY KEY (row_no, seat_no));
+INSERT INTO seat VALUES (1, 1), (1, 2), (1, 3);`;
+const kSeatIns = `INSERT INTO seat VALUES (2, 1), (2, 2), (1, 3), (2, 3);`;
 const kQ = {
   def: `INSERT INTO item (sku, price) VALUES ('B1', 4);`,
   zero: `INSERT INTO item (sku, price, qty) VALUES ('B2', 0, 1);`,
@@ -260,23 +432,56 @@ const dQ = {
   plain: `RETURNING key;`,
 };
 
-const dC = `CREATE TABLE item (sku text PRIMARY KEY, price int);
-CREATE TABLE new_price (sku text, price int);
-INSERT INTO item VALUES ('pen', 3), ('ink', 8), ('pad', 5);
-INSERT INTO new_price VALUES ('pen', 4), ('pad', 6);
+const dC = `CREATE TABLE room (code text PRIMARY KEY, rate int);
+CREATE TABLE rate_change (code text, rate int);
+INSERT INTO room VALUES ('A1', 80), ('B2', 95), ('C3', 70);
+INSERT INTO rate_change VALUES ('A1', 85), ('C3', 75);
 
-UPDATE item
-SET price = new_price.price
-FROM new_price
+UPDATE room
+SET rate = rate_change.rate
+FROM rate_change
 WHERE ___;
-SELECT sku, price FROM item ORDER BY sku;`;
+SELECT code, rate FROM room ORDER BY code;`;
 
-const dD = `CREATE TABLE page_view (path text PRIMARY KEY, hits int);
-INSERT INTO page_view VALUES ('/home', 5);
+const dD = `CREATE TABLE visitor (page text PRIMARY KEY, seen int);
+INSERT INTO visitor VALUES ('/docs', 7);
 
-INSERT INTO page_view VALUES ('/home', 1)
-ON CONFLICT (path) DO UPDATE SET hits = EXCLUDED.hits;
-SELECT hits FROM page_view;`;
+INSERT INTO visitor VALUES ('/docs', 2)
+ON CONFLICT (page) DO UPDATE SET seen = EXCLUDED.seen;
+SELECT seen FROM visitor;`;
+
+const dE = `CREATE TABLE task (id int PRIMARY KEY, title text, done boolean);
+CREATE TABLE task_archive (id int PRIMARY KEY, title text);
+INSERT INTO task VALUES (1, 'plan', true), (2, 'ship', false), (3, 'test', true), (4, 'docs', true), (5, 'demo', false);
+
+WITH moved AS (
+  DELETE FROM task WHERE done RETURNING id, title
+)
+INSERT INTO task_archive SELECT id, title FROM moved;
+SELECT sum(id) FROM task_archive;`;
+
+const dF = `CREATE TABLE stock (sku text, qty int);
+INSERT INTO stock VALUES ('bolt', 40), ('nut', 5), ('gear', 12), ('cog', 3);
+
+WITH changed AS (
+  UPDATE stock SET qty = qty - 5 WHERE qty >= 5 RETURNING qty
+)
+SELECT sum(qty) FROM changed;`;
+
+const dG = `CREATE TABLE tally (word text PRIMARY KEY, n int NOT NULL);
+INSERT INTO tally VALUES ('red', 1);
+
+INSERT INTO tally
+VALUES ('red', 1), ('blue', 1), ('red', 1)
+ON CONFLICT (word) DO UPDATE SET n = tally.n + EXCLUDED.n;
+SELECT word, n FROM tally ORDER BY word;`;
+
+const dHSetup = `CREATE TABLE reading (sensor text PRIMARY KEY, at int, val int);
+INSERT INTO reading VALUES ('s1', 10, 5);`;
+const dH = `INSERT INTO reading VALUES ('s1', 7, 99), ('s2', 3, 1)
+ON CONFLICT (sensor) DO UPDATE SET at = EXCLUDED.at, val = EXCLUDED.val
+WHERE EXCLUDED.at > reading.at
+RETURNING sensor, val;`;
 
 // ---------- sql-transactions ----------
 const tA = `CREATE TABLE cart_item (id int PRIMARY KEY, sku text);
@@ -287,16 +492,35 @@ DELETE FROM cart_item WHERE sku <> 'pen';
 ROLLBACK;
 SELECT count(*) FROM cart_item;`;
 
-const tBBody = (end, mid) => `CREATE TABLE log (msg text);
+const tBBody = (end, mid) => `CREATE TABLE audit (note text);
 
 BEGIN;
-INSERT INTO log VALUES ('a');
-SAVEPOINT s1;
-INSERT INTO log VALUES ('b');
+INSERT INTO audit VALUES ('p');
+SAVEPOINT sp;
+INSERT INTO audit VALUES ('q');
 ${mid};
-INSERT INTO log VALUES ('c');
+INSERT INTO audit VALUES ('r');
 ${end};
-SELECT msg FROM log ORDER BY msg;`;
+SELECT note FROM audit ORDER BY note;`;
+
+// now() / clock_timestamp() inside one transaction (the INSERT ... FROM pg_sleep waits, so the clock moves on)
+const tStamp = `CREATE TABLE stamp (t timestamptz, c timestamptz);
+BEGIN;
+INSERT INTO stamp VALUES (now(), clock_timestamp());
+INSERT INTO stamp SELECT now(), clock_timestamp() FROM pg_sleep(0.05);
+COMMIT;
+SELECT count(DISTINCT t) AS t_values, count(DISTINCT c) AS c_values FROM stamp;`;
+
+// DDL inside a transaction and a savepoint
+const tDdl = `CREATE TABLE a (n int);
+BEGIN;
+CREATE TABLE b (n int);
+SAVEPOINT s;
+CREATE TABLE c (n int);
+ROLLBACK TO s;
+COMMIT;
+SELECT count(*) FROM information_schema.tables
+WHERE table_schema = current_schema() AND table_name IN ('a', 'b', 'c');`;
 
 const tC = `CREATE TABLE stock (sku text PRIMARY KEY, qty int);
 INSERT INTO stock VALUES ('A', 10), ('B', 10);
@@ -370,15 +594,15 @@ ORDER BY name;
         key: 'c',
         type: 'spot_error',
         prompt: f(
-          'The query should list each pair of teammates exactly once (Ada-Ben, Ada-Cy and Ben-Cy), but it returns six rows. Click the line responsible.',
+          'The query should list each pair of teammates exactly once (Ada-Ben, Cy-Dee, Cy-Eli and Dee-Eli), but it returns eight rows. Click the line responsible.',
           jpC,
         ),
         answerKey: { lines: [6] },
         difficulty: 3,
-        hints: ['List the (a, b) pairs the join condition lets through for the red team, in both directions.'],
+        hints: ['List the (a, b) pairs the join condition lets through for the blue team, in both directions.'],
         verify: {
           fix: { line: 6, text: 'JOIN player b ON a.team = b.team AND a.id < b.id' },
-          intended: 'Ada|Ben\nAda|Cy\nBen|Cy',
+          intended: 'Ada|Ben\nCy|Dee\nCy|Eli\nDee|Eli',
         },
       },
       {
@@ -389,6 +613,40 @@ ORDER BY name;
         difficulty: 4,
         hints: [],
         verify: { output: 'Ada\nCy' },
+      },
+      {
+        key: 'e',
+        type: 'multi_select',
+        prompt: f('Which queries return Emma, the only book that was never lent? (loan.book_id contains a NULL: a loan with no book recorded.)', jpLoans),
+        choices: [c(jpQ.notIn), c(jpQ.notExists), c(jpQ.left), c(jpQ.inner), c(jpQ.notInFixed)],
+        answerKey: { correct: [1, 2, 4] },
+        difficulty: 4,
+        hints: ['Evaluate each condition for Emma (id 2) against the loan rows, including the NULL one.'],
+        verify: {
+          setup: jpLoans,
+          checks: [
+            { sql: jpQ.notIn, output: '' },
+            { sql: jpQ.notExists, output: 'Emma' },
+            { sql: jpQ.left, output: 'Emma' },
+            { sql: jpQ.inner, output: '' },
+            { sql: jpQ.notInFixed, output: 'Emma' },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: f('How many customers does the count report?', jpF),
+        answerKey: { accept: ['2'], match: 'number' },
+        difficulty: 4,
+        hints: ['A customer passes when no invoice of theirs is over 100. Which customers have no invoices at all?'],
+        verify: {
+          setup: jpFdata,
+          checks: [
+            { sql: 'SELECT c.name FROM customer c WHERE NOT EXISTS (SELECT 1 FROM invoice i WHERE i.customer_id = c.id AND i.total > 100) ORDER BY c.name;', output: 'Ben\nDi' },
+            { sql: jpF.split('\n\n')[1], output: '2' },
+          ],
+        },
       },
     ],
   },
@@ -440,13 +698,13 @@ ORDER BY name;
       {
         key: 'c',
         type: 'spot_error',
-        prompt: f('The query should list the customers who have placed at least one order (Ada and Cy), but Ben is listed too. Click the line responsible.', sqC),
+        prompt: f('The query should list the teachers who have no class (only Bo), but it returns no rows at all. Click the line responsible.', sqC),
         answerKey: { lines: [9] },
         difficulty: 3,
-        hints: ['Inside the subquery, which table does each unqualified `customer_id` belong to? A name is looked up in the innermost query first.'],
+        hints: ['Inside the subquery, which table does each unqualified `teacher_id` belong to? A name is looked up in the innermost query first.'],
         verify: {
-          fix: { line: 9, text: '  SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id' },
-          intended: 'Ada\nCy',
+          fix: { line: 9, text: '  SELECT 1 FROM class c WHERE c.teacher_id = t.teacher_id' },
+          intended: 'Bo',
         },
       },
       {
@@ -465,6 +723,29 @@ ORDER BY name;
             { sql: sqQ.none, output: '' },
             { sql: sqQ.inn, output: 'Cy' },
             { sql: sqQ.max, output: '' },
+          ],
+        },
+      },
+      {
+        key: 'e',
+        type: 'fill_blank',
+        prompt: f('Fill the blank so the query lists each buyer who bought at least one tool, once each (Ola and Raj).', sqE),
+        answerKey: { blanks: [['IN', 'in', '= ANY', '= any']] },
+        difficulty: 4,
+        hints: [],
+        verify: { output: 'Ola\nRaj' },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: f('The table holds the values 1, 2, 3, NULL, 2. How many rows does the query count?', sqF),
+        answerKey: { accept: ['3'], match: 'number' },
+        difficulty: 5,
+        hints: ['Which table rows equal one of the array elements? Does NULL equal anything, even NULL?'],
+        verify: {
+          checks: [
+            { sql: sqF, output: '3' },
+            { sql: `${sqFdata}\nSELECT n FROM t WHERE n = ANY (ARRAY[2, 3, 3, NULL]) ORDER BY n;`, output: '2\n2\n3' },
           ],
         },
       },
@@ -527,11 +808,11 @@ ORDER BY member_id;
       {
         key: 'c',
         type: 'fill_blank',
-        prompt: f('Fill the blank so the combined list of distinct addresses comes out in alphabetical order.', soC),
-        answerKey: { blanks: [['email', '1', 'EMAIL']] },
+        prompt: f('Fill the blank so the combined list comes out in alphabetical order of the person\'s name, and by kind within a name (Abe|guest, Abe|staff, Max|guest, Zoe|staff).', soC),
+        answerKey: { blanks: [['full_name', '1', 'FULL_NAME']] },
         difficulty: 3,
-        hints: ['Whose column names does the combined result carry: the first query\'s, or the second\'s?'],
-        verify: { output: 'amy@x.test\nmia@x.test\nzed@x.test' },
+        hints: ['Whose column names does the combined result carry: the first query\'s, or the second\'s? Does UNION merge the two Abe rows?'],
+        verify: { output: 'Abe|guest\nAbe|staff\nMax|guest\nZoe|staff' },
       },
       {
         key: 'd',
@@ -541,6 +822,56 @@ ORDER BY member_id;
         difficulty: 4,
         hints: ['Compare the rows that reach `sum` with all the rows in the two tables: which of them disappear before the sum?'],
         verify: { fix: { line: 7, text: '  UNION ALL' }, intended: '85' },
+      },
+      {
+        key: 'e',
+        type: 'short_answer',
+        prompt: f('How many values does the count report?', soE),
+        answerKey: { accept: ['2'], match: 'number' },
+        difficulty: 4,
+        hints: ['Set operations treat two NULLs as the same value. Which values appear in both tables?'],
+        verify: {
+          setup: soEdata,
+          checks: [
+            { sql: soE.split('\n\n')[1], output: '2' },
+            { sql: 'SELECT x FROM a INTERSECT SELECT x FROM b ORDER BY x;', output: '2\n∅' },
+            { sql: 'SELECT count(*) FROM a JOIN b ON b.x = a.x;', output: '1' },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'multi_select',
+        prompt: f('Which queries return a row whose x is NULL?', soFdata),
+        choices: [c(soFq.inter), c(soFq.join), c(soFq.ex), c(soFq.ne), c(soFq.notIn)],
+        answerKey: { correct: [0, 3] },
+        difficulty: 4,
+        hints: ['Set operations treat NULLs as equal; = and IN never match a NULL.'],
+        verify: {
+          setup: soFdata,
+          checks: [
+            { sql: soFq.inter, output: '∅' },
+            { sql: soFq.join, output: '' },
+            { sql: soFq.ex, output: '1' },
+            { sql: soFq.ne + ' ORDER BY x', output: '1\n∅\n∅' },
+            { sql: soFq.notIn, output: '' },
+          ],
+        },
+      },
+      {
+        key: 'g',
+        type: 'short_answer',
+        prompt: f('How many rows does the combined query return?', soG),
+        answerKey: { accept: ['3'], match: 'number' },
+        difficulty: 5,
+        hints: ['INTERSECT binds tighter than UNION: work out b INTERSECT c first.'],
+        verify: {
+          checks: [
+            { sql: soG, output: '1\n2\n3' },
+            { sql: `${soG.split('\n\n')[0]}\nSELECT count(*) FROM (${soG.split('\n\n')[1].replace(/;$/, '')}) q;`, output: '3' },
+            { sql: `${soG.split('\n\n')[0]}\n(SELECT x FROM a UNION SELECT x FROM b) INTERSECT SELECT x FROM c;`, output: '3' },
+          ],
+        },
       },
     ],
   },
@@ -568,13 +899,13 @@ SELECT name, depth FROM tree ORDER BY id;
         key: 'a',
         type: 'short_answer',
         prompt: f('What count does the final SELECT report?', cteA),
-        answerKey: { accept: ['3'], match: 'number' },
-        difficulty: 1,
-        hints: ['First list the rows `big` holds, then count the invoices (not the customers) that find a match in it.'],
+        answerKey: { accept: ['8'], match: 'number' },
+        difficulty: 2,
+        hints: ['First list the rows `big` holds (one per big order, so a customer can appear twice), then count the orders that find a match in it.'],
         verify: {
           checks: [
-            { sql: cteA, output: '3' },
-            { sql: cteA.split('WITH big')[0] + `SELECT customer, total FROM invoice WHERE total > 100 ORDER BY id;`, output: 'Ada|120\nBen|200' },
+            { sql: cteA, output: '8' },
+            { sql: cteA.split('WITH big')[0] + `SELECT customer FROM orders WHERE total > 60 ORDER BY id;`, output: 'Di\nEli\nEli' },
           ],
         },
       },
@@ -621,6 +952,64 @@ SELECT name, depth FROM tree ORDER BY id;
         hints: [],
         verify: { output: '1\n2\n4\n8' },
       },
+      {
+        key: 'e',
+        type: 'multi_select',
+        prompt: f('Table t holds the rows 1 and 2. Which statements run without an error? (Each one is run on its own.)', cteEdata),
+        choices: [c(cteEq.ok), c(cteEq.later), c(cteEq.twoWith), c(cteEq.both), c(cteEq.twice)],
+        answerKey: { correct: [0, 3] },
+        difficulty: 4,
+        hints: ['Which CTE does each one read, and is it already defined at that point? How many WITH keywords and names does each use?'],
+        verify: {
+          setup: cteEdata,
+          checks: [
+            { sql: cteEq.ok, output: '2\n4' },
+            { sql: cteEq.later, error: 'does not exist' },
+            { sql: cteEq.twoWith, error: 'syntax error' },
+            { sql: cteEq.both, output: '1|2\n2|4' },
+            { sql: cteEq.twice, error: 'specified more than once' },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: f('The orders table holds 5 rows. How many rows does the query return?', cteF),
+        answerKey: { accept: ['3'], match: 'number' },
+        difficulty: 4,
+        hints: ['Trace the rows step by step: how many does a hold, how many are left in b (is every order\'s customer in cust?), and how many pass the filter in c?'],
+        verify: {
+          setup: cteFdata,
+          checks: [
+            { sql: cteF.split('\n\n')[1], output: '3' },
+            { sql: 'WITH a AS (SELECT * FROM ord), b AS (SELECT a.id FROM a JOIN cust c ON c.id = a.cust) SELECT count(*) FROM b;', output: '4' },
+          ],
+        },
+      },
+      {
+        key: 'g',
+        type: 'short_answer',
+        prompt: f('The table holds 5 tasks, 3 of them done. What number does the WITH statement print?', cteG),
+        answerKey: { accept: ['5'], match: 'number' },
+        difficulty: 4,
+        hints: ['The CTE deletes the done tasks, but all parts of one statement see the same snapshot of the table.'],
+        verify: {
+          setup: cteGdata,
+          checks: [
+            { sql: cteG.split('\n\n')[1], output: '5' },
+            { sql: `${cteG.split('\n\n')[1]}\nSELECT count(*) FROM task;`, output: '5\n2' },
+          ],
+        },
+      },
+      {
+        key: 'h',
+        type: 'fill_blank',
+        prompt: f('The two links form a loop: 1 leads to 2 and 2 leads back to 1. Fill the blank so the query ends and returns 1 and 2. (With the other combining keyword it would never end.)', cteH),
+        answerKey: { blanks: [['UNION', 'union']] },
+        difficulty: 4,
+        hints: ['Which of UNION and UNION ALL discards a row the earlier rounds already produced?'],
+        verify: { output: '1\n2' },
+      },
     ],
   },
 
@@ -644,14 +1033,14 @@ FROM payment ORDER BY id;
       {
         key: 'a',
         type: 'short_answer',
-        prompt: f('What value does the query show in the pos column for Dee?', wA),
-        answerKey: { accept: ['4'], match: 'number' },
+        prompt: f('What value does the query show in the pos column for Eli?', wA),
+        answerKey: { accept: ['5'], match: 'number' },
         difficulty: 1,
-        hints: ['Ben and Cy tie on points; consider which position the next lower score receives after a tie.'],
+        hints: ['Bo, Cy and Di tie on points; consider which position the next lower score receives after a tie.'],
         verify: {
           checks: [
-            { sql: wA, output: 'Ada|1\nBen|2\nCy|2\nDee|4' },
-            { sql: `${wScore}\nSELECT pos FROM (SELECT player, rank() OVER (ORDER BY pts DESC) AS pos FROM score) x WHERE player = 'Dee';`, output: '4' },
+            { sql: wA, output: 'Ada|1\nBo|2\nCy|2\nDi|2\nEli|5' },
+            { sql: `${wScore}\nSELECT pos FROM (SELECT player, rank() OVER (ORDER BY pts DESC) AS pos FROM score) x WHERE player = 'Eli';`, output: '5' },
           ],
         },
       },
@@ -670,31 +1059,89 @@ FROM payment ORDER BY id;
           setup: wOrders,
           checks: [
             { sql: wQ.grp, error: 'must appear in the GROUP BY clause' },
-            { sql: wQ.ord, output: '1|Ada|30|50\n2|Ben|50|100\n3|Ada|20|50' },
-            { sql: wQ.all, output: '1|Ada|30|100\n2|Ben|50|100\n3|Ada|20|100' },
-            { sql: wQ.part, output: '1|Ada|30|50\n2|Ben|50|50\n3|Ada|20|50' },
+            { sql: wQ.ord, output: '1|Ada|30|50\n2|Ben|70|120\n3|Ada|20|50' },
+            { sql: wQ.all, output: '1|Ada|30|120\n2|Ben|70|120\n3|Ada|20|120' },
+            { sql: wQ.part, output: '1|Ada|30|50\n2|Ben|70|70\n3|Ada|20|50' },
           ],
         },
       },
       {
         key: 'c',
         type: 'fill_blank',
-        prompt: f('Fill the blank so each row sums its own temp and the temp of the row just before it in day order (day 4 must show 60, even though there is no day 3).', wC),
-        answerKey: { blanks: [['ROWS', 'rows']] },
+        prompt: f('Fill the blank so each row sums its own units and the units of the row just before it in day order (day 5 must show 40, even though days 3 and 4 are missing).', wC),
+        answerKey: { blanks: [['ROWS', 'rows', 'GROUPS', 'groups']] },
         difficulty: 3,
         hints: [],
-        verify: { output: '1|10\n2|30\n4|60\n7|110' },
+        verify: { output: '1|5\n2|20\n5|40\n9|60' },
       },
       {
         key: 'd',
         type: 'spot_error',
-        prompt: f('closing should show each account\'s balance on its last day (150 on both A rows, 20 on both B rows), but every row shows its own bal. Click the line responsible.', wD),
+        prompt: f('closing should show each shop\'s quantity on its last day (9 on all X rows, 7 on both Y rows), but every row shows its own qty. Click the line responsible.', wD),
         answerKey: { lines: [5] },
         difficulty: 4,
         hints: ['Which rows does the default frame include for the current row when OVER has an ORDER BY? What would `last_value` see in that frame?'],
         verify: {
-          fix: { line: 5, text: '  last_value(bal) OVER (PARTITION BY acct ORDER BY day ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS closing' },
-          intended: 'A|1|100|150\nA|2|150|150\nB|1|70|20\nB|2|20|20',
+          fix: { line: 5, text: '  last_value(qty) OVER (PARTITION BY shop ORDER BY day ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS closing' },
+          intended: 'X|1|8|9\nX|2|6|9\nX|3|9|9\nY|1|4|7\nY|2|7|7',
+        },
+      },
+      {
+        key: 'e',
+        type: 'spot_error',
+        prompt: f('The query should list the best-paid employee of each department, ties included (Cy and Eve in dev, Ben in ops, Fay in hr), but it fails with window functions are not allowed in WHERE. Click the line responsible.', wE),
+        answerKey: { lines: [6] },
+        difficulty: 4,
+        hints: ['Window functions are computed after WHERE. Where else could the ranking be computed so that WHERE can use it?'],
+        verify: {
+          fix: { line: 6, text: 'WHERE pay = (SELECT max(pay) FROM emp e2 WHERE e2.dept = emp.dept)' },
+          intended: 'Cy|dev\nEve|dev\nFay|hr\nBen|ops',
+        },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: f('How many employees does the query return?', wF),
+        answerKey: { accept: ['4'], match: 'number' },
+        difficulty: 4,
+        hints: ['rank() restarts in each department and gives tied rows the same rank. Which rows have rank 1?'],
+        verify: {
+          setup: wEmp,
+          checks: [
+            { sql: wF.split('\n\n')[1], output: 'Ben\nCy\nEve\nFay' },
+            { sql: `SELECT count(*) FROM (${wF.split('\n\n')[1].replace(/;$/, '')}) q;`, output: '4' },
+          ],
+        },
+      },
+      {
+        key: 'g',
+        type: 'mcq',
+        prompt: f('What does the prev column show for Dee?', wG),
+        choices: ['50', 'NULL (shown as ∅)', '60', '90'],
+        answerKey: { correct: 1 },
+        difficulty: 4,
+        hints: [],
+        verify: {
+          setup: wEmp,
+          checks: [
+            { sql: wG.split('\n\n')[1], output: 'Ada|∅\nBen|50\nCy|60\nDee|∅\nEve|90\nFay|∅' },
+            { sql: 'SELECT name, lag(pay) OVER (ORDER BY pay, name) AS prev FROM emp ORDER BY name;', output: 'Ada|40\nBen|60\nCy|70\nDee|50\nEve|90\nFay|∅' },
+          ],
+        },
+      },
+      {
+        key: 'h',
+        type: 'short_answer',
+        prompt: f('What does the running column show on the row with id 2?', wH),
+        answerKey: { accept: ['45'], match: 'number' },
+        difficulty: 4,
+        hints: ['Rows 2 and 3 are tied on day. Which rows does the default frame include for row 2?'],
+        verify: {
+          setup: wPay,
+          checks: [
+            { sql: wH.split('\n\n')[1], output: '1|15\n2|45\n3|45\n4|50' },
+            { sql: 'SELECT id, sum(amount) OVER (ORDER BY day, id) AS running FROM payment ORDER BY id;', output: '1|15\n2|25\n3|45\n4|50' },
+          ],
         },
       },
     ],
@@ -722,12 +1169,12 @@ SELECT purchase_id, qty FROM line_item;
         key: 'a',
         type: 'short_answer',
         prompt: f('After the DELETE, what number does the final query return?', kA),
-        answerKey: { accept: ['2'], match: 'number' },
+        answerKey: { accept: ['3'], match: 'number' },
         difficulty: 1,
         hints: [],
         verify: {
           checks: [
-            { sql: kA, output: '2' },
+            { sql: kA, output: '3' },
             { sql: kA.replace('SET NULL', 'CASCADE'), output: '0' },
           ],
         },
@@ -737,10 +1184,10 @@ SELECT purchase_id, qty FROM line_item;
         type: 'mcq',
         prompt: f('Which INSERT is rejected with an error?', kCoupon),
         choices: [
-          c(`INSERT INTO coupon VALUES (3, NULL);`),
-          c(`INSERT INTO coupon VALUES (4, 'SAVE10');`),
-          c(`INSERT INTO coupon VALUES (5, 'save10');`),
-          c(`INSERT INTO coupon VALUES (6, 'SAVE10 ');`),
+          c(`INSERT INTO promo VALUES (3, NULL);`),
+          c(`INSERT INTO promo VALUES (4, 'SPRING');`),
+          c(`INSERT INTO promo VALUES (5, 'spring');`),
+          c(`INSERT INTO promo VALUES (6, ' SPRING');`),
         ],
         answerKey: { correct: 1 },
         difficulty: 2,
@@ -748,17 +1195,17 @@ SELECT purchase_id, qty FROM line_item;
         verify: {
           setup: kCoupon,
           checks: [
-            { sql: `INSERT INTO coupon VALUES (3, NULL);\nSELECT count(*) FROM coupon;`, output: '3' },
-            { sql: `INSERT INTO coupon VALUES (4, 'SAVE10');`, error: 'duplicate key value' },
-            { sql: `INSERT INTO coupon VALUES (5, 'save10');\nSELECT count(*) FROM coupon;`, output: '3' },
-            { sql: `INSERT INTO coupon VALUES (6, 'SAVE10 ');\nSELECT count(*) FROM coupon;`, output: '3' },
+            { sql: `INSERT INTO promo VALUES (3, NULL);\nSELECT count(*) FROM promo;`, output: '3' },
+            { sql: `INSERT INTO promo VALUES (4, 'SPRING');`, error: 'duplicate key value' },
+            { sql: `INSERT INTO promo VALUES (5, 'spring');\nSELECT count(*) FROM promo;`, output: '3' },
+            { sql: `INSERT INTO promo VALUES (6, ' SPRING');\nSELECT count(*) FROM promo;`, output: '3' },
           ],
         },
       },
       {
         key: 'c',
         type: 'spot_error',
-        prompt: f('Deleting a customer must also delete that customer\'s orders, leaving only order 12. Instead the DELETE fails with a foreign-key error and nothing changes. Click the line responsible.', kC),
+        prompt: f('Deleting a customer must also delete that customer\'s orders, leaving only order 12. Instead the DELETE fails with a foreign-key error and nothing changes. Without changing the DELETE, click the line whose definition has to change.', kC),
         answerKey: { lines: [2] },
         difficulty: 3,
         hints: ['What does a foreign key do by default when a parent row still has child rows?'],
@@ -783,6 +1230,59 @@ SELECT purchase_id, qty FROM line_item;
             { sql: `${kQ.nullp}\nSELECT count(*) FROM item;`, output: '2' },
             { sql: kQ.nullq, error: 'null value in column "qty"' },
             { sql: kQ.dup, error: 'duplicate key value' },
+          ],
+        },
+      },
+      {
+        key: 'e',
+        type: 'multi_select',
+        prompt: f('Which statements succeed? (Each one is run on its own against the tables as shown.)', kRev),
+        choices: [c(kRevQ.samePair), c(kRevQ.otherApp), c(kRevQ.nullReviewer), c(kRevQ.noNote), c(kRevQ.del)],
+        answerKey: { correct: [1, 2] },
+        difficulty: 4,
+        hints: [],
+        verify: {
+          setup: kRev,
+          checks: [
+            { sql: kRevQ.samePair, error: 'duplicate key value' },
+            { sql: `${kRevQ.otherApp}\nSELECT count(*) FROM review;`, output: '2' },
+            { sql: `${kRevQ.nullReviewer}\nSELECT count(*) FROM review;`, output: '3' },
+            { sql: kRevQ.noNote, error: 'violates check constraint' },
+            { sql: kRevQ.del, error: 'violates RESTRICT setting of foreign key constraint' },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: f('Some pages are earlier in the publishing flow than live. How many rows does the final query count?', kStage),
+        answerKey: { accept: ['3'], match: 'number' },
+        difficulty: 4,
+        hints: ['An enum compares by the order of its labels, and `ADD VALUE ... AFTER` puts the new label in the middle of that order.'],
+        verify: {
+          checks: [
+            { sql: kStage, output: '3' },
+            // sorted as text instead of by declaration order the answer would differ
+            { sql: kStage.replace("WHERE stage <", 'WHERE stage::text <'), output: '2' },
+          ],
+        },
+      },
+      {
+        key: 'g',
+        type: 'short_answer',
+        prompt: f('The last INSERT fails with a duplicate key error. How many rows does seat hold afterwards?', `${kSeat}\n\n${kSeatIns}`),
+        answerKey: { accept: ['3'], match: 'number' },
+        difficulty: 4,
+        hints: ['Is the failing statement applied row by row, or as one unit?'],
+        verify: {
+          setup: kSeat,
+          checks: [
+            { sql: kSeatIns, error: 'duplicate key value' },
+            // psql stops at an error, so the failed statement runs inside a DO block that catches it
+            {
+              sql: `DO $$ BEGIN\n  ${kSeatIns}\nEXCEPTION WHEN unique_violation THEN NULL;\nEND $$;\nSELECT count(*) FROM seat;`,
+              output: '3',
+            },
           ],
         },
       },
@@ -837,20 +1337,91 @@ RETURNING key, val;
       {
         key: 'c',
         type: 'fill_blank',
-        prompt: f('Fill the blank so pen and pad receive their new prices while ink keeps its current price.', dC),
-        answerKey: { blanks: [['new_price.sku = item.sku', 'item.sku = new_price.sku', 'new_price.sku=item.sku', 'item.sku=new_price.sku']] },
+        prompt: f('Fill the blank so A1 and C3 receive their new rates while B2 keeps its current rate.', dC),
+        answerKey: {
+          blanks: [
+            [
+              'rate_change.code = room.code',
+              'room.code = rate_change.code',
+              'rate_change.code=room.code',
+              'room.code=rate_change.code',
+              'RATE_CHANGE.CODE = ROOM.CODE',
+              'ROOM.CODE = RATE_CHANGE.CODE',
+              '(rate_change.code = room.code)',
+              '(room.code = rate_change.code)',
+            ],
+          ],
+        },
         difficulty: 3,
         hints: [],
-        verify: { output: 'ink|8\npad|6\npen|4' },
+        verify: { output: 'A1|85\nB2|95\nC3|75' },
       },
       {
         key: 'd',
         type: 'spot_error',
-        prompt: f('Each tracked visit should add 1 to the counter of its path, so the counter should now read 6, but it reads 1. Click the line responsible.', dD),
+        prompt: f('The batch of 2 new visits should be added to the page\'s running total, so the total should now read 9, but it reads 2. Click the line whose definition has to change.', dD),
         answerKey: { lines: [5] },
         difficulty: 4,
-        hints: ['In `DO UPDATE SET hits = ...`, the right-hand side can use the stored row (by table name) and the proposed row (EXCLUDED). Which of the two does this line use?'],
-        verify: { fix: { line: 5, text: 'ON CONFLICT (path) DO UPDATE SET hits = page_view.hits + EXCLUDED.hits;' }, intended: '6' },
+        hints: ['In `DO UPDATE SET seen = ...`, the right-hand side can use the stored row (by table name) and the proposed row (EXCLUDED). Which of the two does this line use?'],
+        verify: { fix: { line: 5, text: 'ON CONFLICT (page) DO UPDATE SET seen = visitor.seen + EXCLUDED.seen;' }, intended: '9' },
+      },
+      {
+        key: 'e',
+        type: 'short_answer',
+        prompt: f('The done tasks are archived with one statement. What does the final query print?', dE),
+        answerKey: { accept: ['8'], match: 'number' },
+        difficulty: 4,
+        hints: ['The DELETE inside the WITH removes the done tasks, and RETURNING hands exactly those rows to the INSERT.'],
+        verify: {
+          checks: [
+            { sql: dE, output: '8' },
+            { sql: dE.replace('SELECT sum(id) FROM task_archive;', 'SELECT count(*) FROM task;'), output: '2' },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: f('The UPDATE hands its changed rows to the SELECT. What does the final query print?', dF),
+        answerKey: { accept: ['42'], match: 'number' },
+        difficulty: 4,
+        hints: ['Does RETURNING give the values a row had before the UPDATE, or after it? Which rows does the WHERE let through?'],
+        verify: {
+          checks: [
+            { sql: dF, output: '42' },
+            // the old values (what RETURNING would give for a DELETE) would sum to 57
+            { sql: dF.replace('UPDATE stock SET qty = qty - 5 WHERE qty >= 5 RETURNING qty', 'DELETE FROM stock WHERE qty >= 5 RETURNING qty'), output: '57' },
+          ],
+        },
+      },
+      {
+        key: 'g',
+        type: 'spot_error',
+        prompt: f('Each word in the batch should add 1 to its counter, red twice, so red should end at 3 and blue at 1. Instead the INSERT fails with: ON CONFLICT DO UPDATE command cannot affect row a second time. Click the line whose definition has to change.', dG),
+        answerKey: { lines: [5] },
+        difficulty: 4,
+        hints: ['Which two proposed rows would update the same stored row? What could turn them into one row first?'],
+        verify: {
+          fix: { line: 5, text: "SELECT word, count(*) FROM (VALUES ('red'), ('blue'), ('red')) AS v(word) GROUP BY word" },
+          intended: 'blue|1\nred|3',
+        },
+      },
+      {
+        key: 'h',
+        type: 'mcq',
+        prompt: f('Which rows does the RETURNING clause print?', `${dHSetup}\n\n${dH}`),
+        choices: [c('s2|1 only'), c('s1|99 and s2|1'), c('s1|5 and s2|1'), c('Nothing: the statement fails')],
+        answerKey: { correct: 0 },
+        difficulty: 4,
+        hints: ['The WHERE after the SET decides whether the stored row is updated. Is 7 above 10?'],
+        verify: {
+          setup: dHSetup,
+          checks: [
+            { sql: dH, output: 's2|1' },
+            { sql: dH.replace('\nWHERE EXCLUDED.at > reading.at', ''), output: 's1|99\ns2|1' },
+            { sql: `${dH}\nSELECT sensor, val FROM reading ORDER BY sensor;`, output: 's2|1\ns1|5\ns2|1' },
+          ],
+        },
       },
     ],
   },
@@ -886,17 +1457,17 @@ SELECT account_id, balance FROM account ORDER BY account_id;
       {
         key: 'b',
         type: 'mcq',
-        prompt: f('After the savepoint is rolled back and the transaction commits, which rows does the final query return?', tBBody('COMMIT', 'ROLLBACK TO s1')),
-        choices: [c('a, b and c'), c('a and c'), c('c only'), c('no rows')],
+        prompt: f('After the savepoint is rolled back and the transaction commits, which rows does the final query return?', tBBody('COMMIT', 'ROLLBACK TO sp')),
+        choices: [c('p, q and r'), c('p and r'), c('r only'), c('no rows')],
         answerKey: { correct: 1 },
         difficulty: 2,
         hints: [],
         verify: {
           checks: [
-            { sql: tBBody('COMMIT', 'ROLLBACK TO s1'), output: 'a\nc' },
-            { sql: tBBody('COMMIT', 'RELEASE s1'), output: 'a\nb\nc' },
-            { sql: tBBody('COMMIT', 'ROLLBACK'), output: 'c' },
-            { sql: tBBody('ROLLBACK', 'RELEASE s1'), output: '' },
+            { sql: tBBody('COMMIT', 'ROLLBACK TO sp'), output: 'p\nr' },
+            { sql: tBBody('COMMIT', 'RELEASE sp'), output: 'p\nq\nr' },
+            { sql: tBBody('COMMIT', 'ROLLBACK'), output: 'r' },
+            { sql: tBBody('ROLLBACK', 'RELEASE sp'), output: '' },
           ],
         },
       },
@@ -919,9 +1490,9 @@ SELECT account_id, balance FROM account ORDER BY account_id;
         choices: [
           'A single statement: UPDATE counter SET n = n + 1 WHERE id = 1;',
           'The app runs SELECT n FROM counter WHERE id = 1; then UPDATE counter SET n = (value read) + 1 WHERE id = 1; as two separate statements.',
-          'BEGIN; SELECT n FROM counter WHERE id = 1 FOR UPDATE; UPDATE counter SET n = (value read) + 1 WHERE id = 1; COMMIT;',
+          'BEGIN; SELECT n FROM counter WHERE id = 1 FOR UPDATE; UPDATE counter SET n = (value read) + 1 WHERE id = 1; COMMIT; (FOR UPDATE is a row lock, taught in the next lesson: another session that wants that row waits until this transaction ends and then reads the newest value.)',
           'BEGIN; SELECT n FROM counter WHERE id = 1; UPDATE counter SET n = (value read) + 1 WHERE id = 1; COMMIT;',
-          'BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT n FROM counter WHERE id = 1; UPDATE counter SET n = (value read) + 1 WHERE id = 1; COMMIT;',
+          'BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT n FROM counter WHERE id = 1; UPDATE counter SET n = (value read) + 1 WHERE id = 1; COMMIT; (the whole transaction sees one snapshot; a write to a row changed meanwhile fails with an error)',
         ],
         answerKey: { correct: [0, 2] },
         difficulty: 4,
@@ -934,6 +1505,39 @@ SELECT account_id, balance FROM account ORDER BY account_id;
           ],
           reasoning:
             'PostgreSQL 16, READ COMMITTED default. (0) A concurrent UPDATE of the same row waits for the first to commit, then re-reads the newest row version and applies n + 1, so n = 2. (2) FOR UPDATE locks the row: the second session blocks in its SELECT until the first commits, then reads n = 1 and writes 2. (1) and (3) both read n = 0 without a lock, so both write 1: a lost update (BEGIN/COMMIT around plain reads does not prevent it at READ COMMITTED). (4) At REPEATABLE READ the second UPDATE finds the row changed by a concurrent committed transaction and fails with "could not serialize access due to concurrent update"; with no retry its work is abandoned, so n = 1.',
+        },
+      },
+      {
+        key: 'e',
+        type: 'mcq',
+        prompt: f(
+          'The transaction writes two rows, 0.05 seconds apart (the second INSERT waits that long before it runs). The final query counts the distinct values in each column. What does it print?',
+          tStamp,
+        ),
+        choices: [c('1|1'), c('2|2'), c('2|1'), c('1|2')],
+        answerKey: { correct: 3 },
+        difficulty: 4,
+        hints: ['Which of the two functions reads the real clock each time it is called, and which keeps the time the transaction began?'],
+        verify: {
+          checks: [
+            { sql: tStamp, output: '1|2' },
+            { sql: tStamp.replace('now(), clock_timestamp() FROM pg_sleep', 'clock_timestamp(), clock_timestamp() FROM pg_sleep'), output: '2|2' },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: f('How many of the tables a, b and c exist after the script has run?', tDdl),
+        answerKey: { accept: ['2'], match: 'number' },
+        difficulty: 4,
+        hints: [],
+        verify: {
+          checks: [
+            { sql: tDdl, output: '2' },
+            { sql: tDdl.replace('ROLLBACK TO s', 'RELEASE s'), output: '3' },
+            { sql: tDdl.replace('ROLLBACK TO s;\nCOMMIT', 'ROLLBACK'), output: '1' },
+          ],
         },
       },
     ],
