@@ -328,7 +328,7 @@ const entries = [
       {
         key: 'c',
         type: 'fill_blank',
-        prompt: 'Fill the blank with one operator so the program prints `Total: 12`.\n' + fence(runC),
+        prompt: 'Fill the blank with one arithmetic symbol so the program prints `Total: 12`.\n' + fence(runC),
         answerKey: { blanks: [['*']] },
         difficulty: 2,
         hints: [],
@@ -833,7 +833,7 @@ const entries = [
       {
         key: 'g',
         type: 'fill_blank',
-        prompt: "Fill the blank so that both 'tue' and 'thu' print Class. The day is 'thu' now.\n" + fence(ifG),
+        prompt: "Fill the blank so that both 'tue' and 'thu' print Class. The day is 'thu' now. Type the whole label, the word `case` included.\n" + fence(ifG),
         answerKey: { blanks: [["case 'thu'", 'case "thu"']] },
         difficulty: 3,
         hints: ['A `case` with no `break` runs on into the next one, so the blank is another `case` line.'],
@@ -902,7 +902,7 @@ const entries = [
       {
         key: 'b',
         type: 'fill_blank',
-        prompt: 'Fill the blank so the loop counts down: 5, 4, 3, 2, 1, one per line.\n' + fence(loopB),
+        prompt: 'Fill the blank so the loop counts down: 5, 4, 3, 2, 1, one per line. Any spelling that takes 1 off `i` is accepted.\n' + fence(loopB),
         answerKey: { blanks: [['i--', '--i', 'i -= 1', 'i-=1', 'i -=1', 'i-= 1', 'i = i - 1', 'i=i-1', 'i = i-1', 'i =i - 1']] },
         difficulty: 2,
         hints: ['The step has to make `i` smaller each round.'],

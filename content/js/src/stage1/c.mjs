@@ -627,7 +627,7 @@ export default [
         key: 'f',
         type: 'spot_error',
         prompt:
-          '`parseAll` should call its callback exactly once. For `["1", "x"]` it should print only `error bad x`, but it prints a second line as well. Click the line responsible.\n\n' +
+          '`parseAll` should call its callback exactly once. For `["1", "x"]` it should print only `error bad x`, but it prints a second line as well. Click the line that lets the loop carry on after reporting the error.\n\n' +
           fence(evF),
         answerKey: { lines: [5] },
         difficulty: 4,
@@ -1055,7 +1055,7 @@ export default [
         key: 'd',
         type: 'spot_error',
         prompt:
-          'After saving and reloading a session, `loaded.ids` should be a list holding both ids, so the program should print `2`. It prints `undefined`. Click the line where the ids are lost.\n\n' +
+          'After saving and reloading a session, `loaded.ids` should be a list holding both ids, so the program should print `2`. It prints `undefined`. Click the line whose result already has the ids wrong.\n\n' +
           fence(jsD),
         answerKey: { lines: [2] },
         difficulty: 4,
@@ -1498,7 +1498,7 @@ export default [
       {
         key: 'c',
         type: 'short_answer',
-        prompt: 'What does the program print: the number of characters, then the number of bytes? Answer with two numbers separated by a space.\n\n' + fence(nioC),
+        prompt: 'What does the program print: `length` (UTF-16 units), then the number of UTF-8 bytes? Answer with two numbers separated by a space.\n\n' + fence(nioC),
         answerKey: { accept: ['4 8', '4, 8'], match: 'text' },
         difficulty: 2,
         hints: ['`€` and `☕` are outside plain ASCII; UTF-8 gives each of them 3 bytes.'],

@@ -985,7 +985,7 @@ export default [
         key: 'f',
         type: 'mcq',
         prompt:
-          '`load` has returned and no other variable refers to `rows`. Which statement about `rows` is true?\n\n```js\nfunction load() {\n  const rows = new Array(1000).fill(0);\n  return { size: () => rows.length, grow: () => rows.push(0) };\n}\nconst api = load();\n```',
+          '`load` has returned and no other variable refers to `rows` (`new Array(1000).fill(0)` makes a list of 1000 zeros). Which statement about `rows` is true?\n\n```js\nfunction load() {\n  const rows = new Array(1000).fill(0);\n  return { size: () => rows.length, grow: () => rows.push(0) };\n}\nconst api = load();\n```',
         choices: [
           'It is freed as soon as `load` returns, because the function has finished',
           'It is copied into `api.size`, so `api.grow()` would not change what `api.size()` reports',

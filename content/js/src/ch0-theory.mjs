@@ -17,7 +17,7 @@ export default {
     more: [
       {
         title: 'Values have types',
-        text: "Every value has a type, and the type decides what you can do with it. Numbers (`42`, `3.5`, `-7`) can be added and multiplied. Strings are text in single or double quotes (`'hello'`, `\"hello\"`); they can be joined but not multiplied. Booleans are the two values `true` and `false`, the answers to yes-or-no questions. Two special values mean \"nothing\": `undefined` (no value has been given; printing it shows the word undefined) and `null` (deliberately empty). `typeof value` gives the type's name as text: `typeof 42` is `'number'` and `typeof 'hi'` is `'string'`, which print as number and string.",
+        text: "Every value has a type, and the type decides what you can do with it. Numbers (`42`, `3.5`, `-7`) can be added and multiplied. Strings are text in single or double quotes (`'hello'`, `\"hello\"`); they can be joined but not multiplied. Booleans are the two values `true` and `false`, the answers to yes-or-no questions. Two special values mean \"nothing\": `undefined` (no value has been given) and `null` (deliberately empty); printing either shows its word. `typeof value` gives the type's name as text: `typeof 42` is `'number'`, `typeof 'hi'` is `'string'` and `typeof true` is `'boolean'`, which print as number, string and boolean.",
         code: L('console.log(42, 3.5);', "console.log('hello', \"also text\");", 'console.log(true, false);', "console.log(typeof 42, typeof 'hi');"),
         verify: { output: '42 3.5\nhello also text\ntrue false\nnumber string' },
       },
@@ -114,7 +114,7 @@ export default {
       },
       {
         title: 'Indentation is for people',
-        text: "Lines inside a block are indented (usually two spaces) so a reader can see at a glance what belongs to which branch. JavaScript ignores the indentation: only the braces decide. Always write the braces, even for one line, so adding a second line later can't silently fall outside the block.",
+        text: "Lines inside a block are indented (usually two spaces) so a reader can see at a glance what belongs to which branch. JavaScript ignores the indentation: only the braces decide. Write the braces even for one line. JavaScript allows a single statement without them, as in `if (ok) go();`, and you will see code that does, but a second line added later would silently fall outside the block.",
       },
     ],
     sources: [
@@ -167,7 +167,7 @@ export default {
   'js-collection-basics': {
     intro: {
       title: 'Keeping many values together',
-      text: 'One variable holds one value, but programs deal with groups: the songs in a playlist, the details of a user. JavaScript has two everyday containers. An array is an ordered list, where each item has a position (its index, counting from 0). An object is a set of named properties, like a form with labelled fields. Both can hold any kind of value, including other arrays and objects.',
+      text: 'One variable holds one value, but programs deal with groups: the songs in a playlist, the details of a user. JavaScript has two everyday containers. An array is an ordered list, where each item has a position (its index, counting from 0). An object is a set of named properties, like a form with labelled fields. Both can hold any kind of value, including other arrays and objects. A dot, as in `user.name`, reads the property called `name` of `user`; the Objects part below covers it.',
       code: L("const playlist = ['Intro', 'Song A', 'Song B'];", "const user = { name: 'Ada', age: 36 };", 'console.log(playlist[0], user.name);'),
     },
     more: [

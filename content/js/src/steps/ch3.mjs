@@ -25,7 +25,7 @@ export default {
     guess('What does this print?', L('const box = {', '  width: 3,', '  get area() { return this.width * 5; },', '};', 'console.log(box.area);'), ['3', '15', 'undefined'], 1, '15', '`area` is a getter: reading `box.area` runs its function, which returns 3 × 5.'),
     explain(
       'Listing and removing keys',
-      '`Object.keys(obj)` returns an array of the object\'s own keys, `Object.values(obj)` its values, and `Object.entries(obj)` its `[key, value]` pairs. They list only properties whose enumerable flag is true (every normal property has it; the Property flags part explains it). Keys that look like whole numbers come first, in ascending order, then the others in the order they were added: unlike a Python dict, a JavaScript object does not keep pure insertion order. `delete obj.k` removes an own property. `for (const k in obj)` visits the same enumerable keys, and also inherited ones (next lesson).',
+      '`Object.keys(obj)` returns an array of the object\'s own keys, `Object.values(obj)` its values, and `Object.entries(obj)` its `[key, value]` pairs. They list only properties whose enumerable flag is true (a flag that marks a property as listed; every normal property has it, and the Property flags part explains it). Keys that look like whole numbers come first, in ascending order, then the others in the order they were added: unlike a Python dict, a JavaScript object does not keep pure insertion order. `delete obj.k` removes an own property. `for (const k in obj)` visits the same enumerable keys, and also inherited ones (next lesson).',
       L("const o = { b: 1, 2: 'x', a: 2, 1: 'y' };", 'delete o.a;', "console.log(Object.keys(o).join(), Object.values(o).join());", 'console.log(Object.entries(o));', 'for (const k in o) console.log(k);'),
       "1,2,b y,x,1\n[ [ '1', 'y' ], [ '2', 'x' ], [ 'b', 1 ] ]\n1\n2\nb",
     ),
@@ -37,19 +37,19 @@ export default {
     ),
     explain(
       'Property flags',
-      'Every property carries three flags besides its value. writable: can the value be changed? enumerable: is it listed by `Object.keys`, `for...in`, `JSON.stringify` and spread? configurable: can it be deleted or redefined? Properties made the usual way (`obj.x = 1` or in `{ }`) have all three set to true. `Object.getOwnPropertyDescriptor(obj, \'x\')` shows a property\'s value and flags, as the example prints.',
-      L('const o = { x: 1 };', "console.log(Object.getOwnPropertyDescriptor(o, 'x'));"),
-      '{ value: 1, writable: true, enumerable: true, configurable: true }',
+      'Every property carries three flags besides its value. writable: can the value be changed? enumerable: is it listed by `Object.keys`, `for...in`, `JSON.stringify` and spread? configurable: can it be deleted or redefined? Properties made the usual way (`obj.x = 1` or in `{ }`) have all three set to true. `Object.getOwnPropertyDescriptor(obj, \'x\')` shows a property\'s value and flags, as the example prints. `JSON.stringify(value)` turns an object into JSON text, such as `{"b":1,"a":2}`: its own enumerable properties, in the same order as `Object.keys`.',
+      L('const o = { x: 1 };', "console.log(Object.getOwnPropertyDescriptor(o, 'x'));", 'console.log(JSON.stringify({ b: 1, a: 2 }));'),
+      '{ value: 1, writable: true, enumerable: true, configurable: true }\n{"b":1,"a":2}',
     ),
     explain(
       'defineProperty and its defaults',
-      '`Object.defineProperty(obj, name, descriptor)` creates a new property with exactly the flags you give, and every flag you leave out defaults to false. So `{ value: 42 }` makes a property that is read-only, hidden and undeletable. On a property that already exists, a flag you leave out keeps its current value. In non-strict code, assigning to it or deleting it is silently ignored (strict code, such as classes and modules, throws a TypeError instead). In the example, `id` keeps 42 through both, and it is missing from the keys and the JSON text because it isn\'t enumerable. Redefining the existing `n` with only a value leaves it enumerable.',
+      '`Object.defineProperty(obj, name, descriptor)` creates a new property with exactly the flags you give, and every flag you leave out defaults to false. So `{ value: 42 }` makes a property that is read-only, hidden and undeletable. On a property that already exists, a flag you leave out keeps its current value. In non-strict code, assigning to it or deleting it is silently ignored (strict code, such as classes and modules, throws a TypeError instead). In the example, `id` keeps 42 through both and, not being enumerable, is missing from the keys and the JSON text: it prints `42 [ \'n\' ] {"n":2}`. Redefining the existing `n` with only a value leaves it enumerable.',
       L('const o = { n: 1 };', "Object.defineProperty(o, 'id', { value: 42 });", "Object.defineProperty(o, 'n', { value: 2 });", 'o.id = 99;', 'delete o.id;', 'console.log(o.id, Object.keys(o), JSON.stringify(o));'),
       '42 [ \'n\' ] {"n":2}',
     ),
     explain(
       'Accessors with defineProperty',
-      'A descriptor can hold `get` and `set` functions instead of a value, making an accessor property. The other flags still default to false, so add `enumerable: true` if the property should be listed. In the example, `token` is defined with only `value` and `writable`, so it is readable but hidden from `JSON.stringify`; `label` is an accessor with `enumerable: true`, so it appears. Reading `label` runs its getter.',
+      'A descriptor can hold `get` and `set` functions instead of a value, making an accessor property. The other flags still default to false, so add `enumerable: true` if the property should be listed. In the example, `token` is defined with only `value` and `writable`, so it is readable but hidden from `JSON.stringify`; `label` is an accessor with `enumerable: true`, so it appears: `{"theme":"dark","label":"dark!"}`. Reading `label` runs its getter.',
       L("const s = { theme: 'dark' };", "Object.defineProperty(s, 'token', { value: 'k-1', writable: true });", "Object.defineProperty(s, 'label', { get() { return this.theme + '!'; }, enumerable: true });", 'console.log(s.token, JSON.stringify(s));'),
       'k-1 {"theme":"dark","label":"dark!"}',
     ),
@@ -78,7 +78,7 @@ export default {
     ),
     explain(
       'Methods live on the prototype',
-      'Methods aren\'t copied into each instance. They are stored once on `Invoice.prototype`, and every instance is linked to that prototype. Reading a property first looks at the object\'s own properties, then follows the link. Assigning `inv.total = ...` creates an own property on `inv` that is found first and hides the prototype method for `inv` only; `other` still finds the shared one. `delete inv.total` removes the own property, so `inv.total()` finds the prototype method again. `hasOwnProperty` tells own properties apart (see Own or inherited).',
+      'Methods aren\'t copied into each instance. They are stored once on `Invoice.prototype`, and every instance is linked to that prototype. Reading a property first looks at the object\'s own properties, then follows the link. Assigning `inv.total = ...` creates an own property on `inv` that is found first and hides the prototype method for `inv` only; `other` still finds the shared one. `delete inv.total` removes the own property, so `inv.total()` finds the prototype method again. `other.hasOwnProperty(\'total\')` asks whether `total` is an own property of `other` (it is not: false).',
       L('class Invoice { total() { return 100; } }', 'const inv = new Invoice();', 'const other = new Invoice();', 'inv.total = () => 5;', "console.log(inv.total(), other.total(), other.hasOwnProperty('total'));", 'delete inv.total;', 'console.log(inv.total(), Invoice.prototype.total());'),
       '5 100 false\n100 100',
     ),
@@ -96,13 +96,13 @@ export default {
     ),
     explain(
       'extends and super',
-      '`class Dog extends Animal` links Dog\'s prototype to Animal\'s, so dogs get Animal\'s methods unless Dog defines its own with the same name (an override). Inside an override, `super.speak()` calls the parent\'s version with the same `this`; `this.speak()` would call the override itself until RangeError. A subclass with no constructor passes all its arguments to the parent\'s, so `new Dog(\'Milo\')` reaches `Animal` (unlike Java). One with its own constructor must call `super(...)` before using `this`, or a ReferenceError follows. `class AppError extends Error { constructor(m) { super(m); } }` is how error types are made.',
+      '`class Dog extends Animal` links Dog\'s prototype to Animal\'s, so dogs get Animal\'s methods unless Dog defines its own with the same name (an override). Inside an override, `super.speak()` calls the parent\'s version with the same `this`; `this.speak()` would call the override itself until the stack overflows with a RangeError (a built-in error type, Chapter 4). A subclass with no constructor passes all its arguments to the parent\'s, so `new Dog(\'Milo\')` reaches `Animal` (unlike Java). One with its own constructor must call `super(...)` before using `this`, or a ReferenceError follows. `class AppError extends Error { constructor(m) { super(m); } }` is how error types are made.',
       L('class Animal {', '  constructor(name) { this.name = name; }', "  speak() { return this.name + ' sound'; }", '}', 'class Dog extends Animal {', "  speak() { return super.speak() + ' bark'; }", '}', 'class Puppy extends Dog {', '  constructor(name, age) { super(name); this.age = age; }', '}', "const pet = new Dog('Milo');", "const young = new Puppy('Rex', 1);", 'console.log(pet.speak(), young.age);', 'console.log(Object.getPrototypeOf(Dog.prototype) === Animal.prototype);'),
       'Milo sound bark 1\ntrue',
     ),
     explain(
       'Static and private members',
-      '`static issued = 0` puts a property on the class itself, not on instances: you read it as `Ticket.issued`, and an instance has no `issued`. A `static` method, such as `static make()`, is called on the class, `Ticket.make()`, and `this` inside it is the class; a static and an instance method may share a name. In a constructor, use the class name for shared state: `this.constructor` is the actual class, so a subclass would get its own copy. A name starting with `#`, such as `#id`, is a private field, usable only by code inside the class; a getter, `get id()`, lets outside code read it.',
+      '`static issued = 0` puts a property on the class itself, not on instances: you read it as `Ticket.issued`, and an instance has no `issued`. A `static` method, such as `static make()`, is called on the class, `Ticket.make()`, and `this` inside it is the class; a static and an instance method may share a name. A subclass inherits its parent\'s statics (`Sub.issued` reads `Ticket.issued`), but `Sub.issued += 1` makes an own copy on `Sub`; so use the class name for shared state. A name starting with `#`, such as `#id`, is a private field, usable only by code inside the class; a getter, `get id()`, lets outside code read it.',
       L('class Ticket {', '  static issued = 0;', '  #id;', '  constructor() {', '    Ticket.issued += 1;', '    this.#id = Ticket.issued;', '  }', '  get id() { return this.#id; }', '  static make() { return new Ticket(); }', '}', 'const a = new Ticket();', 'const b = Ticket.make();', 'console.log(a.id, b.id, Ticket.issued, a.issued);'),
       '1 2 2 undefined',
     ),
@@ -119,9 +119,9 @@ export default {
     guess('What does this print?', 'console.log([10, 9, 1].sort().join());', ['1,9,10', '1,10,9', '10,9,1'], 1, '1,10,9', 'Without a comparison function, `sort` compares items as text: "10" comes before "9" because "1" comes before "9".'),
     explain(
       'map, filter and reduce',
-      'Three methods cover most work on arrays, and none of them changes the original. `map(fn)` returns a new array of `fn(item)` for every item. `filter(fn)` returns a new array of the items for which `fn` returns true. `reduce(fn, start)` combines all items into one value (see the Functions lesson). They are often chained, each step working on the previous result. In the example: doubled is 16, 4, 22; the filter keeps 16 and 22; their sum is 38; and `scores` is unchanged.',
-      L('const scores = [8, 2, 11];', 'const doubled = scores.map((s) => s * 2);', 'const passing = doubled.filter((s) => s >= 10);', 'const total = passing.reduce((sum, s) => sum + s, 0);', 'console.log(doubled.join(), passing.join(), total, scores.join());'),
-      '16,4,22 16,22 38 8,2,11',
+      'Three methods cover most work on arrays, and none of them changes the original. `map(fn)` returns a new array of `fn(item)` for every item. `filter(fn)` returns a new array of the items for which `fn` returns true. `reduce(fn, start)` combines all items into one value (see the Functions lesson). They are often chained, each step working on the previous result. In the example: doubled is 16, 4, 22; the filter keeps 16 and 22; their sum is 38; and `scores` is unchanged. The last line shows how `console.log` prints an array: `[ 16, 4, 22 ] [ undefined, \'\' ]`, with `undefined` as the word and an empty string as two quotes.',
+      L('const scores = [8, 2, 11];', 'const doubled = scores.map((s) => s * 2);', 'const passing = doubled.filter((s) => s >= 10);', 'const total = passing.reduce((sum, s) => sum + s, 0);', 'console.log(doubled.join(), passing.join(), total, scores.join());', "console.log(doubled, [undefined, '']);"),
+      "16,4,22 16,22 38 8,2,11\n[ 16, 4, 22 ] [ undefined, '' ]",
     ),
     explain(
       'Reducing into an object',
@@ -143,13 +143,13 @@ export default {
     ),
     explain(
       'Searching and testing',
-      '`find(fn)` returns the first item for which `fn` is true, or `undefined`; `findIndex(fn)` returns its position, or -1. `some(fn)` is true if any item passes and `every(fn)` if all do (true for an empty array). `includes(x)` and `indexOf(x)` look for a value; `includes` finds `NaN`, `indexOf` does not and gives -1 for a missing item. `at(-1)` is the last item (`list[-1]` is `undefined`, unlike Python). `Array.isArray(x)` tells arrays from other objects, and `Array.from(x)` makes an array from any iterable. `push` and `pop` work at the end, `unshift` and `shift` at the front: push with shift makes a queue.',
+      '`find(fn)` returns the first item for which `fn` is true, or `undefined`; `findIndex(fn)` returns its position, or -1. `some(fn)` is true if any item passes and `every(fn)` if all do (true for an empty array). `includes(x)` and `indexOf(x)` look for a value; `includes` finds `NaN`, `indexOf` does not and gives -1 for a missing item. `at(-1)` is the last item (`list[-1]` is `undefined`, unlike Python). `Array.isArray(x)` tells arrays from other objects, and `Array.from(x)` makes an array from any iterable (anything `for...of` can walk through; Iterators explains). `push` and `pop` work at the end, `unshift` and `shift` at the front: push with shift makes a queue.',
       L("const jobs = [{ id: 1, done: true }, { id: 2, done: false }, { id: 3, done: false }];", 'console.log(jobs.find((j) => !j.done).id, jobs.findIndex((j) => j.id === 9));', 'console.log(jobs.some((j) => j.done), jobs.every((j) => j.done), jobs.at(-1).id);', "console.log([NaN].includes(NaN), [NaN].indexOf(NaN), Array.isArray(jobs), Array.from('ab'));", 'const queue = [];', "queue.push('a', 'b');", "queue.unshift('first');", 'console.log(queue.shift(), queue.shift(), queue.length);'),
       '2 -1\ntrue false 3\ntrue -1 true [ \'a\', \'b\' ]\nfirst a 1',
     ),
     explain(
       'Length, holes, concat and slice',
-      '`length` is one more than the highest index. Assigning past the end leaves holes: empty slots with no key, which `Object.keys` and `forEach` skip. `concat(...)` returns a new array and spreads array arguments by one level: `[].concat(\'p\', [\'q\'], [[\'r\']])` holds p, q and the inner array [\'r\']. `slice(from, to)` copies a range (`to` is excluded; negative counts from the end). `splice(i, n, ...items)` changes the array in place: it removes n items at i, inserts the items, and returns the removed ones. `reverse()` also changes in place, and `flat()` flattens nested arrays one level.',
+      '`length` is one more than the highest index. Assigning past the end leaves holes: empty slots with no key, which `Object.keys` and `forEach` skip. `concat(...)` returns a new array, keeps holes, and spreads array arguments by one level: `[].concat(\'p\', [\'q\'], [[\'r\']])` holds p, q and the inner array [\'r\']. `slice(from, to)` copies a range (`to` is excluded; negative counts from the end). `splice(i, n, ...items)` changes the array in place: it removes n items at i, inserts the items, and returns the removed ones. `reverse()` also changes in place, and `flat()` flattens nested arrays one level.',
       L("const a = ['x'];", "a[3] = 'w';", "console.log(a.length, Object.keys(a).join(), a);", 'const list = [1, 2, 3, 4, 5];', 'console.log(list.slice(1, 3), list.slice(-2));', "console.log(list.splice(1, 2, 'a'), list);", "console.log([].concat('p', ['q'], [['r']]), [1, [2, [3]]].flat());"),
       "4 0,3 [ 'x', <2 empty items>, 'w' ]\n[ 2, 3 ] [ 4, 5 ]\n[ 2, 3 ] [ 1, 'a', 4, 5 ]\n[ 'p', 'q', [ 'r' ] ] [ 1, 2, [ 3 ] ]",
     ),
@@ -172,9 +172,9 @@ export default {
     ),
     explain(
       'How keys are compared',
-      'Map keys are compared like `===`, with one exception: `NaN` counts as equal to itself, so it can be found again. Strings and numbers match by value. Objects match only by identity, the same object, so two object literals with the same contents are two different keys (there is no `equals` or `hashCode` as in Java). In the example, the two `{ sku: \'A\' }` objects make two entries, \'A\' set twice makes one, and `NaN` set twice makes one: 4 entries.',
-      L('const lookup = new Map();', "lookup.set({ sku: 'A' }, 5);", "lookup.set({ sku: 'A' }, 5);", "lookup.set('A', 1);", "lookup.set('A', 2);", 'lookup.set(NaN, 1);', 'lookup.set(NaN, 2);', 'console.log(lookup.size, lookup.get(NaN));'),
-      '4 2',
+      'Map keys are compared like `===`, with one exception: `NaN` counts as equal to itself, so it can be found again. Strings and numbers match by value. Objects match only by identity, the same object, so two object literals with the same contents are two different keys (there is no `equals` or `hashCode` as in Java). In the example, the two `{ sku: \'A\' }` objects make two entries, \'A\' set twice makes one, and `NaN` set twice makes one, and `0` with `-0` (minus zero, equal to 0 under `===`) makes one: 5 entries.',
+      L('const lookup = new Map();', "lookup.set({ sku: 'A' }, 5);", "lookup.set({ sku: 'A' }, 5);", "lookup.set('A', 1);", "lookup.set('A', 2);", 'lookup.set(NaN, 1);', 'lookup.set(NaN, 2);', 'lookup.set(0, 1);', 'lookup.set(-0, 2);', 'console.log(lookup.size, lookup.get(NaN));'),
+      '5 2',
     ),
     explain(
       'Set: unique values',
@@ -266,9 +266,9 @@ export default {
     ),
     explain(
       'Array methods: copy or change',
-      'Some array methods change the array they are called on: `push`, `pop`, `shift`, `unshift`, `sort`, `reverse` and `splice`. Others leave it alone and return a new array: `concat`, `slice`, `map`, `filter`, and the copying versions `toSorted`, `toReversed` and `toSpliced`; spread, `[...list, 4]`, copies too. `Object.assign(target, extra)` changes `target`. In the example, only the last two lines change `list` and `meta`.',
-      L('const list = [3, 1, 2];', 'const meta = { page: 1 };', 'list.concat(4); [...list, 4]; list.toSorted((a, b) => a - b);', 'console.log(list.join(), meta.page);', 'list.reverse();', 'Object.assign(meta, { page: 2 });', 'console.log(list.join(), meta.page);'),
-      '3,1,2 1\n2,1,3 2',
+      'Some array methods change the array they are called on: `push`, `pop`, `shift`, `unshift`, `sort`, `reverse` and `splice`. Others leave it alone and return a new array: `concat`, `slice`, `map`, `filter`, and the copying versions `toSorted`, `toReversed` (a reversed copy) and `toSpliced` (a copy with items removed or added); spread, `[...list, 4]`, copies too. `Object.assign(target, extra)` changes `target`. In the example, only `reverse()` and `Object.assign` change `list` and `meta`.',
+      L('const list = [3, 1, 2];', 'const meta = { page: 1 };', 'list.concat(4); [...list, 4]; list.toSorted((a, b) => a - b);', 'console.log(list.join(), meta.page, list.toReversed().join(), list.toSpliced(0, 1).join());', 'list.reverse();', 'Object.assign(meta, { page: 2 });', 'console.log(list.join(), meta.page);'),
+      '3,1,2 1 2,1,3 1,2\n2,1,3 2',
     ),
     explain(
       'Copy every level you change',
@@ -325,9 +325,9 @@ export default {
     ),
     explain(
       'Lazy, endless and single-use',
-      'A generator produces a value only when asked, so it can describe an endless sequence: `while (true) yield n++` is fine while the consumer stops. Array destructuring takes only what it needs and then closes the iterator, like `break`, so a `finally` runs at that point. An iterator is single-use: after it is consumed or closed it gives nothing more, so spreading it again gives `[]`. `Array.from(iterable)` and `[...iterable]` collect everything, so never use them on an endless one. In the example, `stop` prints twice and the second spread is empty.',
-      L('function* naturals() {', '  let n = 0;', '  try {', '    while (true) yield n++;', '  } finally {', "    console.log('stop');", '  }', '}', 'const [a, b, c] = naturals();', 'console.log(a, b, c);', 'const gen = naturals();', 'for (const n of gen) if (n === 1) break;', "console.log([...gen], Array.from('hi'));"),
-      "stop\n0 1 2\nstop\n[] [ 'h', 'i' ]",
+      'A generator produces a value only when asked, so it can describe an endless sequence: `while (true) yield n++` is fine while the consumer stops. Array destructuring takes only what it needs and then closes the iterator, like `break`, so a `finally` runs at that point. An iterator is single-use: after it is consumed or closed it gives nothing more, so spreading it again gives `[]`. `Array.from(iterable)` and `[...iterable]` collect everything, so never use them on an endless one; `Array.from(iterable, mapFn)` also maps each item, so `Array.from(\'hi\', (c) => c + c)` is [\'hh\', \'ii\']. In the example, `stop` prints twice and the second spread is empty.',
+      L('function* naturals() {', '  let n = 0;', '  try {', '    while (true) yield n++;', '  } finally {', "    console.log('stop');", '  }', '}', 'const [a, b, c] = naturals();', 'console.log(a, b, c);', 'const gen = naturals();', 'for (const n of gen) if (n === 1) break;', "console.log([...gen], Array.from('hi', (c) => c + c));"),
+      "stop\n0 1 2\nstop\n[] [ 'hh', 'ii' ]",
     ),
     watch('Step through the snippet: each `next()` resumes `ids` exactly as far as the next `yield`. The first gives value 4; the second pauses at 7, so `done` is false; the third finishes the body, so `done` is true.'),
     gotcha,

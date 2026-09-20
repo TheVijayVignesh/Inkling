@@ -37,6 +37,7 @@ export const sources = {
 // ---- js-node-io (WP-JS-N): examples shared by the lesson and its checks ----
 const nioEmitter = String.raw`class Emitter {
   fns = {};
+  // (x ||= []) stores [] only if x is falsy, then gives back x
   on(n, f) { (this.fns[n] ||= []).push(f); return this; }
   once(n, f) { const w = (...a) => { this.fns[n] = this.fns[n].filter((g) => g !== w); f(...a); }; return this.on(n, w); }
   emit(n, ...a) { const l = this.fns[n] || []; l.slice().forEach((f) => f(...a)); return l.length > 0; }
@@ -58,10 +59,10 @@ hub.once('ping', (n) => console.log('B', n));
 hub.on('ping', (n) => console.log('C', n));
 console.log(hub.emit('ping', 1));
 console.log(hub.emit('ping', 2), hub.emit('quiet'));`;
-const nioBytes = String.raw`const concat = (list) => Uint8Array.from(list.flatMap((c) => [...c])); // like Buffer.concat
+const nioBytes = String.raw`const concat = (list) => Uint8Array.from(list.flatMap((c) => [...c])); // like Buffer.concat: flatMap maps each chunk to its bytes and joins them
 const bytes = new TextEncoder().encode('héllo');
 console.log('héllo'.length, bytes.length, bytes[1]);
-const [a, b] = [bytes.subarray(0, 2), bytes.subarray(2)];
+const [a, b] = [bytes.subarray(0, 2), bytes.subarray(2)]; // subarray(i, j): a view of bytes i up to j
 const dec = new TextDecoder();
 console.log(dec.decode(a) + '|' + dec.decode(b));
 console.log(dec.decode(concat([a, b])));`;
@@ -192,7 +193,7 @@ export default {
     ),
     explain(
       'toJSON and the replacer',
-      'An object with a `toJSON()` method is written as whatever that method returns; this is how a Date becomes text. The second argument of `stringify` is a replacer. A function `(key, value) => ...` is called for every property, and what it returns is written instead; returning `undefined` leaves the property out. An array of names, such as `[\'id\', \'total\']`, keeps only those properties. In the example `price.toJSON()` writes the cents as a string like "19.99", the array keeps `id` and `total`, and the function drops `secret`.',
+      'An object with a `toJSON()` method is written as whatever that method returns; this is how a Date becomes text. The second argument of `stringify` is a replacer. A function `(key, value) => ...` is called for every property, and what it returns is written instead; returning `undefined` leaves the property out. An array of names, such as `[\'id\', \'total\']`, keeps only those properties, at every level, and after `toJSON` has run: a name inside a `toJSON` result must be listed too. In the example `price.toJSON()` writes the cents as a string like "19.99", the array keeps `id` and `total`, and the function drops `secret`.',
       L('const price = { cents: 1999, toJSON() { return (this.cents / 100).toFixed(2); } };', "const order = { id: 7, total: price, secret: 'x' };", 'console.log(JSON.stringify(order));', "console.log(JSON.stringify(order, ['id', 'total']));", "console.log(JSON.stringify(order, (key, value) => (key === 'secret' ? undefined : value)));"),
       '{"id":7,"total":"19.99","secret":"x"}\n{"id":7,"total":"19.99"}\n{"id":7,"total":"19.99"}',
     ),
@@ -233,13 +234,13 @@ export default {
     ),
     explain(
       'Capture groups',
-      'Parentheses in a pattern capture the part of the text they match. `pattern.exec(text)` returns an array for the first match, or `null` when there is none: item 0 is the whole match, item 1 the first group, item 2 the second, and so on. `text.match(pattern)` gives the same result for a pattern without the `g` flag. In the example, the whole match is item-42 and the group captured just the digits, 42. Captured parts are strings, or `undefined` for a group that did not take part in the match (as in `/(a)?b/.exec(\'b\')`).',
+      'Parentheses in a pattern capture the part of the text they match. `pattern.exec(text)` returns an array for the first match, or `null` when there is none: item 0 is the whole match, item 1 the first group, item 2 the second, and so on. `text.match(pattern)` gives the same result for a pattern without the `g` flag. In the example, the whole match is item-42 and the group captured just the digits, 42. Captured parts are strings, or `undefined` for a group that did not take part in the match (as in `/(a)?b/.exec(\'b\')`); `join` writes `undefined` as an empty string.',
       L('const m = /^item-(\\d+)$/.exec(\'item-42\');', 'console.log(m[0], m[1], typeof m[1]);', "console.log(/^item-(\\d+)$/.exec('item-x'));"),
       'item-42 42 string\nnull',
     ),
     explain(
       'Greedy, lazy and replace',
-      'Counts are greedy: they match as much text as they can while the rest of the pattern still matches. So in `<li>apple</li><li>pear</li>`, the pattern `<li>(.+)<\\/li>` lets `.+` run on to the last `</li>`, capturing apple</li><li>pear. (`\\/` is a slash inside a pattern.) Adding `?` makes a count lazy, matching as little as possible: `(.+?)` captures apple. `text.replace(pattern, replacement)` swaps each match: in the replacement, `$1` stands for group 1; with a function instead, its result is used, so `(n) => n * 2` doubles every number. Without `g`, only the first match is replaced.',
+      'Counts are greedy: they match as much text as they can while the rest of the pattern still matches. So in `<li>apple</li><li>pear</li>`, the pattern `<li>(.+)<\\/li>` lets `.+` run on to the last `</li>`, capturing apple</li><li>pear. (`\\/` is a slash inside a pattern.) Adding `?` makes a count lazy, matching as little as possible: `(.+?)` captures apple. `text.replace(pattern, replacement)` swaps each match: in the replacement, `$1` stands for group 1; with a function instead, it is called as `(match, group1, group2, ...)` and its result is used, so `(n) => n * 2` doubles every number. Without `g`, only the first match is replaced.',
       L("const html = '<li>apple</li><li>pear</li>';", 'console.log(html.match(/<li>(.+)<\\/li>/)[1]);', 'console.log(html.match(/<li>(.+?)<\\/li>/)[1]);', "console.log(html.replace(/<li>(.+?)<\\/li>/g, '[$1]'));", "console.log('a1b22'.replace(/\\d+/g, (n) => n * 2));"),
       'apple</li><li>pear\napple\n[apple][pear]\na2b44',
     ),
@@ -251,7 +252,7 @@ export default {
     ),
     explain(
       'Reading real patterns',
-      'Real patterns, such as those in marked, combine a few more pieces. `a|b` matches a or b. `(?:...)` groups without capturing, so it takes no group number. `[^\\/\\s]` is any character except slash and whitespace. `\\b` matches a word edge. `(?=x)` requires x to follow and `(?!x)` forbids it, without using up text. `\\1` repeats what group 1 matched. `\\.`, `\\(`, `\\[` match the literal character. `[\\s\\S]` matches any character, line breaks included. The `m` flag lets `^` and `$` match at every line, and `s` lets `.` match line breaks.',
+      'Real patterns, such as those in marked, combine a few more pieces. `a|b` matches a or b. `(?:...)` groups without capturing, so it takes no group number. `[^\\/\\s]` is any character except slash and whitespace, and a `-` first or last in a class, as in `[\\w-]`, is a plain hyphen. `\\b` matches a word edge. `(?=x)` requires x to follow and `(?!x)` forbids it, without using up text. `\\1` repeats what group 1 matched. `\\.`, `\\(`, `\\[` match the literal character. `[\\s\\S]` matches any character, line breaks included. The `m` flag lets `^` and `$` match at every line, and `s` lets `.` match line breaks.',
       L("const url = /^(?:https?|ftp):\\/\\/([^\\/\\s]+)/;", "console.log(url.exec('ftp://host.org/x')[1], url.test('mailto:a@b'));", "console.log('cat concat'.match(/\\bcat\\b/g).length, /^(\\w)\\1/.test('aab'));", "console.log(/\\d+(?=%)/.exec('50% of 80')[0], /foo(?!bar)/.test('foobar'));", "console.log(/a[\\s\\S]c/.test('a\\nc'), /^b$/m.test('a\\nb\\nc'), /a.c/s.test('a\\nc'));"),
       'host.org false\n1 true\n50 false\ntrue true true',
     ),
@@ -286,7 +287,7 @@ export default {
     ),
     explain(
       'UTC parts and months from 0',
-      '`Date.UTC(year, month, day)` gives the milliseconds for a UTC date, and months count from 0: January is 0, February 1, December 11. `getUTCMonth()` and `setUTCMonth()` read and change the month in UTC (`getMonth()` and friends use the machine\'s time zone instead). Setting a day that doesn\'t exist rolls over: 31 January plus one month asks for 31 February, and 2024\'s February has 29 days, so it becomes 2 March. Setters change the date itself, so copy first with `new Date(d.getTime())` to keep the original. `toISOString().slice(0, 10)` keeps the YYYY-MM-DD part.',
+      '`Date.UTC(year, month, day)` gives the milliseconds for a UTC date, and months count from 0: January is 0, February 1, December 11. `getUTCMonth()` and `setUTCMonth()` read and change the month in UTC, and `getUTCDate()` and `setUTCDate()` the day of the month (`getMonth()` and friends use the machine\'s time zone instead). Setting a day that doesn\'t exist rolls over: 31 January plus one month asks for 31 February, and 2024\'s February has 29 days, so it becomes 2 March. Setters change the date itself, so copy first with `new Date(d.getTime())` to keep the original. `toISOString().slice(0, 10)` keeps the YYYY-MM-DD part.',
       L('const due = new Date(Date.UTC(2024, 0, 31));', 'const next = new Date(due.getTime());', 'next.setUTCMonth(next.getUTCMonth() + 1);', 'console.log(next.toISOString().slice(0, 10), due.toISOString().slice(0, 10));', "console.log(new Date('2024-05-01').getTime() === Date.UTC(2024, 4, 1));"),
       '2024-03-02 2024-01-31\ntrue',
     ),
@@ -328,12 +329,12 @@ export default {
     explain(
       'Reading an unfamiliar repo',
       'Start at `package.json`. `main` names the entry file (`exports` replaces it when present; bundlers also read `module`), `scripts` shows how the tests run, `dependencies` are needed to run the code and `devDependencies` only to build and test it, and `src` is source while `lib` or `dist` is built output. Then follow one call at a time from the entry: list each function the value passes through, in call order, including a factory and the lookup it calls, and skip helpers that never touch it. In the example the trace is `handle > parse > clean`; `unused` never runs. For shared state, search for every write to the variable and ask if each also resets what was built from it.',
-      L('const log = [];', "const clean = (s) => (log.push('clean'), s.trim());", "const parse = (s) => (log.push('parse'), clean(s).split('='));", "const handle = (s) => (log.push('handle'), parse(s)[0]);", "const unused = () => log.push('unused');", "console.log(handle(' a=1 '), log.join(' > '));"),
+      L('const log = [];', "const clean = (s) => { log.push('clean'); return s.trim(); };", "const parse = (s) => { log.push('parse'); return clean(s).split('='); };", "const handle = (s) => { log.push('handle'); return parse(s)[0]; };", "const unused = () => log.push('unused');", "console.log(handle(' a=1 '), log.join(' > '));"),
       'a handle > parse > clean',
     ),
     explain(
       'Tests are the specification',
-      'A test file says what the code is meant to do. Each test has a title, a call and an expected value: `t.deepEqual(parse(\'a=1\'), { a: \'1\' }, \'splits pairs\')` reads as "parse turns `a=1` into `{ a: \'1\' }`". Read the titles first. Each names a behaviour, and the unusual ones name edge cases such as an empty value or a repeated key. When a test and the code disagree, the test is the specification, so the code is the likely bug. `tape`, `node:test` and `mocha` differ only in the words around title, call and expected value. In the example the last test fails: the title says `parse(\'a\').a` should be an empty string.',
+      'A test file says what the code is meant to do. Each test has a title, a call and an expected value: `t.deepEqual(parse(\'a=1\'), { a: \'1\' }, \'splits pairs\')` reads as "parse turns `a=1` into `{ a: \'1\' }`". Read the titles first. Each names a behaviour, and the unusual ones name edge cases such as an empty value or a repeated key. When a test and the code disagree, the test is the specification, so the code is the likely bug. `tape`, `node:test` and `mocha` differ only in the words around title, call and expected value. `Object.fromEntries(pairs)` builds an object from `[key, value]` pairs. In the example the last test fails: the title says `parse(\'a\').a` should be an empty string.',
       L("const test = (title, ok) => console.log(ok ? 'pass' : 'FAIL', title);", "const parse = (s) => Object.fromEntries(s.split('&').map((p) => p.split('=')));", "test('splits pairs on &', parse('a=1&b=2').b === '2');", "test('an empty value is an empty string', parse('a=').a === '');", "test('a repeated key keeps the last value', parse('a=1&a=2').a === '2');", "test('a key without = is an empty string', parse('a').a === '');"),
       'pass splits pairs on &\npass an empty value is an empty string\npass a repeated key keeps the last value\nFAIL a key without = is an empty string',
     ),
@@ -345,7 +346,7 @@ export default {
     ),
     explain(
       'Collect first, resolve later',
-      'Some work needs facts that arrive later in the input: in Markdown a link `[text][ref]` can appear before the line `[ref]: url` that defines it, so resolving at once sees an incomplete table. Use two phases. Walk the input once, record the definitions and `push` each line that needs one onto a queue. Afterwards drain the queue: `while ((item = queue.shift()) !== undefined)` takes items from the front until none is left. The marked repo does this with its `inlineQueue`. A list handed over empty and filled later gives the same trap: read it only after the first phase has finished.',
+      'Some work needs facts that arrive later in the input: in Markdown a link `[text][ref]` can appear before the line `[ref]: url` that defines it, so resolving at once sees an incomplete table. Use two phases. Walk the input once, record the definitions and `push` each line that needs one onto a queue. Afterwards drain the queue: `while ((item = queue.shift()) !== undefined)` takes items from the front until none is left. The `replace` callback receives `(match, group1)`, and returning nothing writes the text undefined. The marked repo does this with its `inlineQueue`. A list handed over empty and filled later gives the same trap: read it only after the first phase has finished.',
       L('const defs = {};', 'const queue = [];', 'const out = [];', 'function line(text) {', '  const def = /^\\[(\\w+)\\]: (\\S+)$/.exec(text);', '  if (def) defs[def[1]] = def[2];', '  else queue.push(text);', '}', "['see [a]', '[a]: x.com', 'and [a]'].forEach(line);", 'let item;', 'while ((item = queue.shift()) !== undefined) out.push(item.replace(/\\[(\\w+)\\]/, (m, id) => defs[id]));', "console.log(out.join(' | '));"),
       'see x.com | and x.com',
     ),
@@ -369,13 +370,13 @@ export default {
     ),
     explain(
       'Bytes and Buffer',
-      'Files and networks carry bytes, whole numbers from 0 to 255, not text. Node\'s `Buffer` is a fixed-length run of bytes (like Python\'s `bytes` or Java\'s `byte[]`), a subclass of `Uint8Array`: `buf[i]` is a number and `buf.length` counts bytes. `Buffer.from(\'héllo\')` encodes text as UTF-8 and `buf.toString()` decodes it. A character beyond plain ASCII takes 2 to 4 bytes, so `\'héllo\'.length` is 5 but its buffer has 6 bytes. Stream chunks can be cut inside a character, and decoding half of one gives the replacement character �, so join first with `Buffer.concat([a, b])`, then decode once. The Run box has no `Buffer`, so the example uses `TextEncoder`, `TextDecoder` and a small `concat`.',
+      'Files and networks carry bytes (numbers 0 to 255), not text. Node\'s `Buffer` is a fixed-length run of bytes, a `Uint8Array` like Java\'s `byte[]`: `buf[i]` is a number and `buf.length` counts bytes. `Buffer.from(\'héllo\')` encodes text as UTF-8 and `buf.toString()` decodes it. UTF-8 uses 1 byte for ASCII, 2 for é, 3 for € or ☕ and 4 for an emoji, so `\'héllo\'.length` is 5 but its buffer has 6 bytes. `length` counts UTF-16 units: 1 for ☕, 2 for an emoji. A stream chunk can end inside a character, and decoding half gives the replacement character �, so join with `Buffer.concat([a, b])` first. The Run box has no `Buffer`: the example uses `TextEncoder`, `TextDecoder` and a small `concat`.',
       nioBytes,
       '5 6 195\nh�|�llo\nhéllo',
     ),
     explain(
       'Streams, chunks and pipe',
-      'A stream moves data in pieces called chunks, so a large file or upload never has to fit in memory at once. A Readable is a source: it emits `\'data\'` for each chunk and `\'end\'` when none are left. A Writable is a destination: it takes `write(chunk)` calls, then `end()`, and emits `\'finish\'` once everything is handed on. A Duplex is both, and a Transform is a Duplex that changes data passing through. `source.pipe(dest)` connects them: each chunk goes to `dest.write`, and the source\'s `\'end\'` calls `dest.end()`. The example wires that by hand; real pipes also apply backpressure, pausing the source when `write` returns `false` until the destination emits `\'drain\'`.',
+      'A stream moves data in pieces called chunks, so a large file or upload never has to fit in memory at once. A Readable is a source: it emits `\'data\'` for each chunk and `\'end\'` when none are left. A Writable is a destination: it takes `write(chunk)` calls, then `end()`, and emits `\'finish\'` once everything is handed on. A Duplex is both, and a Transform is a Duplex that changes data passing through. `source.pipe(dest)` connects them: each chunk goes to `dest.write`, and the source\'s `\'end\'` calls `dest.end()`. The example wires that by hand; real pipes add backpressure: `write` returns `false` when the destination is full (it still keeps the chunk), and the source pauses until `\'drain\'`.',
       nioSnippet,
       'data ab\ndata cd\nend\nABCD',
     ),

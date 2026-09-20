@@ -36,7 +36,7 @@ export default {
     ),
     explain(
       'var belongs to the whole function',
-      'Older code uses `var`. A `var` ignores blocks: it belongs to the whole function it is in (or to the whole script). It is also hoisted: JavaScript sets it up when the function starts, holding `undefined` until its line runs. So a `var` declared anywhere in a function makes that name local everywhere in the function, even on lines above it. In the example, `mode = \'b\'` changes the function\'s own `mode`, not the outer one, because of the `var mode` below it; the outer `mode` stays a.',
+      'Older code uses `var`. A `var` ignores blocks: it belongs to the whole function it is in (or to the whole script; in a classic browser script a top-level `var` also becomes a property of `globalThis`, which `let` and `const` do not). It is also hoisted: JavaScript sets it up when the function starts, holding `undefined` until its line runs. So a `var` declared anywhere in a function makes that name local everywhere in the function, even on lines above it. In the example, `mode = \'b\'` changes the function\'s own `mode`, not the outer one, because of the `var mode` below it; the outer `mode` stays a.',
       L("let mode = 'a';", 'function change() {', "  mode = 'b';", '  var mode;', '}', 'change();', 'console.log(mode);', 'if (true) { var seen = 1; }', 'console.log(seen);'),
       'a\n1',
     ),
@@ -71,13 +71,13 @@ export default {
     guess('What does this print?', L('function greet(name = "guest") {', '  return "hi " + name;', '}', 'console.log(greet(""));'), ['hi guest', 'hi ', 'hi undefined'], 1, 'hi ', 'The default only applies when the argument is missing or `undefined`. An empty string is a real argument.'),
     explain(
       'Default values',
-      'A parameter can have a default: `decimals = 2` means "use 2 when no value is given". The default applies only when the argument is missing or is `undefined`, so passing `undefined` on purpose is a way to skip a parameter and still give later ones. Any other value is used as given, even `0`, `\'\'` or `null`. The example also uses `toFixed(d)`, which turns a number into a string with exactly d decimals: `(5).toFixed(2)` is \'5.00\' and `(5).toFixed(0)` is \'5\'.',
+      'A parameter can have a default: `decimals = 2` means "use 2 when no value is given". The default applies only when the argument is missing or is `undefined`, so passing `undefined` on purpose is a way to skip a parameter and still give later ones. Any other value is used as given, even `0`, `\'\'` or `null`: `show(5, null)` calls `toFixed(null)`, which counts `null` as 0 and gives \'5\'. The example also uses `toFixed(d)`, which turns a number into a string with exactly d decimals: `(5).toFixed(2)` is \'5.00\' and `(5).toFixed(0)` is \'5\'.',
       L('function show(amount, decimals = 2) {', '  return amount.toFixed(decimals);', '}', 'console.log(show(5), show(5, 0), show(5, undefined));', 'console.log(show(5, null));'),
       '5.00 5 5.00\n5',
     ),
     explain(
       'Defaults are worked out at each call',
-      'A default is an expression, worked out each time the function is called without that argument. (Python works a default out once, when `def` runs, so `def f(x=[])` shares one list; JavaScript does not.) It can use earlier parameters or outer variables. If it names an outer object or array, every call that uses the default gets that same object, so changes add up across calls. In the example, `add(\'a\')` and `add(\'c\')` both push into the outer `basket`, while `add(\'b\', [])` pushes into a fresh array of its own, so `basket` ends up with a and c.',
+      'A default is an expression, worked out each time the function is called without that argument. (Python works a default out once, when `def` runs, so `def f(x=[])` shares one list; JavaScript does not.) It can use earlier parameters or outer variables. If it names an outer object or array, every call that uses the default gets that same object, so changes add up across calls. In the example, `add(\'a\')` and `add(\'c\')` both push into the outer `basket`, while `add(\'b\', [])` pushes into a fresh array of its own, so `basket` ends up with a and c. `join()` with no argument joins with commas, so the last line prints a,c.',
       L('const basket = [];', 'function add(item, list = basket) {', '  list.push(item);', '  return list.length;', '}', "add('a');", "add('b', []);", "add('c');", 'console.log(basket.join());'),
       'a,c',
     ),
@@ -89,9 +89,9 @@ export default {
     ),
     explain(
       'Rest parameters and spread',
-      '`...values` as the last parameter collects all remaining arguments into a new array, so `sum(1, 2, 3)` gives `values` the array [1, 2, 3]. When the numbers are already in an array, spread them into separate arguments at the call: `sum(...list)`. Passing the array itself, `sum(list)`, gives one argument, an array, so `values` is [[12, 8, 5]]. Adding an array to a number turns both into text: `0 + [12, 8, 5]` is the string 012,8,5, as the last line shows.',
-      L('function sum(...values) {', '  return values.reduce((total, v) => total + v, 0);', '}', 'const list = [12, 8, 5];', 'console.log(sum(1, 2, 3), sum(...list));', 'console.log(sum(list));'),
-      '6 25\n012,8,5',
+      '`...values` as the last parameter collects all remaining arguments into a new array, so `sum(1, 2, 3)` gives `values` the array [1, 2, 3]. When the numbers are already in an array, spread them into separate arguments at the call: `sum(...list)`. Passing the array itself, `sum(list)`, gives one argument, an array, so `values` is [[12, 8, 5]]. Adding an array to a number turns both into text: `0 + [12, 8, 5]` is the string 012,8,5, as the last line shows. Joining text with `null` or `undefined` writes their words: `\'a\' + null` is \'anull\'.',
+      L('function sum(...values) {', '  return values.reduce((total, v) => total + v, 0);', '}', 'const list = [12, 8, 5];', 'console.log(sum(1, 2, 3), sum(...list));', "console.log('a' + null, 'a' + undefined);", 'console.log(sum(list));'),
+      '6 25\nanull aundefined\n012,8,5',
     ),
     explain(
       'Three ways to write a function',
@@ -101,7 +101,7 @@ export default {
     ),
     explain(
       '`arguments` and calling at once',
-      'Every ordinary function has `arguments`, an array-like object (indexes and `length`, but no `map`) holding every argument passed, named or not. JavaScript never checks the count: extra arguments are ignored and missing ones are `undefined`, where Java or Python would refuse the call. Older code, such as marked\'s helpers, loops over `arguments`; new code writes `...rest`, a real array. Arrow functions have no `arguments`. An IIFE (immediately invoked function expression), `(function () {...})()`, is defined and called at once, so its variables stay private; older code used it before `let` and modules. The example adds any number of arguments; `secret` stays inside.',
+      'Every ordinary function has `arguments`, an array-like object (indexes and `length`, but no `map`) holding every argument passed, named or not. JavaScript never checks the count: extra arguments are ignored and missing ones are `undefined`, where Java or Python would refuse the call. Older code, such as marked\'s helpers, loops over `arguments`; new code writes `...rest`, a real array. Arrow functions have no `arguments`. An IIFE (immediately invoked function expression), `(function () {...})()`, is defined and called at once, so its variables stay private; older code used it before `let` and modules. The loop body is one statement, so its braces are optional. `secret` stays inside.',
       L('function total() {', '  let sum = 0;', '  for (let i = 0; i < arguments.length; i++) sum += arguments[i];', '  return sum;', '}', 'console.log(total(1, 2, 3), total(), total(4, 5));', 'const result = (function () {', '  var secret = 42;', '  return secret + 1;', '})();', 'console.log(result, typeof secret);'),
       '6 0 9\n43 undefined',
     ),
@@ -212,7 +212,7 @@ export default {
     ),
     explain(
       'Detached calls lose this',
-      'Taking a method out of its object and calling it bare, `const fn = obj.method; fn();`, leaves no object before the dot. `const { add } = counter;` does the same: it copies the `add` property into a variable of that name (Chapter 3 calls this destructuring). What `this` is then depends on the mode. In strict mode it is `undefined` and `this.count` throws a TypeError. In non-strict mode, the default for classic scripts, CommonJS files and the Run box, it is the global object, `globalThis`: `this.count += 1` is `undefined + 1`, which is NaN, on a global, and `counter.count` stays 0. Stage 2 and 3 repo files are strict.',
+      'Taking a method out of its object and calling it bare, `const fn = obj.method; fn();`, leaves no object before the dot. `const { add } = counter;` does the same: it copies the `add` property into a variable of that name (Chapter 3 calls this destructuring). What `this` is then depends on the mode. In strict mode it is `undefined` and `this.count` throws a TypeError. In non-strict mode, the default for classic scripts, CommonJS files and the Run box, it is the global object, `globalThis` (an ordinary object, so `typeof globalThis` is \'object\'): `this.count += 1` is `undefined + 1`, which is NaN, on a global, and `counter.count` stays 0. Stage 2 and 3 repo files are strict.',
       L('const counter = { count: 0, add() { this.count += 1; } };', 'const { add } = counter;', 'add();', 'console.log(counter.count, globalThis.count);'),
       '0 NaN',
     ),
@@ -230,7 +230,7 @@ export default {
     ),
     explain(
       'call, apply and bind',
-      'You can choose `this` yourself. `fn.call(obj, a, b)` calls `fn` with `obj` as `this` and the arguments listed; `fn.apply(obj, [a, b])` does the same with the arguments in an array. `fn.bind(obj)` doesn\'t call anything: it returns a new function whose `this` is fixed to `obj` for good. Nothing can change it later: binding it again, `call`, or calling it as a method of another object all still use the first object (only `new`, Chapter 3, ignores it). In the example every call of `a` returns A.',
+      'You can choose `this` yourself. `fn.call(obj, a, b)` calls `fn` with `obj` as `this` and the arguments listed; `fn.apply(obj, [a, b])` does the same with the arguments in an array. Both run `fn` at once, so `.call(this)` on a callback passes its result, not a function; use `bind` there. `fn.bind(obj)` doesn\'t call anything: it returns a new function whose `this` is fixed to `obj` for good. Nothing can change it later: binding it again, `call`, or calling it as a method of another object all still use the first object (only `new`, Chapter 3, ignores it). In the example every call of `a` returns A.',
       L('function tagOf() { return this.tag; }', "console.log(tagOf.call({ tag: 'E' }), tagOf.apply({ tag: 'F' }, []));", "const a = tagOf.bind({ tag: 'A' });", "const holder = { tag: 'C', tagOf: a };", "console.log(a(), a.bind({ tag: 'B' })(), holder.tagOf(), a.call({ tag: 'D' }));"),
       'E F\nA A A A',
     ),
@@ -265,7 +265,7 @@ export default {
     ),
     explain(
       'Partial application',
-      'Giving a function some of its arguments ahead of time, to get a function that waits for the rest, is called partial application; `makeAdder(10)` does it by hand. For an existing function, `fn.bind(thisValue, a, b)` returns a copy with `a` and `b` already filled in, followed by whatever arguments the copy is later called with. The first argument is the `this` for the copy; use `null` when the function ignores `this`. In the example, `slab(4)` calls `volume(2, 3, 4)` and `slab(5)` calls `volume(2, 3, 5)`. Callbacks that need a fixed extra value are often built this way.',
+      'Giving a function some of its arguments ahead of time, to get a function that waits for the rest, is called partial application; `makeAdder(10)` does it by hand. For an existing function, `fn.bind(thisValue, a, b)` returns a copy with `a` and `b` already filled in, followed by whatever arguments the copy is later called with. The first argument is the `this` for the copy; use `null` when the function ignores `this`. Binding a bound copy again adds more arguments after the earlier ones; its `this` stays the first. In the example, `slab(4)` calls `volume(2, 3, 4)` and `slab(5)` calls `volume(2, 3, 5)`. Callbacks that need a fixed extra value are often built this way.',
       L('function volume(w, h, d) {', '  return w * h * d;', '}', 'const slab = volume.bind(null, 2, 3);', 'console.log(slab(4), slab(5));'),
       '24 30',
     ),

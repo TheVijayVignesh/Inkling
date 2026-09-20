@@ -450,7 +450,7 @@
         {
           "kind": "explain",
           "title": "Values have types",
-          "text": "Every value has a type, and the type decides what you can do with it. Numbers (`42`, `3.5`, `-7`) can be added and multiplied. Strings are text in single or double quotes (`'hello'`, `\"hello\"`); they can be joined but not multiplied. Booleans are the two values `true` and `false`, the answers to yes-or-no questions. Two special values mean \"nothing\": `undefined` (no value has been given; printing it shows the word undefined) and `null` (deliberately empty). `typeof value` gives the type's name as text: `typeof 42` is `'number'` and `typeof 'hi'` is `'string'`, which print as number and string.",
+          "text": "Every value has a type, and the type decides what you can do with it. Numbers (`42`, `3.5`, `-7`) can be added and multiplied. Strings are text in single or double quotes (`'hello'`, `\"hello\"`); they can be joined but not multiplied. Booleans are the two values `true` and `false`, the answers to yes-or-no questions. Two special values mean \"nothing\": `undefined` (no value has been given) and `null` (deliberately empty); printing either shows its word. `typeof value` gives the type's name as text: `typeof 42` is `'number'`, `typeof 'hi'` is `'string'` and `typeof true` is `'boolean'`, which print as number, string and boolean.",
           "code": "console.log(42, 3.5);\nconsole.log('hello', \"also text\");\nconsole.log(true, false);\nconsole.log(typeof 42, typeof 'hi');"
         },
         {
@@ -1020,7 +1020,7 @@
         {
           "kind": "explain",
           "title": "Truthy and falsy",
-          "text": "JavaScript lets any value stand in for a yes or a no, for example in the `if` of the next lesson. The falsy values, the ones that count as no, are `false`, `0`, `''` (the empty string), `null`, `undefined` and `NaN`; two rarer zeros, `-0` and `0n`, are falsy too. Every other value is truthy, including some that look like no: the string `'0'`, the string `'false'` and an empty list `[]`. So a test on `name` asks \"is name not empty?\". `Boolean(x)` converts any value to `true` or `false`, so you can check which way a value goes.",
+          "text": "JavaScript lets any value stand in for a yes or a no, for example in the `if` of the next lesson. The falsy values, the ones that count as no, are `false`, `0`, `''` (the empty string), `null`, `undefined` and `NaN`; two rare zeros, `-0` (minus zero) and `0n` (zero as a BigInt, a type for huge whole numbers), are falsy too. Every other value is truthy, including some that look like no: the string `'0'`, the string `'false'` and an empty list `[]` (square brackets, lesson 8). So a test on `name` asks \"is name not empty?\". `Boolean(x)` converts any value to `true` or `false`, so you can check which way a value goes.",
           "code": "console.log(Boolean(0), Boolean(''), Boolean(null));\nconsole.log(Boolean('0'), Boolean('false'), Boolean([]));"
         },
         {
@@ -1256,7 +1256,7 @@
         {
           "kind": "explain",
           "title": "Indentation is for people",
-          "text": "Lines inside a block are indented (usually two spaces) so a reader can see at a glance what belongs to which branch. JavaScript ignores the indentation: only the braces decide. Always write the braces, even for one line, so adding a second line later can't silently fall outside the block."
+          "text": "Lines inside a block are indented (usually two spaces) so a reader can see at a glance what belongs to which branch. JavaScript ignores the indentation: only the braces decide. Write the braces even for one line. JavaScript allows a single statement without them, as in `if (ok) go();`, and you will see code that does, but a second line added later would silently fall outside the block."
         },
         {
           "kind": "watch",
@@ -1408,7 +1408,7 @@
         {
           "kind": "explain",
           "title": "`while` and `break`",
-          "text": "`while (condition) { ... }` checks its condition before every round and keeps going as long as it is true. Use it when you can't know the number of rounds in advance. Something in the body must eventually make the condition false, or the loop runs forever and the program freezes. `while (true)` deliberately never stops on its own; the body must leave with `break`, which ends the loop immediately and continues after it. Here the loop tries 1, 2, 3… and breaks at 8, the first number whose square is over 50.",
+          "text": "`while (condition) { ... }` checks its condition before every round and keeps going as long as it is true. Use it when you can't know the number of rounds in advance. Something in the body must eventually make the condition false, or the loop runs forever and the program freezes. A `const` or `let` declared inside the body is made new in every round, so repeating it is not an error. `while (true)` deliberately never stops on its own; the body must leave with `break`, which ends the loop immediately and continues after it. Here the loop tries 1, 2, 3… and breaks at 8, the first number whose square is over 50.",
           "code": "let guess = 1;\nwhile (true) {\n  if (guess * guess > 50) {\n    break;\n  }\n  guess = guess + 1;\n}\nconsole.log(guess);"
         },
         {
@@ -1966,7 +1966,7 @@
         {
           "kind": "explain",
           "title": "Keeping many values together",
-          "text": "One variable holds one value, but programs deal with groups: the songs in a playlist, the details of a user. JavaScript has two everyday containers. An array is an ordered list, where each item has a position (its index, counting from 0). An object is a set of named properties, like a form with labelled fields. Both can hold any kind of value, including other arrays and objects.",
+          "text": "One variable holds one value, but programs deal with groups: the songs in a playlist, the details of a user. JavaScript has two everyday containers. An array is an ordered list, where each item has a position (its index, counting from 0). An object is a set of named properties, like a form with labelled fields. Both can hold any kind of value, including other arrays and objects. A dot, as in `user.name`, reads the property called `name` of `user`; the Objects part below covers it.",
           "code": "const playlist = ['Intro', 'Song A', 'Song B'];\nconst user = { name: 'Ada', age: 36 };\nconsole.log(playlist[0], user.name);"
         },
         {
@@ -1984,7 +1984,7 @@
         {
           "kind": "explain",
           "title": "Arrays: lists in order",
-          "text": "An array is written with square brackets and commas: `['Ann', 'Bo']`. Each item has a position called its index, counted from 0, so `queue[0]` is 'Ann' and `queue[1]` is 'Bo'. `queue.length` is the number of items, so the last index is `length - 1`. `push('Cy')` adds an item at the end and `pop()` removes the last one; both change the array in place. A position that does not exist reads as `undefined`, not an error. `console.log(queue)` prints the whole list as `[ 'Ann', 'Bo', 'Cy' ]`: brackets, commas, text in single quotes. The example then pops 'Cy' again, so the last item is 'Bo', and `queue[5]` is `undefined`.",
+          "text": "An array is written with square brackets and commas: `['Ann', 'Bo']`. Each item has a position called its index, counted from 0, so `queue[0]` is 'Ann' and `queue[1]` is 'Bo'. `queue.length` is the number of items, so the last index is `length - 1`. `push` and `pop` are methods: functions that belong to a value, called with a dot, as in `queue.push('Cy')`. They add an item at the end and remove the last one, changing the array in place. A position that does not exist reads as `undefined`, not an error. `console.log(queue)` prints `[ 'Ann', 'Bo', 'Cy' ]`: text in single quotes, numbers without, as in `[ 4 ]`. Then it pops 'Cy' and prints the last item, 'Bo'; `queue[5]` is `undefined`.",
           "code": "const queue = ['Ann', 'Bo'];\nconsole.log(queue.length);\nqueue.push('Cy');\nconsole.log(queue);\nqueue.pop();\nconsole.log(queue[queue.length - 1]);\nconsole.log(queue[5]);"
         },
         {
@@ -2227,13 +2227,13 @@
         {
           "kind": "explain",
           "title": "Two kinds of nothing",
-          "text": "JavaScript has two \"no value\" values. `undefined` is what the language gives you when something was never set: a variable declared without a value, a property that does not exist, an argument that was not passed, a function that ends without `return`. `null` is what you write yourself for \"empty on purpose\". `typeof` on a name that was never declared does not throw: it gives \"undefined\", so `typeof ghost === 'undefined'` is a safe test, while reading `ghost` alone is a ReferenceError. Test with `value === undefined` or `value === null`; the next lesson shows `value == null` for both.",
+          "text": "JavaScript has two \"no value\" values. `undefined` is what the language gives you when something was never set: a variable declared without a value, a property that does not exist, an argument that was not passed, a function that ends without `return`. `null` is what you write yourself for \"empty on purpose\". `typeof` on a name that was never declared does not throw: it gives \"undefined\", so `typeof ghost === 'undefined'` is a safe test. Only the bare name is exempt: reading `ghost`, `typeof ghost.name` or `Array.isArray(ghost)` is a ReferenceError. Test with `value === undefined` or `value === null`; the next lesson shows `value == null` for both.",
           "code": "let unset;\nconst box = { size: 2 };\nfunction nothing() {}\nconsole.log(unset, box.colour, nothing());\nconsole.log(typeof ghost);\nconsole.log(box.colour === undefined, box.size === null);"
         },
         {
           "kind": "explain",
           "title": "Precise checks",
-          "text": "When the exact kind matters, use a check made for it. `Array.isArray(x)` is true only for arrays. `x === null` is true only for `null`. To accept any object except `null` and arrays, combine them: not `null`, of type \"object\", and not an array. A Date, a Map or a class instance also passes this test. In the example, `isRecord` gives true for `{ id: 1 }` and false for both an array and `null`. Read such a chain left to right: `&&` stops at the first false part, so for `null` the later checks never run.",
+          "text": "When the exact kind matters, use a check made for it. `Array.isArray(x)` is true only for arrays. `x === null` is true only for `null`. To accept any object except `null` and arrays, combine them: not `null`, of type \"object\", and not an array. A Date, a Map or a class instance also passes this test. A body of one statement may drop its braces, as in `if (v === null) return 0;`. In the example, `isRecord` gives true for `{ id: 1 }` and false for both an array and `null`. Read such a chain left to right: `&&` stops at the first false part, so for `null` the later checks never run.",
           "code": "function isRecord(v) {\n  return v !== null && typeof v === 'object' && !Array.isArray(v);\n}\nconsole.log(isRecord({ id: 1 }), isRecord([1]), isRecord(null));"
         },
         {
@@ -2610,7 +2610,7 @@
         {
           "kind": "explain",
           "title": "One kind of number",
-          "text": "JavaScript has one number type for whole numbers and fractions alike: a 64-bit binary floating-point value, like Python's `float` and Java's `double`, with no separate integer type. Fractions that are sums of halves, quarters, eighths and so on fit exactly, so `0.5 + 0.25 === 0.75` is true. Most decimal fractions, such as 0.1, have no exact binary form and are stored as the nearest value that fits. So `0.1 + 0.2` prints 0.30000000000000004 (JavaScript prints enough digits to tell the stored value apart), and `1.1 * 3` prints 3.3000000000000003.",
+          "text": "JavaScript has one number type for whole numbers and fractions alike: a 64-bit binary floating-point value, like Python's `float` and Java's `double`, with no separate integer type. Fractions that are sums of halves, quarters, eighths and so on fit exactly, so `0.5 + 0.25 === 0.75` is true. Most decimal fractions, such as 0.1, have no exact binary form and are stored as the nearest value that fits. So `0.1 + 0.2` prints 0.30000000000000004 (JavaScript prints enough digits to tell the stored value apart), `0.1 * 3` prints 0.30000000000000004 as well, and `1.1 * 3` prints 3.3000000000000003.",
           "code": "console.log(0.5 + 0.25 === 0.75);\nconsole.log(0.1 + 0.2);\nconsole.log(0.1 * 3, 1.1 * 3);"
         },
         {
@@ -2622,7 +2622,7 @@
         {
           "kind": "explain",
           "title": "Money in whole cents",
-          "text": "Whole numbers are stored exactly, so keep money in whole cents (or pence) and only divide at the end. Converting needs care: `19.99 * 100` is 1998.9999999999998, not 1999. `Math.round(x)` rounds to the nearest whole number, which fixes it: `Math.round(19.99 * 100)` is exactly 1999. After that, adding and multiplying whole cents is exact. To show a price, `x.toFixed(2)` gives a string with two decimals; it is text, not a number, so use it only for display.",
+          "text": "Whole numbers are stored exactly, so keep money in whole cents (or pence) and only divide at the end. Converting needs care: `19.99 * 100` is 1998.9999999999998, not 1999. `Math.round(x)` rounds to the nearest whole number, which fixes it: `Math.round(19.99 * 100)` is exactly 1999. After that, adding and multiplying whole cents is exact. Here `(cents * 3) / 100` is 59.97. To show a price, `x.toFixed(2)` gives a string with two decimals; it is text, not a number, so use it only for display.",
           "code": "console.log(19.99 * 100);\nconst cents = Math.round(19.99 * 100);\nconsole.log(cents, cents === 1999);\nconst label = ((cents * 3) / 100).toFixed(2);\nconsole.log(label, typeof label);"
         },
         {
@@ -2634,14 +2634,14 @@
         {
           "kind": "explain",
           "title": "Numbers from text",
-          "text": "Text that looks like a number is still text. `Number(text)` converts the whole string: `Number('42')` is 42, `Number('')` is 0 and `Number('12px')` is NaN. `parseInt(text, 10)` reads digits from the start and stops at the first other character: `parseInt('12px', 10)` is 12 (always pass 10, the base). `String(x)` goes the other way and works on any value: `String(null)` is 'null'. Operators differ too: `+` joins text, but `-` and `*` convert it, so `'3' + '4'` is '34' while `'3' * '4'` is 12.",
-          "code": "console.log(Number('42'), Number(''), Number('12px'));\nconsole.log(parseInt('12px', 10), parseInt('px', 10));\nconsole.log(String(42), String(null), String(undefined));\nconsole.log('3' + '4', '3' * '4');"
+          "text": "Text that looks like a number is still text. `Number(text)` converts the whole string: `Number('42')` is 42, `Number('')` is 0 and `Number('12px')` is NaN. `parseInt(text, 10)` reads digits from the start and stops at the first other character: `parseInt('12px', 10)` is 12 (always pass 10, the base); with no digit to read, as in `parseInt('px', 10)` or `parseInt('', 10)`, it gives NaN, unlike `Number('')`, which is 0. `String(x)` goes the other way and works on any value: `String(null)` is 'null'. Operators differ too: `+` joins text, but `-` and `*` convert it, so `'3' + '4'` is '34' while `'3' * '4'` is 12.",
+          "code": "console.log(Number('42'), Number(''), Number('12px'));\nconsole.log(parseInt('12px', 10), parseInt('px', 10), parseInt('', 10));\nconsole.log(String(42), String(null), String(undefined));\nconsole.log('3' + '4', '3' * '4');"
         },
         {
           "kind": "explain",
           "title": "NaN and Infinity",
-          "text": "Arithmetic never throws. `1 / 0` is `Infinity` (Python raises ZeroDivisionError), while `0 / 0` and a failed `Number('x')` give `NaN`, and any arithmetic with NaN stays NaN. `Number.isNaN(x)` tests for it. `Number.isFinite(x)` is true only for a real number that is not NaN or Infinity, and false for anything that is not a number, even `'5'`. The older global `isNaN` and `isFinite` convert first (`isNaN('abc')` is true), so prefer the `Number.` versions. To check text from outside, convert it, then test the result with `Number.isFinite`.",
-          "code": "console.log(1 / 0, -1 / 0, 0 / 0, 10 % 0);\nconsole.log(Number.isNaN(0 / 0), Number.isNaN('abc'), isNaN('abc'));\nconsole.log(Number.isFinite(1 / 0), Number.isFinite('5'), Number.isFinite(5));"
+          "text": "Arithmetic never throws. `1 / 0` is `Infinity` (Python raises ZeroDivisionError), while `0 / 0` and a failed `Number('x')` give `NaN`, and any arithmetic with NaN stays NaN. `Number.isNaN(x)` is true only for NaN itself, so `Number.isNaN('abc')` and `Number.isNaN(null)` are false. `Number.isFinite(x)` is true only for a real number that is not NaN or Infinity, and false for anything that is not a number, even `'5'`. The older global `isNaN` and `isFinite` convert first (`isNaN('abc')` is true), so prefer the `Number.` versions. To check text from outside, convert it, then test the result with `Number.isFinite`.",
+          "code": "console.log(1 / 0, -1 / 0, 0 / 0, 10 % 0);\nconsole.log(Number.isNaN(0 / 0), Number.isNaN('abc'), Number.isNaN(null), isNaN('abc'));\nconsole.log(Number.isFinite(1 / 0), Number.isFinite('5'), Number.isFinite(5));"
         },
         {
           "kind": "watch",
@@ -2799,7 +2799,7 @@
         {
           "kind": "explain",
           "title": "Common string methods",
-          "text": "`length` (a property, no parentheses) counts UTF-16 code units, the 16-bit pieces JavaScript stores text in: letters and spaces count 1 each, but an emoji counts 2, so `'😀'.length` is 2. `trim()` removes spaces and line breaks from both ends. `concat('!')` joins text on the end, like `+`. `replace(a, b)` replaces only the first place where `a` appears (Python and Java replace all); `replaceAll` replaces every one. Each returns a new string. In the example, `'  note  '` has length 8 and its trimmed copy 4, and replacing a in a-b-a gives x-b-a.",
+          "text": "`length` (a property, no parentheses) counts UTF-16 code units, the 16-bit pieces JavaScript stores text in: letters, spaces and most symbols count 1 each, but a character above U+FFFF, such as the emoji in `'😀'.length`, counts 2. `trim()` removes spaces and line breaks from both ends. `concat('!')` joins text on the end, like `+`. `replace(a, b)` replaces only the first place where `a` appears (Python and Java replace all); `replaceAll` replaces every one. Each returns a new string. In the example, `'  note  '` has length 8 and its trimmed copy 4, and replacing a in a-b-a gives x-b-a.",
           "code": "const padded = '  note  ';\nconsole.log(padded.length, padded.trim().length);\nconsole.log('pen'.concat('!'), 'a-b-a'.replace('a', 'x'));\nconsole.log('a-b-a'.replaceAll('a', 'x'));\nconsole.log('😀'.length);"
         },
         {
@@ -3289,7 +3289,7 @@
         {
           "kind": "explain",
           "title": "var belongs to the whole function",
-          "text": "Older code uses `var`. A `var` ignores blocks: it belongs to the whole function it is in (or to the whole script). It is also hoisted: JavaScript sets it up when the function starts, holding `undefined` until its line runs. So a `var` declared anywhere in a function makes that name local everywhere in the function, even on lines above it. In the example, `mode = 'b'` changes the function's own `mode`, not the outer one, because of the `var mode` below it; the outer `mode` stays a.",
+          "text": "Older code uses `var`. A `var` ignores blocks: it belongs to the whole function it is in (or to the whole script; in a classic browser script a top-level `var` also becomes a property of `globalThis`, which `let` and `const` do not). It is also hoisted: JavaScript sets it up when the function starts, holding `undefined` until its line runs. So a `var` declared anywhere in a function makes that name local everywhere in the function, even on lines above it. In the example, `mode = 'b'` changes the function's own `mode`, not the outer one, because of the `var mode` below it; the outer `mode` stays a.",
           "code": "let mode = 'a';\nfunction change() {\n  mode = 'b';\n  var mode;\n}\nchange();\nconsole.log(mode);\nif (true) { var seen = 1; }\nconsole.log(seen);"
         },
         {
@@ -3474,13 +3474,13 @@
         {
           "kind": "explain",
           "title": "Default values",
-          "text": "A parameter can have a default: `decimals = 2` means \"use 2 when no value is given\". The default applies only when the argument is missing or is `undefined`, so passing `undefined` on purpose is a way to skip a parameter and still give later ones. Any other value is used as given, even `0`, `''` or `null`. The example also uses `toFixed(d)`, which turns a number into a string with exactly d decimals: `(5).toFixed(2)` is '5.00' and `(5).toFixed(0)` is '5'.",
+          "text": "A parameter can have a default: `decimals = 2` means \"use 2 when no value is given\". The default applies only when the argument is missing or is `undefined`, so passing `undefined` on purpose is a way to skip a parameter and still give later ones. Any other value is used as given, even `0`, `''` or `null`: `show(5, null)` calls `toFixed(null)`, which counts `null` as 0 and gives '5'. The example also uses `toFixed(d)`, which turns a number into a string with exactly d decimals: `(5).toFixed(2)` is '5.00' and `(5).toFixed(0)` is '5'.",
           "code": "function show(amount, decimals = 2) {\n  return amount.toFixed(decimals);\n}\nconsole.log(show(5), show(5, 0), show(5, undefined));\nconsole.log(show(5, null));"
         },
         {
           "kind": "explain",
           "title": "Defaults are worked out at each call",
-          "text": "A default is an expression, worked out each time the function is called without that argument. (Python works a default out once, when `def` runs, so `def f(x=[])` shares one list; JavaScript does not.) It can use earlier parameters or outer variables. If it names an outer object or array, every call that uses the default gets that same object, so changes add up across calls. In the example, `add('a')` and `add('c')` both push into the outer `basket`, while `add('b', [])` pushes into a fresh array of its own, so `basket` ends up with a and c.",
+          "text": "A default is an expression, worked out each time the function is called without that argument. (Python works a default out once, when `def` runs, so `def f(x=[])` shares one list; JavaScript does not.) It can use earlier parameters or outer variables. If it names an outer object or array, every call that uses the default gets that same object, so changes add up across calls. In the example, `add('a')` and `add('c')` both push into the outer `basket`, while `add('b', [])` pushes into a fresh array of its own, so `basket` ends up with a and c. `join()` with no argument joins with commas, so the last line prints a,c.",
           "code": "const basket = [];\nfunction add(item, list = basket) {\n  list.push(item);\n  return list.length;\n}\nadd('a');\nadd('b', []);\nadd('c');\nconsole.log(basket.join());"
         },
         {
@@ -3492,8 +3492,8 @@
         {
           "kind": "explain",
           "title": "Rest parameters and spread",
-          "text": "`...values` as the last parameter collects all remaining arguments into a new array, so `sum(1, 2, 3)` gives `values` the array [1, 2, 3]. When the numbers are already in an array, spread them into separate arguments at the call: `sum(...list)`. Passing the array itself, `sum(list)`, gives one argument, an array, so `values` is [[12, 8, 5]]. Adding an array to a number turns both into text: `0 + [12, 8, 5]` is the string 012,8,5, as the last line shows.",
-          "code": "function sum(...values) {\n  return values.reduce((total, v) => total + v, 0);\n}\nconst list = [12, 8, 5];\nconsole.log(sum(1, 2, 3), sum(...list));\nconsole.log(sum(list));"
+          "text": "`...values` as the last parameter collects all remaining arguments into a new array, so `sum(1, 2, 3)` gives `values` the array [1, 2, 3]. When the numbers are already in an array, spread them into separate arguments at the call: `sum(...list)`. Passing the array itself, `sum(list)`, gives one argument, an array, so `values` is [[12, 8, 5]]. Adding an array to a number turns both into text: `0 + [12, 8, 5]` is the string 012,8,5, as the last line shows. Joining text with `null` or `undefined` writes their words: `'a' + null` is 'anull'.",
+          "code": "function sum(...values) {\n  return values.reduce((total, v) => total + v, 0);\n}\nconst list = [12, 8, 5];\nconsole.log(sum(1, 2, 3), sum(...list));\nconsole.log('a' + null, 'a' + undefined);\nconsole.log(sum(list));"
         },
         {
           "kind": "explain",
@@ -3504,7 +3504,7 @@
         {
           "kind": "explain",
           "title": "`arguments` and calling at once",
-          "text": "Every ordinary function has `arguments`, an array-like object (indexes and `length`, but no `map`) holding every argument passed, named or not. JavaScript never checks the count: extra arguments are ignored and missing ones are `undefined`, where Java or Python would refuse the call. Older code, such as marked's helpers, loops over `arguments`; new code writes `...rest`, a real array. Arrow functions have no `arguments`. An IIFE (immediately invoked function expression), `(function () {...})()`, is defined and called at once, so its variables stay private; older code used it before `let` and modules. The example adds any number of arguments; `secret` stays inside.",
+          "text": "Every ordinary function has `arguments`, an array-like object (indexes and `length`, but no `map`) holding every argument passed, named or not. JavaScript never checks the count: extra arguments are ignored and missing ones are `undefined`, where Java or Python would refuse the call. Older code, such as marked's helpers, loops over `arguments`; new code writes `...rest`, a real array. Arrow functions have no `arguments`. An IIFE (immediately invoked function expression), `(function () {...})()`, is defined and called at once, so its variables stay private; older code used it before `let` and modules. The loop body is one statement, so its braces are optional. `secret` stays inside.",
           "code": "function total() {\n  let sum = 0;\n  for (let i = 0; i < arguments.length; i++) sum += arguments[i];\n  return sum;\n}\nconsole.log(total(1, 2, 3), total(), total(4, 5));\nconst result = (function () {\n  var secret = 42;\n  return secret + 1;\n})();\nconsole.log(result, typeof secret);"
         },
         {
@@ -4075,7 +4075,7 @@
         {
           "kind": "explain",
           "title": "Detached calls lose this",
-          "text": "Taking a method out of its object and calling it bare, `const fn = obj.method; fn();`, leaves no object before the dot. `const { add } = counter;` does the same: it copies the `add` property into a variable of that name (Chapter 3 calls this destructuring). What `this` is then depends on the mode. In strict mode it is `undefined` and `this.count` throws a TypeError. In non-strict mode, the default for classic scripts, CommonJS files and the Run box, it is the global object, `globalThis`: `this.count += 1` is `undefined + 1`, which is NaN, on a global, and `counter.count` stays 0. Stage 2 and 3 repo files are strict.",
+          "text": "Taking a method out of its object and calling it bare, `const fn = obj.method; fn();`, leaves no object before the dot. `const { add } = counter;` does the same: it copies the `add` property into a variable of that name (Chapter 3 calls this destructuring). What `this` is then depends on the mode. In strict mode it is `undefined` and `this.count` throws a TypeError. In non-strict mode, the default for classic scripts, CommonJS files and the Run box, it is the global object, `globalThis` (an ordinary object, so `typeof globalThis` is 'object'): `this.count += 1` is `undefined + 1`, which is NaN, on a global, and `counter.count` stays 0. Stage 2 and 3 repo files are strict.",
           "code": "const counter = { count: 0, add() { this.count += 1; } };\nconst { add } = counter;\nadd();\nconsole.log(counter.count, globalThis.count);"
         },
         {
@@ -4093,7 +4093,7 @@
         {
           "kind": "explain",
           "title": "call, apply and bind",
-          "text": "You can choose `this` yourself. `fn.call(obj, a, b)` calls `fn` with `obj` as `this` and the arguments listed; `fn.apply(obj, [a, b])` does the same with the arguments in an array. `fn.bind(obj)` doesn't call anything: it returns a new function whose `this` is fixed to `obj` for good. Nothing can change it later: binding it again, `call`, or calling it as a method of another object all still use the first object (only `new`, Chapter 3, ignores it). In the example every call of `a` returns A.",
+          "text": "You can choose `this` yourself. `fn.call(obj, a, b)` calls `fn` with `obj` as `this` and the arguments listed; `fn.apply(obj, [a, b])` does the same with the arguments in an array. Both run `fn` at once, so `.call(this)` on a callback passes its result, not a function; use `bind` there. `fn.bind(obj)` doesn't call anything: it returns a new function whose `this` is fixed to `obj` for good. Nothing can change it later: binding it again, `call`, or calling it as a method of another object all still use the first object (only `new`, Chapter 3, ignores it). In the example every call of `a` returns A.",
           "code": "function tagOf() { return this.tag; }\nconsole.log(tagOf.call({ tag: 'E' }), tagOf.apply({ tag: 'F' }, []));\nconst a = tagOf.bind({ tag: 'A' });\nconst holder = { tag: 'C', tagOf: a };\nconsole.log(a(), a.bind({ tag: 'B' })(), holder.tagOf(), a.call({ tag: 'D' }));"
         },
         {
@@ -4316,7 +4316,7 @@
         {
           "kind": "explain",
           "title": "Partial application",
-          "text": "Giving a function some of its arguments ahead of time, to get a function that waits for the rest, is called partial application; `makeAdder(10)` does it by hand. For an existing function, `fn.bind(thisValue, a, b)` returns a copy with `a` and `b` already filled in, followed by whatever arguments the copy is later called with. The first argument is the `this` for the copy; use `null` when the function ignores `this`. In the example, `slab(4)` calls `volume(2, 3, 4)` and `slab(5)` calls `volume(2, 3, 5)`. Callbacks that need a fixed extra value are often built this way.",
+          "text": "Giving a function some of its arguments ahead of time, to get a function that waits for the rest, is called partial application; `makeAdder(10)` does it by hand. For an existing function, `fn.bind(thisValue, a, b)` returns a copy with `a` and `b` already filled in, followed by whatever arguments the copy is later called with. The first argument is the `this` for the copy; use `null` when the function ignores `this`. Binding a bound copy again adds more arguments after the earlier ones; its `this` stays the first. In the example, `slab(4)` calls `volume(2, 3, 4)` and `slab(5)` calls `volume(2, 3, 5)`. Callbacks that need a fixed extra value are often built this way.",
           "code": "function volume(w, h, d) {\n  return w * h * d;\n}\nconst slab = volume.bind(null, 2, 3);\nconsole.log(slab(4), slab(5));"
         },
         {
@@ -4566,7 +4566,7 @@
         {
           "kind": "explain",
           "title": "Listing and removing keys",
-          "text": "`Object.keys(obj)` returns an array of the object's own keys, `Object.values(obj)` its values, and `Object.entries(obj)` its `[key, value]` pairs. They list only properties whose enumerable flag is true (every normal property has it; the Property flags part explains it). Keys that look like whole numbers come first, in ascending order, then the others in the order they were added: unlike a Python dict, a JavaScript object does not keep pure insertion order. `delete obj.k` removes an own property. `for (const k in obj)` visits the same enumerable keys, and also inherited ones (next lesson).",
+          "text": "`Object.keys(obj)` returns an array of the object's own keys, `Object.values(obj)` its values, and `Object.entries(obj)` its `[key, value]` pairs. They list only properties whose enumerable flag is true (a flag that marks a property as listed; every normal property has it, and the Property flags part explains it). Keys that look like whole numbers come first, in ascending order, then the others in the order they were added: unlike a Python dict, a JavaScript object does not keep pure insertion order. `delete obj.k` removes an own property. `for (const k in obj)` visits the same enumerable keys, and also inherited ones (next lesson).",
           "code": "const o = { b: 1, 2: 'x', a: 2, 1: 'y' };\ndelete o.a;\nconsole.log(Object.keys(o).join(), Object.values(o).join());\nconsole.log(Object.entries(o));\nfor (const k in o) console.log(k);"
         },
         {
@@ -4578,19 +4578,19 @@
         {
           "kind": "explain",
           "title": "Property flags",
-          "text": "Every property carries three flags besides its value. writable: can the value be changed? enumerable: is it listed by `Object.keys`, `for...in`, `JSON.stringify` and spread? configurable: can it be deleted or redefined? Properties made the usual way (`obj.x = 1` or in `{ }`) have all three set to true. `Object.getOwnPropertyDescriptor(obj, 'x')` shows a property's value and flags, as the example prints.",
-          "code": "const o = { x: 1 };\nconsole.log(Object.getOwnPropertyDescriptor(o, 'x'));"
+          "text": "Every property carries three flags besides its value. writable: can the value be changed? enumerable: is it listed by `Object.keys`, `for...in`, `JSON.stringify` and spread? configurable: can it be deleted or redefined? Properties made the usual way (`obj.x = 1` or in `{ }`) have all three set to true. `Object.getOwnPropertyDescriptor(obj, 'x')` shows a property's value and flags, as the example prints. `JSON.stringify(value)` turns an object into JSON text, such as `{\"b\":1,\"a\":2}`: its own enumerable properties, in the same order as `Object.keys`.",
+          "code": "const o = { x: 1 };\nconsole.log(Object.getOwnPropertyDescriptor(o, 'x'));\nconsole.log(JSON.stringify({ b: 1, a: 2 }));"
         },
         {
           "kind": "explain",
           "title": "defineProperty and its defaults",
-          "text": "`Object.defineProperty(obj, name, descriptor)` creates a new property with exactly the flags you give, and every flag you leave out defaults to false. So `{ value: 42 }` makes a property that is read-only, hidden and undeletable. On a property that already exists, a flag you leave out keeps its current value. In non-strict code, assigning to it or deleting it is silently ignored (strict code, such as classes and modules, throws a TypeError instead). In the example, `id` keeps 42 through both, and it is missing from the keys and the JSON text because it isn't enumerable. Redefining the existing `n` with only a value leaves it enumerable.",
+          "text": "`Object.defineProperty(obj, name, descriptor)` creates a new property with exactly the flags you give, and every flag you leave out defaults to false. So `{ value: 42 }` makes a property that is read-only, hidden and undeletable. On a property that already exists, a flag you leave out keeps its current value. In non-strict code, assigning to it or deleting it is silently ignored (strict code, such as classes and modules, throws a TypeError instead). In the example, `id` keeps 42 through both and, not being enumerable, is missing from the keys and the JSON text: it prints `42 [ 'n' ] {\"n\":2}`. Redefining the existing `n` with only a value leaves it enumerable.",
           "code": "const o = { n: 1 };\nObject.defineProperty(o, 'id', { value: 42 });\nObject.defineProperty(o, 'n', { value: 2 });\no.id = 99;\ndelete o.id;\nconsole.log(o.id, Object.keys(o), JSON.stringify(o));"
         },
         {
           "kind": "explain",
           "title": "Accessors with defineProperty",
-          "text": "A descriptor can hold `get` and `set` functions instead of a value, making an accessor property. The other flags still default to false, so add `enumerable: true` if the property should be listed. In the example, `token` is defined with only `value` and `writable`, so it is readable but hidden from `JSON.stringify`; `label` is an accessor with `enumerable: true`, so it appears. Reading `label` runs its getter.",
+          "text": "A descriptor can hold `get` and `set` functions instead of a value, making an accessor property. The other flags still default to false, so add `enumerable: true` if the property should be listed. In the example, `token` is defined with only `value` and `writable`, so it is readable but hidden from `JSON.stringify`; `label` is an accessor with `enumerable: true`, so it appears: `{\"theme\":\"dark\",\"label\":\"dark!\"}`. Reading `label` runs its getter.",
           "code": "const s = { theme: 'dark' };\nObject.defineProperty(s, 'token', { value: 'k-1', writable: true });\nObject.defineProperty(s, 'label', { get() { return this.theme + '!'; }, enumerable: true });\nconsole.log(s.token, JSON.stringify(s));"
         },
         {
@@ -4764,7 +4764,7 @@
         {
           "kind": "explain",
           "title": "Methods live on the prototype",
-          "text": "Methods aren't copied into each instance. They are stored once on `Invoice.prototype`, and every instance is linked to that prototype. Reading a property first looks at the object's own properties, then follows the link. Assigning `inv.total = ...` creates an own property on `inv` that is found first and hides the prototype method for `inv` only; `other` still finds the shared one. `delete inv.total` removes the own property, so `inv.total()` finds the prototype method again. `hasOwnProperty` tells own properties apart (see Own or inherited).",
+          "text": "Methods aren't copied into each instance. They are stored once on `Invoice.prototype`, and every instance is linked to that prototype. Reading a property first looks at the object's own properties, then follows the link. Assigning `inv.total = ...` creates an own property on `inv` that is found first and hides the prototype method for `inv` only; `other` still finds the shared one. `delete inv.total` removes the own property, so `inv.total()` finds the prototype method again. `other.hasOwnProperty('total')` asks whether `total` is an own property of `other` (it is not: false).",
           "code": "class Invoice { total() { return 100; } }\nconst inv = new Invoice();\nconst other = new Invoice();\ninv.total = () => 5;\nconsole.log(inv.total(), other.total(), other.hasOwnProperty('total'));\ndelete inv.total;\nconsole.log(inv.total(), Invoice.prototype.total());"
         },
         {
@@ -4782,13 +4782,13 @@
         {
           "kind": "explain",
           "title": "extends and super",
-          "text": "`class Dog extends Animal` links Dog's prototype to Animal's, so dogs get Animal's methods unless Dog defines its own with the same name (an override). Inside an override, `super.speak()` calls the parent's version with the same `this`; `this.speak()` would call the override itself until RangeError. A subclass with no constructor passes all its arguments to the parent's, so `new Dog('Milo')` reaches `Animal` (unlike Java). One with its own constructor must call `super(...)` before using `this`, or a ReferenceError follows. `class AppError extends Error { constructor(m) { super(m); } }` is how error types are made.",
+          "text": "`class Dog extends Animal` links Dog's prototype to Animal's, so dogs get Animal's methods unless Dog defines its own with the same name (an override). Inside an override, `super.speak()` calls the parent's version with the same `this`; `this.speak()` would call the override itself until the stack overflows with a RangeError (a built-in error type, Chapter 4). A subclass with no constructor passes all its arguments to the parent's, so `new Dog('Milo')` reaches `Animal` (unlike Java). One with its own constructor must call `super(...)` before using `this`, or a ReferenceError follows. `class AppError extends Error { constructor(m) { super(m); } }` is how error types are made.",
           "code": "class Animal {\n  constructor(name) { this.name = name; }\n  speak() { return this.name + ' sound'; }\n}\nclass Dog extends Animal {\n  speak() { return super.speak() + ' bark'; }\n}\nclass Puppy extends Dog {\n  constructor(name, age) { super(name); this.age = age; }\n}\nconst pet = new Dog('Milo');\nconst young = new Puppy('Rex', 1);\nconsole.log(pet.speak(), young.age);\nconsole.log(Object.getPrototypeOf(Dog.prototype) === Animal.prototype);"
         },
         {
           "kind": "explain",
           "title": "Static and private members",
-          "text": "`static issued = 0` puts a property on the class itself, not on instances: you read it as `Ticket.issued`, and an instance has no `issued`. A `static` method, such as `static make()`, is called on the class, `Ticket.make()`, and `this` inside it is the class; a static and an instance method may share a name. In a constructor, use the class name for shared state: `this.constructor` is the actual class, so a subclass would get its own copy. A name starting with `#`, such as `#id`, is a private field, usable only by code inside the class; a getter, `get id()`, lets outside code read it.",
+          "text": "`static issued = 0` puts a property on the class itself, not on instances: you read it as `Ticket.issued`, and an instance has no `issued`. A `static` method, such as `static make()`, is called on the class, `Ticket.make()`, and `this` inside it is the class; a static and an instance method may share a name. A subclass inherits its parent's statics (`Sub.issued` reads `Ticket.issued`), but `Sub.issued += 1` makes an own copy on `Sub`; so use the class name for shared state. A name starting with `#`, such as `#id`, is a private field, usable only by code inside the class; a getter, `get id()`, lets outside code read it.",
           "code": "class Ticket {\n  static issued = 0;\n  #id;\n  constructor() {\n    Ticket.issued += 1;\n    this.#id = Ticket.issued;\n  }\n  get id() { return this.#id; }\n  static make() { return new Ticket(); }\n}\nconst a = new Ticket();\nconst b = Ticket.make();\nconsole.log(a.id, b.id, Ticket.issued, a.issued);"
         },
         {
@@ -5344,8 +5344,8 @@
         {
           "kind": "explain",
           "title": "map, filter and reduce",
-          "text": "Three methods cover most work on arrays, and none of them changes the original. `map(fn)` returns a new array of `fn(item)` for every item. `filter(fn)` returns a new array of the items for which `fn` returns true. `reduce(fn, start)` combines all items into one value (see the Functions lesson). They are often chained, each step working on the previous result. In the example: doubled is 16, 4, 22; the filter keeps 16 and 22; their sum is 38; and `scores` is unchanged.",
-          "code": "const scores = [8, 2, 11];\nconst doubled = scores.map((s) => s * 2);\nconst passing = doubled.filter((s) => s >= 10);\nconst total = passing.reduce((sum, s) => sum + s, 0);\nconsole.log(doubled.join(), passing.join(), total, scores.join());"
+          "text": "Three methods cover most work on arrays, and none of them changes the original. `map(fn)` returns a new array of `fn(item)` for every item. `filter(fn)` returns a new array of the items for which `fn` returns true. `reduce(fn, start)` combines all items into one value (see the Functions lesson). They are often chained, each step working on the previous result. In the example: doubled is 16, 4, 22; the filter keeps 16 and 22; their sum is 38; and `scores` is unchanged. The last line shows how `console.log` prints an array: `[ 16, 4, 22 ] [ undefined, '' ]`, with `undefined` as the word and an empty string as two quotes.",
+          "code": "const scores = [8, 2, 11];\nconst doubled = scores.map((s) => s * 2);\nconst passing = doubled.filter((s) => s >= 10);\nconst total = passing.reduce((sum, s) => sum + s, 0);\nconsole.log(doubled.join(), passing.join(), total, scores.join());\nconsole.log(doubled, [undefined, '']);"
         },
         {
           "kind": "explain",
@@ -5368,13 +5368,13 @@
         {
           "kind": "explain",
           "title": "Searching and testing",
-          "text": "`find(fn)` returns the first item for which `fn` is true, or `undefined`; `findIndex(fn)` returns its position, or -1. `some(fn)` is true if any item passes and `every(fn)` if all do (true for an empty array). `includes(x)` and `indexOf(x)` look for a value; `includes` finds `NaN`, `indexOf` does not and gives -1 for a missing item. `at(-1)` is the last item (`list[-1]` is `undefined`, unlike Python). `Array.isArray(x)` tells arrays from other objects, and `Array.from(x)` makes an array from any iterable. `push` and `pop` work at the end, `unshift` and `shift` at the front: push with shift makes a queue.",
+          "text": "`find(fn)` returns the first item for which `fn` is true, or `undefined`; `findIndex(fn)` returns its position, or -1. `some(fn)` is true if any item passes and `every(fn)` if all do (true for an empty array). `includes(x)` and `indexOf(x)` look for a value; `includes` finds `NaN`, `indexOf` does not and gives -1 for a missing item. `at(-1)` is the last item (`list[-1]` is `undefined`, unlike Python). `Array.isArray(x)` tells arrays from other objects, and `Array.from(x)` makes an array from any iterable (anything `for...of` can walk through; Iterators explains). `push` and `pop` work at the end, `unshift` and `shift` at the front: push with shift makes a queue.",
           "code": "const jobs = [{ id: 1, done: true }, { id: 2, done: false }, { id: 3, done: false }];\nconsole.log(jobs.find((j) => !j.done).id, jobs.findIndex((j) => j.id === 9));\nconsole.log(jobs.some((j) => j.done), jobs.every((j) => j.done), jobs.at(-1).id);\nconsole.log([NaN].includes(NaN), [NaN].indexOf(NaN), Array.isArray(jobs), Array.from('ab'));\nconst queue = [];\nqueue.push('a', 'b');\nqueue.unshift('first');\nconsole.log(queue.shift(), queue.shift(), queue.length);"
         },
         {
           "kind": "explain",
           "title": "Length, holes, concat and slice",
-          "text": "`length` is one more than the highest index. Assigning past the end leaves holes: empty slots with no key, which `Object.keys` and `forEach` skip. `concat(...)` returns a new array and spreads array arguments by one level: `[].concat('p', ['q'], [['r']])` holds p, q and the inner array ['r']. `slice(from, to)` copies a range (`to` is excluded; negative counts from the end). `splice(i, n, ...items)` changes the array in place: it removes n items at i, inserts the items, and returns the removed ones. `reverse()` also changes in place, and `flat()` flattens nested arrays one level.",
+          "text": "`length` is one more than the highest index. Assigning past the end leaves holes: empty slots with no key, which `Object.keys` and `forEach` skip. `concat(...)` returns a new array, keeps holes, and spreads array arguments by one level: `[].concat('p', ['q'], [['r']])` holds p, q and the inner array ['r']. `slice(from, to)` copies a range (`to` is excluded; negative counts from the end). `splice(i, n, ...items)` changes the array in place: it removes n items at i, inserts the items, and returns the removed ones. `reverse()` also changes in place, and `flat()` flattens nested arrays one level.",
           "code": "const a = ['x'];\na[3] = 'w';\nconsole.log(a.length, Object.keys(a).join(), a);\nconst list = [1, 2, 3, 4, 5];\nconsole.log(list.slice(1, 3), list.slice(-2));\nconsole.log(list.splice(1, 2, 'a'), list);\nconsole.log([].concat('p', ['q'], [['r']]), [1, [2, [3]]].flat());"
         },
         {
@@ -5613,8 +5613,8 @@
         {
           "kind": "explain",
           "title": "How keys are compared",
-          "text": "Map keys are compared like `===`, with one exception: `NaN` counts as equal to itself, so it can be found again. Strings and numbers match by value. Objects match only by identity, the same object, so two object literals with the same contents are two different keys (there is no `equals` or `hashCode` as in Java). In the example, the two `{ sku: 'A' }` objects make two entries, 'A' set twice makes one, and `NaN` set twice makes one: 4 entries.",
-          "code": "const lookup = new Map();\nlookup.set({ sku: 'A' }, 5);\nlookup.set({ sku: 'A' }, 5);\nlookup.set('A', 1);\nlookup.set('A', 2);\nlookup.set(NaN, 1);\nlookup.set(NaN, 2);\nconsole.log(lookup.size, lookup.get(NaN));"
+          "text": "Map keys are compared like `===`, with one exception: `NaN` counts as equal to itself, so it can be found again. Strings and numbers match by value. Objects match only by identity, the same object, so two object literals with the same contents are two different keys (there is no `equals` or `hashCode` as in Java). In the example, the two `{ sku: 'A' }` objects make two entries, 'A' set twice makes one, and `NaN` set twice makes one, and `0` with `-0` (minus zero, equal to 0 under `===`) makes one: 5 entries.",
+          "code": "const lookup = new Map();\nlookup.set({ sku: 'A' }, 5);\nlookup.set({ sku: 'A' }, 5);\nlookup.set('A', 1);\nlookup.set('A', 2);\nlookup.set(NaN, 1);\nlookup.set(NaN, 2);\nlookup.set(0, 1);\nlookup.set(-0, 2);\nconsole.log(lookup.size, lookup.get(NaN));"
         },
         {
           "kind": "explain",
@@ -5897,8 +5897,8 @@
         {
           "kind": "explain",
           "title": "Array methods: copy or change",
-          "text": "Some array methods change the array they are called on: `push`, `pop`, `shift`, `unshift`, `sort`, `reverse` and `splice`. Others leave it alone and return a new array: `concat`, `slice`, `map`, `filter`, and the copying versions `toSorted`, `toReversed` and `toSpliced`; spread, `[...list, 4]`, copies too. `Object.assign(target, extra)` changes `target`. In the example, only the last two lines change `list` and `meta`.",
-          "code": "const list = [3, 1, 2];\nconst meta = { page: 1 };\nlist.concat(4); [...list, 4]; list.toSorted((a, b) => a - b);\nconsole.log(list.join(), meta.page);\nlist.reverse();\nObject.assign(meta, { page: 2 });\nconsole.log(list.join(), meta.page);"
+          "text": "Some array methods change the array they are called on: `push`, `pop`, `shift`, `unshift`, `sort`, `reverse` and `splice`. Others leave it alone and return a new array: `concat`, `slice`, `map`, `filter`, and the copying versions `toSorted`, `toReversed` (a reversed copy) and `toSpliced` (a copy with items removed or added); spread, `[...list, 4]`, copies too. `Object.assign(target, extra)` changes `target`. In the example, only `reverse()` and `Object.assign` change `list` and `meta`.",
+          "code": "const list = [3, 1, 2];\nconst meta = { page: 1 };\nlist.concat(4); [...list, 4]; list.toSorted((a, b) => a - b);\nconsole.log(list.join(), meta.page, list.toReversed().join(), list.toSpliced(0, 1).join());\nlist.reverse();\nObject.assign(meta, { page: 2 });\nconsole.log(list.join(), meta.page);"
         },
         {
           "kind": "explain",
@@ -6102,8 +6102,8 @@
         {
           "kind": "explain",
           "title": "Lazy, endless and single-use",
-          "text": "A generator produces a value only when asked, so it can describe an endless sequence: `while (true) yield n++` is fine while the consumer stops. Array destructuring takes only what it needs and then closes the iterator, like `break`, so a `finally` runs at that point. An iterator is single-use: after it is consumed or closed it gives nothing more, so spreading it again gives `[]`. `Array.from(iterable)` and `[...iterable]` collect everything, so never use them on an endless one. In the example, `stop` prints twice and the second spread is empty.",
-          "code": "function* naturals() {\n  let n = 0;\n  try {\n    while (true) yield n++;\n  } finally {\n    console.log('stop');\n  }\n}\nconst [a, b, c] = naturals();\nconsole.log(a, b, c);\nconst gen = naturals();\nfor (const n of gen) if (n === 1) break;\nconsole.log([...gen], Array.from('hi'));"
+          "text": "A generator produces a value only when asked, so it can describe an endless sequence: `while (true) yield n++` is fine while the consumer stops. Array destructuring takes only what it needs and then closes the iterator, like `break`, so a `finally` runs at that point. An iterator is single-use: after it is consumed or closed it gives nothing more, so spreading it again gives `[]`. `Array.from(iterable)` and `[...iterable]` collect everything, so never use them on an endless one; `Array.from(iterable, mapFn)` also maps each item, so `Array.from('hi', (c) => c + c)` is ['hh', 'ii']. In the example, `stop` prints twice and the second spread is empty.",
+          "code": "function* naturals() {\n  let n = 0;\n  try {\n    while (true) yield n++;\n  } finally {\n    console.log('stop');\n  }\n}\nconst [a, b, c] = naturals();\nconsole.log(a, b, c);\nconst gen = naturals();\nfor (const n of gen) if (n === 1) break;\nconsole.log([...gen], Array.from('hi', (c) => c + c));"
         },
         {
           "kind": "watch",
@@ -6283,7 +6283,7 @@
         {
           "kind": "explain",
           "title": "Your own error types",
-          "text": "Make your own kind of error with a class that extends `Error`. Call `super(message)` first, then set `this.name`, or the name stays 'Error'. `new Error(message, { cause: original })` keeps the error that led to this one in `.cause`. Because one `catch` gets everything, test the kind with `instanceof` and rethrow the rest. In the example, a `NotFound` becomes its name, while the TypeError from `null.x` is wrapped, with the original as its cause, and thrown on to the outer `catch`. For a failure you expect, such as a missing user, returning a result object like `{ ok: false, error }` can be simpler than throwing.",
+          "text": "Make your own kind of error with a class that extends `Error`. Call `super(message)` first, then set `this.name`, or the name stays 'Error'. `new Error(message, { cause: original })` keeps the error that led to this one in `.cause`; a subclass forwards it with `super(message, { cause })`. Because one `catch` gets everything, test the kind with `instanceof` and rethrow the rest. In the example, a `NotFound` becomes its name, while the TypeError from `null.x` is wrapped, with the original as its cause, and thrown on to the outer `catch`. For a failure you expect, such as a missing user, returning a result object like `{ ok: false, error }` can be simpler than throwing.",
           "code": "class NotFound extends Error {\n  constructor(id) { super('no item ' + id); this.name = 'NotFound'; }\n}\nfunction run(id) {\n  try {\n    if (id === 1) throw new NotFound(id);\n    null.x;\n  } catch (e) {\n    if (e instanceof NotFound) return e.name;\n    throw new Error('failed', { cause: e });\n  }\n}\nconsole.log(run(1));\ntry { run(2); } catch (e) { console.log(e.message, e.cause.name); }"
         },
         {
@@ -6445,20 +6445,20 @@
         {
           "kind": "explain",
           "title": "finally and rethrowing",
-          "text": "`.finally(fn)` runs `fn` whether the promise was fulfilled or rejected, and passes the original outcome through unchanged, whatever `fn` returns. The exception: if `fn` throws or returns a rejected promise, that error replaces the outcome. A catch handler that throws also makes a new rejection, which travels to the next rejection handler. In the first chain, the catch prints caught empty and throws again, finally prints cleanup and passes the error on, so the last `then` prints final gave up. In the second, the error thrown by finally replaces the value 7.",
+          "text": "`.finally(fn)` runs `fn` whether the promise was fulfilled or rejected, and passes the original outcome through unchanged, whatever `fn` returns. The exception: if `fn` throws or returns a rejected promise, that error replaces the outcome. A catch handler that throws also makes a new rejection, which travels to the next rejection handler. In the first chain, the catch prints caught empty and throws again, finally prints cleanup and passes the error on, so the last `then` prints final gave up. In the second, the error thrown by finally replaces the value 7. The examples `await` their chains: `await` waits for a promise and gives its value, allowed at the top level here (see Async).",
           "code": "await Promise.resolve('')\n  .then((s) => { if (!s) throw new Error('empty'); return s; })\n  .catch((e) => { console.log('caught', e.message); throw new Error('gave up'); })\n  .finally(() => console.log('cleanup'))\n  .then(() => console.log('unreachable'), (e) => console.log('final', e.message));\nawait Promise.resolve(7)\n  .finally(() => { throw new Error('cleanup failed'); })\n  .catch((e) => console.log('replaced:', e.message));"
         },
         {
           "kind": "explain",
           "title": "Waiting for several promises",
-          "text": "`Promise.all(list)` fulfills with all the values, in list order, or rejects at once with the first error. `allSettled(list)` never rejects: it fulfills with one object per promise, `{ status: 'fulfilled', value }` or `{ status: 'rejected', reason }`. `race(list)` settles like the first promise to settle, fulfilled or rejected; promises that are already settled count in list order, so the earliest listed wins. `any(list)` fulfills with the first fulfilled value, and rejects with an `AggregateError` only if every promise rejects. `setTimeout(fn, ms, x)` calls `fn(x)` after ms milliseconds, so `slow` fulfills with c after 10 ms.",
+          "text": "`Promise.all(list)` fulfills with all the values, in list order, or rejects at once with the first error. `allSettled(list)` never rejects: it fulfills with one object per promise, `{ status: 'fulfilled', value }` or `{ status: 'rejected', reason }`. `race(list)` settles like the first promise to settle: an already settled promise beats a pending one, and among settled ones the earliest listed wins. `any(list)` fulfills with the first fulfilled value, and rejects only if every promise rejects, with an `AggregateError` (an error holding all the reasons). `slow` fulfills with c after 10 ms, because `setTimeout(fn, ms, x)` calls `fn(x)`.",
           "code": "const ok = () => Promise.resolve('a');\nconst bad = () => Promise.reject(new Error('x'));\nconst slow = () => new Promise((resolve) => setTimeout(resolve, 10, 'c'));\nconsole.log(await Promise.all([ok(), slow()]));\nconsole.log(await Promise.all([ok(), bad()]).catch((e) => 'rejected ' + e.message));\nconst [one, two] = await Promise.allSettled([ok(), bad()]);\nconsole.log(one, two.status, two.reason.message);\nconsole.log(await Promise.race([slow(), bad()]).catch(() => 'race rejected'));\nconsole.log(await Promise.race([ok(), bad()]));\nconsole.log(await Promise.any([bad(), slow()]));"
         },
         {
           "kind": "explain",
           "title": "fetch: a promise from the network",
-          "text": "`fetch(url)` asks a server for data and returns a promise of a `Response`. A 404 or 500 still fulfills, so check `res.ok` (true for statuses 200 to 299) before reading; a network failure or an abort rejects. `await res.json()` parses the body, and a body can be read once. To send data, add options: `fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })`. A promise can't be cancelled, but a request can: pass `signal: controller.signal` and call `controller.abort()`. This Run box has no network, so `fetch` is off here; the example builds the `Response` and `Request` by hand.",
-          "code": "const res = new Response(JSON.stringify({ id: 7 }), { status: 404 });\nconsole.log(res.ok, res.status);\nconsole.log(await res.json());\nconst req = new Request('https://example.com/api/items', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ name: 'pen' }),\n});\nconsole.log(req.method, req.headers.get('content-type'));\nconsole.log(await req.text());\nconst controller = new AbortController();\ncontroller.abort();\nconsole.log(controller.signal.aborted);"
+          "text": "`fetch(url)` asks a server for data and returns a promise of a `Response`. A 404 or 500 still fulfills, so check `res.ok` (true for statuses 200 to 299) before reading; a network failure or an abort rejects. `await res.json()` parses the body, and a body can be read once: a second `res.json()` rejects with a TypeError. To send data, add options: `fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })`. A promise can't be cancelled, but a request can: pass `signal: controller.signal` and call `controller.abort()`. This Run box has no network, so `fetch` is off here; the example builds the `Response` and `Request` by hand.",
+          "code": "const res = new Response(JSON.stringify({ id: 7 }), { status: 404 });\nconsole.log(res.ok, res.status);\nconsole.log(await res.json());\nawait res.json().catch((e) => console.log(e.name));\nconst req = new Request('https://example.com/api/items', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ name: 'pen' }),\n});\nconsole.log(req.method, req.headers.get('content-type'));\nconsole.log(await req.text());\nconst controller = new AbortController();\ncontroller.abort();\nconsole.log(controller.signal.aborted);"
         },
         {
           "kind": "watch",
@@ -6595,13 +6595,13 @@
         {
           "kind": "explain",
           "title": "Timers: order and delay",
-          "text": "A timer's delay is a minimum, not a promise: when it is due, its callback joins the task queue and waits for the running code to finish, so long-running code delays every timer. Due timers run in the order they became due; in practice, equal delays run in the order they were set. `setTimeout` returns an id, and `clearTimeout(id)` cancels a timer that has not run yet. A delay is stored as a 32-bit number, so `Infinity` or more than 2147483647 ms overflows and the timer runs almost at once: to wait forever, set no timer. The loop waits until `Date.now()`, the clock in milliseconds, is 30 past `start`, so blocked prints first, then the timers in due order; never was cancelled.",
+          "text": "A timer's delay is a minimum, not a promise: when it is due, its callback joins the task queue and waits for the running code to finish, so long-running code delays every timer. Due timers run in the order they became due, so equal delays run in the order set. `setTimeout` returns an id; `clearTimeout(id)` cancels a timer that has not run yet. A delay is stored as a 32-bit number, so `Infinity` or more than 2147483647 ms overflows and Node treats it as 1 ms: it runs in the order set, like a zero-delay timer (to wait forever, set no timer). The loop waits until `Date.now()` (the clock, in ms) is 30 past `start`, so blocked prints first, then the timers in due order; never was cancelled.",
           "code": "const start = Date.now();\nsetTimeout(() => console.log('late'), 20);\nsetTimeout(() => console.log('b'), 10);\nsetTimeout(() => console.log('a1'), 10);\nconst id = setTimeout(() => console.log('never'), 5);\nclearTimeout(id);\nsetTimeout(() => console.log('zero'), 0);\nwhile (Date.now() - start < 30) {}\nconsole.log('blocked');"
         },
         {
           "kind": "explain",
           "title": "Reading too early",
-          "text": "An `async` function (next lesson) runs like normal code until its first `await`, then pauses; the rest of it runs later as a microtask, while the caller carries on. Likewise, a promise's handlers run later. So a line written right after starting such work sees the old state. In the example, `save()` starts, but `done` is still false when it is printed straight after. Wait for the work first: `await save()` or `save().then(...)`, and the second print shows true.",
+          "text": "An `async` function (next lesson) runs like normal code until its first `await`, then pauses (`await null` pauses too: a plain value counts as an already fulfilled promise); the rest of it runs later as a microtask, while the caller carries on. Likewise, a promise's handlers run later. So a line written right after starting such work sees the old state. In the example, `save()` starts, but `done` is still false when it is printed straight after. Wait for the work first: `await save()` or `save().then(...)`, and the second print shows true.",
           "code": "const state = { done: false };\nfunction save() {\n  return Promise.resolve().then(() => { state.done = true; });\n}\nsave();\nconsole.log(state.done);\nawait save();\nconsole.log(state.done);"
         },
         {
@@ -6818,7 +6818,7 @@
         },
         {
           "kind": "gotcha",
-          "text": "Calling an async function and ignoring the promise it returns hides its failure: nothing waits for it, so the code after the call carries on. A rejection that nothing handles stops Node with the error, shows \"Uncaught (in promise)\" in browsers, and ends a run in this app. `await` the call, return it, or add `.catch`.",
+          "text": "Calling an async function and ignoring the promise it returns hides its failure: nothing waits for it, so the code after the call carries on. A rejection that nothing handles is reported only after the current code and its microtasks have run, so lines such as `end` print first; then it stops Node with the error, shows \"Uncaught (in promise)\" in browsers, and ends a run in this app. `await` the call, return it, or add `.catch`.",
           "code": "async function f() { throw new Error('x'); }\nf();\nconsole.log('still runs');"
         },
         {
@@ -6993,7 +6993,7 @@
         {
           "kind": "explain",
           "title": "toJSON and the replacer",
-          "text": "An object with a `toJSON()` method is written as whatever that method returns; this is how a Date becomes text. The second argument of `stringify` is a replacer. A function `(key, value) => ...` is called for every property, and what it returns is written instead; returning `undefined` leaves the property out. An array of names, such as `['id', 'total']`, keeps only those properties. In the example `price.toJSON()` writes the cents as a string like \"19.99\", the array keeps `id` and `total`, and the function drops `secret`.",
+          "text": "An object with a `toJSON()` method is written as whatever that method returns; this is how a Date becomes text. The second argument of `stringify` is a replacer. A function `(key, value) => ...` is called for every property, and what it returns is written instead; returning `undefined` leaves the property out. An array of names, such as `['id', 'total']`, keeps only those properties, at every level, and after `toJSON` has run: a name inside a `toJSON` result must be listed too. In the example `price.toJSON()` writes the cents as a string like \"19.99\", the array keeps `id` and `total`, and the function drops `secret`.",
           "code": "const price = { cents: 1999, toJSON() { return (this.cents / 100).toFixed(2); } };\nconst order = { id: 7, total: price, secret: 'x' };\nconsole.log(JSON.stringify(order));\nconsole.log(JSON.stringify(order, ['id', 'total']));\nconsole.log(JSON.stringify(order, (key, value) => (key === 'secret' ? undefined : value)));"
         },
         {
@@ -7224,13 +7224,13 @@
         {
           "kind": "explain",
           "title": "Capture groups",
-          "text": "Parentheses in a pattern capture the part of the text they match. `pattern.exec(text)` returns an array for the first match, or `null` when there is none: item 0 is the whole match, item 1 the first group, item 2 the second, and so on. `text.match(pattern)` gives the same result for a pattern without the `g` flag. In the example, the whole match is item-42 and the group captured just the digits, 42. Captured parts are strings, or `undefined` for a group that did not take part in the match (as in `/(a)?b/.exec('b')`).",
+          "text": "Parentheses in a pattern capture the part of the text they match. `pattern.exec(text)` returns an array for the first match, or `null` when there is none: item 0 is the whole match, item 1 the first group, item 2 the second, and so on. `text.match(pattern)` gives the same result for a pattern without the `g` flag. In the example, the whole match is item-42 and the group captured just the digits, 42. Captured parts are strings, or `undefined` for a group that did not take part in the match (as in `/(a)?b/.exec('b')`); `join` writes `undefined` as an empty string.",
           "code": "const m = /^item-(\\d+)$/.exec('item-42');\nconsole.log(m[0], m[1], typeof m[1]);\nconsole.log(/^item-(\\d+)$/.exec('item-x'));"
         },
         {
           "kind": "explain",
           "title": "Greedy, lazy and replace",
-          "text": "Counts are greedy: they match as much text as they can while the rest of the pattern still matches. So in `<li>apple</li><li>pear</li>`, the pattern `<li>(.+)<\\/li>` lets `.+` run on to the last `</li>`, capturing apple</li><li>pear. (`\\/` is a slash inside a pattern.) Adding `?` makes a count lazy, matching as little as possible: `(.+?)` captures apple. `text.replace(pattern, replacement)` swaps each match: in the replacement, `$1` stands for group 1; with a function instead, its result is used, so `(n) => n * 2` doubles every number. Without `g`, only the first match is replaced.",
+          "text": "Counts are greedy: they match as much text as they can while the rest of the pattern still matches. So in `<li>apple</li><li>pear</li>`, the pattern `<li>(.+)<\\/li>` lets `.+` run on to the last `</li>`, capturing apple</li><li>pear. (`\\/` is a slash inside a pattern.) Adding `?` makes a count lazy, matching as little as possible: `(.+?)` captures apple. `text.replace(pattern, replacement)` swaps each match: in the replacement, `$1` stands for group 1; with a function instead, it is called as `(match, group1, group2, ...)` and its result is used, so `(n) => n * 2` doubles every number. Without `g`, only the first match is replaced.",
           "code": "const html = '<li>apple</li><li>pear</li>';\nconsole.log(html.match(/<li>(.+)<\\/li>/)[1]);\nconsole.log(html.match(/<li>(.+?)<\\/li>/)[1]);\nconsole.log(html.replace(/<li>(.+?)<\\/li>/g, '[$1]'));\nconsole.log('a1b22'.replace(/\\d+/g, (n) => n * 2));"
         },
         {
@@ -7242,7 +7242,7 @@
         {
           "kind": "explain",
           "title": "Reading real patterns",
-          "text": "Real patterns, such as those in marked, combine a few more pieces. `a|b` matches a or b. `(?:...)` groups without capturing, so it takes no group number. `[^\\/\\s]` is any character except slash and whitespace. `\\b` matches a word edge. `(?=x)` requires x to follow and `(?!x)` forbids it, without using up text. `\\1` repeats what group 1 matched. `\\.`, `\\(`, `\\[` match the literal character. `[\\s\\S]` matches any character, line breaks included. The `m` flag lets `^` and `$` match at every line, and `s` lets `.` match line breaks.",
+          "text": "Real patterns, such as those in marked, combine a few more pieces. `a|b` matches a or b. `(?:...)` groups without capturing, so it takes no group number. `[^\\/\\s]` is any character except slash and whitespace, and a `-` first or last in a class, as in `[\\w-]`, is a plain hyphen. `\\b` matches a word edge. `(?=x)` requires x to follow and `(?!x)` forbids it, without using up text. `\\1` repeats what group 1 matched. `\\.`, `\\(`, `\\[` match the literal character. `[\\s\\S]` matches any character, line breaks included. The `m` flag lets `^` and `$` match at every line, and `s` lets `.` match line breaks.",
           "code": "const url = /^(?:https?|ftp):\\/\\/([^\\/\\s]+)/;\nconsole.log(url.exec('ftp://host.org/x')[1], url.test('mailto:a@b'));\nconsole.log('cat concat'.match(/\\bcat\\b/g).length, /^(\\w)\\1/.test('aab'));\nconsole.log(/\\d+(?=%)/.exec('50% of 80')[0], /foo(?!bar)/.test('foobar'));\nconsole.log(/a[\\s\\S]c/.test('a\\nc'), /^b$/m.test('a\\nb\\nc'), /a.c/s.test('a\\nc'));"
         },
         {
@@ -7425,7 +7425,7 @@
         {
           "kind": "explain",
           "title": "UTC parts and months from 0",
-          "text": "`Date.UTC(year, month, day)` gives the milliseconds for a UTC date, and months count from 0: January is 0, February 1, December 11. `getUTCMonth()` and `setUTCMonth()` read and change the month in UTC (`getMonth()` and friends use the machine's time zone instead). Setting a day that doesn't exist rolls over: 31 January plus one month asks for 31 February, and 2024's February has 29 days, so it becomes 2 March. Setters change the date itself, so copy first with `new Date(d.getTime())` to keep the original. `toISOString().slice(0, 10)` keeps the YYYY-MM-DD part.",
+          "text": "`Date.UTC(year, month, day)` gives the milliseconds for a UTC date, and months count from 0: January is 0, February 1, December 11. `getUTCMonth()` and `setUTCMonth()` read and change the month in UTC, and `getUTCDate()` and `setUTCDate()` the day of the month (`getMonth()` and friends use the machine's time zone instead). Setting a day that doesn't exist rolls over: 31 January plus one month asks for 31 February, and 2024's February has 29 days, so it becomes 2 March. Setters change the date itself, so copy first with `new Date(d.getTime())` to keep the original. `toISOString().slice(0, 10)` keeps the YYYY-MM-DD part.",
           "code": "const due = new Date(Date.UTC(2024, 0, 31));\nconst next = new Date(due.getTime());\nnext.setUTCMonth(next.getUTCMonth() + 1);\nconsole.log(next.toISOString().slice(0, 10), due.toISOString().slice(0, 10));\nconsole.log(new Date('2024-05-01').getTime() === Date.UTC(2024, 4, 1));"
         },
         {
@@ -7615,12 +7615,12 @@
           "kind": "explain",
           "title": "Reading an unfamiliar repo",
           "text": "Start at `package.json`. `main` names the entry file (`exports` replaces it when present; bundlers also read `module`), `scripts` shows how the tests run, `dependencies` are needed to run the code and `devDependencies` only to build and test it, and `src` is source while `lib` or `dist` is built output. Then follow one call at a time from the entry: list each function the value passes through, in call order, including a factory and the lookup it calls, and skip helpers that never touch it. In the example the trace is `handle > parse > clean`; `unused` never runs. For shared state, search for every write to the variable and ask if each also resets what was built from it.",
-          "code": "const log = [];\nconst clean = (s) => (log.push('clean'), s.trim());\nconst parse = (s) => (log.push('parse'), clean(s).split('='));\nconst handle = (s) => (log.push('handle'), parse(s)[0]);\nconst unused = () => log.push('unused');\nconsole.log(handle(' a=1 '), log.join(' > '));"
+          "code": "const log = [];\nconst clean = (s) => { log.push('clean'); return s.trim(); };\nconst parse = (s) => { log.push('parse'); return clean(s).split('='); };\nconst handle = (s) => { log.push('handle'); return parse(s)[0]; };\nconst unused = () => log.push('unused');\nconsole.log(handle(' a=1 '), log.join(' > '));"
         },
         {
           "kind": "explain",
           "title": "Tests are the specification",
-          "text": "A test file says what the code is meant to do. Each test has a title, a call and an expected value: `t.deepEqual(parse('a=1'), { a: '1' }, 'splits pairs')` reads as \"parse turns `a=1` into `{ a: '1' }`\". Read the titles first. Each names a behaviour, and the unusual ones name edge cases such as an empty value or a repeated key. When a test and the code disagree, the test is the specification, so the code is the likely bug. `tape`, `node:test` and `mocha` differ only in the words around title, call and expected value. In the example the last test fails: the title says `parse('a').a` should be an empty string.",
+          "text": "A test file says what the code is meant to do. Each test has a title, a call and an expected value: `t.deepEqual(parse('a=1'), { a: '1' }, 'splits pairs')` reads as \"parse turns `a=1` into `{ a: '1' }`\". Read the titles first. Each names a behaviour, and the unusual ones name edge cases such as an empty value or a repeated key. When a test and the code disagree, the test is the specification, so the code is the likely bug. `tape`, `node:test` and `mocha` differ only in the words around title, call and expected value. `Object.fromEntries(pairs)` builds an object from `[key, value]` pairs. In the example the last test fails: the title says `parse('a').a` should be an empty string.",
           "code": "const test = (title, ok) => console.log(ok ? 'pass' : 'FAIL', title);\nconst parse = (s) => Object.fromEntries(s.split('&').map((p) => p.split('=')));\ntest('splits pairs on &', parse('a=1&b=2').b === '2');\ntest('an empty value is an empty string', parse('a=').a === '');\ntest('a repeated key keeps the last value', parse('a=1&a=2').a === '2');\ntest('a key without = is an empty string', parse('a').a === '');"
         },
         {
@@ -7632,7 +7632,7 @@
         {
           "kind": "explain",
           "title": "Collect first, resolve later",
-          "text": "Some work needs facts that arrive later in the input: in Markdown a link `[text][ref]` can appear before the line `[ref]: url` that defines it, so resolving at once sees an incomplete table. Use two phases. Walk the input once, record the definitions and `push` each line that needs one onto a queue. Afterwards drain the queue: `while ((item = queue.shift()) !== undefined)` takes items from the front until none is left. The marked repo does this with its `inlineQueue`. A list handed over empty and filled later gives the same trap: read it only after the first phase has finished.",
+          "text": "Some work needs facts that arrive later in the input: in Markdown a link `[text][ref]` can appear before the line `[ref]: url` that defines it, so resolving at once sees an incomplete table. Use two phases. Walk the input once, record the definitions and `push` each line that needs one onto a queue. Afterwards drain the queue: `while ((item = queue.shift()) !== undefined)` takes items from the front until none is left. The `replace` callback receives `(match, group1)`, and returning nothing writes the text undefined. The marked repo does this with its `inlineQueue`. A list handed over empty and filled later gives the same trap: read it only after the first phase has finished.",
           "code": "const defs = {};\nconst queue = [];\nconst out = [];\nfunction line(text) {\n  const def = /^\\[(\\w+)\\]: (\\S+)$/.exec(text);\n  if (def) defs[def[1]] = def[2];\n  else queue.push(text);\n}\n['see [a]', '[a]: x.com', 'and [a]'].forEach(line);\nlet item;\nwhile ((item = queue.shift()) !== undefined) out.push(item.replace(/\\[(\\w+)\\]/, (m, id) => defs[id]));\nconsole.log(out.join(' | '));"
         },
         {
@@ -7851,18 +7851,18 @@
           "kind": "explain",
           "title": "Events: on, once and emit",
           "text": "Many Node objects report what happens through events. An `EventEmitter` (from `node:events`) keeps listener functions by event name: `on(name, fn)` adds one and `emit(name, ...args)` calls them. `emit` is synchronous: it runs every listener for that name, in the order they were added, before it returns. It ignores what they return and gives back `true` if any listener ran, `false` if none did, and an event nobody listens to is simply lost. `once` adds a listener that is removed just before its first call; `off(name, fn)` removes one. Names are plain strings, with no typed interface as in Java. The Run box has no Node modules, so the 6-line `Emitter` below follows the same rules.",
-          "code": "class Emitter {\n  fns = {};\n  on(n, f) { (this.fns[n] ||= []).push(f); return this; }\n  once(n, f) { const w = (...a) => { this.fns[n] = this.fns[n].filter((g) => g !== w); f(...a); }; return this.on(n, w); }\n  emit(n, ...a) { const l = this.fns[n] || []; l.slice().forEach((f) => f(...a)); return l.length > 0; }\n}\nconst hub = new Emitter();\nhub.on('ping', (n) => console.log('A', n));\nhub.once('ping', (n) => console.log('B', n));\nhub.on('ping', (n) => console.log('C', n));\nconsole.log(hub.emit('ping', 1));\nconsole.log(hub.emit('ping', 2), hub.emit('quiet'));"
+          "code": "class Emitter {\n  fns = {};\n  // (x ||= []) stores [] only if x is falsy, then gives back x\n  on(n, f) { (this.fns[n] ||= []).push(f); return this; }\n  once(n, f) { const w = (...a) => { this.fns[n] = this.fns[n].filter((g) => g !== w); f(...a); }; return this.on(n, w); }\n  emit(n, ...a) { const l = this.fns[n] || []; l.slice().forEach((f) => f(...a)); return l.length > 0; }\n}\nconst hub = new Emitter();\nhub.on('ping', (n) => console.log('A', n));\nhub.once('ping', (n) => console.log('B', n));\nhub.on('ping', (n) => console.log('C', n));\nconsole.log(hub.emit('ping', 1));\nconsole.log(hub.emit('ping', 2), hub.emit('quiet'));"
         },
         {
           "kind": "explain",
           "title": "Bytes and Buffer",
-          "text": "Files and networks carry bytes, whole numbers from 0 to 255, not text. Node's `Buffer` is a fixed-length run of bytes (like Python's `bytes` or Java's `byte[]`), a subclass of `Uint8Array`: `buf[i]` is a number and `buf.length` counts bytes. `Buffer.from('héllo')` encodes text as UTF-8 and `buf.toString()` decodes it. A character beyond plain ASCII takes 2 to 4 bytes, so `'héllo'.length` is 5 but its buffer has 6 bytes. Stream chunks can be cut inside a character, and decoding half of one gives the replacement character �, so join first with `Buffer.concat([a, b])`, then decode once. The Run box has no `Buffer`, so the example uses `TextEncoder`, `TextDecoder` and a small `concat`.",
-          "code": "const concat = (list) => Uint8Array.from(list.flatMap((c) => [...c])); // like Buffer.concat\nconst bytes = new TextEncoder().encode('héllo');\nconsole.log('héllo'.length, bytes.length, bytes[1]);\nconst [a, b] = [bytes.subarray(0, 2), bytes.subarray(2)];\nconst dec = new TextDecoder();\nconsole.log(dec.decode(a) + '|' + dec.decode(b));\nconsole.log(dec.decode(concat([a, b])));"
+          "text": "Files and networks carry bytes (numbers 0 to 255), not text. Node's `Buffer` is a fixed-length run of bytes, a `Uint8Array` like Java's `byte[]`: `buf[i]` is a number and `buf.length` counts bytes. `Buffer.from('héllo')` encodes text as UTF-8 and `buf.toString()` decodes it. UTF-8 uses 1 byte for ASCII, 2 for é, 3 for € or ☕ and 4 for an emoji, so `'héllo'.length` is 5 but its buffer has 6 bytes. `length` counts UTF-16 units: 1 for ☕, 2 for an emoji. A stream chunk can end inside a character, and decoding half gives the replacement character �, so join with `Buffer.concat([a, b])` first. The Run box has no `Buffer`: the example uses `TextEncoder`, `TextDecoder` and a small `concat`.",
+          "code": "const concat = (list) => Uint8Array.from(list.flatMap((c) => [...c])); // like Buffer.concat: flatMap maps each chunk to its bytes and joins them\nconst bytes = new TextEncoder().encode('héllo');\nconsole.log('héllo'.length, bytes.length, bytes[1]);\nconst [a, b] = [bytes.subarray(0, 2), bytes.subarray(2)]; // subarray(i, j): a view of bytes i up to j\nconst dec = new TextDecoder();\nconsole.log(dec.decode(a) + '|' + dec.decode(b));\nconsole.log(dec.decode(concat([a, b])));"
         },
         {
           "kind": "explain",
           "title": "Streams, chunks and pipe",
-          "text": "A stream moves data in pieces called chunks, so a large file or upload never has to fit in memory at once. A Readable is a source: it emits `'data'` for each chunk and `'end'` when none are left. A Writable is a destination: it takes `write(chunk)` calls, then `end()`, and emits `'finish'` once everything is handed on. A Duplex is both, and a Transform is a Duplex that changes data passing through. `source.pipe(dest)` connects them: each chunk goes to `dest.write`, and the source's `'end'` calls `dest.end()`. The example wires that by hand; real pipes also apply backpressure, pausing the source when `write` returns `false` until the destination emits `'drain'`.",
+          "text": "A stream moves data in pieces called chunks, so a large file or upload never has to fit in memory at once. A Readable is a source: it emits `'data'` for each chunk and `'end'` when none are left. A Writable is a destination: it takes `write(chunk)` calls, then `end()`, and emits `'finish'` once everything is handed on. A Duplex is both, and a Transform is a Duplex that changes data passing through. `source.pipe(dest)` connects them: each chunk goes to `dest.write`, and the source's `'end'` calls `dest.end()`. The example wires that by hand; real pipes add backpressure: `write` returns `false` when the destination is full (it still keeps the chunk), and the source pauses until `'drain'`.",
           "code": "class Emitter {\n  fns = {};\n  on(n, f) { (this.fns[n] ||= []).push(f); }\n  emit(n, ...a) { (this.fns[n] || []).forEach((f) => f(...a)); }\n}\nconst dest = { text: '', write(c) { this.text += c.toUpperCase(); }, end() { console.log(this.text); } };\nconst source = new Emitter();\nsource.on('data', (c) => { console.log('data', c); dest.write(c); });\nsource.on('end', () => { console.log('end'); dest.end(); });\n['ab', 'cd'].forEach((c) => source.emit('data', c));\nsource.emit('end');"
         },
         {
@@ -8436,7 +8436,7 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Fill the blank with one operator so the program prints `Total: 12`.\n```js\nconsole.log('Total:', 3 ___ 4);\n```",
+      "prompt": "Fill the blank with one arithmetic symbol so the program prints `Total: 12`.\n```js\nconsole.log('Total:', 3 ___ 4);\n```",
       "answerKey": {
         "blanks": [
           [
@@ -8963,7 +8963,7 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Fill the blank so that both 'tue' and 'thu' print Class. The day is 'thu' now.\n```js\nconst day = 'thu';\nswitch (day) {\n  case 'tue':\n  ___:\n    console.log('Class');\n    break;\n  default:\n    console.log('Free');\n}\n```",
+      "prompt": "Fill the blank so that both 'tue' and 'thu' print Class. The day is 'thu' now. Type the whole label, the word `case` included.\n```js\nconst day = 'thu';\nswitch (day) {\n  case 'tue':\n  ___:\n    console.log('Class');\n    break;\n  default:\n    console.log('Free');\n}\n```",
       "answerKey": {
         "blanks": [
           [
@@ -8998,7 +8998,7 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Fill the blank so the loop counts down: 5, 4, 3, 2, 1, one per line.\n```js\nfor (let i = 5; i > 0; ___) {\n  console.log(i);\n}\n```",
+      "prompt": "Fill the blank so the loop counts down: 5, 4, 3, 2, 1, one per line. Any spelling that takes 1 off `i` is accepted.\n```js\nfor (let i = 5; i > 0; ___) {\n  console.log(i);\n}\n```",
       "answerKey": {
         "blanks": [
           [
@@ -10465,7 +10465,7 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "`load` has returned and no other variable refers to `rows`. Which statement about `rows` is true?\n\n```js\nfunction load() {\n  const rows = new Array(1000).fill(0);\n  return { size: () => rows.length, grow: () => rows.push(0) };\n}\nconst api = load();\n```",
+      "prompt": "`load` has returned and no other variable refers to `rows` (`new Array(1000).fill(0)` makes a list of 1000 zeros). Which statement about `rows` is true?\n\n```js\nfunction load() {\n  const rows = new Array(1000).fill(0);\n  return { size: () => rows.length, grow: () => rows.push(0) };\n}\nconst api = load();\n```",
       "choices": [
         "It is freed as soon as `load` returns, because the function has finished",
         "It is copied into `api.size`, so `api.grow()` would not change what `api.size()` reports",
@@ -11316,7 +11316,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "The words should be counted, so this should print 2, but it throws a TypeError. Click the line responsible.\n\n```js\nconst counts = [\"b\", \"a\", \"b\"].reduce((m, w) => {\n  m.set(w, (m.get(w) ?? 0) + 1);\n}, new Map());\nconsole.log(counts.get(\"b\"));\n```",
+      "prompt": "The words should be counted, so this should print 2, but it throws a TypeError. Click the one statement in the callback body that must hand its result on.\n\n```js\nconst counts = [\"b\", \"a\", \"b\"].reduce((m, w) => {\n  m.set(w, (m.get(w) ?? 0) + 1);\n}, new Map());\nconsole.log(counts.get(\"b\"));\n```",
       "answerKey": {
         "lines": [
           2
@@ -11663,7 +11663,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "Only an empty text should give `0`; any other error must reach the caller, which prints its name. The code prints `0` and then nothing. Click the line that makes every error give `0`.\n\n```js\nfunction parse(text) {\n  if (text === '') throw new RangeError('empty');\n  return JSON.parse(text).items.length;\n}\nfunction count(text) {\n  try {\n    return parse(text);\n  } catch (e) {\n    return 0;\n  }\n}\nconsole.log(count(''));\ntry { count('{}'); } catch (e) { console.log(e.name); }\n```",
+      "prompt": "Only an empty text should give `0`; any other error must reach the caller, which prints its name. The code prints `0` and then nothing. Click the line that returns `0` for every error.\n\n```js\nfunction parse(text) {\n  if (text === '') throw new RangeError('empty');\n  return JSON.parse(text).items.length;\n}\nfunction count(text) {\n  try {\n    return parse(text);\n  } catch (e) {\n    return 0;\n  }\n}\nconsole.log(count(''));\ntry { count('{}'); } catch (e) { console.log(e.name); }\n```",
       "answerKey": {
         "lines": [
           9
@@ -11910,7 +11910,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "`parseAll` should call its callback exactly once. For `[\"1\", \"x\"]` it should print only `error bad x`, but it prints a second line as well. Click the line responsible.\n\n```js\nfunction parseAll(items, callback) {\n  const out = [];\n  for (const text of items) {\n    const n = Number(text);\n    if (Number.isNaN(n)) callback(new Error(\"bad \" + text));\n    out.push(n);\n  }\n  callback(null, out);\n}\nparseAll([\"1\", \"x\"], (err, out) => {\n  if (err) console.log(\"error \" + err.message);\n  else console.log(out.join());\n});\n```",
+      "prompt": "`parseAll` should call its callback exactly once. For `[\"1\", \"x\"]` it should print only `error bad x`, but it prints a second line as well. Click the line that lets the loop carry on after reporting the error.\n\n```js\nfunction parseAll(items, callback) {\n  const out = [];\n  for (const text of items) {\n    const n = Number(text);\n    if (Number.isNaN(n)) callback(new Error(\"bad \" + text));\n    out.push(n);\n  }\n  callback(null, out);\n}\nparseAll([\"1\", \"x\"], (err, out) => {\n  if (err) console.log(\"error \" + err.message);\n  else console.log(out.join());\n});\n```",
       "answerKey": {
         "lines": [
           5
@@ -12305,7 +12305,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "After saving and reloading a session, `loaded.ids` should be a list holding both ids, so the program should print `2`. It prints `undefined`. Click the line where the ids are lost.\n\n```js\nconst session = { user: \"ari\", ids: new Set([1, 2]) };\nconst saved = JSON.stringify(session);\nconst loaded = JSON.parse(saved);\nconsole.log(loaded.ids.length);\n```",
+      "prompt": "After saving and reloading a session, `loaded.ids` should be a list holding both ids, so the program should print `2`. It prints `undefined`. Click the line whose result already has the ids wrong.\n\n```js\nconst session = { user: \"ari\", ids: new Set([1, 2]) };\nconst saved = JSON.stringify(session);\nconst loaded = JSON.parse(saved);\nconsole.log(loaded.ids.length);\n```",
       "answerKey": {
         "lines": [
           2
@@ -12891,7 +12891,7 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "What does the program print: the number of characters, then the number of bytes? Answer with two numbers separated by a space.\n\n```js\nconst price = '€5 ☕';\nconst bytes = new TextEncoder().encode(price);\nconsole.log(price.length, bytes.length);\n```",
+      "prompt": "What does the program print: `length` (UTF-16 units), then the number of UTF-8 bytes? Answer with two numbers separated by a space.\n\n```js\nconst price = '€5 ☕';\nconst bytes = new TextEncoder().encode(price);\nconsole.log(price.length, bytes.length);\n```",
       "answerKey": {
         "accept": [
           "4 8",

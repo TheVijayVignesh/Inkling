@@ -926,7 +926,7 @@ export default [
       {
         key: 'f',
         type: 'spot_error',
-        prompt: q('The words should be counted, so this should print 2, but it throws a TypeError. Click the line responsible.', colReduce),
+        prompt: q('The words should be counted, so this should print 2, but it throws a TypeError. Click the one statement in the callback body that must hand its result on.', colReduce),
         answerKey: { lines: [2] },
         difficulty: 4,
         hints: ['A `reduce` callback must return the accumulator, and `set` returns the Map it was called on.'],
@@ -1284,7 +1284,7 @@ export default [
       {
         key: 'g',
         type: 'spot_error',
-        prompt: q('Only an empty text should give `0`; any other error must reach the caller, which prints its name. The code prints `0` and then nothing. Click the line that makes every error give `0`.', errSwallow),
+        prompt: q('Only an empty text should give `0`; any other error must reach the caller, which prints its name. The code prints `0` and then nothing. Click the line that returns `0` for every error.', errSwallow),
         answerKey: { lines: [9] },
         difficulty: 4,
         hints: [],
