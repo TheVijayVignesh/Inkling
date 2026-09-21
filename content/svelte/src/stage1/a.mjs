@@ -1353,7 +1353,7 @@ export default [
       {
         key: 'h',
         type: 'short_answer',
-        prompt: `The page has just loaded. Create is clicked, then Add is clicked. What is the last line the console shows?\n\n${F(tagsApp)}`,
+        prompt: `\`$effect(() => ...)\` runs its function after the page updates and again whenever a \`$state\` it read changes; the Effects lesson in this chapter explains it. The page has just loaded. Create is clicked, then Add is clicked. What is the last line the console shows?\n\n${F(tagsApp)}`,
         answerKey: { accept: ['tags 1'], match: 'text' },
         difficulty: 5,
         hints: ['The effect read \`user.tags\` even while the key was missing, and an array assigned into state later is a proxy too.'],
@@ -1561,7 +1561,7 @@ export default [
       {
         key: 'g',
         type: 'short_answer',
-        prompt: `The page has just loaded; the four console lines it logged do not count. The user clicks Add three times. How many console lines do the three clicks add in total?\n\n${F(gateChain)}`,
+        prompt: `\`$effect(() => ...)\` runs its function after the page updates and again whenever a \`$state\` it read changes; the Effects lesson in this chapter explains it. The page has just loaded; the four console lines it logged do not count. The user clicks Add three times. How many console lines do the three clicks add in total?\n\n${F(gateChain)}`,
         answerKey: { accept: ['8'], match: 'number' },
         difficulty: 4,
         hints: ['Follow each click down the chain: a derived value that comes out equal to its old value stops the update there, so the lines after it are not logged.'],
@@ -1580,7 +1580,7 @@ export default [
       {
         key: 'h',
         type: 'multi_select',
-        prompt: `The page is freshly loaded each time and logs \`cart 2\` and \`size 2\` once. Which single clicks make the console log one more line?\n\n${F(writeGate)}`,
+        prompt: `\`$effect(() => ...)\` runs its function after the page updates and again whenever a \`$state\` it read changes; the Effects lesson in this chapter explains it. The page is freshly loaded each time and logs \`cart 2\` and \`size 2\` once. Which single clicks make the console log one more line?\n\n${F(writeGate)}`,
         choices: ['A: \`cart.items = 2\`', 'B: \`size = Number(\'2\')\`', 'C: \`cart = { items: 2 }\`', 'D: \`cart.items += 1\`', 'E: \`size = \'2\'\`'],
         answerKey: { correct: [2, 3, 4] },
         difficulty: 5,

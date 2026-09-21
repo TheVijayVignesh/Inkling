@@ -902,7 +902,7 @@
         {
           "kind": "explain",
           "title": "What the compiler makes of a component",
-          "text": "Svelte is a compiler: each `.svelte` file becomes a JavaScript function, and mounting calls it once per instance. Clicking never calls it again. For the browser, `$state(0)` becomes a signal, `$.state(0)`; a read becomes `$.get(count)` and `count++` becomes `$.update(count)`. The markup becomes a template cloned once, plus a small effect that rewrites just the one text node. A `click` handler uses `$.delegated`: one listener at the page root serves them all. There is no virtual DOM to compare. For the server the same file compiles to plain code: `count` is 0, nothing is tracked, the markup becomes a string. The comment shows part of the browser build; the `$.` names are internal.",
+          "text": "Svelte is a compiler: each `.svelte` file becomes a JavaScript function, and mounting calls it once per instance. Clicking never calls it again. For the browser, `$state(0)` becomes a signal (a value that tracks what reads it), `$.state(0)`; a read becomes `$.get(count)` and `count++` becomes `$.update(count)`. The markup becomes a template cloned once, plus a small effect that rewrites just the one text node. `$.delegated` is one page-root listener for clicks. Nothing compares an old page with a new one. For the server the same file compiles to plain code: `count` is 0, nothing is tracked, the markup becomes a string. The comment shows part of the browser build; the `$.` names are internal.",
           "code": "<script>\n  let count = $state(0);\n</script>\n\n<button onclick={() => count++}>{count}</button>\n\n<!-- the browser build, in part:\n  let count = $.state(0);\n  $.template_effect(() => $.set_text(text, $.get(count)));\n  $.delegated('click', button, () => $.update(count));\n-->"
         },
         {
@@ -1599,7 +1599,7 @@
         {
           "kind": "explain",
           "title": "Push, then pull",
-          "text": "A write does not recompute anything by itself. It pushes a mark: effects that read the state are scheduled, and the derived values downstream are marked as possibly stale. The pull comes later: when an effect runs and reads a derived value, Svelte first brings the derived values it depends on up to date, once each, in dependency order. So an effect never sees `a` new and `b` old. If a recomputed value equals the old one (`===`), nothing after it runs. Writes pass the same gate: `n = 2` when `n` is 2 changes nothing, but `'2'` is not `2`, and a new object never equals the old one. In the example, each click logs a, b, c once, then the effect.",
+          "text": "A write recomputes nothing by itself. It pushes a mark: effects reading the state are scheduled, and derived values downstream are marked possibly stale. The pull comes later: when an effect (`$effect(() => ...)` runs after the page updates, and again when a `$state` it read changes; see the Effects lesson) reads a derived value, Svelte brings the derived values it depends on up to date, once each. So an effect never sees `a` new and `b` old. If a recomputed value equals the old one (`===`), nothing after it runs. Writes pass the same gate: `n = 2` when `n` is 2 changes nothing, but `'2'` is not `2`, and a new object never equals the old one. Each click logs a, b, c once, then the effect.",
           "code": "<script>\n  const log = (name, v) => (console.log(name), v);\n  let n = $state(1);\n  const a = $derived(log('a', n + 1));\n  const b = $derived(log('b', n * 2));\n  const c = $derived(log('c', a + b));\n  $effect(() => console.log('effect', c));\n</script>\n\n<button onclick={() => n++}>Go</button>"
         },
         {
@@ -1789,7 +1789,7 @@
         {
           "kind": "explain",
           "title": "Updates are batched",
-          "text": "Writing state does not run effects at once. Svelte marks what is affected and queues one update, a promise callback that runs after your handler. Several writes cost one update, and effects see the final value: the example logs `effect 2` once, never 1. In the update the page changes first, then each `$effect` runs, a child's before its parent's. Until then the page is stale (`page 0`). In an `async` function, `await tick()` waits for the update; `flushSync()` from 'svelte' runs it now (`now 2`). The update is queued at the first write, so a promise callback you queue after it sees the new page. There is no dependency list to keep in step: an effect tracks what it read last time.",
+          "text": "Writing state does not run effects at once. Svelte marks what is affected and queues one update, a promise callback that runs after your handler. Several writes cost one update, and effects see the final value: the example logs `effect 2` once, never 1. In the update the page changes first, then each `$effect` runs, a child's before its parent's (also when it arrives as a prop). Until then the page is stale (`page 0`). In an `async` function, `await tick()` waits for the update; `flushSync()` from 'svelte' runs it now (`now 2`). The update is queued at the first write, so a promise callback you queue after it sees the new page. No dependency list is needed: an effect tracks what it read.",
           "code": "<script>\n  import { flushSync } from 'svelte';\n  let n = $state(0);\n  let out;\n  $effect(() => console.log('effect', n));\n</script>\n<button onclick={() => {\n  n = 1;\n  n = 2;\n  console.log('page', out.textContent);\n  flushSync();\n  console.log('now', out.textContent);\n}}>Go</button>\n<p bind:this={out}>{n}</p>"
         },
         {
@@ -3607,13 +3607,13 @@
         {
           "kind": "explain",
           "title": "What is in a SvelteKit project",
-          "text": "A SvelteKit app is an ordinary npm project. `npm run dev` starts a development server that updates as you edit; `npm run build` makes the production version, and `npm run preview` serves it locally (in Node, not on your host). Only `src/routes` (pages and endpoints) and `src/app.html` (the page template every response is poured into) are required. Everything else is optional: `src/lib` for shared code, `src/params.js` for route matchers, `src/hooks.server.js`, `src/env.js` for settings, `static` for files served as they are (such as `robots.txt`), and `vite.config.js`, where SvelteKit 3 keeps its configuration. `.svelte-kit` is generated output: ignore it.",
+          "text": "A SvelteKit app is an ordinary npm project (npm is Node's package manager). `npm run dev` starts a development server that updates as you edit; `npm run build` makes the production version, and `npm run preview` serves it locally. Only `src/routes` and `src/app.html` (the page template) are required. Everything else is optional: `src/lib` for shared code, `src/params.js` for route matchers, `src/hooks.server.js`, `src/env.js` for settings, `static` for files served as they are (such as `robots.txt`), and `vite.config.js`, where SvelteKit 3 keeps its configuration (Vite is the build tool underneath). `.svelte-kit` is generated output that `dev` and `build` rebuild, so it can be deleted.",
           "code": "my-app/\n├── src/\n│   ├── routes/         pages, layouts, endpoints\n│   ├── lib/            shared code\n│   ├── params.js       route matchers\n│   ├── env.js          environment variables\n│   ├── hooks.server.js\n│   └── app.html        page template\n├── static/             files served as they are\n├── package.json        scripts, dependencies, \"imports\"\n└── vite.config.js     SvelteKit options, adapter"
         },
         {
           "kind": "explain",
           "title": "Route files, together",
-          "text": "One URL can involve several route files, each with one job. `+page.svelte` draws the page; `+page.js` (runs on the server, then in the browser) or `+page.server.js` (server only) supplies its `data`, and the server file also holds form `actions`. `+layout` files do the same for everything below a folder, `+error.svelte` draws failures, and `+server.js` answers with data instead of a page. It may sit beside a `+page.svelte`: a browser page request (its accept header prefers text/html) goes to the page, other requests go to `+server.js`, and PUT, PATCH and DELETE always do. `.server` files never reach the browser.",
+          "text": "One URL can involve several route files, each with one job. `+page.svelte` draws the page; `+page.js` (runs on the server, then in the browser) or `+page.server.js` (server only) supplies its `data`, and the server file also holds form `actions`. `+layout` files do the same for everything below a folder, `+error.svelte` draws failures, and `+server.js` answers with data instead of a page. It may sit beside a `+page.svelte`: a browser page request (its `Accept` header, which lists the content types the sender wants, puts text/html first) goes to the page, other requests go to `+server.js`, and PUT, PATCH and DELETE always do. `.server` files never reach the browser.",
           "code": "src/routes/orders/\n├── +page.svelte        draws the table\n├── +page.server.js     load (data) and actions (forms)\n├── +server.js          POST handler for JSON clients\n└── +error.svelte       draws failures in this folder"
         },
         {
@@ -3631,13 +3631,13 @@
         {
           "kind": "explain",
           "title": "One request, start to finish",
-          "text": "Every request the server answers goes through the same steps. In production a cross-site form post is refused first (403). A `/__data.json` suffix marks a request for load data. `reroute` may rewrite the address; then the URL is matched to a route and a trailing slash is fixed. Now `handle` runs, and `resolve(event)` inside it does the rest: a `+server.js` handler answers, or the page runs its form action (for a POST) and its loads (in parallel unless one awaits `parent()`), then renders. A thrown error goes to `handleError`. Static files skip all this. `resolve` takes options: `transformPageChunk` edits the HTML (here it fills a `%lang%` placeholder), `preload` picks files to preload.",
+          "text": "Every request the server answers goes through the same steps. In production a cross-site form post is refused first (403). A `/__data.json` suffix marks a request for load data. `reroute` may rewrite the address; then the URL is matched to a route (so `event.route.id` is set) and a trailing slash is fixed. Now `handle` runs, and `resolve(event)` inside it does the rest: a `+server.js` handler answers, or the page runs its form action (for a POST) and its loads (in parallel unless one awaits `parent()`), then renders. A thrown error goes to `handleError`. Static files skip all this. `resolve` takes options: `transformPageChunk` edits the HTML (here it fills `%lang%`).",
           "code": "// src/hooks.server.js\nexport async function handle({ event, resolve }) {\n  console.log('in', event.url.pathname);\n  const response = await resolve(event, {\n    transformPageChunk: ({ html }) => html.replace('%lang%', 'en'),\n  });\n  console.log('out', response.status);\n  return response;\n}"
         },
         {
           "kind": "explain",
           "title": "Rendering options and the build",
-          "text": "By default a page is rendered twice: to HTML on the server, so it shows before any JavaScript arrives, and in the browser, which takes over that HTML (hydration). Page options exported from `+page.js` or a layout change this: `prerender = true` renders the page once, at build time (not with actions or `url.searchParams`); `ssr = false` sends an empty shell, rendered only in the browser; `csr = false` ships no JavaScript. `vite build` builds the server and browser code, then loads the app to analyse and prerender it. Prerendering crawls links from the entry pages; `prerender.entries` adds dynamic ones, and a broken link fails the build unless `prerender.handleHttpError` says otherwise.",
+          "text": "By default a page is rendered twice: to HTML on the server, so it shows before any JavaScript arrives, and in the browser, which takes over that HTML (hydration). Page options exported from `+page.js` or a layout change this: `prerender = true` renders the page once, at build time (not with actions or `url.searchParams`); `ssr = false` sends an empty shell, rendered in the browser; `csr = false` ships no JavaScript, so links load whole pages and `use:enhance` does nothing. `vite build` builds the server and browser code, then loads the app to analyse and prerender it. Prerendering crawls links from the entry pages; `prerender.entries` adds dynamic ones, and a broken link fails the build.",
           "code": "// src/routes/about/+page.js\nexport const prerender = true;\n\n// src/routes/app/+layout.js\nexport const ssr = false;\n\n// src/routes/legal/+page.js\nexport const csr = false;"
         },
         {
@@ -5234,7 +5234,7 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "The page has just loaded. Create is clicked, then Add is clicked. What is the last line the console shows?\n\n```svelte\n<script>\n  let user = $state({ name: 'Ana' });\n  $effect(() => console.log('tags', user.tags?.length));\n</script>\n\n<button onclick={() => (user.tags = [])}>Create</button>\n<button onclick={() => user.tags.push('a')}>Add</button>\n```",
+      "prompt": "`$effect(() => ...)` runs its function after the page updates and again whenever a `$state` it read changes; the Effects lesson in this chapter explains it. The page has just loaded. Create is clicked, then Add is clicked. What is the last line the console shows?\n\n```svelte\n<script>\n  let user = $state({ name: 'Ana' });\n  $effect(() => console.log('tags', user.tags?.length));\n</script>\n\n<button onclick={() => (user.tags = [])}>Create</button>\n<button onclick={() => user.tags.push('a')}>Add</button>\n```",
       "answerKey": {
         "accept": [
           "tags 1"
@@ -5530,7 +5530,7 @@
       ],
       "stage": 1,
       "type": "short_answer",
-      "prompt": "The page has just loaded; the four console lines it logged do not count. The user clicks Add three times. How many console lines do the three clicks add in total?\n\n```svelte\n<script>\n  const log = (name, v) => (console.log(name), v);\n  let n = $state(4);\n  const double = $derived(log('double', n * 2));\n  const big = $derived(log('big', double > 10));\n  const label = $derived(log('label', big ? 'BIG' : 'small'));\n  $effect(() => console.log('shows', label));\n</script>\n\n<button onclick={() => n++}>Add</button>\n```",
+      "prompt": "`$effect(() => ...)` runs its function after the page updates and again whenever a `$state` it read changes; the Effects lesson in this chapter explains it. The page has just loaded; the four console lines it logged do not count. The user clicks Add three times. How many console lines do the three clicks add in total?\n\n```svelte\n<script>\n  const log = (name, v) => (console.log(name), v);\n  let n = $state(4);\n  const double = $derived(log('double', n * 2));\n  const big = $derived(log('big', double > 10));\n  const label = $derived(log('label', big ? 'BIG' : 'small'));\n  $effect(() => console.log('shows', label));\n</script>\n\n<button onclick={() => n++}>Add</button>\n```",
       "answerKey": {
         "accept": [
           "8"
@@ -5549,7 +5549,7 @@
       ],
       "stage": 1,
       "type": "multi_select",
-      "prompt": "The page is freshly loaded each time and logs `cart 2` and `size 2` once. Which single clicks make the console log one more line?\n\n```svelte\n<script>\n  let cart = $state({ items: 2 });\n  let size = $state(2);\n  $effect(() => console.log('cart', cart.items));\n  $effect(() => console.log('size', size));\n</script>\n\n<button onclick={() => (cart.items = 2)}>A</button>\n<button onclick={() => (size = Number('2'))}>B</button>\n<button onclick={() => (cart = { items: 2 })}>C</button>\n<button onclick={() => (cart.items += 1)}>D</button>\n<button onclick={() => (size = '2')}>E</button>\n```",
+      "prompt": "`$effect(() => ...)` runs its function after the page updates and again whenever a `$state` it read changes; the Effects lesson in this chapter explains it. The page is freshly loaded each time and logs `cart 2` and `size 2` once. Which single clicks make the console log one more line?\n\n```svelte\n<script>\n  let cart = $state({ items: 2 });\n  let size = $state(2);\n  $effect(() => console.log('cart', cart.items));\n  $effect(() => console.log('size', size));\n</script>\n\n<button onclick={() => (cart.items = 2)}>A</button>\n<button onclick={() => (size = Number('2'))}>B</button>\n<button onclick={() => (cart = { items: 2 })}>C</button>\n<button onclick={() => (cart.items += 1)}>D</button>\n<button onclick={() => (size = '2')}>E</button>\n```",
       "choices": [
         "A: `cart.items = 2`",
         "B: `size = Number('2')`",
