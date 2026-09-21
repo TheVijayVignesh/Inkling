@@ -406,6 +406,13 @@ INSERT INTO page VALUES (6, 'beta');
 SELECT count(*) FROM page WHERE stage < 'live';`;
 const kSeat = `CREATE TABLE seat (row_no int, seat_no int, PRIMARY KEY (row_no, seat_no));
 INSERT INTO seat VALUES (1, 1), (1, 2), (1, 3);`;
+const kDeferred = `CREATE TABLE sale (id int PRIMARY KEY);
+CREATE TABLE sale_line (id int PRIMARY KEY, sale_id int REFERENCES sale);
+BEGIN;
+INSERT INTO sale_line VALUES (1, 10);
+INSERT INTO sale VALUES (10);
+COMMIT;
+SELECT count(*) FROM sale_line;`;
 const kSeatIns = `INSERT INTO seat VALUES (2, 1), (2, 2), (1, 3), (2, 3);`;
 const kQ = {
   def: `INSERT INTO item (sku, price) VALUES ('B1', 4);`,
@@ -1286,6 +1293,18 @@ SELECT purchase_id, qty FROM line_item;
           ],
         },
       },
+      {
+        key: 'h',
+        type: 'spot_error',
+        prompt: f('An import inserts each sale line before its sale, inside one transaction, and the COMMIT must succeed. The script fails at the first INSERT with a foreign-key error. Click the line whose definition has to change.', kDeferred),
+        answerKey: { lines: [2] },
+        difficulty: 5,
+        hints: ['The rule is checked after every statement. Can a rule be told to wait until the transaction ends?'],
+        verify: {
+          fix: { line: 2, text: 'CREATE TABLE sale_line (id int PRIMARY KEY, sale_id int REFERENCES sale DEFERRABLE INITIALLY DEFERRED);' },
+          intended: '1',
+        },
+      },
     ],
   },
 
@@ -1538,6 +1557,28 @@ SELECT account_id, balance FROM account ORDER BY account_id;
             { sql: tDdl.replace('ROLLBACK TO s', 'RELEASE s'), output: '3' },
             { sql: tDdl.replace('ROLLBACK TO s;\nCOMMIT', 'ROLLBACK'), output: '1' },
           ],
+        },
+      },
+      {
+        key: 'g',
+        type: 'mcq',
+        prompt: `Two connections, A and B, run this transaction on the counter table (n starts at 0). The statements interleave in the order of the transcript below; B's UPDATE starts while A's transaction is still open. What happens at READ COMMITTED, and what at REPEATABLE READ?\n\n\`\`\`text\nA: BEGIN;\nB: BEGIN;\nA: UPDATE counter SET n = n + 1 WHERE id = 1;\nB: UPDATE counter SET n = n + 1 WHERE id = 1;\nA: COMMIT;\nB: COMMIT;\n\`\`\``,
+        choices: [
+          'At both levels B\'s UPDATE fails at once with could not serialize access, so n ends at 1',
+          'READ COMMITTED: B waits for A, then adds 1 to A\'s value, so n = 2. REPEATABLE READ: once A commits, B\'s UPDATE fails with could not serialize access; after a retry n = 2',
+          'At both levels B reads 0 and writes 1, so one increment is lost and n = 1',
+          'READ COMMITTED: n = 1, an increment is lost. REPEATABLE READ: n = 2',
+        ],
+        answerKey: { correct: 1 },
+        difficulty: 5,
+        hints: ['A write to a row that another open transaction has changed waits for that transaction. What each level does once the wait ends is where they differ.'],
+        verify: {
+          checks: [
+            // the READ COMMITTED outcome: the second UPDATE applies to the committed value
+            { sql: `CREATE TABLE counter (id int PRIMARY KEY, n int);\nINSERT INTO counter VALUES (1, 0);\nUPDATE counter SET n = n + 1 WHERE id = 1;\nUPDATE counter SET n = n + 1 WHERE id = 1;\nSELECT n FROM counter;`, output: '2' },
+          ],
+          reasoning:
+            'Two sessions, so decided from the PostgreSQL docs (Transaction Isolation): a writer that meets a row changed by an open transaction waits for it. READ COMMITTED then re-evaluates against the newest committed version (n = 1 becomes 2). REPEATABLE READ cannot move its snapshot, so it fails with ERROR could not serialize access due to concurrent update (SQLSTATE 40001); the retry sees 1 and writes 2. The run above is the READ COMMITTED result in one session. Choices 2 and 3 describe the read-then-write lost update, which a single UPDATE does not suffer.',
         },
       },
     ],

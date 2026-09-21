@@ -1723,4 +1723,250 @@ EXECUTE fail_jobs('{5000000000}');`)}`,
   ],
 };
 
-export default [locks, indexes, views, routines, jsonb, migrations, rls, app];
+// ---------------------------------------------------------------- internals (WP-SQL-S, "Under the hood")
+// PGlite is a single session with no autovacuum: checks stick to what one session shows (plans, pg_stat counters forced with
+// pg_stat_force_next_flush, ctid/xmin, the lock modes of its own transaction in pg_locks). Anything that needs two sessions
+// or a crash (lock waits, snapshots of other transactions, synchronous_commit loss, replication) is decided from the
+// PostgreSQL documentation and says so in its `reasoning`.
+const flush = `DO $$ BEGIN PERFORM pg_stat_force_next_flush(); END $$;`;
+const nIdxData = `CREATE TABLE doc (id int PRIMARY KEY, title text, owner int);
+CREATE INDEX doc_title_idx ON doc (title);
+CREATE INDEX doc_owner_idx ON doc (owner);
+INSERT INTO doc SELECT g, 'T' || g, g % 50 FROM generate_series(1, 2000) AS g;
+ANALYZE doc;`;
+const nIdxScript = (titleQuery) => `${nIdxData}
+SELECT count(*) FROM doc WHERE id = 15;
+${titleQuery}
+SELECT count(*) FROM doc WHERE owner = 7;
+${flush}
+SELECT indexrelname FROM pg_stat_user_indexes WHERE relname = 'doc' AND idx_scan = 0;`;
+const invData = `CREATE TABLE invoice (id int PRIMARY KEY, paid boolean);
+INSERT INTO invoice VALUES (1, false);`;
+/** Runs one statement in a transaction and lists the table lock modes the transaction holds on invoice. */
+const modesOf = (stmt) => `BEGIN;\n${stmt}\nSELECT mode FROM pg_locks WHERE relation = 'invoice'::regclass ORDER BY mode;\nCOMMIT;`;
+const shopData = `CREATE TABLE shop (id int PRIMARY KEY, country text, currency text);
+INSERT INTO shop SELECT g, 'k' || g % 5, 'cur' || g % 5 FROM generate_series(1, 2000) AS g;
+ANALYZE shop;`;
+const shopExplain = `EXPLAIN SELECT * FROM shop WHERE country = 'k2' AND currency = 'cur2';`;
+const flightData = `CREATE TABLE flight (id int PRIMARY KEY, airport text, city text);
+INSERT INTO flight SELECT g, 'A' || g % 4, 'City' || g % 4 FROM generate_series(1, 2400) AS g;
+ANALYZE flight;`;
+const flightScript = (kind, analyze) => `${flightData}
+CREATE STATISTICS flight_ac (${kind}) ON airport, city FROM flight;
+${analyze} flight;
+EXPLAIN SELECT * FROM flight WHERE airport = 'A1' AND city = 'City1';`;
+const flightPlan = (rows) => `Seq Scan on flight  (cost=0.00..49.00 rows=${rows} width=13)\n  Filter: ((airport = 'A1'::text) AND (city = 'City1'::text))`;
+const teamData = `CREATE TABLE team (id int PRIMARY KEY, region text);
+CREATE TABLE player (id int PRIMARY KEY, team_id int, score int);
+INSERT INTO team SELECT g, CASE WHEN g <= 5 THEN 'north' ELSE 'south' END FROM generate_series(1, 200) AS g;
+INSERT INTO player SELECT g, g % 200 + 1, g / 200 % 10 FROM generate_series(1, 10000) AS g;
+CREATE INDEX player_team_idx ON player (team_id);
+ANALYZE team, player;`;
+const analyzeOpts = 'ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF';
+const teamQuery = `EXPLAIN (${analyzeOpts})\n  SELECT * FROM team t JOIN player p ON p.team_id = t.id\n  WHERE t.region = 'north' AND p.score >= 8;`;
+const teamPlan = `Nested Loop (actual rows=50.00 loops=1)
+  ->  Seq Scan on team t (actual rows=5.00 loops=1)
+        Filter: (region = 'north'::text)
+        Rows Removed by Filter: 195
+  ->  Bitmap Heap Scan on player p (actual rows=10.00 loops=5)
+        Recheck Cond: (t.id = team_id)
+        Filter: (score >= 8)
+        Rows Removed by Filter: 40
+        Heap Blocks: exact=250
+        ->  Bitmap Index Scan on player_team_idx (actual rows=50.00 loops=5)
+              Index Cond: (team_id = t.id)
+              Index Searches: 5`;
+const noteData = `CREATE TABLE note (id int PRIMARY KEY, body text);
+INSERT INTO note SELECT g, 'x' FROM generate_series(1, 3000) AS g;
+ANALYZE note;`;
+const noteScan = `EXPLAIN (${analyzeOpts}) SELECT id FROM note WHERE id < 100;`;
+const noteScanPlan = (fetches) => `Index Only Scan using note_pkey on note (actual rows=99.00 loops=1)\n  Index Cond: (id < 100)\n  Heap Fetches: ${fetches}\n  Index Searches: 1`;
+
+const internals = {
+  concept: 'sql-internals',
+  lesson: {
+    mentalModel:
+      'The planner chooses join strategies from row estimates that come from ANALYZE statistics (and assumes columns are independent unless CREATE STATISTICS says otherwise). PostgreSQL never overwrites a row: an UPDATE writes a new row version, readers use snapshots and never block writers, and VACUUM later frees the dead versions. A commit flushes only the write-ahead log, which a crash replays; every statement takes a table lock whose mode decides who waits.',
+    snippet: `CREATE TABLE cust (id int PRIMARY KEY, name text);
+CREATE TABLE ord (id int PRIMARY KEY, cust_id int, total int);
+INSERT INTO cust SELECT g, 'n' || g FROM generate_series(1, 1000) AS g;
+INSERT INTO ord SELECT g, g % 1000 + 1, g FROM generate_series(1, 20000) AS g;
+CREATE INDEX ord_cust_idx ON ord (cust_id);
+ANALYZE cust, ord;
+EXPLAIN (${analyzeOpts})
+  SELECT * FROM cust c JOIN ord o ON o.cust_id = c.id WHERE c.id < 4;
+SET work_mem = '64kB';
+EXPLAIN (${analyzeOpts})
+  SELECT * FROM ord ORDER BY total DESC;`,
+    gotcha:
+      'A transaction left open (idle in transaction) keeps VACUUM from removing dead rows, keeps its locks, and makes any DDL that waits for ACCESS EXCLUSIVE block every later query on the table; use idle_in_transaction_session_timeout and give migrations a lock_timeout.',
+    verify: {
+      output:
+        'Nested Loop (actual rows=60.00 loops=1)\n  ->  Index Scan using cust_pkey on cust c (actual rows=3.00 loops=1)\n        Index Cond: (id < 4)\n        Index Searches: 1\n  ->  Bitmap Heap Scan on ord o (actual rows=20.00 loops=3)\n        Recheck Cond: (c.id = cust_id)\n        Heap Blocks: exact=60\n        ->  Bitmap Index Scan on ord_cust_idx (actual rows=20.00 loops=3)\n              Index Cond: (cust_id = c.id)\n              Index Searches: 3\nSort (actual rows=20000.00 loops=1)\n  Sort Key: total DESC\n  Sort Method: external merge  Disk: 464kB\n  ->  Seq Scan on ord (actual rows=20000.00 loops=1)',
+    },
+  },
+  questions: [
+    {
+      key: 'a',
+      type: 'short_answer',
+      prompt: `The three queries below ran on a table with three indexes. The last query lists the indexes that no query has used. Which index name does it print? (The DO line only makes the session publish its counters at once; normally they arrive about a second later.)\n\n${fence(nIdxScript(`SELECT count(*) FROM doc WHERE lower(title) = 't42';`))}`,
+      answerKey: { accept: ['doc_title_idx'], match: 'text' },
+      difficulty: 2,
+      hints: ['An index is used only when the query compares the indexed column itself. Which of the three queries does that for each index?'],
+      verify: {
+        checks: [
+          { sql: nIdxScript(`SELECT count(*) FROM doc WHERE lower(title) = 't42';`), output: '1\n1\n40\ndoc_title_idx' },
+          // with a plain comparison on title the title index is used as well, so nothing is reported
+          { sql: nIdxScript(`SELECT count(*) FROM doc WHERE title = 'T42';`), output: '1\n1\n40' },
+        ],
+      },
+    },
+    {
+      key: 'b',
+      type: 'mcq',
+      prompt: `A deployment script runs one statement inside a transaction, while the application keeps running plain SELECTs on the table. Which statement makes those SELECTs wait until the transaction ends?\n\n${fence(`CREATE TABLE invoice (id int PRIMARY KEY, paid boolean);`)}`,
+      choices: [
+        '`UPDATE invoice SET paid = true WHERE id = 1;`',
+        '`CREATE INDEX invoice_paid_idx ON invoice (paid);`',
+        '`ANALYZE invoice;`',
+        '`ALTER TABLE invoice ADD COLUMN note text;`',
+      ],
+      answerKey: { correct: 3 },
+      difficulty: 3,
+      hints: ['Each statement locks the table in a mode. Which mode is the only one that conflicts with the ACCESS SHARE lock of a SELECT?'],
+      verify: {
+        setup: invData,
+        checks: [
+          { sql: modesOf(`UPDATE invoice SET paid = true WHERE id = 1;`), output: 'RowExclusiveLock' },
+          { sql: modesOf(`CREATE INDEX invoice_paid_idx ON invoice (paid);`), output: 'ShareLock' },
+          { sql: modesOf(`ANALYZE invoice;`), output: 'ShareUpdateExclusiveLock' },
+          { sql: modesOf(`ALTER TABLE invoice ADD COLUMN note text;`), output: 'AccessExclusiveLock' },
+        ],
+        reasoning:
+          'Modes observed in pg_locks above (own session). Only ACCESS EXCLUSIVE conflicts with the ACCESS SHARE lock a plain SELECT takes (PostgreSQL docs, Explicit Locking, table 13.2); ROW EXCLUSIVE, SHARE and SHARE UPDATE EXCLUSIVE all let readers through. Needs two sessions to watch the wait, so the conflict itself is decided from the documented table.',
+      },
+    },
+    {
+      key: 'c',
+      type: 'short_answer',
+      prompt: `ANALYZE has just run. The planner treats the two conditions as independent. What number does it print after rows= on the Seq Scan line of the plan?\n\n${fence(`${shopData}\n${shopExplain}`)}`,
+      answerKey: { accept: ['80'], match: 'number' },
+      difficulty: 3,
+      hints: ['Each country is one fifth of the 2000 rows, and so is each currency. Multiply the two fractions, then the row count.'],
+      verify: {
+        checks: [
+          { sql: `${shopData}\n${shopExplain}`, output: "Seq Scan on shop  (cost=0.00..41.00 rows=80 width=12)\n  Filter: ((country = 'k2'::text) AND (currency = 'cur2'::text))" },
+          // the real count is 400: the estimate is only right once the dependency is recorded and analysed
+          { sql: `${shopData}\nCREATE STATISTICS shop_cc (dependencies) ON country, currency FROM shop;\nANALYZE shop;\n${shopExplain}`, output: "Seq Scan on shop  (cost=0.00..41.00 rows=400 width=12)\n  Filter: ((country = 'k2'::text) AND (currency = 'cur2'::text))" },
+          { sql: `${shopData}\nSELECT count(*) FROM shop WHERE country = 'k2' AND currency = 'cur2';`, output: '400' },
+        ],
+      },
+    },
+    {
+      key: 'd',
+      type: 'fill_blank',
+      prompt: `Every airport is in exactly one city, but the planner guesses 150 rows for the query below and 600 come back. Fill the blanks so that the last plan guesses 600.\n\n${fence(flightScript('___', '___'))}`,
+      answerKey: { blanks: [['dependencies', 'mcv'], ['ANALYZE', 'analyze']] },
+      difficulty: 3,
+      hints: ['One statistics kind records that one column determines another. And a statistics object holds nothing until a second statement fills it.'],
+      verify: {
+        output: flightPlan(600),
+      },
+    },
+    {
+      key: 'e',
+      type: 'short_answer',
+      prompt: `This is the plan of a join from team to player, printed by EXPLAIN (${analyzeOpts}). In all, how many rows did the Filter on the Bitmap Heap Scan on player remove?\n\n${fence(teamPlan).replace('```sql', '```text')}`,
+      answerKey: { accept: ['200'], match: 'number' },
+      difficulty: 4,
+      hints: ['The inner scan ran several times. Is the number shown a total, or what one run did?'],
+      verify: {
+        setup: teamData,
+        checks: [
+          // the plan in the prompt is the real output
+          { sql: teamQuery, output: teamPlan },
+          // 40 removed per run times 5 runs: the north players who fail score >= 8
+          { sql: `SELECT count(*) FROM team t JOIN player p ON p.team_id = t.id WHERE t.region = 'north' AND NOT (p.score >= 8);`, output: '200' },
+        ],
+      },
+    },
+    {
+      key: 'f',
+      type: 'multi_select',
+      prompt: 'Which statements about row versions, VACUUM and the visibility map are true?',
+      choices: [
+        'After one UPDATE of a one-row table, the table holds two row versions until VACUUM removes the old one',
+        'A SELECT waits for another session\'s UPDATE of the same rows to commit before it reads them',
+        'Plain VACUUM locks the table against reads and writes while it runs',
+        'ROLLBACK removes the row versions the transaction wrote at once, so nothing is left for VACUUM',
+        'A transaction left open can stop VACUUM from removing row versions that ended after the transaction began',
+        'An Index Only Scan can skip a table page only if VACUUM has marked it all-visible',
+      ],
+      answerKey: { correct: [0, 4, 5] },
+      difficulty: 4,
+      hints: ['Ask what each statement would change in the heap, then who has to wait, and for how long.'],
+      verify: {
+        checks: [
+          { sql: `CREATE TABLE one (n int);\nINSERT INTO one VALUES (1);\nUPDATE one SET n = 2;\n${flush}\nSELECT n_live_tup, n_dead_tup FROM pg_stat_user_tables WHERE relname = 'one';`, output: '1|1' },
+          { sql: `CREATE TABLE t (n int);\nBEGIN;\nINSERT INTO t SELECT g FROM generate_series(1, 5) AS g;\nROLLBACK;\n${flush}\nSELECT n_live_tup, n_dead_tup FROM pg_stat_user_tables WHERE relname = 't';`, output: '0|5' },
+          { sql: `${noteData}\n${noteScan}\nVACUUM note;\n${noteScan}`, output: `${noteScanPlan(99)}\n${noteScanPlan(0)}` },
+        ],
+        reasoning:
+          'Choice 0 and 3 run above (1 live + 1 dead after the update; 5 dead and 0 live after a rolled-back insert). Choice 5: Heap Fetches 99 before VACUUM, 0 after (run above); routine-vacuuming docs on the visibility map. Choice 1 is false: reading never blocks writing (MVCC intro). Choice 2 is false: plain VACUUM takes SHARE UPDATE EXCLUSIVE, which does not conflict with reads or writes; only VACUUM FULL needs ACCESS EXCLUSIVE (routine-vacuuming). Choice 4 is true: cleanup cannot remove versions an open snapshot may still need (routine-vacuuming, wraparound recovery steps); it needs two sessions to watch.',
+      },
+    },
+    {
+      key: 'g',
+      type: 'mcq',
+      prompt: `A service writes audit rows in transactions that set synchronous_commit to off, and keeps the default everywhere else. The server loses power just after an audit transaction's COMMIT returned to the application. After the restart, which outcome is possible?\n\n${fence(`BEGIN;\nSET LOCAL synchronous_commit = off;\nINSERT INTO audit (event) VALUES ('login');\nCOMMIT;  -- returns at once\n-- the power fails here`)}`,
+      choices: [
+        'The login row may be missing, but the database is consistent and every earlier synchronous transaction is intact',
+        'The table files are corrupted and the database has to be restored from a backup',
+        'The login row is certainly there, because COMMIT returned',
+        'The login row is partly there: some of its columns were stored and the others were not',
+      ],
+      answerKey: { correct: 0 },
+      difficulty: 5,
+      hints: ['What does the setting skip at COMMIT, and what is still guaranteed about the order in which the log is replayed?'],
+      verify: {
+        checks: [
+          { sql: `CREATE TABLE audit (event text);\nBEGIN;\nSET LOCAL synchronous_commit = off;\nINSERT INTO audit (event) VALUES ('login');\nCOMMIT;\nSELECT count(*) FROM audit;\nSHOW synchronous_commit;`, output: '1\non' },
+        ],
+        reasoning:
+          'Needs a crash, so decided from the PostgreSQL docs (Asynchronous Commit): the risk is the loss of the last few transactions, not corruption; transactions replay in commit order so no inconsistency appears; a whole transaction is kept or lost, never part of one. The run above only shows the setting is per transaction (on again after COMMIT).',
+      },
+    },
+    {
+      key: 'h',
+      type: 'multi_select',
+      prompt: `Session A has run CREATE INDEX invoice_paid_idx ON invoice (paid) inside a transaction and has not committed yet, so it holds a SHARE lock on the table. Which of these statements, started by session B, have to wait for A?\n\n${fence(`CREATE TABLE invoice (id int PRIMARY KEY, paid boolean);`)}`,
+      choices: [
+        '`SELECT count(*) FROM invoice;`',
+        '`UPDATE invoice SET paid = true WHERE id = 1;`',
+        '`CREATE INDEX invoice_id_paid_idx ON invoice (id, paid);`',
+        '`SELECT id FROM invoice WHERE id = 1 FOR UPDATE;`',
+        '`ANALYZE invoice;`',
+        '`ALTER TABLE invoice ADD COLUMN note text;`',
+      ],
+      answerKey: { correct: [1, 4, 5] },
+      difficulty: 5,
+      hints: ['Find the mode each statement of B needs, then look up which modes conflict with SHARE.'],
+      verify: {
+        setup: invData,
+        checks: [
+          { sql: modesOf(`CREATE INDEX invoice_paid_idx ON invoice (paid);`), output: 'ShareLock' },
+          { sql: modesOf(`SELECT count(*) FROM invoice;`), output: '1\nAccessShareLock' },
+          { sql: modesOf(`UPDATE invoice SET paid = true WHERE id = 1;`), output: 'RowExclusiveLock' },
+          { sql: modesOf(`CREATE INDEX invoice_id_paid_idx ON invoice (id, paid);`), output: 'ShareLock' },
+          { sql: modesOf(`SELECT id FROM invoice WHERE id = 1 FOR UPDATE;`), output: '1\nRowShareLock' },
+          { sql: modesOf(`ANALYZE invoice;`), output: 'ShareUpdateExclusiveLock' },
+          { sql: modesOf(`ALTER TABLE invoice ADD COLUMN note text;`), output: 'AccessExclusiveLock' },
+        ],
+        reasoning:
+          'Modes observed in pg_locks above (own session). Conflicts from the documented table (Explicit Locking, 13.2): SHARE conflicts with ROW EXCLUSIVE, SHARE UPDATE EXCLUSIVE, SHARE ROW EXCLUSIVE, EXCLUSIVE and ACCESS EXCLUSIVE, and does not conflict with ACCESS SHARE, ROW SHARE or SHARE. So the UPDATE (ROW EXCLUSIVE), ANALYZE (SHARE UPDATE EXCLUSIVE) and ALTER TABLE (ACCESS EXCLUSIVE) wait; the SELECT, the second CREATE INDEX (SHARE) and FOR UPDATE (ROW SHARE) do not. The waits need two sessions.',
+      },
+    },
+  ],
+};
+
+export default [locks, indexes, views, routines, jsonb, migrations, rls, app, internals];

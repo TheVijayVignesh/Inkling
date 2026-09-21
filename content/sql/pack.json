@@ -312,6 +312,20 @@
       ],
       "stage": 1,
       "chapter": 4
+    },
+    {
+      "id": "sql-internals",
+      "language": "sql",
+      "title": "Under the hood: planner, row versions, WAL, locks",
+      "prerequisites": [
+        "sql-indexes",
+        "sql-locks"
+      ],
+      "stage": 1,
+      "chapter": 4,
+      "buildsOn": [
+        "sql-transactions"
+      ]
     }
   ],
   "lessons": [
@@ -2163,7 +2177,8 @@
         "sql-s1-constraints-d",
         "sql-s1-constraints-e",
         "sql-s1-constraints-f",
-        "sql-s1-constraints-g"
+        "sql-s1-constraints-g",
+        "sql-s1-constraints-h"
       ],
       "steps": [
         {
@@ -2199,7 +2214,7 @@
         {
           "kind": "explain",
           "title": "ON DELETE and ON UPDATE: what the children do",
-          "text": "A foreign key also says what happens to its children when the parent row is deleted. With nothing written, the delete is refused while children still point at the parent (violates foreign key constraint); `ON DELETE RESTRICT` refuses too (the two differ only for deferrable constraints, which can be checked at the end of a transaction, a rare case). `CASCADE` deletes the children with it, `SET NULL` keeps them with a NULL key, `SET DEFAULT` with the column's default. `ON UPDATE` takes the same words for a parent whose key changes. In the example deleting club 1 sets member 1's club to NULL and deletes events 1 and 2.",
+          "text": "A foreign key also says what happens to its children when the parent row is deleted. With nothing written, the delete is refused while children still point at the parent (violates foreign key constraint); `ON DELETE RESTRICT` refuses too (they differ only for a constraint declared `DEFERRABLE INITIALLY DEFERRED`: the default is then checked at COMMIT, so a transaction may insert a child before its parent, while RESTRICT still refuses at once). `CASCADE` deletes the children with it, `SET NULL` keeps them with a NULL key, `SET DEFAULT` with the column's default. `ON UPDATE` takes the same words. In the example deleting club 1 sets member 1's club to NULL and deletes events 1 and 2.",
           "code": "CREATE TABLE club (id int PRIMARY KEY);\nCREATE TABLE member (id int PRIMARY KEY,\n  club_id int REFERENCES club ON DELETE SET NULL);\nCREATE TABLE event (id int PRIMARY KEY,\n  club_id int REFERENCES club ON DELETE CASCADE);\nINSERT INTO club VALUES (1), (2);\nINSERT INTO member VALUES (1, 1), (2, 2);\nINSERT INTO event VALUES (1, 1), (2, 1), (3, 2);\nDELETE FROM club WHERE id = 1;\nSELECT id, club_id FROM member ORDER BY id;\nSELECT id FROM event;"
         },
         {
@@ -2227,7 +2242,7 @@
           "points": [
             "A write that breaks a constraint fails and changes nothing, however many rows it carries.",
             "CHECK refuses only false, so NULL passes unless the column is NOT NULL; DEFAULT fills a column left out, never an explicit NULL.",
-            "UNIQUE (a, b) compares the pair. ON DELETE and ON UPDATE: refuse (default), RESTRICT, CASCADE, SET NULL, SET DEFAULT.",
+            "UNIQUE (a, b) compares the pair. ON DELETE and ON UPDATE: refuse (default), RESTRICT, CASCADE, SET NULL, SET DEFAULT. DEFERRABLE INITIALLY DEFERRED checks at COMMIT.",
             "ADD CONSTRAINT adds a rule later; an ENUM or a DOMAIN is a type with its allowed values built in."
           ]
         }
@@ -2659,7 +2674,8 @@
         "sql-s1-transactions-c",
         "sql-s1-transactions-d",
         "sql-s1-transactions-e",
-        "sql-s1-transactions-f"
+        "sql-s1-transactions-f",
+        "sql-s1-transactions-g"
       ],
       "steps": [
         {
@@ -2701,7 +2717,7 @@
         {
           "kind": "explain",
           "title": "Isolation: what a transaction sees of the others",
-          "text": "Many connections use the database at once; isolation decides what a transaction sees of the others. READ COMMITTED (the default): each statement sees what was committed before that statement began. REPEATABLE READ: every statement sees the snapshot taken at the transaction's first statement. SERIALIZABLE: the strictest, results as if transactions ran one after another. The last two can fail with SQLSTATE 40001 (the error's five-character code; could not serialize access): the app must retry the whole transaction. A single `UPDATE counter SET n = n + 1` is safe at every level: a second writer waits, then adds 1 to the new value (the example prints 2).",
+          "text": "Connections work at the same time; isolation decides what a transaction sees of the others. READ COMMITTED (the default): each statement sees what was committed before that statement began. REPEATABLE READ: every statement sees the snapshot taken at the transaction's first statement. SERIALIZABLE: results as if transactions ran one after another. At the last two a conflicting write can fail with SQLSTATE 40001 (a five-character error code; could not serialize access): retry the whole transaction. A single `UPDATE counter SET n = n + 1` never loses an increment: a second writer waits, then at READ COMMITTED adds 1 to the new value (the example prints 2); at the others it gets 40001.",
           "code": "CREATE TABLE counter (id int, n int);\nINSERT INTO counter VALUES (1, 0);\nUPDATE counter SET n = n + 1 WHERE id = 1;\nUPDATE counter SET n = n + 1 WHERE id = 1;\nSELECT n FROM counter;"
         },
         {
@@ -3250,6 +3266,109 @@
         {
           "title": "PostgreSQL docs: Row and Array Comparisons (ANY)",
           "url": "https://www.postgresql.org/docs/current/functions-comparisons.html"
+        }
+      ]
+    },
+    {
+      "id": "sql-lesson-internals",
+      "conceptId": "sql-internals",
+      "mentalModel": "The planner chooses join strategies from row estimates that come from ANALYZE statistics (and assumes columns are independent unless CREATE STATISTICS says otherwise). PostgreSQL never overwrites a row: an UPDATE writes a new row version, readers use snapshots and never block writers, and VACUUM later frees the dead versions. A commit flushes only the write-ahead log, which a crash replays; every statement takes a table lock whose mode decides who waits.",
+      "snippet": "CREATE TABLE cust (id int PRIMARY KEY, name text);\nCREATE TABLE ord (id int PRIMARY KEY, cust_id int, total int);\nINSERT INTO cust SELECT g, 'n' || g FROM generate_series(1, 1000) AS g;\nINSERT INTO ord SELECT g, g % 1000 + 1, g FROM generate_series(1, 20000) AS g;\nCREATE INDEX ord_cust_idx ON ord (cust_id);\nANALYZE cust, ord;\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF)\n  SELECT * FROM cust c JOIN ord o ON o.cust_id = c.id WHERE c.id < 4;\nSET work_mem = '64kB';\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF)\n  SELECT * FROM ord ORDER BY total DESC;",
+      "gotcha": "A transaction left open (idle in transaction) keeps VACUUM from removing dead rows, keeps its locks, and makes any DDL that waits for ACCESS EXCLUSIVE block every later query on the table; use idle_in_transaction_session_timeout and give migrations a lock_timeout.",
+      "questionIds": [
+        "sql-s1-internals-a",
+        "sql-s1-internals-b",
+        "sql-s1-internals-c",
+        "sql-s1-internals-d",
+        "sql-s1-internals-e",
+        "sql-s1-internals-f",
+        "sql-s1-internals-g",
+        "sql-s1-internals-h"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Where is the row after the UPDATE? `ctid` is a hidden column: the row's physical position (page, slot).",
+          "code": "CREATE TABLE acct (id int PRIMARY KEY, bal int);\nINSERT INTO acct VALUES (1, 100);\nUPDATE acct SET bal = 90;\nSELECT ctid FROM acct;",
+          "choices": [
+            "(0,1): the row was changed in place",
+            "(0,2): the update wrote a new copy of the row",
+            "An error: ctid is not a column"
+          ],
+          "correct": 1,
+          "reveal": "PostgreSQL never overwrites a row: an UPDATE writes a new version in the next free slot and leaves the old one behind."
+        },
+        {
+          "kind": "explain",
+          "title": "Statistics: where row estimates come from",
+          "text": "The planner picks a plan by guessing, from statistics, each step's row count. `ANALYZE` samples the table and stores its size in `pg_class.reltuples` (-1 until analysed) and, per column, `pg_stats` facts: `n_distinct`, common values with their frequencies, a histogram (detail: `default_statistics_target`). Autovacuum, a background worker, runs it as rows change; after a bulk load run it yourself. A condition's guess is its fraction × reltuples; conditions are assumed independent, so fractions multiply: city and zip are 10% each, so 5000 × 0.1 × 0.1 is rows=50; but each city has one zip, and 500 rows match. `CREATE STATISTICS ... (dependencies)` records that: after ANALYZE, rows=500.",
+          "code": "CREATE TABLE ord (id int PRIMARY KEY, city text, zip text);\nINSERT INTO ord SELECT g, 'c' || g % 10, 'z' || g % 10 FROM generate_series(1, 5000) AS g;\nANALYZE ord;\nSELECT c.reltuples, s.n_distinct FROM pg_class c, pg_stats s\n  WHERE c.relname = 'ord' AND s.tablename = 'ord' AND s.attname = 'city';\nEXPLAIN SELECT * FROM ord WHERE city = 'c1' AND zip = 'z1';\nCREATE STATISTICS ord_cz (dependencies) ON city, zip FROM ord;\nANALYZE ord;\nEXPLAIN SELECT * FROM ord WHERE city = 'c1' AND zip = 'z1';"
+        },
+        {
+          "kind": "explain",
+          "title": "Join strategies, loops and anti joins",
+          "text": "A join node is one of three kinds. Nested Loop runs its inner side once per outer row (EXPLAIN ANALYZE prints loops=N): right when the outer side is small and the inner is found through an index, as for customer 7. Hash Join hashes one input and probes it with the other: right for large unsorted inputs, while the hash table fits in `work_mem`, else it works in batches on disk. Merge Join walks two inputs already sorted on the join key. The planner picks by estimated cost, so a bad estimate picks the wrong kind. `NOT EXISTS` becomes an Anti Join, which stops at the first match; `NOT IN (subquery)` cannot, as one NULL makes every test unknown, so it stays a filter with a SubPlan.",
+          "code": "CREATE TABLE cust (id int PRIMARY KEY, name text);\nCREATE TABLE ord (id int PRIMARY KEY, cust_id int, total int);\nINSERT INTO cust SELECT g, 'n' || g FROM generate_series(1, 1000) AS g;\nINSERT INTO ord SELECT g, g % 1000 + 1, g FROM generate_series(1, 20000) AS g;\nCREATE INDEX ord_cust_idx ON ord (cust_id);\nANALYZE cust, ord;\nEXPLAIN (COSTS OFF) SELECT * FROM cust c JOIN ord o ON o.cust_id = c.id;\nEXPLAIN (COSTS OFF) SELECT * FROM cust c JOIN ord o ON o.cust_id = c.id WHERE c.id = 7;\nEXPLAIN (COSTS OFF) SELECT name FROM cust c\n  WHERE NOT EXISTS (SELECT 1 FROM ord o WHERE o.cust_id = c.id);\nEXPLAIN (COSTS OFF) SELECT name FROM cust c\n  WHERE c.id NOT IN (SELECT cust_id FROM ord);"
+        },
+        {
+          "kind": "explain",
+          "title": "Row versions: how MVCC works",
+          "text": "PostgreSQL never overwrites a row. `UPDATE` writes a new row version and marks the old one ended; `DELETE` only marks. Each version carries `xmin` (the transaction that created it), `xmax` (the one that ended it, 0 if none) and `ctid`. A statement takes a snapshot of which transactions have committed and sees only the versions that snapshot allows, so readers never wait for writers, nor writers for readers (MVCC, multiversion concurrency control). ROLLBACK needs no undo: versions of an aborted transaction are ignored. Here the transaction sees its new version, 90 at (0,2); after ROLLBACK the old version at (0,1) is current again, still carrying the dead transaction's xmax.",
+          "code": "CREATE TABLE acct (id int PRIMARY KEY, bal int);\nINSERT INTO acct VALUES (1, 100);\nBEGIN;\nUPDATE acct SET bal = 90;\nSELECT bal, ctid FROM acct;\nROLLBACK;\nSELECT bal, ctid, xmax <> 0 AS stale FROM acct;"
+        },
+        {
+          "kind": "explain",
+          "title": "VACUUM, dead rows and the pg_stat views",
+          "text": "Ended versions stay as dead rows until `VACUUM` frees their space for reuse; autovacuum starts at about 20% dead. Plain VACUUM runs beside normal queries but seldom shrinks the file; `VACUUM FULL` rewrites the table under an ACCESS EXCLUSIVE lock. VACUUM also keeps the visibility map (pages whose rows all show to everyone) that index-only scans rely on, and freezes old rows, as transaction ids are 32-bit and would wrap around. `pg_stat_user_tables` has `n_dead_tup`, `seq_scan`, `last_autovacuum`; an index whose `idx_scan` in `pg_stat_user_indexes` stays 0 is unused; the `pg_stat_statements` extension ranks queries by time. Counters arrive about a second late; the example forces them.",
+          "code": "CREATE TABLE tally (id int PRIMARY KEY, n int);\nINSERT INTO tally VALUES (1, 0);\nUPDATE tally SET n = n + 1;\nUPDATE tally SET n = n + 1;\nUPDATE tally SET n = n + 1;\nDO $$ BEGIN PERFORM pg_stat_force_next_flush(); END $$;\nSELECT n_live_tup, n_dead_tup FROM pg_stat_user_tables WHERE relname = 'tally';\nVACUUM tally;\nSELECT n_live_tup, n_dead_tup FROM pg_stat_user_tables WHERE relname = 'tally';"
+        },
+        {
+          "kind": "explain",
+          "title": "The write-ahead log: durability and replication",
+          "text": "At COMMIT PostgreSQL flushes only the write-ahead log (WAL), one sequential write, not the changed table pages. Changes are logged before pages change, so after a crash the server replays the WAL from the last checkpoint, when all changed pages were last written out (every 5 minutes). Archived WAL gives point-in-time recovery; streamed to a standby (a second server following this one) it gives physical replication of the whole server; logical replication sends row changes per table. An asynchronous standby lags: reads there can be stale. `synchronous_commit = off` (settable per transaction, as here) lets COMMIT return before the flush: a crash can lose the last few commits, never corrupts.",
+          "code": "CREATE TEMP TABLE mark AS SELECT pg_current_wal_lsn() AS lsn;\nCREATE TABLE note (id int);\nINSERT INTO note SELECT g FROM generate_series(1, 500) AS g;\nSELECT pg_current_wal_lsn() > lsn AS wal_grew FROM mark;\nSHOW synchronous_commit;\nBEGIN;\nSET LOCAL synchronous_commit = off;\nSHOW synchronous_commit;\nCOMMIT;\nSHOW synchronous_commit;"
+        },
+        {
+          "kind": "explain",
+          "title": "Table lock modes: who waits for whom",
+          "text": "Every statement locks the whole table, in a mode, until its transaction ends: SELECT takes ACCESS SHARE; INSERT, UPDATE, DELETE take ROW EXCLUSIVE; SELECT ... FOR UPDATE takes ROW SHARE; ANALYZE and VACUUM take SHARE UPDATE EXCLUSIVE; plain CREATE INDEX takes SHARE; most ALTER TABLE forms, DROP, TRUNCATE and VACUUM FULL take ACCESS EXCLUSIVE. A fixed table says which modes conflict: the first three never block one another, so reads and writes coexist; SHARE blocks writers and maintenance, not other SHARE; ACCESS EXCLUSIVE conflicts with all, a plain SELECT too. The example lists the modes its transaction holds, from `pg_locks`. Row locks (FOR UPDATE and the others) are separate.",
+          "code": "CREATE TABLE acct (id int PRIMARY KEY, bal int);\nINSERT INTO acct VALUES (1, 100);\nBEGIN;\nSELECT count(*) FROM acct;\nUPDATE acct SET bal = 90;\nCREATE INDEX acct_bal ON acct (bal);\nSELECT mode FROM pg_locks WHERE relation = 'acct'::regclass ORDER BY mode;\nCOMMIT;"
+        },
+        {
+          "kind": "watch",
+          "text": "Run the statements one at a time. The first EXPLAIN ANALYZE joins customers 1 to 3: the inner Bitmap Heap Scan shows rows=20.00 loops=3, an average per loop, so 60 rows in all (Rows Removed by Filter is also per loop). After SET work_mem = '64kB' (the memory limit of each sort or hash step, not of the whole query) the ORDER BY no longer fits, and its Sort line reads Sort Method: external merge, with a Disk size, instead of quicksort with Memory."
+        },
+        {
+          "kind": "gotcha",
+          "text": "One forgotten open transaction (`idle in transaction` in `pg_stat_activity`) does three harms: its snapshot stops VACUUM removing rows ended after it began; its locks stay; and a DDL statement such as ALTER TABLE waits for ACCESS EXCLUSIVE behind it, while every later query on that table waits behind the DDL. Find it by `state` and `xact_start`, end it with `pg_terminate_backend(pid)`, and prevent it with `idle_in_transaction_session_timeout` for apps and `SET lock_timeout = '2s'` for migrations, so they give up instead of blocking everyone.",
+          "code": "SELECT state, xact_start IS NOT NULL AS in_txn\n  FROM pg_stat_activity WHERE pid = pg_backend_pid();"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "The planner guesses row counts from ANALYZE statistics (reltuples, pg_stats), assumes conditions are independent, and picks nested loop, hash or merge join by cost; EXPLAIN ANALYZE shows actual rows per loop.",
+            "An UPDATE writes a new row version (xmin, xmax); readers never block writers; VACUUM removes dead versions and keeps the visibility map and frozen rows.",
+            "COMMIT flushes only the WAL; a crash replays it from the last checkpoint; synchronous_commit = off risks the last commits, not corruption.",
+            "Statements take table lock modes; only ACCESS EXCLUSIVE stops a SELECT, and a waiting one queues everything behind it, so give migrations a lock_timeout."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "PostgreSQL docs: Planner Statistics (ANALYZE, CREATE STATISTICS)",
+          "url": "https://www.postgresql.org/docs/current/planner-stats.html"
+        },
+        {
+          "title": "PostgreSQL docs: Routine Vacuuming (dead rows, visibility map, wraparound)",
+          "url": "https://www.postgresql.org/docs/current/routine-vacuuming.html"
+        },
+        {
+          "title": "PostgreSQL docs: Write-Ahead Logging",
+          "url": "https://www.postgresql.org/docs/current/wal-intro.html"
+        },
+        {
+          "title": "PostgreSQL docs: Explicit Locking (table lock modes)",
+          "url": "https://www.postgresql.org/docs/current/explicit-locking.html"
         }
       ]
     }
@@ -6172,6 +6291,24 @@
       "difficulty": 4
     },
     {
+      "id": "sql-s1-constraints-h",
+      "conceptIds": [
+        "sql-constraints"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "An import inserts each sale line before its sale, inside one transaction, and the COMMIT must succeed. The script fails at the first INSERT with a foreign-key error. Click the line whose definition has to change.\n\n```sql\nCREATE TABLE sale (id int PRIMARY KEY);\nCREATE TABLE sale_line (id int PRIMARY KEY, sale_id int REFERENCES sale);\nBEGIN;\nINSERT INTO sale_line VALUES (1, 10);\nINSERT INTO sale VALUES (10);\nCOMMIT;\nSELECT count(*) FROM sale_line;\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "The rule is checked after every statement. Can a rule be told to wait until the transaction ends?"
+      ],
+      "difficulty": 5
+    },
+    {
       "id": "sql-s1-dml-a",
       "conceptIds": [
         "sql-dml"
@@ -6906,6 +7043,28 @@
       },
       "hints": [],
       "difficulty": 4
+    },
+    {
+      "id": "sql-s1-transactions-g",
+      "conceptIds": [
+        "sql-transactions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Two connections, A and B, run this transaction on the counter table (n starts at 0). The statements interleave in the order of the transcript below; B's UPDATE starts while A's transaction is still open. What happens at READ COMMITTED, and what at REPEATABLE READ?\n\n```text\nA: BEGIN;\nB: BEGIN;\nA: UPDATE counter SET n = n + 1 WHERE id = 1;\nB: UPDATE counter SET n = n + 1 WHERE id = 1;\nA: COMMIT;\nB: COMMIT;\n```",
+      "choices": [
+        "At both levels B's UPDATE fails at once with could not serialize access, so n ends at 1",
+        "READ COMMITTED: B waits for A, then adds 1 to A's value, so n = 2. REPEATABLE READ: once A commits, B's UPDATE fails with could not serialize access; after a retry n = 2",
+        "At both levels B reads 0 and writes 1, so one increment is lost and n = 1",
+        "READ COMMITTED: n = 1, an increment is lost. REPEATABLE READ: n = 2"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "A write to a row that another open transaction has changed waits for that transaction. What each level does once the wait ends is where they differ."
+      ],
+      "difficulty": 5
     },
     {
       "id": "sql-s1-locks-a",
@@ -7754,6 +7913,188 @@
         "What is the largest value an int can hold, and what type is the id column?"
       ],
       "difficulty": 4
+    },
+    {
+      "id": "sql-s1-internals-a",
+      "conceptIds": [
+        "sql-internals"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The three queries below ran on a table with three indexes. The last query lists the indexes that no query has used. Which index name does it print? (The DO line only makes the session publish its counters at once; normally they arrive about a second later.)\n\n```sql\nCREATE TABLE doc (id int PRIMARY KEY, title text, owner int);\nCREATE INDEX doc_title_idx ON doc (title);\nCREATE INDEX doc_owner_idx ON doc (owner);\nINSERT INTO doc SELECT g, 'T' || g, g % 50 FROM generate_series(1, 2000) AS g;\nANALYZE doc;\nSELECT count(*) FROM doc WHERE id = 15;\nSELECT count(*) FROM doc WHERE lower(title) = 't42';\nSELECT count(*) FROM doc WHERE owner = 7;\nDO $$ BEGIN PERFORM pg_stat_force_next_flush(); END $$;\nSELECT indexrelname FROM pg_stat_user_indexes WHERE relname = 'doc' AND idx_scan = 0;\n```",
+      "answerKey": {
+        "accept": [
+          "doc_title_idx"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "An index is used only when the query compares the indexed column itself. Which of the three queries does that for each index?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-internals-b",
+      "conceptIds": [
+        "sql-internals"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A deployment script runs one statement inside a transaction, while the application keeps running plain SELECTs on the table. Which statement makes those SELECTs wait until the transaction ends?\n\n```sql\nCREATE TABLE invoice (id int PRIMARY KEY, paid boolean);\n```",
+      "choices": [
+        "`UPDATE invoice SET paid = true WHERE id = 1;`",
+        "`CREATE INDEX invoice_paid_idx ON invoice (paid);`",
+        "`ANALYZE invoice;`",
+        "`ALTER TABLE invoice ADD COLUMN note text;`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Each statement locks the table in a mode. Which mode is the only one that conflicts with the ACCESS SHARE lock of a SELECT?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-internals-c",
+      "conceptIds": [
+        "sql-internals"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "ANALYZE has just run. The planner treats the two conditions as independent. What number does it print after rows= on the Seq Scan line of the plan?\n\n```sql\nCREATE TABLE shop (id int PRIMARY KEY, country text, currency text);\nINSERT INTO shop SELECT g, 'k' || g % 5, 'cur' || g % 5 FROM generate_series(1, 2000) AS g;\nANALYZE shop;\nEXPLAIN SELECT * FROM shop WHERE country = 'k2' AND currency = 'cur2';\n```",
+      "answerKey": {
+        "accept": [
+          "80"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Each country is one fifth of the 2000 rows, and so is each currency. Multiply the two fractions, then the row count."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-internals-d",
+      "conceptIds": [
+        "sql-internals"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Every airport is in exactly one city, but the planner guesses 150 rows for the query below and 600 come back. Fill the blanks so that the last plan guesses 600.\n\n```sql\nCREATE TABLE flight (id int PRIMARY KEY, airport text, city text);\nINSERT INTO flight SELECT g, 'A' || g % 4, 'City' || g % 4 FROM generate_series(1, 2400) AS g;\nANALYZE flight;\nCREATE STATISTICS flight_ac (___) ON airport, city FROM flight;\n___ flight;\nEXPLAIN SELECT * FROM flight WHERE airport = 'A1' AND city = 'City1';\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "dependencies",
+            "mcv"
+          ],
+          [
+            "ANALYZE",
+            "analyze"
+          ]
+        ]
+      },
+      "hints": [
+        "One statistics kind records that one column determines another. And a statistics object holds nothing until a second statement fills it."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-internals-e",
+      "conceptIds": [
+        "sql-internals"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "This is the plan of a join from team to player, printed by EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF). In all, how many rows did the Filter on the Bitmap Heap Scan on player remove?\n\n```text\nNested Loop (actual rows=50.00 loops=1)\n  ->  Seq Scan on team t (actual rows=5.00 loops=1)\n        Filter: (region = 'north'::text)\n        Rows Removed by Filter: 195\n  ->  Bitmap Heap Scan on player p (actual rows=10.00 loops=5)\n        Recheck Cond: (t.id = team_id)\n        Filter: (score >= 8)\n        Rows Removed by Filter: 40\n        Heap Blocks: exact=250\n        ->  Bitmap Index Scan on player_team_idx (actual rows=50.00 loops=5)\n              Index Cond: (team_id = t.id)\n              Index Searches: 5\n```",
+      "answerKey": {
+        "accept": [
+          "200"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "The inner scan ran several times. Is the number shown a total, or what one run did?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-internals-f",
+      "conceptIds": [
+        "sql-internals"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about row versions, VACUUM and the visibility map are true?",
+      "choices": [
+        "After one UPDATE of a one-row table, the table holds two row versions until VACUUM removes the old one",
+        "A SELECT waits for another session's UPDATE of the same rows to commit before it reads them",
+        "Plain VACUUM locks the table against reads and writes while it runs",
+        "ROLLBACK removes the row versions the transaction wrote at once, so nothing is left for VACUUM",
+        "A transaction left open can stop VACUUM from removing row versions that ended after the transaction began",
+        "An Index Only Scan can skip a table page only if VACUUM has marked it all-visible"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          4,
+          5
+        ]
+      },
+      "hints": [
+        "Ask what each statement would change in the heap, then who has to wait, and for how long."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-internals-g",
+      "conceptIds": [
+        "sql-internals"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A service writes audit rows in transactions that set synchronous_commit to off, and keeps the default everywhere else. The server loses power just after an audit transaction's COMMIT returned to the application. After the restart, which outcome is possible?\n\n```sql\nBEGIN;\nSET LOCAL synchronous_commit = off;\nINSERT INTO audit (event) VALUES ('login');\nCOMMIT;  -- returns at once\n-- the power fails here\n```",
+      "choices": [
+        "The login row may be missing, but the database is consistent and every earlier synchronous transaction is intact",
+        "The table files are corrupted and the database has to be restored from a backup",
+        "The login row is certainly there, because COMMIT returned",
+        "The login row is partly there: some of its columns were stored and the others were not"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "What does the setting skip at COMMIT, and what is still guaranteed about the order in which the log is replayed?"
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "sql-s1-internals-h",
+      "conceptIds": [
+        "sql-internals"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Session A has run CREATE INDEX invoice_paid_idx ON invoice (paid) inside a transaction and has not committed yet, so it holds a SHARE lock on the table. Which of these statements, started by session B, have to wait for A?\n\n```sql\nCREATE TABLE invoice (id int PRIMARY KEY, paid boolean);\n```",
+      "choices": [
+        "`SELECT count(*) FROM invoice;`",
+        "`UPDATE invoice SET paid = true WHERE id = 1;`",
+        "`CREATE INDEX invoice_id_paid_idx ON invoice (id, paid);`",
+        "`SELECT id FROM invoice WHERE id = 1 FOR UPDATE;`",
+        "`ANALYZE invoice;`",
+        "`ALTER TABLE invoice ADD COLUMN note text;`"
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          4,
+          5
+        ]
+      },
+      "hints": [
+        "Find the mode each statement of B needs, then look up which modes conflict with SHARE."
+      ],
+      "difficulty": 5
     },
     {
       "id": "sql-s2-catalog-q1",

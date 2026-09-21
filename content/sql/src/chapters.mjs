@@ -42,4 +42,5 @@ export const concepts = [
   { id: 'sql-routines', chapter: 4 },
   { id: 'sql-rls', chapter: 4 },
   { id: 'sql-app', chapter: 4 },
+  { id: 'sql-internals', chapter: 4, new: true, title: 'Under the hood: planner, row versions, WAL, locks', prerequisites: ['sql-indexes', 'sql-locks'], buildsOn: ['sql-transactions'] },
 ];
