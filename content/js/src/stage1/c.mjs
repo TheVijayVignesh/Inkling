@@ -313,6 +313,16 @@ const imFLine = (n) => {
   return lines.slice(0, 2).join('\n') + '\ntry { ' + lines[n - 1] + ' console.log("no error"); } catch (e) { console.log(e.name); }';
 };
 
+const imG = String.raw`const cfg = Object.seal({ port: 80, tags: ['a'] });
+cfg.port = 8080;
+cfg.host = 'x';
+delete cfg.port;
+cfg.tags.push('b');
+Object.defineProperty(cfg, 'port', { writable: false });
+cfg.port = 9;
+console.log(JSON.stringify(cfg), Object.isSealed(cfg), Object.isFrozen(cfg));
+try { Object.defineProperty(cfg, 'port', { writable: true }); } catch (e) { console.log(e.name); }`;
+
 // ---------- js-json ----------
 const jsB = String.raw`const text = '{"id":9,"due":"2024-05-01T10:00:00.000Z"}';
 const invoice = JSON.parse(text, (key, value) => (key === "due" ? ___ : value));
@@ -568,6 +578,132 @@ const nioHWith = (line) =>
     "const { AsyncLocalStorage, AsyncResource } = require('node:async_hooks');\n" +
       nioH.split('\n').slice(1).join('\n').replace("  bus.on('done', () => console.log('listener sees', als.getStore()));", line),
   );
+
+// ---------- js-loop-internals (WP-JS-S) ----------
+// Node-only programs are run for real in a child `node` process: `files` + a driver that prints what the child printed.
+const liSpawn = (code, tail) => ({
+  files: { 'main.mjs': code },
+  driver: "import { spawnSync } from 'node:child_process';\nconst r = spawnSync(process.execPath, [new URL('./main.mjs', import.meta.url).pathname], { encoding: 'utf8' });\n" + tail,
+});
+const liOut = (code) => liSpawn(code, 'console.log(r.stdout.trim());');
+const liOutExit = (code) => liSpawn(code, "console.log('out [' + r.stdout.trim().replace(/\\n/g, ' ') + '] exit ' + r.status);");
+const liSnippet = String.raw`const cache = new Map();
+let loads = 0;
+const fetchUser = async (id) => { loads++; await null; return { id }; };
+async function getUser(id) {
+  if (!cache.has(id)) cache.set(id, await fetchUser(id));
+  return cache.get(id);
+}
+await Promise.all([getUser(1), getUser(1)]);
+console.log(loads, cache.size);`;
+const liB = String.raw`async function a() { console.log('a1'); await null; console.log('a2'); }
+async function b() { console.log('b1'); await null; console.log('b2'); }
+a();
+b();
+console.log('sync');`;
+const liC = String.raw`const thenable = { then(resolve) { console.log('then called'); resolve('x'); } };
+Promise.resolve().then(() => thenable).then((v) => console.log('got', v));
+Promise.resolve()
+  .then(() => console.log('n1'))
+  .then(() => console.log('n2'))
+  .then(() => console.log('n3'))
+  .then(() => console.log('n4'));
+console.log('sync');`;
+const liD = String.raw`let balance = 100;
+const fee = async () => { await null; return 10; };
+async function charge() { balance = balance - (await fee()); }
+await Promise.all([charge(), charge()]);
+console.log(balance);`;
+const liE = String.raw`const seats = new Set();
+const pause = () => new Promise((resolve) => setTimeout(resolve, 1));
+async function book(seat) {
+  if (seats.has(seat)) return 'taken';
+  await pause();
+  seats.add(seat);
+  return 'booked';
+}
+console.log((await Promise.all([book('A1'), book('A1')])).join());`;
+const liF = String.raw`process.on('unhandledRejection', (e) => console.log('unhandled', e));
+const a = Promise.reject('A');
+const b = Promise.reject('B');
+queueMicrotask(() => a.catch(() => console.log('caught A')));
+setTimeout(() => b.catch(() => console.log('caught B')), 0);`;
+const liH = String.raw`import { readFile } from 'node:fs';
+readFile(process.argv[1], () => {
+  setTimeout(() => console.log('timeout'), 0);
+  setImmediate(() => console.log('immediate'));
+  process.nextTick(() => console.log('tick'));
+  Promise.resolve().then(() => console.log('promise'));
+});
+console.log('sync');`;
+
+// ---------- js-packages-and-edges (WP-JS-S) ----------
+// Module and package examples run as real files through a driver (`files` + `driver`), like the js-modules checks.
+const peSnippet = String.raw`const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' });
+const before = new Date('2026-03-07T17:30:00Z');
+const dayLater = new Date(before.getTime() + 24 * 3600 * 1000);
+console.log(fmt.format(before), '|', fmt.format(dayLater));
+console.log((new Date('2026-03-09T00:00:00-04:00') - new Date('2026-03-08T00:00:00-05:00')) / 3600000);`;
+const peB = String.raw`// main.js
+import './a.js';
+import './b.js';
+console.log('main');
+// a.js
+import './c.js';
+console.log('a');
+// b.js
+console.log('b');
+// c.js
+console.log('c start');
+await new Promise((resolve) => setTimeout(resolve, 10));
+console.log('c done');`;
+const peBFiles = {
+  'main.js': "import './a.js';\nimport './b.js';\nconsole.log('main');",
+  'a.js': "import './c.js';\nconsole.log('a');",
+  'b.js': "console.log('b');",
+  'c.js': "console.log('c start');\nawait new Promise((resolve) => setTimeout(resolve, 10));\nconsole.log('c done');",
+};
+const peToolFiles = (exportsField) => ({
+  'node_modules/tool/package.json': `{ "name": "tool", "exports": ${exportsField} }`,
+  'node_modules/tool/esm.js': "export default 'esm.js';",
+  'node_modules/tool/cjs.cjs': "module.exports = 'cjs.cjs';",
+  'main.js': "import { createRequire } from 'node:module';\ntry {\n  const { default: which } = await import('tool');\n  const r = createRequire(import.meta.url)('tool');\n  console.log(which, r.default ?? r);\n} catch (e) {\n  console.log(e.code);\n}",
+});
+const peD = String.raw`const data = new Uint8Array([10, 20, 30, 40, 50]);
+const mid = data.subarray(1, 4);
+const tail = data.slice(3);
+mid[2] = 99;
+tail[0] = 77;
+console.log(data.join(), mid.length, tail.length, mid.byteOffset);`;
+const peE = String.raw`const isSlug = (s) => /^([a-z0-9]+-?)+$/.test(s);
+const input = 'a'.repeat(24) + '!';
+const start = performance.now();
+const ok = isSlug(input);
+console.log(ok, performance.now() - start < 50);`;
+const peF = String.raw`const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' });
+const start = new Date('2026-10-31T16:00:00Z');
+const next = new Date(start.getTime() + 24 * 3600 * 1000);
+console.log(fmt.format(start), '|', fmt.format(next));
+console.log((new Date('2026-11-02T00:00:00-05:00') - new Date('2026-11-01T00:00:00-04:00')) / 3600000);`;
+const peStore = (esEntry) => ({
+  'node_modules/store/package.json': '{ "name": "store", "exports": { "import": "./index.js", "require": "./index.cjs" } }',
+  'node_modules/store/index.js': esEntry,
+  'node_modules/store/index.cjs': 'let count = 0;\nexports.bump = () => ++count;',
+  'main.js': "import { createRequire } from 'node:module';\nimport { bump } from 'store';\nconst { bump: bumpCjs } = createRequire(import.meta.url)('store');\nconsole.log(bump(), bump(), bumpCjs(), bumpCjs());",
+});
+const peH = String.raw`// node_modules/store/package.json
+{ "name": "store", "exports": { "import": "./index.js", "require": "./index.cjs" } }
+// node_modules/store/index.js
+let count = 0;
+export const bump = () => ++count;
+// node_modules/store/index.cjs
+let count = 0;
+exports.bump = () => ++count;
+// main.js
+import { createRequire } from 'node:module';
+import { bump } from 'store';
+const { bump: bumpCjs } = createRequire(import.meta.url)('store');
+console.log(bump(), bump(), bumpCjs(), bumpCjs());`;
 
 export default [
   {
@@ -1017,6 +1153,14 @@ export default [
             { code: imF.split('\n').slice(0, 2).join('\n') + '\n' + imF.split('\n')[6] + '\n' + imFLine(8).split('\n').slice(2).join('\n'), output: 'no error' },
           ],
         },
+      },
+      {
+        key: 'g',
+        type: 'predict_output',
+        prompt: 'Predict the exact output of this program (it runs in sloppy mode, so refused writes do not throw).\n\n' + fence(imG),
+        difficulty: 5,
+        hints: ['A sealed object keeps its properties and their values can change, but nothing can be added or deleted. Which way may a non-configurable property\'s `writable` flag still change?'],
+        verify: { output: '{"port":8080,"tags":["a","b"]} true false\nTypeError' },
       },
     ],
   },
@@ -1595,6 +1739,263 @@ export default [
               output: 'listener sees req-2',
             },
             { code: nioHWith("  bus.on('done', () => console.log('listener sees', als.getStore()), als.getStore());"), output: 'listener sees req-2' },
+          ],
+        },
+      },
+    ],
+  },
+  // ---- js-loop-internals (WP-JS-S) ----
+  {
+    concept: 'js-loop-internals',
+    lesson: {
+      mentalModel: 'Promise handlers run in microtask ticks, every await is a gap where other code runs, and Node adds its own phases, ticks and exit rules on top of the browser model.',
+      snippet: liSnippet,
+      gotcha: 'An async function called without await or catch fails quietly in a browser, but in Node its rejection ends the process before pending timers run.',
+    },
+    questions: [
+      {
+        key: 'a',
+        type: 'predict_output',
+        prompt: 'Predict the line the lesson snippet prints (the number of fetches, then the size of the cache), then run it.',
+        difficulty: 1,
+        hints: ['Both calls check the cache before either fetch has finished.'],
+        verify: { output: '2 1' },
+      },
+      {
+        key: 'b',
+        type: 'mcq',
+        prompt: 'In what order does this program print its five lines?\n\n' + fence(liB),
+        choices: ['`a1`, `a2`, `b1`, `b2`, `sync`', '`sync`, `a1`, `b1`, `a2`, `b2`', '`a1`, `sync`, `a2`, `b1`, `b2`', '`a1`, `b1`, `sync`, `a2`, `b2`'],
+        answerKey: { correct: 3 },
+        difficulty: 2,
+        hints: ['An `async` function runs like normal code up to its first `await`, then hands control back to the caller.'],
+        verify: { checks: [{ code: liB, output: 'a1\nb1\nsync\na2\nb2' }] },
+      },
+      {
+        key: 'c',
+        type: 'predict_output',
+        prompt: 'Predict the exact output. One `then` callback returns an object with a `then` method (a thenable).\n\n' + fence(liC),
+        difficulty: 3,
+        hints: ['The engine calls the thenable\'s `then` in a microtask of its own, and the step waiting for it finishes a tick or two after that.'],
+        verify: { output: 'sync\nn1\nthen called\nn2\ngot x\nn3\nn4' },
+      },
+      {
+        key: 'd',
+        type: 'spot_error',
+        prompt:
+          'Two `charge()` calls run together and each should take a fee of 10, so the program should print `80`. It prints `90`. Click the line that reads `balance` before the wait.\n\n' +
+          fence(liD),
+        answerKey: { lines: [3] },
+        difficulty: 3,
+        hints: ['In `balance = balance - (await fee())`, which part is evaluated first?'],
+        verify: { fix: { line: 3, text: 'async function charge() { const f = await fee(); balance -= f; }' }, intended: '80' },
+      },
+      {
+        key: 'e',
+        type: 'spot_error',
+        prompt:
+          'Two guests book seat A1 at the same moment. The program should print `booked,taken`, but it prints `booked,booked`. Click the line that opens a gap between the check and the claim.\n\n' +
+          fence(liE),
+        answerKey: { lines: [5] },
+        difficulty: 4,
+        hints: ['The seat is claimed only after the wait, so the second call still finds it free.'],
+        verify: { fix: { line: 5, text: '  seats.add(seat);\n  await pause();' }, intended: 'booked,taken' },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: 'This Node program runs as an ES module. What does it print, in order?\n\n' + fence(liF),
+        choices: [
+          '`caught A`, `unhandled B`, `caught B`',
+          '`unhandled A`, `unhandled B`, `caught A`, `caught B`',
+          '`caught A`, `caught B`',
+          '`unhandled B`, `caught A`, `caught B`',
+        ],
+        answerKey: { correct: 0 },
+        difficulty: 4,
+        hints: ['Rejections are checked once the microtask queue has emptied; a timer runs later.'],
+        verify: { checks: [{ ...liOut(liF), output: 'caught A\nunhandled B\ncaught B' }] },
+      },
+      {
+        key: 'g',
+        type: 'multi_select',
+        prompt: 'Which statements about how a Node program ends are true?',
+        choices: [
+          '`process.exitCode = 2` lets a pending timer run, and the process then exits with status 2.',
+          '`process.exit(2)` first lets pending timers run.',
+          'A `\'beforeExit\'` listener also runs when the program stops through `process.exit()`.',
+          'By default, a rejected promise that nothing handles ends the process with status 1, even while a timer is pending.',
+          'A `setTimeout` created inside an `\'exit\'` listener still fires.',
+          'Once a `SIGTERM` listener exists, the process no longer dies at once on that signal; the listener decides what happens next.',
+        ],
+        answerKey: { correct: [0, 3, 5] },
+        difficulty: 5,
+        hints: [],
+        verify: {
+          checks: [
+            { ...liOutExit("setTimeout(() => console.log('timer'), 5);\nprocess.exitCode = 2;"), output: 'out [timer] exit 2' },
+            { ...liOutExit("setTimeout(() => console.log('timer'), 5);\nprocess.exit(2);"), output: 'out [] exit 2' },
+            { ...liOutExit("process.on('beforeExit', () => console.log('beforeExit'));\nprocess.exit(0);"), output: 'out [] exit 0' },
+            { ...liOutExit("Promise.reject(new Error('x'));\nsetTimeout(() => console.log('timer'), 0);"), output: 'out [] exit 1' },
+            { ...liOutExit("process.on('exit', () => {\n  setTimeout(() => console.log('late'), 0);\n  console.log('exit');\n});"), output: 'out [exit] exit 0' },
+            { ...liOutExit("process.on('SIGTERM', () => {\n  console.log('graceful');\n  process.exit(0);\n});\nsetInterval(() => {}, 1000);\nsetTimeout(() => process.kill(process.pid, 'SIGTERM'), 20);"), output: 'out [graceful] exit 0' },
+          ],
+        },
+      },
+      {
+        key: 'h',
+        type: 'mcq',
+        prompt: 'This Node program runs as an ES module. In what order does it print its lines?\n\n' + fence(liH),
+        choices: [
+          '`sync`, `immediate`, `timeout`, `tick`, `promise`',
+          '`sync`, `tick`, `promise`, `immediate`, `timeout`',
+          '`sync`, `promise`, `tick`, `timeout`, `immediate`',
+          '`sync`, `tick`, `promise`, `timeout`, `immediate`',
+        ],
+        answerKey: { correct: 1 },
+        difficulty: 5,
+        hints: ['The file-read callback is an I/O callback, not a promise job. Which queue is emptied first after it, and which phase comes next?'],
+        verify: { checks: [{ ...liOut(liH), output: 'sync\ntick\npromise\nimmediate\ntimeout' }] },
+      },
+    ],
+  },
+  // ---- js-packages-and-edges (WP-JS-S) ----
+  {
+    concept: 'js-packages-and-edges',
+    lesson: {
+      mentalModel: 'Some everyday code hides a cost or a trap: module graphs with top-level await, package exports maps, regex backtracking, clocks that skip, and views that share memory.',
+      snippet: peSnippet,
+      gotcha: 'Adding an exports field to a package hides everything else in it: deep imports that worked before throw ERR_PACKAGE_PATH_NOT_EXPORTED.',
+    },
+    questions: [
+      {
+        key: 'a',
+        type: 'predict_output',
+        prompt: 'Predict the two lines the lesson snippet prints about the New York clocks, then run it.',
+        difficulty: 1,
+        hints: ['Both dates are instants; `fmt` shows them as New York wall-clock times, and the clocks moved between them.'],
+        verify: { output: '07/03/2026, 12:30 | 08/03/2026, 13:30\n23' },
+      },
+      {
+        key: 'b',
+        type: 'mcq',
+        prompt: 'These four files are ES modules, and `main.js` is the entry point. In what order does the program print its lines?\n\n' + fence(peB),
+        choices: [
+          '`c start`, `c done`, `a`, `b`, `main`',
+          '`c start`, `b`, `c done`, `a`, `main`',
+          '`b`, `c start`, `c done`, `a`, `main`',
+          '`a`, `c start`, `b`, `c done`, `main`',
+        ],
+        answerKey: { correct: 1 },
+        difficulty: 2,
+        hints: ['Which modules does `c.js` hold up, and which does it not?'],
+        verify: { checks: [{ files: peBFiles, driver: "import './main.js';", output: 'c start\nb\nc done\na\nmain' }] },
+      },
+      {
+        key: 'c',
+        type: 'mcq',
+        prompt:
+          'A package should give `import \'tool\'` the file `esm.js` and `require(\'tool\')` the file `cjs.cjs`. Which `exports` field of its `package.json` does that?',
+        choices: [
+          '`{ ".": { "default": "./cjs.cjs", "import": "./esm.js" } }`',
+          '`{ ".": { "import": "./esm.js", "default": "./cjs.cjs" } }`',
+          '`{ ".": { "require": "./esm.js", "import": "./cjs.cjs" } }`',
+          '`{ ".": "./esm.js", "default": "./cjs.cjs" }`',
+        ],
+        answerKey: { correct: 1 },
+        difficulty: 3,
+        hints: ['Conditions are tried in the order written, and the first one that matches the way the package is loaded wins.'],
+        verify: {
+          checks: [
+            { files: peToolFiles('{ ".": { "default": "./cjs.cjs", "import": "./esm.js" } }'), driver: "import './main.js';", output: 'cjs.cjs cjs.cjs' },
+            { files: peToolFiles('{ ".": { "import": "./esm.js", "default": "./cjs.cjs" } }'), driver: "import './main.js';", output: 'esm.js cjs.cjs' },
+            { files: peToolFiles('{ ".": { "require": "./esm.js", "import": "./cjs.cjs" } }'), driver: "import './main.js';", output: 'cjs.cjs esm.js' },
+            { files: peToolFiles('{ ".": "./esm.js", "default": "./cjs.cjs" }'), driver: "import './main.js';", output: 'ERR_INVALID_PACKAGE_CONFIG' },
+          ],
+        },
+      },
+      {
+        key: 'd',
+        type: 'predict_output',
+        prompt: 'Predict the exact output. Which of the arrays share bytes with `data`?\n\n' + fence(peD),
+        difficulty: 3,
+        hints: ['`subarray` is a view onto the same bytes; `slice` makes a copy. `byteOffset` is where the view starts in the buffer.'],
+        verify: { output: '10,20,30,99,50 3 2 1' },
+      },
+      {
+        key: 'e',
+        type: 'spot_error',
+        prompt:
+          '`isSlug` should accept words made of letters and digits, joined by single hyphens, and give its answer quickly for any input. The result is right, but the call on a hostile 25-character input takes far too long: the program should print `false true`. Click the line with the risky pattern.\n\n' +
+          fence(peE),
+        answerKey: { lines: [1] },
+        difficulty: 4,
+        hints: ['A group with a `+` inside, itself repeated with `+`, can split the same letters in many ways.'],
+        verify: { fix: { line: 1, text: "const isSlug = (s) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s);" }, intended: 'false true' },
+      },
+      {
+        key: 'f',
+        type: 'predict_output',
+        prompt: 'Predict the exact output. In autumn New York clocks go back at 02:00 on 1 November 2026.\n\n' + fence(peF),
+        difficulty: 4,
+        hints: ['The instants are exactly 24 hours apart, but one hour of wall-clock time repeats. The second line counts hours between two midnights.'],
+        verify: { output: '31/10/2026, 12:00 | 01/11/2026, 11:00\n25' },
+      },
+      {
+        key: 'g',
+        type: 'multi_select',
+        prompt: 'Which statements about modules, packages and buffers are true? Assume Node 22.12 or later.',
+        choices: [
+          '`require()` of an ES module whose import graph contains a top-level `await` throws `ERR_REQUIRE_ASYNC_MODULE`.',
+          'A missing named export is reported only when the line that imports it runs.',
+          'With an `exports` field that lists only `"."`, `import \'pkg/package.json\'` still works, because that file exists.',
+          'If a package\'s ES and CommonJS entry files each declare their own `let count`, the two copies count separately.',
+          '`new Uint8Array(buf.buffer)` has the same length as `buf` for a small `Buffer.from(\'hello\')`.',
+          'A view made with `subarray` shares its bytes with the original array.',
+        ],
+        answerKey: { correct: [0, 3, 5] },
+        difficulty: 5,
+        hints: [],
+        verify: {
+          checks: [
+            {
+              files: { 'node_modules/tla/package.json': '{ "name": "tla", "exports": "./index.mjs" }', 'node_modules/tla/index.mjs': 'export const v = await Promise.resolve(1);', 'main.cjs': "try { require('tla'); } catch (e) { console.log(e.code); }" },
+              driver: "import { spawnSync } from 'node:child_process';\nconsole.log(spawnSync(process.execPath, [new URL('./main.cjs', import.meta.url).pathname], { encoding: 'utf8' }).stdout.trim());",
+              output: 'ERR_REQUIRE_ASYNC_MODULE',
+            },
+            { files: { 'main.js': "console.log('never printed');\nimport { nope } from './dep.js';", 'dep.js': 'export const yes = 1;' }, driver: "import './main.js';", output: "SyntaxError: The requested module './dep.js' does not provide an export named 'nope'" },
+            {
+              files: { 'node_modules/pkg/package.json': '{ "name": "pkg", "exports": "./index.js" }', 'node_modules/pkg/index.js': 'export const v = 1;', 'main.js': "try { await import('pkg/package.json'); console.log('loaded'); } catch (e) { console.log(e.code); }" },
+              driver: "import './main.js';",
+              output: 'ERR_PACKAGE_PATH_NOT_EXPORTED',
+            },
+            { files: peStore('let count = 0;\nexport const bump = () => ++count;'), driver: "import './main.js';", output: '1 2 1 2' },
+            { code: "const buf = Buffer.from('hello');\nconsole.log(new Uint8Array(buf.buffer).length === buf.length);", output: 'false' },
+            { code: "const a = new Uint8Array([1, 2]);\nconst v = a.subarray(0, 1);\nv[0] = 7;\nconsole.log(a[0]);", output: '7' },
+          ],
+        },
+      },
+      {
+        key: 'h',
+        type: 'mcq',
+        prompt:
+          'This listing is the whole program. It prints `1 2 1 2`, but it should print `1 2 3 4`, with one shared counter. Which change achieves that?\n\n' +
+          fence(peH),
+        choices: [
+          'Make `index.js` a wrapper: `import cjs from \'./index.cjs\'; export const bump = cjs.bump;`',
+          'Swap the order of the `import` and `require` entries in `exports`.',
+          'Add `"default": "./index.js"` after the two entries.',
+          'Rename `count` to `total` in both files.',
+        ],
+        answerKey: { correct: 0 },
+        difficulty: 5,
+        hints: ['The counters are separate because they live in two separate files. How can both entry points share one file?'],
+        verify: {
+          checks: [
+            { files: peStore("import cjs from './index.cjs';\nexport const bump = cjs.bump;"), driver: "import './main.js';", output: '1 2 3 4' },
+            { files: { ...peStore('let count = 0;\nexport const bump = () => ++count;'), 'node_modules/store/package.json': '{ "name": "store", "exports": { "require": "./index.cjs", "import": "./index.js" } }' }, driver: "import './main.js';", output: '1 2 1 2' },
+            { files: { ...peStore('let count = 0;\nexport const bump = () => ++count;'), 'node_modules/store/package.json': '{ "name": "store", "exports": { "import": "./index.js", "require": "./index.cjs", "default": "./index.js" } }' }, driver: "import './main.js';", output: '1 2 1 2' },
+            { files: peStore('let total = 0;\nexport const bump = () => ++total;'), driver: "import './main.js';", output: '1 2 1 2' },
           ],
         },
       },

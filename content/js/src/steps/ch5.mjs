@@ -25,6 +25,32 @@ const cjsFiles = {
   'main.cjs': L("const shout = require('shout');", "console.log(shout.loud('hi'), shout === require('shout'));", 'console.log(typeof __dirname, typeof exports);'),
 };
 
+// ---- js-packages-and-edges (WP-JS-S): examples shared by the lesson ----
+/** A multi-file example whose listing shows only some of the files (`show`); the build runs all of `files` as real ES modules. */
+const filesShown = (title, text, show, files, output) => ({
+  kind: 'explain',
+  title,
+  text,
+  code: Object.entries(show).map(([name, src]) => `// ${name}\n${src}`).join('\n\n'),
+  verify: { files, driver: "import './main.js';", output },
+});
+const peBytes = L('const bytes = new Uint8Array([1, 2, 3, 4]);', 'const view = bytes.subarray(1, 3);', 'const copy = bytes.slice(1, 3);', 'view[0] = 9;', "console.log(bytes.join(), view.join(), copy.join());", 'console.log(view.byteOffset, view.buffer === bytes.buffer, copy.buffer === bytes.buffer);');
+const peDst = L(
+  "const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' });",
+  "const before = new Date('2026-03-07T17:30:00Z');",
+  'const dayLater = new Date(before.getTime() + 24 * 3600 * 1000);',
+  "console.log(fmt.format(before), '|', fmt.format(dayLater));",
+  "console.log((new Date('2026-03-09T00:00:00-04:00') - new Date('2026-03-08T00:00:00-05:00')) / 3600000);",
+);
+const peRegex = L(
+  'const safe = /^a+$/;',
+  'const risky = /^(a+)+$/;',
+  'const ms = (re, s) => { const t = performance.now(); re.test(s); return performance.now() - t; };',
+  "const long = 'a'.repeat(24) + '!';",
+  "console.log(safe.test('aaa'), risky.test('aaa'), safe.test('aaa!'), risky.test('aaa!'));",
+  'console.log(ms(risky, long) > 20 * ms(safe, long));',
+);
+
 export const sources = {
   'js-modules': [mdn('Web/JavaScript/Guide/Modules', 'JavaScript modules'), mdn('Web/JavaScript/Reference/Statements/export', 'export'), { title: 'Node.js: CommonJS modules', url: 'https://nodejs.org/api/modules.html' }, { title: 'Node.js: Packages (package.json)', url: 'https://nodejs.org/api/packages.html' }],
   'js-json': [jsinfo('json', 'JSON methods, toJSON'), mdn('Web/JavaScript/Reference/Global_Objects/JSON/stringify', 'JSON.stringify()'), mdn('Web/JavaScript/Reference/Global_Objects/JSON/parse', 'JSON.parse()'), mdn('Web/API/Window/structuredClone', 'structuredClone()')],
@@ -32,6 +58,7 @@ export const sources = {
   'js-dates': [jsinfo('date', 'Date and time'), mdn('Web/JavaScript/Reference/Global_Objects/Date', 'Date'), mdn('Web/JavaScript/Reference/Global_Objects/Date/UTC', 'Date.UTC()'), mdn('Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat', 'Intl.DateTimeFormat')],
   'js-bug-patterns': [mdn('Learn_web_development/Core/Scripting/What_went_wrong', 'What went wrong? Troubleshooting JavaScript'), mdn('Web/JavaScript/Reference/Global_Objects/Array/map', 'Array.prototype.map()'), mdn('Web/JavaScript/Reference/Global_Objects/Error/stack', 'Error: stack'), { title: 'Node.js: Packages (package.json)', url: 'https://nodejs.org/api/packages.html' }],
   'js-node-io': [{ title: 'Node.js: Events', url: 'https://nodejs.org/api/events.html' }, { title: 'Node.js: Stream', url: 'https://nodejs.org/api/stream.html' }, { title: 'Node.js: Buffer', url: 'https://nodejs.org/api/buffer.html' }, { title: 'Node.js: Asynchronous context tracking', url: 'https://nodejs.org/api/async_context.html' }],
+  'js-packages-and-edges': [mdn('Web/JavaScript/Guide/Modules', 'JavaScript modules (top-level await)'), { title: 'Node.js: Packages (exports, conditions)', url: 'https://nodejs.org/api/packages.html' }, { title: 'OWASP: Regular expression Denial of Service', url: 'https://community.owasp.org/attacks/Regular_expression_Denial_of_Service_-_ReDoS' }, mdn('Web/JavaScript/Reference/Global_Objects/Date', 'Date')],
 };
 
 // ---- js-node-io (WP-JS-N): examples shared by the lesson and its checks ----
@@ -409,6 +436,79 @@ export default {
       'A Buffer is bytes: `length` counts bytes, not characters, so join chunks with `Buffer.concat` before decoding text.',
       'Streams pass chunks: `\'data\'` and `\'end\'` on a Readable, `write`, `end` and `\'finish\'` on a Writable; `pipe` connects them. An unread stream never ends: `resume()` or read until `null`.',
       'Callbacks are `(err, value)`, called once and never half sync; `nextTick` and `setImmediate` defer. `AsyncLocalStorage` keeps a store, `AsyncResource` re-enters one.',
+    ),
+  ],
+  // ---- js-packages-and-edges (WP-JS-S) ----
+  'js-packages-and-edges': [
+    guess('What does this print?', L('const bytes = new Uint8Array([1, 2, 3, 4]);', 'const part = bytes.subarray(0, 2);', 'part[0] = 9;', 'console.log(bytes[0]);'), ['1', '9', 'undefined'], 1, '9', '`subarray` returns another view on the same bytes, not a copy, so writing through `part` changes `bytes`. Views, and other places where the plain picture hides a cost, are the subject of this lesson.'),
+    modules(
+      'Module phases and top-level await',
+      'A module graph loads in phases. First every file is found and parsed, and each `import` is linked to its `export`: a missing export is a SyntaxError raised before any code runs. Then the modules run, dependencies first, in import order. A module may use top-level `await` (outside any function). It pauses that module, and every module that imports it waits, but modules that do not depend on it carry on. Here `slow.js` starts, `fast.js` runs while it waits, then `slow.js` finishes and `main.js` runs. `require()` cannot load a graph with top-level `await`: Node throws `ERR_REQUIRE_ASYNC_MODULE`, so such a module is loaded with `import()`.',
+      {
+        'main.js': L("import './slow.js';", "import './fast.js';", "console.log('main');"),
+        'slow.js': L("console.log('slow start');", 'await new Promise((resolve) => setTimeout(resolve, 20));', "console.log('slow done');"),
+        'fast.js': "console.log('fast');",
+      },
+      'slow start\nfast\nslow done\nmain',
+    ),
+    filesShown(
+      'Package exports maps',
+      'A package\'s `exports` field lists its public entry points. Once it exists, nothing else can be imported: a deep path such as `pkg/secret.js` throws `ERR_PACKAGE_PATH_NOT_EXPORTED`, for `import` and `require` alike. `"."` is the main entry; other keys are subpaths (`pkg/util`). An entry can be an object of conditions, tried in order, and the first match wins: `import` is used by `import`, `require` by `require()`, and `default` matches anything, so it goes last. In the example `esm.js` exports `kind` as \'esm\', `cjs.cjs` sets it to \'cjs\', and `util.js` exports `util`; the main entry and the subpath load, the deep path is refused.',
+      {
+        'node_modules/pkg/package.json': '{ "exports": { ".": { "import": "./esm.js", "require": "./cjs.cjs" }, "./util": "./util.js" } }',
+        'main.js': L("import { kind } from 'pkg';", "import { util } from 'pkg/util';", 'console.log(kind, util);', "try { await import('pkg/secret.js'); } catch (e) { console.log(e.code); }"),
+      },
+      {
+        'node_modules/pkg/package.json': '{ "exports": { ".": { "import": "./esm.js", "require": "./cjs.cjs" }, "./util": "./util.js" } }',
+        'node_modules/pkg/esm.js': "export const kind = 'esm';",
+        'node_modules/pkg/cjs.cjs': "exports.kind = 'cjs';",
+        'node_modules/pkg/util.js': "export const util = 'util';",
+        'node_modules/pkg/secret.js': 'export const secret = 1;',
+        'main.js': L("import { kind } from 'pkg';", "import { util } from 'pkg/util';", 'console.log(kind, util);', "try { await import('pkg/secret.js'); } catch (e) { console.log(e.code); }"),
+      },
+      'esm util\nERR_PACKAGE_PATH_NOT_EXPORTED',
+    ),
+    filesShown(
+      'The dual-package hazard',
+      'If a package\'s `exports` gives `import` the file `index.js` and `require` the file `index.cjs`, one app can load both: `import \'store\'` runs one, a CommonJS dependency\'s `require(\'store\')` the other. Two files are two module instances with separate state, so the example\'s counters print 1 2 1 2, not 1 2 3 4; caches and `instanceof` break the same way. Fixes: keep no state in the package; make the ES entry a thin wrapper (`import cjs from \'./index.cjs\'; export const bump = cjs.bump;`) so both paths share one copy; or ship ESM only, since Node 22.12 and later can `require()` an ES module without top-level `await`. `createRequire` gives an ES module a `require` function.',
+      {
+        'node_modules/store/index.js': L('let count = 0;', 'export const bump = () => ++count;'),
+        'node_modules/store/index.cjs': L('let count = 0;', 'exports.bump = () => ++count;'),
+        'main.js': L("import { createRequire } from 'node:module';", "import { bump } from 'store';", "const { bump: bumpCjs } = createRequire(import.meta.url)('store');", 'console.log(bump(), bump(), bumpCjs(), bumpCjs());'),
+      },
+      {
+        'node_modules/store/package.json': '{ "name": "store", "exports": { "import": "./index.js", "require": "./index.cjs" } }',
+        'node_modules/store/index.js': L('let count = 0;', 'export const bump = () => ++count;'),
+        'node_modules/store/index.cjs': L('let count = 0;', 'exports.bump = () => ++count;'),
+        'main.js': L("import { createRequire } from 'node:module';", "import { bump } from 'store';", "const { bump: bumpCjs } = createRequire(import.meta.url)('store');", 'console.log(bump(), bump(), bumpCjs(), bumpCjs());'),
+      },
+      '1 2 1 2',
+    ),
+    explain(
+      'Catastrophic backtracking (ReDoS)',
+      'When a match fails, the regex engine backtracks: it tries every other way of splitting the text. A repeat inside a repeat, such as `(a+)+`, or overlapping alternatives, such as `(a|aa)+`, gives a number of ways that doubles with each extra character. `safe` and `risky` agree on short inputs; the last line times both on 24 letters and a `!` with `performance.now()` (a clock in milliseconds) and prints `true`: `risky` needs about 0.1 s, 26 letters 0.5 s, and 35 letters minutes. One hostile request can freeze a server (ReDoS). Defences: avoid nested or overlapping repeats, cap the input length first, never build patterns from user input, use a linear-time engine for untrusted text.',
+      peRegex,
+      'true true false false\ntrue',
+    ),
+    explain(
+      'Daylight saving and elapsed time',
+      'A local time depends on a time zone, and zones move their clocks. The day they go forward lasts 23 hours, the day they go back 25. Some local times do not exist or happen twice (New York has no 02:30 on the spring-forward day); `Date` picks the earlier one, or moves a missing time forward. So adding 24 hours is not "the same time tomorrow": in the example, 12:30 in New York on 7 March becomes 13:30 on the 8th, and that day lasts 23 hours. For calendar steps use `setDate(getDate() + 1)` in local time, or `Temporal` where available. Elapsed time is measured with `performance.now()`, which never jumps, not `Date.now()`, which follows the wall clock. Store instants and zone names.',
+      peDst,
+      '07/03/2026, 12:30 | 08/03/2026, 13:30\n23',
+    ),
+    explain(
+      'Views share memory',
+      'A typed array such as `Uint8Array` is a view onto an `ArrayBuffer`, a block of bytes. `subarray` makes another view on the same bytes: `view[0] = 9` changes `bytes` too, while the `slice` copy keeps 2. Node\'s `Buffer` is a `Uint8Array`, and small buffers from `Buffer.from` or `Buffer.allocUnsafe` are cut from one shared pool: `buf.buffer` is then much larger than `buf` and `buf.byteOffset` is usually not 0. So `new Uint8Array(buf.buffer)` would expose other buffers\' bytes; pass `buf.byteOffset` and `buf.length` as well. `Buffer.allocUnsafe` is not zeroed and may hold old data; `Buffer.alloc` is. `buf.slice` is a view too, unlike array `slice`, so prefer `subarray`.',
+      peBytes,
+      '1,9,3,4 9,3 2,3\n1 true false',
+    ),
+    watch('Step through the snippet: `before` and `dayLater` are exactly 24 hours apart as instants, yet `fmt` shows them in New York as 12:30 and 13:30, because the clocks moved one hour in between. The second line counts the hours from midnight on 8 March to midnight on 9 March: 23.'),
+    { kind: 'gotcha', text: 'Adding an `exports` field to a package hides everything else in it. A deep import that worked yesterday, such as `pkg/lib/helper.js`, throws `ERR_PACKAGE_PATH_NOT_EXPORTED` once the package lists its entry points. Use a path the package documents, or ask the maintainer to export it.' },
+    recap(
+      'Modules link before they run; a module with top-level `await` makes its importers wait, not its siblings, and `require()` cannot load it.',
+      'An `exports` map is the package\'s public surface, matched in order with `default` last; a package loaded both as ESM and CommonJS has two copies of its state.',
+      'Nested or overlapping regex repeats can take exponential time on a failing match: bound the input and avoid them.',
+      'Days are not always 24 hours; use `performance.now()` for elapsed time. `subarray` and `Buffer` slices share memory, and pooled buffers have a non-zero `byteOffset`.',
     ),
   ],
 };

@@ -18,7 +18,88 @@ export const sources = {
   'js-destructuring': [jsinfo('destructuring-assignment', 'Destructuring assignment'), mdn('Web/JavaScript/Reference/Operators/Destructuring', 'Destructuring'), mdn('Web/JavaScript/Reference/Operators/Spread_syntax', 'Spread syntax'), mdn('Web/JavaScript/Reference/Operators/Nullish_coalescing_assignment', 'Nullish coalescing assignment (??=)')],
   'js-immutability': [mdn('Web/JavaScript/Reference/Global_Objects/Object/freeze', 'Object.freeze()'), mdn('Web/JavaScript/Reference/Global_Objects/Array/toSorted', 'Array.prototype.toSorted()'), mdn('Web/JavaScript/Reference/Global_Objects/Array#copying_methods_and_mutating_methods', 'Array: copying and mutating methods'), mdn('Web/JavaScript/Reference/Strict_mode', 'Strict mode')],
   'js-iterators': [jsinfo('generators', 'Generators'), jsinfo('iterable', 'Iterables'), mdn('Web/JavaScript/Reference/Iteration_protocols', 'Iteration protocols'), mdn('Web/JavaScript/Reference/Statements/try...catch', 'try...catch (finally)')],
+  'js-memory-and-shapes': [mdn('Web/JavaScript/Guide/Memory_management', 'Memory management'), { title: 'V8: Elements kinds', url: 'https://v8.dev/blog/elements-kinds' }, mdn('Web/JavaScript/Reference/Global_Objects/Object/proto', 'Object.prototype.__proto__'), mdn('Web/JavaScript/Reference/Global_Objects/Proxy', 'Proxy')],
 };
+
+// ---- js-memory-and-shapes (WP-JS-S): examples shared by the lesson and its checks ----
+const mbCache = String.raw`const cache = new Map();
+function load(id, limit) {
+  if (!cache.has(id)) cache.set(id, { id, rows: new Array(1000).fill(id) });
+  while (cache.size > limit) cache.delete(cache.keys().next().value);
+  return cache.get(id);
+}
+for (let i = 0; i < 6; i++) load(i, Infinity);
+console.log(cache.size);
+for (let i = 6; i < 12; i++) load(i, 3);
+console.log(cache.size, [...cache.keys()].join());`;
+const mbWeak = L(
+  "let big = { name: 'report' };",
+  'const ref = new WeakRef(big);',
+  'const freed = [];',
+  'new FinalizationRegistry((tag) => freed.push(tag)).register(big, \'report\');',
+  "const lookup = () => ref.deref()?.name ?? 'rebuilt';",
+  'console.log(lookup(), ref.deref() === big);',
+  'big = null;',
+  'console.log(lookup());',
+);
+const mbProto = L(
+  "const base = { kind: 'base' };",
+  'const lit = { __proto__: base };',
+  'const viaSet = {};',
+  'viaSet.__proto__ = base;',
+  "const parsed = JSON.parse('{\"__proto__\": {\"admin\": true}}');",
+  'console.log(Object.getPrototypeOf(lit) === base, Object.getPrototypeOf(viaSet) === base);',
+  "console.log(Object.hasOwn(parsed, '__proto__'), parsed.admin, Object.getPrototypeOf(parsed) === Object.prototype);",
+);
+const mbHoles = L(
+  'const a = [1, 2, 3];',
+  'delete a[1];',
+  'const b = new Array(3);',
+  'const c = Array.from({ length: 3 }, (_, i) => i);',
+  'console.log(a, 1 in a, a.length);',
+  'console.log(b.map(() => 0), c.map((x) => x * 2));',
+  'console.log(Object.keys(a), a.flat(), a.indexOf(undefined), a.includes(undefined));',
+);
+const mbPollute = L(
+  'function merge(target, source) {',
+  '  for (const key of Object.keys(source)) {',
+  "    if (source[key] && typeof source[key] === 'object') merge((target[key] ??= {}), source[key]);",
+  '    else target[key] = source[key];',
+  '  }',
+  '  return target;',
+  '}',
+  "merge({}, JSON.parse('{\"__proto__\": {\"admin\": true}}'));",
+  'console.log(({}).admin);',
+  'delete Object.prototype.admin;',
+  'console.log(({}).admin);',
+);
+const mbProxy = L(
+  'const calls = [];',
+  'const target = { n: 1 };',
+  'const watched = new Proxy(target, {',
+  "  get(t, key, receiver) { calls.push('get ' + String(key)); return Reflect.get(t, key, receiver); },",
+  "  set(t, key, value, receiver) { calls.push('set ' + key); return Reflect.set(t, key, value, receiver); },",
+  "  has(t, key) { calls.push('has ' + key); return Reflect.has(t, key); },",
+  '});',
+  'watched.n += 1;',
+  "'n' in watched;",
+  "console.log(calls.join(', '), target.n, watched === target);",
+  'try { new Proxy(new Map(), {}).size; } catch (e) { console.log(e.name); }',
+);
+const mbGotcha = L(
+  'function merge(target, source) {',
+  '  for (const key of Object.keys(source)) {',
+  "    if (key === '__proto__') continue;",
+  "    if (source[key] && typeof source[key] === 'object') merge((target[key] ??= {}), source[key]);",
+  '    else target[key] = source[key];',
+  '  }',
+  '  return target;',
+  '}',
+  "merge({}, JSON.parse('{\"constructor\": {\"prototype\": {\"admin\": true}}}'));",
+  'console.log(({}).admin);',
+  'delete Object.prototype.admin;',
+  'console.log(({}).admin);',
+);
 
 export default {
   'js-objects': [
@@ -288,13 +369,19 @@ export default {
       L('const box = { n: 1 };', 'box.n = 2;', 'const locked = Object.freeze({ n: 1 });', 'locked.n = 2;', 'const list = Object.freeze([1, 2]);', 'try { list.push(3); } catch (e) { console.log(e.name); }', "function strict() { 'use strict'; locked.n = 3; }", 'try { strict(); } catch (e) { console.log(e.name); }', 'console.log(box.n, locked.n, list.length);'),
       'TypeError\nTypeError\n2 1 2',
     ),
+    explain(
+      'Three levels: preventExtensions, seal, freeze',
+      '`freeze` has two weaker levels, and all three are shallow. `Object.preventExtensions(obj)` only stops new properties. `Object.seal(obj)` also makes every property non-configurable: none can be deleted, and a data property can\'t become an accessor, but values can still change. `Object.freeze(obj)` also makes them read-only. `isExtensible`, `isSealed` and `isFrozen` report the level. A refused change is ignored in non-strict code and throws a TypeError in strict code, and `defineProperty` always throws. Levels never go back: a non-configurable property can still be made read-only, but never writable again. In the example, `a` loses `x`, `b` keeps `x` as 11, `c` is untouched.',
+      L("const a = Object.preventExtensions({ x: 1 });", "const b = Object.seal({ x: 1 });", "const c = Object.freeze({ x: 1 });", "for (const o of [a, b, c]) {", "  o.y = 2;", "  o.x += 10;", "  delete o.x;", "}", "console.log(a, b, c);", "console.log(Object.isExtensible(b), Object.isSealed(b), Object.isFrozen(b), Object.isFrozen(c));", "try { Object.defineProperty(b, 'x', { get() { return 1; } }); } catch (e) { console.log(e.name); }"),
+      "{} { x: 11 } { x: 1 }\nfalse true false true\nTypeError",
+    ),
     watch('Step through the snippet: `next` is a new object with `count` 2 while `state.count` stays 1, so the first line prints 1 2; `state === next` is false; but `next.user` is the very same object as `state.user`, so the last line prints true.'),
     gotcha,
     recap(
       'Update by making new objects: `{ ...obj, changed: value }`.',
       '`push`, `sort`, `reverse`, `splice` and `Object.assign(target)` change things in place; `concat`, `slice`, `map`, `filter`, `toSorted` copy.',
       'Copy every nested level you change; never change the item inside `map`.',
-      '`Object.freeze` is shallow and `const` is not `freeze`; frozen-array methods throw, property writes are ignored (non-strict) or throw (strict).',
+      '`Object.freeze` is shallow and `const` is not `freeze`; frozen-array methods throw, property writes are ignored (non-strict) or throw (strict). `seal` and `preventExtensions` are weaker levels that never undo.',
     ),
   ],
   'js-iterators': [
@@ -329,13 +416,67 @@ export default {
       L('function* naturals() {', '  let n = 0;', '  try {', '    while (true) yield n++;', '  } finally {', "    console.log('stop');", '  }', '}', 'const [a, b, c] = naturals();', 'console.log(a, b, c);', 'const gen = naturals();', 'for (const n of gen) if (n === 1) break;', "console.log([...gen], Array.from('hi', (c) => c + c));"),
       "stop\n0 1 2\nstop\n[] [ 'hh', 'ii' ]",
     ),
+    explain(
+      'Sending values in: next(value), throw, return',
+      'Values can also go into a generator. `next(value)` resumes it and makes `value` the result of the `yield` it was paused at, so `const name = yield \'name?\'` receives \'Ana\'; the first `next()` has no paused `yield`, so its argument is ignored. `throw(err)` raises `err` at the paused `yield`, where the generator\'s own `try/catch` (Chapter 4) can handle it. `return(v)` ends the generator there: `finally` blocks run first, then the result is `{ value: v, done: true }`. `break` calls `return()`, and a hand-written iterator can have its own `return()` for cleanup. Python\'s `send`, `throw` and `close` match. In the example, `closed` prints while the last line\'s arguments are worked out.',
+      L('function* chat() {', '  try {', "    const name = yield 'name?';", "    yield 'hi ' + name;", '  } catch (e) {', "    yield 'caught ' + e;", '  } finally {', "    console.log('closed');", '  }', '}', 'const g = chat();', 'console.log(g.next(\'x\').value, g.next(\'Ana\').value);', 'console.log(g.throw(\'boom\').value, g.return(9), g.next());'),
+      "name? hi Ana\nclosed\ncaught boom { value: 9, done: true } { value: undefined, done: true }",
+    ),
     watch('Step through the snippet: each `next()` resumes `ids` exactly as far as the next `yield`. The first gives value 4; the second pauses at 7, so `done` is false; the third finishes the body, so `done` is true.'),
     gotcha,
     recap(
       '`for...of` and spread work on iterables: arrays, strings, Maps, Sets.',
       'Calling a `function*` runs nothing; each `next()` runs to the next `yield`.',
       '`*[Symbol.iterator]() { yield* list; }` makes an object iterable.',
-      '`break` or destructuring closes a generator and runs its `finally`; an iterator is single-use and may be endless.',
+      '`break` or destructuring closes a generator through `return()`, which runs its `finally`; `next(value)` sends a value in and `throw(err)` raises at the `yield`. Iterators are single-use.',
+    ),
+  ],
+  // ---- js-memory-and-shapes (WP-JS-S) ----
+  'js-memory-and-shapes': [
+    guess('What does this print?', L('const a = [1, 2, 3];', 'delete a[1];', 'console.log(a.length, a[1]);'), ['2 undefined', '3 undefined', '3 2'], 1, '3 undefined', '`delete` removes the property but leaves a gap, called a hole: the length stays 3, and reading the gap gives `undefined`. Holes are one of the things this lesson looks at.'),
+    explain(
+      'Reachability and leaks',
+      'Memory is freed for objects that can no longer be reached. The engine starts from roots (global variables and the variables of running functions), follows every reference, and frees the rest (mark-and-sweep), so objects that only refer to each other are freed too. A leak is memory that stays reachable but is never used again. Typical causes: a cache `Map` that only grows, a timer or listener never removed (its callback and closure stay reachable), and a long-lived object holding references to short-lived ones. The first loop keeps all 6 entries; the second keeps 3, deleting the oldest key first (a Map remembers insertion order). Find leaks by comparing heap snapshots in DevTools.',
+      mbCache,
+      '6\n3 9,10,11',
+    ),
+    explain(
+      'WeakRef and FinalizationRegistry',
+      'A `WeakRef` points at an object without keeping it alive: `ref.deref()` gives the object, or `undefined` once it was freed. After you create the ref or call `deref()`, the object stays alive until the current run of code (the job) ends, so `lookup()` still finds `report` after `big = null`. When it is freed later is the engine\'s choice and it may never happen, so a `WeakRef` fits a cache of values you can rebuild, as `?? \'rebuilt\'` shows. A `FinalizationRegistry` calls a function with a value you chose some time after an object was freed; the call is never immediate and not guaranteed, so use it only for optional cleanup. For data that belongs to an object, a `WeakMap` is simpler.',
+      mbWeak,
+      'report true\nreport',
+    ),
+    explain(
+      'Shapes and the prototype',
+      'Objects built the same way (the same properties added in the same order) share one internal layout, a shape or hidden class, so the engine can cache reads. Set every property in the constructor, in one order. Avoid `delete` on hot objects (assign `undefined`, or use a `Map`) and avoid `Object.setPrototypeOf` or `obj.__proto__ = p` on an existing object: MDN calls it very slow, for any code that touches the object. Choose the prototype at creation: `Object.create(p)`, `class ... extends`, or `{ __proto__: p }` in a literal. `JSON.parse` (JSON text to a value, Chapter 5) and `Object.create(null)` objects treat `__proto__` as an ordinary key: in the example `parsed.admin` is undefined.',
+      mbProto,
+      'true true\ntrue undefined true',
+    ),
+    explain(
+      'Packed, holey and sparse arrays',
+      'V8 gives every array an elements kind. `[1, 2, 3]` is packed. An array with a hole (an empty slot, from `delete a[1]`, `new Array(3)` or `a[9] = 1` past the end) is holey, and V8 never converts it back, even after you fill it. Holes need extra checks, and a very sparse array moves to a slow dictionary layout. In the language, `in`, `forEach`, `map` and `Object.keys` skip holes (`map` keeps them), `flat()` removes them, and `includes(undefined)` finds one but `indexOf(undefined)` does not. Build arrays with a literal, `push`, or `Array.from({ length: n }, fn)` (n items made by `fn`). The speed difference is usually too small to measure: care only when a profile points at a hot loop.',
+      mbHoles,
+      "[ 1, <1 empty item>, 3 ] false 3\n[ <3 empty items> ] [ 0, 2, 4 ]\n[ '0', '2' ] [ 1, 3 ] -1 true",
+    ),
+    explain(
+      'Prototype pollution',
+      'Code that copies keys from outside data can be tricked into writing to `Object.prototype`, so every object gains a property. `JSON.parse` makes `__proto__` an own key, `Object.keys` lists it, and `target[\'__proto__\']` reads `Object.prototype`, so the recursive merge in the example writes `admin` into it and `({}).admin` is true. `constructor.prototype` works too. Defences: skip `__proto__`, `constructor` and `prototype`; descend only into own properties (`Object.hasOwn`); merge into `Object.create(null)` objects; or use a `Map`. The qs library skips any key already on `Object.prototype` unless `allowPrototypes` is set. The example deletes the key at the end.',
+      mbPollute,
+      'true\nundefined',
+    ),
+    explain(
+      'Proxy and Reflect',
+      'A `Proxy` wraps a target object and runs a trap (a handler function) when code reads, writes, tests or deletes a property: `get`, `set`, `has`, `deleteProperty`, `ownKeys`, and `apply` for functions. A missing trap forwards to the target. Inside a trap, forward with the `Reflect` function of the same name; `set` returns true on success. The proxy is a different object (`watched !== target`); Svelte\'s `$state` and Vue use this to notice changes. Behind a proxy, a `Map` or a class with `#private` fields throws a TypeError, because its methods run with the proxy as `this`. A trap may not contradict non-configurable properties (TypeError), and `Proxy.revocable` gives a proxy you can switch off.',
+      mbProxy,
+      'get n, set n, has n 2 false\nTypeError',
+    ),
+    watch('Step through the snippet: the first loop never removes anything, so `cache` holds 6 entries. In the second loop each `load` adds an entry, and the `while` loop deletes the oldest one until only 3 remain: ids 9, 10 and 11.'),
+    { kind: 'gotcha', text: 'Guarding only `__proto__` is not enough: a key `constructor` with a `prototype` inside it reaches `Object.prototype` as well. Skip all three names, copy only own properties, or merge into null-prototype objects. The example blocks `__proto__` and is still polluted.', code: mbGotcha, verify: { output: 'true\nundefined' } },
+    recap(
+      'Memory is freed when nothing reachable refers to an object; leaks are unbounded caches and timers, listeners or closures never removed. `WeakRef` and `FinalizationRegistry` are for rebuildable caches and optional cleanup only.',
+      'Engines like objects with one property order and arrays without holes; choose the prototype at creation, not with `setPrototypeOf`. Measure before you optimise.',
+      'Merging outside keys can pollute `Object.prototype` (`__proto__`, `constructor.prototype`): skip those keys, use own properties, or null-prototype objects.',
+      '`new Proxy(target, handlers)` intercepts operations; forward with `Reflect`; Maps and private fields break behind a proxy.',
     ),
   ],
 };

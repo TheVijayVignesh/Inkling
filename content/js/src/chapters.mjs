@@ -40,11 +40,13 @@ export const concepts = [
   { id: 'js-collections', chapter: 3 },
   { id: 'js-immutability', chapter: 3 },
   { id: 'js-iterators', chapter: 3 },
+  { id: 'js-memory-and-shapes', chapter: 3, new: true, title: 'Going deeper: memory, shapes and proxies', prerequisites: ['js-prototypes'], buildsOn: ['js-collections', 'js-arrays'] },
 
   { id: 'js-errors', chapter: 4 },
   { id: 'js-promises', chapter: 4 },
   { id: 'js-event-loop', chapter: 4 },
   { id: 'js-async', chapter: 4 },
+  { id: 'js-loop-internals', chapter: 4, new: true, title: 'Going deeper: ticks, races and Node\'s loop', prerequisites: ['js-async'], buildsOn: ['js-event-loop'] },
 
   { id: 'js-modules', chapter: 5 },
   { id: 'js-json', chapter: 5 },
@@ -52,4 +54,5 @@ export const concepts = [
   { id: 'js-dates', chapter: 5 },
   { id: 'js-bug-patterns', chapter: 5 },
   { id: 'js-node-io', chapter: 5, new: true, title: 'Node I/O: events, streams, and bytes', prerequisites: ['js-event-loop'], buildsOn: ['js-modules'] },
+  { id: 'js-packages-and-edges', chapter: 5, new: true, title: 'Going deeper: modules, patterns and time', prerequisites: ['js-modules'], buildsOn: ['js-regex', 'js-dates', 'js-node-io'] },
 ];

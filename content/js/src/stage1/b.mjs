@@ -474,6 +474,90 @@ const itPair = L(
   'console.log(first.length, second.length, Array.from(pair(), (v) => v * 10).join());',
 );
 
+const itGate = L(
+  'function* gate() {',
+  '  let total = 0;',
+  '  try {',
+  '    while (true) total += yield total;',
+  '  } catch (e) {',
+  "    return 'stopped at ' + total;",
+  '  } finally {',
+  "    console.log('done');",
+  '  }',
+  '}',
+  'const it = gate();',
+  'console.log(it.next(100).value, it.next(5).value, it.next(7).value);',
+  "console.log(it.throw(new Error('x')), it.next(1));",
+);
+const itClose = L(
+  'const feed = {',
+  '  [Symbol.iterator]() {',
+  '    let i = 0;',
+  '    return {',
+  '      next: () => ({ value: i++, done: false }),',
+  "      return() { console.log('closed at', i); return { done: true }; },",
+  '    };',
+  '  },',
+  '};',
+  'for (const x of feed) if (x === 2) break;',
+  'const [first, second] = feed;',
+  'console.log(first, second);',
+);
+
+// ---------- js-memory-and-shapes (WP-JS-S) ----------
+const mbSnippet = String.raw`const cache = new Map();
+function load(id, limit) {
+  if (!cache.has(id)) cache.set(id, { id, rows: new Array(1000).fill(id) });
+  while (cache.size > limit) cache.delete(cache.keys().next().value);
+  return cache.get(id);
+}
+for (let i = 0; i < 6; i++) load(i, Infinity);
+console.log(cache.size);
+for (let i = 6; i < 12; i++) load(i, 3);
+console.log(cache.size, [...cache.keys()].join());`;
+const mbB = L('let order = { id: 7 };', 'const ref = new WeakRef(order);', 'order = null;', 'console.log(ref.deref()?.id);');
+const mbD = L(
+  'function merge(target, source) {',
+  '  for (const key of Object.keys(source)) {',
+  "    if (source[key] && typeof source[key] === 'object') merge((target[key] ??= {}), source[key]);",
+  '    else target[key] = source[key];',
+  '  }',
+  '  return target;',
+  '}',
+  "merge({}, JSON.parse('{\"__proto__\": {\"role\": \"admin\"}}'));",
+  'console.log(({}).role);',
+  'delete Object.prototype.role;',
+);
+const mbE = L(
+  'const base = { v: 1 };',
+  'const a = Object.create(base);',
+  'const b = { __proto__: base };',
+  'const c = Object.create(null);',
+  'c.__proto__ = base;',
+  "const d = JSON.parse('{\"__proto__\": {\"v\": 1}}');",
+  'console.log(a.v, b.v, c.v, d.v);',
+);
+const mbF = L(
+  'const log = [];',
+  'const stock = new Proxy({ qty: 2 }, {',
+  "  get(t, k, r) { log.push('get ' + k); return Reflect.get(t, k, r); },",
+  "  set(t, k, v, r) { log.push('set ' + k); return Reflect.set(t, k, v, r); },",
+  "  deleteProperty(t, k) { log.push('delete ' + k); return Reflect.deleteProperty(t, k); },",
+  '});',
+  'stock.qty++;',
+  'delete stock.qty;',
+  'stock.qty;',
+  "console.log(log.join(', '), Object.keys(stock).length);",
+);
+const mbH = L(
+  'class Counter {',
+  '  #n = 0;',
+  '  inc() { return ++this.#n; }',
+  '}',
+  'const counter = new Proxy(new Counter(), {});',
+  'console.log(counter.inc());',
+);
+
 export default [
   {
     concept: 'js-this',
@@ -1377,6 +1461,134 @@ export default [
           checks: [
             { code: itPair, output: '2 0 10,20' },
             { code: itPair.replace(/console\.log\(.*\);$/, 'console.log(second.length, Array.from(pair()).length);'), output: '0 2' },
+          ],
+        },
+      },
+      {
+        key: 'g',
+        type: 'predict_output',
+        prompt: q('Predict the exact output, including where `done` appears and what `throw` returns.', itGate),
+        difficulty: 5,
+        hints: ['The argument of the first `next()` is ignored; later arguments become the result of the paused `yield`.'],
+        verify: { output: "0 5 12\ndone\n{ value: 'stopped at 12', done: true } { value: undefined, done: true }" },
+      },
+      {
+        key: 'h',
+        type: 'predict_output',
+        prompt: q('Predict the exact output. The iterator never ends by itself and has a `return()` method.', itClose),
+        difficulty: 5,
+        hints: ['`break` and array destructuring both stop early, so both call `return()` on the iterator.'],
+        verify: { output: 'closed at 3\nclosed at 2\n0 1' },
+      },
+    ],
+  },
+  // ---- js-memory-and-shapes (WP-JS-S) ----
+  {
+    concept: 'js-memory-and-shapes',
+    lesson: {
+      mentalModel: 'The engine frees what nothing reachable refers to, optimises objects and arrays that keep one shape, and lets a Proxy intercept operations on an object.',
+      snippet: mbSnippet,
+      gotcha: 'Guarding only `__proto__` is not enough: a key `constructor` with a `prototype` inside it reaches `Object.prototype` too.',
+    },
+    questions: [
+      {
+        key: 'a',
+        type: 'predict_output',
+        prompt: 'Predict the two lines the lesson snippet prints about the cache, then run it.',
+        difficulty: 1,
+        hints: ['The first loop passes `Infinity` as the limit, so nothing is deleted; the second passes 3.'],
+        verify: { output: '6\n3 9,10,11' },
+      },
+      {
+        key: 'b',
+        type: 'mcq',
+        prompt: q('The target of a `WeakRef` is read after the variable that held it was cleared. What does this program print?', mbB),
+        choices: [
+          'It depends on when the garbage collector runs',
+          '`undefined`, because `order` was set to `null`',
+          '`null`, because the reference was cleared',
+          '`7`, because the target stays alive until the end of the current job',
+        ],
+        answerKey: { correct: 3 },
+        difficulty: 2,
+        hints: ['A `WeakRef` never keeps an object alive for later, but code still running in the same job can read it.'],
+        verify: { checks: [{ code: mbB, output: '7' }] },
+      },
+      {
+        key: 'c',
+        type: 'spot_error',
+        prompt:
+          'The program merges untrusted JSON into a new object, then checks that an unrelated empty object has no `role`. It should print `undefined`, but it prints `admin`. Click the line that lets the merge write into `Object.prototype`.\n\n' +
+          fence(mbD),
+        answerKey: { lines: [3] },
+        difficulty: 4,
+        hints: ['For the key `__proto__`, `target[key]` is `Object.prototype` itself, and the recursion then writes into it.'],
+        verify: {
+          fix: { line: 3, text: "    if (source[key] && typeof source[key] === 'object') merge(Object.hasOwn(target, key) ? target[key] : (target[key] = {}), source[key]);" },
+          intended: 'undefined',
+        },
+      },
+      {
+        key: 'd',
+        type: 'mcq',
+        prompt: q('Which of these four reads find the property `v`, and what does the program print?', mbE),
+        choices: ['`1 1 undefined undefined`', '`1 1 1 1`', '`1 1 1 undefined`', '`1 undefined undefined undefined`'],
+        answerKey: { correct: 0 },
+        difficulty: 4,
+        hints: ['An object with no prototype has no `__proto__` accessor, and `JSON.parse` stores the key as plain data.'],
+        verify: { checks: [{ code: mbE, output: '1 1 undefined undefined' }] },
+      },
+      {
+        key: 'e',
+        type: 'predict_output',
+        prompt: q('Predict the exact output. Remember what `stock.qty++` reads and writes.', mbF),
+        difficulty: 4,
+        hints: ['`Object.keys(stock)` has no trap here, so it adds nothing to `log`.'],
+        verify: { output: 'get qty, set qty, delete qty, get qty 0' },
+      },
+      {
+        key: 'f',
+        type: 'multi_select',
+        prompt: 'Which statements about arrays with holes are true?',
+        choices: [
+          '`0 in new Array(3)` is `false`.',
+          '`new Array(3).map(() => 1)` returns `[1, 1, 1]`.',
+          '`Array.from({ length: 3 }, () => 1)` has no holes.',
+          'After `delete a[1]` on `[1, 2, 3]`, `a.length` is 2.',
+          'After `delete a[1]` on `[1, 2, 3]`, `a.includes(undefined)` is `true` but `a.indexOf(undefined)` is `-1`.',
+          '`new Array(5).forEach(fn)` calls `fn` five times.',
+        ],
+        answerKey: { correct: [0, 2, 4] },
+        difficulty: 4,
+        hints: [],
+        verify: {
+          checks: [
+            { code: "console.log(0 in new Array(3));", output: 'false' },
+            { code: "const r = new Array(3).map(() => 1);\nconsole.log(r.length, 0 in r);", output: '3 false' },
+            { code: "console.log(0 in Array.from({ length: 3 }, () => 1));", output: 'true' },
+            { code: "const a = [1, 2, 3];\ndelete a[1];\nconsole.log(a.length);", output: '3' },
+            { code: "const a = [1, 2, 3];\ndelete a[1];\nconsole.log(a.includes(undefined), a.indexOf(undefined));", output: 'true -1' },
+            { code: "let n = 0;\nnew Array(5).forEach(() => n++);\nconsole.log(n);", output: '0' },
+          ],
+        },
+      },
+      {
+        key: 'g',
+        type: 'mcq',
+        prompt: q('A class with a private field is wrapped in a `Proxy` with no traps. What happens when this program runs?', mbH),
+        choices: [
+          'It prints `1`, because the proxy forwards `inc` to the counter',
+          'It prints `NaN`, because the proxy has no `#n`',
+          'It prints `undefined`, because proxies hide private fields',
+          'It throws a TypeError, because `inc` runs with the proxy as `this` and the proxy has no `#n`',
+        ],
+        answerKey: { correct: 3 },
+        difficulty: 5,
+        hints: ['A call `counter.inc()` runs `inc` with `this` set to what is before the dot.'],
+        verify: {
+          checks: [
+            { code: mbH.replace('console.log(counter.inc());', "try { console.log(counter.inc()); } catch (e) { console.log(e.name); }"), output: 'TypeError' },
+            { code: mbH.replace('new Proxy(new Counter(), {})', 'new Counter()'), output: '1' },
           ],
         },
       },

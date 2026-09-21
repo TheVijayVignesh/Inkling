@@ -284,6 +284,20 @@
       "chapter": 3
     },
     {
+      "id": "js-memory-and-shapes",
+      "language": "js",
+      "title": "Going deeper: memory, shapes and proxies",
+      "prerequisites": [
+        "js-prototypes"
+      ],
+      "stage": 1,
+      "chapter": 3,
+      "buildsOn": [
+        "js-collections",
+        "js-arrays"
+      ]
+    },
+    {
       "id": "js-errors",
       "language": "js",
       "title": "Errors, exceptions, and finally",
@@ -324,6 +338,19 @@
       ],
       "stage": 1,
       "chapter": 4
+    },
+    {
+      "id": "js-loop-internals",
+      "language": "js",
+      "title": "Going deeper: ticks, races and Node's loop",
+      "prerequisites": [
+        "js-async"
+      ],
+      "stage": 1,
+      "chapter": 4,
+      "buildsOn": [
+        "js-event-loop"
+      ]
     },
     {
       "id": "js-modules",
@@ -392,6 +419,21 @@
       "chapter": 5,
       "buildsOn": [
         "js-modules"
+      ]
+    },
+    {
+      "id": "js-packages-and-edges",
+      "language": "js",
+      "title": "Going deeper: modules, patterns and time",
+      "prerequisites": [
+        "js-modules"
+      ],
+      "stage": 1,
+      "chapter": 5,
+      "buildsOn": [
+        "js-regex",
+        "js-dates",
+        "js-node-io"
       ]
     }
   ],
@@ -5873,7 +5915,8 @@
         "js-s1-immutability-c",
         "js-s1-immutability-d",
         "js-s1-immutability-e",
-        "js-s1-immutability-f"
+        "js-s1-immutability-f",
+        "js-s1-immutability-g"
       ],
       "steps": [
         {
@@ -5917,6 +5960,12 @@
           "title": "const is not freeze",
           "text": "`const` fixes the variable, not the value: `box.n = 2` on a `const box = { n: 1 }` is fine, unlike Java's `final` on a field of a mutable object. `freeze` locks the object itself. Array methods that change a frozen array, such as `push`, throw a TypeError even in non-strict code, because they report failure. Plain property writes only throw in strict code, which includes classes and modules, so in the repos you will read, writing to a frozen object throws. In the example, the strict function throws; the same write at the top level is ignored.",
           "code": "const box = { n: 1 };\nbox.n = 2;\nconst locked = Object.freeze({ n: 1 });\nlocked.n = 2;\nconst list = Object.freeze([1, 2]);\ntry { list.push(3); } catch (e) { console.log(e.name); }\nfunction strict() { 'use strict'; locked.n = 3; }\ntry { strict(); } catch (e) { console.log(e.name); }\nconsole.log(box.n, locked.n, list.length);"
+        },
+        {
+          "kind": "explain",
+          "title": "Three levels: preventExtensions, seal, freeze",
+          "text": "`freeze` has two weaker levels, and all three are shallow. `Object.preventExtensions(obj)` only stops new properties. `Object.seal(obj)` also makes every property non-configurable: none can be deleted, and a data property can't become an accessor, but values can still change. `Object.freeze(obj)` also makes them read-only. `isExtensible`, `isSealed` and `isFrozen` report the level. A refused change is ignored in non-strict code and throws a TypeError in strict code, and `defineProperty` always throws. Levels never go back: a non-configurable property can still be made read-only, but never writable again. In the example, `a` loses `x`, `b` keeps `x` as 11, `c` is untouched.",
+          "code": "const a = Object.preventExtensions({ x: 1 });\nconst b = Object.seal({ x: 1 });\nconst c = Object.freeze({ x: 1 });\nfor (const o of [a, b, c]) {\n  o.y = 2;\n  o.x += 10;\n  delete o.x;\n}\nconsole.log(a, b, c);\nconsole.log(Object.isExtensible(b), Object.isSealed(b), Object.isFrozen(b), Object.isFrozen(c));\ntry { Object.defineProperty(b, 'x', { get() { return 1; } }); } catch (e) { console.log(e.name); }"
         },
         {
           "kind": "watch",
@@ -6025,7 +6074,7 @@
             "Update by making new objects: `{ ...obj, changed: value }`.",
             "`push`, `sort`, `reverse`, `splice` and `Object.assign(target)` change things in place; `concat`, `slice`, `map`, `filter`, `toSorted` copy.",
             "Copy every nested level you change; never change the item inside `map`.",
-            "`Object.freeze` is shallow and `const` is not `freeze`; frozen-array methods throw, property writes are ignored (non-strict) or throw (strict)."
+            "`Object.freeze` is shallow and `const` is not `freeze`; frozen-array methods throw, property writes are ignored (non-strict) or throw (strict). `seal` and `preventExtensions` are weaker levels that never undo."
           ]
         }
       ],
@@ -6060,7 +6109,9 @@
         "js-s1-iterators-c",
         "js-s1-iterators-d",
         "js-s1-iterators-e",
-        "js-s1-iterators-f"
+        "js-s1-iterators-f",
+        "js-s1-iterators-g",
+        "js-s1-iterators-h"
       ],
       "steps": [
         {
@@ -6104,6 +6155,12 @@
           "title": "Lazy, endless and single-use",
           "text": "A generator produces a value only when asked, so it can describe an endless sequence: `while (true) yield n++` is fine while the consumer stops. Array destructuring takes only what it needs and then closes the iterator, like `break`, so a `finally` runs at that point. An iterator is single-use: after it is consumed or closed it gives nothing more, so spreading it again gives `[]`. `Array.from(iterable)` and `[...iterable]` collect everything, so never use them on an endless one; `Array.from(iterable, mapFn)` also maps each item, so `Array.from('hi', (c) => c + c)` is ['hh', 'ii']. In the example, `stop` prints twice and the second spread is empty.",
           "code": "function* naturals() {\n  let n = 0;\n  try {\n    while (true) yield n++;\n  } finally {\n    console.log('stop');\n  }\n}\nconst [a, b, c] = naturals();\nconsole.log(a, b, c);\nconst gen = naturals();\nfor (const n of gen) if (n === 1) break;\nconsole.log([...gen], Array.from('hi', (c) => c + c));"
+        },
+        {
+          "kind": "explain",
+          "title": "Sending values in: next(value), throw, return",
+          "text": "Values can also go into a generator. `next(value)` resumes it and makes `value` the result of the `yield` it was paused at, so `const name = yield 'name?'` receives 'Ana'; the first `next()` has no paused `yield`, so its argument is ignored. `throw(err)` raises `err` at the paused `yield`, where the generator's own `try/catch` (Chapter 4) can handle it. `return(v)` ends the generator there: `finally` blocks run first, then the result is `{ value: v, done: true }`. `break` calls `return()`, and a hand-written iterator can have its own `return()` for cleanup. Python's `send`, `throw` and `close` match. In the example, `closed` prints while the last line's arguments are worked out.",
+          "code": "function* chat() {\n  try {\n    const name = yield 'name?';\n    yield 'hi ' + name;\n  } catch (e) {\n    yield 'caught ' + e;\n  } finally {\n    console.log('closed');\n  }\n}\nconst g = chat();\nconsole.log(g.next('x').value, g.next('Ana').value);\nconsole.log(g.throw('boom').value, g.return(9), g.next());"
         },
         {
           "kind": "watch",
@@ -6198,7 +6255,7 @@
             "`for...of` and spread work on iterables: arrays, strings, Maps, Sets.",
             "Calling a `function*` runs nothing; each `next()` runs to the next `yield`.",
             "`*[Symbol.iterator]() { yield* list; }` makes an object iterable.",
-            "`break` or destructuring closes a generator and runs its `finally`; an iterator is single-use and may be endless."
+            "`break` or destructuring closes a generator through `return()`, which runs its `finally`; `next(value)` sends a value in and `throw(err)` raises at the `yield`. Iterators are single-use."
           ]
         }
       ],
@@ -6218,6 +6275,1370 @@
         {
           "title": "MDN: try...catch (finally)",
           "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch"
+        }
+      ]
+    },
+    {
+      "id": "js-lesson-memory-and-shapes",
+      "conceptId": "js-memory-and-shapes",
+      "mentalModel": "The engine frees what nothing reachable refers to, optimises objects and arrays that keep one shape, and lets a Proxy intercept operations on an object.",
+      "snippet": "const cache = new Map();\nfunction load(id, limit) {\n  if (!cache.has(id)) cache.set(id, { id, rows: new Array(1000).fill(id) });\n  while (cache.size > limit) cache.delete(cache.keys().next().value);\n  return cache.get(id);\n}\nfor (let i = 0; i < 6; i++) load(i, Infinity);\nconsole.log(cache.size);\nfor (let i = 6; i < 12; i++) load(i, 3);\nconsole.log(cache.size, [...cache.keys()].join());",
+      "gotcha": "Guarding only `__proto__` is not enough: a key `constructor` with a `prototype` inside it reaches `Object.prototype` too.",
+      "questionIds": [
+        "js-s1-memory-and-shapes-a",
+        "js-s1-memory-and-shapes-b",
+        "js-s1-memory-and-shapes-c",
+        "js-s1-memory-and-shapes-d",
+        "js-s1-memory-and-shapes-e",
+        "js-s1-memory-and-shapes-f",
+        "js-s1-memory-and-shapes-g"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "const a = [1, 2, 3];\ndelete a[1];\nconsole.log(a.length, a[1]);",
+          "choices": [
+            "2 undefined",
+            "3 undefined",
+            "3 2"
+          ],
+          "correct": 1,
+          "reveal": "`delete` removes the property but leaves a gap, called a hole: the length stays 3, and reading the gap gives `undefined`. Holes are one of the things this lesson looks at."
+        },
+        {
+          "kind": "explain",
+          "title": "Reachability and leaks",
+          "text": "Memory is freed for objects that can no longer be reached. The engine starts from roots (global variables and the variables of running functions), follows every reference, and frees the rest (mark-and-sweep), so objects that only refer to each other are freed too. A leak is memory that stays reachable but is never used again. Typical causes: a cache `Map` that only grows, a timer or listener never removed (its callback and closure stay reachable), and a long-lived object holding references to short-lived ones. The first loop keeps all 6 entries; the second keeps 3, deleting the oldest key first (a Map remembers insertion order). Find leaks by comparing heap snapshots in DevTools.",
+          "code": "const cache = new Map();\nfunction load(id, limit) {\n  if (!cache.has(id)) cache.set(id, { id, rows: new Array(1000).fill(id) });\n  while (cache.size > limit) cache.delete(cache.keys().next().value);\n  return cache.get(id);\n}\nfor (let i = 0; i < 6; i++) load(i, Infinity);\nconsole.log(cache.size);\nfor (let i = 6; i < 12; i++) load(i, 3);\nconsole.log(cache.size, [...cache.keys()].join());"
+        },
+        {
+          "kind": "explain",
+          "title": "WeakRef and FinalizationRegistry",
+          "text": "A `WeakRef` points at an object without keeping it alive: `ref.deref()` gives the object, or `undefined` once it was freed. After you create the ref or call `deref()`, the object stays alive until the current run of code (the job) ends, so `lookup()` still finds `report` after `big = null`. When it is freed later is the engine's choice and it may never happen, so a `WeakRef` fits a cache of values you can rebuild, as `?? 'rebuilt'` shows. A `FinalizationRegistry` calls a function with a value you chose some time after an object was freed; the call is never immediate and not guaranteed, so use it only for optional cleanup. For data that belongs to an object, a `WeakMap` is simpler.",
+          "code": "let big = { name: 'report' };\nconst ref = new WeakRef(big);\nconst freed = [];\nnew FinalizationRegistry((tag) => freed.push(tag)).register(big, 'report');\nconst lookup = () => ref.deref()?.name ?? 'rebuilt';\nconsole.log(lookup(), ref.deref() === big);\nbig = null;\nconsole.log(lookup());"
+        },
+        {
+          "kind": "explain",
+          "title": "Shapes and the prototype",
+          "text": "Objects built the same way (the same properties added in the same order) share one internal layout, a shape or hidden class, so the engine can cache reads. Set every property in the constructor, in one order. Avoid `delete` on hot objects (assign `undefined`, or use a `Map`) and avoid `Object.setPrototypeOf` or `obj.__proto__ = p` on an existing object: MDN calls it very slow, for any code that touches the object. Choose the prototype at creation: `Object.create(p)`, `class ... extends`, or `{ __proto__: p }` in a literal. `JSON.parse` (JSON text to a value, Chapter 5) and `Object.create(null)` objects treat `__proto__` as an ordinary key: in the example `parsed.admin` is undefined.",
+          "code": "const base = { kind: 'base' };\nconst lit = { __proto__: base };\nconst viaSet = {};\nviaSet.__proto__ = base;\nconst parsed = JSON.parse('{\"__proto__\": {\"admin\": true}}');\nconsole.log(Object.getPrototypeOf(lit) === base, Object.getPrototypeOf(viaSet) === base);\nconsole.log(Object.hasOwn(parsed, '__proto__'), parsed.admin, Object.getPrototypeOf(parsed) === Object.prototype);"
+        },
+        {
+          "kind": "explain",
+          "title": "Packed, holey and sparse arrays",
+          "text": "V8 gives every array an elements kind. `[1, 2, 3]` is packed. An array with a hole (an empty slot, from `delete a[1]`, `new Array(3)` or `a[9] = 1` past the end) is holey, and V8 never converts it back, even after you fill it. Holes need extra checks, and a very sparse array moves to a slow dictionary layout. In the language, `in`, `forEach`, `map` and `Object.keys` skip holes (`map` keeps them), `flat()` removes them, and `includes(undefined)` finds one but `indexOf(undefined)` does not. Build arrays with a literal, `push`, or `Array.from({ length: n }, fn)` (n items made by `fn`). The speed difference is usually too small to measure: care only when a profile points at a hot loop.",
+          "code": "const a = [1, 2, 3];\ndelete a[1];\nconst b = new Array(3);\nconst c = Array.from({ length: 3 }, (_, i) => i);\nconsole.log(a, 1 in a, a.length);\nconsole.log(b.map(() => 0), c.map((x) => x * 2));\nconsole.log(Object.keys(a), a.flat(), a.indexOf(undefined), a.includes(undefined));"
+        },
+        {
+          "kind": "explain",
+          "title": "Prototype pollution",
+          "text": "Code that copies keys from outside data can be tricked into writing to `Object.prototype`, so every object gains a property. `JSON.parse` makes `__proto__` an own key, `Object.keys` lists it, and `target['__proto__']` reads `Object.prototype`, so the recursive merge in the example writes `admin` into it and `({}).admin` is true. `constructor.prototype` works too. Defences: skip `__proto__`, `constructor` and `prototype`; descend only into own properties (`Object.hasOwn`); merge into `Object.create(null)` objects; or use a `Map`. The qs library skips any key already on `Object.prototype` unless `allowPrototypes` is set. The example deletes the key at the end.",
+          "code": "function merge(target, source) {\n  for (const key of Object.keys(source)) {\n    if (source[key] && typeof source[key] === 'object') merge((target[key] ??= {}), source[key]);\n    else target[key] = source[key];\n  }\n  return target;\n}\nmerge({}, JSON.parse('{\"__proto__\": {\"admin\": true}}'));\nconsole.log(({}).admin);\ndelete Object.prototype.admin;\nconsole.log(({}).admin);"
+        },
+        {
+          "kind": "explain",
+          "title": "Proxy and Reflect",
+          "text": "A `Proxy` wraps a target object and runs a trap (a handler function) when code reads, writes, tests or deletes a property: `get`, `set`, `has`, `deleteProperty`, `ownKeys`, and `apply` for functions. A missing trap forwards to the target. Inside a trap, forward with the `Reflect` function of the same name; `set` returns true on success. The proxy is a different object (`watched !== target`); Svelte's `$state` and Vue use this to notice changes. Behind a proxy, a `Map` or a class with `#private` fields throws a TypeError, because its methods run with the proxy as `this`. A trap may not contradict non-configurable properties (TypeError), and `Proxy.revocable` gives a proxy you can switch off.",
+          "code": "const calls = [];\nconst target = { n: 1 };\nconst watched = new Proxy(target, {\n  get(t, key, receiver) { calls.push('get ' + String(key)); return Reflect.get(t, key, receiver); },\n  set(t, key, value, receiver) { calls.push('set ' + key); return Reflect.set(t, key, value, receiver); },\n  has(t, key) { calls.push('has ' + key); return Reflect.has(t, key); },\n});\nwatched.n += 1;\n'n' in watched;\nconsole.log(calls.join(', '), target.n, watched === target);\ntry { new Proxy(new Map(), {}).size; } catch (e) { console.log(e.name); }"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: the first loop never removes anything, so `cache` holds 6 entries. In the second loop each `load` adds an entry, and the `while` loop deletes the oldest one until only 3 remain: ids 9, 10 and 11.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "cache",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "i",
+                    "0"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "0"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "0"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "0"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(1) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "id",
+                    "0"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(1) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "i",
+                    "1"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(1) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "1"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(1) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "1"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(1) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "1"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(2) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "id",
+                    "1"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(2) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "i",
+                    "2"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(2) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "2"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(2) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "2"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(2) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "2"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "id",
+                    "2"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "i",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "3"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "3"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "3"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(4) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "id",
+                    "3"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(4) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "i",
+                    "4"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(4) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "4"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(4) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "4"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(4) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "4"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(5) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "id",
+                    "4"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(5) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 7,
+                "vars": [
+                  [
+                    "i",
+                    "5"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(5) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "5"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(5) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "5"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(5) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "5"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(6) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "id",
+                    "5"
+                  ],
+                  [
+                    "limit",
+                    "Infinity"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(6) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 8,
+                "vars": [
+                  [
+                    "cache",
+                    "#1 Map(6) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 9,
+                "vars": [
+                  [
+                    "cache",
+                    "#1 Map(6) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 9,
+                "vars": [
+                  [
+                    "i",
+                    "6"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(6) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "6"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(6) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "6"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(6) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "6"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(7) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "6"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(7) { 0 => { id: 0, rows: [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "6"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(6) { 1 => { id: 1, rows: [ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "6"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(5) { 2 => { id: 2, rows: [ 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "6"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(4) { 3 => { id: 3, rows: [ 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "id",
+                    "6"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 4 => { id: 4, rows: [ 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 9,
+                "vars": [
+                  [
+                    "i",
+                    "7"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 4 => { id: 4, rows: [ 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "7"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 4 => { id: 4, rows: [ 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "7"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 4 => { id: 4, rows: [ 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "7"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(4) { 4 => { id: 4, rows: [ 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "7"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(4) { 4 => { id: 4, rows: [ 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "id",
+                    "7"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 5 => { id: 5, rows: [ 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 9,
+                "vars": [
+                  [
+                    "i",
+                    "8"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 5 => { id: 5, rows: [ 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "8"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 5 => { id: 5, rows: [ 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "8"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 5 => { id: 5, rows: [ 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "8"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(4) { 5 => { id: 5, rows: [ 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "8"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(4) { 5 => { id: 5, rows: [ 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "id",
+                    "8"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 6 => { id: 6, rows: [ 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 9,
+                "vars": [
+                  [
+                    "i",
+                    "9"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 6 => { id: 6, rows: [ 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "9"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 6 => { id: 6, rows: [ 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "9"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 6 => { id: 6, rows: [ 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "9"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(4) { 6 => { id: 6, rows: [ 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "9"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(4) { 6 => { id: 6, rows: [ 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "id",
+                    "9"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 7 => { id: 7, rows: [ 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 9,
+                "vars": [
+                  [
+                    "i",
+                    "10"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 7 => { id: 7, rows: [ 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "10"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 7 => { id: 7, rows: [ 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "10"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 7 => { id: 7, rows: [ 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "10"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(4) { 7 => { id: 7, rows: [ 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "10"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(4) { 7 => { id: 7, rows: [ 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "id",
+                    "10"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 8 => { id: 8, rows: [ 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 9,
+                "vars": [
+                  [
+                    "i",
+                    "11"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 8 => { id: 8, rows: [ 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "11"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 8 => { id: 8, rows: [ 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "11"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 8 => { id: 8, rows: [ 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "11"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(4) { 8 => { id: 8, rows: [ 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "id",
+                    "11"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(4) { 8 => { id: 8, rows: [ 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "id",
+                    "11"
+                  ],
+                  [
+                    "limit",
+                    "3"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(3) { 9 => { id: 9, rows: [ 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 10,
+                "vars": [
+                  [
+                    "cache",
+                    "#1 Map(3) { 9 => { id: 9, rows: [ 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "cache",
+                    "#1 Map(3) { 9 => { id: 9, rows: [ 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9…"
+                  ]
+                ],
+                "out": 2
+              }
+            ],
+            "output": [
+              "6",
+              "3 9,10,11"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Guarding only `__proto__` is not enough: a key `constructor` with a `prototype` inside it reaches `Object.prototype` as well. Skip all three names, copy only own properties, or merge into null-prototype objects. The example blocks `__proto__` and is still polluted.",
+          "code": "function merge(target, source) {\n  for (const key of Object.keys(source)) {\n    if (key === '__proto__') continue;\n    if (source[key] && typeof source[key] === 'object') merge((target[key] ??= {}), source[key]);\n    else target[key] = source[key];\n  }\n  return target;\n}\nmerge({}, JSON.parse('{\"constructor\": {\"prototype\": {\"admin\": true}}}'));\nconsole.log(({}).admin);\ndelete Object.prototype.admin;\nconsole.log(({}).admin);"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Memory is freed when nothing reachable refers to an object; leaks are unbounded caches and timers, listeners or closures never removed. `WeakRef` and `FinalizationRegistry` are for rebuildable caches and optional cleanup only.",
+            "Engines like objects with one property order and arrays without holes; choose the prototype at creation, not with `setPrototypeOf`. Measure before you optimise.",
+            "Merging outside keys can pollute `Object.prototype` (`__proto__`, `constructor.prototype`): skip those keys, use own properties, or null-prototype objects.",
+            "`new Proxy(target, handlers)` intercepts operations; forward with `Reflect`; Maps and private fields break behind a proxy."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "MDN: Memory management",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Memory_management"
+        },
+        {
+          "title": "V8: Elements kinds",
+          "url": "https://v8.dev/blog/elements-kinds"
+        },
+        {
+          "title": "MDN: Object.prototype.__proto__",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/proto"
+        },
+        {
+          "title": "MDN: Proxy",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy"
         }
       ]
     },
@@ -6843,6 +8264,488 @@
         {
           "title": "MDN: Promise.all()",
           "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all"
+        }
+      ]
+    },
+    {
+      "id": "js-lesson-loop-internals",
+      "conceptId": "js-loop-internals",
+      "mentalModel": "Promise handlers run in microtask ticks, every await is a gap where other code runs, and Node adds its own phases, ticks and exit rules on top of the browser model.",
+      "snippet": "const cache = new Map();\nlet loads = 0;\nconst fetchUser = async (id) => { loads++; await null; return { id }; };\nasync function getUser(id) {\n  if (!cache.has(id)) cache.set(id, await fetchUser(id));\n  return cache.get(id);\n}\nawait Promise.all([getUser(1), getUser(1)]);\nconsole.log(loads, cache.size);",
+      "gotcha": "An async function called without await or catch fails quietly in a browser, but in Node its rejection ends the process before pending timers run.",
+      "questionIds": [
+        "js-s1-loop-internals-a",
+        "js-s1-loop-internals-b",
+        "js-s1-loop-internals-c",
+        "js-s1-loop-internals-d",
+        "js-s1-loop-internals-e",
+        "js-s1-loop-internals-f",
+        "js-s1-loop-internals-g",
+        "js-s1-loop-internals-h"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "`g()` starts first. Which line prints first?",
+          "code": "const f = async () => 'f';\nconst g = async () => Promise.resolve('g');\ng().then(console.log);\nf().then(console.log);",
+          "choices": [
+            "g, then f",
+            "f, then g",
+            "both together, in either order"
+          ],
+          "correct": 1,
+          "reveal": "`f` returns a plain value, so its promise is ready at once. `g` returns a promise, which the engine must unwrap first, and that costs extra microtask ticks, so `f` prints first although it started second."
+        },
+        {
+          "kind": "explain",
+          "title": "Counting microtask ticks",
+          "text": "A tick is one pass through the microtask queue, so a handler \"N ticks later\" runs after N rounds. A `then` handler runs one tick after its promise settles, and `await promise` resumes after one tick as well. Resolving with a promise or any thenable (an object with a `then` method) costs more: the engine calls that `then` in a microtask of its own. So an `async` function that returns a promise, or a `then` callback that returns one, settles three ticks later, not one. In the example, `slow` starts first but prints after `fast` and after `t2`. A thenable's `then` is never called at once either. Exact counts are an engine detail: use them to read an odd interleaving, not to build on.",
+          "code": "const fast = async () => 'fast';\nconst slow = async () => Promise.resolve('slow');\nslow().then(console.log);\nfast().then(console.log);\nPromise.resolve().then(() => console.log('t1')).then(() => console.log('t2')).then(() => console.log('t3')).then(() => console.log('t4'));"
+        },
+        {
+          "kind": "explain",
+          "title": "Check, await, act",
+          "text": "Code between two `await`s runs to its end without interruption, so a step with no `await` is atomic. An `await` is a gap where other code runs, and a check made before the gap can be false after it. Here two `getUser(1)` calls start together: both see an empty cache, both fetch, and `loads` is 2. Fix it by claiming in the same stretch as the check, with no `await` between: store the promise itself, `cache.set(id, fetchUser(id))`, and let each caller `await` it. The same hole is in read-modify-write: in `total = total + await price()`, `total` is read before the wait, so two calls lose an update. There are no threads, but there are still races.",
+          "code": "const cache = new Map();\nlet loads = 0;\nconst fetchUser = async (id) => { loads++; await null; return { id }; };\nasync function getUser(id) {\n  if (!cache.has(id)) cache.set(id, await fetchUser(id));\n  return cache.get(id);\n}\nawait Promise.all([getUser(1), getUser(1)]);\nconsole.log(loads, cache.size);"
+        },
+        {
+          "kind": "explain",
+          "title": "Phases of Node's event loop",
+          "text": "Node's loop visits phases in order: timers (due `setTimeout` and `setInterval` callbacks), pending callbacks, poll (I/O callbacks, such as a finished file read), check (`setImmediate` callbacks) and close callbacks, then it starts again. The microtask queue is emptied after every callback. `setImmediate(fn)` runs in the check phase, right after poll; `setTimeout(fn, 0)` waits for a timers phase. So inside an I/O callback `setImmediate` always runs first, as the example shows, while from the main module the order is not fixed. Run it with `node main.mjs`: the Run box has no `process`, `setImmediate` or `node:fs`. The example reads its own file, then queues both from the callback.",
+          "code": "import { readFile } from 'node:fs';\nreadFile(process.argv[1], () => {\n  setTimeout(() => console.log('timeout'), 0);\n  setImmediate(() => console.log('immediate'));\n});"
+        },
+        {
+          "kind": "explain",
+          "title": "process.nextTick and microtasks",
+          "text": "`process.nextTick(fn)` is Node's own queue. It is not a phase: it runs as soon as the current operation ends, before the loop moves on, and is drained completely, including ticks added by ticks, so code that keeps calling itself with `nextTick` starves I/O. Each time the tick queue empties, the microtask queue (promises, `queueMicrotask`) is emptied. A CommonJS file runs outside the microtask queue, so its ticks come first; an ES module runs inside one, so its promise callbacks come first. The same three lines saved as `a.cjs` and `a.mjs` print `tick` and `promise` in opposite orders. Prefer `queueMicrotask`: same behaviour in browsers and Node. Run with `node`; the Run box has no `process`.",
+          "code": "// a.cjs and a.mjs hold these same lines\nPromise.resolve().then(() => console.log('promise'));\nprocess.nextTick(() => console.log('tick'));\nconsole.log('sync');"
+        },
+        {
+          "kind": "explain",
+          "title": "Unhandled rejections",
+          "text": "A rejected promise is unhandled if no handler is attached by the time the microtask queue empties. Browsers log an error and fire `unhandledrejection`. Node (15 and later) throws by default: it emits `'unhandledRejection'`, and when nothing handles that event the process crashes with exit code 1, even with timers pending. A handler attached in time is fine (`caught early`); a later one is too late, though it still works: Node reports it, and emits `'rejectionHandled'` when the late `catch` arrives. So `await` every promise or add a `catch`, and wrap `async` event listeners in `try/catch`: nothing awaits them. `process.on(name, fn)` adds a listener to Node's process events.",
+          "code": "process.on('unhandledRejection', (e) => console.log('unhandled', e.message));\nprocess.on('rejectionHandled', () => console.log('handled late'));\nconst early = Promise.reject(new Error('early'));\nqueueMicrotask(() => early.catch(() => console.log('caught early')));\nconst late = Promise.reject(new Error('late'));\nsetTimeout(() => late.catch(() => console.log('caught late')), 10);"
+        },
+        {
+          "kind": "explain",
+          "title": "Exiting a process",
+          "text": "A Node program ends when nothing is left to do. `process.exitCode = n` sets the status and lets pending work finish, as the example shows (status 3, after `timer`). `process.exit(n)` stops at once: timers, pending I/O and unflushed writes to a pipe are abandoned, so output can be cut off. `'beforeExit'` fires when the loop empties (not after `process.exit()`) and may schedule more work; `'exit'` fires last and can only run synchronous code. A server should handle `SIGTERM` (sent by deploy tools) and `SIGINT` (Ctrl+C): stop taking work, finish the current requests, then exit. `'uncaughtException'` is for synchronous cleanup before exit, not for carrying on.",
+          "code": "process.on('beforeExit', () => console.log('beforeExit'));\nprocess.on('exit', (code) => console.log('exit', code));\nsetTimeout(() => console.log('timer'), 10);\nprocess.exitCode = 3;\nconsole.log('main done');"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: both `getUser(1)` calls run `cache.has(1)` before either fetch finishes, so both see an empty cache and `loads` becomes 2. The fetches resolve one after the other, and the second `set` writes over the first, so the cache still holds one entry.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "cache",
+                    "(not set yet)"
+                  ],
+                  [
+                    "loads",
+                    "(not set yet)"
+                  ],
+                  [
+                    "fetchUser",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ],
+                  [
+                    "loads",
+                    "(not set yet)"
+                  ],
+                  [
+                    "fetchUser",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ],
+                  [
+                    "loads",
+                    "0"
+                  ],
+                  [
+                    "fetchUser",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 8,
+                "vars": [
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ],
+                  [
+                    "loads",
+                    "0"
+                  ],
+                  [
+                    "fetchUser",
+                    "#2 [Function: fetchUser]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "id",
+                    "1"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ],
+                  [
+                    "loads",
+                    "0"
+                  ],
+                  [
+                    "fetchUser",
+                    "#2 [Function: fetchUser]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "id",
+                    "1"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ],
+                  [
+                    "loads",
+                    "0"
+                  ],
+                  [
+                    "fetchUser",
+                    "#2 [Function: fetchUser]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "1"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ],
+                  [
+                    "loads",
+                    "0"
+                  ],
+                  [
+                    "fetchUser",
+                    "#2 [Function: fetchUser]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "1"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ],
+                  [
+                    "loads",
+                    "1"
+                  ],
+                  [
+                    "fetchUser",
+                    "#2 [Function: fetchUser]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "id",
+                    "1"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ],
+                  [
+                    "loads",
+                    "1"
+                  ],
+                  [
+                    "fetchUser",
+                    "#2 [Function: fetchUser]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "id",
+                    "1"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ],
+                  [
+                    "loads",
+                    "1"
+                  ],
+                  [
+                    "fetchUser",
+                    "#2 [Function: fetchUser]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "1"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ],
+                  [
+                    "loads",
+                    "1"
+                  ],
+                  [
+                    "fetchUser",
+                    "#2 [Function: fetchUser]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "1"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ],
+                  [
+                    "loads",
+                    "2"
+                  ],
+                  [
+                    "fetchUser",
+                    "#2 [Function: fetchUser]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "1"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ],
+                  [
+                    "loads",
+                    "2"
+                  ],
+                  [
+                    "fetchUser",
+                    "#2 [Function: fetchUser]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "id",
+                    "1"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(0) {}"
+                  ],
+                  [
+                    "loads",
+                    "2"
+                  ],
+                  [
+                    "fetchUser",
+                    "#2 [Function: fetchUser]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "id",
+                    "1"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(1) { 1 => { id: 1 } }"
+                  ],
+                  [
+                    "loads",
+                    "2"
+                  ],
+                  [
+                    "fetchUser",
+                    "#2 [Function: fetchUser]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "id",
+                    "1"
+                  ],
+                  [
+                    "cache",
+                    "#1 Map(1) { 1 => { id: 1 } }"
+                  ],
+                  [
+                    "loads",
+                    "2"
+                  ],
+                  [
+                    "fetchUser",
+                    "#2 [Function: fetchUser]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 9,
+                "vars": [
+                  [
+                    "cache",
+                    "#1 Map(1) { 1 => { id: 1 } }"
+                  ],
+                  [
+                    "loads",
+                    "2"
+                  ],
+                  [
+                    "fetchUser",
+                    "#2 [Function: fetchUser]"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "cache",
+                    "#1 Map(1) { 1 => { id: 1 } }"
+                  ],
+                  [
+                    "loads",
+                    "2"
+                  ],
+                  [
+                    "fetchUser",
+                    "#2 [Function: fetchUser]"
+                  ]
+                ],
+                "out": 1
+              }
+            ],
+            "output": [
+              "2 1"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "An `async` function called without `await` or `catch` fails quietly in a browser console, but in Node its rejection ends the process with exit code 1 before the pending timer prints. Await it, or end the chain with `.catch`. The example prints no `timer` line.",
+          "code": "async function save() { throw new Error('disk full'); }\nsave();\nsetTimeout(() => console.log('timer'), 0);"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A tick is one microtask round: `await` and `then` take one, returning a promise from an `async` function or a `then` takes three.",
+            "Every `await` is a gap where other code runs: check and claim in the same stretch (store the promise), and read shared values after the `await`.",
+            "Node's loop has timers, poll, check (`setImmediate`) and close phases; `process.nextTick` runs before promise callbacks in CommonJS and after them in ES modules.",
+            "In Node an unhandled rejection crashes the process; `exitCode` lets pending work finish, `process.exit()` does not."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "Node.js: The event loop, timers and nextTick",
+          "url": "https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick"
+        },
+        {
+          "title": "Node.js: process (nextTick, exit, unhandledRejection)",
+          "url": "https://nodejs.org/api/process.html"
+        },
+        {
+          "title": "V8: Faster async functions and promises",
+          "url": "https://v8.dev/blog/fast-async"
+        },
+        {
+          "title": "MDN: Promise.resolve() (thenables)",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/resolve"
         }
       ]
     },
@@ -8388,6 +10291,224 @@
         {
           "title": "Node.js: Asynchronous context tracking",
           "url": "https://nodejs.org/api/async_context.html"
+        }
+      ]
+    },
+    {
+      "id": "js-lesson-packages-and-edges",
+      "conceptId": "js-packages-and-edges",
+      "mentalModel": "Some everyday code hides a cost or a trap: module graphs with top-level await, package exports maps, regex backtracking, clocks that skip, and views that share memory.",
+      "snippet": "const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' });\nconst before = new Date('2026-03-07T17:30:00Z');\nconst dayLater = new Date(before.getTime() + 24 * 3600 * 1000);\nconsole.log(fmt.format(before), '|', fmt.format(dayLater));\nconsole.log((new Date('2026-03-09T00:00:00-04:00') - new Date('2026-03-08T00:00:00-05:00')) / 3600000);",
+      "gotcha": "Adding an exports field to a package hides everything else in it: deep imports that worked before throw ERR_PACKAGE_PATH_NOT_EXPORTED.",
+      "questionIds": [
+        "js-s1-packages-and-edges-a",
+        "js-s1-packages-and-edges-b",
+        "js-s1-packages-and-edges-c",
+        "js-s1-packages-and-edges-d",
+        "js-s1-packages-and-edges-e",
+        "js-s1-packages-and-edges-f",
+        "js-s1-packages-and-edges-g",
+        "js-s1-packages-and-edges-h"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "const bytes = new Uint8Array([1, 2, 3, 4]);\nconst part = bytes.subarray(0, 2);\npart[0] = 9;\nconsole.log(bytes[0]);",
+          "choices": [
+            "1",
+            "9",
+            "undefined"
+          ],
+          "correct": 1,
+          "reveal": "`subarray` returns another view on the same bytes, not a copy, so writing through `part` changes `bytes`. Views, and other places where the plain picture hides a cost, are the subject of this lesson."
+        },
+        {
+          "kind": "explain",
+          "title": "Module phases and top-level await",
+          "text": "A module graph loads in phases. First every file is found and parsed, and each `import` is linked to its `export`: a missing export is a SyntaxError raised before any code runs. Then the modules run, dependencies first, in import order. A module may use top-level `await` (outside any function). It pauses that module, and every module that imports it waits, but modules that do not depend on it carry on. Here `slow.js` starts, `fast.js` runs while it waits, then `slow.js` finishes and `main.js` runs. `require()` cannot load a graph with top-level `await`: Node throws `ERR_REQUIRE_ASYNC_MODULE`, so such a module is loaded with `import()`.",
+          "code": "// main.js\nimport './slow.js';\nimport './fast.js';\nconsole.log('main');\n\n// slow.js\nconsole.log('slow start');\nawait new Promise((resolve) => setTimeout(resolve, 20));\nconsole.log('slow done');\n\n// fast.js\nconsole.log('fast');"
+        },
+        {
+          "kind": "explain",
+          "title": "Package exports maps",
+          "text": "A package's `exports` field lists its public entry points. Once it exists, nothing else can be imported: a deep path such as `pkg/secret.js` throws `ERR_PACKAGE_PATH_NOT_EXPORTED`, for `import` and `require` alike. `\".\"` is the main entry; other keys are subpaths (`pkg/util`). An entry can be an object of conditions, tried in order, and the first match wins: `import` is used by `import`, `require` by `require()`, and `default` matches anything, so it goes last. In the example `esm.js` exports `kind` as 'esm', `cjs.cjs` sets it to 'cjs', and `util.js` exports `util`; the main entry and the subpath load, the deep path is refused.",
+          "code": "// node_modules/pkg/package.json\n{ \"exports\": { \".\": { \"import\": \"./esm.js\", \"require\": \"./cjs.cjs\" }, \"./util\": \"./util.js\" } }\n\n// main.js\nimport { kind } from 'pkg';\nimport { util } from 'pkg/util';\nconsole.log(kind, util);\ntry { await import('pkg/secret.js'); } catch (e) { console.log(e.code); }"
+        },
+        {
+          "kind": "explain",
+          "title": "The dual-package hazard",
+          "text": "If a package's `exports` gives `import` the file `index.js` and `require` the file `index.cjs`, one app can load both: `import 'store'` runs one, a CommonJS dependency's `require('store')` the other. Two files are two module instances with separate state, so the example's counters print 1 2 1 2, not 1 2 3 4; caches and `instanceof` break the same way. Fixes: keep no state in the package; make the ES entry a thin wrapper (`import cjs from './index.cjs'; export const bump = cjs.bump;`) so both paths share one copy; or ship ESM only, since Node 22.12 and later can `require()` an ES module without top-level `await`. `createRequire` gives an ES module a `require` function.",
+          "code": "// node_modules/store/index.js\nlet count = 0;\nexport const bump = () => ++count;\n\n// node_modules/store/index.cjs\nlet count = 0;\nexports.bump = () => ++count;\n\n// main.js\nimport { createRequire } from 'node:module';\nimport { bump } from 'store';\nconst { bump: bumpCjs } = createRequire(import.meta.url)('store');\nconsole.log(bump(), bump(), bumpCjs(), bumpCjs());"
+        },
+        {
+          "kind": "explain",
+          "title": "Catastrophic backtracking (ReDoS)",
+          "text": "When a match fails, the regex engine backtracks: it tries every other way of splitting the text. A repeat inside a repeat, such as `(a+)+`, or overlapping alternatives, such as `(a|aa)+`, gives a number of ways that doubles with each extra character. `safe` and `risky` agree on short inputs; the last line times both on 24 letters and a `!` with `performance.now()` (a clock in milliseconds) and prints `true`: `risky` needs about 0.1 s, 26 letters 0.5 s, and 35 letters minutes. One hostile request can freeze a server (ReDoS). Defences: avoid nested or overlapping repeats, cap the input length first, never build patterns from user input, use a linear-time engine for untrusted text.",
+          "code": "const safe = /^a+$/;\nconst risky = /^(a+)+$/;\nconst ms = (re, s) => { const t = performance.now(); re.test(s); return performance.now() - t; };\nconst long = 'a'.repeat(24) + '!';\nconsole.log(safe.test('aaa'), risky.test('aaa'), safe.test('aaa!'), risky.test('aaa!'));\nconsole.log(ms(risky, long) > 20 * ms(safe, long));"
+        },
+        {
+          "kind": "explain",
+          "title": "Daylight saving and elapsed time",
+          "text": "A local time depends on a time zone, and zones move their clocks. The day they go forward lasts 23 hours, the day they go back 25. Some local times do not exist or happen twice (New York has no 02:30 on the spring-forward day); `Date` picks the earlier one, or moves a missing time forward. So adding 24 hours is not \"the same time tomorrow\": in the example, 12:30 in New York on 7 March becomes 13:30 on the 8th, and that day lasts 23 hours. For calendar steps use `setDate(getDate() + 1)` in local time, or `Temporal` where available. Elapsed time is measured with `performance.now()`, which never jumps, not `Date.now()`, which follows the wall clock. Store instants and zone names.",
+          "code": "const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' });\nconst before = new Date('2026-03-07T17:30:00Z');\nconst dayLater = new Date(before.getTime() + 24 * 3600 * 1000);\nconsole.log(fmt.format(before), '|', fmt.format(dayLater));\nconsole.log((new Date('2026-03-09T00:00:00-04:00') - new Date('2026-03-08T00:00:00-05:00')) / 3600000);"
+        },
+        {
+          "kind": "explain",
+          "title": "Views share memory",
+          "text": "A typed array such as `Uint8Array` is a view onto an `ArrayBuffer`, a block of bytes. `subarray` makes another view on the same bytes: `view[0] = 9` changes `bytes` too, while the `slice` copy keeps 2. Node's `Buffer` is a `Uint8Array`, and small buffers from `Buffer.from` or `Buffer.allocUnsafe` are cut from one shared pool: `buf.buffer` is then much larger than `buf` and `buf.byteOffset` is usually not 0. So `new Uint8Array(buf.buffer)` would expose other buffers' bytes; pass `buf.byteOffset` and `buf.length` as well. `Buffer.allocUnsafe` is not zeroed and may hold old data; `Buffer.alloc` is. `buf.slice` is a view too, unlike array `slice`, so prefer `subarray`.",
+          "code": "const bytes = new Uint8Array([1, 2, 3, 4]);\nconst view = bytes.subarray(1, 3);\nconst copy = bytes.slice(1, 3);\nview[0] = 9;\nconsole.log(bytes.join(), view.join(), copy.join());\nconsole.log(view.byteOffset, view.buffer === bytes.buffer, copy.buffer === bytes.buffer);"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: `before` and `dayLater` are exactly 24 hours apart as instants, yet `fmt` shows them in New York as 12:30 and 13:30, because the clocks moved one hour in between. The second line counts the hours from midnight on 8 March to midnight on 9 March: 23.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "fmt",
+                    "(not set yet)"
+                  ],
+                  [
+                    "before",
+                    "(not set yet)"
+                  ],
+                  [
+                    "dayLater",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "fmt",
+                    "#1 DateTimeFormat {}"
+                  ],
+                  [
+                    "before",
+                    "(not set yet)"
+                  ],
+                  [
+                    "dayLater",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "fmt",
+                    "#1 DateTimeFormat {}"
+                  ],
+                  [
+                    "before",
+                    "#2 2026-03-07T17:30:00.000Z"
+                  ],
+                  [
+                    "dayLater",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "fmt",
+                    "#1 DateTimeFormat {}"
+                  ],
+                  [
+                    "before",
+                    "#2 2026-03-07T17:30:00.000Z"
+                  ],
+                  [
+                    "dayLater",
+                    "#3 2026-03-08T17:30:00.000Z"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "fmt",
+                    "#1 DateTimeFormat {}"
+                  ],
+                  [
+                    "before",
+                    "#2 2026-03-07T17:30:00.000Z"
+                  ],
+                  [
+                    "dayLater",
+                    "#3 2026-03-08T17:30:00.000Z"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "fmt",
+                    "#1 DateTimeFormat {}"
+                  ],
+                  [
+                    "before",
+                    "#2 2026-03-07T17:30:00.000Z"
+                  ],
+                  [
+                    "dayLater",
+                    "#3 2026-03-08T17:30:00.000Z"
+                  ]
+                ],
+                "out": 2
+              }
+            ],
+            "output": [
+              "07/03/2026, 12:30 | 08/03/2026, 13:30",
+              "23"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Adding an `exports` field to a package hides everything else in it. A deep import that worked yesterday, such as `pkg/lib/helper.js`, throws `ERR_PACKAGE_PATH_NOT_EXPORTED` once the package lists its entry points. Use a path the package documents, or ask the maintainer to export it."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Modules link before they run; a module with top-level `await` makes its importers wait, not its siblings, and `require()` cannot load it.",
+            "An `exports` map is the package's public surface, matched in order with `default` last; a package loaded both as ESM and CommonJS has two copies of its state.",
+            "Nested or overlapping regex repeats can take exponential time on a failing match: bound the input and avoid them.",
+            "Days are not always 24 hours; use `performance.now()` for elapsed time. `subarray` and `Buffer` slices share memory, and pooled buffers have a non-zero `byteOffset`."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "MDN: JavaScript modules (top-level await)",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules"
+        },
+        {
+          "title": "Node.js: Packages (exports, conditions)",
+          "url": "https://nodejs.org/api/packages.html"
+        },
+        {
+          "title": "OWASP: Regular expression Denial of Service",
+          "url": "https://community.owasp.org/attacks/Regular_expression_Denial_of_Service_-_ReDoS"
+        },
+        {
+          "title": "MDN: Date",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date"
         }
       ]
     }
@@ -11462,6 +13583,20 @@
       "difficulty": 5
     },
     {
+      "id": "js-s1-immutability-g",
+      "conceptIds": [
+        "js-immutability"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict the exact output of this program (it runs in sloppy mode, so refused writes do not throw).\n\n```js\nconst cfg = Object.seal({ port: 80, tags: ['a'] });\ncfg.port = 8080;\ncfg.host = 'x';\ndelete cfg.port;\ncfg.tags.push('b');\nObject.defineProperty(cfg, 'port', { writable: false });\ncfg.port = 9;\nconsole.log(JSON.stringify(cfg), Object.isSealed(cfg), Object.isFrozen(cfg));\ntry { Object.defineProperty(cfg, 'port', { writable: true }); } catch (e) { console.log(e.name); }\n```",
+      "answerKey": null,
+      "hints": [
+        "A sealed object keeps its properties and their values can change, but nothing can be added or deleted. Which way may a non-configurable property's `writable` flag still change?"
+      ],
+      "difficulty": 5
+    },
+    {
       "id": "js-s1-iterators-a",
       "conceptIds": [
         "js-iterators"
@@ -11561,6 +13696,172 @@
       },
       "hints": [
         "`Array.from(iterable, fn)` applies `fn` to every item. A generator object can be consumed only once."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "js-s1-iterators-g",
+      "conceptIds": [
+        "js-iterators"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict the exact output, including where `done` appears and what `throw` returns.\n\n```js\nfunction* gate() {\n  let total = 0;\n  try {\n    while (true) total += yield total;\n  } catch (e) {\n    return 'stopped at ' + total;\n  } finally {\n    console.log('done');\n  }\n}\nconst it = gate();\nconsole.log(it.next(100).value, it.next(5).value, it.next(7).value);\nconsole.log(it.throw(new Error('x')), it.next(1));\n```",
+      "answerKey": null,
+      "hints": [
+        "The argument of the first `next()` is ignored; later arguments become the result of the paused `yield`."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "js-s1-iterators-h",
+      "conceptIds": [
+        "js-iterators"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict the exact output. The iterator never ends by itself and has a `return()` method.\n\n```js\nconst feed = {\n  [Symbol.iterator]() {\n    let i = 0;\n    return {\n      next: () => ({ value: i++, done: false }),\n      return() { console.log('closed at', i); return { done: true }; },\n    };\n  },\n};\nfor (const x of feed) if (x === 2) break;\nconst [first, second] = feed;\nconsole.log(first, second);\n```",
+      "answerKey": null,
+      "hints": [
+        "`break` and array destructuring both stop early, so both call `return()` on the iterator."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "js-s1-memory-and-shapes-a",
+      "conceptIds": [
+        "js-memory-and-shapes"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict the two lines the lesson snippet prints about the cache, then run it.",
+      "answerKey": null,
+      "hints": [
+        "The first loop passes `Infinity` as the limit, so nothing is deleted; the second passes 3."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-memory-and-shapes-b",
+      "conceptIds": [
+        "js-memory-and-shapes"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The target of a `WeakRef` is read after the variable that held it was cleared. What does this program print?\n\n```js\nlet order = { id: 7 };\nconst ref = new WeakRef(order);\norder = null;\nconsole.log(ref.deref()?.id);\n```",
+      "choices": [
+        "It depends on when the garbage collector runs",
+        "`undefined`, because `order` was set to `null`",
+        "`null`, because the reference was cleared",
+        "`7`, because the target stays alive until the end of the current job"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "A `WeakRef` never keeps an object alive for later, but code still running in the same job can read it."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-memory-and-shapes-c",
+      "conceptIds": [
+        "js-memory-and-shapes"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program merges untrusted JSON into a new object, then checks that an unrelated empty object has no `role`. It should print `undefined`, but it prints `admin`. Click the line that lets the merge write into `Object.prototype`.\n\n```js\nfunction merge(target, source) {\n  for (const key of Object.keys(source)) {\n    if (source[key] && typeof source[key] === 'object') merge((target[key] ??= {}), source[key]);\n    else target[key] = source[key];\n  }\n  return target;\n}\nmerge({}, JSON.parse('{\"__proto__\": {\"role\": \"admin\"}}'));\nconsole.log(({}).role);\ndelete Object.prototype.role;\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "For the key `__proto__`, `target[key]` is `Object.prototype` itself, and the recursion then writes into it."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s1-memory-and-shapes-d",
+      "conceptIds": [
+        "js-memory-and-shapes"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which of these four reads find the property `v`, and what does the program print?\n\n```js\nconst base = { v: 1 };\nconst a = Object.create(base);\nconst b = { __proto__: base };\nconst c = Object.create(null);\nc.__proto__ = base;\nconst d = JSON.parse('{\"__proto__\": {\"v\": 1}}');\nconsole.log(a.v, b.v, c.v, d.v);\n```",
+      "choices": [
+        "`1 1 undefined undefined`",
+        "`1 1 1 1`",
+        "`1 1 1 undefined`",
+        "`1 undefined undefined undefined`"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "An object with no prototype has no `__proto__` accessor, and `JSON.parse` stores the key as plain data."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s1-memory-and-shapes-e",
+      "conceptIds": [
+        "js-memory-and-shapes"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict the exact output. Remember what `stock.qty++` reads and writes.\n\n```js\nconst log = [];\nconst stock = new Proxy({ qty: 2 }, {\n  get(t, k, r) { log.push('get ' + k); return Reflect.get(t, k, r); },\n  set(t, k, v, r) { log.push('set ' + k); return Reflect.set(t, k, v, r); },\n  deleteProperty(t, k) { log.push('delete ' + k); return Reflect.deleteProperty(t, k); },\n});\nstock.qty++;\ndelete stock.qty;\nstock.qty;\nconsole.log(log.join(', '), Object.keys(stock).length);\n```",
+      "answerKey": null,
+      "hints": [
+        "`Object.keys(stock)` has no trap here, so it adds nothing to `log`."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s1-memory-and-shapes-f",
+      "conceptIds": [
+        "js-memory-and-shapes"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about arrays with holes are true?",
+      "choices": [
+        "`0 in new Array(3)` is `false`.",
+        "`new Array(3).map(() => 1)` returns `[1, 1, 1]`.",
+        "`Array.from({ length: 3 }, () => 1)` has no holes.",
+        "After `delete a[1]` on `[1, 2, 3]`, `a.length` is 2.",
+        "After `delete a[1]` on `[1, 2, 3]`, `a.includes(undefined)` is `true` but `a.indexOf(undefined)` is `-1`.",
+        "`new Array(5).forEach(fn)` calls `fn` five times."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s1-memory-and-shapes-g",
+      "conceptIds": [
+        "js-memory-and-shapes"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A class with a private field is wrapped in a `Proxy` with no traps. What happens when this program runs?\n\n```js\nclass Counter {\n  #n = 0;\n  inc() { return ++this.#n; }\n}\nconst counter = new Proxy(new Counter(), {});\nconsole.log(counter.inc());\n```",
+      "choices": [
+        "It prints `1`, because the proxy forwards `inc` to the counter",
+        "It prints `NaN`, because the proxy has no `#n`",
+        "It prints `undefined`, because proxies hide private fields",
+        "It throws a TypeError, because `inc` runs with the proxy as `this` and the proxy has no `#n`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "A call `counter.inc()` runs `inc` with `this` set to what is before the dot."
       ],
       "difficulty": 5
     },
@@ -12078,6 +14379,162 @@
       "answerKey": null,
       "hints": [
         "`runOne(3)` succeeds in `try`; ask what the rejecting `await close(3)` in `finally` does to its result."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "js-s1-loop-internals-a",
+      "conceptIds": [
+        "js-loop-internals"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict the line the lesson snippet prints (the number of fetches, then the size of the cache), then run it.",
+      "answerKey": null,
+      "hints": [
+        "Both calls check the cache before either fetch has finished."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-loop-internals-b",
+      "conceptIds": [
+        "js-loop-internals"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "In what order does this program print its five lines?\n\n```js\nasync function a() { console.log('a1'); await null; console.log('a2'); }\nasync function b() { console.log('b1'); await null; console.log('b2'); }\na();\nb();\nconsole.log('sync');\n```",
+      "choices": [
+        "`a1`, `a2`, `b1`, `b2`, `sync`",
+        "`sync`, `a1`, `b1`, `a2`, `b2`",
+        "`a1`, `sync`, `a2`, `b1`, `b2`",
+        "`a1`, `b1`, `sync`, `a2`, `b2`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "An `async` function runs like normal code up to its first `await`, then hands control back to the caller."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-loop-internals-c",
+      "conceptIds": [
+        "js-loop-internals"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict the exact output. One `then` callback returns an object with a `then` method (a thenable).\n\n```js\nconst thenable = { then(resolve) { console.log('then called'); resolve('x'); } };\nPromise.resolve().then(() => thenable).then((v) => console.log('got', v));\nPromise.resolve()\n  .then(() => console.log('n1'))\n  .then(() => console.log('n2'))\n  .then(() => console.log('n3'))\n  .then(() => console.log('n4'));\nconsole.log('sync');\n```",
+      "answerKey": null,
+      "hints": [
+        "The engine calls the thenable's `then` in a microtask of its own, and the step waiting for it finishes a tick or two after that."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-loop-internals-d",
+      "conceptIds": [
+        "js-loop-internals"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Two `charge()` calls run together and each should take a fee of 10, so the program should print `80`. It prints `90`. Click the line that reads `balance` before the wait.\n\n```js\nlet balance = 100;\nconst fee = async () => { await null; return 10; };\nasync function charge() { balance = balance - (await fee()); }\nawait Promise.all([charge(), charge()]);\nconsole.log(balance);\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "In `balance = balance - (await fee())`, which part is evaluated first?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-loop-internals-e",
+      "conceptIds": [
+        "js-loop-internals"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Two guests book seat A1 at the same moment. The program should print `booked,taken`, but it prints `booked,booked`. Click the line that opens a gap between the check and the claim.\n\n```js\nconst seats = new Set();\nconst pause = () => new Promise((resolve) => setTimeout(resolve, 1));\nasync function book(seat) {\n  if (seats.has(seat)) return 'taken';\n  await pause();\n  seats.add(seat);\n  return 'booked';\n}\nconsole.log((await Promise.all([book('A1'), book('A1')])).join());\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "The seat is claimed only after the wait, so the second call still finds it free."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s1-loop-internals-f",
+      "conceptIds": [
+        "js-loop-internals"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "This Node program runs as an ES module. What does it print, in order?\n\n```js\nprocess.on('unhandledRejection', (e) => console.log('unhandled', e));\nconst a = Promise.reject('A');\nconst b = Promise.reject('B');\nqueueMicrotask(() => a.catch(() => console.log('caught A')));\nsetTimeout(() => b.catch(() => console.log('caught B')), 0);\n```",
+      "choices": [
+        "`caught A`, `unhandled B`, `caught B`",
+        "`unhandled A`, `unhandled B`, `caught A`, `caught B`",
+        "`caught A`, `caught B`",
+        "`unhandled B`, `caught A`, `caught B`"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Rejections are checked once the microtask queue has emptied; a timer runs later."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s1-loop-internals-g",
+      "conceptIds": [
+        "js-loop-internals"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about how a Node program ends are true?",
+      "choices": [
+        "`process.exitCode = 2` lets a pending timer run, and the process then exits with status 2.",
+        "`process.exit(2)` first lets pending timers run.",
+        "A `'beforeExit'` listener also runs when the program stops through `process.exit()`.",
+        "By default, a rejected promise that nothing handles ends the process with status 1, even while a timer is pending.",
+        "A `setTimeout` created inside an `'exit'` listener still fires.",
+        "Once a `SIGTERM` listener exists, the process no longer dies at once on that signal; the listener decides what happens next."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3,
+          5
+        ]
+      },
+      "hints": [],
+      "difficulty": 5
+    },
+    {
+      "id": "js-s1-loop-internals-h",
+      "conceptIds": [
+        "js-loop-internals"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "This Node program runs as an ES module. In what order does it print its lines?\n\n```js\nimport { readFile } from 'node:fs';\nreadFile(process.argv[1], () => {\n  setTimeout(() => console.log('timeout'), 0);\n  setImmediate(() => console.log('immediate'));\n  process.nextTick(() => console.log('tick'));\n  Promise.resolve().then(() => console.log('promise'));\n});\nconsole.log('sync');\n```",
+      "choices": [
+        "`sync`, `immediate`, `timeout`, `tick`, `promise`",
+        "`sync`, `tick`, `promise`, `immediate`, `timeout`",
+        "`sync`, `promise`, `tick`, `timeout`, `immediate`",
+        "`sync`, `tick`, `promise`, `timeout`, `immediate`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The file-read callback is an I/O callback, not a promise job. Which queue is emptied first after it, and which phase comes next?"
       ],
       "difficulty": 5
     },
@@ -13005,6 +15462,158 @@
       },
       "hints": [
         "A listener runs in the context of the code that calls `emit`. Which choice pins it to the context where it was registered?"
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "js-s1-packages-and-edges-a",
+      "conceptIds": [
+        "js-packages-and-edges"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict the two lines the lesson snippet prints about the New York clocks, then run it.",
+      "answerKey": null,
+      "hints": [
+        "Both dates are instants; `fmt` shows them as New York wall-clock times, and the clocks moved between them."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-packages-and-edges-b",
+      "conceptIds": [
+        "js-packages-and-edges"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "These four files are ES modules, and `main.js` is the entry point. In what order does the program print its lines?\n\n```js\n// main.js\nimport './a.js';\nimport './b.js';\nconsole.log('main');\n// a.js\nimport './c.js';\nconsole.log('a');\n// b.js\nconsole.log('b');\n// c.js\nconsole.log('c start');\nawait new Promise((resolve) => setTimeout(resolve, 10));\nconsole.log('c done');\n```",
+      "choices": [
+        "`c start`, `c done`, `a`, `b`, `main`",
+        "`c start`, `b`, `c done`, `a`, `main`",
+        "`b`, `c start`, `c done`, `a`, `main`",
+        "`a`, `c start`, `b`, `c done`, `main`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Which modules does `c.js` hold up, and which does it not?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-packages-and-edges-c",
+      "conceptIds": [
+        "js-packages-and-edges"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A package should give `import 'tool'` the file `esm.js` and `require('tool')` the file `cjs.cjs`. Which `exports` field of its `package.json` does that?",
+      "choices": [
+        "`{ \".\": { \"default\": \"./cjs.cjs\", \"import\": \"./esm.js\" } }`",
+        "`{ \".\": { \"import\": \"./esm.js\", \"default\": \"./cjs.cjs\" } }`",
+        "`{ \".\": { \"require\": \"./esm.js\", \"import\": \"./cjs.cjs\" } }`",
+        "`{ \".\": \"./esm.js\", \"default\": \"./cjs.cjs\" }`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Conditions are tried in the order written, and the first one that matches the way the package is loaded wins."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-packages-and-edges-d",
+      "conceptIds": [
+        "js-packages-and-edges"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict the exact output. Which of the arrays share bytes with `data`?\n\n```js\nconst data = new Uint8Array([10, 20, 30, 40, 50]);\nconst mid = data.subarray(1, 4);\nconst tail = data.slice(3);\nmid[2] = 99;\ntail[0] = 77;\nconsole.log(data.join(), mid.length, tail.length, mid.byteOffset);\n```",
+      "answerKey": null,
+      "hints": [
+        "`subarray` is a view onto the same bytes; `slice` makes a copy. `byteOffset` is where the view starts in the buffer."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-packages-and-edges-e",
+      "conceptIds": [
+        "js-packages-and-edges"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "`isSlug` should accept words made of letters and digits, joined by single hyphens, and give its answer quickly for any input. The result is right, but the call on a hostile 25-character input takes far too long: the program should print `false true`. Click the line with the risky pattern.\n\n```js\nconst isSlug = (s) => /^([a-z0-9]+-?)+$/.test(s);\nconst input = 'a'.repeat(24) + '!';\nconst start = performance.now();\nconst ok = isSlug(input);\nconsole.log(ok, performance.now() - start < 50);\n```",
+      "answerKey": {
+        "lines": [
+          1
+        ]
+      },
+      "hints": [
+        "A group with a `+` inside, itself repeated with `+`, can split the same letters in many ways."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s1-packages-and-edges-f",
+      "conceptIds": [
+        "js-packages-and-edges"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict the exact output. In autumn New York clocks go back at 02:00 on 1 November 2026.\n\n```js\nconst fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' });\nconst start = new Date('2026-10-31T16:00:00Z');\nconst next = new Date(start.getTime() + 24 * 3600 * 1000);\nconsole.log(fmt.format(start), '|', fmt.format(next));\nconsole.log((new Date('2026-11-02T00:00:00-05:00') - new Date('2026-11-01T00:00:00-04:00')) / 3600000);\n```",
+      "answerKey": null,
+      "hints": [
+        "The instants are exactly 24 hours apart, but one hour of wall-clock time repeats. The second line counts hours between two midnights."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s1-packages-and-edges-g",
+      "conceptIds": [
+        "js-packages-and-edges"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about modules, packages and buffers are true? Assume Node 22.12 or later.",
+      "choices": [
+        "`require()` of an ES module whose import graph contains a top-level `await` throws `ERR_REQUIRE_ASYNC_MODULE`.",
+        "A missing named export is reported only when the line that imports it runs.",
+        "With an `exports` field that lists only `\".\"`, `import 'pkg/package.json'` still works, because that file exists.",
+        "If a package's ES and CommonJS entry files each declare their own `let count`, the two copies count separately.",
+        "`new Uint8Array(buf.buffer)` has the same length as `buf` for a small `Buffer.from('hello')`.",
+        "A view made with `subarray` shares its bytes with the original array."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3,
+          5
+        ]
+      },
+      "hints": [],
+      "difficulty": 5
+    },
+    {
+      "id": "js-s1-packages-and-edges-h",
+      "conceptIds": [
+        "js-packages-and-edges"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "This listing is the whole program. It prints `1 2 1 2`, but it should print `1 2 3 4`, with one shared counter. Which change achieves that?\n\n```js\n// node_modules/store/package.json\n{ \"name\": \"store\", \"exports\": { \"import\": \"./index.js\", \"require\": \"./index.cjs\" } }\n// node_modules/store/index.js\nlet count = 0;\nexport const bump = () => ++count;\n// node_modules/store/index.cjs\nlet count = 0;\nexports.bump = () => ++count;\n// main.js\nimport { createRequire } from 'node:module';\nimport { bump } from 'store';\nconst { bump: bumpCjs } = createRequire(import.meta.url)('store');\nconsole.log(bump(), bump(), bumpCjs(), bumpCjs());\n```",
+      "choices": [
+        "Make `index.js` a wrapper: `import cjs from './index.cjs'; export const bump = cjs.bump;`",
+        "Swap the order of the `import` and `require` entries in `exports`.",
+        "Add `\"default\": \"./index.js\"` after the two entries.",
+        "Rename `count` to `total` in both files."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "The counters are separate because they live in two separate files. How can both entry points share one file?"
       ],
       "difficulty": 5
     },

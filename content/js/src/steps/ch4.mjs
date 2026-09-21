@@ -10,11 +10,58 @@ const recap = (...points) => ({ kind: 'recap', points });
 const mdn = (path, title) => ({ title: `MDN: ${title}`, url: `https://developer.mozilla.org/en-US/docs/${path}` });
 const jsinfo = (path, title) => ({ title: `javascript.info: ${title}`, url: `https://javascript.info/${path}` });
 
+// ---- js-loop-internals (WP-JS-S): Node-only examples run for real in a child `node` process by the build ----
+const nodeDriver = (...files) => L("import { spawnSync } from 'node:child_process';", 'const run = (f) => spawnSync(process.execPath, [new URL(f, import.meta.url).pathname], { encoding: \'utf8\' }).stdout.trim();', ...files);
+/** A Node-only example: shown as one file, run with `node main.mjs` by the build (the Run box has no `process`). */
+const nodeRun = (title, text, code, output) => ({ kind: 'explain', title, text, code, verify: { files: { 'main.mjs': code }, driver: nodeDriver("console.log(run('./main.mjs'));"), output } });
+const liPromises = L('const f = async () => \'f\';', "const g = async () => Promise.resolve('g');", 'g().then(console.log);', 'f().then(console.log);');
+const liTicks = L(
+  "const fast = async () => 'fast';",
+  "const slow = async () => Promise.resolve('slow');",
+  'slow().then(console.log);',
+  'fast().then(console.log);',
+  "Promise.resolve().then(() => console.log('t1')).then(() => console.log('t2')).then(() => console.log('t3')).then(() => console.log('t4'));",
+);
+const liRace = String.raw`const cache = new Map();
+let loads = 0;
+const fetchUser = async (id) => { loads++; await null; return { id }; };
+async function getUser(id) {
+  if (!cache.has(id)) cache.set(id, await fetchUser(id));
+  return cache.get(id);
+}
+await Promise.all([getUser(1), getUser(1)]);
+console.log(loads, cache.size);`;
+const liPhases = L(
+  "import { readFile } from 'node:fs';",
+  'readFile(process.argv[1], () => {',
+  "  setTimeout(() => console.log('timeout'), 0);",
+  "  setImmediate(() => console.log('immediate'));",
+  '});',
+);
+const liTickCode = L("Promise.resolve().then(() => console.log('promise'));", "process.nextTick(() => console.log('tick'));", "console.log('sync');");
+const liUnhandled = L(
+  "process.on('unhandledRejection', (e) => console.log('unhandled', e.message));",
+  "process.on('rejectionHandled', () => console.log('handled late'));",
+  "const early = Promise.reject(new Error('early'));",
+  "queueMicrotask(() => early.catch(() => console.log('caught early')));",
+  "const late = Promise.reject(new Error('late'));",
+  "setTimeout(() => late.catch(() => console.log('caught late')), 10);",
+);
+const liExit = L(
+  "process.on('beforeExit', () => console.log('beforeExit'));",
+  "process.on('exit', (code) => console.log('exit', code));",
+  "setTimeout(() => console.log('timer'), 10);",
+  'process.exitCode = 3;',
+  "console.log('main done');",
+);
+const liGotcha = L("async function save() { throw new Error('disk full'); }", 'save();', "setTimeout(() => console.log('timer'), 0);");
+
 export const sources = {
   'js-errors': [jsinfo('try-catch', 'Error handling, "try...catch"'), jsinfo('custom-errors', 'Custom errors, extending Error'), mdn('Web/JavaScript/Reference/Statements/try...catch', 'try...catch'), mdn('Web/JavaScript/Reference/Global_Objects/Error', 'Error')],
   'js-promises': [jsinfo('promise-basics', 'Promise'), jsinfo('promise-api', 'Promise API'), mdn('Web/JavaScript/Guide/Using_promises', 'Using promises'), mdn('Web/API/Fetch_API/Using_Fetch', 'Using the Fetch API')],
   'js-event-loop': [jsinfo('event-loop', 'Event loop: microtasks and macrotasks'), jsinfo('microtask-queue', 'Microtasks'), mdn('Web/JavaScript/Reference/Execution_model', 'JavaScript execution model'), { title: 'Node.js: The event loop, timers and nextTick', url: 'https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick' }],
   'js-async': [jsinfo('async-await', 'Async/await'), mdn('Web/JavaScript/Reference/Statements/async_function', 'async function'), mdn('Web/JavaScript/Reference/Global_Objects/Promise/all', 'Promise.all()')],
+  'js-loop-internals': [{ title: 'Node.js: The event loop, timers and nextTick', url: 'https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick' }, { title: 'Node.js: process (nextTick, exit, unhandledRejection)', url: 'https://nodejs.org/api/process.html' }, { title: 'V8: Faster async functions and promises', url: 'https://v8.dev/blog/fast-async' }, mdn('Web/JavaScript/Reference/Global_Objects/Promise/resolve', 'Promise.resolve() (thenables)')],
 };
 
 export default {
@@ -204,6 +251,64 @@ export default {
       'Sequential awaits add up; start work first and `await Promise.all` to run it together; `map(async ...)` starts everything at once.',
       '`await` on an array and `forEach(async ...)` don\'t wait: use `Promise.all(list.map(...))`.',
       'Use `return await` inside `try` so `catch` sees the rejection; a rejecting `await` in `finally` replaces the result.',
+    ),
+  ],
+  // ---- js-loop-internals (WP-JS-S) ----
+  'js-loop-internals': [
+    guess('`g()` starts first. Which line prints first?', liPromises, ['g, then f', 'f, then g', 'both together, in either order'], 1, 'f\ng', '`f` returns a plain value, so its promise is ready at once. `g` returns a promise, which the engine must unwrap first, and that costs extra microtask ticks, so `f` prints first although it started second.'),
+    explain(
+      'Counting microtask ticks',
+      'A tick is one pass through the microtask queue, so a handler "N ticks later" runs after N rounds. A `then` handler runs one tick after its promise settles, and `await promise` resumes after one tick as well. Resolving with a promise or any thenable (an object with a `then` method) costs more: the engine calls that `then` in a microtask of its own. So an `async` function that returns a promise, or a `then` callback that returns one, settles three ticks later, not one. In the example, `slow` starts first but prints after `fast` and after `t2`. A thenable\'s `then` is never called at once either. Exact counts are an engine detail: use them to read an odd interleaving, not to build on.',
+      liTicks,
+      'fast\nt1\nt2\nslow\nt3\nt4',
+    ),
+    explain(
+      'Check, await, act',
+      'Code between two `await`s runs to its end without interruption, so a step with no `await` is atomic. An `await` is a gap where other code runs, and a check made before the gap can be false after it. Here two `getUser(1)` calls start together: both see an empty cache, both fetch, and `loads` is 2. Fix it by claiming in the same stretch as the check, with no `await` between: store the promise itself, `cache.set(id, fetchUser(id))`, and let each caller `await` it. The same hole is in read-modify-write: in `total = total + await price()`, `total` is read before the wait, so two calls lose an update. There are no threads, but there are still races.',
+      liRace,
+      '2 1',
+    ),
+    nodeRun(
+      "Phases of Node's event loop",
+      "Node's loop visits phases in order: timers (due `setTimeout` and `setInterval` callbacks), pending callbacks, poll (I/O callbacks, such as a finished file read), check (`setImmediate` callbacks) and close callbacks, then it starts again. The microtask queue is emptied after every callback. `setImmediate(fn)` runs in the check phase, right after poll; `setTimeout(fn, 0)` waits for a timers phase. So inside an I/O callback `setImmediate` always runs first, as the example shows, while from the main module the order is not fixed. Run it with `node main.mjs`: the Run box has no `process`, `setImmediate` or `node:fs`. The example reads its own file, then queues both from the callback.",
+      liPhases,
+      'immediate\ntimeout',
+    ),
+    {
+      kind: 'explain',
+      title: 'process.nextTick and microtasks',
+      text: "`process.nextTick(fn)` is Node's own queue. It is not a phase: it runs as soon as the current operation ends, before the loop moves on, and is drained completely, including ticks added by ticks, so code that keeps calling itself with `nextTick` starves I/O. Each time the tick queue empties, the microtask queue (promises, `queueMicrotask`) is emptied. A CommonJS file runs outside the microtask queue, so its ticks come first; an ES module runs inside one, so its promise callbacks come first. The same three lines saved as `a.cjs` and `a.mjs` print `tick` and `promise` in opposite orders. Prefer `queueMicrotask`: same behaviour in browsers and Node. Run with `node`; the Run box has no `process`.",
+      code: '// a.cjs and a.mjs hold these same lines\n' + liTickCode,
+      verify: {
+        files: { 'a.cjs': liTickCode, 'a.mjs': liTickCode },
+        driver: nodeDriver("console.log('cjs', run('./a.cjs').replace(/\\n/g, ' '));", "console.log('mjs', run('./a.mjs').replace(/\\n/g, ' '));"),
+        output: 'cjs sync tick promise\nmjs sync promise tick',
+      },
+    },
+    nodeRun(
+      'Unhandled rejections',
+      "A rejected promise is unhandled if no handler is attached by the time the microtask queue empties. Browsers log an error and fire `unhandledrejection`. Node (15 and later) throws by default: it emits `'unhandledRejection'`, and when nothing handles that event the process crashes with exit code 1, even with timers pending. A handler attached in time is fine (`caught early`); a later one is too late, though it still works: Node reports it, and emits `'rejectionHandled'` when the late `catch` arrives. So `await` every promise or add a `catch`, and wrap `async` event listeners in `try/catch`: nothing awaits them. `process.on(name, fn)` adds a listener to Node\'s process events.",
+      liUnhandled,
+      'caught early\nunhandled late\ncaught late\nhandled late',
+    ),
+    nodeRun(
+      'Exiting a process',
+      "A Node program ends when nothing is left to do. `process.exitCode = n` sets the status and lets pending work finish, as the example shows (status 3, after `timer`). `process.exit(n)` stops at once: timers, pending I/O and unflushed writes to a pipe are abandoned, so output can be cut off. `'beforeExit'` fires when the loop empties (not after `process.exit()`) and may schedule more work; `'exit'` fires last and can only run synchronous code. A server should handle `SIGTERM` (sent by deploy tools) and `SIGINT` (Ctrl+C): stop taking work, finish the current requests, then exit. `'uncaughtException'` is for synchronous cleanup before exit, not for carrying on.",
+      liExit,
+      'main done\ntimer\nbeforeExit\nexit 3',
+    ),
+    watch('Step through the snippet: both `getUser(1)` calls run `cache.has(1)` before either fetch finishes, so both see an empty cache and `loads` becomes 2. The fetches resolve one after the other, and the second `set` writes over the first, so the cache still holds one entry.'),
+    {
+      kind: 'gotcha',
+      text: 'An `async` function called without `await` or `catch` fails quietly in a browser console, but in Node its rejection ends the process with exit code 1 before the pending timer prints. Await it, or end the chain with `.catch`. The example prints no `timer` line.',
+      code: liGotcha,
+      verify: { files: { 'main.mjs': liGotcha }, driver: nodeDriver("const r = spawnSync(process.execPath, [new URL('./main.mjs', import.meta.url).pathname], { encoding: 'utf8' });", "console.log('stdout [' + r.stdout.trim() + '] exit ' + r.status);"), output: 'stdout [] exit 1' },
+    },
+    recap(
+      'A tick is one microtask round: `await` and `then` take one, returning a promise from an `async` function or a `then` takes three.',
+      'Every `await` is a gap where other code runs: check and claim in the same stretch (store the promise), and read shared values after the `await`.',
+      "Node's loop has timers, poll, check (`setImmediate`) and close phases; `process.nextTick` runs before promise callbacks in CommonJS and after them in ES modules.",
+      'In Node an unhandled rejection crashes the process; `exitCode` lets pending work finish, `process.exit()` does not.',
     ),
   ],
 };
