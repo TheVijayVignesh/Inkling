@@ -47,8 +47,8 @@ const solvedUpTo = (t: Language, stage: number) => packs[t].questions.filter((q)
 test('the track picker switches the whole home page and is remembered', async ({ page }) => {
   await page.goto('/#/');
   await expect(page.getByTestId('lang-js')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('lang-svelte')).toHaveAttribute('title', /32 concepts · 3 bosses/);
-  await expect(page.getByTestId('lang-sql')).toHaveAttribute('title', /30 concepts · 3 bosses/);
+  await expect(page.getByTestId('lang-svelte')).toHaveAttribute('title', /33 concepts · 3 bosses/);
+  await expect(page.getByTestId('lang-sql')).toHaveAttribute('title', /31 concepts · 3 bosses/);
 
   await page.getByTestId('lang-svelte').click();
   await expect(page.getByTestId('lang-svelte')).toHaveAttribute('aria-pressed', 'true');
@@ -77,10 +77,10 @@ test('a Svelte step lesson: the watch step renders live, checks are graded, XP g
   const preview = page.frameLocator('[data-testid=step-watch] [data-testid=snippet-preview] iframe');
   await preview.getByRole('button', { name: 'Likes: 0' }).first().click();
   await expect(preview.getByRole('button', { name: 'Likes: 1' })).toHaveCount(2);
-  await expect(page.getByTestId('step-gotcha')).toContainText('own state');
+  await expect(page.getByTestId('step-gotcha')).toContainText('shared by every instance');
 
   const mcq = card(page, 'svelte-s1-components-a');
-  await mcq.getByLabel('`Cart: 3 items INK`', { exact: true }).check();
+  await mcq.getByLabel('Three times, once for each instance', { exact: true }).check();
   await mcq.getByRole('button', { name: 'Check' }).click();
   await expect(mcq.getByTestId('verdict')).toContainText('Correct!');
   await expect(page.getByTestId('header-track')).toHaveText('Svelte');
@@ -99,7 +99,7 @@ test('a Svelte step lesson: the watch step renders live, checks are graded, XP g
   // A SvelteKit snippet explains where it runs and opens the gotcha.
   await page.goto('/#/lesson?id=svelte-lesson-load');
   await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all parts' }).click();
-  await expect(page.getByTestId('step-watch')).toContainText('stands in for the page');
+  await expect(page.getByTestId('step-watch')).toContainText('only a stand-in component');
   await expect(page.getByTestId('step-gotcha')).toContainText('Server-only secrets');
 });
 
@@ -191,7 +191,7 @@ test('daily challenge: one question a day, +25 XP for the first right answer, ke
   await expect(page.getByTestId('daily-card')).toContainText('Understand the code · Svelte');
   await page.getByTestId('daily-card').getByRole('link', { name: 'Daily challenge' }).click();
   const box = page.getByTestId('daily-question');
-  await box.getByLabel('`Cart: 3 items INK`', { exact: true }).check();
+  await box.getByLabel('Three times, once for each instance', { exact: true }).check();
   await box.getByRole('button', { name: 'Check' }).click();
   await expect(box.getByTestId('verdict')).toContainText('Correct!');
   await expect(box).toContainText('daily challenge +25');
