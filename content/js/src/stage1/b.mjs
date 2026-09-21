@@ -1518,7 +1518,7 @@ export default [
         key: 'c',
         type: 'spot_error',
         prompt:
-          'The program merges untrusted JSON into a new object, then checks that an unrelated empty object has no `role`. It should print `undefined`, but it prints `admin`. Click the line that lets the merge write into `Object.prototype`.\n\n' +
+          'The program merges untrusted JSON into a new object, then checks that an unrelated empty object has no `role`. It should print `undefined`, but it prints `admin`. Click the line whose recursive call descends into `Object.prototype` itself.\n\n' +
           fence(mbD),
         answerKey: { lines: [3] },
         difficulty: 4,

@@ -36,6 +36,7 @@ const filesShown = (title, text, show, files, output) => ({
 });
 const peBytes = L('const bytes = new Uint8Array([1, 2, 3, 4]);', 'const view = bytes.subarray(1, 3);', 'const copy = bytes.slice(1, 3);', 'view[0] = 9;', "console.log(bytes.join(), view.join(), copy.join());", 'console.log(view.byteOffset, view.buffer === bytes.buffer, copy.buffer === bytes.buffer);');
 const peDst = L(
+  '// dateStyle/timeStyle \'short\': 07/03/2026, 12:30; hourCycle \'h23\': hours 0 to 23',
   "const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' });",
   "const before = new Date('2026-03-07T17:30:00Z');",
   'const dayLater = new Date(before.getTime() + 24 * 3600 * 1000);',
@@ -470,7 +471,7 @@ export default {
     ),
     filesShown(
       'The dual-package hazard',
-      'If a package\'s `exports` gives `import` the file `index.js` and `require` the file `index.cjs`, one app can load both: `import \'store\'` runs one, a CommonJS dependency\'s `require(\'store\')` the other. Two files are two module instances with separate state, so the example\'s counters print 1 2 1 2, not 1 2 3 4; caches and `instanceof` break the same way. Fixes: keep no state in the package; make the ES entry a thin wrapper (`import cjs from \'./index.cjs\'; export const bump = cjs.bump;`) so both paths share one copy; or ship ESM only, since Node 22.12 and later can `require()` an ES module without top-level `await`. `createRequire` gives an ES module a `require` function.',
+      'If a package\'s `exports` gives `import` the file `index.js` and `require` the file `index.cjs`, one app can load both: `import \'store\'` runs one, a CommonJS dependency\'s `require(\'store\')` the other. Two files are two module instances with separate state, so the example\'s counters print 1 2 1 2, not 1 2 3 4; Fixes: keep no state in the package; make the ES entry a thin wrapper (`import cjs from \'./index.cjs\'; export const bump = cjs.bump;`) so both paths share one copy; or ship ESM only, since Node 22.12 and later can `require()` an ES module without top-level `await`. `createRequire(import.meta.url)` gives an ES module a `require` function (`import.meta.url` is this file\'s address).',
       {
         'node_modules/store/index.js': L('let count = 0;', 'export const bump = () => ++count;'),
         'node_modules/store/index.cjs': L('let count = 0;', 'exports.bump = () => ++count;'),
@@ -492,13 +493,13 @@ export default {
     ),
     explain(
       'Daylight saving and elapsed time',
-      'A local time depends on a time zone, and zones move their clocks. The day they go forward lasts 23 hours, the day they go back 25. Some local times do not exist or happen twice (New York has no 02:30 on the spring-forward day); `Date` picks the earlier one, or moves a missing time forward. So adding 24 hours is not "the same time tomorrow": in the example, 12:30 in New York on 7 March becomes 13:30 on the 8th, and that day lasts 23 hours. For calendar steps use `setDate(getDate() + 1)` in local time, or `Temporal` where available. Elapsed time is measured with `performance.now()`, which never jumps, not `Date.now()`, which follows the wall clock. Store instants and zone names.',
+      'A local time depends on a time zone, and zones move their clocks. The day they go forward lasts 23 hours, the day they go back 25. Some local times do not exist or happen twice (New York has no 02:30 on the spring-forward day); `Date` picks the earlier one, or moves a missing time forward. So adding 24 hours is not "the same time tomorrow": in the example, 12:30 in New York on 7 March becomes 13:30 on the 8th, and that day lasts 23 hours. `en-GB` writes day/month/year, a comma, then the time. For calendar steps use `setDate(getDate() + 1)`. Elapsed time is measured with `performance.now()`, which never jumps, not `Date.now()`, which follows the wall clock. Store instants and zone names.',
       peDst,
       '07/03/2026, 12:30 | 08/03/2026, 13:30\n23',
     ),
     explain(
       'Views share memory',
-      'A typed array such as `Uint8Array` is a view onto an `ArrayBuffer`, a block of bytes. `subarray` makes another view on the same bytes: `view[0] = 9` changes `bytes` too, while the `slice` copy keeps 2. Node\'s `Buffer` is a `Uint8Array`, and small buffers from `Buffer.from` or `Buffer.allocUnsafe` are cut from one shared pool: `buf.buffer` is then much larger than `buf` and `buf.byteOffset` is usually not 0. So `new Uint8Array(buf.buffer)` would expose other buffers\' bytes; pass `buf.byteOffset` and `buf.length` as well. `Buffer.allocUnsafe` is not zeroed and may hold old data; `Buffer.alloc` is. `buf.slice` is a view too, unlike array `slice`, so prefer `subarray`.',
+      'A typed array such as `Uint8Array` is a view onto an `ArrayBuffer`, a block of bytes. `subarray` makes another view on the same bytes: `view[0] = 9` changes `bytes` too, while the `slice` copy keeps 2. `view.byteOffset` is the view\'s start in bytes (1 here). Node\'s `Buffer` is a `Uint8Array`, and small buffers from `Buffer.from` or `allocUnsafe` are cut from one shared pool: `buf.buffer` is then much larger than `buf` and `buf.byteOffset` is usually not 0. So `new Uint8Array(buf.buffer)` would expose other buffers\' bytes; pass `buf.byteOffset` and `buf.length` as well. `Buffer.allocUnsafe` is not zeroed; `Buffer.alloc` is. `buf.slice` is a view too (unlike array `slice`); prefer `subarray`.',
       peBytes,
       '1,9,3,4 9,3 2,3\n1 true false',
     ),

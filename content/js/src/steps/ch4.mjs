@@ -258,7 +258,7 @@ export default {
     guess('`g()` starts first. Which line prints first?', liPromises, ['g, then f', 'f, then g', 'both together, in either order'], 1, 'f\ng', '`f` returns a plain value, so its promise is ready at once. `g` returns a promise, which the engine must unwrap first, and that costs extra microtask ticks, so `f` prints first although it started second.'),
     explain(
       'Counting microtask ticks',
-      'A tick is one pass through the microtask queue, so a handler "N ticks later" runs after N rounds. A `then` handler runs one tick after its promise settles, and `await promise` resumes after one tick as well. Resolving with a promise or any thenable (an object with a `then` method) costs more: the engine calls that `then` in a microtask of its own. So an `async` function that returns a promise, or a `then` callback that returns one, settles three ticks later, not one. In the example, `slow` starts first but prints after `fast` and after `t2`. A thenable\'s `then` is never called at once either. Exact counts are an engine detail: use them to read an odd interleaving, not to build on.',
+      'A tick is one pass through the microtask queue. A `then` handler runs one tick after its promise settles, and `await promise` resumes after one tick as well. Resolving with a promise or any thenable (an object with a `then` method) costs more: the engine calls that `then` in a microtask of its own. So an `async` function that returns a promise, or a `then` callback that returns one, settles three ticks later, not one. In the example, `slow` starts first but prints after `fast` and after `t2`. A thenable returned from a `then` callback has its `then` called a tick later, and the step waiting on it continues a tick after that. Counts are an engine detail.',
       liTicks,
       'fast\nt1\nt2\nslow\nt3\nt4',
     ),
@@ -270,14 +270,14 @@ export default {
     ),
     nodeRun(
       "Phases of Node's event loop",
-      "Node's loop visits phases in order: timers (due `setTimeout` and `setInterval` callbacks), pending callbacks, poll (I/O callbacks, such as a finished file read), check (`setImmediate` callbacks) and close callbacks, then it starts again. The microtask queue is emptied after every callback. `setImmediate(fn)` runs in the check phase, right after poll; `setTimeout(fn, 0)` waits for a timers phase. So inside an I/O callback `setImmediate` always runs first, as the example shows, while from the main module the order is not fixed. Run it with `node main.mjs`: the Run box has no `process`, `setImmediate` or `node:fs`. The example reads its own file, then queues both from the callback.",
+      "Node's loop visits phases in order: timers (due `setTimeout` callbacks), pending callbacks, poll (I/O callbacks), check (`setImmediate` callbacks) and close callbacks. The microtask queue is emptied after every callback. `setImmediate(fn)` runs in the check phase; `setTimeout(fn, 0)` waits for a timers phase. So inside an I/O callback `setImmediate` always runs first, as the example shows, while from the main module the order is not fixed. Run it with `node main.mjs` (the Run box has no `process`). `readFile(path, callback)` calls `callback` once the file is read, and `process.argv[1]` is the running script\'s path: the example reads its own file, then queues both from the callback.",
       liPhases,
       'immediate\ntimeout',
     ),
     {
       kind: 'explain',
       title: 'process.nextTick and microtasks',
-      text: "`process.nextTick(fn)` is Node's own queue. It is not a phase: it runs as soon as the current operation ends, before the loop moves on, and is drained completely, including ticks added by ticks, so code that keeps calling itself with `nextTick` starves I/O. Each time the tick queue empties, the microtask queue (promises, `queueMicrotask`) is emptied. A CommonJS file runs outside the microtask queue, so its ticks come first; an ES module runs inside one, so its promise callbacks come first. The same three lines saved as `a.cjs` and `a.mjs` print `tick` and `promise` in opposite orders. Prefer `queueMicrotask`: same behaviour in browsers and Node. Run with `node`; the Run box has no `process`.",
+      text: "`process.nextTick(fn)` is Node's own queue. It is not a phase: it runs as soon as the current operation ends, and is drained completely, so ticks that add ticks starve I/O. Each time the tick queue empties, the microtask queue (promises, `queueMicrotask`) is emptied. A CommonJS file runs outside the microtask queue, so its ticks come first; an ES module\'s top level runs inside one, so its promise callbacks come first. The same three lines saved as `a.cjs` and `a.mjs` print `tick` and `promise` in opposite orders. In a callback from I/O or a timer, `tick` is first in either kind of file. Prefer `queueMicrotask`: same in browsers and Node. Run with `node`.",
       code: '// a.cjs and a.mjs hold these same lines\n' + liTickCode,
       verify: {
         files: { 'a.cjs': liTickCode, 'a.mjs': liTickCode },
@@ -287,13 +287,13 @@ export default {
     },
     nodeRun(
       'Unhandled rejections',
-      "A rejected promise is unhandled if no handler is attached by the time the microtask queue empties. Browsers log an error and fire `unhandledrejection`. Node (15 and later) throws by default: it emits `'unhandledRejection'`, and when nothing handles that event the process crashes with exit code 1, even with timers pending. A handler attached in time is fine (`caught early`); a later one is too late, though it still works: Node reports it, and emits `'rejectionHandled'` when the late `catch` arrives. So `await` every promise or add a `catch`, and wrap `async` event listeners in `try/catch`: nothing awaits them. `process.on(name, fn)` adds a listener to Node\'s process events.",
+      "A rejected promise is unhandled if no handler is attached by the time the microtask queue empties. Browsers log an error. Node (15 and later) throws by default: once the microtask queue is empty, before any timer runs, it emits `'unhandledRejection'`, and when nothing handles that event the process crashes with exit code 1, even with timers pending. A handler attached in time is fine (`caught early`); a later one is too late, but still runs: Node reports it, and emits `'rejectionHandled'` when the late `catch` arrives. So `await` every promise or add a `catch`, and wrap `async` event listeners in `try/catch`: nothing awaits them. `process.on(name, fn)` adds a listener.",
       liUnhandled,
       'caught early\nunhandled late\ncaught late\nhandled late',
     ),
     nodeRun(
       'Exiting a process',
-      "A Node program ends when nothing is left to do. `process.exitCode = n` sets the status and lets pending work finish, as the example shows (status 3, after `timer`). `process.exit(n)` stops at once: timers, pending I/O and unflushed writes to a pipe are abandoned, so output can be cut off. `'beforeExit'` fires when the loop empties (not after `process.exit()`) and may schedule more work; `'exit'` fires last and can only run synchronous code. A server should handle `SIGTERM` (sent by deploy tools) and `SIGINT` (Ctrl+C): stop taking work, finish the current requests, then exit. `'uncaughtException'` is for synchronous cleanup before exit, not for carrying on.",
+      "`process.exitCode = n` sets the status and lets pending work finish, as the example shows (status 3, after `timer`). `process.exit(n)` stops at once: timers, pending I/O and unflushed writes to a pipe are abandoned, so output can be cut off. `'beforeExit'` fires when the loop empties (not after `process.exit()`) and may schedule more work; `'exit'` fires last and can only run synchronous code. A server should handle `SIGTERM` (deploys) and `SIGINT` (Ctrl+C). Without a listener either ends the process at once; a listener replaces that, so it must stop taking work, finish the current requests, then exit. `'uncaughtException'` is for synchronous cleanup before exit, not for carrying on.",
       liExit,
       'main done\ntimer\nbeforeExit\nexit 3',
     ),
@@ -307,7 +307,7 @@ export default {
     recap(
       'A tick is one microtask round: `await` and `then` take one, returning a promise from an `async` function or a `then` takes three.',
       'Every `await` is a gap where other code runs: check and claim in the same stretch (store the promise), and read shared values after the `await`.',
-      "Node's loop has timers, poll, check (`setImmediate`) and close phases; `process.nextTick` runs before promise callbacks in CommonJS and after them in ES modules.",
+      "Node's loop has timers, poll, check (`setImmediate`) and close phases; `process.nextTick` runs before promise callbacks in CommonJS and in I/O callbacks, after them at the top of an ES module.",
       'In Node an unhandled rejection crashes the process; `exitCode` lets pending work finish, `process.exit()` does not.',
     ),
   ],
