@@ -52,6 +52,12 @@ export default {
       { as: 'Tally.svelte', entry: 'App.svelte', actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], logs: 'total 1, own 1\ntotal 2, own 1' },
       { 'App.svelte': L('<script>', "  import Tally from './Tally.svelte';", '</script>', '', '<Tally />', '<Tally />') },
     ),
+    explain(
+      'What the compiler makes of a component',
+      'Svelte is a compiler: each `.svelte` file becomes a JavaScript function, and mounting calls it once per instance. Clicking never calls it again. For the browser, `$state(0)` becomes a signal, `$.state(0)`; a read becomes `$.get(count)` and `count++` becomes `$.update(count)`. The markup becomes a template cloned once, plus a small effect that rewrites just the one text node. A `click` handler uses `$.delegated`: one listener at the page root serves them all. There is no virtual DOM to compare. For the server the same file compiles to plain code: `count` is 0, nothing is tracked, the markup becomes a string. The comment shows part of the browser build; the `$.` names are internal.',
+      L('<script>', '  let count = $state(0);', '</script>', '', '<button onclick={() => count++}>{count}</button>', '', '<!-- the browser build, in part:', '  let count = $.state(0);', '  $.template_effect(() => $.set_text(text, $.get(count)));', "  $.delegated('click', button, () => $.update(count));", '-->'),
+      { actions: clicks(1), texts: ['0', '1'] },
+    ),
     watch(
       'Press "Render the snippet", then click both buttons in the preview: they move together, because both read the one `likes` variable of this single component. Two instances of a component, as in the examples above, would each have their own.',
       L('<script>', '  let likes = $state(0);', '</script>', '', '<button onclick={() => likes++}>Likes: {likes}</button>', '<button onclick={() => likes++}>Likes: {likes}</button>'),
@@ -61,7 +67,7 @@ export default {
       'Import a component and write it as a capitalised tag: `<Badge />`.',
       'A capitalised tag is a component; a lower-case tag with no dot is an HTML element.',
       'Every instance runs its own script and has its own state.',
-      '`<script module>` runs once and is shared by all instances.',
+      '`<script module>` runs once and is shared by all instances. The compiler turns each file into a function run once per instance.',
     ),
   ],
   'svelte-props': [

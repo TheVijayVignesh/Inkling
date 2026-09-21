@@ -522,6 +522,51 @@ const shopTree = `src/routes/
 └── +page.svelte`;
 
 // Stand-ins for SvelteKit modules, so a check can run a route file as written (imports included) under Node.
+const untrackedLoad = `// src/routes/+layout.js
+export function load({ url, untrack }) {
+  const tab = url.searchParams.get('tab') ?? 'intro';
+  const where = untrack(() => url.pathname);
+  return { tab, where };
+}`;
+const projectTree = `src/routes/
+├── +page.svelte
+├── orders/
+│   ├── +page.svelte
+│   ├── +page.server.js
+│   └── +error.svelte
+└── api/
+    └── orders/
+        └── +server.js`;
+const cartModule = `// src/routes/cart/cart.js
+import { price } from '#lib/format';
+import { items } from './items.js';
+
+export const total = items.reduce((sum, n) => sum + n, 0);
+console.log(price(total));`;
+const LIB_FILES = {
+  'app/package.json': '{"type":"module","imports":{"#lib/*":"./src/lib/*"}}',
+  'app/src/lib/format.js': "export const price = (n) => '$' + n.toFixed(2);",
+  'app/src/routes/cart/items.js': 'export const items = [4, 7.5];',
+};
+const envBlank = `// src/env.js
+import { defineEnvVars } from '@sveltejs/kit/env';
+
+export const variables = defineEnvVars({
+  DATABASE_URL: {},
+  SITE_NAME: { ___: true },
+});`;
+const ENV_STUB = {
+  'node_modules/@sveltejs/kit/package.json': '{"name":"@sveltejs/kit","type":"module","exports":{"./env":"./env.js"}}',
+  'node_modules/@sveltejs/kit/env.js': 'export const defineEnvVars = (variables) => variables;',
+};
+const serverStats = `// src/routes/stats/+page.server.js
+let views = 0;
+
+export function load({ locals }) {
+  views += 1;
+  locals.seen = (locals.seen ?? 0) + 1;
+  return { views, seen: locals.seen };
+}`;
 const KIT_STUB = {
   'node_modules/@sveltejs/kit/package.json': '{"name":"@sveltejs/kit","type":"module","exports":{".":"./index.js","./hooks":"./hooks.js"}}',
   'node_modules/@sveltejs/kit/index.js': `export class HttpError { constructor(status, message) { this.status = status; this.body = { message }; } }
@@ -1295,13 +1340,14 @@ export async function load() {
           '`return { format: (n) => n.toFixed(2) };`',
           '`return { user: new User(\'Ada\') };`, where `User` is a class you wrote',
           '`return { prices: { lamp: 12, desk: 80 } };`',
+          '`return { comments: fetchComments() };`, where `fetchComments()` returns a promise',
         ],
-        answerKey: { correct: [0, 1, 4] },
+        answerKey: { correct: [0, 1, 4, 5] },
         difficulty: 4,
-        hints: ['A server load result is serialised with devalue: think of what it can encode beyond JSON.'],
+        hints: ['A server load result is serialised with devalue: think of what it can encode beyond JSON, and of what a server load does with a promise it returns.'],
         verify: {
           reasoning:
-            'Docs (load): a server load must return data serialisable with devalue, "anything that can be represented as JSON plus things like BigInt, Date, Map, Set and RegExp". A function and an instance of a custom class are not serialisable by default (devalue refuses non-plain objects). Read from the docs; not run in a Kit app.',
+            'Docs (load): a server load must return data serialisable with devalue, "anything that can be represented as JSON plus things like BigInt, Date, Map, Set and RegExp". A function and an instance of a custom class are not serialisable by default (devalue refuses non-plain objects). Docs (load, Streaming with promises): "When using a server load, promises will be streamed to the browser as they resolve" (JavaScript required). Read from the docs; not run in a Kit app.',
         },
       },
       {
@@ -1655,6 +1701,18 @@ export async function GET() {
             'Docs (hooks): handleFetch "modifies or replaces the result of event.fetch calls that run on the server"; "Requests for static assets are not handled by SvelteKit" (so handle does not see them); handleError: "Redirects are not errors and never reach the hook", and it "can return a custom object" that becomes the error shown; sequence: calling resolve runs the next handler and code after resolve runs as the call stack unwinds, so b finishes before a. Read from the docs.',
         },
       },
+      {
+        key: 'h',
+        type: 'short_answer',
+        prompt: `Three requests arrive one after another: from Ana, from Bo, then from Ana again. SvelteKit gives each request a new \`locals\` object. What does the \`load\` of the third request return? Type \`views seen\` as two numbers.\n\n${jsfence(serverStats)}`,
+        answerKey: { accept: ['3 1', '3, 1', '3,1'], match: 'text' },
+        difficulty: 5,
+        hints: ['A variable at the top of a module is created once, when the server first loads the file; `locals` is created again for every request.'],
+        verify: {
+          reasoning: 'Docs (hooks): event.locals is passed to the loads of that request, so a new object per request; a module is evaluated once, so its top-level variables live as long as the server process (see the Actions lesson: module state against locals). Read from the docs; the JavaScript below runs the load three times with a fresh locals each time.',
+          checks: [{ js: `${serverStats.replace(/^export /gm, '')}\nlet last;\nfor (let i = 0; i < 3; i++) last = load({ locals: {} });\nconsole.log(last.views, last.seen);`, output: '3 1' }],
+        },
+      },
     ],
   },
 
@@ -1989,6 +2047,173 @@ export async function load({ fetch, depends }) {
         verify: {
           reasoning:
             'Docs ($app/navigation): goto "returns a Promise that resolves when SvelteKit navigates" (client-side); afterNavigate "runs the supplied callback when the current component mounts" and after each navigation, and "must be called during a component initialization"; docs ($app/state) and the migration page: `page` comes from $app/state in SvelteKit 3. Link clicks inside the app are client-side navigations (docs: routing). Read from the docs.',
+        },
+      },
+      {
+        key: 'h',
+        type: 'mcq',
+        prompt: `The visitor is on /docs?tab=intro. Which link, followed from there, makes this root layout load run again?\n\n${jsfence(untrackedLoad)}`,
+        choices: [
+          '\`/guide?tab=intro\`, where only the path changes',
+          '\`/docs?tab=intro&page=2\`, which adds a parameter the load never reads',
+          '\`/docs?tab=intro#top\`, where only the hash changes',
+          '\`/docs?tab=api\`, where the value of \`tab\` changes',
+        ],
+        answerKey: { correct: 3 },
+        difficulty: 5,
+        hints: ['A load reruns when something it tracked changed: the path is read through \`untrack\`, so only the \`tab\` value is left to watch.'],
+        verify: {
+          reasoning:
+            'Docs (load, Rerunning load functions and Untracking dependencies): a load reruns when a url property it references changes or when a value it reads with url.searchParams.get(...) changes; "the provided untrack function" excludes a read from tracking, as in untrack(() => url.pathname === "/"). Here the pathname is untracked, the hash and an unread parameter are never referenced, and only the value of tab is tracked. Read from the docs; the JavaScript below runs the load as plain code.',
+          checks: [{ js: `${untrackedLoad.replace(/^export /gm, '')}\nconsole.log(JSON.stringify(load({ url: new URL('http://x/docs?tab=api'), untrack: (f) => f() })));`, output: '{"tab":"api","where":"/docs"}' }],
+        },
+      },
+    ],
+  },
+
+  // =====================================================================
+  {
+    concept: 'svelte-project',
+    lesson: {
+      mentalModel:
+        'A SvelteKit app is an npm project with agreed places: routes in src/routes, shared code in src/lib (imported as #lib in SvelteKit 3), settings in src/env.js, options and the adapter in vite.config.js. Each request passes the origin check, routing and the handle hook before the endpoint, or the action, loads and render, run; page options decide where each page is rendered.',
+      snippet: `// src/hooks.server.js
+export async function handle({ event, resolve }) {
+  console.log('in', event.url.pathname);
+  const response = await resolve(event, {
+    transformPageChunk: ({ html }) => html.replace('%lang%', 'en'),
+  });
+  console.log('out', response.status);
+  return response;
+}`,
+      gotcha:
+        'A SvelteKit 2 habit that no longer works in SvelteKit 3: \`svelte.config.js\` is not supported, so the adapter and other options belong in \`sveltekit({ ... })\` in \`vite.config.js\`, and shared code is imported as \`#lib/...\` with the file extension, not as \`$lib\`.',
+    },
+    questions: [
+      {
+        key: 'a',
+        type: 'mcq',
+        prompt: `A script calls \`fetch('/api/orders', { method: 'POST', body })\` and expects JSON back. Which file runs?\n\n${fenceTree(projectTree)}`,
+        choices: ['src/routes/api/orders/+server.js', 'src/routes/orders/+page.server.js', 'src/routes/orders/+page.svelte', 'src/routes/+page.svelte'],
+        answerKey: { correct: 0 },
+        difficulty: 1,
+        hints: ['Look for the file whose job is to answer with data instead of a page, in the folder that matches the address.'],
+        verify: {
+          reasoning: 'Docs (routing): the folder path under src/routes is the URL; a +server.js file defines the HTTP method handlers of an API route; +page.svelte draws a page. /api/orders maps to src/routes/api/orders, where only +server.js exists. Read from the docs.',
+        },
+      },
+      {
+        key: 'b',
+        type: 'multi_select',
+        prompt: 'Which statements about a SvelteKit 3 project are true?',
+        choices: [
+          'A file \`static/robots.txt\` is served at /robots.txt as it is',
+          'The \`.svelte-kit\` folder is generated, and can be deleted',
+          'The adapter is set in \`svelte.config.js\`',
+          'A \`+page.svelte\` may import from \`src/lib/server\`',
+          'Every project needs a \`src/hooks.server.js\` file',
+        ],
+        answerKey: { correct: [0, 1] },
+        difficulty: 2,
+        hints: ['Only src/routes and src/app.html are required; ask which of the others generates files, serves files, or is optional.'],
+        verify: {
+          reasoning: 'Docs (project structure): static holds assets "served without renaming"; .svelte-kit is generated during dev and build and can be ignored or deleted; everything except src/routes and src/app.html is optional, so hooks.server.js is not required. Docs (migrating to SvelteKit 3): svelte.config.js is no longer supported, options go in vite.config.js. Docs (server-only modules): a server folder under src/lib is server-only and cannot be imported by public code. Read from the docs.',
+        },
+      },
+      {
+        key: 'c',
+        type: 'spot_error',
+        prompt: `This module sits in a SvelteKit 3 project whose \`package.json\` maps \`#lib/*\` to \`./src/lib/*\`, and it fails to load. Click the line responsible.\n\n${jsfence(cartModule)}`,
+        answerKey: { lines: [2] },
+        difficulty: 3,
+        hints: ['Subpath imports through package.json are resolved as in Node, which does not guess a file extension.'],
+        verify: {
+          as: 'app/src/routes/cart/cart.js',
+          files: LIB_FILES,
+          driver: "import './app/src/routes/cart/cart.js';",
+          fix: { line: 2, text: "import { price } from '#lib/format.js';" },
+          intended: { output: '$11.50' },
+        },
+      },
+      {
+        key: 'd',
+        type: 'fill_blank',
+        prompt: `The browser code must be able to read \`SITE_NAME\` with \`import { SITE_NAME } from '$app/env/public'\`, while \`DATABASE_URL\` stays private. Fill the blank.\n\n${jsfence(envBlank)}`,
+        answerKey: { blanks: [['public']] },
+        difficulty: 3,
+        hints: ['The docs mark a variable as safe for the browser with one option in its object.'],
+        verify: {
+          as: 'app/src/env.js',
+          files: ENV_STUB,
+          driver: "import { variables } from './app/src/env.js';\nconsole.log(Object.entries(variables).filter(([, config]) => config.public).map(([name]) => name).join());",
+          output: 'SITE_NAME',
+        },
+      },
+      {
+        key: 'e',
+        type: 'multi_select',
+        prompt: 'A visitor requests /orders/7, which matches \`src/routes/orders/[id]/+page.server.js\`. Which statements about the request are true?',
+        choices: [
+          '\`handle\` runs before the page\'s \`load\`',
+          '\`reroute\` runs before \`handle\`',
+          'Inside \`handle\`, \`event.route.id\` already names the matched route',
+          '\`handleError\` runs before \`load\`',
+          'A cross-site form post is refused only after \`handle\` has run',
+          'Files in \`static/\` pass through \`handle\` like pages do',
+        ],
+        answerKey: { correct: [0, 1, 2] },
+        difficulty: 4,
+        hints: ['Order the steps: origin check, address handling, route matching, then the hook that wraps the rest.'],
+        verify: {
+          reasoning: 'Docs (hooks): handle runs every time the server receives a request and resolve renders the route; reroute "runs before handle"; requests for static assets are not handled by SvelteKit. Kit source (runtime/server/respond.js, internal_respond): the production CSRF origin check comes first, then the data-suffix handling and reroute, then route matching (event.route and event.params are set) and the trailing-slash redirect, and only then handle with its resolve; errors are mapped by handleError afterwards. Read from the docs and the source; not run in a Kit app.',
+        },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: 'One folder holds both a \`+page.svelte\` and a \`+server.js\` that exports \`GET\` and \`DELETE\`. A browser opens the address, and a script later sends a DELETE request to it. Which file answers each?',
+        choices: [
+          '\`+server.js\` answers both requests',
+          'The page answers both requests',
+          'SvelteKit answers 404, because two files claim the address',
+          'The page answers the browser; \`+server.js\` answers the DELETE',
+        ],
+        answerKey: { correct: 3 },
+        difficulty: 4,
+        hints: ['Decide which kinds of request a page can answer at all, and which request the browser sends when you open an address.'],
+        verify: {
+          reasoning: 'Docs (routing, +server): "PUT / PATCH / DELETE / OPTIONS requests are always handled by +server.js since they do not apply to pages"; "GET / POST / HEAD requests are treated as page requests if the accept header prioritises text/html (in other words, it\'s a browser page request), else they are handled by +server.js"; the files "can be placed in the same directory ... allowing the same route to be either a page or an API endpoint". Read from the docs; not run in a Kit app.',
+        },
+      },
+      {
+        key: 'g',
+        type: 'mcq',
+        prompt: 'A site is deployed with \`adapter-static\`, and every page must be written as an HTML file at build time. Which line in \`src/routes/+layout.js\` does that?',
+        choices: ['\`export const ssr = false;\`', "\`export const trailingSlash = 'always';\`", '\`export const prerender = true;\`', '\`export const csr = false;\`'],
+        answerKey: { correct: 2 },
+        difficulty: 4,
+        hints: ['One option renders a page once, at build time, and saves the result; another saves only an empty shell.'],
+        verify: {
+          reasoning: 'Docs (adapter-static): add "export const prerender = true" to the root layout so that the whole site is prerendered; with ssr = false "prerendering will save an empty shell page instead of the fully rendered content". Docs (page options): trailingSlash only changes how paths are written, and csr = false only removes client JavaScript. Read from the docs; not run in a Kit app.',
+        },
+      },
+      {
+        key: 'h',
+        type: 'multi_select',
+        prompt: 'Which statements about page options are true?',
+        choices: [
+          'With \`csr = false\` the page ships no JavaScript, so links from it load whole new pages',
+          'With \`ssr = false\` in the root layout, the app renders only in the browser',
+          'A page that exports \`actions\` can be prerendered',
+          'A page with \`prerender = true\` is rendered again on the server for every visitor',
+          'Reading \`url.searchParams\` in the load of a prerendered page is forbidden',
+          'With \`csr = false\`, \`use:enhance\` still improves the form',
+        ],
+        answerKey: { correct: [0, 1, 4] },
+        difficulty: 5,
+        hints: ['Prerendering happens once, at build time, so nothing that depends on a visitor can be part of it.'],
+        verify: {
+          reasoning: 'Docs (page options): "Disabling CSR does not ship any JavaScript to the client"; links do full-page navigations and forms cannot be progressively enhanced; ssr = false in the root layout makes the whole app client-only (an SPA); "Pages with actions cannot be prerendered" and "Accessing url.searchParams during prerendering is forbidden"; a prerendered page is computed at build time and saved. Read from the docs; not run in a Kit app.',
         },
       },
     ],

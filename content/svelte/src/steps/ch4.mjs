@@ -33,7 +33,7 @@ const leaf = L('<script>', "  import { getContext } from 'svelte';", "  const th
 export const sources = {
   'svelte-context': [docs('context', 'Context'), tut('context-api', 'Context API'), docs('svelte-js-files', '.svelte.js and .svelte.ts files')],
   'svelte-lifecycle': [docs('lifecycle-hooks', 'Lifecycle hooks'), docs('svelte', 'The svelte module: onMount, tick')],
-  'svelte-stores': [docs('stores', 'Stores'), docs('svelte-store', 'svelte/store'), tut('stores', 'Stores')],
+  'svelte-stores': [docs('stores', 'Stores'), docs('svelte-store', 'svelte/store'), docs('svelte-reactivity#createSubscriber', 'createSubscriber'), docs('$effect#$effect.root', '$effect.root')],
   'svelte-transitions': [docs('transition', 'transition:'), docs('in-and-out', 'in: and out:'), docs('animate', 'animate:'), docs('svelte-transition', 'svelte/transition')],
 };
 
@@ -60,8 +60,8 @@ export default {
     ),
     explain(
       'Context that changes',
-      'Context hands over exactly what you give it and adds no reactivity: a plain object changed by a child redraws nothing. To share changing data, put rune state in context: `const cart = $state({ items: [] }); setContext(\'cart\', cart);`, and let descendants change its properties. Never reassign `cart` afterwards: context keeps the old object. A copy goes stale too: `const first = cart.items.length` runs once. For one changing value store a getter, `{ get mode() { return mode; } }`; `{ mode }` (shorthand for `{ mode: mode }`) stores today\'s value instead. The example shows Badge; its parent, not shown, provides the `$state` cart. After two clicks: 2 in cart, 0 at the start.',
-      L('<script>', "  import { getContext } from 'svelte';", "  const cart = getContext('cart');", '  const first = cart.items.length;', '</script>', '', "<button onclick={() => cart.items.push('Tea')}>Add</button>", '<p>{cart.items.length} in cart, {first} at the start</p>'),
+      'Context hands over exactly what you give it and adds no reactivity: a plain object changed by a child redraws nothing. To share changing data, put rune state in context: `const cart = $state({ items: [] }); setContext(\'cart\', cart);`, and let descendants change its properties. Never reassign `cart` afterwards: context keeps the old object. A copy goes stale too: `const first = cart.items.length` runs once. For one changing value store a getter, `{ get mode() { return mode; } }`; `{ mode }` (shorthand for `{ mode: mode }`) stores today\'s value instead. The example shows Badge; its parent, sketched in the comment, provides the `$state` cart. After two clicks: 2 in cart, 0 at the start.',
+      L('<script>', "  import { getContext } from 'svelte';", "  const cart = getContext('cart');", '  const first = cart.items.length;', '</script>', '', "<button onclick={() => cart.items.push('Tea')}>Add</button>", '<p>{cart.items.length} in cart, {first} at the start</p>', '<!-- the parent, not shown, runs:', '  const cart = $state({ items: [] });', "  setContext('cart', cart); -->"),
       { as: 'Badge.svelte', entry: 'App.svelte', files: { 'App.svelte': L('<script>', "  import { setContext } from 'svelte';", "  import Badge from './Badge.svelte';", '  const cart = $state({ items: [] });', "  setContext('cart', cart);", '</script>', '', '<Badge />') }, actions: clicks(2), texts: ['Add 0 in cart, 0 at the start', 'Add 1 in cart, 0 at the start', 'Add 2 in cart, 0 at the start'] },
     ),
     explain(
@@ -73,7 +73,7 @@ export default {
     explain(
       'Classes as shared state',
       'Put `$state` on the fields (as in Chapter 2), write handlers as arrow fields, and export one instance: every importer gets that same object, so `toasts.add(\'Saved\')` from any component shows in all of them. A name starting with `#`, like `#next`, is private to the class. `static create()` is called on the class itself, as `Toasts.create()`. An `$effect` in a constructor works only when the class is built while a component is being created; at the top of a module it throws `effect_orphan`. The example is the module `toasts.svelte.js`. Two Send buttons and two counters (small components, not shown) import `toasts`: three clicks on Send make `toasts.items.length` 3 in both counters.',
-      L('class Toasts {', '  items = $state([]);', '  #next = 1;', '  add = (text) => {', '    this.items.push({ id: this.#next++, text });', '  };', '  static create() {', '    return new Toasts();', '  }', '}', '', 'export const toasts = Toasts.create();'),
+      L('// toasts.svelte.js', 'class Toasts {', '  items = $state([]);', '  #next = 1;', '  add = (text) => {', '    this.items.push({ id: this.#next++, text });', '  };', '  static create() {', '    return new Toasts();', '  }', '}', '', 'export const toasts = Toasts.create();'),
       { as: 'toasts.svelte.js', entry: 'App.svelte', files: { 'App.svelte': L('<script>', "  import Send from './Send.svelte';", "  import Count from './Count.svelte';", '</script>', '', '<Send />', '<Send />', '<Count />', '<Count />'), 'Send.svelte': L('<script>', "  import { toasts } from './toasts.svelte.js';", '</script>', '', "<button onclick={() => toasts.add('Saved')}>Send</button>"), 'Count.svelte': L('<script>', "  import { toasts } from './toasts.svelte.js';", '</script>', '', '<p>{toasts.items.length}</p>') }, actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }, { click: 'button:nth-of-type(2)' }], text: 'Send Send 3 3' },
     ),
     watch(
@@ -92,7 +92,7 @@ export default {
     guess('In what order are the lines logged?', L('<script>', "  import { onMount } from 'svelte';", '  console.log("script");', '  onMount(() => console.log("mounted"));', '</script>', '', '<p>Hi</p>'), ['mounted, script', 'script, mounted', 'only script'], 1, { logs: 'script\nmounted' }, 'The script runs while the component is created; `onMount` runs after it is in the page.'),
     explain(
       'onMount and teardown',
-      'A component\'s life has three moments: created (its script runs), mounted (its elements are on the page) and destroyed (removed). Components are created parent first, siblings in the order written. `onMount(fn)`, from \'svelte\', runs `fn` once, after the component is mounted, children before their parent. If `fn` returns a function, Svelte calls it when the component is destroyed, to undo setup such as timers. In the example, the child mounts first, then the app; pressing Hide destroys the child and logs child cleanup.',
+      'A component\'s life has three moments: created (its script runs), mounted (its elements are on the page) and destroyed (removed). Components are created parent first, siblings in the order written, and all of them are created before any is mounted. `onMount(fn)`, from \'svelte\', runs `fn` once, after the component is mounted: siblings in written order, children before their parent. If `fn` returns a function, Svelte calls it when the component is destroyed, to undo setup such as timers. In the example, the child mounts first, then the app; pressing Hide destroys the child and logs child cleanup.',
       L('<script>', "  import { onMount } from 'svelte';", "  import Child from './Child.svelte';", '  let show = $state(true);', "  onMount(() => console.log('app mounted'));", '</script>', '', '<button onclick={() => (show = false)}>Hide</button>', '{#if show}<Child />{/if}'),
       { files: { 'Child.svelte': L('<script>', "  import { onMount } from 'svelte';", '  onMount(() => {', "    console.log('child mounted');", "    return () => console.log('child cleanup');", '  });', '</script>', '', '<p>Child</p>') }, actions: clicks(1), logs: 'child mounted\napp mounted\nchild cleanup' },
     ),
@@ -116,7 +116,7 @@ export default {
     ),
     explain(
       'What runs on the server',
-      'When a page is rendered to HTML on a server first (as SvelteKit does), each component\'s script runs and the markup is turned into text, so the script\'s values and `$derived` values read in the markup are in that HTML. Nothing that needs a real page runs there: `onMount` callbacks, `$effect`s and `bind:this` happen only later, in the browser. So code that uses browser features, such as `window` or `localStorage`, belongs in `onMount` or an effect, not at the top of the script.',
+      'When a page is rendered to HTML on a server first (as SvelteKit does), each component\'s script runs and the markup is turned into text, so the script\'s values and `$derived` values read in the markup are in that HTML. Nothing that needs a real page runs there: `onMount` callbacks, `$effect`s and `bind:this` happen only later, in the browser. So code that uses browser features, such as `window` or `localStorage`, belongs in `onMount` or an effect, not at the top of the script. In the browser, Svelte then hydrates: it walks that HTML and attaches to it. It assumes `{@html}` and `<img src>` values match the server\'s and does not repair them if they differ.',
     ),
     explain(
       'Guarding browser-only code',
@@ -149,9 +149,9 @@ export default {
     ),
     explain(
       'What counts as a store',
-      'Anything with a `subscribe(run)` method that calls `run` with the current value (and again on each change), and returns a function to unsubscribe, is a store, and works with `$`. That is the store contract. `readable(5)` makes a store whose value only its own setup code can change, and `derived(source, fn)` makes one computed from another store. A plain object such as `{ value: 5 }` or a promise has no `subscribe`, so `$thing` throws an error. A component that reads `$level` calls `subscribe` once, and Svelte itself calls the returned function when the component is destroyed; a later `set` calls the existing `run` and does not subscribe again. In the example, all three stores show 5.',
-      L('<script>', "  import { readable, derived, writable } from 'svelte/store';", '  const a = { subscribe(run) { run(5); return () => {}; } };', '  const b = readable(5);', '  const c = derived(writable(2), (n) => n + 3);', '</script>', '', '<p>{$a} {$b} {$c}</p>'),
-      { text: '5 5 5' },
+      'Anything with a `subscribe(run)` method that calls `run` with the current value (and again on each change), and returns a function to unsubscribe, is a store, and works with `$`. `readable(5)` makes a store only its own setup code can change, and `derived(source, fn)` makes one computed from another store. An object without `subscribe`, such as `{ value: 5 }` or a promise, makes `$thing` throw. A component that reads `$level` subscribes once, Svelte unsubscribes when it is destroyed, and a later `set` calls the existing `run` without subscribing again. A wrapper store can reuse `inner.set` as its own `set`, since `writable`\'s `set` does not use `this`. All four stores here show 5.',
+      L('<script>', "  import { readable, derived, writable } from 'svelte/store';", '  const a = { subscribe(run) { run(5); return () => {}; } };', '  const b = readable(5);', '  const c = derived(writable(2), (n) => n + 3);', '  const inner = writable(5);', '  const d = { subscribe: inner.subscribe, set: inner.set };', '</script>', '', '<p>{$a} {$b} {$c} {$d}</p>'),
+      { text: '5 5 5 5' },
     ),
     explain(
       'Stores outside components',
@@ -159,12 +159,25 @@ export default {
       L("import { writable, get } from 'svelte/store';", '', 'export const count = writable(3);', '', 'export function doubled() {', '  return get(count) * 2;', '}'),
       { as: 'counter.svelte.js', entry: 'App.svelte', files: { 'App.svelte': L('<script>', "  import { doubled } from './counter.svelte.js';", '</script>', '', '<p>{doubled()}</p>') }, text: '6' },
     ),
+    explain(
+      'Outside sources: createSubscriber',
+      'A store can start work when the first component listens and stop it when the last one leaves. `createSubscriber` from \'svelte/reactivity\' does this for any outside source, such as a timer or an event listener. You give it `start(update)`, which sets the source up and returns its cleanup; you get back a `subscribe` function. Call `subscribe()` when reading the value. If the read happens in an effect or the template (`$effect.tracking()` is true there, not in a click handler), Svelte runs `start` once however many readers there are, and the cleanup after the last reader is gone. `update()` makes readers run again. In the example, two readers share one `start`, and Hide logs `stop`.',
+      L('<script>', "  import { createSubscriber } from 'svelte/reactivity';", '  const subscribe = createSubscriber((update) => {', "    console.log('start');", "    return () => console.log('stop');", '  });', "  const live = () => (subscribe(), 'live');", '  let show = $state(true);', '</script>', '', '<button onclick={() => (show = false)}>Hide</button>', '{#if show}<p>{live()}</p><p>{live()}</p>{/if}'),
+      { actions: clicks(1), logs: 'start\nstop', texts: ['Hide livelive', 'Hide'] },
+    ),
+    explain(
+      'Effects outside components: $effect.root',
+      'An effect needs an owner that can stop it: a component, or the effect that created it. At the top of a module there is none, so `$effect` there throws `effect_orphan`. `$effect.root(fn)` is an owner: effects created inside run normally, and the function it returns stops them all and runs the cleanup that `fn` returned. A root never cleans itself up: call that stop function, or the effects live as long as the page. In a component, an effect dies with the component, and a child effect is destroyed and made again whenever its parent effect re-runs. In the example, `flushSync()` runs each update at once: count 0, count 1, stopped; count 2 logs nothing.',
+      L('// ticker.svelte.js', "import { flushSync } from 'svelte';", 'let count = $state(0);', 'const stop = $effect.root(() => {', "  $effect(() => console.log('count', count));", "  return () => console.log('stopped');", '});', 'flushSync();', 'count = 1;', 'flushSync();', 'stop();', 'count = 2;', 'flushSync();'),
+      { as: 'module', output: 'count 0\ncount 1\nstopped' },
+    ),
     watch('Press "Render the snippet" and click the button: `status` is set to running, and `$status` updates the label to Worker: running.'),
     gotcha,
     recap(
       '`writable(v)` has `set` and `update`; `$store` reads it in a component and assigning to `$store` calls `set`. Prefer runes in new code.',
       '`$store` works in `$derived` and markup like rune state, but only in `.svelte` files and for stores declared at the top level; elsewhere use `get(store)` or `store.subscribe`.',
       'Any object with a proper `subscribe` is a store; `readable` and `derived` make others.',
+      '`createSubscriber` starts an outside source when the first effect reads it and stops it after the last; `$effect.root` owns effects outside components, and its stop function must be called.',
     ),
   ],
   'svelte-transitions': [
@@ -196,7 +209,7 @@ export default {
     ),
     explain(
       'Writing your own transition',
-      'A custom transition is a function Svelte calls with the element (`node`) and the parameters you pass, as in `out:drop={{ distance: 40 }}`. It returns an object: `duration` in milliseconds, optionally `delay` and `easing`, and `css(t, u)`, a function that returns CSS declarations for each moment of the animation. `t` runs from 0 to 1 when an element enters and from 1 to 0 when it leaves; `u` is `1 - t`. Prefer `css`; the alternative, `tick(t, u)`, runs your own JavaScript on every frame. In the example, as the paragraph leaves, `u` grows from 0 to 1, so it moves from 0px to 40px (`translateY(40px)` shifts an element 40 pixels down).',
+      'A custom transition is a function Svelte calls with the element (`node`) and the parameters you pass, as in `out:drop={{ distance: 40 }}`. It returns an object: `duration` in milliseconds, optionally `delay` and `easing`, and `css(t, u)`, a function that returns CSS declarations for each moment of the animation. `t` runs from 0 to 1 when an element enters (first frame `t = 0`, last `t = 1`) and from 1 to 0 when it leaves; `u` is `1 - t`. Prefer `css` to `tick(t, u)`, which runs your JavaScript every frame. In the example, as the paragraph leaves, the first frame has `t = 1`, `u = 0` (0px) and the last `t = 0`, `u = 1`, which is `translateY(40px)`, a shift of 40 pixels down.',
       L('<script>', '  let open = $state(true);', '  function drop(node, { distance }) {', "    return { duration: 200, css: (t, u) => 'transform: translateY(' + u * distance + 'px)' };", '  }', '</script>', '', '<button onclick={() => (open = false)}>Close</button>', '{#if open}<p out:drop={{ distance: 40 }}>Bye</p>{/if}'),
       animatedK({ actions: [{ click: 'button' }, { wait: 300 }], logs: '0 40' }),
     ),

@@ -924,6 +924,40 @@ const rowTick = `<script>
 </ol>`;
 
 // ---------- svelte-stores ----------
+const subscriberDef = `const subscribe = createSubscriber((update) => {
+  console.log('start');
+  return () => console.log('stop');
+});`;
+const subHead = `<script>
+  import { createSubscriber } from 'svelte/reactivity';
+  const subscribe = createSubscriber((update) => {
+    console.log('start');
+    return () => console.log('stop');
+  });
+  const live = () => (subscribe(), 'live');
+`;
+const subTwo = subHead + `  let show = $state(true);
+</script>
+
+<button onclick={() => (show = false)}>Hide</button>
+{#if show}<p>{live()}</p><p>{live()}</p>{/if}`;
+const subHandler = subHead + `</script>
+
+<button onclick={() => live()}>Read</button>`;
+const rootModule = (stop) => `import { flushSync } from 'svelte';
+let count = $state(0);
+const stop = $effect.root(() => {
+  $effect(() => console.log('count', count));
+  return () => console.log('stopped');
+});
+flushSync();
+count = 1;
+flushSync();
+${stop ? 'stop();' : ''}
+count = 2;
+flushSync();
+console.log('end');`;
+
 const countStore = `<script>
   import { writable } from 'svelte/store';
   const count = writable(1);
@@ -2163,6 +2197,31 @@ export default [
         hints: [],
         verify: {
           checks: [{ files: { 'App.svelte': getApp }, actions: [{ click: 'button' }, { click: 'button' }], texts: ['Click auto 0 get 0', 'Click auto 1 get 0', 'Click auto 2 get 0'] }],
+        },
+      },
+      {
+        key: 'h',
+        type: 'multi_select',
+        prompt: `The \`subscribe\` below comes from \`createSubscriber\`, and components read the live value by calling \`subscribe()\`. Which statements are true?\n\n\`\`\`js\n${subscriberDef}\n\`\`\``,
+        choices: [
+          'With two places in a template reading the value, \`start\` runs once',
+          'Reading the value inside a click handler runs \`start\`',
+          'The function \`start\` returns runs after the last reader is destroyed',
+          'A \`$effect\` at the top of a \`.svelte.js\` module works as it does in a component',
+          'Calling the function returned by \`$effect.root\` stops the effects created inside it',
+          'Effects inside \`$effect.root\` stop by themselves once nothing uses the module',
+        ],
+        answerKey: { correct: [0, 2, 4] },
+        difficulty: 5,
+        hints: ['Ask who owns each effect and who is allowed to stop it: a component, the effect that created it, or a function you have to call.'],
+        verify: {
+          checks: [
+            { files: { 'App.svelte': subTwo }, actions: [{ click: 'button' }], logs: 'start\nstop' },
+            { files: { 'App.svelte': subHandler }, actions: [{ click: 'button' }], logs: '' },
+            { module: "let count = $state(0);\ntry { $effect(() => console.log('count', count)); } catch (e) { console.log(e.message.includes('effect_orphan')); }", output: 'true' },
+            { module: rootModule(true), output: 'count 0\ncount 1\nstopped\nend' },
+            { module: rootModule(false), output: 'count 0\ncount 1\ncount 2\nend' },
+          ],
         },
       },
     ],

@@ -18,7 +18,7 @@ export const sources = {
   'svelte-derived': [docs('$derived', '$derived (overriding, not deep, update propagation)'), tut('derived-state', 'Derived state')],
   'svelte-derived-by': [docs('$derived', '$derived and $derived.by'), tut('derived-state', 'Derived state')],
   'svelte-effects': [docs('$effect', '$effect (what is tracked)'), tut('effects', 'Effects'), { title: 'MDN: setTimeout()', url: 'https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout' }],
-  'svelte-effect-phases': [docs('$effect', '$effect (teardown, $effect.pre)'), docs('svelte#untrack', 'untrack'), docs('bind#bind:this', 'bind:this'), { title: 'MDN: setInterval()', url: 'https://developer.mozilla.org/en-US/docs/Web/API/Window/setInterval' }],
+  'svelte-effect-phases': [docs('$effect', '$effect (teardown, $effect.pre, when effects run)'), docs('svelte#untrack', 'untrack, flushSync and tick'), docs('bind#bind:this', 'bind:this'), { title: 'MDN: setInterval()', url: 'https://developer.mozilla.org/en-US/docs/Web/API/Window/setInterval' }],
   'svelte-pitfalls': [docs('$effect', 'When not to use $effect'), docs('$derived', '$derived'), docs('$inspect', '$inspect'), docs('runtime-errors', 'Runtime errors (effect_update_depth_exceeded)')],
 };
 
@@ -27,7 +27,7 @@ export default {
     guess('The button is clicked once. What does it show?', L('<script>', '  let user = $state.raw({ name: "Mo" });', '</script>', '', '<button onclick={() => (user.name = "Li")}>{user.name}</button>'), ['Li', 'Mo', 'An error'], 1, { actions: clicks(1), text: 'Mo' }, '`$state.raw` is not deeply reactive: changing a property does nothing visible. Only reassigning `user` would.'),
     explain(
       'State is a proxy',
-      'When you give `$state` an object or array, Svelte wraps it in a proxy: a stand-in object that notices every read and write and tells the page what changed. That is how `profile.user.name = \'Nia\'` deep inside the object updates the page. Treat the object you pass in as handed over: the state keeps its own tracked values, so a later change to your original (`draft` here) is never noticed and the page keeps the old value, and a change through the state does not reach the original either. In the example, Via draft leaves false; Via list shows true.',
+      'When you give `$state` an object or array, Svelte wraps it in a proxy: a stand-in object that notices every read and write and tells the page what changed. That is how `profile.user.name = \'Nia\'` deep inside the object updates the page. A key you add later is noticed too, and an object or array you assign into the state later is wrapped the same way. Treat the object you pass in as handed over: the state keeps its own tracked values, so a later change to your original (`draft` here) is never noticed and the page keeps the old value, and a change through the state does not reach the original either. In the example, Via draft leaves false; Via list shows true.',
       L('<script>', "  const draft = { title: 'Pay rent', done: false };", '  let todos = $state([draft]);', '</script>', '', '<button onclick={() => (draft.done = true)}>Via draft</button>', '<button onclick={() => (todos[0].done = true)}>Via list</button>', '<p>{todos[0].done}</p>'),
       { actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], texts: ['Via draft Via list false', 'Via draft Via list false', 'Via draft Via list true'] },
     ),
@@ -141,12 +141,18 @@ export default {
       L('<script>', '  let rows = $state([', "    { name: 'pear', open: true, age: 3 },", "    { name: 'fig', open: false, age: 9 },", "    { name: 'kiwi', open: true, age: 1 },", "    { name: 'date', open: true, age: 8 },", '  ]);', '  let shown = $derived.by(() =>', "    rows.filter((r) => r.open).filter((r) => r.age < 5).toSorted((a, b) => a.age - b.age).map((r) => r.name).join(' '));", '</script>', '', '<button onclick={() => (rows[2].open = false)}>Close kiwi</button>', '<p>{shown}</p>'),
       { actions: clicks(1), texts: ['Close kiwi kiwi pear', 'Close kiwi pear'] },
     ),
+    explain(
+      'Push, then pull',
+      'A write does not recompute anything by itself. It pushes a mark: effects that read the state are scheduled, and the derived values downstream are marked as possibly stale. The pull comes later: when an effect runs and reads a derived value, Svelte first brings the derived values it depends on up to date, once each, in dependency order. So an effect never sees `a` new and `b` old. If a recomputed value equals the old one (`===`), nothing after it runs. Writes pass the same gate: `n = 2` when `n` is 2 changes nothing, but `\'2\'` is not `2`, and a new object never equals the old one. In the example, each click logs a, b, c once, then the effect.',
+      L('<script>', "  const log = (name, v) => (console.log(name), v);", '  let n = $state(1);', "  const a = $derived(log('a', n + 1));", "  const b = $derived(log('b', n * 2));", "  const c = $derived(log('c', a + b));", "  $effect(() => console.log('effect', c));", '</script>', '', '<button onclick={() => n++}>Go</button>'),
+      { actions: clicks(1), logs: 'a\nb\nc\neffect 4\na\nb\nc\neffect 7' },
+    ),
     watch('Press "Render the snippet" and click Add: `values` gets a 2, and the sum is recomputed from 16 to 18.'),
     gotcha,
     recap(
       '`$derived.by(() => { ...; return v; })` for derivations that need statements.',
       '`$derived(() => ...)` makes the value a function: a bug.',
-      'Dependencies are the state the last run read; equal values don\'t count as changes.',
+      'Dependencies are the state the last run read; a write pushes marks and a read pulls fresh values, and equal (`===`) values stop the update.',
       'Changing state inside a derivation throws: use `toSorted`, not `sort`, on a state array.',
     ),
   ],
@@ -227,13 +233,19 @@ export default {
       L('<script>', '  let count = $state(0);', '  let box;', "  $effect.pre(() => console.log('pre', count, box?.textContent));", "  $effect(() => console.log('post', count, box?.textContent));", '</script>', '', '<button onclick={() => count++}>Add</button>', '<p bind:this={box}>{count}</p>'),
       { actions: clicks(1), logs: 'pre 0 undefined\npost 0 0\npre 1 0\npost 1 1' },
     ),
+    explain(
+      'Updates are batched',
+      'Writing state does not run effects at once. Svelte marks what is affected and queues one update, a promise callback that runs after your handler. Several writes cost one update, and effects see the final value: the example logs `effect 2` once, never 1. In the update the page changes first, then each `$effect` runs, a child\'s before its parent\'s. Until then the page is stale (`page 0`). In an `async` function, `await tick()` waits for the update; `flushSync()` from \'svelte\' runs it now (`now 2`). The update is queued at the first write, so a promise callback you queue after it sees the new page. There is no dependency list to keep in step: an effect tracks what it read last time.',
+      L('<script>', "  import { flushSync } from 'svelte';", '  let n = $state(0);', '  let out;', "  $effect(() => console.log('effect', n));", '</script>', '<button onclick={() => {', '  n = 1;', '  n = 2;', "  console.log('page', out.textContent);", '  flushSync();', "  console.log('now', out.textContent);", '}}>Go</button>', '<p bind:this={out}>{n}</p>'),
+      { actions: clicks(1), logs: 'effect 0\npage 0\neffect 2\nnow 2' },
+    ),
     watch('Press "Render the snippet" and click Next: the cleanup logs first, then the effect logs again with the new `source`. `label` is read with `untrack`, so changing it would never re-run the effect.'),
     gotchaText('Cleanup runs before the effect re-runs and when the component is removed; it is not a success callback after the next run. An `async` effect always returns a promise, so any function it seems to return is ignored: do the cleanup in a normal effect.'),
     recap(
       'An effect\'s returned function cleans up before the next run and on removal.',
       'Return `() => clearTimeout(t)`, not `clearTimeout(t)`; stop a repeating timer with `clearInterval`.',
       '`untrack(() => x)` reads without making `x` a dependency.',
-      '`$effect.pre` runs before the page updates; `$effect` after.',
+      '`$effect.pre` runs before the page updates, `$effect` after it (children first). Writes batch into one update: `tick()` waits for it, `flushSync()` forces it.',
     ),
   ],
   'svelte-pitfalls': [

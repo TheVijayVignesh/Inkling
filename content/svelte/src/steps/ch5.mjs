@@ -40,15 +40,23 @@ const swallowed = L('// src/routes/invoices/[id]/+page.server.js', "import { err
 const rethrown = L('// src/routes/invoices/[id]/+page.server.js', "import { error, isHttpError, isRedirect } from '@sveltejs/kit';", "import { findInvoice } from '#lib/server/invoices.js';", '', 'export async function load({ params }) {', '  try {', '    const invoice = await findInvoice(params.id);', "    if (!invoice) error(404, 'Invoice not found');", '    return { invoice };', '  } catch (e) {', '    if (isHttpError(e) || isRedirect(e)) throw e;', "    error(500, 'Could not load invoice');", '  }', '}');
 const predicate = L("import { invalidate } from '$app/navigation';", '', '// every load that depends on a URL under /api/tasks', "invalidate((url) => url.pathname.startsWith('/api/tasks'));", '', '// exactly the path /api/tasks, whatever the query', "invalidate((url) => url.pathname === '/api/tasks');");
 const navigation = L('<script>', "  import { goto, afterNavigate } from '$app/navigation';", "  import { page } from '$app/state';", '', "  afterNavigate(() => console.log('now at', page.url.pathname));", '</script>', '', "<button onclick={() => goto('/boards/2')}>Board 2</button>", '<p>Path: {page.url.pathname}</p>');
+const untracked = L('// src/routes/+layout.js', 'export function load({ url, untrack }) {', "  const tab = url.searchParams.get('tab') ?? 'intro';", '  const where = untrack(() => url.pathname);', '  return { tab, where };', '}');
+const projectTree = L('my-app/', '├── src/', '│   ├── routes/         pages, layouts, endpoints', '│   ├── lib/            shared code', '│   ├── params.js       route matchers', '│   ├── env.js          environment variables', '│   ├── hooks.server.js', '│   └── app.html        page template', '├── static/             files served as they are', '├── package.json        scripts, dependencies, "imports"', '└── vite.config.js     SvelteKit options, adapter');
+const ordersTree = L('src/routes/orders/', '├── +page.svelte        draws the table', '├── +page.server.js     load (data) and actions (forms)', '├── +server.js          POST handler for JSON clients', '└── +error.svelte       draws failures in this folder');
+const envFile = L('// package.json (excerpt)', '//   "imports": { "#lib/*": "./src/lib/*" }', '', '// src/env.js', "import { defineEnvVars } from '@sveltejs/kit/env';", '', 'export const variables = defineEnvVars({', '  API_KEY: {},', '  SITE_NAME: { public: true },', '});', '', '// src/routes/+page.svelte (script)', "//   import { SITE_NAME } from '$app/env/public';", "//   import { price } from '#lib/format.js';");
+const viteConfig = L('// vite.config.js', "import adapter from '@sveltejs/adapter-node';", "import { sveltekit } from '@sveltejs/kit/vite';", "import { defineConfig } from 'vite';", '', 'export default defineConfig({', '  plugins: [', '    sveltekit({', '      adapter: adapter(),', "      csrf: { trustedOrigins: ['https://partner.example'] },", '    }),', '  ],', '});');
+const handleChunk = L('// src/hooks.server.js', 'export async function handle({ event, resolve }) {', "  console.log('in', event.url.pathname);", '  const response = await resolve(event, {', "    transformPageChunk: ({ html }) => html.replace('%lang%', 'en'),", '  });', "  console.log('out', response.status);", '  return response;', '}');
+const pageOptions = L('// src/routes/about/+page.js', 'export const prerender = true;', '', '// src/routes/app/+layout.js', 'export const ssr = false;', '', '// src/routes/legal/+page.js', 'export const csr = false;');
 const tryLoad = (fn, args) => `try { console.log(JSON.stringify(${fn}(${args}))); } catch (e) { console.log(JSON.stringify(e)); }`;
 
 export const sources = {
   'svelte-routing': [kit('routing', 'Routing'), kit('advanced-routing#Matching', 'Advanced routing: matchers'), kit('advanced-routing#Advanced-layouts', 'Advanced routing: groups and layouts')],
-  'svelte-load': [kit('load', 'Loading data'), kit('routing#layout', 'Routing: layouts'), kit('server-only-modules', 'Server-only modules')],
+  'svelte-load': [kit('load', 'Loading data (streaming, universal and server load)'), kit('routing#layout', 'Routing: layouts'), kit('server-only-modules', 'Server-only modules')],
   'svelte-server': [kit('routing#server', 'Routing: +server'), kit('hooks', 'Hooks'), kit('server-only-modules', 'Server-only modules'), kit('auth', 'Auth')],
   'svelte-actions': [kit('form-actions', 'Form actions'), kit('form-actions#Progressive-enhancement', 'Progressive enhancement'), kit('configuration', 'Configuration (csrf)'), { title: 'MDN: The form element', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/form' }],
   'svelte-errors': [kit('errors', 'Errors'), kit('load#Redirects', 'Loading data: redirects'), kit('routing#error', 'Routing: +error'), { title: 'MDN: 303 See Other', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/303' }],
   'svelte-invalidation': [kit('load#Rerunning-load-functions', 'Rerunning load functions'), kit('$app-navigation', '$app/navigation'), kit('$app-state', '$app/state')],
+  'svelte-project': [kit('project-structure', 'Project structure'), kit('configuration', 'Configuration and adapter'), kit('hooks', 'Hooks'), kit('page-options', 'Page options')],
 };
 
 export default {
@@ -133,7 +141,7 @@ export default {
     ),
     explain(
       'Both files, and what crosses the wire',
-      'A route may have both files. The server `load` runs first, and its result goes not to the page but to the universal `load`, as its `data` argument; the page receives what the universal one returns, so spread `data` to keep it. A server `load` must return data SvelteKit can serialise (turn into text to send to the browser). By default that is anything JSON can hold, plus `Date`, `Map`, `Set`, `BigInt` and `RegExp`; functions and instances of your own classes are not allowed.',
+      'A route may have both files. The server `load` runs first, and its result goes not to the page but to the universal `load`, as its `data` argument; the page receives what the universal one returns, so spread `data` to keep it. A server `load` must return data SvelteKit can serialise (turn into text to send to the browser). By default that is anything JSON can hold, plus `Date`, `Map`, `Set`, `BigInt` and `RegExp`; functions and instances of your own classes are not allowed. A promise inside the result is allowed: it streams in later, shown with `{#await}`, and needs JavaScript in the browser.',
       L(bothServer, '', bothUniversal),
       {
         js: [
@@ -151,7 +159,7 @@ export default {
       '`load` receives one event object (`params`, `url`, `fetch`, `parent`...) and returns the page\'s data; the page reads it as `data` from `$props()`.',
       'Layout and page data merge shallowly; the page\'s keys replace the layout\'s. `await parent()` reads layout data but waits for it.',
       '`+page.js` runs on the server, then again while hydrating, then in the browser on links; `+page.server.js` only on the server, with serialisable results.',
-      'With both files, the server result reaches the page through `data` in the universal `load`.',
+      'With both files, the server result reaches the page through `data` in the universal `load`. A promise in a server result streams in later.',
     ),
   ],
   'svelte-server': [
@@ -172,7 +180,7 @@ export default {
     ),
     explain(
       'Hooks and locals',
-      '`src/hooks.server.js` can export a `handle` function that SvelteKit calls for each request it handles (static files and prerendered pages are served without it), with the request `event` and a `resolve` function. `resolve(event)` runs the route, its loads and rendering, and returns the response. `event.locals` is an object for passing data, such as the signed-in user, from `handle` to the loads and endpoints of that request. Set it before calling `resolve`: anything assigned afterwards is too late, because the loads have already run. Here the order is right, so the page gets Ana.',
+      '`src/hooks.server.js` can export a `handle` function that SvelteKit calls for each request it handles (static files and prerendered pages are served without it), with the request `event` and a `resolve` function. `resolve(event)` runs the route, its loads and rendering, and returns the response. `event.locals` is an object for passing data, such as the signed-in user, from `handle` to the loads and endpoints of that request. Set it before calling `resolve`: anything assigned afterwards is too late, because the loads have already run. Here the order is right, so the page gets Ana. A variable at the top of a module is not per request: every visitor shares it until the server restarts.',
       hooks,
       run(hooks, "const event = { locals: {} };\nconsole.log(JSON.stringify(await handle({ event, resolve: (e) => load({ locals: e.locals }) })));", '{"name":"Ana"}'),
     ),
@@ -201,7 +209,7 @@ export default {
     recap(
       '`+server.js` exports handlers named after methods; a missing method gives 405. Validate every value from `request.json()`.',
       '`#lib/server`, `*.server.js` and `$app/env/private` may only be imported by server-only files.',
-      'Set `event.locals` in `handle` before `resolve(event)`; `sequence` combines handlers, and layouts never guard `+server.js`.',
+      'Set `event.locals` in `handle` before `resolve(event)`; `sequence` combines handlers, and layouts never guard `+server.js`. `locals` is per request; a module variable is shared by every visitor.',
     ),
   ],
   'svelte-actions': [
@@ -309,12 +317,63 @@ export default {
       'Following an `<a href>` link inside the app is a client-side navigation: SvelteKit swaps the page without a reload and reruns the loads that need it. `goto(url)` does the same from code and returns a promise. `afterNavigate(callback)` runs the callback when the component mounts and after every navigation, so call it while the component is being set up. `page` from \'$app/state\' is a reactive object, `page.url`, `page.params`, `page.data` and `page.form` among its members: `{page.url.pathname}` in a template updates on every navigation.',
       navigation,
     ),
+    explain(
+      'What a client navigation fetches',
+      'A page\'s first HTML comes from the server; later link clicks fetch no HTML. The browser reruns universal loads itself, and for server loads it asks the server: a request to the page\'s address plus `/__data.json`, answered with the results as JSON. The request lists which loads are stale, so the server skips the fresh ones. A load can opt out of tracking with the `untrack` function it receives: `untrack(() => url.pathname)` reads the path without making a path change rerun the load. In the example, only a change to the `tab` search parameter reruns the load: a link to another path, or one that adds a parameter the load never read, leaves it alone.',
+      untracked,
+      run(untracked, "console.log(JSON.stringify(load({ url: new URL('http://x/docs?tab=api'), untrack: (f) => f() })));", '{"tab":"api","where":"/docs"}'),
+    ),
     watch('Press "Render the snippet": this preview is only a stand-in component for the board, showing sample cards.', L('<script>', "  let { data = { cards: [{ id: 1, title: 'Plan' }, { id: 2, title: 'Build' }] } } = $props();", '</script>', '', '<ul>', '  {#each data.cards as card (card.id)}', '    <li>{card.title}</li>', '  {/each}', '</ul>')),
     gotcha,
     recap(
       'On navigation, only loads whose params, url parts or parent changed rerun.',
       '`depends(key)` + `invalidate(key)` rerun the loads that depend on the key; `invalidate(fn)` matches dependency URLs with a test. A universal load that calls `fetch(url)` depends on that exact URL; a server load needs `depends(key)`.',
       '`invalidate` reruns at once and changes no server data: await your change first. Links and `goto` navigate in the app; `page` from `$app/state` follows the current page.',
+      'A client navigation asks the server for stale server loads as JSON (`/__data.json`); `untrack` opts a read out of dependency tracking.',
+    ),
+  ],
+  'svelte-project': [
+    reasoned('A visitor opens /account. Which runs first: `handle` in `src/hooks.server.js`, the `load` in `src/routes/account/+page.server.js`, or the markup of `+page.svelte`?', ['`handle`, then `load`, then the markup', '`load`, then `handle`, then the markup', 'The markup, then `load`, then `handle`'], 0, '`handle` wraps the whole request: it runs first, and `resolve(event)` inside it is what runs the loads and renders the page.', 'SvelteKit docs (Hooks): handle runs every time the server receives a request, and resolve renders the route.'),
+    explain(
+      'What is in a SvelteKit project',
+      'A SvelteKit app is an ordinary npm project. `npm run dev` starts a development server that updates as you edit; `npm run build` makes the production version, and `npm run preview` serves it locally (in Node, not on your host). Only `src/routes` (pages and endpoints) and `src/app.html` (the page template every response is poured into) are required. Everything else is optional: `src/lib` for shared code, `src/params.js` for route matchers, `src/hooks.server.js`, `src/env.js` for settings, `static` for files served as they are (such as `robots.txt`), and `vite.config.js`, where SvelteKit 3 keeps its configuration. `.svelte-kit` is generated output: ignore it.',
+      projectTree,
+    ),
+    explain(
+      'Route files, together',
+      'One URL can involve several route files, each with one job. `+page.svelte` draws the page; `+page.js` (runs on the server, then in the browser) or `+page.server.js` (server only) supplies its `data`, and the server file also holds form `actions`. `+layout` files do the same for everything below a folder, `+error.svelte` draws failures, and `+server.js` answers with data instead of a page. It may sit beside a `+page.svelte`: a browser page request (its accept header prefers text/html) goes to the page, other requests go to `+server.js`, and PUT, PATCH and DELETE always do. `.server` files never reach the browser.',
+      ordersTree,
+    ),
+    explain(
+      'Shared code, secrets and settings',
+      'Code shared by many routes lives in `src/lib`. SvelteKit 3 imports it as `#lib`: the `imports` field of `package.json` maps `#lib/*` to `./src/lib/*`, and, as in Node, the import ends with the file extension, `#lib/format.js`. (Older projects wrote `$lib`; SvelteKit 3 no longer generates it.) Its `server` folder is server-only. Environment variables live in `src/env.js`, where `defineEnvVars` lists each one. Private ones are read from `$app/env/private`, public ones (marked `public: true`) from `$app/env/public`, and a value that fails its check stops the app at startup. `$app/env` has `dev`, `browser` and `building`.',
+      envFile,
+      run(envFile, "console.log(Object.keys(variables).join(), variables.SITE_NAME.public);", 'API_KEY,SITE_NAME true', 'const defineEnvVars = (v) => v;'),
+    ),
+    explain(
+      'Configuration and adapters',
+      'SvelteKit 3 reads its configuration from `vite.config.js`, as options of the `sveltekit()` plugin; `svelte.config.js` is no longer supported. The key option is `adapter`: when you run `vite build`, the adapter takes the built app and shapes it for a host. `adapter-node` makes a server you start with `node build`, `adapter-static` writes every page as a file (so all must be prerendered), and others target Vercel, Netlify and Cloudflare. Some give you host objects as `event.platform`. Other options include `csrf.trustedOrigins` and `paths.origin`, your public origin.',
+      viteConfig,
+      { js: ["const adapter = () => ({ name: 'adapter-node' });", 'const sveltekit = (options) => options;', 'const defineConfig = (config) => config;', viteConfig.replace(/^import .*$/gm, '').replace(/^export default /m, 'const config = '), 'console.log(config.plugins[0].adapter.name, config.plugins[0].csrf.trustedOrigins[0]);'].join('\n'), output: 'adapter-node https://partner.example' },
+    ),
+    explain(
+      'One request, start to finish',
+      'Every request the server answers goes through the same steps. In production a cross-site form post is refused first (403). A `/__data.json` suffix marks a request for load data. `reroute` may rewrite the address; then the URL is matched to a route and a trailing slash is fixed. Now `handle` runs, and `resolve(event)` inside it does the rest: a `+server.js` handler answers, or the page runs its form action (for a POST) and its loads (in parallel unless one awaits `parent()`), then renders. A thrown error goes to `handleError`. Static files skip all this. `resolve` takes options: `transformPageChunk` edits the HTML (here it fills a `%lang%` placeholder), `preload` picks files to preload.',
+      handleChunk,
+      run(handleChunk, "const resolve = async (e, o) => ({ status: 200, html: o.transformPageChunk({ html: '<html lang=\"%lang%\">' }) });\nconst res = await handle({ event: { url: new URL('http://x/orders') }, resolve });\nconsole.log(res.html);", 'in /orders\nout 200\n<html lang="en">'),
+    ),
+    explain(
+      'Rendering options and the build',
+      'By default a page is rendered twice: to HTML on the server, so it shows before any JavaScript arrives, and in the browser, which takes over that HTML (hydration). Page options exported from `+page.js` or a layout change this: `prerender = true` renders the page once, at build time (not with actions or `url.searchParams`); `ssr = false` sends an empty shell, rendered only in the browser; `csr = false` ships no JavaScript. `vite build` builds the server and browser code, then loads the app to analyse and prerender it. Prerendering crawls links from the entry pages; `prerender.entries` adds dynamic ones, and a broken link fails the build unless `prerender.handleHttpError` says otherwise.',
+      pageOptions,
+      run(pageOptions, 'console.log(prerender, ssr, csr);', 'true false false'),
+    ),
+    watch('Press "Render the snippet": this preview is only a stand-in component, showing the site name that `src/env.js` would mark as public.', L('<script>', "  let { data = { site: 'Inkling' } } = $props();", '</script>', '', '<h1>{data.site}</h1>')),
+    gotcha,
+    recap(
+      'Only `src/routes` and `src/app.html` are required. SvelteKit 3 imports shared code as `#lib/...js` (from `package.json` `imports`), reads settings from `src/env.js`, and configures everything, the adapter included, in `vite.config.js`.',
+      'A request goes: cross-site check, `reroute`, route match, `handle`, then `resolve` runs the endpoint, or the action, the loads and the render.',
+      '`prerender`, `ssr` and `csr` choose where a page is rendered; `vite build` plus an adapter produce what you deploy.',
     ),
   ],
 };

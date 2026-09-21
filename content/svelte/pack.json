@@ -343,6 +343,16 @@
       ],
       "stage": 1,
       "chapter": 5
+    },
+    {
+      "id": "svelte-project",
+      "language": "svelte",
+      "title": "A SvelteKit project",
+      "prerequisites": [
+        "svelte-invalidation"
+      ],
+      "stage": 1,
+      "chapter": 5
     }
   ],
   "lessons": [
@@ -849,7 +859,8 @@
         "svelte-s1-components-b",
         "svelte-s1-components-c",
         "svelte-s1-components-d",
-        "svelte-s1-components-e"
+        "svelte-s1-components-e",
+        "svelte-s1-components-f"
       ],
       "steps": [
         {
@@ -889,6 +900,12 @@
           "code": "<script module>\n  let total = 0; // one copy, shared\n</script>\n\n<script>\n  let own = $state(0);\n  function add() {\n    total++;\n    own++;\n    console.log(`total ${total}, own ${own}`);\n  }\n</script>\n\n<button onclick={add}>Add</button>"
         },
         {
+          "kind": "explain",
+          "title": "What the compiler makes of a component",
+          "text": "Svelte is a compiler: each `.svelte` file becomes a JavaScript function, and mounting calls it once per instance. Clicking never calls it again. For the browser, `$state(0)` becomes a signal, `$.state(0)`; a read becomes `$.get(count)` and `count++` becomes `$.update(count)`. The markup becomes a template cloned once, plus a small effect that rewrites just the one text node. A `click` handler uses `$.delegated`: one listener at the page root serves them all. There is no virtual DOM to compare. For the server the same file compiles to plain code: `count` is 0, nothing is tracked, the markup becomes a string. The comment shows part of the browser build; the `$.` names are internal.",
+          "code": "<script>\n  let count = $state(0);\n</script>\n\n<button onclick={() => count++}>{count}</button>\n\n<!-- the browser build, in part:\n  let count = $.state(0);\n  $.template_effect(() => $.set_text(text, $.get(count)));\n  $.delegated('click', button, () => $.update(count));\n-->"
+        },
+        {
           "kind": "watch",
           "text": "Press \"Render the snippet\", then click both buttons in the preview: they move together, because both read the one `likes` variable of this single component. Two instances of a component, as in the examples above, would each have their own.",
           "code": "<script>\n  let likes = $state(0);\n</script>\n\n<button onclick={() => likes++}>Likes: {likes}</button>\n<button onclick={() => likes++}>Likes: {likes}</button>"
@@ -903,7 +920,7 @@
             "Import a component and write it as a capitalised tag: `<Badge />`.",
             "A capitalised tag is a component; a lower-case tag with no dot is an HTML element.",
             "Every instance runs its own script and has its own state.",
-            "`<script module>` runs once and is shared by all instances."
+            "`<script module>` runs once and is shared by all instances. The compiler turns each file into a function run once per instance."
           ]
         }
       ],
@@ -1344,7 +1361,8 @@
         "svelte-s1-state-proxies-d",
         "svelte-s1-state-proxies-e",
         "svelte-s1-state-proxies-f",
-        "svelte-s1-state-proxies-g"
+        "svelte-s1-state-proxies-g",
+        "svelte-s1-state-proxies-h"
       ],
       "steps": [
         {
@@ -1362,7 +1380,7 @@
         {
           "kind": "explain",
           "title": "State is a proxy",
-          "text": "When you give `$state` an object or array, Svelte wraps it in a proxy: a stand-in object that notices every read and write and tells the page what changed. That is how `profile.user.name = 'Nia'` deep inside the object updates the page. Treat the object you pass in as handed over: the state keeps its own tracked values, so a later change to your original (`draft` here) is never noticed and the page keeps the old value, and a change through the state does not reach the original either. In the example, Via draft leaves false; Via list shows true.",
+          "text": "When you give `$state` an object or array, Svelte wraps it in a proxy: a stand-in object that notices every read and write and tells the page what changed. That is how `profile.user.name = 'Nia'` deep inside the object updates the page. A key you add later is noticed too, and an object or array you assign into the state later is wrapped the same way. Treat the object you pass in as handed over: the state keeps its own tracked values, so a later change to your original (`draft` here) is never noticed and the page keeps the old value, and a change through the state does not reach the original either. In the example, Via draft leaves false; Via list shows true.",
           "code": "<script>\n  const draft = { title: 'Pay rent', done: false };\n  let todos = $state([draft]);\n</script>\n\n<button onclick={() => (draft.done = true)}>Via draft</button>\n<button onclick={() => (todos[0].done = true)}>Via list</button>\n<p>{todos[0].done}</p>"
         },
         {
@@ -1532,7 +1550,9 @@
         "svelte-s1-derived-by-c",
         "svelte-s1-derived-by-d",
         "svelte-s1-derived-by-e",
-        "svelte-s1-derived-by-f"
+        "svelte-s1-derived-by-f",
+        "svelte-s1-derived-by-g",
+        "svelte-s1-derived-by-h"
       ],
       "steps": [
         {
@@ -1577,6 +1597,12 @@
           "code": "<script>\n  let rows = $state([\n    { name: 'pear', open: true, age: 3 },\n    { name: 'fig', open: false, age: 9 },\n    { name: 'kiwi', open: true, age: 1 },\n    { name: 'date', open: true, age: 8 },\n  ]);\n  let shown = $derived.by(() =>\n    rows.filter((r) => r.open).filter((r) => r.age < 5).toSorted((a, b) => a.age - b.age).map((r) => r.name).join(' '));\n</script>\n\n<button onclick={() => (rows[2].open = false)}>Close kiwi</button>\n<p>{shown}</p>"
         },
         {
+          "kind": "explain",
+          "title": "Push, then pull",
+          "text": "A write does not recompute anything by itself. It pushes a mark: effects that read the state are scheduled, and the derived values downstream are marked as possibly stale. The pull comes later: when an effect runs and reads a derived value, Svelte first brings the derived values it depends on up to date, once each, in dependency order. So an effect never sees `a` new and `b` old. If a recomputed value equals the old one (`===`), nothing after it runs. Writes pass the same gate: `n = 2` when `n` is 2 changes nothing, but `'2'` is not `2`, and a new object never equals the old one. In the example, each click logs a, b, c once, then the effect.",
+          "code": "<script>\n  const log = (name, v) => (console.log(name), v);\n  let n = $state(1);\n  const a = $derived(log('a', n + 1));\n  const b = $derived(log('b', n * 2));\n  const c = $derived(log('c', a + b));\n  $effect(() => console.log('effect', c));\n</script>\n\n<button onclick={() => n++}>Go</button>"
+        },
+        {
           "kind": "watch",
           "text": "Press \"Render the snippet\" and click Add: `values` gets a 2, and the sum is recomputed from 16 to 18."
         },
@@ -1589,7 +1615,7 @@
           "points": [
             "`$derived.by(() => { ...; return v; })` for derivations that need statements.",
             "`$derived(() => ...)` makes the value a function: a bug.",
-            "Dependencies are the state the last run read; equal values don't count as changes.",
+            "Dependencies are the state the last run read; a write pushes marks and a read pulls fresh values, and equal (`===`) values stop the update.",
             "Changing state inside a derivation throws: use `toSorted`, not `sort`, on a state array."
           ]
         }
@@ -1712,7 +1738,10 @@
         "svelte-s1-effect-phases-b",
         "svelte-s1-effect-phases-c",
         "svelte-s1-effect-phases-d",
-        "svelte-s1-effect-phases-e"
+        "svelte-s1-effect-phases-e",
+        "svelte-s1-effect-phases-f",
+        "svelte-s1-effect-phases-g",
+        "svelte-s1-effect-phases-h"
       ],
       "steps": [
         {
@@ -1758,6 +1787,12 @@
           "code": "<script>\n  let count = $state(0);\n  let box;\n  $effect.pre(() => console.log('pre', count, box?.textContent));\n  $effect(() => console.log('post', count, box?.textContent));\n</script>\n\n<button onclick={() => count++}>Add</button>\n<p bind:this={box}>{count}</p>"
         },
         {
+          "kind": "explain",
+          "title": "Updates are batched",
+          "text": "Writing state does not run effects at once. Svelte marks what is affected and queues one update, a promise callback that runs after your handler. Several writes cost one update, and effects see the final value: the example logs `effect 2` once, never 1. In the update the page changes first, then each `$effect` runs, a child's before its parent's. Until then the page is stale (`page 0`). In an `async` function, `await tick()` waits for the update; `flushSync()` from 'svelte' runs it now (`now 2`). The update is queued at the first write, so a promise callback you queue after it sees the new page. There is no dependency list to keep in step: an effect tracks what it read last time.",
+          "code": "<script>\n  import { flushSync } from 'svelte';\n  let n = $state(0);\n  let out;\n  $effect(() => console.log('effect', n));\n</script>\n<button onclick={() => {\n  n = 1;\n  n = 2;\n  console.log('page', out.textContent);\n  flushSync();\n  console.log('now', out.textContent);\n}}>Go</button>\n<p bind:this={out}>{n}</p>"
+        },
+        {
           "kind": "watch",
           "text": "Press \"Render the snippet\" and click Next: the cleanup logs first, then the effect logs again with the new `source`. `label` is read with `untrack`, so changing it would never re-run the effect."
         },
@@ -1771,17 +1806,17 @@
             "An effect's returned function cleans up before the next run and on removal.",
             "Return `() => clearTimeout(t)`, not `clearTimeout(t)`; stop a repeating timer with `clearInterval`.",
             "`untrack(() => x)` reads without making `x` a dependency.",
-            "`$effect.pre` runs before the page updates; `$effect` after."
+            "`$effect.pre` runs before the page updates, `$effect` after it (children first). Writes batch into one update: `tick()` waits for it, `flushSync()` forces it."
           ]
         }
       ],
       "sources": [
         {
-          "title": "Svelte docs: $effect (teardown, $effect.pre)",
+          "title": "Svelte docs: $effect (teardown, $effect.pre, when effects run)",
           "url": "https://svelte.dev/docs/svelte/$effect"
         },
         {
-          "title": "Svelte docs: untrack",
+          "title": "Svelte docs: untrack, flushSync and tick",
           "url": "https://svelte.dev/docs/svelte/svelte#untrack"
         },
         {
@@ -2589,8 +2624,8 @@
         {
           "kind": "explain",
           "title": "Context that changes",
-          "text": "Context hands over exactly what you give it and adds no reactivity: a plain object changed by a child redraws nothing. To share changing data, put rune state in context: `const cart = $state({ items: [] }); setContext('cart', cart);`, and let descendants change its properties. Never reassign `cart` afterwards: context keeps the old object. A copy goes stale too: `const first = cart.items.length` runs once. For one changing value store a getter, `{ get mode() { return mode; } }`; `{ mode }` (shorthand for `{ mode: mode }`) stores today's value instead. The example shows Badge; its parent, not shown, provides the `$state` cart. After two clicks: 2 in cart, 0 at the start.",
-          "code": "<script>\n  import { getContext } from 'svelte';\n  const cart = getContext('cart');\n  const first = cart.items.length;\n</script>\n\n<button onclick={() => cart.items.push('Tea')}>Add</button>\n<p>{cart.items.length} in cart, {first} at the start</p>"
+          "text": "Context hands over exactly what you give it and adds no reactivity: a plain object changed by a child redraws nothing. To share changing data, put rune state in context: `const cart = $state({ items: [] }); setContext('cart', cart);`, and let descendants change its properties. Never reassign `cart` afterwards: context keeps the old object. A copy goes stale too: `const first = cart.items.length` runs once. For one changing value store a getter, `{ get mode() { return mode; } }`; `{ mode }` (shorthand for `{ mode: mode }`) stores today's value instead. The example shows Badge; its parent, sketched in the comment, provides the `$state` cart. After two clicks: 2 in cart, 0 at the start.",
+          "code": "<script>\n  import { getContext } from 'svelte';\n  const cart = getContext('cart');\n  const first = cart.items.length;\n</script>\n\n<button onclick={() => cart.items.push('Tea')}>Add</button>\n<p>{cart.items.length} in cart, {first} at the start</p>\n<!-- the parent, not shown, runs:\n  const cart = $state({ items: [] });\n  setContext('cart', cart); -->"
         },
         {
           "kind": "explain",
@@ -2606,7 +2641,7 @@
           "kind": "explain",
           "title": "Classes as shared state",
           "text": "Put `$state` on the fields (as in Chapter 2), write handlers as arrow fields, and export one instance: every importer gets that same object, so `toasts.add('Saved')` from any component shows in all of them. A name starting with `#`, like `#next`, is private to the class. `static create()` is called on the class itself, as `Toasts.create()`. An `$effect` in a constructor works only when the class is built while a component is being created; at the top of a module it throws `effect_orphan`. The example is the module `toasts.svelte.js`. Two Send buttons and two counters (small components, not shown) import `toasts`: three clicks on Send make `toasts.items.length` 3 in both counters.",
-          "code": "class Toasts {\n  items = $state([]);\n  #next = 1;\n  add = (text) => {\n    this.items.push({ id: this.#next++, text });\n  };\n  static create() {\n    return new Toasts();\n  }\n}\n\nexport const toasts = Toasts.create();",
+          "code": "// toasts.svelte.js\nclass Toasts {\n  items = $state([]);\n  #next = 1;\n  add = (text) => {\n    this.items.push({ id: this.#next++, text });\n  };\n  static create() {\n    return new Toasts();\n  }\n}\n\nexport const toasts = Toasts.create();",
           "files": {
             "Send.svelte": "<script>\n  import { toasts } from './toasts.svelte.js';\n</script>\n\n<button onclick={() => toasts.add('Saved')}>Send</button>",
             "Count.svelte": "<script>\n  import { toasts } from './toasts.svelte.js';\n</script>\n\n<p>{toasts.items.length}</p>"
@@ -2678,7 +2713,7 @@
         {
           "kind": "explain",
           "title": "onMount and teardown",
-          "text": "A component's life has three moments: created (its script runs), mounted (its elements are on the page) and destroyed (removed). Components are created parent first, siblings in the order written. `onMount(fn)`, from 'svelte', runs `fn` once, after the component is mounted, children before their parent. If `fn` returns a function, Svelte calls it when the component is destroyed, to undo setup such as timers. In the example, the child mounts first, then the app; pressing Hide destroys the child and logs child cleanup.",
+          "text": "A component's life has three moments: created (its script runs), mounted (its elements are on the page) and destroyed (removed). Components are created parent first, siblings in the order written, and all of them are created before any is mounted. `onMount(fn)`, from 'svelte', runs `fn` once, after the component is mounted: siblings in written order, children before their parent. If `fn` returns a function, Svelte calls it when the component is destroyed, to undo setup such as timers. In the example, the child mounts first, then the app; pressing Hide destroys the child and logs child cleanup.",
           "code": "<script>\n  import { onMount } from 'svelte';\n  import Child from './Child.svelte';\n  let show = $state(true);\n  onMount(() => console.log('app mounted'));\n</script>\n\n<button onclick={() => (show = false)}>Hide</button>\n{#if show}<Child />{/if}",
           "files": {
             "Child.svelte": "<script>\n  import { onMount } from 'svelte';\n  onMount(() => {\n    console.log('child mounted');\n    return () => console.log('child cleanup');\n  });\n</script>\n\n<p>Child</p>"
@@ -2705,7 +2740,7 @@
         {
           "kind": "explain",
           "title": "What runs on the server",
-          "text": "When a page is rendered to HTML on a server first (as SvelteKit does), each component's script runs and the markup is turned into text, so the script's values and `$derived` values read in the markup are in that HTML. Nothing that needs a real page runs there: `onMount` callbacks, `$effect`s and `bind:this` happen only later, in the browser. So code that uses browser features, such as `window` or `localStorage`, belongs in `onMount` or an effect, not at the top of the script."
+          "text": "When a page is rendered to HTML on a server first (as SvelteKit does), each component's script runs and the markup is turned into text, so the script's values and `$derived` values read in the markup are in that HTML. Nothing that needs a real page runs there: `onMount` callbacks, `$effect`s and `bind:this` happen only later, in the browser. So code that uses browser features, such as `window` or `localStorage`, belongs in `onMount` or an effect, not at the top of the script. In the browser, Svelte then hydrates: it walks that HTML and attaches to it. It assumes `{@html}` and `<img src>` values match the server's and does not repair them if they differ."
         },
         {
           "kind": "explain",
@@ -2755,7 +2790,8 @@
         "svelte-s1-stores-d",
         "svelte-s1-stores-e",
         "svelte-s1-stores-f",
-        "svelte-s1-stores-g"
+        "svelte-s1-stores-g",
+        "svelte-s1-stores-h"
       ],
       "steps": [
         {
@@ -2785,14 +2821,26 @@
         {
           "kind": "explain",
           "title": "What counts as a store",
-          "text": "Anything with a `subscribe(run)` method that calls `run` with the current value (and again on each change), and returns a function to unsubscribe, is a store, and works with `$`. That is the store contract. `readable(5)` makes a store whose value only its own setup code can change, and `derived(source, fn)` makes one computed from another store. A plain object such as `{ value: 5 }` or a promise has no `subscribe`, so `$thing` throws an error. A component that reads `$level` calls `subscribe` once, and Svelte itself calls the returned function when the component is destroyed; a later `set` calls the existing `run` and does not subscribe again. In the example, all three stores show 5.",
-          "code": "<script>\n  import { readable, derived, writable } from 'svelte/store';\n  const a = { subscribe(run) { run(5); return () => {}; } };\n  const b = readable(5);\n  const c = derived(writable(2), (n) => n + 3);\n</script>\n\n<p>{$a} {$b} {$c}</p>"
+          "text": "Anything with a `subscribe(run)` method that calls `run` with the current value (and again on each change), and returns a function to unsubscribe, is a store, and works with `$`. `readable(5)` makes a store only its own setup code can change, and `derived(source, fn)` makes one computed from another store. An object without `subscribe`, such as `{ value: 5 }` or a promise, makes `$thing` throw. A component that reads `$level` subscribes once, Svelte unsubscribes when it is destroyed, and a later `set` calls the existing `run` without subscribing again. A wrapper store can reuse `inner.set` as its own `set`, since `writable`'s `set` does not use `this`. All four stores here show 5.",
+          "code": "<script>\n  import { readable, derived, writable } from 'svelte/store';\n  const a = { subscribe(run) { run(5); return () => {}; } };\n  const b = readable(5);\n  const c = derived(writable(2), (n) => n + 3);\n  const inner = writable(5);\n  const d = { subscribe: inner.subscribe, set: inner.set };\n</script>\n\n<p>{$a} {$b} {$c} {$d}</p>"
         },
         {
           "kind": "explain",
           "title": "Stores outside components",
           "text": "The `$` prefix is compiler syntax for `.svelte` files only. In a `.svelte.js` module, `$count` is a compile error (`store_invalid_subscription_module`), and so is `$count` for a store declared inside a function (`store_invalid_scoped_subscription`). There, read the current value with `get(count)` from 'svelte/store': it subscribes, reads and unsubscribes at once, so it is a snapshot the page does not follow. For a live view, call `count.subscribe(fn)` and keep the function it returns. In the example, `doubled()` returns 6 while the store holds 3.",
           "code": "import { writable, get } from 'svelte/store';\n\nexport const count = writable(3);\n\nexport function doubled() {\n  return get(count) * 2;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Outside sources: createSubscriber",
+          "text": "A store can start work when the first component listens and stop it when the last one leaves. `createSubscriber` from 'svelte/reactivity' does this for any outside source, such as a timer or an event listener. You give it `start(update)`, which sets the source up and returns its cleanup; you get back a `subscribe` function. Call `subscribe()` when reading the value. If the read happens in an effect or the template (`$effect.tracking()` is true there, not in a click handler), Svelte runs `start` once however many readers there are, and the cleanup after the last reader is gone. `update()` makes readers run again. In the example, two readers share one `start`, and Hide logs `stop`.",
+          "code": "<script>\n  import { createSubscriber } from 'svelte/reactivity';\n  const subscribe = createSubscriber((update) => {\n    console.log('start');\n    return () => console.log('stop');\n  });\n  const live = () => (subscribe(), 'live');\n  let show = $state(true);\n</script>\n\n<button onclick={() => (show = false)}>Hide</button>\n{#if show}<p>{live()}</p><p>{live()}</p>{/if}"
+        },
+        {
+          "kind": "explain",
+          "title": "Effects outside components: $effect.root",
+          "text": "An effect needs an owner that can stop it: a component, or the effect that created it. At the top of a module there is none, so `$effect` there throws `effect_orphan`. `$effect.root(fn)` is an owner: effects created inside run normally, and the function it returns stops them all and runs the cleanup that `fn` returned. A root never cleans itself up: call that stop function, or the effects live as long as the page. In a component, an effect dies with the component, and a child effect is destroyed and made again whenever its parent effect re-runs. In the example, `flushSync()` runs each update at once: count 0, count 1, stopped; count 2 logs nothing.",
+          "code": "// ticker.svelte.js\nimport { flushSync } from 'svelte';\nlet count = $state(0);\nconst stop = $effect.root(() => {\n  $effect(() => console.log('count', count));\n  return () => console.log('stopped');\n});\nflushSync();\ncount = 1;\nflushSync();\nstop();\ncount = 2;\nflushSync();"
         },
         {
           "kind": "watch",
@@ -2807,7 +2855,8 @@
           "points": [
             "`writable(v)` has `set` and `update`; `$store` reads it in a component and assigning to `$store` calls `set`. Prefer runes in new code.",
             "`$store` works in `$derived` and markup like rune state, but only in `.svelte` files and for stores declared at the top level; elsewhere use `get(store)` or `store.subscribe`.",
-            "Any object with a proper `subscribe` is a store; `readable` and `derived` make others."
+            "Any object with a proper `subscribe` is a store; `readable` and `derived` make others.",
+            "`createSubscriber` starts an outside source when the first effect reads it and stops it after the last; `$effect.root` owns effects outside components, and its stop function must be called."
           ]
         }
       ],
@@ -2821,8 +2870,12 @@
           "url": "https://svelte.dev/docs/svelte/svelte-store"
         },
         {
-          "title": "Svelte tutorial: Stores",
-          "url": "https://svelte.dev/tutorial/svelte/stores"
+          "title": "Svelte docs: createSubscriber",
+          "url": "https://svelte.dev/docs/svelte/svelte-reactivity#createSubscriber"
+        },
+        {
+          "title": "Svelte docs: $effect.root",
+          "url": "https://svelte.dev/docs/svelte/$effect#$effect.root"
         }
       ]
     },
@@ -2883,7 +2936,7 @@
         {
           "kind": "explain",
           "title": "Writing your own transition",
-          "text": "A custom transition is a function Svelte calls with the element (`node`) and the parameters you pass, as in `out:drop={{ distance: 40 }}`. It returns an object: `duration` in milliseconds, optionally `delay` and `easing`, and `css(t, u)`, a function that returns CSS declarations for each moment of the animation. `t` runs from 0 to 1 when an element enters and from 1 to 0 when it leaves; `u` is `1 - t`. Prefer `css`; the alternative, `tick(t, u)`, runs your own JavaScript on every frame. In the example, as the paragraph leaves, `u` grows from 0 to 1, so it moves from 0px to 40px (`translateY(40px)` shifts an element 40 pixels down).",
+          "text": "A custom transition is a function Svelte calls with the element (`node`) and the parameters you pass, as in `out:drop={{ distance: 40 }}`. It returns an object: `duration` in milliseconds, optionally `delay` and `easing`, and `css(t, u)`, a function that returns CSS declarations for each moment of the animation. `t` runs from 0 to 1 when an element enters (first frame `t = 0`, last `t = 1`) and from 1 to 0 when it leaves; `u` is `1 - t`. Prefer `css` to `tick(t, u)`, which runs your JavaScript every frame. In the example, as the paragraph leaves, the first frame has `t = 1`, `u = 0` (0px) and the last `t = 0`, `u = 1`, which is `translateY(40px)`, a shift of 40 pixels down.",
           "code": "<script>\n  let open = $state(true);\n  function drop(node, { distance }) {\n    return { duration: 200, css: (t, u) => 'transform: translateY(' + u * distance + 'px)' };\n  }\n</script>\n\n<button onclick={() => (open = false)}>Close</button>\n{#if open}<p out:drop={{ distance: 40 }}>Bye</p>{/if}",
           "files": {
             "anim.js": "Element.prototype.animate = function (keyframes, options) {\n  const a = { playState: 'running', currentTime: 0, onfinish: null, cancel() { this.playState = 'idle'; } };\n  const px = (f) => /translate[XY]\\(([\\d.]+)px/.exec(f.transform)[1];\n  if (options.duration > 0) console.log(px(keyframes[0]) + ' ' + px(keyframes[keyframes.length - 1]));\n  setTimeout(() => { if (a.playState === 'running') { a.playState = 'finished'; a.onfinish && a.onfinish(); } }, options.duration);\n  return a;\n};"
@@ -3098,7 +3151,7 @@
         {
           "kind": "explain",
           "title": "Both files, and what crosses the wire",
-          "text": "A route may have both files. The server `load` runs first, and its result goes not to the page but to the universal `load`, as its `data` argument; the page receives what the universal one returns, so spread `data` to keep it. A server `load` must return data SvelteKit can serialise (turn into text to send to the browser). By default that is anything JSON can hold, plus `Date`, `Map`, `Set`, `BigInt` and `RegExp`; functions and instances of your own classes are not allowed.",
+          "text": "A route may have both files. The server `load` runs first, and its result goes not to the page but to the universal `load`, as its `data` argument; the page receives what the universal one returns, so spread `data` to keep it. A server `load` must return data SvelteKit can serialise (turn into text to send to the browser). By default that is anything JSON can hold, plus `Date`, `Map`, `Set`, `BigInt` and `RegExp`; functions and instances of your own classes are not allowed. A promise inside the result is allowed: it streams in later, shown with `{#await}`, and needs JavaScript in the browser.",
           "code": "// src/routes/team/+page.server.js\nexport function load() {\n  return { members: 2, since: new Date('2020-01-01') };\n}\n\n// src/routes/team/+page.js\nexport function load({ data }) {\n  return { ...data, label: data.members + ' members' };\n}"
         },
         {
@@ -3116,13 +3169,13 @@
             "`load` receives one event object (`params`, `url`, `fetch`, `parent`...) and returns the page's data; the page reads it as `data` from `$props()`.",
             "Layout and page data merge shallowly; the page's keys replace the layout's. `await parent()` reads layout data but waits for it.",
             "`+page.js` runs on the server, then again while hydrating, then in the browser on links; `+page.server.js` only on the server, with serialisable results.",
-            "With both files, the server result reaches the page through `data` in the universal `load`."
+            "With both files, the server result reaches the page through `data` in the universal `load`. A promise in a server result streams in later."
           ]
         }
       ],
       "sources": [
         {
-          "title": "SvelteKit docs: Loading data",
+          "title": "SvelteKit docs: Loading data (streaming, universal and server load)",
           "url": "https://svelte.dev/docs/kit/load"
         },
         {
@@ -3148,7 +3201,8 @@
         "svelte-s1-server-d",
         "svelte-s1-server-e",
         "svelte-s1-server-f",
-        "svelte-s1-server-g"
+        "svelte-s1-server-g",
+        "svelte-s1-server-h"
       ],
       "steps": [
         {
@@ -3181,7 +3235,7 @@
         {
           "kind": "explain",
           "title": "Hooks and locals",
-          "text": "`src/hooks.server.js` can export a `handle` function that SvelteKit calls for each request it handles (static files and prerendered pages are served without it), with the request `event` and a `resolve` function. `resolve(event)` runs the route, its loads and rendering, and returns the response. `event.locals` is an object for passing data, such as the signed-in user, from `handle` to the loads and endpoints of that request. Set it before calling `resolve`: anything assigned afterwards is too late, because the loads have already run. Here the order is right, so the page gets Ana.",
+          "text": "`src/hooks.server.js` can export a `handle` function that SvelteKit calls for each request it handles (static files and prerendered pages are served without it), with the request `event` and a `resolve` function. `resolve(event)` runs the route, its loads and rendering, and returns the response. `event.locals` is an object for passing data, such as the signed-in user, from `handle` to the loads and endpoints of that request. Set it before calling `resolve`: anything assigned afterwards is too late, because the loads have already run. Here the order is right, so the page gets Ana. A variable at the top of a module is not per request: every visitor shares it until the server restarts.",
           "code": "// src/hooks.server.js\nexport async function handle({ event, resolve }) {\n  event.locals.user = { name: 'Ana' };\n  return resolve(event);\n}\n\n// src/routes/account/+page.server.js (called by resolve)\nexport function load({ locals }) {\n  return { name: locals.user?.name ?? 'guest' };\n}"
         },
         {
@@ -3210,7 +3264,7 @@
           "points": [
             "`+server.js` exports handlers named after methods; a missing method gives 405. Validate every value from `request.json()`.",
             "`#lib/server`, `*.server.js` and `$app/env/private` may only be imported by server-only files.",
-            "Set `event.locals` in `handle` before `resolve(event)`; `sequence` combines handlers, and layouts never guard `+server.js`."
+            "Set `event.locals` in `handle` before `resolve(event)`; `sequence` combines handlers, and layouts never guard `+server.js`. `locals` is per request; a module variable is shared by every visitor."
           ]
         }
       ],
@@ -3439,7 +3493,8 @@
         "svelte-s1-invalidation-d",
         "svelte-s1-invalidation-e",
         "svelte-s1-invalidation-f",
-        "svelte-s1-invalidation-g"
+        "svelte-s1-invalidation-g",
+        "svelte-s1-invalidation-h"
       ],
       "steps": [
         {
@@ -3482,6 +3537,12 @@
           "code": "<script>\n  import { goto, afterNavigate } from '$app/navigation';\n  import { page } from '$app/state';\n\n  afterNavigate(() => console.log('now at', page.url.pathname));\n</script>\n\n<button onclick={() => goto('/boards/2')}>Board 2</button>\n<p>Path: {page.url.pathname}</p>"
         },
         {
+          "kind": "explain",
+          "title": "What a client navigation fetches",
+          "text": "A page's first HTML comes from the server; later link clicks fetch no HTML. The browser reruns universal loads itself, and for server loads it asks the server: a request to the page's address plus `/__data.json`, answered with the results as JSON. The request lists which loads are stale, so the server skips the fresh ones. A load can opt out of tracking with the `untrack` function it receives: `untrack(() => url.pathname)` reads the path without making a path change rerun the load. In the example, only a change to the `tab` search parameter reruns the load: a link to another path, or one that adds a parameter the load never read, leaves it alone.",
+          "code": "// src/routes/+layout.js\nexport function load({ url, untrack }) {\n  const tab = url.searchParams.get('tab') ?? 'intro';\n  const where = untrack(() => url.pathname);\n  return { tab, where };\n}"
+        },
+        {
           "kind": "watch",
           "text": "Press \"Render the snippet\": this preview is only a stand-in component for the board, showing sample cards.",
           "code": "<script>\n  let { data = { cards: [{ id: 1, title: 'Plan' }, { id: 2, title: 'Build' }] } } = $props();\n</script>\n\n<ul>\n  {#each data.cards as card (card.id)}\n    <li>{card.title}</li>\n  {/each}\n</ul>"
@@ -3495,7 +3556,8 @@
           "points": [
             "On navigation, only loads whose params, url parts or parent changed rerun.",
             "`depends(key)` + `invalidate(key)` rerun the loads that depend on the key; `invalidate(fn)` matches dependency URLs with a test. A universal load that calls `fetch(url)` depends on that exact URL; a server load needs `depends(key)`.",
-            "`invalidate` reruns at once and changes no server data: await your change first. Links and `goto` navigate in the app; `page` from `$app/state` follows the current page."
+            "`invalidate` reruns at once and changes no server data: await your change first. Links and `goto` navigate in the app; `page` from `$app/state` follows the current page.",
+            "A client navigation asks the server for stale server loads as JSON (`/__data.json`); `untrack` opts a read out of dependency tracking."
           ]
         }
       ],
@@ -3511,6 +3573,107 @@
         {
           "title": "SvelteKit docs: $app/state",
           "url": "https://svelte.dev/docs/kit/$app-state"
+        }
+      ]
+    },
+    {
+      "id": "svelte-lesson-project",
+      "conceptId": "svelte-project",
+      "mentalModel": "A SvelteKit app is an npm project with agreed places: routes in src/routes, shared code in src/lib (imported as #lib in SvelteKit 3), settings in src/env.js, options and the adapter in vite.config.js. Each request passes the origin check, routing and the handle hook before the endpoint, or the action, loads and render, run; page options decide where each page is rendered.",
+      "snippet": "// src/hooks.server.js\nexport async function handle({ event, resolve }) {\n  console.log('in', event.url.pathname);\n  const response = await resolve(event, {\n    transformPageChunk: ({ html }) => html.replace('%lang%', 'en'),\n  });\n  console.log('out', response.status);\n  return response;\n}",
+      "gotcha": "A SvelteKit 2 habit that no longer works in SvelteKit 3: `svelte.config.js` is not supported, so the adapter and other options belong in `sveltekit({ ... })` in `vite.config.js`, and shared code is imported as `#lib/...` with the file extension, not as `$lib`.",
+      "questionIds": [
+        "svelte-s1-project-a",
+        "svelte-s1-project-b",
+        "svelte-s1-project-c",
+        "svelte-s1-project-d",
+        "svelte-s1-project-e",
+        "svelte-s1-project-f",
+        "svelte-s1-project-g",
+        "svelte-s1-project-h"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A visitor opens /account. Which runs first: `handle` in `src/hooks.server.js`, the `load` in `src/routes/account/+page.server.js`, or the markup of `+page.svelte`?",
+          "choices": [
+            "`handle`, then `load`, then the markup",
+            "`load`, then `handle`, then the markup",
+            "The markup, then `load`, then `handle`"
+          ],
+          "correct": 0,
+          "reveal": "`handle` wraps the whole request: it runs first, and `resolve(event)` inside it is what runs the loads and renders the page."
+        },
+        {
+          "kind": "explain",
+          "title": "What is in a SvelteKit project",
+          "text": "A SvelteKit app is an ordinary npm project. `npm run dev` starts a development server that updates as you edit; `npm run build` makes the production version, and `npm run preview` serves it locally (in Node, not on your host). Only `src/routes` (pages and endpoints) and `src/app.html` (the page template every response is poured into) are required. Everything else is optional: `src/lib` for shared code, `src/params.js` for route matchers, `src/hooks.server.js`, `src/env.js` for settings, `static` for files served as they are (such as `robots.txt`), and `vite.config.js`, where SvelteKit 3 keeps its configuration. `.svelte-kit` is generated output: ignore it.",
+          "code": "my-app/\n├── src/\n│   ├── routes/         pages, layouts, endpoints\n│   ├── lib/            shared code\n│   ├── params.js       route matchers\n│   ├── env.js          environment variables\n│   ├── hooks.server.js\n│   └── app.html        page template\n├── static/             files served as they are\n├── package.json        scripts, dependencies, \"imports\"\n└── vite.config.js     SvelteKit options, adapter"
+        },
+        {
+          "kind": "explain",
+          "title": "Route files, together",
+          "text": "One URL can involve several route files, each with one job. `+page.svelte` draws the page; `+page.js` (runs on the server, then in the browser) or `+page.server.js` (server only) supplies its `data`, and the server file also holds form `actions`. `+layout` files do the same for everything below a folder, `+error.svelte` draws failures, and `+server.js` answers with data instead of a page. It may sit beside a `+page.svelte`: a browser page request (its accept header prefers text/html) goes to the page, other requests go to `+server.js`, and PUT, PATCH and DELETE always do. `.server` files never reach the browser.",
+          "code": "src/routes/orders/\n├── +page.svelte        draws the table\n├── +page.server.js     load (data) and actions (forms)\n├── +server.js          POST handler for JSON clients\n└── +error.svelte       draws failures in this folder"
+        },
+        {
+          "kind": "explain",
+          "title": "Shared code, secrets and settings",
+          "text": "Code shared by many routes lives in `src/lib`. SvelteKit 3 imports it as `#lib`: the `imports` field of `package.json` maps `#lib/*` to `./src/lib/*`, and, as in Node, the import ends with the file extension, `#lib/format.js`. (Older projects wrote `$lib`; SvelteKit 3 no longer generates it.) Its `server` folder is server-only. Environment variables live in `src/env.js`, where `defineEnvVars` lists each one. Private ones are read from `$app/env/private`, public ones (marked `public: true`) from `$app/env/public`, and a value that fails its check stops the app at startup. `$app/env` has `dev`, `browser` and `building`.",
+          "code": "// package.json (excerpt)\n//   \"imports\": { \"#lib/*\": \"./src/lib/*\" }\n\n// src/env.js\nimport { defineEnvVars } from '@sveltejs/kit/env';\n\nexport const variables = defineEnvVars({\n  API_KEY: {},\n  SITE_NAME: { public: true },\n});\n\n// src/routes/+page.svelte (script)\n//   import { SITE_NAME } from '$app/env/public';\n//   import { price } from '#lib/format.js';"
+        },
+        {
+          "kind": "explain",
+          "title": "Configuration and adapters",
+          "text": "SvelteKit 3 reads its configuration from `vite.config.js`, as options of the `sveltekit()` plugin; `svelte.config.js` is no longer supported. The key option is `adapter`: when you run `vite build`, the adapter takes the built app and shapes it for a host. `adapter-node` makes a server you start with `node build`, `adapter-static` writes every page as a file (so all must be prerendered), and others target Vercel, Netlify and Cloudflare. Some give you host objects as `event.platform`. Other options include `csrf.trustedOrigins` and `paths.origin`, your public origin.",
+          "code": "// vite.config.js\nimport adapter from '@sveltejs/adapter-node';\nimport { sveltekit } from '@sveltejs/kit/vite';\nimport { defineConfig } from 'vite';\n\nexport default defineConfig({\n  plugins: [\n    sveltekit({\n      adapter: adapter(),\n      csrf: { trustedOrigins: ['https://partner.example'] },\n    }),\n  ],\n});"
+        },
+        {
+          "kind": "explain",
+          "title": "One request, start to finish",
+          "text": "Every request the server answers goes through the same steps. In production a cross-site form post is refused first (403). A `/__data.json` suffix marks a request for load data. `reroute` may rewrite the address; then the URL is matched to a route and a trailing slash is fixed. Now `handle` runs, and `resolve(event)` inside it does the rest: a `+server.js` handler answers, or the page runs its form action (for a POST) and its loads (in parallel unless one awaits `parent()`), then renders. A thrown error goes to `handleError`. Static files skip all this. `resolve` takes options: `transformPageChunk` edits the HTML (here it fills a `%lang%` placeholder), `preload` picks files to preload.",
+          "code": "// src/hooks.server.js\nexport async function handle({ event, resolve }) {\n  console.log('in', event.url.pathname);\n  const response = await resolve(event, {\n    transformPageChunk: ({ html }) => html.replace('%lang%', 'en'),\n  });\n  console.log('out', response.status);\n  return response;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Rendering options and the build",
+          "text": "By default a page is rendered twice: to HTML on the server, so it shows before any JavaScript arrives, and in the browser, which takes over that HTML (hydration). Page options exported from `+page.js` or a layout change this: `prerender = true` renders the page once, at build time (not with actions or `url.searchParams`); `ssr = false` sends an empty shell, rendered only in the browser; `csr = false` ships no JavaScript. `vite build` builds the server and browser code, then loads the app to analyse and prerender it. Prerendering crawls links from the entry pages; `prerender.entries` adds dynamic ones, and a broken link fails the build unless `prerender.handleHttpError` says otherwise.",
+          "code": "// src/routes/about/+page.js\nexport const prerender = true;\n\n// src/routes/app/+layout.js\nexport const ssr = false;\n\n// src/routes/legal/+page.js\nexport const csr = false;"
+        },
+        {
+          "kind": "watch",
+          "text": "Press \"Render the snippet\": this preview is only a stand-in component, showing the site name that `src/env.js` would mark as public.",
+          "code": "<script>\n  let { data = { site: 'Inkling' } } = $props();\n</script>\n\n<h1>{data.site}</h1>"
+        },
+        {
+          "kind": "gotcha",
+          "text": "A SvelteKit 2 habit that no longer works in SvelteKit 3: `svelte.config.js` is not supported, so the adapter and other options belong in `sveltekit({ ... })` in `vite.config.js`, and shared code is imported as `#lib/...` with the file extension, not as `$lib`."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Only `src/routes` and `src/app.html` are required. SvelteKit 3 imports shared code as `#lib/...js` (from `package.json` `imports`), reads settings from `src/env.js`, and configures everything, the adapter included, in `vite.config.js`.",
+            "A request goes: cross-site check, `reroute`, route match, `handle`, then `resolve` runs the endpoint, or the action, the loads and the render.",
+            "`prerender`, `ssr` and `csr` choose where a page is rendered; `vite build` plus an adapter produce what you deploy."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "SvelteKit docs: Project structure",
+          "url": "https://svelte.dev/docs/kit/project-structure"
+        },
+        {
+          "title": "SvelteKit docs: Configuration and adapter",
+          "url": "https://svelte.dev/docs/kit/configuration"
+        },
+        {
+          "title": "SvelteKit docs: Hooks",
+          "url": "https://svelte.dev/docs/kit/hooks"
+        },
+        {
+          "title": "SvelteKit docs: Page options",
+          "url": "https://svelte.dev/docs/kit/page-options"
         }
       ]
     }
@@ -4339,6 +4502,28 @@
       "difficulty": 4
     },
     {
+      "id": "svelte-s1-components-f",
+      "conceptIds": [
+        "svelte-components"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "This component is compiled twice: once for the browser, and once to turn the page into HTML on a server. Which statement is true?\n\n```svelte\n<script>\n  let count = $state(0);\n</script>\n\n<button onclick={() => count++}>{count}</button>\n```",
+      "choices": [
+        "After each click the browser build runs the component function again and compares the old and new DOM",
+        "Both builds keep `count` as a signal, so the server can update the page later",
+        "The server build contains the click listener, so the button works before any JavaScript loads",
+        "In the browser build `count` is a signal read with a function call; in the server build it is a plain value"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Ask what the server needs: HTML text for one moment in time, with nothing to track and no one to click."
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "svelte-s1-props-a",
       "conceptIds": [
         "svelte-props"
@@ -5043,6 +5228,25 @@
       "difficulty": 4
     },
     {
+      "id": "svelte-s1-state-proxies-h",
+      "conceptIds": [
+        "svelte-state-proxies"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The page has just loaded. Create is clicked, then Add is clicked. What is the last line the console shows?\n\n```svelte\n<script>\n  let user = $state({ name: 'Ana' });\n  $effect(() => console.log('tags', user.tags?.length));\n</script>\n\n<button onclick={() => (user.tags = [])}>Create</button>\n<button onclick={() => user.tags.push('a')}>Add</button>\n```",
+      "answerKey": {
+        "accept": [
+          "tags 1"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The effect read `user.tags` even while the key was missing, and an array assigned into state later is a proxy too."
+      ],
+      "difficulty": 5
+    },
+    {
       "id": "svelte-s1-derived-a",
       "conceptIds": [
         "svelte-derived"
@@ -5320,6 +5524,52 @@
       "difficulty": 4
     },
     {
+      "id": "svelte-s1-derived-by-g",
+      "conceptIds": [
+        "svelte-derived-by"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The page has just loaded; the four console lines it logged do not count. The user clicks Add three times. How many console lines do the three clicks add in total?\n\n```svelte\n<script>\n  const log = (name, v) => (console.log(name), v);\n  let n = $state(4);\n  const double = $derived(log('double', n * 2));\n  const big = $derived(log('big', double > 10));\n  const label = $derived(log('label', big ? 'BIG' : 'small'));\n  $effect(() => console.log('shows', label));\n</script>\n\n<button onclick={() => n++}>Add</button>\n```",
+      "answerKey": {
+        "accept": [
+          "8"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Follow each click down the chain: a derived value that comes out equal to its old value stops the update there, so the lines after it are not logged."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-derived-by-h",
+      "conceptIds": [
+        "svelte-derived-by"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "The page is freshly loaded each time and logs `cart 2` and `size 2` once. Which single clicks make the console log one more line?\n\n```svelte\n<script>\n  let cart = $state({ items: 2 });\n  let size = $state(2);\n  $effect(() => console.log('cart', cart.items));\n  $effect(() => console.log('size', size));\n</script>\n\n<button onclick={() => (cart.items = 2)}>A</button>\n<button onclick={() => (size = Number('2'))}>B</button>\n<button onclick={() => (cart = { items: 2 })}>C</button>\n<button onclick={() => (cart.items += 1)}>D</button>\n<button onclick={() => (size = '2')}>E</button>\n```",
+      "choices": [
+        "A: `cart.items = 2`",
+        "B: `size = Number('2')`",
+        "C: `cart = { items: 2 }`",
+        "D: `cart.items += 1`",
+        "E: `size = '2'`"
+      ],
+      "answerKey": {
+        "correct": [
+          2,
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "A write counts as a change only when the new value is not `===` the old one; ask which clicks write the very same value."
+      ],
+      "difficulty": 5
+    },
+    {
       "id": "svelte-s1-effects-a",
       "conceptIds": [
         "svelte-effects"
@@ -5565,6 +5815,68 @@
         "The effect has to return a function that stops this run's timer; `id` is the value `setInterval` gave back."
       ],
       "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-effect-phases-f",
+      "conceptIds": [
+        "svelte-effect-phases"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The page has just loaded; the one line it logged does not count. Go is clicked once. How many console lines does the click add in total?\n\n```svelte\n<script>\n  import { tick } from 'svelte';\n  let n = $state(0);\n  $effect(() => console.log('effect', n));\n  async function go() {\n    n++;\n    n++;\n    await tick();\n    n++;\n  }\n</script>\n\n<button onclick={go}>Go</button>\n```",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Svelte runs one update for the writes made before the `await`; the write after the `await` starts a new batch."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-effect-phases-g",
+      "conceptIds": [
+        "svelte-effect-phases"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Go is clicked once, and the timer fires afterwards. (`queueMicrotask(fn)` runs `fn` as a promise callback, right after the current code finishes.) Which lines are logged, in order?\n\n```svelte\n<script>\n  let n = $state(0);\n  let out;\n  function go() {\n    n++;\n    queueMicrotask(() => console.log('queued', out.textContent));\n    console.log('direct', out.textContent);\n    setTimeout(() => console.log('timer', out.textContent), 0);\n  }\n</script>\n\n<button onclick={go}>Go</button>\n<p bind:this={out}>{n}</p>\n```",
+      "choices": [
+        "`direct 0`, `queued 0`, `timer 1`",
+        "`direct 1`, `queued 1`, `timer 1`",
+        "`direct 0`, `timer 1`, `queued 1`",
+        "`direct 0`, `queued 1`, `timer 1`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Svelte queues its page update as a promise callback at the first write, before the `queueMicrotask` call is made."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "svelte-s1-effect-phases-h",
+      "conceptIds": [
+        "svelte-effect-phases"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "`Child.svelte` is not shown. It reads its prop `n` in `$effect(() => console.log('child', n))`. The page has just loaded and Go is clicked once. Which two lines does the click log, in order? Type them as `word number, word number`.\n\n```svelte\n<script>\n  import Child from './Child.svelte';\n  let n = $state(0);\n  $effect(() => console.log('parent', n));\n</script>\n\n<button onclick={() => n++}>Go</button>\n<Child {n} />\n```",
+      "answerKey": {
+        "accept": [
+          "child 1, parent 1",
+          "child 1 parent 1",
+          "child 1,parent 1"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "When one update reaches effects in a component and in its child, the child's effect runs first."
+      ],
+      "difficulty": 5
     },
     {
       "id": "svelte-s1-pitfalls-a",
@@ -7083,6 +7395,34 @@
       "difficulty": 5
     },
     {
+      "id": "svelte-s1-stores-h",
+      "conceptIds": [
+        "svelte-stores"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "The `subscribe` below comes from `createSubscriber`, and components read the live value by calling `subscribe()`. Which statements are true?\n\n```js\nconst subscribe = createSubscriber((update) => {\n  console.log('start');\n  return () => console.log('stop');\n});\n```",
+      "choices": [
+        "With two places in a template reading the value, `start` runs once",
+        "Reading the value inside a click handler runs `start`",
+        "The function `start` returns runs after the last reader is destroyed",
+        "A `$effect` at the top of a `.svelte.js` module works as it does in a component",
+        "Calling the function returned by `$effect.root` stops the effects created inside it",
+        "Effects inside `$effect.root` stop by themselves once nothing uses the module"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "Ask who owns each effect and who is allowed to stop it: a component, the effect that created it, or a function you have to call."
+      ],
+      "difficulty": 5
+    },
+    {
       "id": "svelte-s1-transitions-a",
       "conceptIds": [
         "svelte-transitions"
@@ -7518,17 +7858,19 @@
         "`return { tags: new Set(['a', 'b']) };`",
         "`return { format: (n) => n.toFixed(2) };`",
         "`return { user: new User('Ada') };`, where `User` is a class you wrote",
-        "`return { prices: { lamp: 12, desk: 80 } };`"
+        "`return { prices: { lamp: 12, desk: 80 } };`",
+        "`return { comments: fetchComments() };`, where `fetchComments()` returns a promise"
       ],
       "answerKey": {
         "correct": [
           0,
           1,
-          4
+          4,
+          5
         ]
       },
       "hints": [
-        "A server load result is serialised with devalue: think of what it can encode beyond JSON."
+        "A server load result is serialised with devalue: think of what it can encode beyond JSON, and of what a server load does with a promise it returns."
       ],
       "difficulty": 4
     },
@@ -7701,6 +8043,27 @@
       },
       "hints": [],
       "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-server-h",
+      "conceptIds": [
+        "svelte-server"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Three requests arrive one after another: from Ana, from Bo, then from Ana again. SvelteKit gives each request a new `locals` object. What does the `load` of the third request return? Type `views seen` as two numbers.\n\n```js\n// src/routes/stats/+page.server.js\nlet views = 0;\n\nexport function load({ locals }) {\n  views += 1;\n  locals.seen = (locals.seen ?? 0) + 1;\n  return { views, seen: locals.seen };\n}\n```",
+      "answerKey": {
+        "accept": [
+          "3 1",
+          "3, 1",
+          "3,1"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "A variable at the top of a module is created once, when the server first loads the file; `locals` is created again for every request."
+      ],
+      "difficulty": 5
     },
     {
       "id": "svelte-s1-actions-a",
@@ -8199,6 +8562,214 @@
       },
       "hints": [],
       "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-invalidation-h",
+      "conceptIds": [
+        "svelte-invalidation"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The visitor is on /docs?tab=intro. Which link, followed from there, makes this root layout load run again?\n\n```js\n// src/routes/+layout.js\nexport function load({ url, untrack }) {\n  const tab = url.searchParams.get('tab') ?? 'intro';\n  const where = untrack(() => url.pathname);\n  return { tab, where };\n}\n```",
+      "choices": [
+        "`/guide?tab=intro`, where only the path changes",
+        "`/docs?tab=intro&page=2`, which adds a parameter the load never reads",
+        "`/docs?tab=intro#top`, where only the hash changes",
+        "`/docs?tab=api`, where the value of `tab` changes"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "A load reruns when something it tracked changed: the path is read through `untrack`, so only the `tab` value is left to watch."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "svelte-s1-project-a",
+      "conceptIds": [
+        "svelte-project"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A script calls `fetch('/api/orders', { method: 'POST', body })` and expects JSON back. Which file runs?\n\n```\nsrc/routes/\n├── +page.svelte\n├── orders/\n│   ├── +page.svelte\n│   ├── +page.server.js\n│   └── +error.svelte\n└── api/\n    └── orders/\n        └── +server.js\n```",
+      "choices": [
+        "src/routes/api/orders/+server.js",
+        "src/routes/orders/+page.server.js",
+        "src/routes/orders/+page.svelte",
+        "src/routes/+page.svelte"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Look for the file whose job is to answer with data instead of a page, in the folder that matches the address."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "svelte-s1-project-b",
+      "conceptIds": [
+        "svelte-project"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about a SvelteKit 3 project are true?",
+      "choices": [
+        "A file `static/robots.txt` is served at /robots.txt as it is",
+        "The `.svelte-kit` folder is generated, and can be deleted",
+        "The adapter is set in `svelte.config.js`",
+        "A `+page.svelte` may import from `src/lib/server`",
+        "Every project needs a `src/hooks.server.js` file"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Only src/routes and src/app.html are required; ask which of the others generates files, serves files, or is optional."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "svelte-s1-project-c",
+      "conceptIds": [
+        "svelte-project"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This module sits in a SvelteKit 3 project whose `package.json` maps `#lib/*` to `./src/lib/*`, and it fails to load. Click the line responsible.\n\n```js\n// src/routes/cart/cart.js\nimport { price } from '#lib/format';\nimport { items } from './items.js';\n\nexport const total = items.reduce((sum, n) => sum + n, 0);\nconsole.log(price(total));\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "Subpath imports through package.json are resolved as in Node, which does not guess a file extension."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-project-d",
+      "conceptIds": [
+        "svelte-project"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "The browser code must be able to read `SITE_NAME` with `import { SITE_NAME } from '$app/env/public'`, while `DATABASE_URL` stays private. Fill the blank.\n\n```js\n// src/env.js\nimport { defineEnvVars } from '@sveltejs/kit/env';\n\nexport const variables = defineEnvVars({\n  DATABASE_URL: {},\n  SITE_NAME: { ___: true },\n});\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "public"
+          ]
+        ]
+      },
+      "hints": [
+        "The docs mark a variable as safe for the browser with one option in its object."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "svelte-s1-project-e",
+      "conceptIds": [
+        "svelte-project"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "A visitor requests /orders/7, which matches `src/routes/orders/[id]/+page.server.js`. Which statements about the request are true?",
+      "choices": [
+        "`handle` runs before the page's `load`",
+        "`reroute` runs before `handle`",
+        "Inside `handle`, `event.route.id` already names the matched route",
+        "`handleError` runs before `load`",
+        "A cross-site form post is refused only after `handle` has run",
+        "Files in `static/` pass through `handle` like pages do"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Order the steps: origin check, address handling, route matching, then the hook that wraps the rest."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-project-f",
+      "conceptIds": [
+        "svelte-project"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "One folder holds both a `+page.svelte` and a `+server.js` that exports `GET` and `DELETE`. A browser opens the address, and a script later sends a DELETE request to it. Which file answers each?",
+      "choices": [
+        "`+server.js` answers both requests",
+        "The page answers both requests",
+        "SvelteKit answers 404, because two files claim the address",
+        "The page answers the browser; `+server.js` answers the DELETE"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Decide which kinds of request a page can answer at all, and which request the browser sends when you open an address."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-project-g",
+      "conceptIds": [
+        "svelte-project"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A site is deployed with `adapter-static`, and every page must be written as an HTML file at build time. Which line in `src/routes/+layout.js` does that?",
+      "choices": [
+        "`export const ssr = false;`",
+        "`export const trailingSlash = 'always';`",
+        "`export const prerender = true;`",
+        "`export const csr = false;`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "One option renders a page once, at build time, and saves the result; another saves only an empty shell."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "svelte-s1-project-h",
+      "conceptIds": [
+        "svelte-project"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about page options are true?",
+      "choices": [
+        "With `csr = false` the page ships no JavaScript, so links from it load whole new pages",
+        "With `ssr = false` in the root layout, the app renders only in the browser",
+        "A page that exports `actions` can be prerendered",
+        "A page with `prerender = true` is rendered again on the server for every visitor",
+        "Reading `url.searchParams` in the load of a prerendered page is forbidden",
+        "With `csr = false`, `use:enhance` still improves the form"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          4
+        ]
+      },
+      "hints": [
+        "Prerendering happens once, at build time, so nothing that depends on a visitor can be part of it."
+      ],
+      "difficulty": 5
     },
     {
       "id": "svelte-s2-cart-q1",
@@ -10778,7 +11349,7 @@
       "blurb": "State across components, and across time.",
       "needs": {
         "language": "js",
-        "upTo": 4
+        "upTo": 5
       }
     },
     {

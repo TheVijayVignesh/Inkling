@@ -4,7 +4,7 @@ export const chapters = [
   { n: 1, title: 'Components and state', blurb: 'Splitting a page into parts, and giving them state and events.', needs: { language: 'js', upTo: 3 } },
   { n: 2, title: 'Reactivity', blurb: 'What updates, when, and why.', needs: { language: 'js', upTo: 3 } },
   { n: 3, title: 'Template logic', blurb: 'Branches, lists, forms and reusable markup.', needs: { language: 'js', upTo: 4 } },
-  { n: 4, title: 'Sharing and lifecycle', blurb: 'State across components, and across time.', needs: { language: 'js', upTo: 4 } },
+  { n: 4, title: 'Sharing and lifecycle', blurb: 'State across components, and across time.', needs: { language: 'js', upTo: 5 } },
   { n: 5, title: 'SvelteKit', blurb: 'From component to app.', needs: { language: 'js', upTo: 5 } },
 ];
 
@@ -46,4 +46,5 @@ export const concepts = [
   { id: 'svelte-actions', chapter: 5 },
   { id: 'svelte-errors', chapter: 5 },
   { id: 'svelte-invalidation', chapter: 5 },
+  { id: 'svelte-project', chapter: 5, new: true, title: 'A SvelteKit project', prerequisites: ['svelte-invalidation'] },
 ];

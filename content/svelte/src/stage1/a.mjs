@@ -53,6 +53,12 @@ const ticketApp = `<script>
 <Ticket />
 <Ticket />`;
 
+const compileCounter = `<script>
+  let count = $state(0);
+</script>
+
+<button onclick={() => count++}>{count}</button>`;
+
 const moduleCounter = `<script module>
   let clicks = $state(0);
 </script>
@@ -320,6 +326,14 @@ const tallyClass = (add) => `<script>
 <button onclick={tally.add}>Add</button>
 <p>{tally.count}</p>`;
 
+const tagsApp = `<script>
+  let user = $state({ name: 'Ana' });
+  $effect(() => console.log('tags', user.tags?.length));
+</script>
+
+<button onclick={() => (user.tags = [])}>Create</button>
+<button onclick={() => user.tags.push('a')}>Add</button>`;
+
 // ---------- svelte-derived ----------
 const cart = `<script>
   let lines = $state([
@@ -477,6 +491,29 @@ const rankSort = `<script>
 
 <p>{ranked.join(' ')}</p>`;
 
+const gateChain = `<script>
+  const log = (name, v) => (console.log(name), v);
+  let n = $state(4);
+  const double = $derived(log('double', n * 2));
+  const big = $derived(log('big', double > 10));
+  const label = $derived(log('label', big ? 'BIG' : 'small'));
+  $effect(() => console.log('shows', label));
+</script>
+
+<button onclick={() => n++}>Add</button>`;
+const writeGate = `<script>
+  let cart = $state({ items: 2 });
+  let size = $state(2);
+  $effect(() => console.log('cart', cart.items));
+  $effect(() => console.log('size', size));
+</script>
+
+<button onclick={() => (cart.items = 2)}>A</button>
+<button onclick={() => (size = Number('2'))}>B</button>
+<button onclick={() => (cart = { items: 2 })}>C</button>
+<button onclick={() => (cart.items += 1)}>D</button>
+<button onclick={() => (size = '2')}>E</button>`;
+
 // ---------- svelte-effects ----------
 const saveEffect = `<script>
   let count = $state(0);
@@ -561,6 +598,46 @@ const rawList = `<script>
 <button onclick={() => (list = [...list, 4])}>Replace</button>`;
 
 // ---------- svelte-effect-phases ----------
+const batchTick = `<script>
+  import { tick } from 'svelte';
+  let n = $state(0);
+  $effect(() => console.log('effect', n));
+  async function go() {
+    n++;
+    n++;
+    await tick();
+    n++;
+  }
+</script>
+
+<button onclick={go}>Go</button>`;
+const microOrder = `<script>
+  let n = $state(0);
+  let out;
+  function go() {
+    n++;
+    queueMicrotask(() => console.log('queued', out.textContent));
+    console.log('direct', out.textContent);
+    setTimeout(() => console.log('timer', out.textContent), 0);
+  }
+</script>
+
+<button onclick={go}>Go</button>
+<p bind:this={out}>{n}</p>`;
+const childOrderApp = `<script>
+  import Child from './Child.svelte';
+  let n = $state(0);
+  $effect(() => console.log('parent', n));
+</script>
+
+<button onclick={() => n++}>Go</button>
+<Child {n} />`;
+const childOrderChild = `<script>
+  let { n } = $props();
+  $effect(() => console.log('child', n));
+</script>
+
+<p>{n}</p>`;
 const roomEffect = `<script>
   let room = $state('lobby');
 
@@ -726,6 +803,30 @@ export default [
           actions: [{ click: 'button:nth-of-type(1)' }],
           fix: { line: 1, text: '<script>' },
           intended: { texts: ['0 0', '1 0'] },
+        },
+      },
+      {
+        key: 'f',
+        type: 'mcq',
+        prompt: `This component is compiled twice: once for the browser, and once to turn the page into HTML on a server. Which statement is true?\n\n${F(compileCounter)}`,
+        choices: [
+          'After each click the browser build runs the component function again and compares the old and new DOM',
+          'Both builds keep \`count\` as a signal, so the server can update the page later',
+          'The server build contains the click listener, so the button works before any JavaScript loads',
+          'In the browser build \`count\` is a signal read with a function call; in the server build it is a plain value',
+        ],
+        answerKey: { correct: 3 },
+        difficulty: 4,
+        hints: ['Ask what the server needs: HTML text for one moment in time, with nothing to track and no one to click.'],
+        verify: {
+          checks: [
+            {
+              module: "import { compile } from 'svelte/compiler';\nconst src = '<script>\\n  let count = $state(0);\\n</script>\\n\\n<button onclick={() => count++}>{count}</button>';\nconst client = compile(src, { generate: 'client', filename: 'A.svelte' }).js.code;\nconst server = compile(src, { generate: 'server', filename: 'A.svelte' }).js.code;\nconsole.log(client.includes('$.state(0)'), client.includes('$.get(count)'), server.includes('let count = 0;'), server.includes('$.state'), server.includes('click'));",
+              output: 'true true true false false',
+            },
+            // the component function runs once, however often it is clicked
+            { files: { 'App.svelte': "<script>\n  let count = $state(0);\n  console.log('ran');\n</script>\n\n<button onclick={() => count++}>{count}</button>" }, actions: [{ click: 'button' }, { click: 'button' }], logs: 'ran' },
+          ],
         },
       },
     ],
@@ -1249,6 +1350,17 @@ export default [
           intended: { texts: ['Add 0', 'Add 1'] },
         },
       },
+      {
+        key: 'h',
+        type: 'short_answer',
+        prompt: `The page has just loaded. Create is clicked, then Add is clicked. What is the last line the console shows?\n\n${F(tagsApp)}`,
+        answerKey: { accept: ['tags 1'], match: 'text' },
+        difficulty: 5,
+        hints: ['The effect read \`user.tags\` even while the key was missing, and an array assigned into state later is a proxy too.'],
+        verify: {
+          checks: [{ files: { 'App.svelte': tagsApp }, actions: [{ click: 'button:nth-of-type(1)' }, { click: 'button:nth-of-type(2)' }], logs: 'tags undefined\ntags 0\ntags 1' }],
+        },
+      },
     ],
   },
   // =====================================================================
@@ -1444,6 +1556,37 @@ export default [
         verify: {
           fix: { line: 3, text: '  let ranked = $derived(scores.toSorted((a, b) => a - b));' },
           intended: { text: '10 20 30' },
+        },
+      },
+      {
+        key: 'g',
+        type: 'short_answer',
+        prompt: `The page has just loaded; the four console lines it logged do not count. The user clicks Add three times. How many console lines do the three clicks add in total?\n\n${F(gateChain)}`,
+        answerKey: { accept: ['8'], match: 'number' },
+        difficulty: 4,
+        hints: ['Follow each click down the chain: a derived value that comes out equal to its old value stops the update there, so the lines after it are not logged.'],
+        verify: {
+          checks: [
+            {
+              files: { 'App.svelte': gateChain },
+              actions: [{ click: 'button' }, { click: 'button' }, { click: 'button' }],
+              logs: 'double\nbig\nlabel\nshows small\ndouble\nbig\ndouble\nbig\nlabel\nshows BIG\ndouble\nbig',
+            },
+            // the lines after the four logged at load (counted from the run above)
+            { js: "const lines = 'double\\nbig\\nlabel\\nshows small\\ndouble\\nbig\\ndouble\\nbig\\nlabel\\nshows BIG\\ndouble\\nbig'.split('\\n');\nconsole.log(lines.length - 4);", output: '8' },
+          ],
+        },
+      },
+      {
+        key: 'h',
+        type: 'multi_select',
+        prompt: `The page is freshly loaded each time and logs \`cart 2\` and \`size 2\` once. Which single clicks make the console log one more line?\n\n${F(writeGate)}`,
+        choices: ['A: \`cart.items = 2\`', 'B: \`size = Number(\'2\')\`', 'C: \`cart = { items: 2 }\`', 'D: \`cart.items += 1\`', 'E: \`size = \'2\'\`'],
+        answerKey: { correct: [2, 3, 4] },
+        difficulty: 5,
+        hints: ['A write counts as a change only when the new value is not \`===\` the old one; ask which clicks write the very same value.'],
+        verify: {
+          checks: [1, 2, 3, 4, 5].map((i) => ({ files: { 'App.svelte': writeGate }, actions: [{ click: `button:nth-of-type(${i})` }], logs: ['cart 2\nsize 2', 'cart 2\nsize 2', 'cart 2\nsize 2\ncart 2', 'cart 2\nsize 2\ncart 3', 'cart 2\nsize 2\nsize 2'][i - 1] })),
         },
       },
     ],
@@ -1692,6 +1835,48 @@ console.log(seen.join(' '));`,
         difficulty: 4,
         hints: ['The effect has to return a function that stops this run\'s timer; `id` is the value `setInterval` gave back.'],
         verify: { actions: [{ wait: 70 }, { click: 'button' }, { wait: 110 }], logs: 'beat 50' },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: `The page has just loaded; the one line it logged does not count. Go is clicked once. How many console lines does the click add in total?\n\n${F(batchTick)}`,
+        answerKey: { accept: ['2'], match: 'number' },
+        difficulty: 4,
+        hints: ['Svelte runs one update for the writes made before the \`await\`; the write after the \`await\` starts a new batch.'],
+        verify: {
+          checks: [
+            { files: { 'App.svelte': batchTick }, actions: [{ click: 'button' }], logs: 'effect 0\neffect 2\neffect 3' },
+            { js: "const lines = 'effect 0\\neffect 2\\neffect 3'.split('\\n');\nconsole.log(lines.length - 1);", output: '2' },
+          ],
+        },
+      },
+      {
+        key: 'g',
+        type: 'mcq',
+        prompt: `Go is clicked once, and the timer fires afterwards. (\`queueMicrotask(fn)\` runs \`fn\` as a promise callback, right after the current code finishes.) Which lines are logged, in order?\n\n${F(microOrder)}`,
+        choices: [
+          '\`direct 0\`, \`queued 0\`, \`timer 1\`',
+          '\`direct 1\`, \`queued 1\`, \`timer 1\`',
+          '\`direct 0\`, \`timer 1\`, \`queued 1\`',
+          '\`direct 0\`, \`queued 1\`, \`timer 1\`',
+        ],
+        answerKey: { correct: 3 },
+        difficulty: 5,
+        hints: ['Svelte queues its page update as a promise callback at the first write, before the \`queueMicrotask\` call is made.'],
+        verify: {
+          checks: [{ files: { 'App.svelte': microOrder }, actions: [{ click: 'button' }, { wait: 40 }], logs: 'direct 0\nqueued 1\ntimer 1' }],
+        },
+      },
+      {
+        key: 'h',
+        type: 'short_answer',
+        prompt: `\`Child.svelte\` is not shown. It reads its prop \`n\` in \`$effect(() => console.log('child', n))\`. The page has just loaded and Go is clicked once. Which two lines does the click log, in order? Type them as \`word number, word number\`.\n\n${F(childOrderApp)}`,
+        answerKey: { accept: ['child 1, parent 1', 'child 1 parent 1', 'child 1,parent 1'], match: 'text' },
+        difficulty: 5,
+        hints: ['When one update reaches effects in a component and in its child, the child\'s effect runs first.'],
+        verify: {
+          checks: [{ files: { 'App.svelte': childOrderApp, 'Child.svelte': childOrderChild }, actions: [{ click: 'button' }], logs: 'child 0\nparent 0\nchild 1\nparent 1' }],
+        },
       },
     ],
   },
