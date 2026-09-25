@@ -4,7 +4,7 @@
   import type { Study } from './study.svelte';
   import { ancestors, buildTree, visibleRows, type TreeNode } from './tree';
 
-  let { study }: { study: Study } = $props();
+  let { study, onopen }: { study: Study; /** Called when a file is opened from the tree. */ onopen?: () => void } = $props();
 
   const tree = $derived(buildTree(Object.keys(study.repo.files)));
   const allFolders = (nodes: TreeNode[]): string[] =>
@@ -51,7 +51,10 @@
   function activate(path: string, type: 'file' | 'folder', focusEditor = true) {
     focused = path;
     if (type === 'folder') toggle(path);
-    else study.open(path, focusEditor);
+    else {
+      onopen?.();
+      study.open(path, focusEditor);
+    }
   }
 
   function onkeydown(e: KeyboardEvent, i: number) {
@@ -126,7 +129,7 @@
     padding: 4px 8px;
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
-    background: var(--panel);
+    background: var(--field);
     color: var(--ink);
   }
   ul {

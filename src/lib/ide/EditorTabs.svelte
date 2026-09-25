@@ -88,6 +88,9 @@
     background: var(--panel);
     flex: none;
   }
+  .tab:not(.selected):hover {
+    background: var(--locked);
+  }
   .tab.selected {
     color: var(--on-fill);
     background: var(--reward);
@@ -106,6 +109,11 @@
     padding: 4px 6px 4px 0;
     font-size: 16px;
     line-height: 1;
+  }
+  .tab .close:hover {
+    color: var(--on-fill);
+    background: var(--info);
+    border-radius: var(--radius);
   }
   .crumbs ol {
     list-style: none;

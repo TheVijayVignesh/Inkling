@@ -7,6 +7,7 @@
   import { Study } from '../lib/ide/study.svelte';
   import { loadSession } from '../lib/ide/session';
   import TopBar from '../lib/ui/TopBar.svelte';
+  import { InkButton } from '../lib/ui';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import { createContentLoader } from '../lib/content/loader';
   import { createProgressStore } from '../lib/store/db';
@@ -23,7 +24,7 @@
   let repoIds = $state<string[]>([]);
   let questions = $state<Question[]>([]);
   let study = $state<Study | null>(null);
-  let error = $state<string | null>(null);
+  let failed = $state(false);
   let briefing = $state<RepoBriefing | null>(null);
   let briefingLessons = $state<{ id: string; title: string }[]>([]);
   let briefingOpen = $state(false);
@@ -37,7 +38,7 @@
 
   async function load(requested: string) {
     study = null;
-    error = null;
+    failed = false;
     briefing = null;
     briefingOpen = false;
     try {
@@ -71,7 +72,8 @@
         markBriefingSeen(id);
       }
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      console.error('Could not open the repo', e);
+      failed = true;
     }
   }
 
@@ -85,15 +87,21 @@
     <div class="screen-head">
       <h1 class="screen-title display">The Study</h1>
       <!-- In the header so the briefing can be reopened at any point, whatever the panes show. -->
-      {#if briefing}<button type="button" class="briefing" onclick={() => (briefingOpen = true)}>Briefing</button>{/if}
+      {#if briefing}<InkButton size="sm" onclick={() => (briefingOpen = true)}>Briefing</InkButton>{/if}
     </div>
     <HeaderProgress />
   </TopBar>
   <main class="main">
-    {#if error}
-      <p role="alert" class="error">Could not open the repo: {error}</p>
+    {#if failed}
+      <div class="notice" role="alert">
+        <p>We couldn’t open this repo. Check your connection and try again, or head back to the start.</p>
+        <div class="actions">
+          <InkButton size="sm" onclick={() => load(repoId)}>Retry</InkButton>
+          <a href="#/">Back to Home</a>
+        </div>
+      </div>
     {:else if !study}
-      <p class="loading">Loading…</p>
+      <p class="notice" role="status">Loading the repo…</p>
     {:else}
       {@const s = study}
       <Workspace study={s} {repoIds} rightTitle="Task">
@@ -133,18 +141,6 @@
     gap: 12px;
     margin-right: auto;
   }
-  .briefing {
-    font: inherit;
-    font-family: var(--font-ui);
-    font-weight: 700;
-    color: var(--on-fill);
-    background: var(--info);
-    border: var(--border-thin) solid var(--ink);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-small);
-    padding: 4px 12px;
-    cursor: pointer;
-  }
   .screen-title {
     margin: 0;
     font-size: 24px;
@@ -154,12 +150,21 @@
     flex: 1;
     min-height: 0;
   }
-  .error,
-  .loading {
+  .notice {
     margin: 16px;
     padding: 8px 12px;
     background: var(--panel);
     border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
     display: inline-block;
+  }
+  .notice p {
+    margin: 0 0 8px;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
   }
 </style>

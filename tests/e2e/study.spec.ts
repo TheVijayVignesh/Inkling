@@ -9,7 +9,7 @@ const editor = (page: Page) => page.locator('.cm-content');
 
 async function openStudy(page: Page) {
   await page.goto('/#/ide');
-  await expect(page.getByRole('tree', { name: 'Files' })).toBeVisible(); // loaded (don't reload mid-preload)
+  await expect(page.getByRole('tree', { name: 'Files', includeHidden: true })).toBeAttached(); // loaded (don't reload mid-preload); on narrow screens it sits on a hidden tab
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(activeTab(page)).toHaveText('index.js');
@@ -93,9 +93,10 @@ test('definition, references and back/forward history', async ({ page }) => {
   await expect(activeTab(page)).toHaveText('cart.js');
   await expect(page.getByTestId('study-status')).toHaveText('Definition of createCart: src/cart.js:4');
 
-  await page.keyboard.press('Control+Minus');
+  // Alt+Arrow, not Ctrl+-: that is browser zoom-out on Windows and Linux.
+  await page.keyboard.press('Alt+ArrowLeft');
   await expect(activeTab(page)).toHaveText('index.js');
-  await page.keyboard.press('Control+Shift+Minus');
+  await page.keyboard.press('Alt+ArrowRight');
   await expect(activeTab(page)).toHaveText('cart.js');
 
   // Mod+click on an imported name jumps to its file.
@@ -380,4 +381,56 @@ test('the console can import repo files', async ({ page }) => {
   await page.getByLabel('JavaScript to run').fill("import { formatPrice } from './src/format.js';\nconsole.log(formatPrice(1146), formatPrice(-5));");
   await page.keyboard.press('ControlOrMeta+Enter');
   await expect(page.locator('#bpanel-console .run').last().getByTestId('run-output')).toHaveText('$11.46 $-1.-5');
+});
+
+test('key hints name the real modifier, never the placeholder "Mod"', async ({ page }) => {
+  await openStudy(page);
+  await expect(page.getByLabel('Search all files')).toHaveAttribute('placeholder', /^Search all files \((⌘|Ctrl\+)Shift\+F\)$/);
+  await page.getByRole('tab', { name: 'Console' }).click();
+  await expect(page.locator('#bpanel-console')).not.toContainText('Mod+');
+  await expect(page.getByRole('button', { name: 'Back' })).toHaveAttribute('title', /Alt\+←/);
+});
+
+test('pane sizes: a small window shrinks the layout for the moment, not for good', async ({ page }) => {
+  await openStudy(page);
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('learning.ide.panes.v1') ?? '{}'));
+  const width = (id: string) => page.locator(id).evaluate((el) => el.getBoundingClientRect().width);
+  await page.getByRole('separator', { name: 'Resize task panel' }).focus();
+  await page.keyboard.press('End');
+  await expect.poll(async () => (await saved()).right).toBe(560);
+
+  await page.setViewportSize({ width: 900, height: 700 });
+  await expect.poll(() => width('#ide-right')).toBeLessThan(540);
+  expect((await saved()).right).toBe(560); // the wanted size is what is remembered
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect.poll(() => width('#ide-right')).toBeGreaterThan(540);
+});
+
+test.describe('narrow screens', () => {
+  test.use({ viewport: { width: 600, height: 800 } });
+
+  test('one pane at a time behind a tab strip; opening a file shows the code', async ({ page }) => {
+    await openStudy(page);
+    const strip = page.getByRole('tablist', { name: 'Study panes' });
+    await expect(strip.getByRole('tab')).toHaveText(['Files', 'Code', 'Task', 'Tools']);
+    await expect(page.getByRole('separator')).toHaveCount(0);
+    await expect(strip.getByRole('tab', { name: 'Code' })).toHaveAttribute('aria-selected', 'true');
+    await expect(editor(page)).toBeVisible();
+    await expect(page.getByRole('tree', { name: 'Files' })).toBeHidden();
+
+    await strip.getByRole('tab', { name: 'Files' }).click();
+    await expect(page.getByRole('tree', { name: 'Files' })).toBeVisible();
+    await expect(editor(page)).toBeHidden();
+    await page.getByRole('tree', { name: 'Files' }).getByRole('treeitem', { name: 'catalog.js' }).click();
+    await expect(strip.getByRole('tab', { name: 'Code' })).toHaveAttribute('aria-selected', 'true');
+    await expect(activeTab(page)).toHaveText('catalog.js');
+
+    // Arrow keys move between the tabs.
+    await strip.getByRole('tab', { name: 'Code' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(strip.getByRole('tab', { name: 'Task' })).toBeFocused();
+    await expect(page.getByRole('list', { name: 'Questions' })).toBeVisible();
+    await page.screenshot({ path: shot('study-narrow.png') });
+  });
 });

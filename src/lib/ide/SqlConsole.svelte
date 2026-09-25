@@ -5,6 +5,8 @@
   import { onDestroy } from 'svelte';
   import { SqlSession, SQL_TIMEOUT_MS, type SqlRun, type SqlSetupResult } from '../runner/sql';
   import SqlResults from './SqlResults.svelte';
+  import { InkButton } from '../ui';
+  import { modEnter } from './keys';
 
   let {
     files,
@@ -73,13 +75,28 @@
     }
   }
 
+  let resetting = $state(false);
+  let resetNote = $state<{ ok: boolean; text: string } | null>(null);
+  let noteTimer: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => clearTimeout(noteTimer));
+
   async function reset() {
+    if (running) return;
     running = true;
+    resetting = true;
+    clearTimeout(noteTimer);
+    resetNote = null;
     try {
       built = await session.reset();
       history = [];
+      resetNote = { ok: true, text: 'Database rebuilt.' };
+      noteTimer = setTimeout(() => (resetNote = null), 4000);
+    } catch (e) {
+      console.error('SQL reset failed', e);
+      resetNote = { ok: false, text: 'Could not rebuild the database. Try Reset database again, or reload the page.' };
     } finally {
       running = false;
+      resetting = false;
     }
   }
 
@@ -101,7 +118,7 @@
   <details class="help" data-testid="console-help">
     <summary>How to use the SQL console</summary>
     <ul>
-      <li>Type SQL and press <strong>Run</strong> (or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd>). Several statements run in order; each one that returns rows shows a table.</li>
+      <li>Type SQL and press <strong>Run</strong> (or <kbd>{modEnter}</kbd>). Several statements run in order; each one that returns rows shows a table.</li>
       {#if setup.length}
         <li>The database is PostgreSQL 18 running in your browser, already built from this repo’s setup files ({setup.join(', ')}). Query its tables and views, call its functions, or change rows to test a hypothesis.</li>
       {:else}
@@ -124,7 +141,7 @@
       </div>
     {:else}
       <p class="empty">
-        {#if setup.length}Try <code>\dt</code> to see the tables, then query one.{:else}Type SQL and press Run (Mod+Enter).{/if}
+        {#if setup.length}Try <code>\dt</code> to see the tables, then query one.{:else}Type SQL and press Run ({modEnter}).{/if}
         The first run starts the database (a few seconds).
       </p>
     {/each}
@@ -133,12 +150,12 @@
     <label class="visually-hidden" for="sql-input">SQL to run</label>
     <textarea id="sql-input" rows="4" bind:value={code} {onkeydown} spellcheck="false" placeholder={setup.length ? 'SELECT * FROM …;' : 'CREATE TABLE …; SELECT …;'}></textarea>
     <div class="buttons">
-      <button type="button" class="run-btn" onclick={() => exec(code)} disabled={running || !code.trim()}>{running ? 'Running…' : 'Run'}</button>
-      <button type="button" onclick={() => (history = [])} disabled={!history.length}>Clear</button>
+      <InkButton size="sm" variant="primary" onclick={() => exec(code)} disabled={running || !code.trim()}>{running && !resetting ? 'Running…' : 'Run'}</InkButton>
+      <InkButton size="sm" onclick={() => (history = [])} disabled={!history.length}>Clear</InkButton>
     </div>
   </div>
   <div class="tools">
-    {#if snippet}<button type="button" onclick={() => (code = snippet)}>Copy the snippet in</button>{/if}
+    {#if snippet}<InkButton size="sm" onclick={() => (code = snippet)}>Copy the snippet in</InkButton>{/if}
     {#if sqlFiles.length}
       <label>
         Run a repo file
@@ -147,9 +164,12 @@
           {#each sqlFiles as f (f)}<option value={f}>{f}</option>{/each}
         </select>
       </label>
-      <button type="button" disabled={!pick || running} onclick={() => exec(`\\i ${pick}`)}>Run file</button>
+      <InkButton size="sm" disabled={!pick || running} onclick={() => exec(`\\i ${pick}`)}>Run file</InkButton>
     {/if}
-    <button type="button" onclick={reset} disabled={running} data-testid="sql-reset">Reset database</button>
+    <InkButton size="sm" onclick={reset} disabled={running} data-testid="sql-reset">{resetting ? 'Resetting…' : 'Reset database'}</InkButton>
+    {#if resetNote}
+      <span class="note" class:bad={!resetNote.ok} role={resetNote.ok ? 'status' : 'alert'}>{resetNote.text}</span>
+    {/if}
   </div>
 </div>
 
@@ -255,24 +275,16 @@
   select {
     font: inherit;
     max-width: 260px;
-  }
-  button {
-    font: inherit;
-    font-size: 14px;
-    color: var(--on-fill);
-    background: var(--info);
+    color: var(--ink);
+    background: var(--field);
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
-    padding: 3px 12px;
-    cursor: pointer;
   }
-  .run-btn {
-    background: var(--reward);
+  .note {
+    border-left: 4px solid var(--info);
+    padding: 2px 8px;
   }
-  button:disabled {
-    color: var(--ink);
-    background: var(--panel);
-    border-style: dashed;
-    cursor: not-allowed;
+  .note.bad {
+    border-color: var(--boss);
   }
 </style>

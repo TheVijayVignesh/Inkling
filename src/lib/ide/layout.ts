@@ -15,6 +15,13 @@ export const LIMITS: Record<keyof PaneSizes, { min: number; max: number }> = {
   bottom: { min: 96, max: 480 },
 };
 
+// Grid geometry shared with IdeShell: gutter between panes, the smallest the editor may get, the shell's padding.
+export const SPLIT = 14;
+export const MIN_CENTER_W = 280;
+export const MIN_CENTER_H = 160;
+export const PAD_X = 30;
+export const PAD_Y = 30;
+
 const KEY = 'learning.ide.panes.v1';
 
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>;
@@ -54,4 +61,31 @@ export function saveSizes(sizes: PaneSizes, storage: Storage | undefined = defau
   } catch {
     // Not persisting is acceptable; the layout still works for this session.
   }
+}
+
+export interface Fit {
+  /** What the grid uses: the wanted sizes, shrunk to what the window can hold. */
+  sizes: PaneSizes;
+  /** The most each pane may grow to right now (for the splitters). */
+  max: PaneSizes;
+}
+
+/**
+ * Fits the sizes the user wants into a shell of this size. Only the result is shrunk, never the wanted sizes, so
+ * a visit in a small window doesn't change the saved layout. A 0 width or height means "not measured yet".
+ * The left pane yields first, then the right; the editor keeps MIN_CENTER_W × MIN_CENTER_H.
+ */
+export function fitSizes(wanted: PaneSizes, shell: { width: number; height: number }): Fit {
+  const roomW = shell.width ? shell.width - PAD_X - 2 * SPLIT - MIN_CENTER_W : Infinity;
+  const roomH = shell.height ? shell.height - PAD_Y - SPLIT - MIN_CENTER_H : Infinity;
+  const cap = (pane: keyof PaneSizes, room: number) => Math.max(LIMITS[pane].min, Math.min(LIMITS[pane].max, room));
+  const fit = (pane: keyof PaneSizes, v: number, room: number) => Math.round(Math.max(LIMITS[pane].min, Math.min(v, cap(pane, room))));
+
+  const right = fit('right', wanted.right, roomW - LIMITS.left.min);
+  const left = fit('left', wanted.left, roomW - right);
+  const bottom = fit('bottom', wanted.bottom, roomH);
+  return {
+    sizes: { left, right, bottom },
+    max: { left: cap('left', roomW - right), right: cap('right', roomW - left), bottom: cap('bottom', roomH) },
+  };
 }

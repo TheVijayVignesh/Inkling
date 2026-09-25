@@ -4,6 +4,8 @@
   import type { Study, BottomTab } from './study.svelte';
   import { searchFiles } from './search';
   import ConsolePanel from './ConsolePanel.svelte';
+  import { InkButton } from '../ui';
+  import { mod } from './keys';
 
   let { study, searchInput = $bindable() }: { study: Study; searchInput?: HTMLInputElement } = $props();
 
@@ -71,7 +73,7 @@
   <div class="panel" role="tabpanel" id="bpanel-search" aria-labelledby="btab-search" hidden={study.bottomTab !== 'search'}>
     <div class="search-row">
       <label class="visually-hidden" for="global-search">Search all files</label>
-      <input id="global-search" type="search" placeholder="Search all files (Mod+Shift+F)" bind:value={query} bind:this={searchInput} autocomplete="off" />
+      <input id="global-search" type="search" placeholder="Search all files ({mod}Shift+F)" bind:value={query} bind:this={searchInput} autocomplete="off" />
       <label class="check"><input type="checkbox" bind:checked={caseSensitive} /> Match case</label>
     </div>
     {#if query}
@@ -138,9 +140,9 @@
       <ul class="pins" aria-label="Pins" bind:this={pinList}>
         {#each study.pins as p (p.id)}
           <li data-pin={p.id}>
-            <button type="button" class="loc-btn" onclick={() => study.goTo({ file: p.file, line: p.range[0], toLine: p.range[1] })}>
+            <InkButton size="sm" style="flex: none" onclick={() => study.goTo({ file: p.file, line: p.range[0], toLine: p.range[1] })}>
               {p.file}, {lineLabel(p.range)}
-            </button>
+            </InkButton>
             <label class="visually-hidden" for="pin-note-{p.id}">Note for {p.file}, {lineLabel(p.range)}</label>
             <input
               id="pin-note-{p.id}"
@@ -151,8 +153,11 @@
               onchange={(e) => study.setPinNote(p.id, e.currentTarget.value)}
               onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
             />
-            <button type="button" class="remove" aria-label="Remove pin {p.file}, {lineLabel(p.range)}" onclick={() => study.removePin(p.id)}
-              >Remove</button
+            <InkButton
+              size="sm"
+              style="flex: none"
+              aria-label="Remove pin {p.file}, {lineLabel(p.range)}"
+              onclick={() => study.removePin(p.id)}>Remove</InkButton
             >
           </li>
         {/each}
@@ -188,6 +193,9 @@
     padding: 3px 10px;
     cursor: pointer;
   }
+  .tabs button:hover:not([aria-selected='true']) {
+    background: var(--locked);
+  }
   .tabs button[aria-selected='true'] {
     color: var(--on-fill);
     background: var(--reward);
@@ -214,7 +222,7 @@
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
     color: var(--ink);
-    background: var(--panel);
+    background: var(--field);
   }
   input[type='search'] {
     flex: 1;
@@ -284,24 +292,5 @@
   .pins input {
     flex: 1;
     min-width: 120px;
-  }
-  .loc-btn,
-  .remove {
-    font: inherit;
-    font-size: 14px;
-    color: var(--ink);
-    border: var(--border-thin) solid var(--ink);
-    border-radius: var(--radius);
-    padding: 3px 8px;
-    cursor: pointer;
-    flex: none;
-  }
-  .loc-btn {
-    color: var(--ink);
-    background: var(--panel);
-  }
-  .remove {
-    color: var(--on-fill);
-    background: var(--info);
   }
 </style>

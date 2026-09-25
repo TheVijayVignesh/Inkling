@@ -96,6 +96,7 @@
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
     color: var(--ink);
+    background: var(--field);
   }
   ul {
     list-style: none;

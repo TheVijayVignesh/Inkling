@@ -8,6 +8,8 @@
   import type { RunLine } from '../runner/sandbox';
   import { compileApp, mountApp, svelteRuntime, SvelteCompileError, SVELTE_WATCHDOG_MS, type MountHandle } from '../runner/svelte';
   import { loadVendor } from '../runner/vendor';
+  import { InkButton } from '../ui';
+  import { modEnter } from './keys';
 
   let { files, repo, snippet }: { files?: Record<string, string>; repo?: Repo; snippet?: string } = $props();
 
@@ -74,7 +76,7 @@
   <details class="help" data-testid="console-help">
     <summary>How to use the Svelte console</summary>
     <ul>
-      <li>Write a Svelte 5 component (markup, a <code>&lt;script&gt;</code> with runes like <code>$state</code>) and press <strong>Run</strong> (or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd>). It is compiled and mounted in the preview, where you can click, type and watch it update.</li>
+      <li>Write a Svelte 5 component (markup, a <code>&lt;script&gt;</code> with runes like <code>$state</code>) and press <strong>Run</strong> (or <kbd>{modEnter}</kbd>). It is compiled and mounted in the preview, where you can click, type and watch it update.</li>
       {#if files}
         <li>Your component sits at the repo root: import a repo component by its path, for example <code>import App from './{components[0] ?? 'src/App.svelte'}'</code>, and pass it the props you want to test. <strong>Mount a repo component</strong> writes that for you.</li>
       {:else}
@@ -99,11 +101,11 @@
     <label class="visually-hidden" for="svelte-input">Svelte component to run</label>
     <textarea id="svelte-input" rows="5" bind:value={code} {onkeydown} spellcheck="false" placeholder={SAMPLE}></textarea>
     <div class="buttons">
-      <button type="button" class="run-btn" onclick={run} disabled={running || !code.trim()}>{running ? 'Running…' : 'Run'}</button>
+      <InkButton size="sm" variant="primary" onclick={run} disabled={running || !code.trim()}>{running ? 'Running…' : 'Run'}</InkButton>
     </div>
   </div>
   <div class="tools">
-    {#if snippet}<button type="button" onclick={() => (code = snippet)}>Copy the snippet in</button>{/if}
+    {#if snippet}<InkButton size="sm" onclick={() => (code = snippet)}>Copy the snippet in</InkButton>{/if}
     {#if components.length}
       <label>
         Mount a repo component
@@ -229,24 +231,9 @@
   select {
     font: inherit;
     max-width: 280px;
-  }
-  button {
-    font: inherit;
-    font-size: 14px;
-    color: var(--on-fill);
-    background: var(--info);
+    color: var(--ink);
+    background: var(--field);
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
-    padding: 3px 12px;
-    cursor: pointer;
-  }
-  .run-btn {
-    background: var(--reward);
-  }
-  button:disabled {
-    color: var(--ink);
-    background: var(--panel);
-    border-style: dashed;
-    cursor: not-allowed;
   }
 </style>

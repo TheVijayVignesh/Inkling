@@ -2,7 +2,7 @@
   // Right pane: questions about the open repo. Opening a question never moves the editor, selects or highlights
   // anything: finding the code is the exercise. (Only an explicit "Show answer" after a wrong attempt navigates.)
   // Navigation types take the answer from where you are; every other type uses the shared question form.
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import type { ClickFunctionKey, ClickLineKey, OrderedTraceKey, Question, TraceStep } from '../types';
   import type { ProgressStore, QuestionStatus } from '../store/db';
   import type { Study } from './study.svelte';
@@ -14,6 +14,7 @@
   import QuestionClarify from '../lesson/QuestionClarify.svelte';
   import Feedback from '../lesson/Feedback.svelte';
   import QuestionBody from '../lesson/QuestionBody.svelte';
+  import InlineText from '../lesson/InlineText.svelte';
   import { ComicBadge, InkButton, LockNote } from '../ui';
   import { progress } from '../progress/progress.svelte';
   import { questionAccess, type Access } from '../progress/engine';
@@ -104,6 +105,14 @@
     else if (question.type === 'ordered_trace' && steps.length) await attempt.submit(steps);
   }
 
+  // "Try again" disappears with the result: put focus back on the submit button.
+  let submitRow = $state<HTMLDivElement>();
+  async function retry() {
+    attempt?.retry();
+    await tick();
+    submitRow?.querySelector('button')?.focus();
+  }
+
   // "Show answer" (only offered after a wrong attempt) is the one place that navigates.
   $effect(() => {
     if (attempt?.revealed) untrack(showAnswer);
@@ -147,7 +156,7 @@
                   {:else if status[q.id]?.solved}<ComicBadge tone="reward">Solved</ComicBadge>
                   {:else if status[q.id]}<span class="tried">Tried</span>{/if}
                 </span>
-                <span class="prose">{promptText(q)}</span>
+                <span class="prose"><InlineText text={promptText(q)} /></span>
               </button>
             {/if}
           </li>
@@ -157,7 +166,7 @@
       <p class="prose">No questions for this repo yet.</p>
     {/if}
   {:else}
-    <button type="button" class="back" onclick={() => onselect(null)}>← All questions</button>
+    <div><InkButton size="sm" onclick={() => onselect(null)}>← All questions</InkButton></div>
     <p class="meta">
       <span class="kind">{TYPE_LABEL[question.type] ?? question.type}</span>
       <span class="level">Difficulty {question.difficulty}/5</span>
@@ -173,10 +182,10 @@
         <QuestionBody {attempt} repo={study.repo} lockedReason={acc.kind === 'readonly' ? acc.requirement : undefined} />
       {/key}
     {:else if acc.kind === 'readonly'}
-      <p class="prose prompt" data-testid="task-prompt">{promptText(question)}</p>
+      <p class="prose prompt" data-testid="task-prompt"><InlineText text={promptText(question)} /></p>
       <LockNote requirement={acc.requirement} />
     {:else}
-      <p class="prose prompt" data-testid="task-prompt">{promptText(question)}</p>
+      <p class="prose prompt" data-testid="task-prompt"><InlineText text={promptText(question)} /></p>
 
       {#if question.type === 'click_line' || question.type === 'click_function'}
         <p class="answer-now" aria-live="polite">
@@ -199,9 +208,9 @@
         {#if !attempt.result}
           <p class="how">Go to each function in the order it runs and press “Add step”.</p>
           <div>
-            <button type="button" class="small" disabled={!stepHere} onclick={() => stepHere && (steps = [...steps, stepHere])}>
+            <InkButton size="sm" disabled={!stepHere} onclick={() => stepHere && (steps = [...steps, stepHere])}>
               Add step: {stepHere ? fmt(stepHere) : '—'}
-            </button>
+            </InkButton>
           </div>
         {/if}
         {#if steps.length}
@@ -210,11 +219,11 @@
               <li>
                 <span>{fmt(s)}</span>
                 {#if !attempt.result}
-                  <button type="button" class="icon" aria-label="Move {fmt(s)} up" disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
-                  <button type="button" class="icon" aria-label="Move {fmt(s)} down" disabled={i === steps.length - 1} onclick={() => move(i, 1)}
-                    >↓</button
+                  <InkButton size="sm" aria-label="Move {fmt(s)} up" disabled={i === 0} onclick={() => move(i, -1)}>↑</InkButton>
+                  <InkButton size="sm" aria-label="Move {fmt(s)} down" disabled={i === steps.length - 1} onclick={() => move(i, 1)}
+                    >↓</InkButton
                   >
-                  <button type="button" class="icon" aria-label="Remove {fmt(s)}" onclick={() => (steps = steps.filter((_, j) => j !== i))}>×</button>
+                  <InkButton size="sm" aria-label="Remove {fmt(s)}" onclick={() => (steps = steps.filter((_, j) => j !== i))}>×</InkButton>
                 {/if}
               </li>
             {/each}
@@ -228,7 +237,7 @@
       <QuestionClarify {attempt} />
 
       {#if !attempt.result}
-        <div>
+        <div bind:this={submitRow}>
           <InkButton
             onclick={submit}
             disabled={attempt.submitting ||
@@ -239,7 +248,7 @@
         </div>
       {/if}
 
-      <Feedback {attempt}>
+      <Feedback {attempt} onretry={retry}>
         {#snippet answer()}
           {#if question.type === 'ordered_trace'}
             <ol class="steps">
@@ -331,30 +340,6 @@
   .prompt {
     font-size: 16px;
   }
-  .back,
-  .small,
-  .icon {
-    font: inherit;
-    font-size: 13px;
-    color: var(--on-fill);
-    background: var(--info);
-    border: var(--border-thin) solid var(--ink);
-    border-radius: var(--radius);
-    padding: 2px 8px;
-    cursor: pointer;
-  }
-  .back {
-    align-self: flex-start;
-    color: var(--ink);
-    background: var(--panel);
-  }
-  .small:disabled,
-  .icon:disabled {
-    color: var(--ink);
-    background: var(--panel);
-    border-style: dashed;
-    cursor: not-allowed;
-  }
   .steps {
     margin: 0;
     padding-left: 22px;
@@ -365,9 +350,5 @@
   }
   .steps li span {
     margin-right: 6px;
-  }
-  .icon {
-    padding: 0 6px;
-    margin-left: 2px;
   }
 </style>

@@ -10,6 +10,8 @@
   import RunOutput from '../lesson/RunOutput.svelte';
   import { consoleSupport } from './consoleSupport';
   import { loadVendor } from '../runner/vendor';
+  import { InkButton } from '../ui';
+  import { modEnter } from './keys';
 
   let {
     files,
@@ -51,6 +53,12 @@
     running = false;
   }
 
+  // Show the newest result even when the panel is short.
+  let runsEl = $state<HTMLDivElement>();
+  $effect(() => {
+    if (history.length && runsEl) runsEl.lastElementChild?.scrollIntoView({ block: 'nearest' });
+  });
+
   function onkeydown(e: KeyboardEvent) {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
@@ -68,7 +76,7 @@
     <details class="help" data-testid="console-help">
       <summary>How to use the console</summary>
       <ul>
-        <li>Type JavaScript and press <strong>Run</strong> (or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd>). Use <code>console.log(…)</code> to see values; objects and arrays print in full.</li>
+        <li>Type JavaScript and press <strong>Run</strong> (or <kbd>{modEnter}</kbd>). Use <code>console.log(…)</code> to see values; objects and arrays print in full.</li>
         <li>Each run starts fresh: nothing carries over from the previous run, so put setup and the check in one run.</li>
         {#if files}
           <li>
@@ -92,7 +100,7 @@
         console cannot load, so files that need them won’t run here. Plain JavaScript and the repo’s other files work.
       </p>
     {/if}
-    <div class="runs" aria-live="polite">
+    <div class="runs" aria-live="polite" bind:this={runsEl}>
       {#each history as h, i (i)}
         <div class="run">
           <pre class="src" aria-label="Code run {i + 1}">{h.code}</pre>
@@ -100,8 +108,8 @@
         </div>
       {:else}
         <p class="empty">
-          Type JavaScript and press Run (Mod+Enter). Runs are sandboxed: no network, no access to your progress, 3 s limit. Each run
-          starts fresh.{#if files} With “Import repo files” on, try <code>{support?.example}</code>{/if}
+          Type JavaScript and press Run ({modEnter}). Runs are sandboxed: no network, no access to your progress, 3 s limit. Each run
+          starts fresh.{#if files} With “Import repo files” on{#if support?.example}, try <code>{support.example}</code>{/if}.{/if}
         </p>
       {/each}
     </div>
@@ -109,8 +117,8 @@
       <label class="visually-hidden" for="console-input">JavaScript to run</label>
       <textarea id="console-input" rows="3" bind:value={code} {onkeydown} spellcheck="false" placeholder={sample}></textarea>
       <div class="buttons">
-        <button type="button" class="run-btn" onclick={run} disabled={running || !code.trim()}>{running ? 'Running…' : 'Run'}</button>
-        <button type="button" onclick={() => (history = [])} disabled={!history.length}>Clear</button>
+        <InkButton size="sm" variant="primary" onclick={run} disabled={running || !code.trim()}>{running ? 'Running…' : 'Run'}</InkButton>
+        <InkButton size="sm" onclick={() => (history = [])} disabled={!history.length}>Clear</InkButton>
       </div>
     </div>
     {#if files}
@@ -210,25 +218,5 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-  }
-  button {
-    font: inherit;
-    font-size: 14px;
-    color: var(--on-fill);
-    background: var(--info);
-    border: var(--border-thin) solid var(--ink);
-    border-radius: var(--radius);
-    padding: 3px 12px;
-    cursor: pointer;
-  }
-  .run-btn {
-    color: var(--on-fill);
-    background: var(--reward);
-  }
-  button:disabled {
-    color: var(--ink);
-    background: var(--panel);
-    border-style: dashed;
-    cursor: not-allowed;
   }
 </style>

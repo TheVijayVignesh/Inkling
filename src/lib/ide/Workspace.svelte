@@ -1,8 +1,8 @@
 <script lang="ts">
   // The Study's workspace: file tree, outline, editor, bottom pane and a right-hand panel supplied by the screen
   // (questions in The Study, the issue and objectives in a boss fight). Owns the global shortcuts and quick-open.
-  import type { Snippet } from 'svelte';
-  import IdeShell from './IdeShell.svelte';
+  import { tick, untrack, type Snippet } from 'svelte';
+  import IdeShell, { type PaneId } from './IdeShell.svelte';
   import CodeView from './CodeView.svelte';
   import FileTree from './FileTree.svelte';
   import Outline from './Outline.svelte';
@@ -10,7 +10,8 @@
   import BottomPanel from './BottomPanel.svelte';
   import QuickOpen from './QuickOpen.svelte';
   import type { Study } from './study.svelte';
-  import { PaperPanel } from '../ui';
+  import { InkButton, PaperPanel } from '../ui';
+  import { isMac, mod } from './keys';
 
   interface Props {
     study: Study;
@@ -24,8 +25,29 @@
   const s = $derived(study);
   let quickOpen = $state(false);
   let searchInput = $state<HTMLInputElement>();
-  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
-  const mod = isMac ? '⌘' : 'Ctrl+';
+  // Narrow screens show one pane at a time (a tab strip); actions that land somewhere else follow them there.
+  let tab = $state<PaneId>('center');
+  let narrow = $state(false);
+  // Back/Forward: Alt+←/→ everywhere (Ctrl+- is browser zoom on Windows/Linux); Ctrl+- also works on Mac.
+  const backKeys = isMac ? 'Alt+← or Ctrl+-' : 'Alt+←';
+  const forwardKeys = isMac ? 'Alt+→ or Ctrl+Shift+-' : 'Alt+→';
+
+  let lastNonce = untrack(() => study.reveal?.nonce);
+  $effect(() => {
+    const n = s.reveal?.nonce;
+    untrack(() => {
+      if (n !== lastNonce && narrow) tab = 'center';
+      lastNonce = n;
+    });
+  });
+  let seen = untrack(() => ({ refs: study.refs, defs: study.defChoices, pin: study.focusPinId }));
+  $effect(() => {
+    const now = { refs: s.refs, defs: s.defChoices, pin: s.focusPinId };
+    untrack(() => {
+      if (narrow && (now.refs !== seen.refs || now.defs !== seen.defs || (now.pin != null && now.pin !== seen.pin))) tab = 'bottom';
+      seen = now;
+    });
+  });
 
   const inField = (el: EventTarget | null) =>
     el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
@@ -40,8 +62,9 @@
     } else if (modKey && e.shiftKey && e.code === 'KeyF') {
       e.preventDefault();
       study.bottomTab = 'search';
+      tab = 'bottom';
       const sel = window.getSelection()?.toString() ?? '';
-      queueMicrotask(() => {
+      tick().then(() => {
         if (searchInput) {
           if (sel && !sel.includes('\n')) searchInput.value = sel;
           searchInput.dispatchEvent(new Event('input'));
@@ -57,7 +80,11 @@
       study.findRequest++;
     } else if (inField(e.target)) {
       return;
-    } else if (e.ctrlKey && !e.metaKey && !e.altKey && e.code === 'Minus') {
+    } else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+      e.preventDefault();
+      if (e.code === 'ArrowRight') study.forward();
+      else study.back();
+    } else if (isMac && e.ctrlKey && !e.metaKey && !e.altKey && e.code === 'Minus') {
       e.preventDefault();
       if (e.shiftKey) study.forward();
       else study.back();
@@ -75,7 +102,7 @@
 
 <svelte:window {onkeydown} onpagehide={() => study.saveNow()} />
 
-<IdeShell>
+<IdeShell bind:tab bind:narrow rightLabel={rightTitle}>
   {#snippet left()}
     <div class="left">
       <PaperPanel title="Files" level={2} as="nav" fill compact>
@@ -87,7 +114,7 @@
             </select>
           {/if}
         {/snippet}
-        <FileTree study={s} />
+        <FileTree study={s} onopen={() => narrow && (tab = 'center')} />
       </PaperPanel>
       <PaperPanel title="Outline" level={2} fill compact>
         <Outline study={s} />
@@ -100,21 +127,21 @@
       <h2 id="code-h" class="visually-hidden">Code</h2>
       <div class="center">
         <div class="toolbar" role="toolbar" aria-label="Code navigation">
-          <button type="button" onclick={() => s.back()} disabled={!s.canBack} aria-label="Back" title="Back (Ctrl+-)">◀ Back</button>
-          <button type="button" onclick={() => s.forward()} disabled={!s.canForward} aria-label="Forward" title="Forward (Ctrl+Shift+-)"
-            >Forward ▶</button
+          <InkButton size="sm" onclick={() => s.back()} disabled={!s.canBack} aria-label="Back" title="Back ({backKeys})">◀ Back</InkButton>
+          <InkButton size="sm" onclick={() => s.forward()} disabled={!s.canForward} aria-label="Forward" title="Forward ({forwardKeys})"
+            >Forward ▶</InkButton
           >
-          <button type="button" onclick={() => (quickOpen = true)} title="Quick open ({mod}P)">Open… <kbd>{mod}P</kbd></button>
-          <button type="button" onclick={() => s.findRequest++} disabled={!s.active} title="Find in this file ({mod}F)"
-            >Find <kbd>{mod}F</kbd></button
+          <InkButton size="sm" onclick={() => (quickOpen = true)} title="Quick open ({mod}P)">Open… <kbd>{mod}P</kbd></InkButton>
+          <InkButton size="sm" onclick={() => s.findRequest++} disabled={!s.active} title="Find in this file ({mod}F)"
+            >Find <kbd>{mod}F</kbd></InkButton
           >
-          <button type="button" onclick={() => s.goToDefinition()} disabled={!s.word} title="Go to definition (F12, {mod}click)"
-            >Definition <kbd>F12</kbd></button
+          <InkButton size="sm" onclick={() => s.goToDefinition()} disabled={!s.word} title="Go to definition (F12, {mod}click)"
+            >Definition <kbd>F12</kbd></InkButton
           >
-          <button type="button" onclick={() => s.findReferences()} disabled={!s.word} title="Find references (Shift+F12)"
-            >References <kbd>⇧F12</kbd></button
+          <InkButton size="sm" onclick={() => s.findReferences()} disabled={!s.word} title="Find references (Shift+F12)"
+            >References <kbd>⇧F12</kbd></InkButton
           >
-          <button type="button" class="pin" onclick={() => s.pinSelection()} title="Pin selected lines (Alt+P)">Pin <kbd>Alt+P</kbd></button>
+          <InkButton size="sm" variant="primary" onclick={() => s.pinSelection()} title="Pin selected lines (Alt+P)">Pin <kbd>Alt+P</kbd></InkButton>
         </div>
         <EditorTabs study={s} panelId="code-panel" />
         <div class="editor-box" id="code-panel" role="tabpanel" aria-label={s.active ?? 'No file open'} data-testid="editor-box">
@@ -155,41 +182,20 @@
     font-size: 13px;
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
-    background: var(--panel);
+    background: var(--field);
     color: var(--ink);
     max-width: 130px;
   }
   .toolbar {
     display: flex;
-    gap: 4px;
+    gap: 6px;
     flex-wrap: wrap;
-    margin-bottom: 6px;
-  }
-  .toolbar button {
-    font: inherit;
-    font-size: 13px;
-    color: var(--on-fill);
-    background: var(--info);
-    border: var(--border-thin) solid var(--ink);
-    border-radius: var(--radius);
-    padding: 2px 8px;
-    min-height: 28px;
-    cursor: pointer;
+    margin-bottom: 8px;
   }
   kbd {
     font-family: var(--font-code);
     font-weight: 400;
     font-size: 11px;
-  }
-  .toolbar .pin {
-    color: var(--on-fill);
-    background: var(--reward);
-  }
-  .toolbar button:disabled {
-    color: var(--ink);
-    background: var(--panel);
-    border-style: dashed;
-    cursor: not-allowed;
   }
   .center {
     display: flex;
