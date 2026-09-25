@@ -33,9 +33,12 @@
 <style>
   .tabs {
     display: inline-flex;
+    /* On phones the strip scrolls sideways instead of widening the page. */
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
-    overflow: hidden;
     margin-right: auto;
   }
   .tab {
@@ -49,7 +52,17 @@
     min-height: 40px;
     display: inline-flex;
     align-items: center;
+    flex: none;
+    white-space: nowrap;
     cursor: pointer;
+  }
+  .tab:not(.on, .locked):hover {
+    color: var(--on-fill);
+    background: var(--info);
+  }
+  /* Inside the scrolling strip an outer outline would be clipped. */
+  .tab:focus-visible {
+    outline-offset: -4px;
   }
   .tab:first-child {
     border-left: 0;

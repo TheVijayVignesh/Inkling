@@ -17,6 +17,9 @@
     {#if s.streak.freezeUsedThisWeek}<span class="streak" data-testid="freeze">Freeze used this week</span>{/if}
   {:else if progress.error}
     <span class="streak" role="alert">Progress unavailable: {progress.error}</span>
+  {:else}
+    <!-- Holds the stats' place until the snapshot loads, so the header doesn't jump. -->
+    <span class="ghost" aria-hidden="true"></span>
   {/if}
 </div>
 
@@ -26,6 +29,12 @@
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
+  }
+  .ghost {
+    display: block;
+    width: 240px;
+    max-width: 100%;
+    height: 40px;
   }
   .streak {
     font-size: 14px;
