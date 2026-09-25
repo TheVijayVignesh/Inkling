@@ -1,7 +1,8 @@
 <script lang="ts">
   // "Watch it run" for SQL (M10): one statement at a time in a fresh PostgreSQL database in the browser (PGlite, the
   // console's runner). The statement about to run is marked; each result appears as it runs, newest first.
-  import { onDestroy } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
+  import { InkButton } from '../ui';
   import SnippetView from './SnippetView.svelte';
   import SqlResults from '../ide/SqlResults.svelte';
   import { SqlSession, type SqlRun } from '../runner/sql';
@@ -19,6 +20,8 @@
   );
   let next = $state(0);
   let busy = $state(false);
+  /** The last statement couldn't run because the database failed (a SQL error is a normal result, shown below). */
+  let failure = $state(false);
   let runs = $state<{ n: number; run: SqlRun }[]>([]);
   let session: SqlSession | null = null;
   onDestroy(() => session?.dispose());
@@ -26,35 +29,52 @@
   const done = $derived(next >= statements.length);
   const failed = $derived(runs.some((r) => r.run.timeout || r.run.results.some((x) => x.error)));
 
+  let controls = $state<HTMLElement>();
   async function step() {
     if (done || busy) return;
+    // The button is disabled while the statement runs, which drops keyboard focus: give it back afterwards.
+    const hadFocus = !!controls?.contains(document.activeElement);
     busy = true;
-    session ??= new SqlSession();
+    failure = false;
     const n = next;
-    const run = await session.run(statements[n].sql);
-    runs = [{ n, run }, ...runs];
-    next = n + 1;
-    busy = false;
+    try {
+      session ??= new SqlSession();
+      const run = await session.run(statements[n].sql);
+      runs = [{ n, run }, ...runs];
+      next = n + 1;
+    } catch (e) {
+      console.error('Watch it run (SQL) failed:', e);
+      failure = true;
+    } finally {
+      busy = false;
+    }
+    if (hadFocus) {
+      await tick();
+      controls?.querySelector<HTMLElement>(done ? 'button:not(:disabled)' : '[data-testid=watch-step]')?.focus();
+    }
   }
   function reset() {
     session?.dispose();
     session = null;
     runs = [];
     next = 0;
+    failure = false;
   }
 </script>
 
 <div class="watch" data-testid="watch-sql">
   <SnippetView {code} label="Lesson SQL, with the statement about to run marked" lang="sql" runLines={done ? [] : (statements[next]?.lines ?? [])} />
-  <div class="controls">
-    <button type="button" onclick={reset} disabled={next === 0 || busy}>⏮ Start over</button>
-    <button type="button" class="primary" onclick={step} disabled={done || busy} data-testid="watch-step">
+  <div class="controls" bind:this={controls}>
+    <InkButton variant="secondary" size="sm" onclick={reset} disabled={next === 0 || busy}>⏮ Start over</InkButton>
+    <InkButton size="sm" onclick={step} disabled={done || busy} data-testid="watch-step">
       {busy ? 'Running…' : next === 0 ? 'Run the first statement ▶' : 'Run the next statement ▶'}
-    </button>
+    </InkButton>
     <span class="count">Statement {Math.min(next + 1, statements.length)} of {statements.length}</span>
   </div>
   <p class="status" aria-live="polite" data-testid="watch-status">
-    {#if done}
+    {#if failure}
+      <strong>That statement couldn't run.</strong> The database in your browser hit a problem, not your SQL. Try it again, or press Start over.
+    {:else if done}
       <strong>Finished.</strong> Every statement has run{failed ? ', and one of them stopped with an error (shown below)' : ''}.
     {:else if next === 0}
       A fresh, empty database. Run the statements one at a time and watch what each one does.
@@ -81,27 +101,6 @@
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
-  }
-  .controls button {
-    font: inherit;
-    font-size: 15px;
-    color: var(--on-fill);
-    background: var(--info);
-    border: var(--border-thin) solid var(--line);
-    border-radius: var(--radius);
-    box-shadow: 3px 3px 0 var(--line);
-    padding: 4px 12px;
-    cursor: pointer;
-  }
-  .controls button.primary {
-    background: var(--reward);
-  }
-  .controls button:disabled {
-    background: var(--locked);
-    color: var(--ink);
-    border-style: dashed;
-    box-shadow: none;
-    cursor: default;
   }
   .count {
     margin-left: auto;

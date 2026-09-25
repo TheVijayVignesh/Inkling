@@ -20,7 +20,7 @@ async function answer(page: Page, text: string) {
 test('free text in a lesson: graded by rubric with quotes, XP only once final; held → accept; held → re-grade', async ({ page }) => {
   await page.goto(LESSON);
   const c = card(page);
-  await expect(c).toContainText('Explain what `makeCounter` does.');
+  await expect(c).toContainText('Explain what makeCounter does.');
   await expect(c.getByLabel('Your explanation')).toBeVisible();
 
   // A partial answer: final grade, the points made with their quotes, XP.
@@ -30,7 +30,7 @@ test('free text in a lesson: graded by rubric with quotes, XP only once final; h
   await expect(detail).toContainText('Points you made');
   await expect(detail).toContainText('“The methods close over the call, so count outlives it and stays private +closure.”');
   await expect(detail.getByText('Partly', { exact: true })).toBeVisible();
-  await expect(detail).not.toContainText('reset` restores'); // the missed point stays hidden
+  await expect(detail).not.toContainText('reset restores'); // the missed point stays hidden
   await expect(detail).not.toContainText('Mock grader note.'); // notes could hint at missed points: hidden until Show answer
   await expect(detail).toContainText('Graded by Groq · openai/gpt-oss-120b');
   await expect(c.getByTestId('xp-earned')).toContainText('+13 XP');
@@ -38,7 +38,7 @@ test('free text in a lesson: graded by rubric with quotes, XP only once final; h
   // Show answer lists every point.
   await c.getByRole('button', { name: 'Show answer' }).click();
   await expect(c).toContainText('A full answer covers:');
-  await expect(c).toContainText('`reset` restores the captured `start` value');
+  await expect(c).toContainText('reset restores the captured start value');
   await expect(detail).toContainText('Mock grader note.');
 
   // Low confidence: held, no XP until accepted.
@@ -150,7 +150,7 @@ test('free text in The Study: explain a file, answered next to the code; nothing
   await seedSolved(page, (q) => q.stage === 1 || ['q-counter-click-increment', 'q-shop-click-subtotal', 'q-shop-click-discount'].includes(q.id));
   await page.goto('/#/ide?repo=sample-shop&q=q-shop-explain-cart');
   const task = page.locator('#ide-right');
-  await expect(task).toContainText('Explain what `src/cart.js` does');
+  await expect(task).toContainText(/Explain what `?src\/cart\.js`? does/);
   await expect(task).toContainText('Explore the code in the editor');
   await task.getByLabel('Your explanation').fill(`createCart is a factory with a private lines Map +factory. total passes lines.size so the discount counts distinct items ~discount. ${tag()}`);
   await task.getByRole('button', { name: 'Submit for grading' }).click();

@@ -105,7 +105,7 @@
   {#each shown as s, i (i)}
     {#if s.kind === 'watch' && predict}{@render predict()}{/if}
     <PaperPanel level={2} class="step step-{s.kind}" data-testid="step-{s.kind}">
-      <p class="cap" aria-hidden="true"><span class="num">{i + 1}</span>{#if s.kind === 'explain'}How it works{/if}</p>
+      <p class="cap" class:bare={s.kind !== 'explain'} aria-hidden="true"><span class="num">{i + 1}</span>{#if s.kind === 'explain'}How it works{/if}</p>
       <h2 class="display step-title" id="step-{lesson.id}-{i}" tabindex="-1"><InlineText text={titleOf(s)} /></h2>
       {#if s.kind === 'guess' || s.kind === 'selfcheck'}
         {#if s.kind === 'guess'}
@@ -263,6 +263,10 @@
     background: var(--reward);
     border: var(--border-thin) solid var(--line);
     padding: 0 8px 0 0;
+  }
+  /* The step title already names the kind, so the chip is just the number (no empty tail). */
+  .cap.bare {
+    padding: 0;
   }
   :global(.step-gotcha) .cap {
     background: var(--boss);

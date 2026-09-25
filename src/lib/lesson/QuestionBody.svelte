@@ -2,7 +2,7 @@
   // The answer form for every question type that is not answered by navigating (those live in The Study's task
   // panel): mcq, multi_select, short_answer, fill_blank, spot_error, predict_output, and free_text (graded by rubric
   // through the grading proxy). Restores the last answer.
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import type { FillBlankKey, McqKey, MultiSelectKey, Repo, ShortAnswerKey, SpotErrorKey } from '../types';
   import type { QuestionAttempt } from '../grading/attempt.svelte';
   import { promptText, questionCode } from '../grading/graders';
@@ -10,6 +10,7 @@
   import { runCode, type RunResult } from '../runner/sandbox';
   import { InkButton, LockNote } from '../ui';
   import SnippetView from './SnippetView.svelte';
+  import InlineText from './InlineText.svelte';
   import Hints from './Hints.svelte';
   import QuestionClarify from './QuestionClarify.svelte';
   import Feedback from './Feedback.svelte';
@@ -54,6 +55,9 @@
   const MAX_CHARS = 4000;
   const words = $derived((explanation.trim().match(/\S+/g) ?? []).length);
   let run = $state<RunResult | null>(null);
+  /** predict_output: the code is running (before the attempt is submitted), so the form can't be submitted again. */
+  let running = $state(false);
+  let formEl = $state<HTMLFormElement>();
 
   const readOnly = $derived(!!lockedReason);
   const locked = $derived(!!a.result || readOnly);
@@ -73,20 +77,37 @@
     else if (q.type === 'fill_blank') g = await a.submit(segments.slice(1).map((_, i) => blanks[i] ?? '') as never);
     else if (q.type === 'spot_error' && line !== null) g = await a.submit(line as never);
     else if (q.type === 'predict_output') {
-      run = await execute();
-      g = await a.submit(prediction as never, { actualOutput: run.output, repo });
+      running = true;
+      try {
+        run = await execute();
+        g = await a.submit(prediction as never, { actualOutput: run.output, repo });
+      } finally {
+        running = false;
+      }
     } else if (q.type === 'free_text') g = await a.submitFreeText(explanation);
     if (g) ongraded?.(g.correct);
+    // The submit button is gone once a result shows (Feedback takes focus); after a failure it is still there.
+    else {
+      await tick();
+      formEl?.querySelector<HTMLElement>('button[type=submit]:not(:disabled)')?.focus();
+    }
   }
 
-  function retry() {
+  async function retry() {
     a.retry();
     run = null;
+    // "Try again" disappears with the result: put focus back on the answer field.
+    await tick();
+    const el =
+      formEl?.querySelector<HTMLElement>('input:checked:not(:disabled)') ??
+      formEl?.querySelector<HTMLElement>('input:not(:disabled), textarea:not(:disabled), .cm-content');
+    el?.focus();
   }
 
   const canSubmit = $derived(
     !locked &&
       !a.submitting &&
+      !running &&
       (q.type === 'mcq'
         ? choice !== null
         : q.type === 'multi_select'
@@ -110,6 +131,7 @@
 
 <form
   class="question-body"
+  bind:this={formEl}
   onsubmit={(e) => {
     e.preventDefault();
     if (canSubmit) submit();
@@ -119,7 +141,7 @@
     {#if ownCode}<SnippetView code={ownCode} label="Code for this question" />{/if}
     <fieldset disabled={locked}>
       <legend class="prose">
-        {text}
+        <InlineText {text} />
         {#if q.type === 'multi_select'}<span class="sub">Select all that apply.</span>{/if}
       </legend>
       {#each q.choices ?? [] as c, i}
@@ -129,18 +151,18 @@
           {:else}
             <input type="checkbox" name={id} value={i} bind:group={picks} />
           {/if}
-          <span>{c}</span>
+          <span><InlineText text={c} /></span>
           {#if isRight(i)}<span class="tag">answer</span>{/if}
         </label>
       {/each}
     </fieldset>
   {:else if q.type === 'short_answer'}
-    <p class="prose">{text}</p>
+    <p class="prose"><InlineText {text} /></p>
     {#if ownCode}<SnippetView code={ownCode} label="Code for this question" />{/if}
     <label class="field-label" for="{id}-short">Your answer</label>
     <input id="{id}-short" class="short" type="text" bind:value={text1} disabled={locked} autocomplete="off" spellcheck="false" />
   {:else if q.type === 'fill_blank'}
-    <p class="prose">{text}</p>
+    <p class="prose"><InlineText {text} /></p>
     <pre class="template">{#each segments as seg, i}{seg}{#if i < segments.length - 1}<input
             class="blank"
             aria-label="Blank {i + 1}"
@@ -151,7 +173,7 @@
             bind:value={blanks[i]}
           />{/if}{/each}</pre>
   {:else if q.type === 'spot_error'}
-    <p class="prose">{text}</p>
+    <p class="prose"><InlineText {text} /></p>
     <p class="how">Click a line (or move to it with the arrow keys), then check.</p>
     <SnippetView
       code={code ?? ''}
@@ -162,13 +184,13 @@
     />
     <p class="how" aria-live="polite">{line === null ? 'No line selected.' : `Selected line ${line}.`}</p>
   {:else if q.type === 'predict_output'}
-    <p class="prose">{text}</p>
+    <p class="prose"><InlineText {text} /></p>
     {#if ownCode || showLessonSnippet}<SnippetView code={code ?? ''} label={isDriver ? 'Code that runs against the repo' : 'Code for this question'} />{/if}
     {#if isDriver}<p class="how">This runs against the repo's real files. Read the code to predict what it prints.</p>{/if}
     <label class="field-label" for="{id}-pred">Your prediction</label>
     <textarea id="{id}-pred" rows="3" bind:value={prediction} disabled={locked} spellcheck="false"></textarea>
   {:else if q.type === 'free_text'}
-    <p class="prose">{text}</p>
+    <p class="prose"><InlineText {text} /></p>
     {#if ownCode}<SnippetView code={ownCode} label="Code for this question" />{/if}
     {#if q.codeRef && !ownCode}<p class="how">Explore the code in the editor, then explain it in your own words.</p>{/if}
     <label class="field-label" for="{id}-text">Your explanation</label>
@@ -188,7 +210,7 @@
   {#if !locked}
     <div class="submit-row">
       <InkButton type="submit" disabled={!canSubmit}>
-        {q.type === 'predict_output' ? 'Lock in and run' : q.type === 'free_text' ? (a.busy === 'grading' ? 'Grading…' : 'Submit for grading') : 'Check'}
+        {q.type === 'predict_output' ? (running ? 'Running…' : 'Lock in and run') : q.type === 'free_text' ? (a.busy === 'grading' ? 'Grading…' : 'Submit for grading') : 'Check'}
       </InkButton>
     </div>
   {/if}
@@ -217,7 +239,7 @@
     {:else if q.type === 'free_text'}
       <p class="field-label">A full answer covers:</p>
       <ul class="rubric">
-        {#each q.rubric ?? [] as r (r.id)}<li class="prose">{r.point}</li>{/each}
+        {#each q.rubric ?? [] as r (r.id)}<li class="prose"><InlineText text={r.point} /></li>{/each}
       </ul>
     {/if}
   {/snippet}

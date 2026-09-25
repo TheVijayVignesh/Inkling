@@ -1,6 +1,7 @@
 <script lang="ts">
   // "Guess first" (M10): one tap before any explanation. Ungraded and never stored as an attempt: a wrong guess is
   // free, and the reveal explains the right answer either way.
+  import { tick } from 'svelte';
   import SnippetView from './SnippetView.svelte';
   import InlineText from './InlineText.svelte';
   import type { Language } from '../types';
@@ -19,6 +20,7 @@
   let { prompt, code, choices, correct, reveal, lang, initial = null, onguess }: Props = $props();
   // svelte-ignore state_referenced_locally
   let picked = $state<number | null>(initial);
+  let verdictEl = $state<HTMLElement>();
   const groupId = $props.id();
 </script>
 
@@ -37,6 +39,8 @@
         onclick={() => {
           picked = i;
           onguess(i);
+          // The choices are disabled now, so keyboard focus moves to the verdict.
+          void tick().then(() => verdictEl?.focus());
         }}
       >
         <InlineText text={c} />
@@ -45,7 +49,7 @@
     {/each}
   </div>
   {#if picked !== null}
-    <p class="verdict" role="status" data-testid="guess-verdict">
+    <p class="verdict" role="status" tabindex="-1" bind:this={verdictEl} data-testid="guess-verdict">
       <strong>{picked === correct ? 'You got it!' : 'Not quite, and that’s fine.'}</strong>
       <span class="prose"><InlineText text={reveal} /></span>
     </p>
@@ -76,10 +80,22 @@
     border-radius: var(--radius);
     box-shadow: 3px 3px 0 var(--line);
     padding: 6px 14px;
+    min-height: 40px;
     cursor: pointer;
     display: inline-flex;
     gap: 8px;
     align-items: center;
+    transition:
+      transform var(--press-ms) ease-out,
+      box-shadow var(--press-ms) ease-out;
+  }
+  .choice:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--line);
+  }
+  .choice:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--line);
   }
   .choice:disabled {
     cursor: default;

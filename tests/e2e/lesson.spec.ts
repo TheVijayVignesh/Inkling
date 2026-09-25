@@ -35,9 +35,11 @@ test('a lesson: predict then run, harder checks, retry/answer, and everything re
   const mcq = card(page, 'q-closures-mcq');
   await mcq.getByLabel('b() runs before any call to a()').check();
   await mcq.getByRole('button', { name: 'Check' }).click();
+  await expect(mcq.getByTestId('verdict')).toBeFocused(); // the Check button is gone: focus moves to the result
   await mcq.getByRole('button', { name: 'Show answer' }).click();
   await expect(mcq.locator('.choice.right')).toContainText('Each call to makeCounter creates a new count variable');
   await mcq.getByRole('button', { name: 'Try again' }).click();
+  await expect(mcq.getByRole('radio', { checked: true })).toBeFocused(); // and back to the answer on retry
   await mcq.getByLabel('Each call to makeCounter creates a new count variable').check();
   await mcq.getByRole('button', { name: 'Check' }).click();
   await expect(mcq.getByTestId('verdict')).toContainText('Correct!');

@@ -14,6 +14,7 @@
   import RunOutput from '../lib/lesson/RunOutput.svelte';
   import SnippetRun from '../lib/lesson/SnippetRun.svelte';
   import StepLesson from '../lib/lesson/StepLesson.svelte';
+  import InlineText from '../lib/lesson/InlineText.svelte';
   import { createContentLoader } from '../lib/content/loader';
   import { createProgressStore } from '../lib/store/db';
   import type { RunResult } from '../lib/runner/sandbox';
@@ -93,10 +94,17 @@
       }
       ready = true;
     } catch (e) {
+      console.error('Could not load the lesson:', e);
       error = e instanceof Error ? e.message : String(e);
     }
   }
   init();
+
+  function retryLoad() {
+    error = null;
+    void progress.refresh();
+    init();
+  }
 
   async function runPlain() {
     plainRun = await runSnippet(lesson!.snippet);
@@ -112,9 +120,15 @@
 <TopBar><HeaderProgress /></TopBar>
 <main>
   {#if error}
-    <p role="alert" class="box">Could not load the lesson: {error}</p>
+    <div role="alert" class="box" data-testid="load-error">
+      <p>Couldn't load this lesson. Check your connection and try again; if it keeps happening, reload the page.</p>
+      <div class="box-actions">
+        <InkButton variant="secondary" size="sm" onclick={retryLoad}>Retry</InkButton>
+        <a href="#/">Back to the start page</a>
+      </div>
+    </div>
   {:else if !pack || !ready}
-    <p class="box">Loading…</p>
+    <p class="box" role="status">Loading…</p>
   {:else if !lesson || !concept}
     <PaperPanel title="Lesson not found" level={1}>
       <p class="prose">There is no lesson with this id. <a href="#/">Back to the start page</a>.</p>
@@ -131,7 +145,7 @@
       <StepLesson lesson={stepped} {lang} oncomplete={() => (stepsDone = true)} predict={lang === 'js' && predict && attempts[predict.id] && access(predict).kind === 'open' ? predictCard : undefined} />
     {:else}
     <PaperPanel title="Mental model" level={2}>
-      <p class="prose big">{lesson.mentalModel}</p>
+      <p class="prose big"><InlineText text={lesson.mentalModel} /></p>
     </PaperPanel>
 
     <PaperPanel title="The snippet" level={2}>
@@ -153,7 +167,7 @@
 
     <PaperPanel title="Gotcha" level={2} locked={!ran}>
       {#if ran}
-        <p class="prose big" data-testid="gotcha">{lesson.gotcha}</p>
+        <p class="prose big" data-testid="gotcha"><InlineText text={lesson.gotcha} /></p>
       {:else}
         <p class="prose">{lang === 'svelte' ? 'Render' : 'Run'} the snippet first; the gotcha appears after you see the real {lang === 'svelte' ? 'result' : 'output'}.</p>
       {/if}
@@ -192,7 +206,7 @@
           <QuestionCard attempt={attempts[q.id]} lessonSnippet={lesson.snippet} title="Check {i + 1} of {questions.length}" showLessonSnippet lockedReason={lockOf(q)} />
         {:else if q.codeRef}
           <PaperPanel title="Check {i + 1} of {questions.length}" level={2} locked={acc.kind !== 'open'}>
-            <p class="prose">{q.prompt.replace(/```[\s\S]*?```/, '').trim()}</p>
+            <p class="prose"><InlineText text={q.prompt.replace(/```[\s\S]*?```/, '').trim()} /></p>
             {#if acc.kind === 'readonly'}<LockNote requirement={acc.requirement} />{/if}
             <p>
               {#if attempts[q.id]?.solved}<ComicBadge tone="reward">Solved</ComicBadge>{/if}
@@ -229,6 +243,16 @@
     border: var(--border-thin) solid var(--ink);
     padding: 8px 12px;
     margin: 0;
+  }
+  .box p {
+    margin: 0;
+  }
+  .box-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    margin-top: 8px;
   }
   .lesson-head {
     background: var(--panel);

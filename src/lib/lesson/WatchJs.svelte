@@ -3,6 +3,7 @@
   // running the lesson code. Each step is the line about to run, the variables visible there and the output so far.
   // Nothing runs in the browser; the trace is the real run.
   import { onDestroy } from 'svelte';
+  import { InkButton } from '../ui';
   import SnippetView from './SnippetView.svelte';
   import type { JsTrace } from '../types';
 
@@ -54,10 +55,10 @@
 
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <div class="controls" role="toolbar" aria-label="Step through the run" tabindex="-1" {onkeydown}>
-    <button type="button" onclick={() => (stop(), go(0))} disabled={i === 0}>⏮ Restart</button>
-    <button type="button" onclick={() => (stop(), go(i - 1))} disabled={i === 0}>◀ Back</button>
-    <button type="button" class="primary" onclick={() => (stop(), go(i + 1))} disabled={i === last} data-testid="watch-step">Step ▶</button>
-    <button type="button" onclick={() => (playing ? stop() : play())} aria-pressed={playing}>{playing ? '⏸ Pause' : '▶ Play'}</button>
+    <InkButton variant="secondary" size="sm" onclick={() => (stop(), go(0))} disabled={i === 0}>⏮ Restart</InkButton>
+    <InkButton variant="secondary" size="sm" onclick={() => (stop(), go(i - 1))} disabled={i === 0}>◀ Back</InkButton>
+    <InkButton size="sm" onclick={() => (stop(), go(i + 1))} disabled={i === last} data-testid="watch-step">Step ▶</InkButton>
+    <InkButton variant="secondary" size="sm" onclick={() => (playing ? stop() : play())} aria-pressed={playing}>{playing ? '⏸ Pause' : '▶ Play'}</InkButton>
     <span class="count">Step {i + 1} of {trace.steps.length}</span>
   </div>
   <input
@@ -123,27 +124,6 @@
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
-  }
-  .controls button {
-    font: inherit;
-    font-size: 15px;
-    color: var(--on-fill);
-    background: var(--info);
-    border: var(--border-thin) solid var(--line);
-    border-radius: var(--radius);
-    box-shadow: 3px 3px 0 var(--line);
-    padding: 4px 12px;
-    cursor: pointer;
-  }
-  .controls button.primary {
-    background: var(--reward);
-  }
-  .controls button:disabled {
-    background: var(--locked);
-    color: var(--ink);
-    border-style: dashed;
-    box-shadow: none;
-    cursor: default;
   }
   .count {
     margin-left: auto;

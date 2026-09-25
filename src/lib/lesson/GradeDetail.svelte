@@ -4,7 +4,8 @@
   // show only when `showMissed` is set (after Show answer, or in a boss debrief).
   import type { Rubric } from '../types';
   import type { GradeFlag, LlmGrading } from '../grading/llm/types';
-  import { ComicBadge } from '../ui';
+  import { ComicBadge, InkButton } from '../ui';
+  import InlineText from './InlineText.svelte';
 
   interface Props {
     grading: LlmGrading;
@@ -37,23 +38,23 @@
 
 <div class="grade" data-testid="grade-detail" data-status={g.status}>
   {#if g.status === 'pending'}
-    <p class="status"><ComicBadge tone="info">Pending grading</ComicBadge> <span>{g.reason ?? 'Saved; it will be graded when a provider is available.'}</span></p>
+    <p class="status" role="status"><ComicBadge tone="info">Pending grading</ComicBadge> <span>{g.reason ?? 'Saved; it will be graded when a provider is available.'}</span></p>
     {#if ongradenow}
-      <div class="actions"><button type="button" disabled={!!busy} onclick={ongradenow}>{busy === 'grading' ? 'Grading…' : 'Grade now'}</button></div>
+      <div class="actions"><InkButton variant="secondary" size="sm" disabled={!!busy} onclick={ongradenow}>{busy === 'grading' ? 'Grading…' : 'Grade now'}</InkButton></div>
     {/if}
   {:else if g.status === 'held'}
-    <p class="status">
+    <p class="status" role="status">
       <ComicBadge tone="info">Low confidence</ComicBadge>
       <span>Proposed score {pct(g.score)}, held because {g.flags.map((f) => FLAG[f]).join(', and ')}. It doesn't count until you accept it or a re-grade confirms it.</span>
     </p>
     <div class="actions">
-      {#if onaccept}<button type="button" disabled={!!busy} onclick={onaccept}>Accept this grade</button>{/if}
+      {#if onaccept}<InkButton variant="secondary" size="sm" disabled={!!busy} onclick={onaccept}>Accept this grade</InkButton>{/if}
       {#if onregrade && !g.previous}
-        <button type="button" disabled={!!busy} onclick={onregrade}>{busy === 'regrading' ? 'Re-grading…' : 'Re-grade on another provider'}</button>
+        <InkButton variant="secondary" size="sm" disabled={!!busy} onclick={onregrade}>{busy === 'regrading' ? 'Re-grading…' : 'Re-grade on another provider'}</InkButton>
       {/if}
     </div>
   {:else if g.status === 'unresolved'}
-    <p class="status"><ComicBadge tone="plain">Unresolved</ComicBadge> <span>{g.reason ?? 'The graders could not agree.'} It doesn't count against you.</span></p>
+    <p class="status" role="status"><ComicBadge tone="plain">Unresolved</ComicBadge> <span>{g.reason ?? 'The graders could not agree.'} It doesn't count against you.</span></p>
   {/if}
   {#if notice}<p class="notice" role="status">{notice}</p>{/if}
 
@@ -64,7 +65,7 @@
         <ul class="points">
           {#each made as it (it.id)}
             <li>
-              <span class="prose">{point(it.id)}</span>
+              <span class="prose"><InlineText text={point(it.id)} /></span>
               <span class="level">{it.level === 'full' ? 'Full credit' : 'Partly'}</span>
               {#each it.evidence as q}<blockquote class="quote">“{q}”</blockquote>{/each}
             </li>
@@ -79,20 +80,20 @@
         <p class="label">Mistakes about the code</p>
         <ul class="points">
           {#each g.errors as e}
-            <li><blockquote class="quote">“{e.quote}”</blockquote><span class="prose">{e.correction}</span></li>
+            <li><blockquote class="quote">“{e.quote}”</blockquote><span class="prose"><InlineText text={e.correction} /></span></li>
           {/each}
         </ul>
       </div>
     {/if}
     <!-- Models sometimes hint at missed points in their notes despite the prompt, so notes show only where missed
          points are visible anyway, or when nothing was missed. -->
-    {#if g.notes && (showMissed || notesAllowed || g.items.every((i) => i.level === 'full'))}<p class="prose note">{g.notes}</p>{/if}
+    {#if g.notes && (showMissed || notesAllowed || g.items.every((i) => i.level === 'full'))}<p class="prose note"><InlineText text={g.notes} /></p>{/if}
   {/if}
   {#if showMissed && missed.length && g.status !== 'pending'}
     <div>
       <p class="label">Points to look for</p>
       <ul class="points missed">
-        {#each missed as it (it.id)}<li class="prose">{point(it.id)}</li>{/each}
+        {#each missed as it (it.id)}<li class="prose"><InlineText text={point(it.id)} /></li>{/each}
       </ul>
     </div>
   {/if}
@@ -169,22 +170,5 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-  }
-  .actions button {
-    font: inherit;
-    font-size: 14px;
-    color: var(--on-fill);
-    background: var(--info);
-    border: var(--border-thin) solid var(--ink);
-    border-radius: var(--radius);
-    padding: 4px 12px;
-    min-height: 36px;
-    cursor: pointer;
-  }
-  .actions button:disabled {
-    color: var(--ink);
-    background: var(--panel);
-    border-style: dashed;
-    cursor: wait;
   }
 </style>

@@ -3,6 +3,8 @@
   // requests for it are refused (free). A conceptual reply is free; other replies show their cost and what they would
   // cover first, and are only shown (and charged) if you accept. Earlier clarifications stay listed here.
   import type { Language } from '../types';
+  import { tick } from 'svelte';
+  import { InkButton } from '../ui';
   import { trackOf } from '../track.svelte';
   import type { Clarification, ClarifyResponse, ClarifyTarget } from '../grading/llm/types';
   import { confirmClarify, declineClarify, requestClarify, unitsText } from '../grading/llm/client';
@@ -25,6 +27,14 @@
   let busy = $state(false);
   let offer = $state<Extract<ClarifyResponse, { status: 'offer' }> | null>(null);
   let message = $state<string | null>(null);
+  let field = $state<HTMLTextAreaElement>();
+  let offerEl = $state<HTMLElement>();
+  // The buttons that had focus (Ask the tutor…, Ask) are replaced by the form or the offer: follow them.
+  async function openForm() {
+    open = true;
+    await tick();
+    field?.focus();
+  }
   const MAX = 600;
   const LEVEL = ['A general explanation', 'An explanation of the code you asked about', 'Guidance on what to check', 'Specific guidance'];
 
@@ -43,7 +53,11 @@
     try {
       const r = await requestClarify({ lang, target, question });
       if (r.status === 'delivered') await deliver(r, question);
-      else if (r.status === 'offer') offer = r;
+      else if (r.status === 'offer') {
+        offer = r;
+        await tick();
+        offerEl?.focus();
+      }
       else message = r.reason;
     } finally {
       busy = false;
@@ -88,7 +102,7 @@
   {/if}
 
   {#if !open}
-    <button type="button" class="toggle" {disabled} onclick={() => (open = true)} aria-expanded="false">Ask the tutor a question…</button>
+    <InkButton variant="secondary" size="sm" class="toggle" {disabled} onclick={openForm} aria-expanded="false">Ask the tutor a question…</InkButton>
   {:else}
     <form
       class="form"
@@ -98,24 +112,24 @@
       }}
     >
       <label class="label" for="{uid}-q">Ask about a concept, or what some code does</label>
-      <textarea id="{uid}-q" rows="2" maxlength={MAX} bind:value={text} disabled={busy || !!offer || disabled}></textarea>
+      <textarea id="{uid}-q" bind:this={field} rows="2" maxlength={MAX} bind:value={text} disabled={busy || !!offer || disabled}></textarea>
       <p class="note">The tutor never gives the answer. Conceptual questions are free; more specific help costs part of a hint, shown before you decide.</p>
       {#if !offer}
         <div class="row">
-          <button type="submit" class="go" disabled={busy || disabled || !text.trim()}>{busy ? 'Checking…' : 'Ask'}</button>
-          <button type="button" class="plain" onclick={() => (open = false)}>Close</button>
+          <InkButton type="submit" variant="primary" size="sm" disabled={busy || disabled || !text.trim()}>{busy ? 'Checking…' : 'Ask'}</InkButton>
+          <InkButton variant="secondary" size="sm" onclick={() => (open = false)}>Close</InkButton>
         </div>
       {/if}
     </form>
   {/if}
 
   {#if offer}
-    <div class="offer" role="group" aria-label="Clarification offer" data-testid="clarify-offer">
+    <div class="offer" bind:this={offerEl} tabindex="-1" role="group" aria-label="Clarification offer" data-testid="clarify-offer">
       <p><strong>{offer.summary || LEVEL[offer.level]}</strong> ({LEVEL[offer.level].toLowerCase()}).</p>
       <p>Costs {unitsText(offer.units)}: {costEffect(offer.units)}.</p>
       <div class="row">
-        <button type="button" class="go" disabled={busy} onclick={accept}>{busy ? 'Getting it…' : `Show it (${unitsText(offer.units)})`}</button>
-        <button type="button" class="plain" disabled={busy} onclick={decline}>No thanks</button>
+        <InkButton variant="primary" size="sm" disabled={busy} onclick={accept}>{busy ? 'Getting it…' : `Show it (${unitsText(offer.units)})`}</InkButton>
+        <InkButton variant="secondary" size="sm" disabled={busy} onclick={decline}>No thanks</InkButton>
       </div>
     </div>
   {/if}
@@ -189,33 +203,8 @@
   .message {
     font-size: 14px;
   }
-  button {
-    font: inherit;
-    font-size: 14px;
-    border: var(--border-thin) solid var(--ink);
-    border-radius: var(--radius);
-    padding: 3px 10px;
-    min-height: 34px;
-    cursor: pointer;
-  }
-  .toggle {
+  /* InkButton's own class prop lands on the button, outside this component's scope. */
+  .ask :global(.toggle) {
     align-self: flex-start;
-    color: var(--ink);
-    background: var(--panel);
-    border-style: dashed;
-  }
-  .go {
-    color: var(--on-fill);
-    background: var(--info);
-  }
-  .plain {
-    color: var(--ink);
-    background: var(--panel);
-  }
-  button:disabled {
-    cursor: not-allowed;
-    color: var(--ink);
-    background: var(--panel);
-    border-style: dashed;
   }
 </style>

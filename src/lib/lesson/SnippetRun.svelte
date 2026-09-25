@@ -35,6 +35,8 @@
     busy = true;
     try {
       if (language === 'sql') {
+        lines = [];
+        sqlRun = null;
         session?.dispose();
         session = new SqlSession();
         sqlRun = await session.run(snippet);
@@ -51,8 +53,14 @@
           note = 'Mounted on its own, this component has no ancestor that called setContext, so getContext returns undefined: context only reaches components inside the provider’s tree.';
       }
     } catch (e) {
-      const where = e instanceof SvelteCompileError && e.line ? ` (line ${e.line})` : '';
-      lines = [{ level: 'error', text: `${e instanceof Error ? e.message : String(e)}${where}` }];
+      if (language === 'sql') {
+        // A SQL mistake comes back as a result; getting here means the database in the browser failed.
+        console.error('SQL snippet failed:', e);
+        lines = [{ level: 'error', text: "The database in your browser couldn't run this snippet. Try again, or reload the page if it keeps happening." }];
+      } else {
+        const where = e instanceof SvelteCompileError && e.line ? ` (line ${e.line})` : '';
+        lines = [{ level: 'error', text: `${e instanceof Error ? e.message : String(e)}${where}` }];
+      }
     } finally {
       busy = false;
       onran();
@@ -73,9 +81,9 @@
   {:else if language === 'svelte'}
     <div class="preview" bind:this={preview} data-testid="snippet-preview"></div>
     {#if note}<p class="note" role="status">{note}</p>{/if}
-    {#if lines.length}
-      <pre class="out" data-testid="run-output">{#each lines as l, i (i)}{l.level === 'error' ? 'error ' : ''}{l.text}{i < lines.length - 1 ? '\n' : ''}{/each}</pre>
-    {/if}
+  {/if}
+  {#if lines.length}
+    <pre class="out" role={lines.some((l) => l.level === 'error') ? 'alert' : undefined} data-testid="run-output">{#each lines as l, i (i)}{l.level === 'error' ? 'error ' : ''}{l.text}{i < lines.length - 1 ? '\n' : ''}{/each}</pre>
   {/if}
 {/if}
 
