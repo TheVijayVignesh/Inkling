@@ -22,3 +22,16 @@ export const router = {
     return current.query;
   },
 };
+
+/**
+ * Moves focus to the page's main heading, or its main region. Returns false when the page has neither yet.
+ * Route changes keep the scroll position they set (preventScroll); the skip link wants the jump.
+ */
+export function focusPageStart({ heading = true, scroll = false } = {}): boolean {
+  const main = document.querySelector<HTMLElement>('main, [role="main"]');
+  const target = (heading && main?.querySelector<HTMLElement>('h1')) || main;
+  if (!target) return false;
+  if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+  target.focus({ preventScroll: !scroll });
+  return true;
+}

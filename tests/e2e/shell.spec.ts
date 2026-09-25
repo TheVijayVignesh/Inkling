@@ -111,3 +111,35 @@ test('unknown routes show a not-found page', async ({ page }) => {
   await page.goto('/#/nope');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
 });
+
+test('route changes set the title, reset scroll and focus the new heading', async ({ page }) => {
+  await page.goto('/#/');
+  await expect(page).toHaveTitle('Inkling');
+  await page.getByTestId('nav-store').click();
+  await expect(page).toHaveTitle('Wardrobe · Inkling');
+  await expect(page.getByTestId('nav-store')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('nav-store')).toHaveText('Wardrobe');
+  // The page's h1 (or its main region while it has none).
+  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toMatch(/^(H1|MAIN)$/);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('settings has a header close button and closes when the route changes', async ({ page }) => {
+  await page.goto('/#/');
+  await page.getByRole('banner').getByRole('button', { name: 'Settings' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await dialog.getByRole('button', { name: 'Close settings' }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole('banner').getByRole('button', { name: 'Settings' }).click();
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => (location.hash = '#/skills'));
+  await expect(dialog).toBeHidden();
+});
+
+test('the header fits a 320px phone without sideways scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/#/');
+  await expect(page.getByTestId('header-stats')).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
