@@ -32,7 +32,11 @@ export async function requestGrade(req: GradeRequest, task: GradingTask, fetchIm
   } catch {
     return pendingGrade(task, `The grading proxy isn't reachable. ${PROXY_HINT}`);
   }
-  if (res.ok) return (await res.json()) as LlmGrading;
+  if (res.ok) {
+    // A dev server without the proxy answers with its HTML fallback page (200): that is "unreachable", not a grade.
+    const grade = (res.headers.get('content-type') ?? '').includes('json') ? ((await res.json().catch(() => null)) as LlmGrading | null) : null;
+    return grade ?? pendingGrade(task, `The grading proxy isn't reachable. ${PROXY_HINT}`);
+  }
   if (res.status === 400 || res.status === 413 || res.status === 415) {
     const body = (await res.json().catch(() => ({}))) as { error?: string };
     throw new Error(body.error ?? `grading request refused (${res.status})`);

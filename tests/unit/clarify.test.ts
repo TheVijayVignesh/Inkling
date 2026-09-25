@@ -309,3 +309,20 @@ describe('context and cumulative safeguards', () => {
     }
   });
 });
+
+describe('the grading client when the proxy is not there', () => {
+  const task = 'free-text' as never;
+  const req = { lang: 'js', target: { kind: 'question', id: 'q' }, answer: 'a' } as never;
+  it('an HTML fallback page (200) is "unreachable", not a JSON parse error', async () => {
+    const { requestGrade } = await import('../../src/lib/grading/llm/client.ts');
+    const html = (async () => new Response('<!doctype html><html></html>', { status: 200, headers: { 'content-type': 'text/html' } })) as unknown as typeof fetch;
+    const g = await requestGrade(req, task, html);
+    expect(g.status).toBe('pending');
+    expect(g.reason).toContain("isn't reachable");
+  });
+  it('a JSON content type with a broken body is pending too', async () => {
+    const { requestGrade } = await import('../../src/lib/grading/llm/client.ts');
+    const bad = (async () => new Response('{nope', { status: 200, headers: { 'content-type': 'application/json' } })) as unknown as typeof fetch;
+    expect((await requestGrade(req, task, bad)).status).toBe('pending');
+  });
+});

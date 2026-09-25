@@ -27,6 +27,12 @@ export function gradeOf(g: LlmGrading): Grade {
   return { score: countedScore(g), correct: g.status === 'final' && g.score === 1, feedback: fb };
 }
 
+/** What the learner sees when saving or grading fails: a plain sentence. The details go to the console. */
+function failure(what: string, e: unknown): string {
+  console.error(`${what}:`, e);
+  return `Couldn't ${what}. Try again; if it keeps happening, reload the page.`;
+}
+
 export class QuestionAttempt<T extends Question['type'] = Question['type']> {
   hintsShown = $state(0);
   result = $state<Grade | null>(null);
@@ -142,7 +148,7 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
       if (g.correct) this.solved = true;
       return g;
     } catch (e) {
-      this.error = `Could not grade or save this answer: ${e instanceof Error ? e.message : String(e)}`;
+      this.error = failure('save your answer', e);
       return null;
     } finally {
       this.submitting = false;
@@ -181,7 +187,7 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
       this.count++;
       return grade;
     } catch (e) {
-      this.error = `Could not grade or save this answer: ${e instanceof Error ? e.message : String(e)}`;
+      this.error = failure('save your answer', e);
       return null;
     } finally {
       this.submitting = false;
@@ -212,7 +218,7 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
     try {
       await this.saveGrade({ ...this.grading, status: 'final', accepted: true });
     } catch (e) {
-      this.error = `Could not save the grade: ${e instanceof Error ? e.message : String(e)}`;
+      this.error = failure('save that grade', e);
     }
   }
 
@@ -239,7 +245,7 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
       if (g.status === 'pending' && regrade) return; // keep the held grade
       await this.saveGrade(g);
     } catch (e) {
-      this.error = `Could not grade this answer: ${e instanceof Error ? e.message : String(e)}`;
+      this.error = failure('grade your answer', e);
     } finally {
       this.busy = null;
     }
@@ -273,7 +279,7 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
     try {
       await this.store.recordEvent({ kind: 'reveal', questionId: this.question.id, ts: Date.now() });
     } catch (e) {
-      this.error = `Could not save that the answer was shown: ${e instanceof Error ? e.message : String(e)}`;
+      this.error = failure('save that the answer was shown', e);
     }
   }
 }
