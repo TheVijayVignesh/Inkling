@@ -35,7 +35,7 @@
   <div class="actions">
     <!-- svelte-ignore a11y_autofocus -->
     <InkButton variant="secondary" autofocus disabled={busy} onclick={() => (open = false)}>Cancel</InkButton>
-    <button type="button" class="danger" disabled={busy} onclick={onconfirm}>{busy ? 'Working…' : confirmLabel}</button>
+    <InkButton variant="danger" disabled={busy} onclick={onconfirm}>{busy ? 'Working…' : confirmLabel}</InkButton>
   </div>
 </dialog>
 
@@ -69,21 +69,5 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 10px;
-  }
-  /* Boss red fill, dark bold text (4.53:1), so the destructive choice reads as one. */
-  .danger {
-    font: inherit;
-    font-family: var(--font-ui);
-    font-weight: 700;
-    color: var(--on-fill);
-    background: var(--boss);
-    border: var(--border) solid var(--ink);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-small);
-    padding: 8px 14px;
-    cursor: pointer;
-  }
-  .danger:disabled {
-    cursor: progress;
   }
 </style>

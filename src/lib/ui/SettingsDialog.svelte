@@ -68,7 +68,13 @@
     open = false;
     returnFocus(opener);
   }}>
-  <h2 id="settings-title" class="display">Settings</h2>
+  <!-- Sticky, so the dialog can be closed from anywhere in its long scroll. -->
+  <div class="head">
+    <h2 id="settings-title" class="display">Settings</h2>
+    <InkButton variant="secondary" class="x" aria-label="Close settings" data-testid="settings-x" onclick={() => dialog.close()}>
+      <span aria-hidden="true">×</span>
+    </InkButton>
+  </div>
 
   <fieldset>
     <legend>Appearance</legend>
@@ -200,14 +206,33 @@
     border: var(--border) solid var(--ink);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
-    padding: 16px 20px;
+    padding: 0 20px 16px;
     width: min(560px, calc(100vw - 32px));
   }
   dialog::backdrop {
     background: var(--backdrop);
   }
+  .head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 -20px 12px;
+    padding: 12px 20px 8px;
+    background: var(--panel);
+    border-bottom: var(--border-thin) solid var(--ink);
+  }
+  .head :global(.x) {
+    min-width: 44px;
+    padding: 0;
+    font-size: 26px;
+    line-height: 1;
+  }
   h2 {
-    margin: 0 0 8px;
+    margin: 0;
     font-size: 28px;
   }
   fieldset {
@@ -231,6 +256,11 @@
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
     cursor: pointer;
+  }
+  .mode:not(.selected):hover,
+  .theme:not(.selected):hover {
+    background: var(--locked);
+    box-shadow: 2px 2px 0 var(--line);
   }
   .mode.selected {
     color: var(--on-fill);

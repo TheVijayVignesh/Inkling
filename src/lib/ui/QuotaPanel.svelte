@@ -5,6 +5,7 @@
   import { fetchQuota, PROXY_HINT } from '../grading/llm/client';
   import type { ProviderQuota, QuotaReport } from '../grading/llm/types';
   import { pendingGrades } from '../grading/llm/pending.svelte';
+  import InkButton from './InkButton.svelte';
 
   let { compact = false }: { compact?: boolean } = $props();
   let report = $state<QuotaReport | null>(null);
@@ -86,7 +87,7 @@
   <p class="pending" data-testid="pending-count">
     {pendingGrades.count === 0 ? 'No answers waiting for a grade.' : `${pendingGrades.count} answer${pendingGrades.count === 1 ? '' : 's'} pending grading.`}
     {#if pendingGrades.count > 0}
-      <button type="button" onclick={gradeNow} disabled={pendingGrades.running}>{pendingGrades.running ? 'Grading…' : 'Grade pending now'}</button>
+      <InkButton variant="secondary" size="sm" onclick={gradeNow} disabled={pendingGrades.running}>{pendingGrades.running ? 'Grading…' : 'Grade pending now'}</InkButton>
     {/if}
   </p>
   {#if pendingGrades.last}<p class="note" role="status">{pendingGrades.last}</p>{/if}
@@ -152,16 +153,5 @@
     align-items: center;
     gap: 8px;
     font-size: 14px;
-  }
-  .pending button {
-    font: inherit;
-    font-size: 14px;
-    color: var(--on-fill);
-    background: var(--info);
-    border: var(--border-thin) solid var(--ink);
-    border-radius: var(--radius);
-    padding: 2px 10px;
-    min-height: 32px;
-    cursor: pointer;
   }
 </style>

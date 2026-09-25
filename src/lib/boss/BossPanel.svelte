@@ -111,18 +111,18 @@
         {#if st.best.dataFlow < 1}
           <p class="how">Go to each function in the order it runs and press "Add step". A trace under {Math.round(B.traceStaminaBelow * 100)}% costs a life.</p>
           <div>
-            <button type="button" class="small" disabled={!stepHere || st.over} onclick={() => stepHere && (steps = [...steps, stepHere])}>
+            <InkButton variant="secondary" size="sm" disabled={!stepHere || st.over} onclick={() => stepHere && (steps = [...steps, stepHere])}>
               Add step: {stepHere ? fmt(stepHere) : '—'}
-            </button>
+            </InkButton>
           </div>
           {#if steps.length}
             <ol class="steps" aria-label="Your trace">
               {#each steps as s, i (i)}
                 <li>
                   <span>{fmt(s)}</span>
-                  <button type="button" class="icon" aria-label="Move {fmt(s)} up" disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
-                  <button type="button" class="icon" aria-label="Move {fmt(s)} down" disabled={i === steps.length - 1} onclick={() => move(i, 1)}>↓</button>
-                  <button type="button" class="icon" aria-label="Remove {fmt(s)}" onclick={() => (steps = steps.filter((_, j) => j !== i))}>×</button>
+                  <InkButton variant="secondary" size="sm" aria-label="Move {fmt(s)} up" disabled={i === 0} onclick={() => move(i, -1)}>↑</InkButton>
+                  <InkButton variant="secondary" size="sm" aria-label="Move {fmt(s)} down" disabled={i === steps.length - 1} onclick={() => move(i, 1)}>↓</InkButton>
+                  <InkButton variant="secondary" size="sm" aria-label="Remove {fmt(s)}" onclick={() => (steps = steps.filter((_, j) => j !== i))}>×</InkButton>
                 </li>
               {/each}
             </ol>
@@ -196,9 +196,9 @@
         </ol>
       {/if}
       {#if fight.run.hintsUsed < fight.issue.hints.length && !st.over}
-        <button type="button" class="hint-btn" onclick={() => fight.showHint()}>
+        <InkButton variant="secondary" size="sm" onclick={() => fight.showHint()}>
           Show hint ({fight.issue.hints.length - fight.run.hintsUsed} left · −{B.rankHintPenalty} rank points)
-        </button>
+        </InkButton>
       {/if}
     </section>
   {/if}
@@ -207,7 +207,7 @@
 
   {#if !st.over}
     <div class="end">
-      <button type="button" class="end-btn" onclick={() => (confirmEnd = true)}>End fight…</button>
+      <InkButton variant="danger" size="sm" onclick={() => (confirmEnd = true)}>End fight…</InkButton>
     </div>
   {/if}
 </div>
@@ -308,48 +308,18 @@
     gap: 4px;
     font-size: 14px;
   }
+  .steps li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
   .steps li span {
     margin-right: 6px;
-  }
-  .small,
-  .icon {
-    font: inherit;
-    font-size: 13px;
-    color: var(--on-fill);
-    background: var(--info);
-    border: var(--border-thin) solid var(--ink);
-    border-radius: var(--radius);
-    padding: 2px 8px;
-    cursor: pointer;
-  }
-  .icon {
-    padding: 0 6px;
-    margin-left: 2px;
-  }
-  .small:disabled,
-  .icon:disabled {
-    color: var(--ink);
-    background: var(--panel);
-    border-style: dashed;
-    cursor: not-allowed;
-  }
-  .hint-btn,
-  .end-btn {
-    font: inherit;
-    font-size: 14px;
-    color: var(--ink);
-    background: var(--panel);
-    border: var(--border-thin) dashed var(--ink);
-    border-radius: var(--radius);
-    padding: 3px 10px;
-    cursor: pointer;
   }
   .end {
     border-top: var(--border-thin) solid var(--ink);
     padding-top: 10px;
-  }
-  .end-btn {
-    border-style: solid;
   }
   .error {
     padding: 6px 8px;
