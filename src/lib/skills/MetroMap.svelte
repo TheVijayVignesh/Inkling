@@ -11,7 +11,9 @@
   import { STAGE_TITLES } from '../home/model';
   import type { Stage } from '../types';
 
+  /** Widest and narrowest gap between stations; the gap shrinks to fit the panel, down to the narrowest. */
   const STEP = 120;
+  const MIN_STEP = 84;
   const LINE_H = 140;
   const PAD_L = 70;
   const PAD_T = 56;
@@ -29,6 +31,7 @@
   const snap = $derived(progress.snapshot);
   const pack = $derived(progress.pack);
   let selected = $state<string | null>(null);
+  let viewW = $state(0);
 
   const map = $derived.by(() => {
     if (!snap || !pack) return null;
@@ -41,12 +44,15 @@
       const ids = order.filter((c) => c.stage === s && (s !== 1 || c.chapter === undefined)).map((c) => c.id);
       if (ids.length) groups.push({ key: `s${s}`, label: `Stage ${s} · ${STAGE_TITLES[s]}`, ids });
     }
+    const longest = Math.max(1, ...groups.map((g) => g.ids.length));
+    // Fit the longest line to the panel (the scroller's inner width less the label room at both ends) when it can.
+    const step = viewW && longest > 1 ? Math.max(MIN_STEP, Math.min(STEP, Math.floor((viewW - 8 - PAD_L - 80) / (longest - 1)))) : STEP;
     const lines = groups
       .filter((g) => g.ids.length)
       .map((g, i) => {
         const style = STYLES[i % STYLES.length];
         const y = PAD_T + i * LINE_H;
-        const stations = g.ids.map((id, j) => ({ c: all[id], x: PAD_L + j * STEP, y }));
+        const stations = g.ids.map((id, j) => ({ c: all[id], x: PAD_L + j * step, y }));
         const mastered = stations.filter((st) => st.c.mastered).length;
         const x2 = stations[stations.length - 1].x;
         // The line fills by the stations' combined progress, so partly learned concepts move it too.
@@ -66,8 +72,7 @@
       ...all[c.id].prerequisites.flatMap((p) => link(p, c.id, 'needs')),
       ...(c.buildsOn ?? []).flatMap((p) => link(p, c.id, 'builds')),
     ]);
-    const longest = Math.max(1, ...lines.map((l) => l.stations.length));
-    return { lines, edges, width: PAD_L + (longest - 1) * STEP + 80, height: PAD_T + lines.length * LINE_H - 30 };
+    return { lines, edges, step, width: PAD_L + (longest - 1) * step + 80, height: PAD_T + lines.length * LINE_H - 30 };
   });
 
   const detail = $derived(selected && snap ? snap.concepts[selected] : null);
@@ -90,7 +95,7 @@
   its stations' progress. Choose a station for its details: arrows then join it to what it needs and what it unlocks on other
   lines (dashed: suggested background).
 </p>
-<div class="scroller">
+<div class="scroller" bind:clientWidth={viewW}>
   <div class="map" style:width="{map.width}px" style:height="{map.height}px">
     <svg class="edges" width={map.width} height={map.height} aria-hidden="true">
       <defs>
@@ -102,7 +107,7 @@
         <path d={e.d} fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray={e.kind === 'builds' ? '5 5' : undefined} marker-end="url(#arrow)" />
       {/each}
       {#each map.lines as l (l.key)}
-        <path d="M {PAD_L} {l.y} H {l.x2}" fill="none" stroke="var(--line)" stroke-width="12" stroke-linecap="round" stroke-dasharray={l.style.dash || undefined} />
+        <path d="M {PAD_L} {l.y} H {l.x2}" fill="none" stroke="var(--ink)" stroke-width="12" stroke-linecap="round" stroke-dasharray={l.style.dash || undefined} />
         {#if l.fillTo > PAD_L}
           <path d="M {PAD_L} {l.y} H {l.fillTo}" fill="none" stroke="var(--reward)" stroke-width="6" stroke-linecap="round" />
         {/if}
@@ -118,7 +123,7 @@
         {#each l.stations as st (st.c.id)}
           {@const c = st.c}
           {@const locked = c.lockedBy.length > 0}
-          <li class="station" style:left="{st.x - STEP / 2}px" style:top="{st.y - R}px" style:width="{STEP}px" data-testid="node-{c.id}">
+          <li class="station" style:left="{st.x - map.step / 2}px" style:top="{st.y - R}px" style:width="{map.step}px" data-testid="node-{c.id}">
             <button
               type="button"
               class="stop"
@@ -231,7 +236,7 @@
     place-items: center;
     font-size: 14px;
     color: var(--on-fill);
-    border: 4px solid var(--line);
+    border: 4px solid var(--ink);
     border-radius: 50%;
     background: linear-gradient(to top, var(--reward) var(--fill), var(--panel) var(--fill));
   }
@@ -288,7 +293,7 @@
     text-decoration: none;
     color: var(--on-fill);
     background: var(--reward);
-    border: var(--border-thin) solid var(--line);
+    border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
     box-shadow: 2px 2px 0 var(--line);
     padding: 4px 12px;
