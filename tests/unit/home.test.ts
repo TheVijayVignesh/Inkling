@@ -34,10 +34,9 @@ describe('continueTarget', () => {
 });
 
 describe('stageCards', () => {
-  it('before progress loads: opens only Stage 1 and names the unlock requirement on the others', () => {
+  it('before progress loads: neutral placeholders, nothing locked and no unlock requirement', () => {
     const cards = stageCards();
-    expect(cards.map((c) => c.locked)).toEqual([false, true, true, true]);
-    expect(cards[1].requirement).toBe('Master Stage 1 at 80%');
+    expect(cards.every((c) => c.loading && !c.locked && c.requirement === undefined)).toBe(true);
     expect(cards.every((c) => c.mastery === null && !c.cleared)).toBe(true);
   });
   it('follows the progress snapshot: mastery %, cleared and unlocks', () => {
@@ -57,6 +56,7 @@ describe('stageCards', () => {
       [true, null, false],
       [true, null, false],
     ]);
+    expect(cards.some((c) => c.loading)).toBe(false);
     expect(cards[2].requirement).toBe('Master Stage 2 at 80%');
   });
 });

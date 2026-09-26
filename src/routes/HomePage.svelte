@@ -23,11 +23,16 @@
   const recent = $derived(recentAll.filter((a) => trackOf(a.questionId) === track.current));
   let total = $state(0);
   let error = $state<string | null>(null);
+  // Stored attempts and today's daily challenge arrive after the page renders; until then the parts that depend on
+  // them show a neutral "loading", never a guess ("0 reviews due", "opens once you've started a lesson").
+  let attemptsReady = $state(false);
+  let dailyReady = $state(false);
 
   async function init() {
     try {
       const store = createProgressStore();
       [recentAll, total] = await Promise.all([store.recentAttempts(200), store.countAttempts()]);
+      attemptsReady = true;
       await progress.ensure();
       if (progress.error) error = progress.error;
       else if (progress.pack && progress.snapshot)
@@ -36,13 +41,15 @@
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     }
+    dailyReady = true;
   }
   init();
 
   const now = Date.now();
   const snap = $derived(progress.snapshot);
-  const target = $derived(pack ? continueTarget(pack, recent, snap?.concepts) : null);
-  const chapters = $derived(pack ? chapterCards(pack, snap?.concepts) : []);
+  const dataReady = $derived(attemptsReady && !!snap);
+  const target = $derived(pack && dataReady ? continueTarget(pack, recent, snap?.concepts) : null);
+  const chapters = $derived(pack && dataReady ? chapterCards(pack, snap?.concepts) : []);
   const chapter = $derived(chapters.find((c) => c.n === target?.chapter));
   // A new learner is pointed at the primer first (until it is read), and at the other track a chapter builds on.
   const primerFirst = $derived.by(() => {
@@ -140,7 +147,7 @@
             </div>
             {/if}
           {:else if !error}
-            <p class="prose">Loading…</p>
+            <p class="prose" role="status">Loading…</p>
           {/if}
         </div>
       </div>
@@ -160,7 +167,9 @@
         </li>
         <li data-testid="daily-card">
           <span class="box" class:done={daily?.done} aria-hidden="true">{daily?.done ? '✓' : ''}</span>
-          {#if daily}
+          {#if !dailyReady}
+            <span class="item"><span class="muted small">Checking today's challenge…</span></span>
+          {:else if daily}
             <span class="item">
               {#if daily.done}
                 <span>Daily challenge · <ComicBadge tone="reward">Done today · +{RULES.dailyBonus} XP</ComicBadge></span>
@@ -175,9 +184,11 @@
           {/if}
         </li>
         <li data-testid="reviews">
-          <span class="box" class:done={!reviewsDue && !!nextDue} aria-hidden="true"></span>
+          <span class="box" class:done={!!snap && !reviewsDue && !!nextDue} aria-hidden="true"></span>
           <span class="item">
-            {#if reviewsDue > 0}
+            {#if !snap}
+              <span class="muted small">Checking reviews…</span>
+            {:else if reviewsDue > 0}
               <a href="#/review"><span data-testid="reviews-due">{reviewsDue}</span> {reviewsDue === 1 ? 'review' : 'reviews'} due</a>
             {:else}
               <span><span data-testid="reviews-due">0</span> reviews due</span>
@@ -219,7 +230,9 @@
         <li>
           <PaperPanel title="Stage {s.stage}: {s.title}" level={3} locked={s.locked} compact data-testid="stage-{s.stage}">
             {#if s.stage < 4}<p class="mastery">Mastery {s.mastery === null ? '—' : `${s.mastery}%`}</p>{/if}
-            {#if s.locked && s.requirement}
+            {#if s.loading}
+              <ComicBadge tone="plain">{progress.error ? 'Unavailable' : 'Loading…'}</ComicBadge>
+            {:else if s.locked && s.requirement}
               <LockNote requirement={s.requirement} />
             {:else if s.cleared && s.stage < 4}
               <ComicBadge>Cleared</ComicBadge>
@@ -227,7 +240,7 @@
               <ComicBadge tone="plain">Open</ComicBadge>
             {/if}
             <!-- The whole card opens the stage overview (stretched link). -->
-            <a class="stage-link" href="#/stage?n={s.stage}">{s.locked ? 'How to unlock' : 'View stage'} <span aria-hidden="true">→</span><span class="visually-hidden">: Stage {s.stage}</span></a>
+            <a class="stage-link" href="#/stage?n={s.stage}">{s.locked && !s.loading ? 'How to unlock' : 'View stage'} <span aria-hidden="true">→</span><span class="visually-hidden">: Stage {s.stage}</span></a>
           </PaperPanel>
         </li>
       {/each}
@@ -255,7 +268,9 @@
 
 
     <PaperPanel title="Recent" level={2} compact data-testid="recent">
-      {#if last}
+      {#if !attemptsReady}
+        <p class="prose">Loading…</p>
+      {:else if last}
         <p class="prose">{last.right} of {last.of} right on {last.title}, {dateText(last.ts)}.</p>
       {:else}
         <p class="prose">Your answers show up here.</p>
@@ -358,7 +373,7 @@
     display: block;
     height: 12px;
     margin-top: 4px;
-    border: var(--border-thin) solid var(--line);
+    border: var(--border-thin) solid var(--ink);
     border-radius: 3px;
     background: var(--panel);
     overflow: hidden;
@@ -400,7 +415,7 @@
     width: 18px;
     height: 18px;
     margin-top: 2px;
-    border: var(--border-thin) solid var(--line);
+    border: var(--border-thin) solid var(--ink);
     border-radius: 3px;
     display: grid;
     place-items: center;
@@ -425,7 +440,7 @@
     display: block;
     height: 18px;
     margin-top: 2px;
-    border: var(--border-thin) solid var(--line);
+    border: var(--border-thin) solid var(--ink);
     border-radius: 3px;
   }
   .week i.on {
@@ -457,7 +472,7 @@
     color: var(--ink);
     text-decoration: none;
     background: var(--panel);
-    border: 3px solid var(--line);
+    border: 3px solid var(--ink);
     border-radius: var(--radius);
     box-shadow: 3px 3px 0 var(--line);
     font-size: 13px;

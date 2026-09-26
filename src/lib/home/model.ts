@@ -9,6 +9,8 @@ export interface StageCard {
   stage: Stage;
   title: string;
   locked: boolean;
+  /** No progress snapshot yet: the card is a neutral placeholder, neither locked nor open. */
+  loading: boolean;
   /** Shown on locked stages. */
   requirement?: string;
   /** 0-100, or null without evidence. */
@@ -34,15 +36,20 @@ export const STAGE_TITLES: Record<Stage, string> = {
   4: 'Boss fight',
 };
 
-/** Stage panels from the progress snapshot; before it loads, only Stage 1 shows as open. */
+/**
+ * Stage panels from the progress snapshot. Before it loads they are neutral placeholders: guessing Stage 2-4 as
+ * locked would flash a lock note at returning learners who have them open.
+ */
 export function stageCards(stages?: StageProgress[]): StageCard[] {
   return ([1, 2, 3, 4] as Stage[]).map((stage) => {
     const s = stages?.find((x) => x.stage === stage);
-    const locked = s ? !s.unlocked : stage > 1;
+    const loading = !stages;
+    const locked = s ? !s.unlocked : false;
     return {
       stage,
       title: STAGE_TITLES[stage],
       locked,
+      loading,
       requirement: locked ? stageRequirement(stage) : undefined,
       mastery: s?.mastery == null ? null : Math.round(s.mastery * 100),
       cleared: s?.clearedAt != null,
