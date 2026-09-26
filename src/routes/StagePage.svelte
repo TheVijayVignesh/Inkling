@@ -2,6 +2,7 @@
   // Stage overview (#/stage?n=1..4): status, mastery, unlock requirements, the concepts measured in this stage,
   // its lessons and its exercises (grouped by repo). Everything is found by stage, so new content just appears.
   import { ComicBadge, InkButton, LockNote, PaperPanel } from '../lib/ui';
+  import InlineText from '../lib/lesson/InlineText.svelte';
   import TopBar from '../lib/ui/TopBar.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import { progress } from '../lib/progress/progress.svelte';
@@ -21,7 +22,8 @@
   const store = createProgressStore();
   let status = $state<Record<string, QuestionStatus>>({});
   let stars = $state<Record<number, number>>({});
-  let parts = $state<Record<string, number>>({});
+  /** Saved status and stars have been read; until then the counts would show zeros and the wrong Start/Continue. */
+  let loaded = $state(false);
 
   const n = $derived(([1, 2, 3, 4].includes(Number(router.query.n)) ? Number(router.query.n) : 0) as Stage | 0);
   progress.ensure();
@@ -33,9 +35,21 @@
   // Saved status for every question (reloaded when the progress snapshot changes, e.g. after a reset).
   $effect(() => {
     if (!snap || !pack) return;
-    store.questionStatus(pack.questions.map((q) => q.id)).then((s) => (status = s));
-    store.allEvents().then((e) => (stars = bestStars(e, track.current)));
-    parts = partsDone([...pack.lessons.map((l) => l.id), ...(pack.primer ? [pack.primer.id] : [])]);
+    Promise.all([store.questionStatus(pack.questions.map((q) => q.id)), store.allEvents()])
+      .then(([s, e]) => {
+        status = s;
+        stars = bestStars(e, track.current);
+      })
+      .catch((e) => console.error('Could not read saved answers:', e))
+      .finally(() => (loaded = true));
+  });
+  // Lesson parts done come from localStorage, so they are known at once.
+  const parts = $derived.by(() => {
+    void snap;
+    return pack ? partsDone([...pack.lessons.map((l) => l.id), ...(pack.primer ? [pack.primer.id] : [])]) : {};
+  });
+  $effect(() => {
+    if (progress.error) console.error('Could not load progress:', progress.error);
   });
 
   // Stage 1 (M10): one list grouped by chapter (a single group for packs without chapters); one row per concept.
@@ -79,8 +93,13 @@
         : `needs ${threshold} (now ${pctText(c.value)})`;
   const firstLine = (q: Parameters<typeof promptText>[0]) => {
     const t = promptText(q).split('\n')[0];
-    return t.length > 140 ? `${t.slice(0, 137)}…` : t;
+    if (t.length <= 140) return t;
+    const cut = t.slice(0, 137);
+    // Keep an open `code span` closed so the rest of the row doesn't turn into code.
+    return `${cut}${cut.split('`').length % 2 === 0 ? '`' : ''}…`;
   };
+  /** The same line for screen-reader labels, without the code markers. */
+  const plainLine = (q: Parameters<typeof promptText>[0]) => firstLine(q).replaceAll('`', '');
 </script>
 
 <TopBar><HeaderProgress /></TopBar>
@@ -90,9 +109,15 @@
       <p class="prose">There is no such stage. <a href="#/">Back to the start page</a>.</p>
     </PaperPanel>
   {:else if progress.error && !snap}
-    <p role="alert" class="box">Could not load progress: {progress.error}</p>
-  {:else if !ov || !snap}
-    <p class="box">Loading…</p>
+    <div role="alert" class="box" data-testid="load-error">
+      <p>Couldn't load your progress. Check your connection and try again; if it keeps happening, reload the page.</p>
+      <div class="box-actions">
+        <InkButton variant="secondary" size="sm" onclick={() => void progress.refresh()}>Retry</InkButton>
+        <a href="#/">Back to the start page</a>
+      </div>
+    </div>
+  {:else if !ov || !snap || !loaded}
+    <p class="box" role="status">Loading…</p>
   {:else}
     {@const st = ov.stage}
     <header class="head">
@@ -274,7 +299,7 @@
                 {#if acc.kind === 'hidden'}
                   <LockNote requirement={acc.requirement} />
                 {:else}
-                  <span class="small prose">{firstLine(q)}</span>
+                  <span class="small prose"><InlineText text={firstLine(q)} /></span>
                   {#if acc.kind === 'readonly'}<span class="small">Read only for now</span>{/if}
                 {/if}
               </span>
@@ -285,7 +310,7 @@
               </span>
               <span class="pct">{solved ? 'Solved' : status[q.id] ? 'Tried' : ''}</span>
               {#if acc.kind !== 'hidden'}
-                <a class="act" class:primary={acc.kind === 'open' && !solved} href="#/ide?repo={ex.repoId}&q={q.id}">{acc.kind === 'open' ? 'Answer' : 'Read'}<span class="visually-hidden">: {firstLine(q)}</span></a>
+                <a class="act" class:primary={acc.kind === 'open' && !solved} href="#/ide?repo={ex.repoId}&q={q.id}">{acc.kind === 'open' ? 'Answer' : 'Read'}<span class="visually-hidden">: {plainLine(q)}</span></a>
               {:else}<span></span>{/if}
             </li>
           {/each}
@@ -321,6 +346,13 @@
     border: var(--border-thin) solid var(--ink);
     padding: 8px 12px;
     margin: 0;
+  }
+  .box-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    margin-top: 8px;
   }
   .head {
     align-self: flex-start;
@@ -543,6 +575,10 @@
     text-align: right;
   }
   .act {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
     font-size: 14px;
     font-weight: 700;
     text-decoration: none;
@@ -551,21 +587,24 @@
     border: var(--border-thin) solid var(--line);
     border-radius: var(--radius);
     box-shadow: 2px 2px 0 var(--line);
-    padding: 3px 10px;
+    padding: 4px 12px;
+    transition:
+      transform var(--press-ms) ease-out,
+      box-shadow var(--press-ms) ease-out;
+  }
+  .act:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--line);
+  }
+  .act:active {
+    transform: translate(1px, 1px);
+    box-shadow: 0 0 0 var(--line);
   }
   .act.primary {
     background: var(--reward);
   }
   @media (max-width: 700px) {
-    .study-row {
-    margin: 0;
-    padding: 0 12px 10px;
-  }
-  .crow.done strong,
-  .crow.half strong {
-    color: var(--ink);
-  }
-  .acc summary {
+    .acc summary {
       grid-template-columns: auto minmax(0, 1fr) auto;
     }
     .acc summary .bar,
