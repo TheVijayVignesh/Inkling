@@ -7,7 +7,7 @@
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import { progress } from '../lib/progress/progress.svelte';
   import { wardrobe } from '../lib/avatar/wardrobe.svelte';
-  import { CHARACTERS, CHARACTER_NAMES, shopItem, type Character, type ShopItem } from '../lib/avatar/wardrobe';
+  import { CHARACTERS, CHARACTER_NAMES, SET_PIECE_SLOTS, ownsFullSet, shopItem, type Character, type ShopItem } from '../lib/avatar/wardrobe';
   import { CATALOG, SLOTS, SLOT_LABELS } from '../lib/avatar/catalog';
   import { SET_NAMES, SHADOW_CATALOG, shadowItem, type Attack, type ShadowSet, type ShadowSlot } from '../lib/avatar/shadow/catalog';
   import { LORE } from '../lib/avatar/lore';
@@ -88,7 +88,7 @@
     const s = mountSet(shown as ShadowOutfit);
     return !!s && s !== 'wukong';
   });
-  const toStage = () => stage?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  const toStage = () => stage?.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' });
   function toggleTry(item: ShopItem) {
     if (trial[item.slot] === item.id) {
       const { [item.slot]: _, ...rest } = trial;
@@ -104,6 +104,33 @@
   }
   const setTried = (set: ShadowSet) => SHADOW_CATALOG.filter((i) => i.set === set).every((i) => trial[i.slot] === i.id);
   const stopTrying = () => (trial = {});
+
+  // A mount can be tried only with all four pieces of its set on (worn, or being tried); one you own is never blocked.
+  const fullSetOn = (set: ShadowSet) => {
+    const on = shown as Record<string, string | undefined>;
+    return SET_PIECE_SLOTS.every((slot) => SHADOW_CATALOG.some((i) => i.set === set && i.slot === slot && i.id === on[slot]));
+  };
+  const setOf = (item: ShopItem) => shadowItem(item.id)?.set;
+  const tryBlocked = (item: ShopItem) => {
+    const set = item.slot === 'mount' && active === 'shadow' ? setOf(item) : undefined;
+    return !!set && trial[item.slot] !== item.id && !owned.has(item.id) && !fullSetOn(set);
+  };
+  /** Buying a mount needs all four pieces of its set owned (the rule is enforced in buy()). */
+  const buyBlocked = (item: ShopItem) => {
+    const set = item.slot === 'mount' ? setOf(item) : undefined;
+    return !!set && !ownsFullSet(set, owned);
+  };
+  // Shown inline above the card's buttons until the next action.
+  let notice = $state('');
+  function onTry(item: ShopItem) {
+    if (tryBlocked(item)) {
+      const set = SET_NAMES[setOf(item)!];
+      notice = `To preview ${item.name}, wear or try all four ${set} pieces first. Use "Try the whole set" in the ${set} section.`;
+      return;
+    }
+    notice = '';
+    toggleTry(item);
+  }
   function untry(slot: string) {
     const { [slot]: _, ...rest } = trial;
     trial = rest;
@@ -140,6 +167,7 @@
     openId = item.id;
     confirming = false;
     cardError = null;
+    notice = '';
     dialog.showModal();
   }
   async function confirmBuy() {
@@ -238,6 +266,11 @@
       {/if}
     </section>
 
+    {#if wardrobe.error}
+      <p class="error" role="alert">Your wardrobe couldn’t load. Reload the page to try again.</p>
+    {:else if !wardrobe.loaded}
+      <p class="loading" role="status">Loading your wardrobe…</p>
+    {:else}
     <PaperPanel title="Wearing" level={2}>
       <p class="balance" data-testid="wardrobe-balance"><strong>{balance}</strong> Ink Drops to spend</p>
       <ul class="wearing" data-testid="wearing">
@@ -258,11 +291,14 @@
       </ul>
       <p class="sr" role="status" aria-live="polite">{status}</p>
     </PaperPanel>
+    {/if}
 
     </div>
     <div class="shop">
-    {#if active === 'inkling'}
-      <PaperPanel title="Inkling's store" level={2}>
+    {#if wardrobe.error || !wardrobe.loaded}
+      <PaperPanel title="Items" level={2}><p class="loading">{wardrobe.error ? 'Items are unavailable.' : 'Loading items…'}</p></PaperPanel>
+    {:else if active === 'inkling'}
+      <PaperPanel title="Inkling's items" level={2}>
         <div class="slotgrid">
       {#each inklingBySlot as g (g.slot)}
           <section class="group" aria-labelledby="slot-{g.slot}">
@@ -273,7 +309,7 @@
         </div>
       </PaperPanel>
     {:else}
-      <PaperPanel title="Shadow's store" level={2}>
+      <PaperPanel title="Shadow's items" level={2}>
         {#each shadowBySet as g (g.set)}
           <section class="group" aria-labelledby="set-{g.set}">
             <div class="grouphead">
@@ -300,6 +336,7 @@
   aria-labelledby="card-title"
   data-testid="item-card"
   onclose={() => {
+    notice = '';
     openId = null;
     confirming = false;
     returnFocus(opener);
@@ -323,7 +360,9 @@
       </div>
     </div>
     <p class="lore" data-testid="card-lore">{LORE[card.id] ?? card.description}</p>
-    {#if card.requires}<p class="req" data-testid="card-needs">Needs the {shadowItem(card.requires)?.name} to show.</p>{/if}
+    {#if card.slot === 'mount'}
+      <p class="req" id="mount-note" data-testid="card-mount-note">Own all four {SET_NAMES[setOf(card)!]} pieces (head piece, armour, gauntlets and boots) to buy this mount. To preview it, wear or try the whole set first.</p>
+    {:else if card.requires}<p class="req" data-testid="card-needs">Needs the {shadowItem(card.requires)?.name} to show.</p>{/if}
     {#if cardState === 'locked'}<p class="req">{card.description}</p>{/if}
 
     {#if confirming}
@@ -335,13 +374,18 @@
         <InkButton disabled={busy} data-testid="card-confirm" onclick={confirmBuy}>{busy ? 'Buying…' : `Buy for ${card.price}`}</InkButton>
       </div>
     {:else}
+      <p class="notice" id="try-notice" role="status" data-testid="try-notice">{notice}</p>
       <div class="actions">
         <InkButton variant="secondary" data-testid="card-close" onclick={() => dialog.close()}>Close</InkButton>
-        <InkButton variant="secondary" aria-pressed={trial[card.slot] === card.id} data-testid="card-try" onclick={() => toggleTry(card!)}>
+        <InkButton variant="secondary" class="try" aria-pressed={trial[card.slot] === card.id} aria-disabled={tryBlocked(card)} aria-describedby={tryBlocked(card) ? 'try-notice' : undefined} data-testid="card-try" onclick={() => onTry(card!)}>
           {trial[card.slot] === card.id ? 'Stop trying' : 'Try'}
         </InkButton>
         {#if cardState === 'buyable' || cardState === 'short'}
-          <InkButton disabled={cardState === 'short'} data-testid="card-buy" onclick={() => (confirming = true)}>Buy</InkButton>
+          <InkButton
+            disabled={cardState === 'short' || buyBlocked(card)}
+            aria-describedby={buyBlocked(card) ? 'mount-note' : undefined}
+            data-testid="card-buy"
+            onclick={() => ((confirming = true), (notice = ''))}>Buy</InkButton>
         {:else if cardState === 'owned'}
           <InkButton data-testid="card-wear" onclick={() => wear(card!)}>Wear</InkButton>
         {:else if cardState === 'equipped'}
@@ -390,6 +434,9 @@
     border-radius: var(--radius);
     cursor: pointer;
     min-height: 44px;
+  }
+  .choice:hover {
+    box-shadow: 2px 2px 0 var(--line);
   }
   .choice.selected {
     color: var(--on-fill);
@@ -546,6 +593,9 @@
     border-width: var(--border);
     padding: 4px 12px;
   }
+  .pose:hover {
+    box-shadow: 2px 2px 0 var(--line);
+  }
   .pose:focus-visible {
     outline: 3px solid var(--ink);
     outline-offset: 3px;
@@ -560,6 +610,13 @@
     padding: 6px 10px;
     text-align: center;
     background: var(--panel);
+    border: var(--border-thin) dashed var(--ink);
+    border-radius: var(--radius);
+  }
+  .loading {
+    margin: 0;
+    padding: 6px 8px;
+    background: var(--locked);
     border: var(--border-thin) dashed var(--ink);
     border-radius: var(--radius);
   }
@@ -712,6 +769,24 @@
     margin: 12px 0 8px;
     font-size: 16px;
     line-height: 1.45;
+  }
+  dialog :global(.ink-button.try[aria-disabled='true']) {
+    cursor: not-allowed;
+    color: var(--ink);
+    background: var(--panel);
+    border-style: dashed;
+  }
+  .notice {
+    margin: 8px 0 0;
+    padding: 6px 8px;
+    border: var(--border-thin) solid var(--ink);
+    background: var(--locked);
+  }
+  /* Kept in the DOM while empty so the message is announced when it appears. */
+  .notice:empty {
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
   .req {
     margin: 0 0 8px;

@@ -122,13 +122,17 @@ test('earn, buy and wear for both characters; they show on home and in a boss fi
   await expect(page.getByTestId('item-hat-newsboy')).toHaveAttribute('data-state', 'equipped');
 });
 
-test('the Somersault can be bought any time but says it needs the Monkey King mail', async ({ page }) => {
+test('the Somersault is sold once the whole Heavenbreaker set is owned', async ({ page }) => {
   await earn(page);
   await page.goto(WARDROBE);
   await choose(page, 'shadow');
   await tile(page, 'wukong-cloud').click();
-  await expect(page.getByTestId('item-card')).toContainText('Needs the Monkey King mail to show.');
+  await expect(page.getByTestId('card-mount-note')).toContainText('Own all four Heavenbreaker pieces');
+  await expect(page.getByTestId('card-buy')).toBeDisabled();
   await closeCard(page);
+  await seedOwned(page, setIds('wukong'), {});
+  await page.goto(WARDROBE);
+  await choose(page, 'shadow');
   await buy(page, 'wukong-cloud', 90);
   await wear(page, 'wukong-cloud');
   await expect(page.getByTestId('wearing').locator('[data-slot="mount"]')).toContainText('Somersault');
@@ -320,17 +324,26 @@ test('the wardrobe passes the contrast scan in dark and light mode, both charact
 });
 
 const MOUNTS = { dragon: 'dragon-mount', devil: 'devil-mount', ninja: 'ninja-mount', wukong: 'wukong-cloud' } as const;
-const ARMOUR_NAME = { dragon: 'Dragon scale armour', devil: 'Ember plate', ninja: 'Shadow gi', wukong: 'Monkey King mail' } as const;
+const SET_LABEL = { dragon: 'Azure Sovereign', devil: 'Maledictus', ninja: 'Kagekiri', wukong: 'Heavenbreaker' } as const;
 const setIds = (s: string) => [`${s}-helm`, `${s}-armour`, `${s}-gauntlets`, `${s}-boots`];
 const figure = (page: Page) => page.getByTestId('wardrobe-preview').locator('svg.shadow');
 
 test('mounts: buy one, the card says what it needs, it shows only with its armour; Try the whole set rides every mount', async ({ page }) => {
   await earn(page);
+  await seedOwned(page, setIds('ninja'), {}); // the ninja set is owned (not worn), so only its mount can be bought
   await page.goto(WARDROBE);
   await choose(page, 'shadow');
   for (const [s, id] of Object.entries(MOUNTS)) {
     await tile(page, id).click();
-    await expect(page.getByTestId('card-needs')).toHaveText(`Needs the ${ARMOUR_NAME[s as keyof typeof MOUNTS]} to show.`);
+    await expect(page.getByTestId('card-mount-note')).toContainText(`Own all four ${SET_LABEL[s as keyof typeof MOUNTS]} pieces`);
+    await expect(page.getByTestId('card-needs')).toHaveCount(0);
+    if (s === 'ninja') await expect(page.getByTestId('card-buy')).toBeEnabled();
+    else await expect(page.getByTestId('card-buy')).toBeDisabled(); // the set is not owned yet
+    // Try is blocked until the whole set is on; the reason shows inline and does not cover the buttons.
+    await page.getByTestId('card-try').click({ force: true }); // aria-disabled, but still clickable: it explains why
+    await expect(page.getByTestId('try-notice')).toContainText('Try the whole set');
+    await expect(page.getByTestId('card-try')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('card-close')).toBeVisible();
     await expect(page.getByTestId('card-lore')).not.toBeEmpty();
     await closeCard(page);
   }

@@ -125,8 +125,11 @@ describe('resets', () => {
 });
 
 describe('Somersault', () => {
-  it('can be bought any time but only shows with the Wukong armour', () => {
-    expect(buy('wukong-cloud', 90, new Set(), 1).ok).toBe(true);
+  it('can be bought once the Heavenbreaker set is owned, and only shows with the Wukong armour', () => {
+    expect(buy('wukong-cloud', 90, new Set(), 1)).toEqual({ ok: false, reason: 'needs-set' });
+    expect(buy('wukong-cloud', 90, new Set(['wukong-helm', 'wukong-armour', 'wukong-gauntlets']), 1)).toEqual({ ok: false, reason: 'needs-set' });
+    expect(buy('wukong-cloud', 90, new Set(['wukong-helm', 'wukong-armour', 'wukong-gauntlets', 'wukong-boots']), 1).ok).toBe(true);
+    expect(buy('wukong-cloud', 90, new Set(['dragon-helm', 'dragon-armour', 'dragon-gauntlets', 'dragon-boots']), 1)).toEqual({ ok: false, reason: 'needs-set' });
     const owned = new Set(['wukong-cloud', 'wukong-armour', 'dragon-armour']);
     const s = equip(emptyWardrobe(), 'wukong-cloud', owned);
     expect(s.equipped.shadow).toEqual({ mount: 'wukong-cloud' });

@@ -2,7 +2,7 @@
 // is derived (never stored), buying and equipping return the next state, and storage (store/db.ts) and the reactive
 // wrapper (wardrobe.svelte.ts) sit on top. No Svelte imports, so the unit tests run it in Node.
 import { CATALOG, SLOTS, XP_PER_INK_DROP, itemById, type EarnedBy, type Outfit, type Slot } from './catalog';
-import { SHADOW_CATALOG, SHADOW_SLOTS, shadowItem, type ShadowOutfit, type ShadowSlot } from './shadow/catalog';
+import { SHADOW_CATALOG, SHADOW_SLOTS, shadowItem, type ShadowOutfit, type ShadowSet, type ShadowSlot } from './shadow/catalog';
 
 export type Character = 'inkling' | 'shadow';
 export const CHARACTERS: readonly Character[] = ['inkling', 'shadow'];
@@ -76,13 +76,23 @@ export function newlyEarned(unlocked: ReadonlySet<string>, earned: readonly stri
   return CATALOG.filter((i) => i.unlock.kind === 'achievement' && unlocked.has(i.unlock.achievement) && !earned.includes(i.id)).map((i) => i.id);
 }
 
-export type BuyResult = { ok: true; purchase: Purchase } | { ok: false; reason: 'unknown' | 'not-for-sale' | 'owned' | 'poor' };
+/** The four armour slots a mount's set must fill. */
+export const SET_PIECE_SLOTS = ['head', 'armour', 'gauntlets', 'boots'] as const;
+
+export type BuyResult = { ok: true; purchase: Purchase } | { ok: false; reason: 'unknown' | 'not-for-sale' | 'owned' | 'needs-set' | 'poor' };
+
+/** A mount is sold only to a player who owns all four pieces (head, armour, gauntlets, boots) of its set. */
+export function ownsFullSet(set: ShadowSet, owned: ReadonlySet<string>): boolean {
+  return SET_PIECE_SLOTS.every((slot) => SHADOW_CATALOG.some((i) => i.set === set && i.slot === slot && owned.has(i.id)));
+}
 
 export function buy(itemId: string, balance: number, owned: ReadonlySet<string>, now: number): BuyResult {
   const item = shopItem(itemId);
   if (!item) return { ok: false, reason: 'unknown' };
   if (item.price === null) return { ok: false, reason: 'not-for-sale' };
   if (owned.has(itemId)) return { ok: false, reason: 'owned' };
+  const set = shadowItem(itemId);
+  if (set?.slot === 'mount' && set.set && !ownsFullSet(set.set, owned)) return { ok: false, reason: 'needs-set' };
   if (balance < item.price) return { ok: false, reason: 'poor' };
   return { ok: true, purchase: { itemId, character: item.character, price: item.price, ts: now } };
 }
