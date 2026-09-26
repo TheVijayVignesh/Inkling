@@ -57,7 +57,7 @@
   {#if error}
     <p role="alert" class="box">Could not load the checkpoint: {error}</p>
   {:else if !ready}
-    <p class="box">Loading…</p>
+    <p class="box" role="status">Loading…</p>
   {:else if !attempts.length}
     <PaperPanel title="No checkpoint here" level={2}>
       <p class="prose">This chapter has no checks that can be answered here. <a href="#/stage?n=1">Back to Stage 1</a></p>

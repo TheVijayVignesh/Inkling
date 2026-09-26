@@ -41,7 +41,7 @@
   {#if error}
     <p role="alert" class="box">Could not load the primer: {error}</p>
   {:else if !pack}
-    <p class="box">Loading…</p>
+    <p class="box" role="status">Loading…</p>
   {:else if !primer}
     <PaperPanel title="No primer yet" level={1}>
       <p class="prose">This track has no primer. <a href="#/stage?n=1">Go to the lessons</a>.</p>
@@ -83,11 +83,21 @@
   }
   .box {
     margin: 0;
+    background: var(--panel);
+    border: var(--border-thin) solid var(--ink);
+    padding: 8px 12px;
   }
+  /* --muted passes only on a panel, never on the page background. */
   .kicker {
     margin: 0;
+    width: fit-content;
+    max-width: 100%;
     font-size: 14px;
     color: var(--muted);
+    background: var(--panel);
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    padding: 1px 8px;
   }
   h1 {
     margin: 2px 0 0;

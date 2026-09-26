@@ -17,7 +17,7 @@
   {#if progress.error && !snap}
     <p role="alert" class="box">Could not load progress: {progress.error}</p>
   {:else if !snap}
-    <p class="box">Loading…</p>
+    <p class="box" role="status">Loading…</p>
   {:else}
     <PaperPanel title="Concepts" level={2}>
       <MetroMap />

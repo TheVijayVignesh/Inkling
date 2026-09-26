@@ -56,7 +56,7 @@
   {#if error}
     <p role="alert" class="box">Could not load today's challenge: {error}</p>
   {:else if !ready}
-    <p class="box">Loading…</p>
+    <p class="box" role="status">Loading…</p>
   {:else if !daily || !attempt}
     <PaperPanel title="Nothing to challenge yet" level={2} data-testid="daily-none">
       <p class="prose">Open a lesson first: the daily challenge picks from concepts you have unlocked.</p>
@@ -97,9 +97,15 @@
     font-size: 44px;
     line-height: 1.05;
   }
+  /* --muted passes only on a panel, never on the page background. */
   .kicker {
     margin: 0;
+    align-self: flex-start;
     color: var(--muted);
+    background: var(--panel);
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    padding: 2px 10px;
   }
   .box {
     background: var(--panel);
