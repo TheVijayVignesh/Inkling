@@ -32,6 +32,18 @@ describe('tracks', () => {
     expect(trackOf('rust-s1-a')).toBe('js');
   });
 
+  it('lessons and steps may carry the build run of a C or C++ example (std, exit, stdout, diagnostics); a malformed run is rejected', () => {
+    const lesson = (run: unknown, stepRun: unknown = undefined) => ({
+      id: 'c-lesson-a', conceptId: 'c-a', mentalModel: 'm', snippet: 's', gotcha: 'g', questionIds: [], run,
+      steps: [{ kind: 'gotcha', text: 't', code: 'int main(void) { return y; }', run: stepRun }],
+    });
+    const pack = (l: unknown) => ({ language: 'c', concepts: [{ id: 'c-a', language: 'c', title: 'A', prerequisites: [], stage: 1 }], lessons: [l], questions: [], issues: [], repoIds: [] });
+    const diag = [{ line: 1, col: 25, severity: 'error', message: "use of undeclared identifier 'y'" }];
+    expect(() => validatePack(pack(lesson({ std: 'c17', exit: 0, stdout: '7\n' }, { std: 'c17', exit: null, diagnostics: diag })))).not.toThrow();
+    expect(() => validatePack(pack(lesson({ std: 'c17', exit: 'zero' })))).toThrow(/run/);
+    expect(() => validatePack(pack(lesson(undefined, { std: 'c17', exit: null, diagnostics: [{ line: 'x' }] })))).toThrow(/diagnostics/);
+  });
+
   it('the schema accepts c and cpp packs (cpp chapters can need c) and repos, and rejects other languages', () => {
     const base = { concepts: [], lessons: [], questions: [], issues: [], repoIds: [] };
     expect(validatePack({ ...base, language: 'c' }).language).toBe('c');

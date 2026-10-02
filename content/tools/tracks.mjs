@@ -5,8 +5,10 @@ export const TRACKS = ['js', 'svelte', 'sql', 'c', 'cpp'];
 export const NATIVE_TRACKS = ['c', 'cpp'];
 export const isNative = (track) => NATIVE_TRACKS.includes(track);
 
-/** Tracks the build, publish and audit scripts fully support today. Step E8/E9 add the native tracks to the scripts. */
+/** Tracks the stage builds, publish and audit scripts fully support today. Step E9 adds the native tracks to all but build-stage1. */
 export const TOOLED_TRACKS = TRACKS.filter((t) => !isNative(t));
+/** Tracks build-stage1.mjs supports (E8: the native tracks run on the WebAssembly clang, content/tools/crun.mjs). */
+export const STAGE1_TRACKS = TRACKS;
 
 /** Fence tag per track: write ```c or ```cpp, never ```c++ (every fence regex is ```[a-z]*). */
 export const FENCE = { js: 'js', svelte: 'svelte', sql: 'sql', c: 'c', cpp: 'cpp' };
@@ -23,5 +25,5 @@ export const EXTENSIONS = {
 /** Code lines allowed per lesson part and question: 14, or 20 for the native tracks (a C program costs about 5 lines of boilerplate). */
 export const codeLineLimit = (track) => (isNative(track) ? 20 : 14);
 
-/** Usage text for the scripts: `js|svelte|sql`. */
-export const usageTracks = () => TOOLED_TRACKS.join('|');
+/** Usage text for the scripts: `js|svelte|sql` (or the given list). */
+export const usageTracks = (list = TOOLED_TRACKS) => list.join('|');

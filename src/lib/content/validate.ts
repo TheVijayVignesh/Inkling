@@ -68,10 +68,19 @@ function checkChapter(c: unknown, at: string, out: string[]): c is Chapter {
   return out.length === n;
 }
 
+/** A C / C++ build run (`BuildRun`): { std, exit: number | null, stdout?, diagnostics?: { line, col, severity, message }[] }. */
+function checkRun(r: unknown, at: string, out: string[]) {
+  if (r === undefined) return;
+  if (!isObj(r) || !isStr(r.std) || !(r.exit === null || Number.isInteger(r.exit)) || (r.stdout !== undefined && !isStr(r.stdout))) return void out.push(`${at}: { std, exit (number | null), stdout? }`);
+  if (r.diagnostics !== undefined && !(Array.isArray(r.diagnostics) && r.diagnostics.every((d) => isObj(d) && Number.isInteger(d.line) && isStr(d.severity) && isStr(d.message))))
+    out.push(`${at}.diagnostics: { line, col, severity, message }[]`);
+}
+
 function checkStep(st: unknown, at: string, out: string[]) {
   if (!isObj(st) || !STEP_KINDS.includes(st.kind as never)) return out.push(`${at}.kind: ${STEP_KINDS.join(' | ')}`);
   const opt = (k: string) => st[k] === undefined || isStr(st[k]);
   if (!opt('code')) out.push(`${at}.code: string`);
+  checkRun(st.run, `${at}.run`, out);
   switch (st.kind) {
     case 'guess':
     case 'selfcheck':
@@ -130,6 +139,7 @@ function checkLesson(l: unknown, at: string, out: string[]): l is Lesson {
   for (const k of ['id', 'conceptId', 'mentalModel', 'snippet', 'gotcha'])
     if (!isStr(l[k])) out.push(`${at}.${k}: string required`);
   if (!isStrArr(l.questionIds)) out.push(`${at}.questionIds: string[] required`);
+  checkRun(l.run, `${at}.run`, out);
   if (l.steps !== undefined) {
     if (!Array.isArray(l.steps)) out.push(`${at}.steps: array`);
     else l.steps.forEach((st, i) => checkStep(st, `${at}.steps[${i}]`, out));

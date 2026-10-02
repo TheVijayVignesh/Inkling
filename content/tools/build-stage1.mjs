@@ -1,9 +1,19 @@
 #!/usr/bin/env node
 // Builds Stage 1 of a track from hand-written sources and verifies every answer key by execution.
 //
-//   node content/tools/build-stage1.mjs <js|svelte|sql>                     verify all groups, write pack.json + report
+//   node content/tools/build-stage1.mjs <js|svelte|sql|c|cpp>               verify all groups, write pack.json + report
 //   node content/tools/build-stage1.mjs <track> --only <group> [--dry-run]  verify one group file, write nothing
 //   node content/tools/build-stage1.mjs <track> --dry-run                   verify all groups, write nothing
+//   node content/tools/build-stage1.mjs <c|cpp> --reverify                  recompute every filled predict-output key on the WASM engine
+//                                                                           (compile cache bypassed), print differences, write nothing
+//   node content/tools/build-stage1.mjs <c|cpp> --refill                    accept changed keys (after a toolchain bump) and rewrite src/keys.json
+//   node content/tools/build-stage1.mjs <c|cpp> --fresh                     bypass the compile cache for this build
+// c and cpp (E8): every code example is compiled and run on the WebAssembly clang the learner's browser runs
+// (content/tools/crun.mjs): warning-free under -Wall -Wextra -Wpedantic -Wshadow, C also under -std=c17 AND -std=c23 (unless
+// the code pins `// std=`), a per-run timeout that kills the worker. A predict_output question carries `verify: {}` (no
+// `output`): the build runs the program twice, requires identical output, and records it in content/<track>/src/keys.json
+// (filled keys; the pack keeps answerKey null, the browser grades against a real run). Progress lines go to stdout.
+// INKLING_CONTENT_ROOT=<dir> builds from <dir>/<track>/ instead of content/<track>/ (the content vitest uses fixtures).
 //
 // Sources: content/<track>/src/stage1/<group>.mjs, each `export default [{ concept, lesson?, questions: [4–8] }]`.
 // M10: content/<track>/src/chapters.mjs sets the chapters, the concept order and new concepts (a new concept's lesson
@@ -12,25 +22,43 @@
 // The build replaces every Stage 1 question and each lesson's questionIds (and any lesson overrides) in
 // content/<track>/pack.json, leaving concepts, Stage 2–4 questions, issues and repoIds untouched. `verify` and `key`
 // never reach the pack. Fails (exit 1) on any structural problem or verification mismatch.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check, codeLines, codeOf, fillBlanks, replaceLine, withCode } from './verify.mjs';
+import { DEFAULT_STD, docsCheck, formatDiagnostic, runStable, stdFromSource, stopC, toolchain } from './crun.mjs';
 import { runSql, stopCluster } from './sqlrun.mjs';
 import { runSnippet } from './jsrun.mjs';
 import { recordTrace } from './trace.mjs';
 import { CHECK_KEYS, checkCountProblem } from './checkcap.mjs';
-import { TOOLED_TRACKS, TRACKS, usageTracks } from './tracks.mjs';
+import { FENCE, STAGE1_TRACKS, TRACKS, codeLineLimit, isNative, usageTracks } from './tracks.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const root = process.env.INKLING_CONTENT_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const track = args[0];
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
-const dryRun = args.includes('--dry-run') || only !== null;
-if (!TOOLED_TRACKS.includes(track)) {
-  console.error(`usage: build-stage1.mjs <${usageTracks()}> [--only <group>] [--dry-run]`);
+const reverify = args.includes('--reverify');
+const refill = args.includes('--refill');
+const dryRun = args.includes('--dry-run') || only !== null || reverify;
+if (args.includes('--fresh') || reverify) process.env.INKLING_C_FRESH = '1';
+if (!STAGE1_TRACKS.includes(track)) {
+  console.error(`usage: build-stage1.mjs <${usageTracks(STAGE1_TRACKS)}> [--only <group>] [--dry-run] [--reverify] [--refill] [--fresh]`);
   process.exit(2);
 }
+if ((reverify || refill) && !isNative(track)) {
+  console.error('--reverify and --refill are for the c and cpp tracks (filled predict-output keys)');
+  process.exit(2);
+}
+const native = isNative(track);
+const LINE_CAP = codeLineLimit(track);
+const t0 = Date.now();
+/** Progress line for the native tracks (a full build takes minutes: no silence). */
+const progress = (msg) => {
+  if (!native) return;
+  const sec = Math.round((Date.now() - t0) / 1000);
+  console.log(`[${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}] ${msg}`);
+};
 
 const EDITOR_FREE = ['mcq', 'multi_select', 'short_answer', 'fill_blank', 'spot_error', 'predict_output'];
 const BANNED = [/all of the above/i, /none of the above/i, /follow each statement/i, /which statements about the code are true/i];
@@ -43,6 +71,15 @@ const warnings = [];
 const report = []; // { id, type, method, detail }
 const reasoning = []; // { id, text }
 const problem = (at, msg) => problems.push(`${at}: ${msg}`);
+// Native tracks: filled predict-output keys (src/keys.json), docs-verified checks (UNVERIFIED.json), run counters.
+const keysPath = join(root, track, 'src', 'keys.json');
+const unverifiedPath = join(root, track, 'UNVERIFIED.json');
+const storedKeys = existsSync(keysPath) ? JSON.parse(readFileSync(keysPath, 'utf8')).keys ?? {} : {};
+const filledKeys = {}; // { [question id]: { code: sha, std, output } } written at the end
+const keyDiffs = [];
+const unverified = []; // { id, docs, claim }
+const stats = { runs: 0, cached: 0, compileMs: 0, runMs: 0 };
+const shaOf = (...parts) => createHash('sha1').update(parts.join('\u0000')).digest('hex').slice(0, 12);
 
 // ---- chapters (M10): chapter list, concept order, new concepts ----
 const chaptersPath = join(root, track, 'src', 'chapters.mjs');
@@ -111,10 +148,30 @@ const suffixOf = (conceptId) => conceptId.replace(new RegExp(`^${track}-`), '');
 const stripCode = (prompt) => prompt.replace(/```[\s\S]*?```/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 // ---- structure ----
+const COMPILER_WORDING = /\b(?:error|warning):|implicit declaration|undeclared identifier|use of undeclared|expected ['"‘]?[;)\]}]|incompatible pointer|undefined reference|undefined symbol/i;
+/** c / cpp: fence tag, compiler wording a learner would have to type, blank-marker collisions, nondeterminism and stdin in predict code. */
+function nativeLint(q, at) {
+  const prompt = q.prompt ?? '';
+  for (const m of prompt.matchAll(/```([^\n]*)\n/g))
+    if (m[1] !== '' && m[1] !== FENCE[track]) problem(at, `fence tag \`${m[1]}\`: write \`\`\`${FENCE[track]} (never \`\`\`c++)`);
+  if (q.type === 'short_answer' && (q.answerKey?.accept ?? []).some((a) => COMPILER_WORDING.test(a)))
+    problem(at, 'accepted answers must not be compiler messages (they differ between clang versions): ask for a line, a kind of error, or use mcq');
+  const code = codeOf(prompt) ?? '';
+  if (q.type === 'fill_blank' && /\w_{3,}|_{3,}\w/.test(code)) problem(at, 'an identifier with 3+ underscores touches a blank marker (___): rename it');
+  if (q.type === 'predict_output') {
+    if (/\b(?:scanf|fscanf|sscanf_s|gets|fgets|getchar|getc|fgetc|getline|fread|cin)\b/.test(code)) problem(at, 'predict_output code must not read stdin (lessons run without input)');
+    if (/\b(?:rand|srand|time|clock|getenv|random|arc4random|clock_gettime|gettimeofday)\s*\(|%p|__DATE__|__TIME__|\bthis_thread\b|\bchrono::\w*_clock\b|\bstd::random_device\b/.test(code))
+      problem(at, 'predict_output code must be deterministic: no rand/time/clock/getenv, %p or printed addresses');
+    if (/\b(?:abort|raise|assert)\s*\(|\bsizeof\s*\(\s*(?:long|void\s*\*|size_t|ptrdiff_t|intptr_t|long\s+double)\b/.test(code))
+      warnings.push(`${at}: predict_output depends on the 32-bit runner (sizeof long/pointer, abort/assert): fine only if the question says "on the Inkling runner"`);
+  }
+}
+
 function lint(e, q, lesson, at) {
   if (!KEYS.includes(q.key)) problem(at, `key must be one of ${KEYS.join(', ')}`);
   if (!EDITOR_FREE.includes(q.type)) problem(at, `type ${q.type} is not allowed in Stage 1`);
-  if (q.type === 'predict_output' && track !== 'js') problem(at, `predict_output needs a runner (${track} has none in the app)`);
+  if (q.type === 'predict_output' && !native && track !== 'js') problem(at, `predict_output needs a runner (${track} has none in the app)`);
+  if (native) nativeLint(q, at);
   if (typeof q.prompt !== 'string' || q.prompt.trim().length < 10) problem(at, 'prompt missing');
   for (const re of BANNED) if (re.test(q.prompt ?? '') || (q.choices ?? []).some((c) => re.test(c))) problem(at, `banned wording ${re}`);
   if (!Number.isInteger(q.difficulty) || q.difficulty < 1 || q.difficulty > 5) problem(at, 'difficulty 1–5');
@@ -163,22 +220,98 @@ function lint(e, q, lesson, at) {
   }
   if (!q.verify || typeof q.verify !== 'object') problem(at, 'verify missing');
   // Engine error text differs between browsers (V8 vs JavaScriptCore): a learner must never have to type it.
-  if (q.type === 'predict_output' && /Uncaught|Error:/.test(q.verify?.output ?? '')) problem(at, 'predicted output must not contain an uncaught error');
+  if (q.type === 'predict_output' && !native && /Uncaught|Error:/.test(q.verify?.output ?? '')) problem(at, 'predicted output must not contain an uncaught error');
   if (q.type === 'short_answer' && (q.answerKey?.accept ?? []).some((a) => /is not (defined|a function)|Cannot read propert/.test(a)))
     problem(at, 'accepted answers must not be engine error messages');
 }
 
+// ---- c / cpp: what the run produced, stored for the lesson "Run" UI; text that states output ----
+/** { std, exit, stdout?, diagnostics? }: the run's standard, exit code, stdout (cut at 2000 chars), and compile diagnostics (kept when the step is meant not to compile). */
+function runInfo(n) {
+  const diag = [...n.compileErrors, ...n.warnings].map((d) => ({ line: d.line, col: d.col, severity: d.severity, message: d.message }));
+  return {
+    std: n.std,
+    exit: n.exitCode,
+    ...(n.stdout ? { stdout: n.stdout.length > 2000 ? n.stdout.slice(0, 2000) : n.stdout } : {}),
+    ...(diag.length ? { diagnostics: diag } : {}),
+  };
+}
+const STATES_OUTPUT = /\b(?:prints?|printed|outputs?|displays?)\s*(?:is|:)?\s*`([^`\n]+)`/gi;
+/** Prose such as "prints `42`" must match what the code prints (the build fails otherwise). A step can opt out with skipOutputText. */
+function statesOutput(at, text, n, spec) {
+  if (spec?.skipOutputText || !n || n.compileErrors.length) return;
+  const flat = n.stdout.replace(/\s+/g, ' ');
+  for (const m of text.matchAll(STATES_OUTPUT)) {
+    const literal = m[1].replace(/^["']|["']$/g, '').replace(/\\n/g, ' ').replace(/\s+/g, ' ').trim();
+    if (literal && !flat.includes(literal)) problem(at, `the text says it prints \`${m[1]}\`, but the code prints ${JSON.stringify(n.stdout.length > 80 ? n.stdout.slice(0, 77) + '…' : n.stdout)}`);
+  }
+}
+
 // ---- verification ----
+const EXEC = native ? 'execution (wasm32)' : 'execution';
+function countRun(r) {
+  const n = r?.got?.native;
+  if (!n) return;
+  stats.runs++;
+  if (n.cached) stats.cached++;
+  stats.compileMs += n.ms.compile;
+  stats.runMs += n.ms.run;
+}
+/** A docs-verified check: not run; needs a link and the documented claim; listed in UNVERIFIED.json. */
+function docsOk(at, label, spec) {
+  const d = docsCheck(spec);
+  for (const x of d.problems) problem(at, `${label}: ${x}`);
+  unverified.push({ id: at.split(' ')[0], docs: spec.docs, claim: spec.claim });
+  return { ok: true, got: { docs: true }, why: null };
+}
+/**
+ * predict_output on c / cpp: the key is not written in the source. `verify: {}` (or `output: null`): run the program twice on
+ * the WASM engine, require a clean compile and identical output, fill the key into src/keys.json. `verify.output` (a string)
+ * states the output and must equal the run. With a stored key and the same code, a different output is a failure (--refill accepts it).
+ */
+async function fillOrCheckKey(q, v, code, at) {
+  const { code: _c, ...rest } = v;
+  const spec = { ...Object.fromEntries(Object.entries(rest).filter(([k]) => !['output', 'reasoning'].includes(k))), code };
+  if (spec.stdin !== undefined) problem(at, 'predict_output must not use stdin (lessons run without input)');
+  const std = stdFromSource(code) ?? DEFAULT_STD[track];
+  const stable = await runStable({ ...spec, lang: track }, { fresh: process.env.INKLING_C_FRESH === '1' });
+  countRun({ got: { native: stable.first } });
+  if (stable.second) countRun({ got: { native: stable.second } });
+  const first = await check(track, { ...spec, ...(typeof v.output === 'string' ? { output: v.output } : { exit: 0 }) });
+  if (!first.ok) return problem(at, `predicted output: ${first.why}`);
+  if (!stable.stable) return problem(at, `predicted output is not stable between two runs (${JSON.stringify(stable.first.stdout)} vs ${JSON.stringify(stable.second.stdout)}): nondeterministic or stdin-dependent`);
+  const out = stable.first.stdout;
+  if (out.trim() === '') return problem(at, 'the program prints nothing: nothing to predict');
+  if (typeof v.output === 'string') return { method: EXEC, detail: 'output matches the run (stated in the source)' };
+  const sha = shaOf(code, std, JSON.stringify(spec.defines ?? []), JSON.stringify(spec.flags ?? []));
+  const old = storedKeys[q.id];
+  filledKeys[q.id] = { code: sha, std, output: out };
+  if (old && old.code === sha && old.output !== out) {
+    keyDiffs.push({ id: q.id, was: old.output, now: out });
+    if (!refill) return problem(at, `the filled key changed with the same code: stored ${JSON.stringify(old.output)}, the run now prints ${JSON.stringify(out)} (the toolchain changed? --refill accepts it)`);
+    progress(`refilled ${q.id}`);
+  } else if (reverify && !old) return problem(at, 'no filled key stored yet (run the build once without --reverify)');
+  return { method: EXEC, detail: `key ${old && old.code === sha ? 'matches the stored key' : 'filled'}: ${JSON.stringify(out.length > 60 ? out.slice(0, 57) + '…' : out)}` };
+}
 async function verify(q, lesson, at) {
   const v = q.verify ?? {};
   const code = codeOf(q.prompt) ?? (q.type === 'predict_output' ? lesson.snippet : undefined);
   const runs = [];
   const run = async (label, spec, want = true) => {
+    if (native && spec.engine === 'docs') return docsOk(at, label, spec);
     const r = await check(track, spec);
+    countRun(r);
     runs.push(label);
     if (r.ok !== want) problem(at, want ? `${label}: ${r.why}` : `${label}: the faulty code already gives the intended result`);
     return r;
   };
+  if (native && v.docs !== undefined) {
+    // Docs-verified (not run): the key must be stored in the source; nothing is filled.
+    if (q.type === 'predict_output' && typeof v.output !== 'string') return problem(at, 'a docs-verified predict_output stores its output in verify.output');
+    docsOk(at, 'docs', { ...v, engine: 'docs' });
+    return { method: 'docs-verified (not run)', detail: v.docs };
+  }
+  if (q.type === 'predict_output' && native) return fillOrCheckKey(q, v, code, at);
   if (q.type === 'predict_output') {
     if (typeof v.output !== 'string') return problem(at, 'verify.output (the exact printed output) required');
     await run('predicted output', { code, output: v.output });
@@ -190,9 +323,9 @@ async function verify(q, lesson, at) {
     if (intended === undefined) return problem(at, 'verify.intended required');
     if (!q.answerKey.lines.includes(fix.line)) problem(at, `answerKey.lines must include the fixed line ${fix.line}`);
     const expect = typeof intended === 'string' ? { output: intended } : intended;
-    await run('original code', withCode(track, { ...ctx, ...expect }, code), false);
+    await run('original code', withCode(track, { ...ctx, ...expect, ...(native ? { allowWarnings: true } : {}) }, code), false);
     await run(`fixed line ${fix.line}`, withCode(track, { ...ctx, ...expect }, replaceLine(code, fix.line, fix.text)));
-    return { method: 'execution', detail: `faulty ≠ intended; line ${fix.line} fixed = intended` };
+    return { method: EXEC, detail: `faulty ≠ intended; line ${fix.line} fixed = intended` };
   }
   if (q.type === 'fill_blank') {
     const blanks = q.answerKey.blanks;
@@ -205,7 +338,7 @@ async function verify(q, lesson, at) {
         alts++;
         await run(`blank ${i + 1} = ${JSON.stringify(alt)}`, withCode(track, ctx, fillBlanks(code, base.map((b, j) => (j === i ? alt : b)))));
       }
-    return { method: 'execution', detail: `filled code gives the expected result${alts ? ` (+${alts} alternative answers)` : ''}` };
+    return { method: EXEC, detail: `filled code gives the expected result${alts ? ` (+${alts} alternative answers)` : ''}` };
   }
   // mcq, multi_select, short_answer: SvelteKit behaviour checked in a real SvelteKit app (verify.kit: see
   // content/svelte/verification/sveltekit/verify.mjs, which writes results.json), or checks and/or reasoning
@@ -225,7 +358,7 @@ async function verify(q, lesson, at) {
     const spec = { ...Object.fromEntries(Object.entries(defaults).filter(([, x]) => x !== undefined)), ...c };
     if (track === 'svelte' && c.files && v.files) spec.files = { ...v.files, ...c.files };
     const r = await run(`check ${i + 1}`, spec);
-    outs.push(...['output', 'text', 'html', 'error', 'logs'].filter((k) => k in c).map((k) => String(c[k])), ...(c.texts ?? []));
+    outs.push(...['output', 'text', 'html', 'error', 'logs'].filter((k) => k in c).map((k) => String(c[k]?.contains ?? c[k])), ...(c.texts ?? []));
   }
   if (q.type === 'short_answer' && checks.length) {
     // Loose on purpose (a review signal, not a proof): an accepted answer appears as a token in some check's result.
@@ -240,7 +373,7 @@ async function verify(q, lesson, at) {
   }
   if (v.reasoning) reasoning.push({ id: q.id, text: v.reasoning });
   return {
-    method: checks.length ? (v.reasoning ? 'execution + reasoning' : 'execution') : 'reasoning',
+    method: checks.length ? (v.reasoning ? `${EXEC} + reasoning` : EXEC) : 'reasoning',
     detail: checks.length ? `${checks.length} check(s) pass` : 'see reasoning',
   };
 }
@@ -269,11 +402,24 @@ for (const e of entries) {
       problem(e.concept, 'lesson.sources: { title, url (https) }[]');
     else lesson.sources = override.sources;
   }
-  if (override.verify) {
+  if (reverify) {
+    // keys only
+  } else if (native) {
+    // A C or C++ lesson snippet always runs: it compiles warning-free (C: under c17 and c23), exits 0 and gives its stated output.
+    progress(`${e.concept}: snippet`);
+    const r = await check(track, withCode(track, override.verify ?? { exit: 0 }, lesson.snippet));
+    countRun(r);
+    if (!r.ok) problem(`${e.concept} lesson`, `snippet check: ${r.why}`);
+    else {
+      lesson.run = runInfo(r.got.native);
+      statesOutput(`${e.concept} lesson`, `${lesson.mentalModel} ${lesson.gotcha}`, r.got.native, override.verify);
+    }
+  } else if (override.verify) {
     const r = await check(track, withCode(track, override.verify, lesson.snippet));
     if (!r.ok) problem(`${e.concept} lesson`, `snippet check: ${r.why}`);
   }
   const qs = e.questions ?? [];
+  progress(`${e.concept}: ${qs.length} questions`);
   const countProblem = checkCountProblem(qs.length);
   if (countProblem) problem(e.concept, countProblem);
   if (new Set(qs.map((q) => q.type)).size < 2) problem(e.concept, 'at least 2 question types');
@@ -305,6 +451,10 @@ for (const e of entries) {
       hintsSeen.set(k, id);
     }
     if (problems.some((x) => x.startsWith(at))) {
+      ids.push(id);
+      continue;
+    }
+    if (reverify && !(native && src.type === 'predict_output')) {
       ids.push(id);
       continue;
     }
@@ -347,6 +497,20 @@ for (const id of stepSources.keys()) if (!conceptIds.has(id)) problem('steps', `
 
 /** Code in an explain step runs without an error (or gives its verify spec's result). */
 async function stepCodeRuns(at, st) {
+  if (native) {
+    // Every native example runs: warning-free, exit 0, unless the step says otherwise (verify: { output, exit, stdin … }) or is
+    // meant not to compile (expectCompileError: { line, contains? }).
+    progress(`${at}`);
+    const spec = st.expectCompileError ? { error: st.expectCompileError } : st.verify ?? { exit: 0 };
+    const r = await check(track, withCode(track, spec, st.code));
+    countRun(r);
+    if (!r.ok) problem(at, `code: ${r.why}`);
+    else if (r.got.native) {
+      statesOutput(at, st.text ?? '', r.got.native, spec);
+      return r.got.native;
+    }
+    return;
+  }
   if (st.verify) {
     const r = await check(track, withCode(track, st.verify, st.code));
     if (!r.ok) problem(at, `code: ${r.why}`);
@@ -372,7 +536,7 @@ const stepsVerified = [];
 for (const e of entries) {
   const lesson = lessonsByConcept.get(e.concept);
   const src = stepSources.get(e.concept);
-  if (!lesson || !src) continue;
+  if (!lesson || !src || reverify) continue;
   const at = `${e.concept} steps`;
   const kinds = src.map((st) => st.kind);
   const count = (k) => kinds.filter((x) => x === k).length;
@@ -390,13 +554,14 @@ for (const e of entries) {
     const sat = `${at}[${i}] ${st.kind}`;
     for (const k of ['text', 'prompt', 'reveal', 'title']) if (st[k] !== undefined && (typeof st[k] !== 'string' || !st[k].trim())) problem(sat, `${k} must be text`);
     if ((st.text ?? '').length > 700) problem(sat, 'text over 700 characters: split it');
-    if (st.code !== undefined && (typeof st.code !== 'string' || codeLines(st.code).length > 14)) problem(sat, 'code: up to 14 lines');
+    if (st.code !== undefined && (typeof st.code !== 'string' || codeLines(st.code).length > LINE_CAP)) problem(sat, `code: up to ${LINE_CAP} lines`);
     switch (st.kind) {
       case 'guess': {
         if (!Array.isArray(st.choices) || st.choices.length < 2 || st.choices.length > 4 || !Number.isInteger(st.correct) || st.correct < 0 || st.correct >= st.choices.length)
           problem(sat, 'guess: 2–4 choices and correct index');
         if (!st.reveal) problem(sat, 'guess: reveal text required');
         const prompt = st.code ? `${st.prompt}\n\`\`\`\n${st.code}\n\`\`\`` : st.prompt;
+        if (native && st.code && !(st.verify?.checks ?? []).some((c) => c.code === st.code)) await stepCodeRuns(sat, { code: st.code, verify: st.sample ?? { exit: 0 } });
         const r = await verify({ id: `${e.concept}-guess`, type: 'mcq', prompt, choices: st.choices, answerKey: { correct: st.correct }, verify: st.verify }, lesson, sat);
         if (r) stepsVerified.push(`${e.concept} guess: ${r.method}`);
         out.push({ kind: 'guess', prompt: st.prompt, ...(st.code ? { code: st.code } : {}), choices: st.choices, correct: st.correct, reveal: st.reveal });
@@ -404,10 +569,10 @@ for (const e of entries) {
       }
       case 'explain':
         if (!st.title || !st.text) problem(sat, 'explain: title and text');
-        if (st.code) await stepCodeRuns(sat, st);
+        const runN = st.code ? await stepCodeRuns(sat, st) : undefined;
         // Svelte examples that import other components keep those files, so the lesson preview can mount them.
         const extra = track === 'svelte' && st.verify?.files ? Object.fromEntries(Object.entries(st.verify.files).filter(([n]) => n !== (st.verify.as ?? st.verify.entry ?? 'App.svelte') && !(st.verify.as && n === st.verify.entry))) : null;
-        out.push({ kind: 'explain', title: st.title, text: st.text, ...(st.code ? { code: st.code } : {}), ...(extra && Object.keys(extra).length ? { files: extra } : {}) });
+        out.push({ kind: 'explain', title: st.title, text: st.text, ...(st.code ? { code: st.code } : {}), ...(extra && Object.keys(extra).length ? { files: extra } : {}), ...(runN ? { run: runInfo(runN) } : {}) });
         break;
       case 'watch': {
         const code = st.code ?? lesson.snippet;
@@ -419,13 +584,16 @@ for (const e of entries) {
           if (trace.steps.length < 2) problem(sat, 'the trace has fewer than 2 steps');
           step.trace = trace;
           stepsVerified.push(`${e.concept} watch: ${trace.steps.length} steps recorded`);
-        } else await stepCodeRuns(sat, { ...st, code });
+        } else {
+          const n = await stepCodeRuns(sat, { ...st, code });
+          if (n) step.run = runInfo(n);
+        }
         out.push(step);
         break;
       }
       case 'gotcha':
-        if (st.code) await stepCodeRuns(sat, st);
-        out.push({ kind: 'gotcha', text: st.text ?? lesson.gotcha, ...(st.code ? { code: st.code } : {}) });
+        const gotchaRun = st.code ? await stepCodeRuns(sat, st) : undefined;
+        out.push({ kind: 'gotcha', text: st.text ?? lesson.gotcha, ...(st.code ? { code: st.code } : {}), ...(gotchaRun ? { run: runInfo(gotchaRun) } : {}) });
         break;
       case 'recap':
         if (!Array.isArray(st.points) || st.points.length < 2 || st.points.length > 4 || st.points.some((x) => typeof x !== 'string' || !x.trim()))
@@ -444,7 +612,7 @@ for (const e of entries) {
 // Explain pages (code run like lesson code), then self-checks (verified like a warm-up guess, never scored), then the
 // recap; sources checked like a lesson's.
 const primerPath = join(root, track, 'src', 'primer.mjs');
-if (existsSync(primerPath) && !only) {
+if (existsSync(primerPath) && !only && !reverify) {
   const p = (await import(pathToFileURL(primerPath).href + `?t=${Date.now()}`)).default;
   const at = 'primer';
   for (const k of ['id', 'title', 'blurb']) if (typeof p[k] !== 'string' || !p[k].trim()) problem(at, `${k} must be text`);
@@ -463,11 +631,11 @@ if (existsSync(primerPath) && !only) {
   for (const [i, st] of (p.steps ?? []).entries()) {
     const sat = `${at}[${i}] ${st.kind}`;
     if ((st.text ?? '').length > 700) problem(sat, 'text over 700 characters: split it');
-    if (st.code !== undefined && (typeof st.code !== 'string' || codeLines(st.code).length > 14)) problem(sat, 'code: up to 14 lines');
+    if (st.code !== undefined && (typeof st.code !== 'string' || codeLines(st.code).length > LINE_CAP)) problem(sat, `code: up to ${LINE_CAP} lines`);
     if (st.kind === 'explain') {
       if (!st.title || !st.text) problem(sat, 'explain: title and text');
-      if (st.code) await stepCodeRuns(sat, st);
-      out.push({ kind: 'explain', title: st.title, text: st.text, ...(st.code ? { code: st.code } : {}) });
+      const primerRun = st.code ? await stepCodeRuns(sat, st) : undefined;
+      out.push({ kind: 'explain', title: st.title, text: st.text, ...(st.code ? { code: st.code } : {}), ...(primerRun ? { run: runInfo(primerRun) } : {}) });
     } else if (st.kind === 'selfcheck') {
       if (!Array.isArray(st.choices) || st.choices.length < 2 || st.choices.length > 4 || !Number.isInteger(st.correct) || st.correct < 0 || st.correct >= st.choices.length)
         problem(sat, 'selfcheck: 2–4 choices and correct index');
@@ -489,6 +657,7 @@ const positions = {};
 for (const e of entries) for (const q of e.questions ?? []) if (q.type === 'mcq') positions[q.answerKey.correct] = (positions[q.answerKey.correct] ?? 0) + 1;
 
 stopCluster();
+if (native) await stopC();
 for (const w of warnings) console.log(`warn  ${w}`);
 for (const p of problems) console.log(`FAIL  ${p}`);
 const nq = entries.reduce((n, e) => n + (e.questions?.length ?? 0), 0);
@@ -496,6 +665,15 @@ console.log(
   `\n${track}${only ? ` (${only})` : ''}: ${entries.length} concepts, ${nq} questions, ${report.length} verified, ` +
     `${stepSources.size} lessons with steps, ${problems.length} problem(s), ${warnings.length} warning(s). mcq correct positions: ${JSON.stringify(positions)}`,
 );
+if (native)
+  console.log(
+    `${stats.runs} compile+run checks (${stats.cached} compiles from cache): compile ${(stats.compileMs / 1000).toFixed(1)} s, run ${(stats.runMs / 1000).toFixed(1)} s, ` +
+      `${Object.keys(filledKeys).length} filled keys, ${unverified.length} docs-verified (not run), ${Math.round((Date.now() - t0) / 1000)} s total. Toolchain: ${toolchain.label}`,
+  );
+if (reverify) {
+  if (keyDiffs.length) for (const d of keyDiffs) console.log(`DIFF  ${d.id}: stored ${JSON.stringify(d.was)}, now ${JSON.stringify(d.now)}`);
+  else if (!problems.length) console.log(`reverify: all ${Object.keys(filledKeys).length} filled keys recomputed on ${toolchain.label}; none differ`);
+}
 if (problems.length) process.exit(1);
 if (dryRun) process.exit(0);
 
@@ -505,12 +683,25 @@ pack.lessons.sort((a, b) => (order.get(a.conceptId) ?? 1e9) - (order.get(b.conce
 newQuestions.sort((a, b) => order.get(a.conceptIds[0]) - order.get(b.conceptIds[0]) || a.id.localeCompare(b.id));
 pack.questions = [...newQuestions, ...pack.questions.filter((q) => q.stage !== 1)];
 writeFileSync(packPath, JSON.stringify(pack, null, 2) + '\n');
+if (native) {
+  const sorted = Object.fromEntries(Object.entries(filledKeys).sort(([a], [b]) => a.localeCompare(b)));
+  writeFileSync(keysPath, JSON.stringify({ toolchain: toolchain.label, keys: sorted }, null, 2) + '\n');
+  if (unverified.length) writeFileSync(unverifiedPath, JSON.stringify(unverified, null, 2) + '\n');
+  else if (existsSync(unverifiedPath)) rmSync(unverifiedPath);
+}
 
 const md = [
   `# ${track}: Stage 1 verification`,
   '',
   `Generated by \`node content/tools/build-stage1.mjs ${track}\` from \`content/${track}/src/stage1/*.mjs\`. Every key below was`,
   `checked when the pack was built; the build fails on any mismatch.`,
+  ...(native
+    ? [
+        '',
+        `Execution engine: ${toolchain.label}, the toolchain the learner's browser runs (wasm32: \`sizeof(long)\` is 4). Predict-output keys are filled by`,
+        `running the program twice (src/keys.json); docs-verified checks are listed in UNVERIFIED.json (${unverified.length}).`,
+      ]
+    : []),
   '',
   `${newQuestions.length} questions over ${entries.length} concepts. mcq correct positions: ${JSON.stringify(positions)}.`,
   '',

@@ -8,15 +8,19 @@ import { validatePack } from '../../src/lib/content/validate';
 import { briefingProblems } from './briefing.mjs';
 import { CHECK_KEYS, MAX_CHECKS, MIN_CHECKS } from './checkcap.mjs';
 
-const TRACKS = ['js', 'svelte', 'sql'] as const;
-type Track = (typeof TRACKS)[number];
+const ALL_TRACKS = ['js', 'svelte', 'sql', 'c', 'cpp'] as const;
+type Track = (typeof ALL_TRACKS)[number];
+const ROOT = resolve(process.cwd(), 'content');
+// A track is audited once its pack exists (content/c and content/cpp are written after the engine); parts are switched on below.
+const TRACKS = ALL_TRACKS.filter((t) => existsSync(join(ROOT, t, 'pack.json')));
 const AUDITED: Record<Track, { stage1: boolean; stage2: boolean; stage3: boolean; bosses: boolean }> = {
   js: { stage1: true, stage2: true, stage3: true, bosses: true },
   svelte: { stage1: true, stage2: true, stage3: true, bosses: true },
   sql: { stage1: true, stage2: true, stage3: true, bosses: true },
+  c: { stage1: false, stage2: false, stage3: false, bosses: false },
+  cpp: { stage1: false, stage2: false, stage3: false, bosses: false },
 };
 
-const ROOT = resolve(process.cwd(), 'content');
 const NAV = new Set(['click_line', 'click_function', 'ordered_trace']);
 const EDITOR_FREE = (q: Q) => !NAV.has(q.type) && q.type !== 'free_text';
 const BOILERPLATE = [
@@ -63,16 +67,12 @@ const stripCode = (s: string) => s.replace(/```[\s\S]*?```/g, '').replace(/\s+/g
 const audited = (t: Track, stage: number) => (stage === 1 ? AUDITED[t].stage1 : stage === 2 ? AUDITED[t].stage2 : stage === 3 ? AUDITED[t].stage3 : false);
 const auditedQuestions = (t: Track, p: Pack) => p.questions.filter((q) => audited(t, q.stage));
 
-/** The app's language union has no 'sql' yet (gap G1): validate SQL as 'js' in memory, never on disk. */
-const forValidator = (p: Pack) =>
-  p.language === 'sql' ? { ...p, language: 'js', concepts: p.concepts.map((c) => ({ ...c, language: 'js' })) } : p;
-
 describe.each(TRACKS)('%s pack', (t) => {
   const pack = packOf(t);
   const byId = new Map(pack.questions.map((q) => [q.id, q]));
 
   it('passes the app validator', () => {
-    expect(() => validatePack(forValidator(pack))).not.toThrow();
+    expect(() => validatePack(pack)).not.toThrow();
   });
 
   it(`links every lesson to its ${MIN_CHECKS}–${MAX_CHECKS} Stage 1 questions`, () => {

@@ -1,0 +1,25 @@
+{
+  "language": "c",
+  "concepts": [
+    {
+      "id": "c-fx-basics",
+      "language": "c",
+      "title": "Fixture basics",
+      "prerequisites": [],
+      "stage": 1
+    }
+  ],
+  "lessons": [
+    {
+      "id": "c-lesson-fx-basics",
+      "conceptId": "c-fx-basics",
+      "mentalModel": "placeholder",
+      "snippet": "#include <stdio.h>\nint main(void) {\n  printf(\"%d\\n\", 3 + 4);\n  return 0;\n}\n",
+      "gotcha": "placeholder",
+      "questionIds": []
+    }
+  ],
+  "questions": [],
+  "issues": [],
+  "repoIds": []
+}

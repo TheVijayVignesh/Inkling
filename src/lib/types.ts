@@ -81,12 +81,24 @@ export interface JsTrace {
   truncated?: boolean;
 }
 
+/**
+ * (+) What the content build saw when it compiled and ran a C or C++ example on the WebAssembly clang (E8): the standard,
+ * the exit code (null: did not compile, trapped or timed out), the stdout, and the compile diagnostics (kept when the
+ * example does not compile on purpose). Lets the lesson show the expected result while the runner is unavailable.
+ */
+export interface BuildRun {
+  std: string;
+  exit: number | null;
+  stdout?: string;
+  diagnostics?: { line: number; col: number; severity: 'error' | 'warning' | 'note'; message: string }[];
+}
+
 /** (+) Lesson steps (M10): guess first, explain, watch it run, watch out, recap. */
 export type LessonStep =
   | { kind: 'guess'; prompt: string; code?: string; choices: string[]; correct: number; reveal: string }
-  | { kind: 'explain'; title: string; text: string; code?: string; /** (+) Other files the Svelte example imports. */ files?: Record<string, string> }
-  | { kind: 'watch'; text: string; code?: string; trace?: JsTrace }
-  | { kind: 'gotcha'; text: string; code?: string }
+  | { kind: 'explain'; title: string; text: string; code?: string; /** (+) Other files the Svelte example imports. */ files?: Record<string, string>; run?: BuildRun }
+  | { kind: 'watch'; text: string; code?: string; trace?: JsTrace; run?: BuildRun }
+  | { kind: 'gotcha'; text: string; code?: string; run?: BuildRun }
   | { kind: 'recap'; points: string[] }
   /** (+) A primer's self-check question: answered like a guess, never scored. */
   | { kind: 'selfcheck'; prompt: string; code?: string; choices: string[]; correct: number; reveal: string };
@@ -113,6 +125,8 @@ export interface Lesson {
   steps?: LessonStep[];
   /** (+) Further reading from reputable references (MDN, javascript.info, svelte.dev, postgresql.org), M10. */
   sources?: { title: string; url: string }[];
+  /** (+) C and C++: the build's run of `snippet` (E8). */
+  run?: BuildRun;
 }
 
 export type QuestionType =
