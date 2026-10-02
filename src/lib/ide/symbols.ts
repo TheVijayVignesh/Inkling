@@ -17,6 +17,17 @@ export interface RefHit {
 
 const IDENT = /[A-Za-z0-9_$]/;
 
+const KIND_LABELS: Partial<Record<SymbolKind, string>> = {
+  function: 'fn',
+  variable: 'var',
+  typedef: 'type',
+  macro: '#def',
+  namespace: 'ns',
+  template: 'tmpl',
+};
+/** Short kind label in the symbol outline (`fn`, `var`, `struct`, `enum`, `type`, `#def`, `ns`, `tmpl`; others spell the kind). */
+export const symbolKindLabel = (kind: SymbolKind): string => KIND_LABELS[kind] ?? kind;
+
 /** The identifier touching `offset` in `text`, or null. */
 export function identifierAt(text: string, offset: number): { name: string; from: number; to: number } | null {
   let from = offset;

@@ -1,6 +1,7 @@
 <script lang="ts">
   // Symbol outline plus imports/exports for the active file (spec §8.1, §8.3).
   import type { Study } from './study.svelte';
+  import { symbolKindLabel } from './symbols';
 
   let { study }: { study: Study } = $props();
 
@@ -27,7 +28,7 @@
             onclick={() => study.goTo({ file: study.active!, line: s.range[0] })}
             aria-label="{s.name}, {s.kind}, line {s.range[0]}"
           >
-            <span class="kind" aria-hidden="true">{s.kind === 'function' ? 'fn' : s.kind === 'variable' ? 'var' : s.kind}</span>
+            <span class="kind" aria-hidden="true">{symbolKindLabel(s.kind)}</span>
             {s.name}
           </button>
         </li>

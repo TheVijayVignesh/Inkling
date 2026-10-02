@@ -231,8 +231,14 @@ export interface CodeSpan {
   range?: LineRange;
 }
 
-/** (+) table, view, cte, trigger, column: SQL objects, also inside SQL strings in JS/TS (M9). */
-export type SymbolKind = 'function' | 'class' | 'method' | 'variable' | 'component' | 'table' | 'view' | 'cte' | 'trigger' | 'column';
+/**
+ * (+) table, view, cte, trigger, column: SQL objects, also inside SQL strings in JS/TS (M9).
+ * (+) struct, enum, typedef, macro (C and C++), namespace, template (C++): struct/union/enum tags, `typedef` names,
+ * `#define` names. Classes and methods reuse `class` and `method`; members stay `variable` with a `parent`.
+ */
+export type SymbolKind =
+  | 'function' | 'class' | 'method' | 'variable' | 'component' | 'table' | 'view' | 'cte' | 'trigger' | 'column'
+  | 'struct' | 'enum' | 'typedef' | 'macro' | 'namespace' | 'template';
 
 export interface FileSymbols {
   symbols: {

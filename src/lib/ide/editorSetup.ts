@@ -6,6 +6,7 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { javascript } from '@codemirror/lang-javascript';
 import { html } from '@codemirror/lang-html';
 import { sql, PostgreSQL } from '@codemirror/lang-sql';
+import { cpp } from '@codemirror/lang-cpp';
 import type { Language } from '../types';
 import { standardKeymap } from '@codemirror/commands';
 import { tags as t } from '@lezer/highlight';
@@ -22,9 +23,34 @@ export const highlight = HighlightStyle.define([
   { tag: [t.attributeName], color: C.function },
 ]);
 
+// C and C++ (E3): one grammar (the Lezer C++ parser, which also parses C). Modifiers (static, const, inline), preprocessor
+// directives and character literals are only styled here, so JavaScript, Svelte and SQL highlighting stay as they were.
+const nativeHighlight = HighlightStyle.define([
+  { tag: [t.modifier, t.processingInstruction, t.self], color: C.keyword },
+  { tag: [t.character], color: C.string },
+]);
+function nativeSyntax(): Extension {
+  return [cpp(), syntaxHighlighting(nativeHighlight)];
+}
+
+/** What highlights a file: the grammar `languageFor` picks, by extension (testable without a DOM). */
+export type SyntaxId = 'js' | 'ts' | 'svelte' | 'sql' | 'c' | 'cpp';
+/** C source and header extensions; C++ ones (`.h` is C: a header named `.h` in a C++ repo still highlights well as C). */
+const C_FILE = /\.(c|h)$/i;
+const CPP_FILE = /\.(cpp|cc|cxx|hpp|hh|ipp|c\+\+|h\+\+)$/i;
+export function syntaxIdFor(file: string): SyntaxId {
+  if (/\.sql$/.test(file)) return 'sql';
+  if (/\.svelte$/.test(file)) return 'svelte';
+  if (/\.ts$/.test(file)) return 'ts';
+  if (C_FILE.test(file)) return 'c';
+  if (CPP_FILE.test(file)) return 'cpp';
+  return 'js';
+}
+
 /** Syntax for a repo file (by extension) or, without one, JavaScript. */
 export function languageFor(file: string): Extension {
   if (/\.sql$/.test(file)) return sql({ dialect: PostgreSQL });
+  if (C_FILE.test(file) || CPP_FILE.test(file)) return nativeSyntax();
   if (/\.svelte$/.test(file)) return svelteSyntax();
   if (/\.ts$/.test(file)) return javascript({ typescript: true });
   return javascript();
@@ -36,9 +62,10 @@ function svelteSyntax(): Extension {
   return html({ nestedLanguages: [{ tag: 'script', attrs: (a) => a.lang === 'ts', parser: ts }], autoCloseTags: false });
 }
 
-/** Syntax for a lesson or question snippet in a track: SQL; Svelte when it is markup (SvelteKit files stay JS); JS. */
+/** Syntax for a lesson or question snippet in a track: SQL; C and C++; Svelte when it is markup (SvelteKit files stay JS); JS. */
 export function snippetLanguage(code: string, track: Language = 'js'): Extension {
   if (track === 'sql') return sql({ dialect: PostgreSQL });
+  if (track === 'c' || track === 'cpp') return nativeSyntax();
   if (track === 'svelte' && /^\s*</.test(code)) return svelteSyntax();
   return javascript();
 }
