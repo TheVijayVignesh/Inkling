@@ -10,17 +10,19 @@
   import { compileApp, mountApp, svelteRuntime, SvelteCompileError, type MountHandle } from '../runner/svelte';
   import type { RunLine } from '../runner/sandbox';
   import { isNative, type Language } from '../types';
+  import { canRun, runNative } from '../runner/registry';
 
   let { language, snippet, onran, files = {} }: { language: Language; snippet: string; onran: () => void; files?: Record<string, string> } = $props();
 
-  /** C and C++ snippets have no in-browser runner yet (the runner registry in step E2 fills this in). */
+  /** C and C++ snippets run through the runner registry; with no toolchain installed they show a note and count as read. */
   const native = $derived(isNative(language));
+  const nativeUnavailable = $derived(native && !canRun(language));
 
   /** SvelteKit route/server files: the snippet starts with a `// src/...` file header instead of markup. */
   const isKitSnippet = (s: string) => /^\s*\/\/\s*src\//.test(s);
   const kit = $derived(language === 'svelte' && isKitSnippet(snippet));
   $effect(() => {
-    if (kit || native) onran();
+    if (kit || nativeUnavailable) onran();
   });
 
   let busy = $state(false);
@@ -38,7 +40,9 @@
   async function run() {
     busy = true;
     try {
-      if (language === 'sql') {
+      if (native) {
+        lines = (await runNative(language, snippet)).result.lines;
+      } else if (language === 'sql') {
         lines = [];
         sqlRun = null;
         session?.dispose();
@@ -78,10 +82,10 @@
     framework calls these functions for a request. Every check in this lesson was verified in a real SvelteKit 3 app. Read
     the code with the mental model above, then try the checks; the Experiment console below runs plain Svelte components.
   </p>
-{:else if native}
+{:else if nativeUnavailable}
   <p class="prose" data-testid="native-note">The C tools are not installed in this build, so this snippet can't run here. Read the code with the mental model above, then try the checks.</p>
 {:else}
-  <div><InkButton onclick={run} disabled={busy}>{busy ? 'Running…' : language === 'sql' ? 'Run the snippet' : 'Render the snippet'}</InkButton></div>
+  <div><InkButton onclick={run} disabled={busy}>{busy ? 'Running…' : language === 'svelte' ? 'Render the snippet' : 'Run the snippet'}</InkButton></div>
   {#if language === 'sql' && sqlRun}
     <SqlResults run={sqlRun} label="Snippet results" />
   {:else if language === 'svelte'}

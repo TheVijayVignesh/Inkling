@@ -12,6 +12,7 @@
   import { loadVendor } from '../runner/vendor';
   import { InkButton } from '../ui';
   import { modEnter } from './keys';
+  import { nativeLanguage } from '../runner/registry';
 
   let {
     files,
@@ -28,6 +29,8 @@
     /** A lesson's snippet, offered as a starting point (Svelte, SQL). */
     snippet?: string;
   } = $props();
+  // C and C++ repos get their own console in step E6; until then this says so instead of running them as JavaScript.
+  const native = $derived(nativeLanguage(language));
   const support = $derived(files ? consoleSupport(files) : null);
   // npm packages and Node stand-ins bundled for this repo (M9), and the ones it uses that still can't load here.
   const bundled = $derived(repo?.packages ?? []);
@@ -71,6 +74,10 @@
   <SqlConsole {files} setup={repo?.setup ?? []} {snippet} />
 {:else if language === 'svelte'}
   <SvelteConsole {files} {repo} {snippet} />
+{:else if native}
+  <div class="console">
+    <p class="prose" data-testid="native-console-note">The C and C++ console is not available in this build yet. Read the code in the editor; the checks do not need a run.</p>
+  </div>
 {:else}
   <div class="console">
     <details class="help" data-testid="console-help">
