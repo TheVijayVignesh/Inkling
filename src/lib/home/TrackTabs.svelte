@@ -1,13 +1,13 @@
 <script lang="ts">
   // Track switcher for the home page's top bar (M10): one tab per track with its level. A track whose pack is missing
-  // (the engine-test build ships only JavaScript) shows as locked.
+  // (the engine-test build ships only JavaScript) shows as locked. A track that is not `listed` yet (C, C++) has no tab.
   import { progress } from '../progress/progress.svelte';
   import { track, TRACK_LABELS, TRACK_BLURBS } from '../track.svelte';
-  import { LANGUAGES } from '../types';
+  import { LISTED_LANGUAGES } from '../types';
 </script>
 
 <div class="tabs" role="group" aria-label="Choose a track">
-  {#each LANGUAGES as l (l)}
+  {#each LISTED_LANGUAGES as l (l)}
     {@const p = progress.packs[l]}
     {@const sn = progress.snapshots[l]}
     {#if p}

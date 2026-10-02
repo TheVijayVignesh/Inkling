@@ -18,10 +18,11 @@ import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { buildSymbolIndex } from './js-index.mjs';
 import { buildContentIndex, innermostAt } from './content-index.mjs';
+import { TOOLED_TRACKS, usageTracks } from '../content/tools/tracks.mjs';
 
 const track = process.argv[2];
-if (!['js', 'svelte', 'sql'].includes(track)) {
-  console.error('usage: node scripts/publish-content.mjs <js|svelte|sql>');
+if (!TOOLED_TRACKS.includes(track)) {
+  console.error(`usage: node scripts/publish-content.mjs <${usageTracks()}>`);
   process.exit(2);
 }
 const src = join('content', track);

@@ -30,14 +30,15 @@ import { check, codeOf, replaceLine } from './verify.mjs';
 import { instrument, isSubsequence, jsSymbols, splitTrace } from './jsindex.mjs';
 import { stopCluster } from './sqlrun.mjs';
 import { briefingProblems } from './briefing.mjs';
+import { TOOLED_TRACKS, usageTracks } from './tracks.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const track = args[0];
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
 const dryRun = args.includes('--dry-run') || only !== null;
-if (!['js', 'svelte', 'sql'].includes(track)) {
-  console.error('usage: build-stages.mjs <js|svelte|sql> [--only <repoId>] [--dry-run]');
+if (!TOOLED_TRACKS.includes(track)) {
+  console.error(`usage: build-stages.mjs <${usageTracks()}> [--only <repoId>] [--dry-run]`);
   process.exit(2);
 }
 

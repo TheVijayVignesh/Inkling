@@ -1,7 +1,7 @@
 // App-wide progress: one snapshot per track (JavaScript, Svelte, SQL), computed from every stored attempt and event and
 // recomputed whenever any store writes. `snapshot` and `pack` are the active track's (src/lib/track.svelte.ts); the
 // streak counts answers in any track. New milestones (level-ups, mastery, achievements) after the first load become toasts.
-import { LANGUAGES, type ContentPack, type Language } from '../types';
+import { isCurriculumId, LISTED_LANGUAGES, type ContentPack, type Language } from '../types';
 import { createContentLoader } from '../content/loader';
 import { createProgressStore, onProgressChange, type ProgressStore } from '../store/db';
 import { computeProgress, dayNumber, streakAt, unlockAll, type ProgressSnapshot } from './engine';
@@ -37,7 +37,7 @@ class ProgressState {
 
   /** Tracks whose content loaded, in display order. */
   get tracks(): Language[] {
-    return LANGUAGES.filter((l) => this.packs[l]);
+    return LISTED_LANGUAGES.filter((l) => this.packs[l]);
   }
 
   /** Loads once and keeps the snapshots current from then on. */
@@ -56,15 +56,16 @@ class ProgressState {
       if (!Object.keys(this.packs).length) {
         const loader = createContentLoader();
         // A track whose pack is missing is simply unavailable (the engine tests serve only a JavaScript pack).
-        const settled = await Promise.allSettled(LANGUAGES.map((l) => loader.loadPack(l)));
+        // Only listed tracks load: C and C++ stay out of home, skill map, daily and XP until E12 flips `listed`.
+        const settled = await Promise.allSettled(LISTED_LANGUAGES.map((l) => loader.loadPack(l)));
         if (settled[0].status === 'rejected') throw settled[0].reason;
         const packs: Partial<Record<Language, ContentPack>> = {};
-        settled.forEach((r, i) => r.status === 'fulfilled' && (packs[LANGUAGES[i]] = r.value));
+        settled.forEach((r, i) => r.status === 'fulfilled' && (packs[LISTED_LANGUAGES[i]] = r.value));
         const loaded = Object.values(packs) as ContentPack[];
         // M8 replaced the test-fixture curriculum: progress on ids that are neither in a pack nor named like the
-        // curriculum's (`js-…`, `svelte-…`, `sql-…`) is from the old content, so it is reset once.
+        // curriculum's (`js-…`, `svelte-…`, `sql-…`, `c-…`, `cpp-…`) is from the old content, so it is reset once.
         const known = new Set(loaded.flatMap((p) => [...p.questions.map((q) => q.id), ...p.issues.map((i) => i.id)]));
-        const curriculum = (id: string) => /^(js|svelte|sql)-/.test(id);
+        const curriculum = isCurriculumId;
         const reset = await this.store.resetLegacy((_kind, id) => !known.has(id) && !curriculum(id), loaded.flatMap((p) => p.repoIds));
         if (reset) this.toast(LEGACY_RESET_TOAST);
         this.packs = packs;

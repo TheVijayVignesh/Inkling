@@ -44,6 +44,25 @@ describe('content loader', () => {
     await expect(loader.loadPack('svelte')).rejects.toThrow('content/svelte/pack.json: HTTP 404');
   });
 
+  it('loads a cpp pack whose chapters need c, and reports an absent c pack as 404', async () => {
+    const pack = {
+      language: 'cpp',
+      concepts: [{ id: 'cpp-raii', language: 'cpp', title: 'RAII', prerequisites: [], stage: 1, chapter: 0 }],
+      lessons: [],
+      questions: [],
+      issues: [],
+      repoIds: [],
+      chapters: [{ stage: 1, n: 0, title: 'Start', blurb: 'b', needs: { language: 'c', upTo: 2 } }],
+    };
+    const mem: FetchLike = async (url) =>
+      url.endsWith('content/cpp/pack.json') ? { ok: true, status: 200, json: async () => pack } : { ok: false, status: 404, json: async () => null };
+    const loader = createContentLoader({ base: '/', fetch: mem });
+    const loaded = await loader.loadPack('cpp');
+    expect(loaded.language).toBe('cpp');
+    expect(loaded.chapters?.[0].needs).toEqual({ language: 'c', upTo: 2 });
+    await expect(loader.loadPack('c')).rejects.toThrow('content/c/pack.json: HTTP 404');
+  });
+
   it('refuses repos not listed in the pack', async () => {
     const loader = createContentLoader({ base: '/', fetch: fsFetch });
     await expect(loader.loadRepo('js', 'nope')).rejects.toThrow('not in the js pack');

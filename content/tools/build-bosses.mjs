@@ -8,11 +8,12 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { jsSymbols } from './jsindex.mjs';
+import { TOOLED_TRACKS, usageTracks } from './tracks.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const track = process.argv[2];
-if (!['js', 'svelte', 'sql'].includes(track)) {
-  console.error('usage: node content/tools/build-bosses.mjs <js|svelte|sql>');
+if (!TOOLED_TRACKS.includes(track)) {
+  console.error(`usage: node content/tools/build-bosses.mjs <${usageTracks()}>`);
   process.exit(2);
 }
 const dir = join(root, track);

@@ -20,14 +20,15 @@ import { runSql, stopCluster } from './sqlrun.mjs';
 import { runSnippet } from './jsrun.mjs';
 import { recordTrace } from './trace.mjs';
 import { CHECK_KEYS, checkCountProblem } from './checkcap.mjs';
+import { TOOLED_TRACKS, TRACKS, usageTracks } from './tracks.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const track = args[0];
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
 const dryRun = args.includes('--dry-run') || only !== null;
-if (!['js', 'svelte', 'sql'].includes(track)) {
-  console.error('usage: build-stage1.mjs <js|svelte|sql> [--only <group>] [--dry-run]');
+if (!TOOLED_TRACKS.includes(track)) {
+  console.error(`usage: build-stage1.mjs <${usageTracks()}> [--only <group>] [--dry-run]`);
   process.exit(2);
 }
 
@@ -71,7 +72,7 @@ if (chapterSrc) {
       else if (pos.get(p) > pos.get(c.id)) problem('chapters', `${c.id}: prerequisite ${p} comes later`);
   pack.chapters = chapterSrc.chapters.map((h) => {
     // `needs`: chapters 0..upTo of another track to do first (suggested, never locking).
-    if (h.needs && !(['js', 'svelte', 'sql'].includes(h.needs.language) && h.needs.language !== track && Number.isInteger(h.needs.upTo) && h.needs.upTo >= 0))
+    if (h.needs && !(TRACKS.includes(h.needs.language) && h.needs.language !== track && Number.isInteger(h.needs.upTo) && h.needs.upTo >= 0))
       problem('chapters', `chapter ${h.n}: needs { language (another track), upTo }`);
     return { stage: 1, n: h.n, title: h.title, blurb: h.blurb, ...(h.needs ? { needs: h.needs } : {}) };
   });

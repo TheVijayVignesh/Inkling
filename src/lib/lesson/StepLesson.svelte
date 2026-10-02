@@ -12,7 +12,7 @@
   import WatchSql from './WatchSql.svelte';
   import SnippetView from './SnippetView.svelte';
   import SnippetRun from './SnippetRun.svelte';
-  import type { Language, Lesson, LessonStep } from '../types';
+  import { isNative, type Language, type Lesson, type LessonStep } from '../types';
 
   interface Props {
     /** A lesson with steps, or a primer (no snippet; its self-checks are answered like guesses). */
@@ -138,7 +138,7 @@
           <WatchSql code={s.code ?? lesson.snippet ?? ''} />
         {:else}
           <SnippetView code={s.code ?? lesson.snippet ?? ''} label="Lesson snippet" {lang} />
-          <SnippetRun language={lang === 'svelte' ? 'svelte' : 'sql'} snippet={s.code ?? lesson.snippet ?? ''} onran={() => {}} />
+          <SnippetRun language={lang === 'svelte' || isNative(lang) ? lang : 'sql'} snippet={s.code ?? lesson.snippet ?? ''} onran={() => {}} />
         {/if}
       {:else if s.kind === 'gotcha'}
         <p class="prose text big"><InlineText text={s.text} /></p>

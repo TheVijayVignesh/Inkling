@@ -17,7 +17,7 @@
   import { bestStars, checkpointQuestions } from '../lib/progress/checkpoint';
   import { track, TRACK_LABELS } from '../lib/track.svelte';
   import { partsDone } from '../lib/lesson/stepProgress';
-  import type { Stage } from '../lib/types';
+  import type { Language, Stage } from '../lib/types';
 
   const store = createProgressStore();
   let status = $state<Record<string, QuestionStatus>>({});
@@ -78,7 +78,7 @@
     : { icon: '', word: 'Not started', cls: '' };
 
   const solved = $derived(ov ? ov.questionIds.filter((id) => status[id]?.solved).length : 0);
-  const needsText = (x: { language: 'js' | 'svelte' | 'sql'; upTo: number }) =>
+  const needsText = (x: { language: Language; upTo: number }) =>
     `${TRACK_LABELS[x.language]} ${x.upTo === 0 ? 'Chapter 0' : `Chapters 0–${x.upTo}`}`;
   const pctText = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
   /** Mastery %, shown once there is enough evidence for it to mean something (one right answer is not "100%"). */

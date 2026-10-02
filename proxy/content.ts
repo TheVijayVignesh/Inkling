@@ -2,7 +2,7 @@
 // answer: rubrics and code always come from the content files, never from the request.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { ContentPack, Language, Repo } from '../src/lib/types.ts';
+import { isLanguage, type ContentPack, type Language, type Repo } from '../src/lib/types.ts';
 
 export class Content {
   private packs = new Map<string, ContentPack>();
@@ -14,7 +14,7 @@ export class Content {
   }
 
   pack(lang: Language): ContentPack {
-    if (lang !== 'js' && lang !== 'svelte' && lang !== 'sql') throw new Error(`unknown language ${String(lang)}`);
+    if (!isLanguage(lang)) throw new Error(`unknown language ${String(lang)}`);
     let p = this.packs.get(lang);
     if (!p) {
       p = JSON.parse(readFileSync(join(this.dir, lang, 'pack.json'), 'utf8')) as ContentPack;

@@ -153,7 +153,7 @@
     </PaperPanel>
 
     {#if lang !== 'js'}
-      <PaperPanel title={lang === 'sql' ? 'Run it' : 'Render it'} level={2} data-testid="snippet-run">
+      <PaperPanel title={lang === 'svelte' ? 'Render it' : 'Run it'} level={2} data-testid="snippet-run">
         <SnippetRun language={lang} snippet={lesson.snippet} onran={() => (otherRan = true)} />
       </PaperPanel>
     {:else if predict && attempts[predict.id] && access(predict).kind === 'open'}

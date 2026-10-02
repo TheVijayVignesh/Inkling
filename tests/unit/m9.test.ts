@@ -23,6 +23,27 @@ describe('tracks', () => {
     expect(trackOf(undefined)).toBe('js');
   });
 
+  it('routes c- and cpp- ids to the native tracks; "cpu-" and "rust-" are not tracks', () => {
+    expect(trackOf('c-s1-pointers-a')).toBe('c');
+    expect(trackOf('c-lesson-pointers')).toBe('c');
+    expect(trackOf('cpp-s1-raii-b')).toBe('cpp');
+    expect(trackOf('cpp-boss-fmt-12')).toBe('cpp');
+    expect(trackOf('cpu-scheduler')).toBe('js');
+    expect(trackOf('rust-s1-a')).toBe('js');
+  });
+
+  it('the schema accepts c and cpp packs (cpp chapters can need c) and repos, and rejects other languages', () => {
+    const base = { concepts: [], lessons: [], questions: [], issues: [], repoIds: [] };
+    expect(validatePack({ ...base, language: 'c' }).language).toBe('c');
+    const cpp = validatePack({ ...base, language: 'cpp', chapters: [{ stage: 1, n: 0, title: 't', blurb: 'b', needs: { language: 'c', upTo: 3 } }] });
+    expect(cpp.chapters?.[0].needs).toEqual({ language: 'c', upTo: 3 });
+    expect(() => validatePack({ ...base, language: 'c++' })).toThrow(/pack\.language: 'js' \| 'svelte' \| 'sql' \| 'c' \| 'cpp'/);
+    expect(() => validatePack({ ...base, language: 'c', concepts: [{ id: 'c-a', language: 'rust', title: 't', prerequisites: [], stage: 1 }] })).toThrow(ContentError);
+    const repo = { id: 'c-r', language: 'c', sizeTier: 'file', files: { 'main.c': 'int main(void) { return 0; }' }, symbolIndex: { files: {}, defs: {} } };
+    expect(validateRepo(repo).language).toBe('c');
+    expect(validateRepo({ ...repo, id: 'cpp-r', language: 'cpp' }).language).toBe('cpp');
+  });
+
   it('the schema accepts sql packs and repos with console metadata, and checks it', () => {
     const pack = validatePack({ language: 'sql', concepts: [], lessons: [], questions: [], issues: [], repoIds: [] });
     expect(pack.language).toBe('sql');

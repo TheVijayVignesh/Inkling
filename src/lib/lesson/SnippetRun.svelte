@@ -9,14 +9,18 @@
   import SqlResults from '../ide/SqlResults.svelte';
   import { compileApp, mountApp, svelteRuntime, SvelteCompileError, type MountHandle } from '../runner/svelte';
   import type { RunLine } from '../runner/sandbox';
+  import { isNative, type Language } from '../types';
 
-  let { language, snippet, onran, files = {} }: { language: 'svelte' | 'sql'; snippet: string; onran: () => void; files?: Record<string, string> } = $props();
+  let { language, snippet, onran, files = {} }: { language: Language; snippet: string; onran: () => void; files?: Record<string, string> } = $props();
+
+  /** C and C++ snippets have no in-browser runner yet (the runner registry in step E2 fills this in). */
+  const native = $derived(isNative(language));
 
   /** SvelteKit route/server files: the snippet starts with a `// src/...` file header instead of markup. */
   const isKitSnippet = (s: string) => /^\s*\/\/\s*src\//.test(s);
   const kit = $derived(language === 'svelte' && isKitSnippet(snippet));
   $effect(() => {
-    if (kit) onran();
+    if (kit || native) onran();
   });
 
   let busy = $state(false);
@@ -74,6 +78,8 @@
     framework calls these functions for a request. Every check in this lesson was verified in a real SvelteKit 3 app. Read
     the code with the mental model above, then try the checks; the Experiment console below runs plain Svelte components.
   </p>
+{:else if native}
+  <p class="prose" data-testid="native-note">The C tools are not installed in this build, so this snippet can't run here. Read the code with the mental model above, then try the checks.</p>
 {:else}
   <div><InkButton onclick={run} disabled={busy}>{busy ? 'Running…' : language === 'sql' ? 'Run the snippet' : 'Render the snippet'}</InkButton></div>
   {#if language === 'sql' && sqlRun}

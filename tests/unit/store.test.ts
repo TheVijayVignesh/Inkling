@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProgressStore, onProgressChange, openProgressDB } from '../../src/lib/store/db';
-import type { Attempt } from '../../src/lib/types';
+import { isCurriculumId, type Attempt } from '../../src/lib/types';
 
 let n = 0;
 const freshName = () => `test-db-${++n}-${Math.random()}`;
@@ -227,6 +227,17 @@ describe('legacy reset (M8 replaced the test-fixture curriculum)', () => {
     await store.recordAttempt(attempt({ questionId: 'js-s1-closures-a' }));
     expect(await store.resetLegacy(legacy, ['js-s2-agenda'])).toBe(false);
     expect(await store.countAttempts()).toBe(1);
+  });
+  it('keeps c- and cpp- progress when their pack is not loaded (the rule the app uses)', async () => {
+    const store = createProgressStore(openProgressDB(freshName()));
+    const known = (_kind: string, id: string) => !isCurriculumId(id); // no pack knows these ids: only the prefix keeps them
+    await store.recordAttempt(attempt({ questionId: 'c-s1-pointers-a' }));
+    await store.recordAttempt(attempt({ questionId: 'cpp-s1-raii-a' }));
+    await store.recordAttempt(attempt({ questionId: 'sql-s1-joins-a' }));
+    expect(await store.resetLegacy(known, [])).toBe(false);
+    expect(await store.countAttempts()).toBe(3);
+    await store.recordAttempt(attempt({ questionId: 'q-closures-mcq' }));
+    expect(await store.resetLegacy(known, [])).toBe(true);
   });
   it('finds legacy boss runs and events too, and leaves current progress alone', async () => {
     const store = createProgressStore(openProgressDB(freshName()));

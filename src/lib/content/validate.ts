@@ -1,5 +1,7 @@
 import {
   FREE_TEXT_TASKS,
+  isLanguage,
+  LANGUAGES,
   QUESTION_TYPES,
   STEP_KINDS,
   type Chapter,
@@ -21,8 +23,8 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const isStrArr = (v: unknown): v is string[] => Array.isArray(v) && v.every(isStr);
 const isRange = (v: unknown): boolean =>
   Array.isArray(v) && v.length === 2 && v.every((n) => Number.isInteger(n) && n >= 1) && v[0] <= v[1];
-const isLang = (v: unknown) => v === 'js' || v === 'svelte' || v === 'sql';
-const LANGS = `'js' | 'svelte' | 'sql'`;
+const isLang = isLanguage;
+const LANGS = LANGUAGES.map((l) => `'${l}'`).join(' | ');
 const isStage = (v: unknown) => v === 1 || v === 2 || v === 3 || v === 4;
 const isSpans = (v: unknown) =>
   Array.isArray(v) && v.every((s) => isObj(s) && isStr(s.file) && (s.name === undefined || isStr(s.name)) && (s.range === undefined || isRange(s.range)));

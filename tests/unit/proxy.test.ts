@@ -1,7 +1,7 @@
 // The grading proxy with mocked providers: scoring and validation, fallback on forced failures, invalid JSON,
 // injection attempts, cache, counters, re-grades, and the HTTP surface. No real provider is ever called.
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
@@ -377,6 +377,23 @@ describe('prompt-injection resistance', () => {
     const r = renderBlocks([{ tag: 'learner_answer', text: 'see abc123abc123' }], 'abc123abc123');
     expect(r.nonce).not.toBe('abc123abc123');
     expect(r.text).toContain('see abc123abc123');
+  });
+});
+
+describe('content store language whitelist', () => {
+  it('accepts every track (c and cpp too) and refuses anything else; a missing pack file is an error, not a fallback', () => {
+    const c = new Content(CONTENT);
+    expect(c.pack('js').language).toBe('js');
+    for (const lang of ['c', 'cpp', 'svelte', 'sql'] as const) expect(() => c.pack(lang)).toThrow(/ENOENT/); // known language, no fixture pack
+    for (const lang of ['c++', 'rust', '', undefined]) expect(() => c.pack(lang as never)).toThrow(/unknown language/);
+  });
+  it('a c pack on disk is served', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'inkling-c-'));
+    mkdirSync(join(dir, 'c'));
+    writeFileSync(join(dir, 'c', 'pack.json'), JSON.stringify({ language: 'c', concepts: [], lessons: [], questions: [], issues: [], repoIds: ['c-r'] }));
+    const c = new Content(dir);
+    expect(c.pack('c').language).toBe('c');
+    expect(() => c.repo('c', 'c-other')).toThrow(/not in the c pack/);
   });
 });
 
