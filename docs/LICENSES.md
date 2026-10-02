@@ -14,6 +14,9 @@ Verified from each installed package's `package.json` on 2026-10-12 (CodeMirror 
 | @lezer/highlight | 1.2.5 | MIT | runtime: highlight tags |
 | transitive: @codemirror/autocomplete, lint, streamparser; @lezer/common, lr, javascript; @marijn/find-cluster-break; crelt; style-mod; w3c-keyname | — | MIT | runtime (via `pnpm licenses list --prod`) |
 | ts-fsrs | 5.4.2 | MIT | runtime: spaced-repetition scheduling (M5); LICENSE file checked 2026-10-13 |
+| @codemirror/lang-cpp | 6.0.3 | MIT | runtime: C/C++ syntax highlighting; LICENSE file checked 2026-10-23 (transitive @lezer/cpp 1.1.6, MIT) |
+| @yowasp/clang | 22.0.0-git20542-10 | Apache-2.0 (README); `package.json` says ISC; the npm tarball ships no LICENSE file | runtime: in-browser clang 22 + wasm-ld + wasi-libc/libc++ sysroot for the C and C++ tracks (wasm32-wasip1, C++ without exceptions); checked 2026-10-23, see note below |
+| @bjorn3/browser_wasi_shim | 0.4.2 | MIT OR Apache-2.0 | runtime: runs the compiled WASI module (stdin, stdout, exit code); LICENSE-MIT and LICENSE-APACHE both shipped, checked 2026-10-23 |
 | svelte | 5.57.2 | MIT | runtime/build |
 | vite | 8.3.4 | MIT | build |
 | @sveltejs/vite-plugin-svelte | 7.3.1 | MIT | build |
@@ -54,3 +57,7 @@ Credit is not required by CC0; Settings credits Kenney anyway.
 No new dependencies: `proxy/` uses only Node built-ins (http, crypto, fs, fetch) and Node's built-in TypeScript type stripping. Provider APIs (Groq, NVIDIA NIM / build.nvidia.com trial, Google Gemini API, OpenRouter) are used under each provider's own terms with the user's keys; nothing from them is bundled. Models used: gpt-oss-120b (Apache-2.0), NVIDIA Nemotron 3 Super (NVIDIA open model license), Gemini 2.5 Flash (Google API terms).
 
 Dev tool: Playwright WebKit build 2370 (Apache-2.0 / WebKit's BSD/LGPL components), installed in the Playwright cache, not shipped.
+
+## Notes on the in-browser toolchain
+
+`@yowasp/clang` bundles LLVM/Clang/LLD (Apache-2.0 with LLVM exception), wasi-libc (Apache-2.0 with LLVM exception, with MIT parts from musl and CC0 parts) and LLVM's libc++, libc++abi and compiler-rt (Apache-2.0 with LLVM exception) as `llvm.core.wasm` and `llvm-resources.tar`. The README says "Apache 2 license (LICENSE.txt)" but the published tarball contains no LICENSE file, and `package.json` says ISC; this project treats it as Apache-2.0 and ships the upstream LLVM license text with the toolchain when it is vendored. Checked 2026-10-23; spike notes in `docs/audit/c/spike/REPORT.md`.
