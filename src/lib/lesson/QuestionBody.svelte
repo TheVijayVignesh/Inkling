@@ -7,7 +7,11 @@
   import type { QuestionAttempt } from '../grading/attempt.svelte';
   import { promptText, questionCode } from '../grading/graders';
   import { BLANK } from '../content/validate';
-  import { runCode, type RunResult } from '../runner/sandbox';
+  import type { RunResult } from '../runner/sandbox';
+  import { recordedResult, runForTrack } from '../runner/dispatch';
+  import { runnerFor } from '../runner/registry';
+  import { trackOf } from '../track.svelte';
+  import { isNative } from '../types';
   import { InkButton, LockNote } from '../ui';
   import SnippetView from './SnippetView.svelte';
   import InlineText from './InlineText.svelte';
@@ -55,6 +59,11 @@
   const MAX_CHARS = 4000;
   const words = $derived((explanation.trim().match(/\S+/g) ?? []).length);
   let run = $state<RunResult | null>(null);
+  /** predict_output: where the shown output came from, and why the answer can't be submitted (C and C++: does not compile, no way to run). */
+  let source = $state<'run' | 'recorded'>('run');
+  let blocked = $state<string | null>(null);
+  const lang = trackOf(q.id);
+  const native = isNative(lang);
   /** predict_output: the code is running (before the attempt is submitted), so the form can't be submitted again. */
   let running = $state(false);
   let formEl = $state<HTMLFormElement>();
@@ -62,11 +71,25 @@
   const readOnly = $derived(!!lockedReason);
   const locked = $derived(!!a.result || readOnly);
 
-  const execute = () => runCode(code ?? '', isDriver && repo ? { modules: repo.files } : {});
+  const execute = async () => {
+    const r = await runForTrack(lang, code ?? '', { modules: isDriver && repo ? repo.files : undefined, expected: q.expectedOutput });
+    source = r.source;
+    blocked = r.blocked ?? null;
+    return r;
+  };
 
-  // A restored predict_output result shows the real output again (the run is deterministic).
+  // A restored predict_output result shows the real output again (the run is deterministic). A C or C++ program is only
+  // re-run when the toolchain is already loaded (no download or compile on page load); otherwise the recorded output shows.
   onMount(() => {
-    if (q.type === 'predict_output' && a.result && code && !lockedReason) execute().then((r) => (run = r));
+    if (q.type !== 'predict_output' || !a.result || !code || lockedReason) return;
+    if (native && runnerFor(lang)?.status() !== 'ready') {
+      if (q.expectedOutput !== undefined) {
+        source = 'recorded';
+        run = recordedResult(q.expectedOutput);
+      }
+      return;
+    }
+    execute().then((r) => (run = r.result));
   });
 
   async function submit() {
@@ -79,8 +102,9 @@
     else if (q.type === 'predict_output') {
       running = true;
       try {
-        run = await execute();
-        g = await a.submit(prediction as never, { actualOutput: run.output, repo });
+        const r = await execute();
+        run = r.result;
+        if (r.actual !== null) g = await a.submit(prediction as never, { actualOutput: r.actual, repo });
       } finally {
         running = false;
       }
@@ -187,6 +211,7 @@
     <p class="prose"><InlineText {text} /></p>
     {#if ownCode || showLessonSnippet}<SnippetView code={code ?? ''} label={isDriver ? 'Code that runs against the repo' : 'Code for this question'} />{/if}
     {#if isDriver}<p class="how">This runs against the repo's real files. Read the code to predict what it prints.</p>{/if}
+    {#if native && !isDriver && !blocked}<p class="how" data-testid="predict-native-note">The program is compiled and run for real when you lock in your answer.</p>{/if}
     <label class="field-label" for="{id}-pred">Your prediction</label>
     <textarea id="{id}-pred" rows="3" bind:value={prediction} disabled={locked} spellcheck="false"></textarea>
   {:else if q.type === 'free_text'}
@@ -216,10 +241,11 @@
   {/if}
 </form>
 
+{#if blocked}<p class="blocked" role="alert" data-testid="predict-blocked">{blocked}</p>{/if}
 {#if run}
   <div class="real">
-    <p class="field-label">Real output</p>
-    <RunOutput result={run} label="Real output" />
+    <p class="field-label">{source === 'recorded' ? 'Expected output (recorded when the lesson was built)' : 'Real output'}</p>
+    <RunOutput result={run} label={source === 'recorded' ? 'Expected output' : 'Real output'} />
   </div>
 {/if}
 
@@ -247,6 +273,12 @@
 {/if}
 
 <style>
+  .blocked {
+    margin: 0;
+    font-size: 15px;
+    border-left: 4px solid var(--boss);
+    padding: 2px 8px;
+  }
   .question-body {
     display: flex;
     flex-direction: column;

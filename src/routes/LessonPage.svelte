@@ -20,7 +20,7 @@
   import type { RunResult } from '../lib/runner/sandbox';
   import { router } from '../lib/router.svelte';
   import { STAGE_TITLES } from '../lib/home/model';
-  import type { Chapter, Concept, ContentPack, Lesson, LessonStep, Question } from '../lib/types';
+  import { isNative, type Chapter, type Concept, type ContentPack, type Lesson, type LessonStep, type Question } from '../lib/types';
   import { QuestionAttempt } from '../lib/grading/attempt.svelte';
 
   // Types answered on this page; repo-navigation types are answered in The Study.
@@ -144,7 +144,7 @@
     </header>
 
     {#if stepped}
-      <StepLesson lesson={stepped} {lang} oncomplete={() => (stepsDone = true)} predict={lang === 'js' && predict && attempts[predict.id] && access(predict).kind === 'open' ? predictCard : undefined} />
+      <StepLesson lesson={stepped} {lang} oncomplete={() => (stepsDone = true)} predict={(lang === 'js' || isNative(lang)) && predict && attempts[predict.id] && access(predict).kind === 'open' ? predictCard : undefined} />
     {:else}
     <PaperPanel title="Mental model" level={2}>
       <p class="prose big"><InlineText text={lesson.mentalModel} /></p>
@@ -155,6 +155,9 @@
     </PaperPanel>
 
     {#if lang !== 'js'}
+      {#if isNative(lang) && predict && attempts[predict.id] && access(predict).kind === 'open'}
+        <QuestionCard attempt={attempts[predict.id]} lessonSnippet={lesson.snippet} title="Predict, then run" />
+      {/if}
       <PaperPanel title={lang === 'svelte' ? 'Render it' : 'Run it'} level={2} data-testid="snippet-run">
         <SnippetRun language={lang} snippet={lesson.snippet} stdin={lesson.stdin} build={lesson.run} online={(l) => (mark = [l])} onran={() => (otherRan = true)} />
       </PaperPanel>
