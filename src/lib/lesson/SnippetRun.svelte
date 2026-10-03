@@ -9,20 +9,38 @@
   import SqlResults from '../ide/SqlResults.svelte';
   import { compileApp, mountApp, svelteRuntime, SvelteCompileError, type MountHandle } from '../runner/svelte';
   import type { RunLine } from '../runner/sandbox';
-  import { isNative, type Language } from '../types';
-  import { canRun, runNative } from '../runner/registry';
+  import { isNative, type BuildRun, type Language } from '../types';
+  import NativeRun from './NativeRun.svelte';
 
-  let { language, snippet, onran, files = {} }: { language: Language; snippet: string; onran: () => void; files?: Record<string, string> } = $props();
+  let {
+    language,
+    snippet,
+    onran,
+    files = {},
+    stdin,
+    build,
+    online,
+  }: {
+    language: Language;
+    snippet: string;
+    onran: () => void;
+    files?: Record<string, string>;
+    /** C and C++: the input the step declares (an input box starts with it). */
+    stdin?: string;
+    /** C and C++: the run the content build recorded, shown when no toolchain is installed. */
+    build?: BuildRun;
+    /** C and C++: a clicked compiler message asks the page to show this line. */
+    online?: (line: number) => void;
+  } = $props();
 
-  /** C and C++ snippets run through the runner registry; with no toolchain installed they show a note and count as read. */
+  /** C and C++ snippets run through NativeRun (the runner registry); js has its own components, svelte and sql run here. */
   const native = $derived(isNative(language));
-  const nativeUnavailable = $derived(native && !canRun(language));
 
   /** SvelteKit route/server files: the snippet starts with a `// src/...` file header instead of markup. */
   const isKitSnippet = (s: string) => /^\s*\/\/\s*src\//.test(s);
   const kit = $derived(language === 'svelte' && isKitSnippet(snippet));
   $effect(() => {
-    if (kit || nativeUnavailable) onran();
+    if (kit) onran();
   });
 
   let busy = $state(false);
@@ -40,9 +58,7 @@
   async function run() {
     busy = true;
     try {
-      if (native) {
-        lines = (await runNative(language, snippet)).result.lines;
-      } else if (language === 'sql') {
+      if (language === 'sql') {
         lines = [];
         sqlRun = null;
         session?.dispose();
@@ -82,8 +98,8 @@
     framework calls these functions for a request. Every check in this lesson was verified in a real SvelteKit 3 app. Read
     the code with the mental model above, then try the checks; the Experiment console below runs plain Svelte components.
   </p>
-{:else if nativeUnavailable}
-  <p class="prose" data-testid="native-note">The C tools are not installed in this build, so this snippet can't run here. Read the code with the mental model above, then try the checks.</p>
+{:else if native}
+  <NativeRun {language} {snippet} {onran} {stdin} {build} {online} />
 {:else}
   <div><InkButton onclick={run} disabled={busy}>{busy ? 'Running…' : language === 'svelte' ? 'Render the snippet' : 'Run the snippet'}</InkButton></div>
   {#if language === 'sql' && sqlRun}

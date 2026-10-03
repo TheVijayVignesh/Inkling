@@ -32,6 +32,8 @@
   let plainRun = $state<RunResult | null>(null);
   // Svelte and SQL lessons run through SnippetRun (M9); a SvelteKit snippet counts as run once its note shows.
   let otherRan = $state(false);
+  /** C and C++: the line a clicked compiler message points to, marked in the snippet. */
+  let mark = $state<number[]>([]);
   const lang = $derived(trackOf(router.query.id));
   /** One attempt per question, created after its saved status is loaded, so answers and results restore. */
   let attempts = $state<Record<string, QuestionAttempt>>({});
@@ -149,12 +151,12 @@
     </PaperPanel>
 
     <PaperPanel title="The snippet" level={2}>
-      <SnippetView code={lesson.snippet} label="Lesson snippet" />
+      <SnippetView code={lesson.snippet} label="Lesson snippet" runLines={mark} />
     </PaperPanel>
 
     {#if lang !== 'js'}
       <PaperPanel title={lang === 'svelte' ? 'Render it' : 'Run it'} level={2} data-testid="snippet-run">
-        <SnippetRun language={lang} snippet={lesson.snippet} onran={() => (otherRan = true)} />
+        <SnippetRun language={lang} snippet={lesson.snippet} stdin={lesson.stdin} build={lesson.run} online={(l) => (mark = [l])} onran={() => (otherRan = true)} />
       </PaperPanel>
     {:else if predict && attempts[predict.id] && access(predict).kind === 'open'}
       <QuestionCard attempt={attempts[predict.id]} lessonSnippet={lesson.snippet} title="Predict, then run" />

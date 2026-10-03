@@ -96,9 +96,9 @@ export interface BuildRun {
 /** (+) Lesson steps (M10): guess first, explain, watch it run, watch out, recap. */
 export type LessonStep =
   | { kind: 'guess'; prompt: string; code?: string; choices: string[]; correct: number; reveal: string }
-  | { kind: 'explain'; title: string; text: string; code?: string; /** (+) Other files the Svelte example imports. */ files?: Record<string, string>; run?: BuildRun }
-  | { kind: 'watch'; text: string; code?: string; trace?: JsTrace; run?: BuildRun }
-  | { kind: 'gotcha'; text: string; code?: string; run?: BuildRun }
+  | { kind: 'explain'; title: string; text: string; code?: string; /** (+) Other files the Svelte example imports. */ files?: Record<string, string>; run?: BuildRun; /** (+) C and C++: the input the example reads; the Run UI shows a stdin box starting with it. */ stdin?: string }
+  | { kind: 'watch'; text: string; code?: string; trace?: JsTrace; run?: BuildRun; stdin?: string }
+  | { kind: 'gotcha'; text: string; code?: string; run?: BuildRun; stdin?: string }
   | { kind: 'recap'; points: string[] }
   /** (+) A primer's self-check question: answered like a guess, never scored. */
   | { kind: 'selfcheck'; prompt: string; code?: string; choices: string[]; correct: number; reveal: string };
@@ -127,6 +127,8 @@ export interface Lesson {
   sources?: { title: string; url: string }[];
   /** (+) C and C++: the build's run of `snippet` (E8). */
   run?: BuildRun;
+  /** (+) C and C++: the input the snippet reads (the Run UI shows a stdin box starting with it). */
+  stdin?: string;
 }
 
 export type QuestionType =
@@ -225,6 +227,11 @@ export interface Question {
   codeRef?: CodeRef;
   choices?: string[];
   answerKey: unknown; // shape depends on type; defined per grader in M4
+  /**
+   * (+) C and C++ predict_output: the output the build's real run produced (copied from `src/keys.json` at publish, E9).
+   * The browser grades against a fresh run when a runner exists; this is the fallback when none does. `answerKey` stays null.
+   */
+  expectedOutput?: string;
   rubric?: Rubric;
   hints: string[]; // pre-written, progressively revealing
   difficulty: 1 | 2 | 3 | 4 | 5;

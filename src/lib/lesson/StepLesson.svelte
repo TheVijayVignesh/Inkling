@@ -16,7 +16,7 @@
 
   interface Props {
     /** A lesson with steps, or a primer (no snippet; its self-checks are answered like guesses). */
-    lesson: Pick<Lesson, 'id' | 'sources'> & { steps: LessonStep[]; snippet?: string };
+    lesson: Pick<Lesson, 'id' | 'sources' | 'run' | 'stdin'> & { steps: LessonStep[]; snippet?: string };
     lang: Language;
     /** The line under the recap; the finish button's label. */
     doneNote?: string;
@@ -51,6 +51,8 @@
   // Parts finished: a guess when answered, any other part when its "Got it" (or "Finish") button is pressed.
   // "Show all parts" only reveals; it finishes nothing, so the bars show real progress.
   let done = $state(new Set<number>(saved.done));
+  /** C and C++ watch parts: the line a clicked compiler message points to, by part index. */
+  let marks = $state<Record<number, number[]>>({});
   const doneCount = $derived([...done].filter((i) => i <= last).length);
   function finish(i: number) {
     done = new Set([...done, i]);
@@ -129,20 +131,31 @@
         />
       {:else if s.kind === 'explain'}
         <p class="prose text"><InlineText text={s.text} /></p>
-        {#if s.code}<StepCode code={s.code} {lang} files={s.files} label="Example: {s.title}" />{/if}
+        {#if s.code}<StepCode code={s.code} {lang} files={s.files} run={s.run} stdin={s.stdin} label="Example: {s.title}" />{/if}
       {:else if s.kind === 'watch'}
         <p class="prose text"><InlineText text={s.text} /></p>
         {#if lang === 'js' && s.trace}
           <WatchJs code={s.code ?? lesson.snippet ?? ''} trace={s.trace} />
         {:else if lang === 'sql'}
           <WatchSql code={s.code ?? lesson.snippet ?? ''} />
+        {:else if isNative(lang)}
+          <!-- C and C++: the code with its Run (output, diagnostics, stdin); no stepper yet. -->
+          <SnippetView code={s.code ?? lesson.snippet ?? ''} label="Lesson snippet" {lang} runLines={marks[i] ?? []} />
+          <SnippetRun
+            language={lang}
+            snippet={s.code ?? lesson.snippet ?? ''}
+            stdin={s.stdin ?? (s.code === undefined ? lesson.stdin : undefined)}
+            build={s.run ?? (s.code === undefined ? lesson.run : undefined)}
+            online={(l) => (marks[i] = [l])}
+            onran={() => {}}
+          />
         {:else}
           <SnippetView code={s.code ?? lesson.snippet ?? ''} label="Lesson snippet" {lang} />
-          <SnippetRun language={lang === 'svelte' || isNative(lang) ? lang : 'sql'} snippet={s.code ?? lesson.snippet ?? ''} onran={() => {}} />
+          <SnippetRun language={lang === 'svelte' ? 'svelte' : 'sql'} snippet={s.code ?? lesson.snippet ?? ''} onran={() => {}} />
         {/if}
       {:else if s.kind === 'gotcha'}
         <p class="prose text big"><InlineText text={s.text} /></p>
-        {#if s.code}<StepCode code={s.code} {lang} label="Example of the gotcha" />{/if}
+        {#if s.code}<StepCode code={s.code} {lang} run={s.run} stdin={s.stdin} label="Example of the gotcha" />{/if}
       {:else if s.kind === 'recap'}
         <ul class="prose recap">
           {#each s.points as p, j (j)}<li><InlineText text={p} /></li>{/each}

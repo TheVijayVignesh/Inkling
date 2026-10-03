@@ -81,6 +81,7 @@ function checkStep(st: unknown, at: string, out: string[]) {
   const opt = (k: string) => st[k] === undefined || isStr(st[k]);
   if (!opt('code')) out.push(`${at}.code: string`);
   checkRun(st.run, `${at}.run`, out);
+  if (!opt('stdin')) out.push(`${at}.stdin: string`);
   switch (st.kind) {
     case 'guess':
     case 'selfcheck':
@@ -140,6 +141,7 @@ function checkLesson(l: unknown, at: string, out: string[]): l is Lesson {
     if (!isStr(l[k])) out.push(`${at}.${k}: string required`);
   if (!isStrArr(l.questionIds)) out.push(`${at}.questionIds: string[] required`);
   checkRun(l.run, `${at}.run`, out);
+  if (l.stdin !== undefined && !isStr(l.stdin)) out.push(`${at}.stdin: string`);
   if (l.steps !== undefined) {
     if (!Array.isArray(l.steps)) out.push(`${at}.steps: array`);
     else l.steps.forEach((st, i) => checkStep(st, `${at}.steps[${i}]`, out));
@@ -220,6 +222,7 @@ function checkQuestion(q: unknown, at: string, out: string[]): q is Question {
   if (!('answerKey' in q)) out.push(`${at}.answerKey: required`);
   else checkAnswerKey(q, at, out);
   if (q.rubric !== undefined) checkRubric(q.rubric, `${at}.rubric`, out);
+  if (q.expectedOutput !== undefined && !(isStr(q.expectedOutput) && q.type === 'predict_output')) out.push(`${at}.expectedOutput: string, on a predict_output question`);
   if (!isStrArr(q.hints)) out.push(`${at}.hints: string[] required`);
   if (!(Number.isInteger(q.difficulty) && (q.difficulty as number) >= 1 && (q.difficulty as number) <= 5))
     out.push(`${at}.difficulty: 1-5`);
