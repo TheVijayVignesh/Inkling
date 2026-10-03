@@ -64,12 +64,16 @@ export function stdFor(lang: Language, code = ''): CStd {
 }
 
 /** compiler name and argument list for one translation unit (the runner adds its own `-c`/output/sysroot flags). */
-export function buildArgs(req: Pick<CRunRequest, 'std' | 'opt'>): { compiler: 'clang' | 'clang++'; args: string[] } {
+export function buildArgs(req: Pick<CRunRequest, 'std' | 'opt' | 'defines'>): { compiler: 'clang' | 'clang++'; args: string[] } {
   const args = [`-std=${req.std}`, `-${req.opt ?? 'O0'}`, ...BASE_FLAGS];
   // No C++ exceptions in the runner: throw/try/catch are compile errors, not link errors halfway through.
   if (isCppStd(req.std)) args.push('-fno-exceptions');
+  for (const d of req.defines ?? []) args.push(`-D${d}`);
   return { compiler: compilerFor(req.std), args };
 }
+
+/** A `-D` argument: NAME or NAME=value (no spaces or shell characters; the value is a token). */
+export const DEFINE = /^[A-Za-z_]\w*(?:=[\w.+\-"'()]*)?$/;
 
 /** The first problem with a request (the runner is never called with one), or null. */
 export function validateRequest(req: CRunRequest): string | null {
@@ -87,6 +91,8 @@ export function validateRequest(req: CRunRequest): string | null {
   if (missing !== undefined) return `Entry file "${missing}" is not among the files.`;
   const wrong = entries.find((e) => !isSourceFor(req.std, e));
   if (wrong !== undefined) return `"${wrong}" is not a ${isCppStd(req.std) ? 'C++' : 'C'} source file for -std=${req.std}.`;
+  const badDefine = req.defines?.find((d) => !DEFINE.test(d));
+  if (badDefine !== undefined) return `"${badDefine}" is not a macro definition (NAME or NAME=value).`;
   for (const k of ['timeoutMs', 'compileTimeoutMs'] as const) {
     const v = req[k];
     if (v !== undefined && !(Number.isFinite(v) && v > 0)) return `${k} must be a positive number.`;
@@ -266,7 +272,7 @@ export function hash53(s: string, seed = 0): string {
 /** Same files, entries, standard, optimisation, stdin and args give the same key (file order does not matter). */
 export function cacheKey(req: CRunRequest): string {
   const files = Object.keys(req.files).sort().map((p) => [p, req.files[p]]);
-  return hash53(JSON.stringify([files, entriesOf(req), req.std, req.opt ?? 'O0', req.stdin ?? '', req.args ?? []]));
+  return hash53(JSON.stringify([files, entriesOf(req), req.std, req.opt ?? 'O0', req.stdin ?? '', req.args ?? [], req.defines ?? []]));
 }
 
 /** A small least-recently-used map (QuestionBody re-runs every restored predict card on mount; the cache makes that free). */

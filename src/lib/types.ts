@@ -291,6 +291,20 @@ export interface Repo {
   packages?: string[];
   /** (+) TypeScript files as plain JavaScript, for the console only; the editor shows `files` (M9). */
   transpiled?: Record<string, string>;
+  /** (+) C and C++: how the console builds the repo (E6). */
+  build?: RepoBuild;
+}
+
+/** (+) C and C++ repos: what "Build and run" compiles. */
+export interface RepoBuild {
+  /** Translation units to compile (the source files with `main` and the ones they need), as repo paths. Default: main.c / main.cpp. */
+  entries: string[];
+  /** The language standard (`c17`, `c++20`, …); default is the track's. */
+  std?: string;
+  /** Macros for `-D`: `NAME` or `NAME=value`. */
+  defines?: string[];
+  /** Repo files (data) the program may open, copied next to it. Default: none. */
+  library?: string[];
 }
 
 /** (+) A Stage 2–3 repo's briefing, shown before its first exercise (scope C). */

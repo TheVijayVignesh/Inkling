@@ -18,6 +18,8 @@ export interface CRunRequest {
   /** argv[1..]; argv[0] is "main". */
   args?: string[];
   std: CStd;
+  /** Macros for `-D` (`NAME` or `NAME=value`), for a repo that builds with them. */
+  defines?: string[];
   /** Default O0: predictable, and undefined-behaviour demos behave like -O0. */
   opt?: 'O0' | 'O1' | 'O2';
   /** Run limit in ms (default 5000). */

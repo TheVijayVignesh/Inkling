@@ -14,6 +14,7 @@ import {
   type Repo,
   type RepoBriefing,
 } from '../types';
+import { C_STDS, CPP_STDS, DEFINE, isCStd, langOfStd } from '../runner/cSupport';
 
 type Obj = Record<string, unknown>;
 
@@ -74,6 +75,22 @@ function checkRun(r: unknown, at: string, out: string[]) {
   if (!isObj(r) || !isStr(r.std) || !(r.exit === null || Number.isInteger(r.exit)) || (r.stdout !== undefined && !isStr(r.stdout))) return void out.push(`${at}: { std, exit (number | null), stdout? }`);
   if (r.diagnostics !== undefined && !(Array.isArray(r.diagnostics) && r.diagnostics.every((d) => isObj(d) && Number.isInteger(d.line) && isStr(d.severity) && isStr(d.message))))
     out.push(`${at}.diagnostics: { line, col, severity, message }[]`);
+}
+
+/** `repo.build` (C and C++): entries that are source files of the repo, a standard of the repo's language, macros, data files. */
+function checkBuild(b: unknown, language: unknown, files: unknown, out: string[]) {
+  const at = 'repo.build';
+  if (language !== 'c' && language !== 'cpp') return void out.push(`${at}: only C and C++ repos build`);
+  if (!isObj(b) || !isStrArr(b.entries) || !b.entries.length) return void out.push(`${at}.entries: non-empty string[] of repo source files required`);
+  const have = (f: string) => isObj(files) && f in files;
+  const src = language === 'c' ? /\.c$/i : /\.(cpp|cc|cxx)$/i;
+  for (const e of b.entries) {
+    if (!have(e)) out.push(`${at}.entries: ${e} is not in repo.files`);
+    else if (!src.test(e)) out.push(`${at}.entries: ${e} is not a ${language === 'c' ? '.c' : '.cpp/.cc/.cxx'} source file`);
+  }
+  if (b.std !== undefined && !(isStr(b.std) && isCStd(b.std) && langOfStd(b.std) === language)) out.push(`${at}.std: a ${language === 'c' ? 'C' : 'C++'} standard (${(language === 'c' ? C_STDS : CPP_STDS).join(', ')})`);
+  if (b.defines !== undefined && !(isStrArr(b.defines) && b.defines.every((d) => DEFINE.test(d)))) out.push(`${at}.defines: NAME or NAME=value strings`);
+  if (b.library !== undefined && !(isStrArr(b.library) && b.library.every(have))) out.push(`${at}.library: paths of repo files`);
 }
 
 function checkStep(st: unknown, at: string, out: string[]) {
@@ -378,6 +395,7 @@ export function validateRepo(raw: unknown, expectedId?: string): Repo {
   if (raw.packages !== undefined && !isStrArr(raw.packages)) out.push('repo.packages: string[]');
   if (raw.transpiled !== undefined && !(isObj(raw.transpiled) && Object.values(raw.transpiled).every(isStr)))
     out.push('repo.transpiled: Record<path, string>');
+  if (raw.build !== undefined) checkBuild(raw.build, raw.language, files, out);
   if (out.length) throw new ContentError(out);
   return raw as unknown as Repo;
 }

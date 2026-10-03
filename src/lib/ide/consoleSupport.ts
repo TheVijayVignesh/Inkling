@@ -1,5 +1,9 @@
 // What the console can do with a repo's files (pure, unit-tested): a sample import line for the help text, whether
 // the repo is CommonJS, and the npm packages / Node built-ins it uses (the console loads those a repo bundles, M9).
+import { isCStd } from '../runner/cSupport';
+import type { CRunRequest, CStd } from '../runner/c';
+import { TRACK_META, type Language, type RepoBuild } from '../types';
+
 const JS = /\.(m?js|cjs)$/;
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)(['"])([^'"]+)\1/g;
 const EXPORT = /\bexport\s+(?:async\s+)?(?:function\*?|const|let|class)\s+([A-Za-z_$][\w$]*)/;
@@ -37,4 +41,67 @@ export function consoleSupport(files: Record<string, string>): ConsoleSupport {
     if (main) example = `const lib = require('./${main.replace(/\.js$/, '')}');`;
   }
   return { example, commonJs, packages: [...packages].sort() };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// C and C++ (E6)
+
+/** The entry files The Study opens first. */
+export const JS_ENTRY = /(^|\/)(index|main)\.[jt]s$|(^|\/)App\.svelte$/;
+export const C_ENTRY = /(^|\/)main\.(c|cpp|cc|cxx)$/;
+
+const SOURCE = { c: /\.c$/i, cpp: /\.(cpp|cc|cxx)$/i } as const;
+const HEADER = /\.(h|hpp|hh|ipp)$/i;
+const MAIN = /\bmain\s*\(/;
+
+export interface CConsoleSupport {
+  /** Source files of the language, sorted. */
+  sources: string[];
+  headers: string[];
+  /** Sources that define `main`. */
+  mains: string[];
+}
+
+/** What the C / C++ console can do with a set of files: the sources, the headers and which source has `main`. */
+export function cConsoleSupport(files: Record<string, string>, language: 'c' | 'cpp'): CConsoleSupport {
+  const paths = Object.keys(files).sort();
+  const sources = paths.filter((f) => SOURCE[language].test(f));
+  return { sources, headers: paths.filter((f) => HEADER.test(f)), mains: sources.filter((f) => MAIN.test(files[f])) };
+}
+
+/** True for the files the console lets the learner open and edit (sources and headers, either language). */
+export const isCodeFile = (f: string) => SOURCE.c.test(f) || SOURCE.cpp.test(f) || HEADER.test(f);
+
+export interface BuildPlan {
+  /** The request without stdin and args (the console adds those). */
+  request: CRunRequest;
+  entries: string[];
+  std: CStd;
+  defines: string[];
+  /** Why there is nothing to build (no entry, no main), or null. */
+  problem: string | null;
+}
+
+/**
+ * The request "Build and run" sends: every code file of the repo (with the learner's edited copies on top, `overlay`) plus
+ * the data files the build lists in `library`; the entries are `build.entries`, else every source file. `std` overrides the
+ * repo's standard (the console's select). The repo's files are never changed.
+ */
+export function planBuild(
+  repo: { language: Language; files: Record<string, string>; build?: RepoBuild },
+  overlay: Record<string, string> = {},
+  over: { std?: CStd } = {},
+): BuildPlan {
+  const language = repo.language === 'cpp' ? 'cpp' : 'c';
+  const merged = { ...repo.files, ...overlay };
+  const files: Record<string, string> = {};
+  for (const [p, text] of Object.entries(merged)) if (isCodeFile(p) || repo.build?.library?.includes(p)) files[p] = text;
+  const sup = cConsoleSupport(files, language);
+  const entries = repo.build?.entries ?? sup.sources;
+  const std = over.std ?? (repo.build?.std && isCStd(repo.build.std) ? repo.build.std : (TRACK_META[language].std as CStd));
+  const defines = repo.build?.defines ?? [];
+  let problem: string | null = null;
+  if (!entries.length) problem = `This repo has no ${language === 'c' ? '.c' : '.cpp'} file to build.`;
+  else if (!entries.some((e) => MAIN.test(files[e] ?? ''))) problem = 'None of the files being built defines main, so there is nothing to run.';
+  return { request: { files, entries, std, ...(defines.length ? { defines } : {}) }, entries, std, defines, problem };
 }

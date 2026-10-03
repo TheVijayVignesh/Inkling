@@ -13,6 +13,7 @@
   import { InkButton } from '../ui';
   import { modEnter } from './keys';
   import { nativeLanguage } from '../runner/registry';
+  import CConsole from './CConsole.svelte';
 
   let {
     files,
@@ -20,6 +21,7 @@
     example,
     repo,
     snippet,
+    onopen,
   }: {
     files?: Record<string, string>;
     language?: string;
@@ -28,8 +30,10 @@
     repo?: Repo;
     /** A lesson's snippet, offered as a starting point (Svelte, SQL). */
     snippet?: string;
+    /** The Study: show a file and line in the editor (C and C++ compiler messages jump there). */
+    onopen?: (file: string, line: number) => void;
   } = $props();
-  // C and C++ repos get their own console in step E6; until then this says so instead of running them as JavaScript.
+  // C and C++ repos and lessons get CConsole (E6): they never fall through to the JavaScript console.
   const native = $derived(nativeLanguage(language));
   const support = $derived(files ? consoleSupport(files) : null);
   // npm packages and Node stand-ins bundled for this repo (M9), and the ones it uses that still can't load here.
@@ -75,9 +79,7 @@
 {:else if language === 'svelte'}
   <SvelteConsole {files} {repo} {snippet} />
 {:else if native}
-  <div class="console">
-    <p class="prose" data-testid="native-console-note">The C and C++ console is not available in this build yet. Read the code in the editor; the checks do not need a run.</p>
-  </div>
+  <CConsole language={native} {files} {repo} {snippet} {onopen} />
 {:else}
   <div class="console">
     <details class="help" data-testid="console-help">

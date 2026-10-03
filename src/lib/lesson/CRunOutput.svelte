@@ -1,9 +1,9 @@
 <script lang="ts">
   // The result of running C or C++ (E5): a one-line state, compile diagnostics (each one jumps to its line when the page
   // can show it), stdout, stderr and the exit code. The data comes from `cOutput.ts`; nothing here decides anything.
-  import type { NativeView } from './cOutput';
+  import type { DiagView, NativeView } from './cOutput';
 
-  let { view, online, label = 'Output' }: { view: NativeView; online?: (line: number) => void; label?: string } = $props();
+  let { view, online, label = 'Output' }: { view: NativeView; online?: (line: number, diag: DiagView) => void; label?: string } = $props();
   const failed = $derived(view.state === 'compile-error' || view.state === 'trap' || view.state === 'timeout');
 </script>
 
@@ -14,7 +14,7 @@
       {#each view.diagnostics as d, i (i)}
         <li class="diag {d.severity}">
           {#if online && d.line !== null}
-            <button type="button" onclick={() => online(d.line!)} aria-label="Go to line {d.line}: {d.text}">{d.text}</button>
+            <button type="button" onclick={() => online(d.line!, d)} aria-label="Go to line {d.line}: {d.text}">{d.text}</button>
           {:else}
             <span>{d.text}</span>
           {/if}

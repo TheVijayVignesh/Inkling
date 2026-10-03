@@ -6,6 +6,7 @@
   import { briefingSeen, markBriefingSeen } from '../lib/ide/briefing';
   import { Study } from '../lib/ide/study.svelte';
   import { loadSession } from '../lib/ide/session';
+  import { defaultEntry } from '../lib/ide/entry';
   import TopBar from '../lib/ui/TopBar.svelte';
   import { InkButton } from '../lib/ui';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
@@ -56,8 +57,7 @@
       const saved = loadSession(s.repo.id, s.repo.files);
       if (saved) s.restore(saved);
       else {
-        const files = Object.keys(s.repo.files).sort();
-        const entry = files.find((f) => /(^|\/)(index|main)\.[jt]s$|(^|\/)App\.svelte$/.test(f)) ?? files[0];
+        const entry = defaultEntry(Object.keys(s.repo.files), s.repo.build);
         if (entry) s.goTo({ file: entry, line: 1 }, false);
       }
       study = s;
