@@ -384,7 +384,9 @@ describe('content store language whitelist', () => {
   it('accepts every track (c and cpp too) and refuses anything else; a missing pack file is an error, not a fallback', () => {
     const c = new Content(CONTENT);
     expect(c.pack('js').language).toBe('js');
-    for (const lang of ['c', 'cpp', 'svelte', 'sql'] as const) expect(() => c.pack(lang)).toThrow(/ENOENT/); // known language, no fixture pack
+    expect(c.pack('c').language).toBe('c'); // the c and cpp fixture packs (tests/fixtures/content/c|cpp)
+    expect(c.pack('cpp').language).toBe('cpp');
+    for (const lang of ['svelte', 'sql'] as const) expect(() => c.pack(lang)).toThrow(/ENOENT/); // known language, no fixture pack
     for (const lang of ['c++', 'rust', '', undefined]) expect(() => c.pack(lang as never)).toThrow(/unknown language/);
   });
   it('a c pack on disk is served', () => {

@@ -75,3 +75,10 @@ export function writeBossFixtures(root, track, edit = () => {}) {
     write(`bosses/${id}/boss.json`, boss);
   }
 }
+
+/** Edit for the C fixture's steps file: the explain step reads a number from stdin (`verify.stdin`), so the built step carries `stdin`. */
+export const stdinStepEdit = (text) =>
+  text.replace(
+    /text: 'printf formats values into text\. This prints `42`\.',\n\s+code: '[^\n]*',/,
+    `text: 'scanf reads a number from the input box.',\n      code: '#include <stdio.h>\\nint main(void) {\\n  int n = 0;\\n  scanf("%d", &n);\\n  printf("%d\\\\n", n);\\n  return 0;\\n}\\n',\n      verify: { stdin: '7\\n', output: '7' },`,
+  );

@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { validatePack, validateRepo } from '../../src/lib/content/validate';
 // @ts-expect-error plain .mjs fixture generator
-import { writeBossFixtures } from './fixtures/boss-fixture.mjs';
+import { stdinStepEdit, writeBossFixtures } from './fixtures/boss-fixture.mjs';
 
 const HERE = resolve(__dirname);
 const REPO = resolve(HERE, '..', '..');
@@ -103,9 +103,7 @@ describe('build-bosses and publish on c', () => {
   it('builds three bosses (before/after on the engine, licence, build with defines) and publishes them with stage 1 keys, build and symbols', () => {
     const root = sandbox('c');
     // Stage 1 (fills the predict key), a step that reads input, Stage 2, bosses.
-    edit(root, 'c', 'src/steps/basics.mjs', (t) =>
-      t.replace(/text: 'printf formats values into text\. This prints `42`\.',\n\s+code: '[^\n]*',/, `text: 'scanf reads a number from the input box.',\n      code: '#include <stdio.h>\\nint main(void) {\\n  int n = 0;\\n  scanf("%d", &n);\\n  printf("%d\\\\n", n);\\n  return 0;\\n}\\n',\n      verify: { stdin: '7\\n', output: '7' },`),
-    );
+    edit(root, 'c', 'src/steps/basics.mjs', stdinStepEdit);
     expect(node([tool('build-stage1.mjs'), 'c'], root).status).toBe(0);
     expect(stages(root).status).toBe(0);
     writeBossFixtures(root, 'c');

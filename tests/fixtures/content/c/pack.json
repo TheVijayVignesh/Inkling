@@ -1,0 +1,307 @@
+{
+  "language": "c",
+  "concepts": [
+    {
+      "id": "c-fx-basics",
+      "language": "c",
+      "title": "Fixture basics",
+      "prerequisites": [],
+      "stage": 1
+    }
+  ],
+  "lessons": [
+    {
+      "id": "c-lesson-fx-basics",
+      "conceptId": "c-fx-basics",
+      "mentalModel": "A C program starts in main; printf writes text. This one prints `7`.",
+      "snippet": "#include <stdio.h>\nint main(void) {\n  printf(\"%d\\n\", 3 + 4);\n  return 0;\n}\n",
+      "gotcha": "Forget the newline and the output has no line end.",
+      "questionIds": [
+        "c-s1-fx-basics-a",
+        "c-s1-fx-basics-b",
+        "c-s1-fx-basics-c",
+        "c-s1-fx-basics-d",
+        "c-s1-fx-basics-e"
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "7\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "#include <stdio.h>\nint main(void) {\n  printf(\"%d\\n\", 3 + 4);\n  return 0;\n}\n",
+          "choices": [
+            "7",
+            "34",
+            "nothing"
+          ],
+          "correct": 0,
+          "reveal": "The expression is added first, so it prints 7."
+        },
+        {
+          "kind": "explain",
+          "title": "printf",
+          "text": "scanf reads a number from the input box.",
+          "code": "#include <stdio.h>\nint main(void) {\n  int n = 0;\n  scanf(\"%d\", &n);\n  printf(\"%d\\n\", n);\n  return 0;\n}\n",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "7\n"
+          },
+          "stdin": "7\n"
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the snippet run once.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "7\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "An undeclared name is a compile error, so nothing runs.",
+          "code": "int main(void) { return y; }\n",
+          "run": {
+            "std": "c17",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 1,
+                "col": 25,
+                "severity": "error",
+                "message": "use of undeclared identifier 'y'"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "main is where C starts.",
+            "printf prints formatted text."
+          ]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "c-s1-fx-basics-a",
+      "conceptIds": [
+        "c-fx-basics"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "What does this program print?\n```c\n#include <stdio.h>\nint main(void) {\n  int n = 2;\n  printf(\"%d %d\\n\", n, n * 5);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [],
+      "difficulty": 1,
+      "expectedOutput": "2 10\n"
+    },
+    {
+      "id": "c-s1-fx-basics-b",
+      "conceptIds": [
+        "c-fx-basics"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which function does the program start in?",
+      "choices": [
+        "start",
+        "main",
+        "begin"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-fx-basics-c",
+      "conceptIds": [
+        "c-fx-basics"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number does `3 + 4` produce?",
+      "answerKey": {
+        "accept": [
+          "7"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-fx-basics-d",
+      "conceptIds": [
+        "c-fx-basics"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the program prints 7.\n```c\n#include <stdio.h>\nint main(void) {\n  printf(\"%d\\n\", ___);\n  return 0;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "3 + 4",
+            "7"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-fx-basics-e",
+      "conceptIds": [
+        "c-fx-basics"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program should print 6, the sum of 1, 2 and 3. Which line is wrong?\n```c\n#include <stdio.h>\nint main(void) {\n  int total = 0;\n  for (int i = 1; i < 3; i++) total += i;\n  printf(\"%d\\n\", total);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s2-tally-q1",
+      "conceptIds": [
+        "c-fx-basics"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Events counted in the last bucket never show up in the total. Click the line that causes it.",
+      "codeRef": {
+        "repoId": "c-s2-tally",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "file": "tally.c",
+        "range": [
+          16,
+          16
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s2-tally-q2",
+      "conceptIds": [
+        "c-fx-basics"
+      ],
+      "stage": 2,
+      "type": "click_function",
+      "prompt": "Which function adds the three buckets together?",
+      "codeRef": {
+        "repoId": "c-s2-tally",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "file": "tally.c",
+        "name": "tally_total"
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s2-tally-q3",
+      "conceptIds": [
+        "c-fx-basics"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "What happens when a bucket number of 7 is added?",
+      "codeRef": {
+        "repoId": "c-s2-tally",
+        "file": "tally.c"
+      },
+      "choices": [
+        "It is ignored",
+        "It crashes the program",
+        "It lands in the last bucket"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s2-tally-q4",
+      "conceptIds": [
+        "c-fx-basics"
+      ],
+      "stage": 2,
+      "type": "ordered_trace",
+      "prompt": "List the functions the program runs for the first sample event and the total, in the order they start.",
+      "codeRef": {
+        "repoId": "c-s2-tally",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "main.c",
+            "name": "main"
+          },
+          {
+            "file": "tally.c",
+            "name": "tally_init"
+          },
+          {
+            "file": "tally.c",
+            "name": "tally_add"
+          },
+          {
+            "file": "tally.c",
+            "name": "tally_total"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    }
+  ],
+  "issues": [],
+  "repoIds": [
+    "c-s2-tally"
+  ],
+  "briefings": {
+    "c-s2-tally": {
+      "about": "Counts events in three buckets. `main.c` adds a few events and prints the total and the largest bucket; `tally.c` holds the counting functions.",
+      "files": [
+        {
+          "path": "main.c",
+          "role": "Adds sample events and prints the results."
+        },
+        {
+          "path": "tally.c",
+          "role": "Initialises, adds to and summarises a Tally."
+        },
+        {
+          "path": "tally.h",
+          "role": "The Tally type and its function declarations."
+        }
+      ],
+      "lessons": [
+        "c-fx-basics"
+      ],
+      "lookFor": [
+        "Which buckets each summary function reads.",
+        "What happens to a bucket number outside 0 to 2."
+      ]
+    }
+  }
+}

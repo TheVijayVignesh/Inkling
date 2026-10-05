@@ -1,0 +1,267 @@
+// C and C++ with a FAKE runner (engine suite, fixture app on 4173): no toolchain is ever downloaded or run. The page gets
+// `window.__INKLING_C_RUNNER__` (the e2e hook of getCRunner) scripted by program text, so the tests cover the app's own work:
+// the lesson Run UI, the first-run download state, compile errors with clickable lines, stdin, the build-time run shown when
+// no runner exists, the predict-output states (graded run, recorded fallback, blocked), and the Study console build.
+// The pack under test is tests/fixtures/content/c|cpp (written by scripts/build-c-fixtures.mjs), deep-linked: c and cpp are unlisted.
+import { expect, test, type Page } from '@playwright/test';
+
+test.use({ viewport: { width: 1280, height: 900 } });
+
+type Mode = { state?: 'cold' | 'ready'; broken?: 'predict-compile' | 'predict-timeout'; throwOnPrepare?: boolean };
+
+/** Installs the scripted runner. `window.__cCalls` records every request. */
+async function fakeRunner(page: Page, mode: Mode = {}) {
+  await page.addInitScript((m) => {
+    const w = window as unknown as Record<string, unknown>;
+    const calls: unknown[] = [];
+    w.__cCalls = calls;
+    let state = m.state ?? 'cold';
+    const result = (over: object) => ({ stdout: '', stderr: '', exitCode: 0, compileErrors: [], warnings: [], timedOut: false, ms: { compile: 3, run: 1 }, ...over });
+    w.__INKLING_C_RUNNER__ = {
+      status: () => state,
+      async prepare(onProgress?: (done: number, total: number) => void) {
+        if (m.throwOnPrepare) throw new Error('offline');
+        state = 'cold';
+        onProgress?.(1, 4);
+        await new Promise((r) => setTimeout(r, 120));
+        onProgress?.(4, 4);
+        state = 'ready';
+      },
+      async compileAndRun(req: { files: Record<string, string>; stdin?: string; std: string }) {
+        calls.push(req);
+        const src = Object.values(req.files).join('\n');
+        const first = Object.keys(req.files)[0];
+        if (src.includes('syntax_error_here')) return result({ exitCode: null, compileErrors: [{ file: 'tally.c', line: 2, col: 5, severity: 'error', message: "unknown type name 'syntax_error_here'" }] });
+        if (src.includes('return y;')) return result({ exitCode: null, compileErrors: [{ file: first, line: 1, col: 25, severity: 'error', message: "use of undeclared identifier 'y'" }] });
+        if (src.includes('n * 5')) {
+          if (m.broken === 'predict-compile') return result({ exitCode: null, compileErrors: [{ file: first, line: 4, col: 3, severity: 'error', message: 'expected expression' }] });
+          if (m.broken === 'predict-timeout') return result({ exitCode: null, timedOut: true });
+          return result({ stdout: '2 10\n' });
+        }
+        if (src.includes('scanf')) return result({ stdout: (req.stdin ?? '').trim() + '\n' });
+        if (src.includes('tally_total')) return result({ stdout: 'total=2 max=2\n', warnings: [{ file: 'tally.c', line: 9, col: 1, severity: 'warning', message: 'unused variable', flag: '-Wunused' }] });
+        if (src.includes('3 + 4')) return result({ stdout: '7\n' });
+        return result({});
+      },
+      dispose() {},
+    };
+  }, mode);
+}
+const calls = (page: Page) => page.evaluate(() => (window as unknown as { __cCalls: { files: Record<string, string>; entries?: string[]; std: string; stdin?: string; args?: string[] }[] }).__cCalls);
+const openLesson = async (page: Page, id: string) => {
+  await page.goto(`/#/lesson?id=${id}`);
+  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all parts' }).click();
+};
+const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
+
+test('the unlisted c and cpp tracks add no tab to Home (the fixture app stays at js, svelte and sql)', async ({ page }) => {
+  await page.goto('/#/');
+  await expect(page.getByTestId('lang-svelte')).toBeVisible();
+  await expect(page.getByTestId('lang-c')).toHaveCount(0);
+  await expect(page.getByTestId('lang-cpp')).toHaveCount(0);
+});
+
+test('lesson Run: first run downloads the tools, shows the output, then runs again; the gotcha shows a compile error with a clickable line', async ({ page }) => {
+  await fakeRunner(page);
+  await openLesson(page, 'c-lesson-fx-basics');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+  const watch = page.getByTestId('step-watch');
+  const run = watch.getByTestId('native-run-button');
+  await expect(run).toHaveText('Download the C tools and run');
+  await run.click();
+  await expect(watch.getByTestId('c-stdout')).toHaveText('7');
+  await expect(watch.getByTestId('c-headline')).toContainText('exit');
+  await expect(run).toHaveText('Run again');
+  const first = (await calls(page))[0];
+  expect(first.std).toBe('c17');
+  expect(Object.keys(first.files)).toEqual(['main.c']);
+  await run.click();
+  await expect(watch.getByTestId('c-stdout')).toHaveText('7');
+  expect((await calls(page)).length).toBe(2);
+
+  // The gotcha example does not compile: the headline says so, the message names the line, and the line is clickable.
+  const gotcha = page.getByTestId('step-gotcha');
+  await gotcha.getByTestId('native-run-button').click();
+  await expect(gotcha.getByTestId('c-output')).toHaveAttribute('data-state', 'compile-error');
+  await expect(gotcha.getByTestId('c-headline')).toHaveAttribute('role', 'alert');
+  const diag = gotcha.getByRole('button', { name: /Go to line 1: .*undeclared identifier 'y'/ });
+  await expect(diag).toBeVisible();
+  await diag.click();
+  await expect(gotcha.getByTestId('c-output')).toBeVisible(); // still showing after the click
+});
+
+test('lesson Run: an example that reads input starts with its stdin and passes edits to the program', async ({ page }) => {
+  await fakeRunner(page, { state: 'ready' });
+  await openLesson(page, 'c-lesson-fx-basics');
+  const step = page.getByTestId('step-explain');
+  const stdin = step.getByTestId('native-stdin');
+  await expect(stdin).toHaveValue('7\n');
+  await step.getByTestId('native-run-button').click();
+  await expect(step.getByTestId('c-stdout')).toHaveText('7');
+  await stdin.fill('42\n');
+  await step.getByTestId('native-run-button').click();
+  await expect(step.getByTestId('c-stdout')).toHaveText('42');
+  const all = await calls(page);
+  expect(all.map((c) => c.stdin)).toEqual(['7\n', '42\n']);
+});
+
+test('no runner in the build: the lesson says so, shows the output recorded at build time, and the part still counts as read', async ({ page }) => {
+  await openLesson(page, 'c-lesson-fx-basics');
+  const watch = page.getByTestId('step-watch');
+  await expect(watch.getByTestId('native-note')).toContainText('not installed');
+  await expect(watch.getByTestId('native-run-button')).toHaveCount(0);
+  await expect(watch.getByTestId('c-stdout')).toHaveText('7');
+  await expect(watch.getByLabel('Output recorded at build time')).toBeVisible();
+  // The gotcha's recorded compile error is shown too, with its diagnostic.
+  const gotcha = page.getByTestId('step-gotcha');
+  await expect(gotcha.getByTestId('c-output')).toHaveAttribute('data-state', 'compile-error');
+  await expect(gotcha.getByTestId('c-diagnostics')).toContainText('undeclared');
+});
+
+test('cpp lesson: the snippet runs as C++ through the same runner', async ({ page }) => {
+  await fakeRunner(page, { state: 'ready' });
+  await openLesson(page, 'cpp-lesson-fx-basics');
+  const watch = page.getByTestId('step-watch');
+  await watch.getByTestId('native-run-button').click();
+  await expect(watch.getByTestId('c-output')).toBeVisible();
+  const first = (await calls(page))[0];
+  expect(first.std.startsWith('c++')).toBe(true);
+  expect(Object.keys(first.files)).toEqual(['main.cpp']);
+});
+
+test.describe('predict_output', () => {
+  const predict = (page: Page) => card(page, 'c-s1-fx-basics-a');
+  const answer = async (page: Page, text: string) => {
+    await page.getByRole('button', { name: 'Show the checks now' }).click();
+    await predict(page).getByLabel('Your prediction').fill(text);
+    await predict(page).getByRole('button', { name: 'Lock in and run' }).click();
+  };
+
+  test('graded against a real run when a runner is ready', async ({ page }) => {
+    await fakeRunner(page, { state: 'ready' });
+    await page.goto('/#/lesson?id=c-lesson-fx-basics');
+    await answer(page, '2 11');
+    await expect(predict(page).getByTestId('verdict')).toContainText('Not quite');
+    await expect(predict(page).getByText('Real output', { exact: true }).first()).toBeVisible();
+    await expect(predict(page).getByTestId('run-output')).toHaveText('2 10');
+    await predict(page).getByRole('button', { name: 'Try again' }).click();
+    await predict(page).getByLabel('Your prediction').fill('2   10');
+    await predict(page).getByRole('button', { name: 'Lock in and run' }).click();
+    await expect(predict(page).getByTestId('verdict')).toContainText('Correct!');
+  });
+
+  test('with no runner the recorded output grades it and says where it came from', async ({ page }) => {
+    await page.goto('/#/lesson?id=c-lesson-fx-basics');
+    await answer(page, '2 10');
+    await expect(predict(page).getByTestId('verdict')).toContainText('Correct!');
+    await expect(predict(page).getByText('Expected output (recorded when the lesson was built)')).toBeVisible();
+    await expect(page.getByTestId('predict-blocked')).toHaveCount(0);
+  });
+
+  test('a program that times out falls back to the recorded output', async ({ page }) => {
+    await fakeRunner(page, { state: 'ready', broken: 'predict-timeout' });
+    await page.goto('/#/lesson?id=c-lesson-fx-basics');
+    await answer(page, '2 10');
+    await expect(predict(page).getByTestId('verdict')).toContainText('Correct!');
+    await expect(predict(page).getByText('Expected output (recorded when the lesson was built)')).toBeVisible();
+  });
+
+  test('a download that fails falls back to the recorded output', async ({ page }) => {
+    await fakeRunner(page, { state: 'cold', throwOnPrepare: true });
+    await page.goto('/#/lesson?id=c-lesson-fx-basics');
+    await answer(page, '2 10');
+    await expect(predict(page).getByTestId('verdict')).toContainText('Correct!');
+    await expect(predict(page).getByText('Expected output (recorded when the lesson was built)')).toBeVisible();
+  });
+
+  test('a program that does not compile blocks the answer and shows the compiler message', async ({ page }) => {
+    await fakeRunner(page, { state: 'ready', broken: 'predict-compile' });
+    await page.goto('/#/lesson?id=c-lesson-fx-basics');
+    await answer(page, '2 10');
+    await expect(page.getByTestId('predict-blocked')).toContainText('does not compile');
+    await expect(predict(page).getByTestId('verdict')).toHaveCount(0);
+  });
+
+  test('without a runner and without a recorded output the question cannot be graded and says so', async ({ page }) => {
+    await page.route('**/content/c/pack.json', async (route) => {
+      const res = await route.fetch();
+      const pack = await res.json();
+      for (const q of pack.questions) delete q.expectedOutput;
+      await route.fulfill({ response: res, json: pack });
+    });
+    await page.goto('/#/lesson?id=c-lesson-fx-basics');
+    await answer(page, '2 10');
+    await expect(page.getByTestId('predict-blocked')).toContainText("can't be checked without a run");
+    await expect(predict(page).getByTestId('verdict')).toHaveCount(0);
+  });
+});
+
+test.describe('the Study console', () => {
+  const openConsole = async (page: Page) => {
+    await page.goto('/#/ide?repo=c-s2-tally');
+    // The repo's briefing opens first (it lists every C file of the repo); close it to reach the panel.
+    await expect(page.getByTestId('repo-briefing')).toContainText('tally.h');
+    await page.getByRole('button', { name: 'Start the exercises' }).click();
+    await page.getByRole('tab', { name: 'Console' }).click();
+    await expect(page.getByTestId('c-console')).toBeVisible();
+  };
+
+  test('Build and run sends the repo build (entries, standard), shows warnings and output, and passes args and stdin', async ({ page }) => {
+    await fakeRunner(page, { state: 'ready' });
+    await openConsole(page);
+    const con = page.getByTestId('c-console');
+    await con.getByTestId('c-args').fill('one two');
+    await con.getByTestId('c-stdin').fill('hello\n');
+    await con.getByTestId('c-build').click();
+    await expect(con.getByTestId('c-stdout')).toHaveText('total=2 max=2');
+    await expect(con.getByTestId('c-diagnostics')).toContainText('unused variable');
+    await expect(con.getByText('Built main.c, tally.c')).toBeVisible();
+    const req = (await calls(page))[0];
+    expect(req.entries).toEqual(['main.c', 'tally.c']);
+    expect(req.std).toBe('c17');
+    expect(req.args).toEqual(['one', 'two']);
+    expect(req.stdin).toBe('hello\n');
+    expect(Object.keys(req.files).sort()).toEqual(['main.c', 'tally.c', 'tally.h']); // sources and headers, not the README
+  });
+
+  test('an edited copy is what gets built, the repo itself is unchanged, and a compile error opens its file and line in the editor', async ({ page }) => {
+    await fakeRunner(page, { state: 'ready' });
+    await openConsole(page);
+    const con = page.getByTestId('c-console');
+    await con.getByTestId('c-file').selectOption('tally.c');
+    await con.getByTestId('c-code').fill('#include "tally.h"\nsyntax_error_here;\n');
+    await expect(con.getByTestId('c-file').locator('option', { hasText: 'tally.c (edited)' })).toHaveCount(1);
+    await con.getByTestId('c-build').click();
+    await expect(con.getByTestId('c-output')).toHaveAttribute('data-state', 'compile-error');
+    const req = (await calls(page))[0];
+    expect(req.files['tally.c']).toContain('syntax_error_here');
+    expect(req.files['main.c']).toContain('tally_total');
+    await con.getByRole('button', { name: /Go to line 2: .*syntax_error_here/ }).click();
+    await expect(page.getByRole('tablist', { name: 'Open files' }).getByRole('tab', { selected: true })).toHaveText('tally.c');
+    // The editor still shows the repo's own text (the copy lives in the console only).
+    await expect(page.getByTestId('editor').or(page.locator('.cm-content')).first()).not.toContainText('syntax_error_here');
+    await con.getByRole('button', { name: 'Reset my copy' }).click();
+    await con.getByTestId('c-build').click();
+    await expect(con.getByTestId('c-stdout')).toHaveText('total=2 max=2');
+  });
+
+  test('the first Build and run downloads the tools once (progress shown), later runs do not', async ({ page }) => {
+    await fakeRunner(page);
+    await openConsole(page);
+    const con = page.getByTestId('c-console');
+    await expect(con.getByTestId('c-build')).toHaveText('Download the C tools and run');
+    await con.getByTestId('c-build').click();
+    await expect(con.getByTestId('c-stdout')).toHaveText('total=2 max=2');
+    await expect(con.getByTestId('c-build')).toHaveText('Build and run');
+    await con.getByTestId('c-build').click();
+    await expect(con.getByTestId('c-stdout')).toHaveText('total=2 max=2');
+  });
+
+  test('with no runner the console says the tools are not installed and the Build button is disabled', async ({ page }) => {
+    await openConsole(page);
+    const con = page.getByTestId('c-console');
+    await expect(con.getByTestId('native-console-note')).toContainText('not installed');
+    await expect(con.getByTestId('c-build')).toBeDisabled();
+  });
+});

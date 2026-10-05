@@ -1,0 +1,159 @@
+{
+  "language": "cpp",
+  "concepts": [
+    {
+      "id": "cpp-fx-basics",
+      "language": "cpp",
+      "title": "Fixture basics",
+      "prerequisites": [],
+      "stage": 1
+    }
+  ],
+  "lessons": [
+    {
+      "id": "cpp-lesson-fx-basics",
+      "conceptId": "cpp-fx-basics",
+      "mentalModel": "std::cout writes to standard output. This one prints `7`.",
+      "snippet": "#include <iostream>\nint main() {\n  std::cout << 3 + 4 << '\\n';\n  return 0;\n}\n",
+      "gotcha": "Exceptions are switched off in the Inkling runner, so throw is a compile error.",
+      "questionIds": [
+        "cpp-s1-fx-basics-a",
+        "cpp-s1-fx-basics-b",
+        "cpp-s1-fx-basics-c",
+        "cpp-s1-fx-basics-d"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "7\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "#include <iostream>\nint main() {\n  std::cout << 3 + 4 << '\\n';\n  return 0;\n}\n",
+          "choices": [
+            "7",
+            "34",
+            "nothing"
+          ],
+          "correct": 0,
+          "reveal": "The sum is computed before it is streamed."
+        },
+        {
+          "kind": "explain",
+          "title": "cout",
+          "text": "The << operator streams a value. This prints `42`.",
+          "code": "#include <iostream>\nint main() {\n  std::cout << 42 << '\\n';\n  return 0;\n}\n",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "42\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the snippet run once.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "7\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "throw is a compile error here because exceptions are off.",
+          "code": "int main() {\n  throw 1;\n}\n",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 2,
+                "col": 3,
+                "severity": "error",
+                "message": "cannot use 'throw' with exceptions disabled"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "std::cout prints.",
+            "No exceptions in the runner."
+          ]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "cpp-s1-fx-basics-a",
+      "conceptIds": [
+        "cpp-fx-basics"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "What does this program print?\n```cpp\n#include <iostream>\nint main() {\n  int n = 3;\n  std::cout << n << \" \" << n * n << '\\n';\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [],
+      "difficulty": 1,
+      "expectedOutput": "3 9\n"
+    },
+    {
+      "id": "cpp-s1-fx-basics-b",
+      "conceptIds": [
+        "cpp-fx-basics"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which stream object prints to the terminal?",
+      "choices": [
+        "std::cout",
+        "std::cin",
+        "std::vector"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-fx-basics-c",
+      "conceptIds": [
+        "cpp-fx-basics"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many characters does the string \"abc\" hold?",
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-fx-basics-d",
+      "conceptIds": [
+        "cpp-fx-basics"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program should print 6. Which line is wrong?\n```cpp\n#include <iostream>\nint main() {\n  int total = 0;\n  for (int i = 1; i < 3; i++) total += i;\n  std::cout << total << '\\n';\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    }
+  ],
+  "issues": [],
+  "repoIds": []
+}

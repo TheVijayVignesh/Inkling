@@ -65,6 +65,7 @@ describe('every boss artwork', () => {
     }
   });
   it('every boss in the content packs names registered artwork', () => {
+    // C and C++ bosses have no artwork yet (the app falls back to generic art; the art is a separate workstream).
     for (const t of ['js', 'svelte', 'sql']) {
       const pack = JSON.parse(readFileSync(`content/${t}/pack.json`, 'utf8'));
       for (const i of pack.issues) expect(BOSS_ART[i.art], `${t} ${i.id} art ${i.art}`).toBeDefined();

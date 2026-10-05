@@ -3,41 +3,59 @@
 // answers can be picked in The Study), and the progress engine opens the stages in order as it is mastered. Engine
 // mechanics are tested on tests/fixtures.
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { validatePack, validateRepo } from '../../src/lib/content/validate';
 import { computeProgress, stageOverview, type AttemptInput } from '../../src/lib/progress/engine';
 import { gradeAnswer } from '../../src/lib/grading/graders';
 import { BOSS_ART } from '../../src/lib/boss/art';
 import { enclosingSymbols } from '../../src/lib/ide/symbols';
-import type { ContentPack, Language, Question, Repo } from '../../src/lib/types';
+import { LANGUAGES, isNative, type ContentPack, type Language, type Question, type Repo } from '../../src/lib/types';
 
 const read = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
 const T0 = Date.UTC(2026, 9, 1, 9);
 const att = (q: Question, i: number): AttemptInput => ({ id: i + 1, questionId: q.id, score: 1, hintsUsed: 0, ts: T0 + i * 60_000 });
 
 // [concepts, lessons, bosses, repos], questions per stage 1-3 (Stage 1: the minimum, 4 per concept), Stage 3 repos.
-// The C and C++ rows join in step E10, once their packs are published.
-type Published = Exclude<Language, 'c' | 'cpp'>;
-const SHAPE: Record<Published, { counts: number[]; stages: number[]; s3: string[] }> = {
+// The C and C++ rows join at E12, once their packs are published (a pack that is published but has no row is checked for the
+// generic rules only: validation, references, grading, stage order; counts are pinned only for rows). A track is checked when
+// public/content/<track>/pack.json exists, listed in the app or not.
+const SHAPE: Partial<Record<Language, { counts: number[]; stages: number[]; s3: string[] }>> = {
   js: { counts: [39, 39, 3, 13], stages: [140, 25, 30], s3: ['js-s3-dispatch', 'js-s3-monthly', 'js-s3-packets', 'js-s3-shift', 'js-s3-workshop'] },
   svelte: { counts: [33, 33, 3, 12], stages: [128, 31, 24], s3: ['svelte-s3-intake', 'svelte-s3-schedule', 'svelte-s3-studio', 'svelte-s3-workspace'] },
   sql: { counts: [31, 31, 3, 12], stages: [120, 25, 24], s3: ['sql-s3-enrollment', 'sql-s3-events', 'sql-s3-stock', 'sql-s3-subscriptions'] },
 };
 
-describe.each(['js', 'svelte', 'sql'] as Published[])('published %s curriculum', (track) => {
+/** Tracks whose bosses have no artwork yet: the app falls back to generic art (the 6 C and C++ bosses are a separate art workstream). */
+const NO_ART_YET = new Set<Language>(['c', 'cpp']);
+const PUBLISHED = LANGUAGES.filter((l) => existsSync(`public/content/${l}/pack.json`));
+
+it('js, svelte and sql are always published; c and cpp only once their packs are', () => {
+  expect(PUBLISHED.filter((l) => !isNative(l))).toEqual(['js', 'svelte', 'sql']);
+  expect(PUBLISHED.filter(isNative).every((l) => existsSync(`content/${l}/pack.json`))).toBe(true);
+});
+
+describe.each(PUBLISHED)('published %s curriculum', (track) => {
   const pack = validatePack(read(`public/content/${track}/pack.json`)) as ContentPack;
   const repos = Object.fromEntries(pack.repoIds.map((id) => [id, validateRepo(read(`public/content/${track}/repos/${id}.json`), id) as Repo]));
   const shape = SHAPE[track];
 
-  it('matches the audited staging pack and has the agreed shape', () => {
-    expect(read(`content/${track}/pack.json`)).toEqual(read(`public/content/${track}/pack.json`));
+  it('matches the audited staging pack (C and C++: plus the recorded predict outputs) and has the agreed shape', () => {
+    const staged = read(`content/${track}/pack.json`);
+    // Publishing a C or C++ pack adds each predict question's recorded output (src/keys.json) as expectedOutput.
+    const published = JSON.parse(JSON.stringify(read(`public/content/${track}/pack.json`)));
+    if (isNative(track)) for (const q of published.questions) if (q.type === 'predict_output') delete q.expectedOutput;
+    expect(staged).toEqual(published);
+    if (isNative(track)) for (const q of pack.questions.filter((x) => x.type === 'predict_output')) expect(q.expectedOutput, q.id).toBeTypeOf('string');
     expect(pack.language).toBe(track);
-    expect([pack.concepts.length, pack.lessons.length, pack.issues.length, pack.repoIds.length]).toEqual(shape.counts);
-    const byStage = [1, 2, 3].map((s) => pack.questions.filter((q) => q.stage === s).length);
-    // Stage 1 carries 4 to 8 checks per concept (the content build enforces it); Stages 2 and 3 are exact.
-    expect(byStage[0]).toBeGreaterThanOrEqual(shape.stages[0]);
-    expect(byStage[0]).toBeLessThanOrEqual(2 * shape.stages[0]);
-    expect(byStage.slice(1)).toEqual(shape.stages.slice(1));
+    expect(pack.lessons.length).toBe(pack.concepts.length);
+    if (shape) {
+      expect([pack.concepts.length, pack.lessons.length, pack.issues.length, pack.repoIds.length]).toEqual(shape.counts);
+      const byStage = [1, 2, 3].map((s) => pack.questions.filter((q) => q.stage === s).length);
+      // Stage 1 carries 4 to 8 checks per concept (the content build enforces it); Stages 2 and 3 are exact.
+      expect(byStage[0]).toBeGreaterThanOrEqual(shape.stages[0]);
+      expect(byStage[0]).toBeLessThanOrEqual(2 * shape.stages[0]);
+      expect(byStage.slice(1)).toEqual(shape.stages.slice(1));
+    }
     for (const l of pack.lessons) expect(l.questionIds.length, l.id).toBeGreaterThanOrEqual(4);
     for (const l of pack.lessons) expect(l.questionIds.length, l.id).toBeLessThanOrEqual(8);
     // Every id names its track (the legacy reset and the track routing rely on the prefix).
@@ -47,7 +65,8 @@ describe.each(['js', 'svelte', 'sql'] as Published[])('published %s curriculum',
   });
 
   it('has a primer (reading pages, then unscored self-checks, then a recap) and, for Svelte, JavaScript chapters to do first', () => {
-    const pr = pack.primer!;
+    if (!pack.primer) return void expect(isNative(track), 'only a native pack may lack a primer').toBe(true);
+    const pr = pack.primer;
     expect(pr.id).toBe(`${track}-primer`);
     const kinds = pr.steps.map((s) => s.kind);
     expect(kinds.at(-1)).toBe('recap');
@@ -56,6 +75,7 @@ describe.each(['js', 'svelte', 'sql'] as Published[])('published %s curriculum',
     expect(kinds.lastIndexOf('explain')).toBeLessThan(kinds.indexOf('selfcheck'));
     const needs = (pack.chapters ?? []).map((h) => h.needs);
     if (track === 'svelte') expect(needs.every((x) => x?.language === 'js')).toBe(true);
+    else if (track === 'cpp') expect(needs.every((x) => x === undefined || x.language === 'c') && needs.some((x) => x?.language === 'c')).toBe(true);
     else expect(needs.every((x) => x === undefined)).toBe(true);
   });
 
@@ -83,6 +103,11 @@ describe.each(['js', 'svelte', 'sql'] as Published[])('published %s curriculum',
   it('console metadata: SQL repos carry their setup files; bundled packages have a vendor module map', () => {
     for (const r of Object.values(repos)) {
       if (track === 'sql' && !r.id.includes('-boss-')) expect(r.setup?.length, r.id).toBeGreaterThan(0);
+      // C and C++: every repo says how the console builds it (entries are source files of the repo); other tracks have no build.
+      if (isNative(track)) {
+        expect(r.build?.entries.length, `${r.id} build`).toBeGreaterThan(0);
+        for (const e of r.build!.entries) expect(r.files[e], `${r.id} ${e}`).toBeTypeOf('string');
+      } else expect(r.build, r.id).toBeUndefined();
       for (const f of r.setup ?? []) expect(r.files[f], `${r.id} ${f}`).toBeTypeOf('string');
       if (r.packages) {
         const modules = read(`public/content/${track}/vendor/${r.id}.json`).modules as Record<string, string>;
@@ -106,7 +131,7 @@ describe.each(['js', 'svelte', 'sql'] as Published[])('published %s curriculum',
     }
     for (const i of pack.issues) {
       for (const g of [...i.goldFunctions, ...i.goldTrace.filter((s) => s.name)]) expect(sym(i.repoId, g.file, g.name!), `${i.id} ${g.name}`).toBe(true);
-      expect(BOSS_ART[i.art!], `${i.id} art`).toBeDefined();
+      if (!NO_ART_YET.has(track)) expect(BOSS_ART[i.art!], `${i.id} art`).toBeDefined();
     }
   });
 
@@ -149,10 +174,12 @@ describe.each(['js', 'svelte', 'sql'] as Published[])('published %s curriculum',
 
   it('stage overviews list the lessons, the per-repo exercises and the bosses’ stage', () => {
     const s = computeProgress(pack, [], [], T0);
-    expect(stageOverview(pack, s, 1).lessons).toHaveLength(shape.counts[1]);
-    expect(stageOverview(pack, s, 2).exercises).toHaveLength(5);
+    expect(stageOverview(pack, s, 1).lessons).toHaveLength(pack.lessons.length);
     expect(stageOverview(pack, s, 2).exercises.every((e) => e.questions.length >= 5)).toBe(true);
     expect(stageOverview(pack, s, 2).view).toBe('readonly');
+    if (!shape) return;
+    expect(stageOverview(pack, s, 1).lessons).toHaveLength(shape.counts[1]);
+    expect(stageOverview(pack, s, 2).exercises).toHaveLength(5);
     expect(stageOverview(pack, s, 3).exercises.map((e) => [e.repoId, e.questions.length])).toEqual(shape.s3.map((r) => [r, 6]));
   });
 });
