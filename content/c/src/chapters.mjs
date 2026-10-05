@@ -3,6 +3,7 @@
 export const chapters = [
   { n: 0, title: 'First steps', blurb: 'For someone who has never programmed: compile, run, read the output, and write small programs.' },
   { n: 1, title: 'Memory and pointers', blurb: 'Values are bytes at addresses: pointers, arrays, strings, structs and enums.' },
+  { n: 2, title: 'Heap and ownership', blurb: 'Memory you manage yourself: malloc and free, who owns what, growable arrays, lists, hash tables, memory bugs and error handling.' },
 ];
 
 export const concepts = [
@@ -20,4 +21,11 @@ export const concepts = [
   { id: 'c-strings', chapter: 1, new: true, title: 'Strings and the string library', prerequisites: ['c-pointer-arith'] },
   { id: 'c-structs', chapter: 1, new: true, title: 'Structs and typedef', prerequisites: ['c-pointers'] },
   { id: 'c-enums-unions', chapter: 1, new: true, title: 'Enums, unions and tagged unions', prerequisites: ['c-structs'] },
+  { id: 'c-malloc', chapter: 2, new: true, title: 'malloc, calloc, realloc, free', prerequisites: [], buildsOn: ['c-pointer-arith', 'c-strings'] },
+  { id: 'c-ownership', chapter: 2, new: true, title: 'Ownership and API contracts', prerequisites: ['c-malloc'], buildsOn: ['c-structs'] },
+  { id: 'c-dynamic-array', chapter: 2, new: true, title: 'Growable arrays', prerequisites: ['c-ownership'] },
+  { id: 'c-linked-structures', chapter: 2, new: true, title: 'Linked lists and trees', prerequisites: ['c-ownership'] },
+  { id: 'c-hash-tables', chapter: 2, new: true, title: 'Hash tables', prerequisites: ['c-linked-structures', 'c-dynamic-array'] },
+  { id: 'c-memory-bugs', chapter: 2, new: true, title: 'Memory bugs and how to read them', prerequisites: ['c-ownership'] },
+  { id: 'c-errors', chapter: 2, new: true, title: 'Error handling and cleanup', prerequisites: ['c-ownership'], buildsOn: ['c-io-basics'] },
 ];
