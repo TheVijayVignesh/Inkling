@@ -495,6 +495,9 @@ for (const e of entries) if (e.lesson?.steps) {
 }
 for (const id of stepSources.keys()) if (!conceptIds.has(id)) problem('steps', `unknown concept ${id}`);
 
+/** c / cpp: a step whose example reads input carries it (`verify.stdin`) so the Run UI starts its stdin box with the same text. */
+const stdinOf = (st) => (native && typeof st.verify?.stdin === 'string' && st.verify.stdin !== '' ? { stdin: st.verify.stdin } : {});
+
 /** Code in an explain step runs without an error (or gives its verify spec's result). */
 async function stepCodeRuns(at, st) {
   if (native) {
@@ -572,11 +575,11 @@ for (const e of entries) {
         const runN = st.code ? await stepCodeRuns(sat, st) : undefined;
         // Svelte examples that import other components keep those files, so the lesson preview can mount them.
         const extra = track === 'svelte' && st.verify?.files ? Object.fromEntries(Object.entries(st.verify.files).filter(([n]) => n !== (st.verify.as ?? st.verify.entry ?? 'App.svelte') && !(st.verify.as && n === st.verify.entry))) : null;
-        out.push({ kind: 'explain', title: st.title, text: st.text, ...(st.code ? { code: st.code } : {}), ...(extra && Object.keys(extra).length ? { files: extra } : {}), ...(runN ? { run: runInfo(runN) } : {}) });
+        out.push({ kind: 'explain', title: st.title, text: st.text, ...(st.code ? { code: st.code } : {}), ...(extra && Object.keys(extra).length ? { files: extra } : {}), ...(runN ? { run: runInfo(runN) } : {}), ...stdinOf(st) });
         break;
       case 'watch': {
         const code = st.code ?? lesson.snippet;
-        const step = { kind: 'watch', text: st.text, ...(st.code ? { code: st.code } : {}) };
+        const step = { kind: 'watch', text: st.text, ...(st.code ? { code: st.code } : {}), ...stdinOf(st) };
         if (track === 'js') {
           const trace = await recordTrace(code);
           const plain = await runSnippet(code);
@@ -593,7 +596,7 @@ for (const e of entries) {
       }
       case 'gotcha':
         const gotchaRun = st.code ? await stepCodeRuns(sat, st) : undefined;
-        out.push({ kind: 'gotcha', text: st.text ?? lesson.gotcha, ...(st.code ? { code: st.code } : {}), ...(gotchaRun ? { run: runInfo(gotchaRun) } : {}) });
+        out.push({ kind: 'gotcha', text: st.text ?? lesson.gotcha, ...(st.code ? { code: st.code } : {}), ...(gotchaRun ? { run: runInfo(gotchaRun) } : {}), ...stdinOf(st) });
         break;
       case 'recap':
         if (!Array.isArray(st.points) || st.points.length < 2 || st.points.length > 4 || st.points.some((x) => typeof x !== 'string' || !x.trim()))

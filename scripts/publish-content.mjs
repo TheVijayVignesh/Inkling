@@ -11,24 +11,48 @@
 // app's index does not have, a named answer can't be picked in The Study (no line where it is the innermost symbol),
 // or a referenced file is missing.
 //
-//   node scripts/publish-content.mjs <js|svelte|sql>      (pnpm content:publish publishes all three)
+// C and C++ (E9): the same, plus
+//   repo.build           { entries, std?, defines?, library? } copied from repo.json (the console's "Build and run"); required
+//   expectedOutput       on each predict_output question, from content/<track>/src/keys.json (the build-filled outputs); the pack
+//                        keeps answerKey null, the browser grades against a real run and falls back to this recorded output
+//   symbolIndex          from scripts/c-index.mjs through buildContentIndex, hand-listed repo.json symbols winning
+//   step stdin           already on the steps in pack.json (build-stage1 copies verify.stdin onto explain/watch/gotcha steps)
+//   node scripts/publish-content.mjs <js|svelte|sql|c|cpp>      (pnpm content:publish publishes js, svelte and sql)
+// INKLING_CONTENT_ROOT=<dir> reads <dir>/<track>/ and INKLING_PUBLIC_ROOT=<dir> writes <dir>/content/<track>/ (tests).
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { buildSymbolIndex } from './js-index.mjs';
 import { buildContentIndex, innermostAt } from './content-index.mjs';
-import { TOOLED_TRACKS, usageTracks } from '../content/tools/tracks.mjs';
+import { TRACKS, isNative, usageTracks } from '../content/tools/tracks.mjs';
 
 const track = process.argv[2];
-if (!TOOLED_TRACKS.includes(track)) {
-  console.error(`usage: node scripts/publish-content.mjs <${usageTracks()}>`);
+if (!TRACKS.includes(track)) {
+  console.error(`usage: node scripts/publish-content.mjs <${usageTracks(TRACKS)}>`);
   process.exit(2);
 }
-const src = join('content', track);
-const out = join('public', 'content', track);
+const native = isNative(track);
+const src = process.env.INKLING_CONTENT_ROOT ? join(process.env.INKLING_CONTENT_ROOT, track) : join('content', track);
+const out = join(process.env.INKLING_PUBLIC_ROOT ?? 'public', 'content', track);
 const pack = JSON.parse(readFileSync(join(src, 'pack.json'), 'utf8'));
 const problems = [];
+
+// C and C++: the filled predict_output outputs become Question.expectedOutput (the pack on disk keeps answerKey null).
+if (native) {
+  const keysPath = join(src, 'src', 'keys.json');
+  const keys = existsSync(keysPath) ? JSON.parse(readFileSync(keysPath, 'utf8')).keys ?? {} : {};
+  const ids = new Set(pack.questions.map((q) => q.id));
+  for (const id of Object.keys(keys)) if (!ids.has(id)) problems.push(`keys.json: ${id} is not a question of the pack (stale key; rebuild stage 1)`);
+  pack.questions = pack.questions.map((q) => {
+    if (q.type !== 'predict_output') return q;
+    if (typeof keys[q.id]?.output !== 'string') {
+      problems.push(`${q.id}: predict_output without a filled key in src/keys.json (run build-stage1.mjs ${track})`);
+      return q;
+    }
+    return { ...q, answerKey: null, expectedOutput: keys[q.id].output };
+  });
+}
 
 const walk = (dir) => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
 
@@ -59,7 +83,10 @@ for (const id of pack.repoIds) {
     files,
     symbolIndex: track === 'js' ? buildSymbolIndex(files) : buildContentIndex(files, meta.symbols ?? []),
     ...(meta.summaryRubric && { summaryRubric: meta.summaryRubric }),
+    ...(native && meta.build && { build: meta.build }),
   };
+  if (native && !meta.build) problems.push(`${id}: repo.json has no build { entries, std?, defines?, library? } (re-run build-stages / build-bosses)`);
+  if (native && meta.build) for (const e of meta.build.entries ?? []) if (typeof files[e] !== 'string') problems.push(`${id}: build entry ${e} is not a repo file`);
   if (track === 'sql' && setups[id]) bundles[id].setup = setups[id];
   const tsFiles = Object.keys(files).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'));
   if (track === 'svelte' && tsFiles.length) bundles[id].transpiled = Object.fromEntries(tsFiles.map((f) => [f, transpile(files[f], f)]));

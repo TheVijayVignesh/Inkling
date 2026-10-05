@@ -36,4 +36,10 @@ describe('briefingProblems', () => {
       'briefing voice: no "simply", "just" or emoji: Just look.…',
     ]);
   });
+
+  it('C and C++ repos: every source and header must be listed', () => {
+    const cfiles = { 'main.c': 'x', 'tally.c': 'y', 'tally.h': 'z', 'util.hpp': 'h', 'a.cc': 'c', 'README.md': '#' };
+    const b = { ...ok, files: [{ path: 'main.c', role: 'Entry.' }, { path: 'tally.c', role: 'Counting.' }] };
+    expect(briefingProblems(b, cfiles, lessons)).toEqual(['briefing.files misses tally.h', 'briefing.files misses util.hpp', 'briefing.files misses a.cc']);
+  });
 });

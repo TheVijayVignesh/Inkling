@@ -1,5 +1,15 @@
 #!/usr/bin/env node
-// Build and verify boss sources. Usage: node content/tools/build-bosses.mjs <js|svelte|sql>
+// Build and verify boss sources. Usage: node content/tools/build-bosses.mjs <js|svelte|sql|c|cpp>
+// INKLING_CONTENT_ROOT=<dir> builds from <dir>/<track>/ instead of content/<track>/ (the content vitest uses fixtures).
+//
+// c / cpp (E9): per boss, content/<track>/bosses/<issue id>/boss.json (replaces verification/verify.mjs):
+//   { license: { spdx, holder, file, also?: [{ file, spdx }] },      the upstream licence files must be in the snapshot
+//     upstream: { url, parent, fix },                                 repo URL, the buggy (parent) and fixing commit SHAs
+//     build: { entries, std?, defines?, library? },                   how the snapshot builds (nativebuild.mjs); the driver is a repo file
+//     before: { stdout, exit?, stdin? }, after: { stdout, exit? },    what the driver prints on the snapshot / with referenceDiff applied
+//     allowWarnings?: true }                                          third-party code may warn under -Wpedantic (default true)
+// The build compiles and runs the snapshot and the snapshot + referenceDiff on the WebAssembly clang (crun.mjs, the learner's
+// runner): before must match `before`, after must match `after`, and the two must differ. Evidence goes to verification/log.txt.
 // Pure insertions use the preceding pre-fix line as their goldRanges anchor (line 1 at file start).
 // A failed build leaves pack.json and repo.json unchanged. Verifiers run sequentially (shared PostgreSQL).
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -8,12 +18,16 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { jsSymbols } from './jsindex.mjs';
-import { TOOLED_TRACKS, usageTracks } from './tracks.mjs';
+import { TRACKS, isNative, usageTracks } from './tracks.mjs';
+import { buildContentIndex } from '../../scripts/content-index.mjs';
+import { stopC, toolchain } from './crun.mjs';
+import { check } from './verify.mjs';
+import { buildProblems, specWithBuild } from './nativebuild.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const root = process.env.INKLING_CONTENT_ROOT ?? resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const track = process.argv[2];
-if (!TOOLED_TRACKS.includes(track)) {
-  console.error(`usage: node content/tools/build-bosses.mjs <${usageTracks()}>`);
+if (!TRACKS.includes(track)) {
+  console.error(`usage: node content/tools/build-bosses.mjs <${usageTracks(TRACKS)}>`);
   process.exit(2);
 }
 const dir = join(root, track);
@@ -21,6 +35,7 @@ const issueDir = join(dir, 'src', 'bosses');
 const repoDir = join(dir, 'repos');
 const packPath = join(dir, 'pack.json');
 const pack = JSON.parse(readFileSync(packPath, 'utf8'));
+const native = isNative(track);
 const problems = [];
 const fail = (at, message) => problems.push(`${at}: ${message}`);
 const safePath = (s) => typeof s === 'string' && s.length > 0 && !s.startsWith('/') && !s.split(/[\\/]/).includes('..');
@@ -48,6 +63,14 @@ if (repoIds.length !== 3) fail(track, 'requires 3 distinct boss repositories');
 const filesByRepo = new Map();
 const symbolsByRepo = new Map();
 const repoMetadata = new Map();
+const bossConfig = new Map(); // issue id -> boss.json (c / cpp)
+const KINDS = ['function', 'class', 'method', 'variable', 'component', 'table', 'view', 'cte', 'trigger', 'column', 'struct', 'enum', 'typedef', 'macro', 'namespace', 'template'];
+if (native)
+  for (const issue of issues) {
+    const p = join(dir, 'bosses', issue.id ?? '', 'boss.json');
+    if (existsSync(p)) bossConfig.set(issue.id, readJson(p, issue.id));
+    else fail(issue.id, `missing bosses/${issue.id}/boss.json (license, upstream, build, before, after)`);
+  }
 
 function validRange(files, file, range) {
   return safePath(file) && typeof files[file] === 'string' && Array.isArray(range) && range.length === 2 &&
@@ -61,6 +84,7 @@ for (const id of repoIds) {
   filesByRepo.set(id, files);
   if (!Object.keys(files).some((f) => /^licen[cs]e(?:\.|$)/i.test(f.split('/').at(-1)))) fail(id, 'snapshot must preserve upstream LICENSE');
   const symbols = [];
+  const hand = [];
   for (const [file, sourceText] of Object.entries(files)) if (file.endsWith('.js')) symbols.push(...jsSymbols(file, sourceText));
   const handPaths = [...new Set(issues.filter((i) => i.repoId === id).map((i) => join(issueDir, `${i.id}.symbols.json`)))];
   // Also support a repo-named symbol source when a source Issue id differs from its repo id.
@@ -69,16 +93,33 @@ for (const id of repoIds) {
     const hand = readJson(p, id);
     if (!Array.isArray(hand)) { fail(id, `${relative(dir, p)} must contain a symbol array`); continue; }
     for (const s of hand) {
-      if (typeof s.name !== 'string' || !s.name || !['function', 'class', 'method', 'variable', 'component', 'table', 'view', 'cte', 'trigger', 'column'].includes(s.kind)) fail(id, 'hand symbol requires name and supported kind');
+      if (typeof s.name !== 'string' || !s.name || !KINDS.includes(s.kind)) fail(id, 'hand symbol requires name and supported kind');
       else if (s.file?.endsWith('.js')) fail(id, `symbol ${s.name}: .js symbols must be generated`);
       else if (!validRange(files, s.file, s.range)) fail(id, `symbol ${s.name}: invalid file/range`);
       else if (!lines(files[s.file])[s.range[0] - 1].includes(s.name.replace(/^<|>$/g, ''))) fail(id, `symbol ${s.name}: first listed line must contain its name`);
       else if (symbols.some((x) => x.file === s.file && x.name === s.name && JSON.stringify(x.range) === JSON.stringify(s.range))) fail(id, `duplicate symbol ${s.file}:${s.name}`);
-      else symbols.push(s);
+      else (symbols.push(s), hand.push(s));
     }
   }
+  if (native) {
+    // The generated index (scripts/c-index.mjs, the app's rules) plus the hand-listed extras (which win on overlap).
+    symbols.length = 0;
+    for (const [file, f] of Object.entries(buildContentIndex(files, hand).files)) for (const sym of f.symbols) symbols.push({ file, ...sym });
+  }
   symbolsByRepo.set(id, symbols);
-  const repo = { id, language: track, sizeTier: 'medium', symbols };
+  const repo = { id, language: track, sizeTier: 'medium', symbols: native ? hand : symbols };
+  if (native) {
+    const cfg = issues.filter((i) => i.repoId === id).map((i) => bossConfig.get(i.id)).find(Boolean);
+    if (cfg) {
+      for (const e of buildProblems(track, cfg.build, files)) fail(id, e);
+      for (const f of [cfg.license?.file, ...(cfg.license?.also ?? []).map((x) => x.file)]) if (typeof f !== 'string' || typeof files[f] !== 'string') fail(id, `licence file ${f} is not in the snapshot`);
+      if (typeof cfg.license?.spdx !== 'string' || typeof cfg.license?.holder !== 'string') fail(id, 'license: { spdx, holder, file } required');
+      if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(cfg.upstream?.url ?? '') || !/^[0-9a-f]{40}$/.test(cfg.upstream?.parent ?? '') || !/^[0-9a-f]{40}$/.test(cfg.upstream?.fix ?? '')) fail(id, 'upstream: { url (github), parent (40-hex sha), fix (40-hex sha) } required');
+      repo.build = cfg.build;
+      repo.license = cfg.license;
+      repo.origin = cfg.upstream;
+    }
+  }
   if (existsSync(join(folder, 'repo.json'))) {
     const existing = readJson(join(folder, 'repo.json'), id);
     if (existing?.summaryRubric) repo.summaryRubric = existing.summaryRubric;
@@ -148,7 +189,7 @@ for (const issue of issues) {
   for (const g of issue.goldFunctions ?? []) if (new RegExp(`\\b${regexEscape(g.name.toLowerCase())}\\b`).test(told)) fail(at, `learner text reveals gold function ${g.name}`);
   for (const f of issue.goldFiles ?? []) if (told.includes(f.split('/').at(-1).toLowerCase())) fail(at, `learner text reveals gold file ${f}`);
   const bossDir = join(dir, 'bosses', at);
-  for (const field of ['SOURCE.md', 'upstream.diff', 'art-brief.md', 'verification/verify.mjs']) if (!existsSync(join(bossDir, field))) fail(at, `missing ${field}`);
+  for (const field of native ? ['SOURCE.md', 'upstream.diff', 'art-brief.md'] : ['SOURCE.md', 'upstream.diff', 'art-brief.md', 'verification/verify.mjs']) if (!existsSync(join(bossDir, field))) fail(at, `missing ${field}`);
   if (existsSync(join(bossDir, 'art-brief.md')) && readFileSync(join(bossDir, 'art-brief.md'), 'utf8').trim().split(/\s+/).length > 150) fail(at, 'art brief exceeds 150 words');
   if (existsSync(join(bossDir, 'upstream.diff')) && !readFileSync(join(bossDir, 'upstream.diff'), 'utf8').includes('diff --git ')) fail(at, 'upstream.diff must be a full git diff');
   if (typeof issue.referenceDiff !== 'string' || !issue.referenceDiff.trim()) fail(at, 'referenceDiff is required');
@@ -181,7 +222,37 @@ for (const issue of issues) {
       if (apply.status !== 0) fail(at, `referenceDiff does not apply cleanly: ${(apply.stderr || apply.error?.message || 'nonzero exit').trim()}`);
     } finally { rmSync(temp, { recursive: true, force: true }); }
   }
-  if (existsSync(join(bossDir, 'verification', 'verify.mjs'))) {
+  if (native && bossConfig.get(at) && Array.isArray(issue.goldFiles) && typeof issue.referenceDiff === 'string' && !problems.some((p) => p.startsWith(`${at}:`))) {
+    // Compile and run the buggy snapshot, then the snapshot with the reference diff applied, on the learner's engine.
+    const cfg = bossConfig.get(at);
+    const temp = mkdtempSync(join(tmpdir(), 'inkling-boss-fix-'));
+    try {
+      for (const [file, sourceText] of Object.entries(files)) {
+        const out = join(temp, file); mkdirSync(dirname(out), { recursive: true }); writeFileSync(out, sourceText);
+      }
+      const apply = spawnSync('git', ['apply'], { cwd: temp, input: issue.referenceDiff, encoding: 'utf8' });
+      if (apply.status !== 0) fail(at, `referenceDiff does not apply: ${(apply.stderr || 'nonzero exit').trim()}`);
+      else {
+        const fixed = Object.fromEntries(walk(temp).sort().map((p) => [relative(temp, p).split('\\').join('/'), readFileSync(p, 'utf8')]));
+        const log = [`${at}  (${cfg.license.spdx}, ${cfg.license.holder}; ${cfg.upstream.url} ${cfg.upstream.parent.slice(0, 7)} -> ${cfg.upstream.fix.slice(0, 7)})`, `engine: ${toolchain.label}`, `build: ${JSON.stringify(cfg.build)}`];
+        const warn = cfg.allowWarnings !== false;
+        const runs = {};
+        for (const [label, code, want] of [['before', files, cfg.before], ['after', fixed, cfg.after]]) {
+          const r = await check(track, specWithBuild(track, cfg.build, code, { output: want?.stdout ?? '', exit: want?.exit ?? 0, ...(cfg.before?.stdin !== undefined && { stdin: cfg.before.stdin }), allowWarnings: warn }));
+          if (!r.ok) fail(at, `${label}: ${r.why}`);
+          runs[label] = r.got.native;
+          log.push('', `--- ${label} (exit ${r.got.native?.exitCode}, ${r.got.native?.warnings.length ?? 0} warning(s)) ---`, (r.got.native?.stdout ?? '').trimEnd());
+        }
+        const norm = (x) => (x?.stdout ?? '').trim().replace(/[ \t]+/g, ' ');
+        if (runs.before && runs.after && norm(runs.before) === norm(runs.after) && runs.before.exitCode === runs.after.exitCode) fail(at, 'the driver prints the same before and after the fix: it does not show the bug');
+        if (!problems.some((p) => p.startsWith(`${at}:`))) {
+          mkdirSync(join(bossDir, 'verification'), { recursive: true });
+          writeFileSync(join(bossDir, 'verification', 'log.txt'), log.join('\n') + '\n');
+        }
+      }
+    } finally { rmSync(temp, { recursive: true, force: true }); }
+  }
+  if (!native && existsSync(join(bossDir, 'verification', 'verify.mjs'))) {
     const verify = spawnSync(process.execPath, [join(bossDir, 'verification', 'verify.mjs')], { cwd: root, encoding: 'utf8', timeout: 120_000, maxBuffer: 16 << 20 });
     if (verify.status !== 0) fail(at, `verification failed: ${(verify.stderr || verify.stdout || verify.error?.message || 'nonzero exit').trim()}`);
     else {
@@ -190,6 +261,7 @@ for (const issue of issues) {
     }
   }
 }
+if (native) await stopC();
 if (problems.length) {
   console.error(`${track}: ${problems.length} boss build problem(s)`);
   for (const p of problems) console.error(`- ${p}`);

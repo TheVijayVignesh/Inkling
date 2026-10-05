@@ -5,7 +5,7 @@ export const TRACKS = ['js', 'svelte', 'sql', 'c', 'cpp'];
 export const NATIVE_TRACKS = ['c', 'cpp'];
 export const isNative = (track) => NATIVE_TRACKS.includes(track);
 
-/** Tracks the stage builds, publish and audit scripts fully support today. Step E9 adds the native tracks to all but build-stage1. */
+/** The interpreter-backed tracks (js, svelte, sql). Since E9 every build script takes all of TRACKS; this is kept for tests that check the unchanged tracks. */
 export const TOOLED_TRACKS = TRACKS.filter((t) => !isNative(t));
 /** Tracks build-stage1.mjs supports (E8: the native tracks run on the WebAssembly clang, content/tools/crun.mjs). */
 export const STAGE1_TRACKS = TRACKS;
