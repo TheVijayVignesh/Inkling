@@ -1,5 +1,23 @@
-// Chapters and the Stage 1 concept order of the c track (see content/js/src/chapters.mjs for the shape).
-// A new concept: { id: 'c-name', chapter: 0, title: 'Title', new: true, lesson: { mentalModel, snippet, gotcha } }.
-// A cpp chapter can suggest the C track first: needs: { language: 'c', upTo: 3 }.
-export const chapters = [];
-export const concepts = [];
+// Chapters and the Stage 1 concept order of the C track (see content/js/src/chapters.mjs for the shape).
+// WP-C-01 wrote Chapters 0 and 1; later writers append chapters and concepts serially.
+export const chapters = [
+  { n: 0, title: 'First steps', blurb: 'For someone who has never programmed: compile, run, read the output, and write small programs.' },
+  { n: 1, title: 'Memory and pointers', blurb: 'Values are bytes at addresses: pointers, arrays, strings, structs and enums.' },
+];
+
+export const concepts = [
+  { id: 'c-run', chapter: 0, new: true, title: 'Compiling and running C', prerequisites: [] },
+  { id: 'c-variables', chapter: 0, new: true, title: 'Variables, types and sizeof', prerequisites: ['c-run'] },
+  { id: 'c-operators', chapter: 0, new: true, title: 'Operators and expressions', prerequisites: ['c-variables'] },
+  { id: 'c-io-basics', chapter: 0, new: true, title: 'printf, getchar and fgets', prerequisites: ['c-variables'] },
+  { id: 'c-control', chapter: 0, new: true, title: 'if, switch and loops', prerequisites: ['c-operators'] },
+  { id: 'c-functions', chapter: 0, new: true, title: 'Functions and recursion', prerequisites: ['c-control'] },
+  { id: 'c-arrays', chapter: 0, new: true, title: 'Arrays', prerequisites: ['c-control'] },
+  { id: 'c-memory-model', chapter: 1, new: true, title: 'Bytes, addresses and lifetimes', prerequisites: [], buildsOn: ['c-functions', 'c-arrays'] },
+  { id: 'c-pointers', chapter: 1, new: true, title: 'Pointers', prerequisites: ['c-memory-model'] },
+  { id: 'c-pointer-arith', chapter: 1, new: true, title: 'Arrays, decay and pointer arithmetic', prerequisites: ['c-pointers'] },
+  { id: 'c-pointer-decls', chapter: 1, new: true, title: 'Reading declarations and const', prerequisites: ['c-pointer-arith'] },
+  { id: 'c-strings', chapter: 1, new: true, title: 'Strings and the string library', prerequisites: ['c-pointer-arith'] },
+  { id: 'c-structs', chapter: 1, new: true, title: 'Structs and typedef', prerequisites: ['c-pointers'] },
+  { id: 'c-enums-unions', chapter: 1, new: true, title: 'Enums, unions and tagged unions', prerequisites: ['c-structs'] },
+];

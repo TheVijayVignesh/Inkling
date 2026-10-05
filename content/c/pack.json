@@ -1,8 +1,3825 @@
 {
   "language": "c",
-  "concepts": [],
-  "lessons": [],
-  "questions": [],
+  "concepts": [
+    {
+      "id": "c-run",
+      "language": "c",
+      "title": "Compiling and running C",
+      "prerequisites": [],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "c-variables",
+      "language": "c",
+      "title": "Variables, types and sizeof",
+      "prerequisites": [
+        "c-run"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "c-operators",
+      "language": "c",
+      "title": "Operators and expressions",
+      "prerequisites": [
+        "c-variables"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "c-io-basics",
+      "language": "c",
+      "title": "printf, getchar and fgets",
+      "prerequisites": [
+        "c-variables"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "c-control",
+      "language": "c",
+      "title": "if, switch and loops",
+      "prerequisites": [
+        "c-operators"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "c-functions",
+      "language": "c",
+      "title": "Functions and recursion",
+      "prerequisites": [
+        "c-control"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "c-arrays",
+      "language": "c",
+      "title": "Arrays",
+      "prerequisites": [
+        "c-control"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "c-memory-model",
+      "language": "c",
+      "title": "Bytes, addresses and lifetimes",
+      "prerequisites": [],
+      "stage": 1,
+      "chapter": 1,
+      "buildsOn": [
+        "c-functions",
+        "c-arrays"
+      ]
+    },
+    {
+      "id": "c-pointers",
+      "language": "c",
+      "title": "Pointers",
+      "prerequisites": [
+        "c-memory-model"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "c-pointer-arith",
+      "language": "c",
+      "title": "Arrays, decay and pointer arithmetic",
+      "prerequisites": [
+        "c-pointers"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "c-pointer-decls",
+      "language": "c",
+      "title": "Reading declarations and const",
+      "prerequisites": [
+        "c-pointer-arith"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "c-strings",
+      "language": "c",
+      "title": "Strings and the string library",
+      "prerequisites": [
+        "c-pointer-arith"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "c-structs",
+      "language": "c",
+      "title": "Structs and typedef",
+      "prerequisites": [
+        "c-pointers"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "c-enums-unions",
+      "language": "c",
+      "title": "Enums, unions and tagged unions",
+      "prerequisites": [
+        "c-structs"
+      ],
+      "stage": 1,
+      "chapter": 1
+    }
+  ],
+  "lessons": [
+    {
+      "id": "c-lesson-run",
+      "conceptId": "c-run",
+      "mentalModel": "C is compiled: a compiler turns the source text into a program before anything runs. A compile error means no program and no output at all; a warning lets the program run but flags code that is probably wrong; a link error means a piece the program needs is missing. A program writes results to stdout and messages to stderr, and main returns the exit code: 0 for success.",
+      "snippet": "#include <stdio.h>\n\nint main(void) {\n  printf(\"Start\\n\");\n  printf(\"10 - 4 is %d\\n\", 10 - 4);\n  printf(\"Done\\n\");\n  return 0;\n}",
+      "gotcha": "An empty output panel can mean the compile failed, not that the program printed nothing. Read the compiler messages first, then the output, then the exit code.",
+      "questionIds": [
+        "c-s1-run-a",
+        "c-s1-run-b",
+        "c-s1-run-c",
+        "c-s1-run-d",
+        "c-s1-run-e",
+        "c-s1-run-f",
+        "c-s1-run-g"
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "Start\n10 - 4 is 6\nDone\n"
+      },
+      "steps": [
+        {
+          "kind": "explain",
+          "title": "From text to a running program",
+          "text": "A program is a list of instructions for a computer. In C you write them as plain text in a file; that text is the source code. A computer cannot run text, so a tool called a compiler translates the source into machine instructions, a file called an executable. Python and JavaScript are normally run by an interpreter that reads the text as it goes; with C the translating happens first and the running second, and if the translating fails, nothing runs at all. When you press Run, Inkling compiles your code with a compiler called clang and then runs the result."
+        },
+        {
+          "kind": "guess",
+          "prompt": "What does this program print? Notice what is inside the quotes.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  printf(\"Hi \");\n  printf(\"there\\n\");\n  return 0;\n}",
+          "choices": [
+            "Hi there",
+            "Hi on one line and there on the next",
+            "Nothing, it does not compile"
+          ],
+          "correct": 0,
+          "reveal": "printf prints exactly the characters between the quotes. The first call ends with a space and has no line break, so there follows straight on. The \\n in the second call is the line break."
+        },
+        {
+          "kind": "explain",
+          "title": "The parts of a first program",
+          "text": "Read it top to bottom. `#include <stdio.h>` pastes in a list of the standard input and output tools, which includes printf. `int main(void)` starts the function named main; every C program begins running at main. The braces `{` and `}` hold its statements, and each statement ends with `;`. `printf` prints text; `\\n` ends the line; `%d` is a placeholder that printf fills with the whole number after the string. `return 0;` ends main and reports success. The program prints `Hello, C!` and then `2 + 3 is 5`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  printf(\"Hello, C!\\n\");\n  printf(\"2 + 3 is %d\\n\", 2 + 3);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "Hello, C!\n2 + 3 is 5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "A compile error: no program, no output",
+          "text": "A compile error means clang cannot understand the source. The runner lists it with the file name, the line and column, the word error and a message. No program is produced, so nothing runs and there is no output, not even from the lines before the mistake. Here the `;` after the first printf is missing; clang notices it at the end of that line. Fix the first error first: later messages are often side effects of it, and one repair can clear several.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  printf(\"one\\n\")\n  printf(\"two\\n\");\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 18,
+                "severity": "error",
+                "message": "expected ';' after expression"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "A warning: the program still runs",
+          "text": "A warning means the code is legal but looks wrong. The program compiles and runs, and the warning appears next to the output. Here `int count = 4;` makes a named box for a whole number (a variable; the next lesson explains them), but the program never uses it, so clang warns about an unused variable. Treat every warning as a bug report. A common one is giving `%d` a decimal number such as `1.5`: clang warns about the format, and the printed number is wrong. This program prints `done`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int count = 4;\n  printf(\"done\\n\");\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "done\n",
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 7,
+                "severity": "warning",
+                "message": "unused variable 'count'"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "A link error: a missing piece",
+          "text": "A third failure comes after compiling. The line `int helper(void);` only promises that a function named helper exists somewhere. The compiler accepts the promise and compiles main. Then the linker, the tool that joins the compiled pieces into one program, looks for helper, cannot find it and reports `undefined symbol: helper`. It has no line number because no single line is wrong. The cure is to write the function, or to add the file that contains it. No program is produced.",
+          "code": "#include <stdio.h>\n\nint helper(void);\n\nint main(void) {\n  printf(\"%d\\n\", helper());\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 0,
+                "col": 0,
+                "severity": "error",
+                "message": "/tmp/main-62bf3f.o: undefined symbol: helper"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Exit codes and the two output streams",
+          "text": "A running program has two places to write. Standard output (stdout) is for normal results: printf writes there. Standard error (stderr) is for problem reports: `fprintf(stderr, ...)` writes there. The runner shows them apart. The value main returns is the exit code: 0 means success and any other number means failure, here 3. The runner shows the exit code too. If a fault stops the program while it runs, the runner reports the fault (a trap) instead, and there is no exit code. This program prints `result: ok` on stdout.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  printf(\"result: ok\\n\");\n  fprintf(stderr, \"note: be careful\\n\");\n  return 3;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 3,
+            "stdout": "result: ok\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it and read the output top to bottom: one line per printf, in the order of the code, and exit code 0 because main returns 0. Then break it on purpose. Delete a `;` and run again: the error appears and the output vanishes. Put the `;` back and add `int unused = 1;` to see a warning with the output still there.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "Start\n10 - 4 is 6\nDone\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "An empty output panel does not mean the program printed nothing. If the runner shows an error, the program never started, so there is nothing to print. Always look at the compiler messages first, then the output, then the exit code. A warning is not an error, but do not ignore it: most warnings point at a real bug. In Python or JavaScript a typo can survive until that line runs; in C the compiler stops you before any line runs."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A compiler turns source code into a program; a compile error means no program and no output.",
+            "A warning lets the program run, but it is a bug report. A link error means a piece the program needs is missing.",
+            "printf writes to stdout, fprintf(stderr, ...) to stderr, and main returns the exit code: 0 is success."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): main function (return value is the exit status)",
+          "url": "https://en.cppreference.com/w/c/language/main_function"
+        },
+        {
+          "title": "cppreference (C): Phases of translation (compile, then link)",
+          "url": "https://en.cppreference.com/w/c/language/translation_phases"
+        },
+        {
+          "title": "cppreference (C): EXIT_SUCCESS and EXIT_FAILURE",
+          "url": "https://en.cppreference.com/w/c/program/EXIT_status"
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-variables",
+      "conceptId": "c-variables",
+      "mentalModel": "A variable is a named, typed box in memory. int holds whole numbers, double decimals, char one character (really a small integer) and size_t sizes. Initialise every variable when you declare it: an uninitialised local holds garbage, and reading it is undefined behaviour. A variable lives only in its block, const forbids changing it, and sizeof gives its size in bytes, which the platform decides.",
+      "snippet": "#include <stdio.h>\n\nint main(void) {\n  int apples = 4;\n  double weight = 1.5;\n  char tag = 'Z';\n  printf(\"%d apples, %f kg, tag %c\\n\", apples, weight, tag);\n  printf(\"an int takes %zu bytes\\n\", sizeof(int));\n  return 0;\n}",
+      "gotcha": "An uninitialised local is not 0, and reading it is not a compile error, so the bug hides until the garbage happens to matter. Give every variable a value where you declare it.",
+      "questionIds": [
+        "c-s1-variables-a",
+        "c-s1-variables-b",
+        "c-s1-variables-c",
+        "c-s1-variables-d",
+        "c-s1-variables-e",
+        "c-s1-variables-f"
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "4 apples, 1.500000 kg, tag Z\nan int takes 4 bytes\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int x = 5;\n  x = x * 2;\n  printf(\"%d\\n\", x);\n  return 0;\n}",
+          "choices": [
+            "5",
+            "10",
+            "x * 2"
+          ],
+          "correct": 1,
+          "reveal": "A variable is a named box. `x = x * 2;` works out the right side first (5 times 2) and stores 10 in the box."
+        },
+        {
+          "kind": "explain",
+          "title": "A variable is a named box",
+          "text": "A variable is a named place in memory that holds a value. `int age = 30;` declares it: `int` is the type (a whole number), `age` is the name, and `= 30` stores the first value (initialising it). A later `age = age + 1;` stores a new value; the right side is worked out first. In printf, `%d` prints an int. The program prints `age: 31`. Unlike Python, a C variable has one type for life: an int box never holds a decimal, and you must declare it before you use it.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int age = 30;\n  age = age + 1;\n  printf(\"age: %d\\n\", age);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "age: 31\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The basic types",
+          "text": "C has no string or boolean you can use without extra steps; the basics are numbers. `int` holds whole numbers. `double` holds decimals; printf prints it with `%f`, which shows six decimals. `char` holds one character in single quotes, such as `'A'`; it is really a small integer (A is 65 in ASCII), so `%c` prints it as a letter and `%d` as a number. `size_t` holds sizes and counts and is printed with `%zu`. Text such as \"hello\" is not a single value; Chapter 1 builds strings out of chars. The program prints `3 2.500000 A`. C23: `bool` is a keyword; before C23 you write `#include <stdbool.h>`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int items = 3;\n  double price = 2.5;\n  char grade = 'A';\n  printf(\"%d %f %c\\n\", items, price, grade);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "3 2.500000 A\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Uninitialised variables hold garbage",
+          "text": "If you write `int n;` with no value, the box holds whatever bytes were there before. That is not 0. Reading it is undefined behaviour: the program may print any number, a different one each run, or seem to work. Python refuses to read a name that was never assigned, and Java refuses to compile it; C compiles it and lets you read it. The habit that avoids the bug: give every variable a value when you declare it. This program prints `total: 12`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int total = 0;\n  total = total + 5;\n  total = total + 7;\n  printf(\"total: %d\\n\", total);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "total: 12\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "const: a box that cannot change",
+          "text": "Put `const` before the type and the variable cannot be assigned again. Writing `limit = 11;` below would be a compile error, so `const` turns a change you did not intend into a message from the compiler. Use it for values that should stay fixed, such as a limit or a rate. The program prints `4 of 10 used`. Reading a `const` variable works exactly like reading any other.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  const int limit = 10;\n  int used = 4;\n  printf(\"%d of %d used\\n\", used, limit);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "4 of 10 used\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Scope and shadowing",
+          "text": "A variable exists from its declaration to the closing brace of its block, its scope. The first block declares `y`; after its `}` the name is gone, and using `y` there would be a compile error. The second block declares an `x` while an `x` already exists outside. The inner one hides, or shadows, the outer one until the block ends, and the outer one is untouched. That is legal but often a mistake, so clang warns [-Wshadow]. The program prints `1 2`, then `inner 5`, then `outer 1`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int x = 1;\n  {\n    int y = 2;\n    printf(\"%d %d\\n\", x, y);\n  }\n  {\n    int x = 5;\n    printf(\"inner %d\\n\", x);\n  }\n  printf(\"outer %d\\n\", x);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 2\ninner 5\nouter 1\n",
+            "diagnostics": [
+              {
+                "line": 10,
+                "col": 9,
+                "severity": "warning",
+                "message": "declaration shadows a local variable"
+              },
+              {
+                "line": 4,
+                "col": 7,
+                "severity": "note",
+                "message": "previous declaration is here"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "sizeof: how many bytes",
+          "text": "Every type takes some number of bytes. `sizeof(type)` gives that number as a `size_t`, so print it with `%zu`. A char is always 1 byte. An int is 4 bytes and a double 8 on this runner and on nearly every computer, but the C standard leaves those sizes to the platform; for example `long` is 4 bytes here and 8 on 64-bit Linux. Never write code that depends on a size you did not check. The program prints 1, 4 and 8, one per line.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  printf(\"%zu\\n\", sizeof(char));\n  printf(\"%zu\\n\", sizeof(int));\n  printf(\"%zu\\n\", sizeof(double));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1\n4\n8\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it and match each printed value to its type: an int, a double shown with six decimals, a char printed as a letter, and the size of an int in bytes. Change `apples` to a decimal such as 4.5 and read what the runner says about the number printed.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "4 apples, 1.500000 kg, tag Z\nan int takes 4 bytes\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`int n;` followed by a read of n is not a compile error, so the bug hides: the garbage may be 0 today and 21947 tomorrow. A related trap is dividing before you convert: an int cannot hold 3.75, and `int x = 3.75;` silently keeps 3. Declare variables where you can already give them a value, and prefer `const` when the value never changes."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A variable is a named, typed box; initialise it when you declare it.",
+            "Use int for whole numbers, double for decimals, char for one character, size_t for sizes; match each with the right printf specifier.",
+            "const forbids changing a variable; a variable lives only inside its block; sizeof gives bytes and the platform decides most sizes."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Arithmetic types (int, double, char, sizes)",
+          "url": "https://en.cppreference.com/w/c/language/arithmetic_types"
+        },
+        {
+          "title": "cppreference (C): Initialization (automatic variables hold indeterminate values)",
+          "url": "https://en.cppreference.com/w/c/language/initialization"
+        },
+        {
+          "title": "cppreference (C): Scope and shadowing",
+          "url": "https://en.cppreference.com/w/c/language/scope"
+        },
+        {
+          "title": "cppreference (C): sizeof operator",
+          "url": "https://en.cppreference.com/w/c/language/sizeof"
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-operators",
+      "conceptId": "c-operators",
+      "mentalModel": "With two ints, / drops the fraction toward zero and % keeps the left number's sign; one decimal operand makes the result a decimal. * / % bind before + -, and equal levels run left to right. Comparisons give 1 or 0, any non-zero value is true, && and || skip their right side when the left decides, and = stores while == compares.",
+      "snippet": "#include <stdio.h>\n\nint main(void) {\n  int total = 17;\n  int people = 5;\n  printf(\"%d each, %d left over\\n\", total / people, total % people);\n  printf(\"%d\\n\", total > 10 && people < 5);\n  printf(\"%f\\n\", (double)total / people);\n  return 0;\n}",
+      "gotcha": "An int division stored in a double has already lost its fraction. Make one operand a decimal before dividing: 7 / 2.0, not 7 / 2.",
+      "questionIds": [
+        "c-s1-operators-a",
+        "c-s1-operators-b",
+        "c-s1-operators-c",
+        "c-s1-operators-d",
+        "c-s1-operators-e",
+        "c-s1-operators-f",
+        "c-s1-operators-g"
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "3 each, 2 left over\n0\n3.400000\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  printf(\"%d\\n\", 7 / 2);\n  return 0;\n}",
+          "choices": [
+            "3.5",
+            "3",
+            "4"
+          ],
+          "correct": 1,
+          "reveal": "Both numbers are ints, so the division is a whole-number division and the fraction is dropped: 7 / 2 is 3."
+        },
+        {
+          "kind": "explain",
+          "title": "Arithmetic on whole numbers",
+          "text": "The arithmetic operators are `+ - * /` and `%`, the remainder. When both sides are ints, `/` gives a whole number and drops the fraction toward zero: 7 / 2 is 3 and -7 / 2 is -3. The remainder keeps the sign of the left number: 7 % 2 is 1 and -7 % 2 is -1. If either side is a double, the result is a double: 7 / 2.0 is 3.5, printed `3.500000`. The program prints `3 1`, then `-3 -1`, then that decimal. Python and JavaScript would give 3.5 for 7 / 2; C does not.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  printf(\"%d %d\\n\", 7 / 2, 7 % 2);\n  printf(\"%d %d\\n\", -7 / 2, -7 % 2);\n  printf(\"%f\\n\", 7 / 2.0);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "3 1\n-3 -1\n3.500000\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Precedence and parentheses",
+          "text": "When an expression has several operators, `*`, `/` and `%` happen before `+` and `-`. Operators at the same level are worked left to right, so `10 - 4 - 3` is `(10 - 4) - 3`, which is 3, and `100 / 10 * 2` is `(100 / 10) * 2`, which is 20. Parentheses override the order: `(2 + 3) * 4` is 20. When in doubt, add parentheses; they cost nothing and tell the reader what you meant. The program prints 14, 20, 3 and 20, one per line.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  printf(\"%d\\n\", 2 + 3 * 4);\n  printf(\"%d\\n\", (2 + 3) * 4);\n  printf(\"%d\\n\", 10 - 4 - 3);\n  printf(\"%d\\n\", 100 / 10 * 2);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "14\n20\n3\n20\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Increment and compound assignment",
+          "text": "`i++` adds 1 to i and gives the old value; `++i` adds 1 first and gives the new value. With i at 5, `int a = i++;` stores 5 in a and leaves i at 6; `int b = ++i;` makes i 7 and stores 7 in b. Compound assignment is a short form: `i += 3;` means `i = i + 3;`, and `*=`, `-=`, `/=` and `%=` work alike. Use `++` as a statement on its own line; combining it with other uses of the same variable in one expression is a classic source of undefined behaviour. The program prints `5 7 7`, then `20`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int i = 5;\n  int a = i++;\n  int b = ++i;\n  printf(\"%d %d %d\\n\", a, b, i);\n  i += 3;\n  i *= 2;\n  printf(\"%d\\n\", i);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "5 7 7\n20\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Comparisons, && and ||",
+          "text": "Comparisons (`<  <=  >  >=  ==  !=`) give the int 1 for true and 0 for false; C has no separate true and false results. Any non-zero value counts as true when tested. `&&` means and, `||` means or, `!` means not. `&&` and `||` stop as soon as the answer is known and never run the right side then (short-circuit). That makes `(n != 0) && (10 / n > 1)` safe when n is 0: the division is skipped. The program prints `1 0`, then `0`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  printf(\"%d %d\\n\", 3 < 5, 3 == 4);\n  int n = 0;\n  int safe = (n != 0) && (10 / n > 1);\n  printf(\"%d\\n\", safe);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 0\n0\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "= is not ==",
+          "text": "`=` stores a value; `==` compares. An assignment is also an expression whose value is the stored value, so `x = 3` has the value 3. An `if (condition) statement` runs the statement when the condition is not 0 (the control lesson covers it fully). Writing `if (x = 3)` therefore stores 3 in x and is always true. It compiles, but clang warns [-Wparentheses]: read that warning. The program prints `is three` and then `x is 3`, although x started at 0. Compare with `if (x == 3)`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int x = 0;\n  if (x = 3) printf(\"is three\\n\");\n  printf(\"x is %d\\n\", x);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "is three\nx is 3\n",
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 9,
+                "severity": "warning",
+                "message": "using the result of an assignment as a condition without parentheses"
+              },
+              {
+                "line": 5,
+                "col": 9,
+                "severity": "note",
+                "message": "place parentheses around the assignment to silence this warning"
+              },
+              {
+                "line": 5,
+                "col": 9,
+                "severity": "note",
+                "message": "use '==' to turn this assignment into an equality comparison"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it and check each printed line against the rules: 17 divided by 5 is 3 with 2 left over, the comparison prints 1 or 0, and dividing by the decimal 5.0 keeps the fraction. Change `total / people` to `total / 5.0` in the first printf and notice that printf now needs `%f`, not `%d`.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "3 each, 2 left over\n0\n3.400000\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Storing an int division in a double does not rescue the fraction: the division happens first, on ints, and the already-truncated 3 is then converted. Make one operand a decimal before the division happens. In the program, `avg` holds 3.0 and `right` holds 3.5.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  double avg = 7 / 2;\n  double right = 7 / 2.0;\n  printf(\"%f %f\\n\", avg, right);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "3.000000 3.500000\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Whole-number `/` drops the fraction toward zero, `%` is the remainder with the left number's sign; one decimal operand makes the result a decimal.",
+            "`*` `/` `%` come before `+` `-`; use parentheses; `i++` and `++i` differ in the value they give.",
+            "Comparisons give 1 or 0; `&&` and `||` skip the right side when the left decides; `=` stores, `==` compares."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Arithmetic operators (division truncates toward zero)",
+          "url": "https://en.cppreference.com/w/c/language/operator_arithmetic"
+        },
+        {
+          "title": "cppreference (C): Operator precedence",
+          "url": "https://en.cppreference.com/w/c/language/operator_precedence"
+        },
+        {
+          "title": "cppreference (C): Logical operators (short-circuit)",
+          "url": "https://en.cppreference.com/w/c/language/operator_logical"
+        },
+        {
+          "title": "cppreference (C): Comparison operators (result 0 or 1)",
+          "url": "https://en.cppreference.com/w/c/language/operator_comparison"
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-io-basics",
+      "conceptId": "c-io-basics",
+      "mentalModel": "printf fills each % placeholder with the next argument, and the specifier must match the argument's type (%d int, %f double, %c char, %s string, %zu size_t, %% a percent sign). Results go to stdout and messages to stderr. Input comes from stdin through getchar (ends with EOF), scanf and fgets, and each reports success through its return value, which you must check.",
+      "snippet": "#include <stdio.h>\n\nint main(void) {\n  int n = 12;\n  double ratio = 0.75;\n  printf(\"n=%d ratio=%.2f\\n\", n, ratio);\n  printf(\"[%6d]\\n\", n);\n  fprintf(stderr, \"(debug) n was %d\\n\", n);\n  return 0;\n}",
+      "gotcha": "A failed scanf leaves your variables unchanged and returns fewer values than you asked for. Code that ignores the return value uses stale numbers or loops forever.",
+      "questionIds": [
+        "c-s1-io-basics-a",
+        "c-s1-io-basics-b",
+        "c-s1-io-basics-c",
+        "c-s1-io-basics-d",
+        "c-s1-io-basics-e",
+        "c-s1-io-basics-f"
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "n=12 ratio=0.75\n[    12]\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  printf(\"%d%%\\n\", 50);\n  return 0;\n}",
+          "choices": [
+            "50%",
+            "50",
+            "50%%"
+          ],
+          "correct": 0,
+          "reveal": "printf reads `%d` as \"put the next number here\" and `%%` as \"print one percent sign\". To print a literal percent sign you write two."
+        },
+        {
+          "kind": "explain",
+          "title": "Format specifiers, width and precision",
+          "text": "The text given to printf is a format; each `%` placeholder is filled by the next argument. `%d` is an int, `%u` an unsigned int, `%c` a char, `%s` a string, `%x` hexadecimal, `%zu` a size_t, `%f` a double and `%%` a percent sign. A number after the `%` sets the minimum width, `-` left-aligns, `0` pads with zeros, and `.2` sets two decimals. The program prints `-5 7 x text`, then `ff 1 %`, then `[   42] [42   ] [00042]` and `[3.14] [   2.500]`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  printf(\"%d %u %c %s\\n\", -5, 7u, 'x', \"text\");\n  printf(\"%x %zu %%\\n\", 255, sizeof(char));\n  printf(\"[%5d] [%-5d] [%05d]\\n\", 42, 42, 42);\n  printf(\"[%.2f] [%8.3f]\\n\", 3.14159, 2.5);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "-5 7 x text\nff 1 %\n[   42] [42   ] [00042]\n[3.14] [   2.500]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The format must match the argument",
+          "text": "A specifier tells printf how to read the bytes of the next argument. If the type does not match, the result is nonsense, and the C standard calls it undefined behaviour: `%d` given a double prints a wrong number, and a `%s` given a number can crash. Giving fewer arguments than placeholders is also undefined. clang warns about most mismatches [-Wformat], so read the warning. A char is a small integer, so one value prints both ways. The program prints `z 122` and then `0.250000`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  printf(\"%c %d\\n\", 'z', 'z');\n  printf(\"%f\\n\", 1 / 4.0);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "z 122\n0.250000\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Escapes, and the stderr stream",
+          "text": "Inside a string, a backslash starts an escape: `\\n` is a line break, `\\t` a tab, `\\\\` one backslash and `\\\"` a double quote. `fprintf(stderr, ...)` works like printf but writes to standard error, which the runner shows apart from the normal output. Use it for error and debug messages so they never mix with the results. The program prints `Name:` and `Ada` separated by a tab, then `Path: C:\\temp`, then `She said \"hi\"`, and sends one line to stderr.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  printf(\"Name:\\tAda\\n\");\n  printf(\"Path: C:\\\\temp\\n\");\n  printf(\"She said \\\"hi\\\"\\n\");\n  fprintf(stderr, \"this line goes to stderr\\n\");\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "Name:\tAda\nPath: C:\\temp\nShe said \"hi\"\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Reading input with getchar",
+          "text": "A program reads standard input (stdin) as a stream of characters. `getchar()` returns the next one, or the special value EOF when the input has ended. A `while (condition) { ... }` loop repeats its block while the condition is not 0 (the control lesson covers loops). Here the loop counts characters until EOF. Store the result in an int, not a char: EOF is a negative number outside the char range. With the input `hello` and its line break, the program prints `6`; with no input it prints 0.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int c;\n  int count = 0;\n  while ((c = getchar()) != EOF) {\n    count++;\n  }\n  printf(\"%d\\n\", count);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "6\n"
+          },
+          "stdin": "hello\n"
+        },
+        {
+          "kind": "explain",
+          "title": "scanf and its return value",
+          "text": "`scanf` reads values that match a pattern. The `&` before each variable tells scanf where to store the value (Chapter 1 explains `&`; for now, always write it for numbers). scanf returns how many values it stored, or EOF if the input ended first. Always compare that count with what you expected: if the input is `3 x`, scanf stores 3, stops at the x and returns 1, and b keeps its old value. With the input `3 4` the program prints `read 2 values` and then `sum 7`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int a = 0, b = 0;\n  int got = scanf(\"%d %d\", &a, &b);\n  printf(\"read %d values\\n\", got);\n  if (got == 2) {\n    printf(\"sum %d\\n\", a + b);\n  }\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "read 2 values\nsum 7\n"
+          },
+          "stdin": "3 4\n"
+        },
+        {
+          "kind": "explain",
+          "title": "Reading a line with fgets",
+          "text": "`char line[40]` is an array: a row of 40 char boxes (a later lesson covers arrays). `fgets(line, sizeof line, stdin)` reads one line into it, at most 39 characters, keeps the line break if it fits, and ends the text with a `\\0` marker. It returns NULL, a special \"nothing\" value that Chapter 1 explains, when no more input exists, so compare with NULL. With the input `hello` and a line break, the program prints `got: hello`; with no input, `no input`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  char line[40];\n  if (fgets(line, sizeof line, stdin) != NULL) {\n    printf(\"got: %s\", line);\n  } else {\n    printf(\"no input\\n\");\n  }\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "got: hello\n"
+          },
+          "stdin": "hello\n"
+        },
+        {
+          "kind": "watch",
+          "text": "Run it and match each line to its printf. The `%.2f` prints two decimals, `%6d` pads the number to six columns, and the debug line goes to stderr, so it appears in the error output, not in the normal output.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "n=12 ratio=0.75\n[    12]\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Check the return value of every read. When scanf fails, the variables keep their old values, so code that ignores the count may use stale numbers or loop forever. Another trap: `scanf(\"%d\", ...)` leaves the line break after the number in the input, so an `fgets` that follows reads an empty line first."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A format string uses `%d %u %c %s %x %f %zu %%`, with width and precision such as `%5d` and `%.2f`; the argument must match its specifier.",
+            "stdout holds results and stderr holds messages about problems; `\\n`, `\\t`, `\\\\` and `\\\"` are escapes.",
+            "getchar returns an int and ends with EOF; scanf and fgets report success through their return value, and you must check it."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): printf family: format specifiers",
+          "url": "https://en.cppreference.com/w/c/io/fprintf"
+        },
+        {
+          "title": "cppreference (C): getchar",
+          "url": "https://en.cppreference.com/w/c/io/getchar"
+        },
+        {
+          "title": "cppreference (C): fgets",
+          "url": "https://en.cppreference.com/w/c/io/fgets"
+        },
+        {
+          "title": "cppreference (C): scanf: return value",
+          "url": "https://en.cppreference.com/w/c/io/fscanf"
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-control",
+      "conceptId": "c-control",
+      "mentalModel": "In C, 0 is false and every other value is true. An if/else-if chain runs exactly one branch. switch jumps to a case and keeps going into the next case until a break (fall-through). for repeats a counted loop, while checks first, do-while runs at least once; break leaves a loop and continue skips to the next pass. goto is for jumping forward to cleanup.",
+      "snippet": "#include <stdio.h>\n\nint main(void) {\n  int total = 0;\n  for (int i = 1; i <= 4; i++) {\n    if (i == 3) continue;\n    total += i;\n    printf(\"i=%d total=%d\\n\", i, total);\n  }\n  switch (total) {\n    case 7:\n      printf(\"seven\\n\");\n      break;\n    default:\n      printf(\"not seven\\n\");\n  }\n  return 0;\n}",
+      "gotcha": "A semicolon right after an if or loop condition is an empty body, and the next line then always runs. Forgetting break in a switch runs the next case as well.",
+      "questionIds": [
+        "c-s1-control-a",
+        "c-s1-control-b",
+        "c-s1-control-c",
+        "c-s1-control-d",
+        "c-s1-control-e",
+        "c-s1-control-f",
+        "c-s1-control-g"
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "i=1 total=1\ni=2 total=3\ni=4 total=7\nseven\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int n = 0;\n  if (n) printf(\"yes\\n\");\n  else printf(\"no\\n\");\n  return 0;\n}",
+          "choices": [
+            "yes",
+            "no",
+            "nothing"
+          ],
+          "correct": 1,
+          "reveal": "The condition of an if is true when it is not 0. n is 0, so the if is skipped and the else runs."
+        },
+        {
+          "kind": "explain",
+          "title": "if, else if and else",
+          "text": "An `if` runs its block when its condition is true, which in C means not 0. An `else if` is tried only when everything before it failed, and `else` catches the rest, so exactly one branch of a chain runs. Braces are optional for a single statement, but keep them: they stop a later edit from breaking the logic. The program prints `B`, because 72 is below 90 but at least 70, then `5 is true`; the `if (0)` line prints nothing.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int score = 72;\n  if (score >= 90) {\n    printf(\"A\\n\");\n  } else if (score >= 70) {\n    printf(\"B\\n\");\n  } else {\n    printf(\"C\\n\");\n  }\n  if (5) printf(\"5 is true\\n\");\n  if (0) printf(\"0 is true\\n\");\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "B\n5 is true\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "switch and fall-through",
+          "text": "`switch` compares one integer value with each `case` label and jumps to the match, or to `default`. It does not stop at the end of a case: without `break`, execution falls through into the next case. Here n is 2, so the program prints `two` and, because the case has no break, `three` as well, and then the break leaves the switch. Fall-through is sometimes wanted (two labels sharing one block) but usually a bug, so add a comment when you mean it.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int n = 2;\n  switch (n) {\n    case 1:\n      printf(\"one\\n\");\n      break;\n    case 2:\n      printf(\"two\\n\");\n    case 3:\n      printf(\"three\\n\");\n      break;\n    default:\n      printf(\"other\\n\");\n  }\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "two\nthree\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "for loops",
+          "text": "A `for` loop has three parts: `for (start; keep going while; after each pass)`. In `for (int i = 1; i <= 5; i++)`, i starts at 1, the body runs while `i <= 5` is true, and `i++` runs after each pass. Declare the counter inside the for so that it does not outlive the loop. Counting down works the same way. The first loop adds 1 to 5 and the program prints `sum 15`; the second prints `3 2 1 liftoff`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int sum = 0;\n  for (int i = 1; i <= 5; i++) {\n    sum += i;\n  }\n  printf(\"sum %d\\n\", sum);\n  for (int n = 3; n > 0; n--) {\n    printf(\"%d \", n);\n  }\n  printf(\"liftoff\\n\");\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "sum 15\n3 2 1 liftoff\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "while and do-while",
+          "text": "`while (condition) { ... }` checks the condition before each pass, so it may run zero times. `do { ... } while (condition);` runs the body first and checks afterwards, so it always runs at least once. Both are right when you do not know in advance how many passes you need, such as reading input until EOF. In the program n starts at 10, the while loop is skipped, and the do-while body runs once and prints `do 10`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int n = 10;\n  while (n < 5) {\n    printf(\"while %d\\n\", n);\n    n++;\n  }\n  do {\n    printf(\"do %d\\n\", n);\n    n++;\n  } while (n < 5);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "do 10\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "break and continue",
+          "text": "`break` leaves the nearest loop (or switch) at once. `continue` skips the rest of this pass and moves on to the next one; in a for loop the `i++` part still runs. Here the loop skips even numbers with continue, and stops with break when i passes 7. The program prints `1 3 5 7`. In a loop inside a loop, break only leaves the inner loop.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  for (int i = 1; i <= 10; i++) {\n    if (i % 2 == 0) continue;\n    if (i > 7) break;\n    printf(\"%d \", i);\n  }\n  printf(\"\\n\");\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 3 5 7 \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "goto, forward only",
+          "text": "`goto label;` jumps to a name written as `label:` in the same function. Real C code uses it for one job: leaving a function early and running shared cleanup, always jumping forward. Never jump backwards or into the middle of a block; use a loop instead. In the program the bad age sets status to 1 and jumps over the rest, so it prints `bad age` and then `status 1`. You will meet this pattern again with memory cleanup in Chapter 2.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int age = -5;\n  int status = 0;\n  if (age < 0) {\n    printf(\"bad age\\n\");\n    status = 1;\n    goto done;\n  }\n  printf(\"age ok\\n\");\n  done:\n  printf(\"status %d\\n\", status);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "bad age\nstatus 1\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it and follow the loop pass by pass: i goes 1, 2, 3, 4. The `continue` skips the whole body when i is 3, so there is no line for it, and the switch at the end decides on the final total.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "i=1 total=1\ni=2 total=3\ni=4 total=7\nseven\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A `;` right after the condition is an empty body: the if does nothing, and the next line always runs. The indentation lies; clang warns [-Wempty-body], and this program prints `big` although n is 3. Similarly, forgetting `break` in a switch runs the next case.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int n = 3;\n  if (n > 5);\n    printf(\"big\\n\");\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "big\n",
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 13,
+                "severity": "warning",
+                "message": "if statement has empty body"
+              },
+              {
+                "line": 5,
+                "col": 13,
+                "severity": "note",
+                "message": "put the semicolon on a separate line to silence this warning"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Any non-zero value is true; an if/else chain runs exactly one branch; switch needs break or it falls through.",
+            "for repeats a counted number of times, while may run zero times, do-while runs at least once.",
+            "break leaves a loop, continue skips to the next pass, and goto is for jumping forward to cleanup."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): if statement",
+          "url": "https://en.cppreference.com/w/c/language/if"
+        },
+        {
+          "title": "cppreference (C): switch statement (fall-through)",
+          "url": "https://en.cppreference.com/w/c/language/switch"
+        },
+        {
+          "title": "cppreference (C): for loop",
+          "url": "https://en.cppreference.com/w/c/language/for"
+        },
+        {
+          "title": "cppreference (C): goto statement",
+          "url": "https://en.cppreference.com/w/c/language/goto"
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-functions",
+      "conceptId": "c-functions",
+      "mentalModel": "A function has a return type, a name and typed parameters. The compiler must see its declaration before the first call, so put a prototype above main or define the function first. Arguments are copies, so a callee cannot change the caller's variable. (void) means no parameters; static keeps a function private to its file or a local variable alive between calls. A recursive function needs a base case. main may take argc and argv.",
+      "snippet": "#include <stdio.h>\n\nint larger(int a, int b) {\n  if (a > b) return a;\n  return b;\n}\n\nint sum_to(int n) {\n  if (n == 0) return 0;\n  return n + sum_to(n - 1);\n}\n\nint main(void) {\n  printf(\"%d %d\\n\", larger(3, 9), sum_to(4));\n  return 0;\n}",
+      "gotcha": "A non-void function that can reach its closing brace without returning a value is a bug; using the missing result is undefined behaviour. Check every path, and give every recursion a base case.",
+      "questionIds": [
+        "c-s1-functions-a",
+        "c-s1-functions-b",
+        "c-s1-functions-c",
+        "c-s1-functions-d",
+        "c-s1-functions-e",
+        "c-s1-functions-f",
+        "c-s1-functions-g"
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "9 10\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "#include <stdio.h>\n\nint add(int a, int b) {\n  return a + b;\n}\n\nint main(void) {\n  printf(\"%d\\n\", add(add(1, 2), 4));\n  return 0;\n}",
+          "choices": [
+            "7",
+            "3",
+            "124"
+          ],
+          "correct": 0,
+          "reveal": "The inner call add(1, 2) returns 3. That value becomes the first argument of the outer call, add(3, 4), which returns 7."
+        },
+        {
+          "kind": "explain",
+          "title": "Define, call and return",
+          "text": "A function is a named, reusable piece of code. `int square(int n)` says it returns an int and takes one int parameter named n. The body does its work and `return` sends a value back to the caller. A call such as `square(6)` is an expression, so you can store it or pass it on. Functions need a definition before any code uses them. This program prints `36 1296`: 36 is square(6), and 1296 is square(36).",
+          "code": "#include <stdio.h>\n\nint square(int n) {\n  return n * n;\n}\n\nint main(void) {\n  int s = square(6);\n  printf(\"%d %d\\n\", s, square(s));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "36 1296\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Prototypes: declare before use",
+          "text": "The compiler reads a file from top to bottom and must know a function before a call to it. If main comes first, put a prototype above it: the function header followed by `;`, which promises the definition comes later. The names in a prototype are optional documentation. Calling a function the compiler has not seen is an error in modern C. Header files, which you will meet later, are mostly lists of prototypes. This program prints `42`.",
+          "code": "#include <stdio.h>\n\nint twice(int n);\n\nint main(void) {\n  printf(\"%d\\n\", twice(21));\n  return 0;\n}\n\nint twice(int n) {\n  return n * 2;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "42\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Arguments are copies",
+          "text": "C passes arguments by value: the function receives a copy, and changing the parameter never changes the caller's variable. `void` as a return type means the function returns nothing. In the program, bump adds 100 to its own copy and prints `inside 101`; back in main, x is still 1 and the program prints `outside 1`. Python and Java treat objects differently, but for a plain int, C and those languages agree: the callee changes a copy.",
+          "code": "#include <stdio.h>\n\nvoid bump(int n) {\n  n = n + 100;\n  printf(\"inside %d\\n\", n);\n}\n\nint main(void) {\n  int x = 1;\n  bump(x);\n  printf(\"outside %d\\n\", x);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "inside 101\noutside 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "void, (void) and static",
+          "text": "Write `(void)` for a function with no parameters: in C17, empty parentheses `()` mean \"parameters unspecified\", which hides mistakes. C23: `()` also means no parameters. `static` on a function makes it private to its file. `static` on a local variable makes it live for the whole program and keep its value between calls, and its initialiser runs once. Calling next_id three times prints `1 2 3`. The three calls sit on separate lines on purpose, because the order of evaluation inside one printf is not defined.",
+          "code": "#include <stdio.h>\n\nstatic int next_id(void) {\n  static int id = 0;\n  id++;\n  return id;\n}\n\nint main(void) {\n  int a = next_id();\n  int b = next_id();\n  int c = next_id();\n  printf(\"%d %d %d\\n\", a, b, c);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 2 3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Recursion needs a base case",
+          "text": "A function may call itself. Every call gets its own parameters and variables, and the calls wait in a stack until the innermost one returns. A recursive function needs a base case that returns without calling itself; without one it never stops and runs out of stack. fact(5) is 5 times fact(4), and so on down to fact(1), which returns 1, so the program prints `120`. Each call hands a smaller problem to the next.",
+          "code": "#include <stdio.h>\n\nint fact(int n) {\n  if (n <= 1) return 1;\n  return n * fact(n - 1);\n}\n\nint main(void) {\n  printf(\"%d\\n\", fact(5));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "120\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "main with argc and argv",
+          "text": "A program can receive arguments from the command line. The full signature is `int main(int argc, char *argv[])`: argc counts the arguments, and argv is the list of them as text. The first one, argv[0], is the program's own name, so argc is normally at least 1. The runner passes no extra arguments here, so the program prints `argc is 1`. The line `(void)argv;` tells the compiler that ignoring argv is intended, which silences the unused-parameter warning. Strings and arrays are explained properly in Chapter 1.",
+          "code": "#include <stdio.h>\n\nint main(int argc, char *argv[]) {\n  (void)argv;\n  printf(\"argc is %d\\n\", argc);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "argc is 1\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it and trace the calls by hand: larger(3, 9) returns 9, and sum_to(4) is 4 + sum_to(3), which unfolds down to sum_to(0), the base case. Change sum_to(4) to sum_to(10) and predict the result before you run it.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "9 10\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Falling off the end of a function that should return a value is a bug: clang warns [-Wreturn-type], and using the result is undefined behaviour. Only main may skip the return, where it means `return 0;`. Make sure every path through a non-void function ends in a return, and give every recursion a base case."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A function has a return type, a name and typed parameters; declare it, with a prototype, before anything calls it.",
+            "Arguments are copied, so the callee cannot change the caller's variable; write (void) for no parameters.",
+            "static hides a function in its file or keeps a local alive between calls; recursion needs a base case; main may take argc and argv."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Function declarations and prototypes",
+          "url": "https://en.cppreference.com/w/c/language/function_declaration"
+        },
+        {
+          "title": "cppreference (C): main function: argc and argv",
+          "url": "https://en.cppreference.com/w/c/language/main_function"
+        },
+        {
+          "title": "cppreference (C): Storage duration (static local variables)",
+          "url": "https://en.cppreference.com/w/c/language/storage_duration"
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-arrays",
+      "conceptId": "c-arrays",
+      "mentalModel": "An array is a fixed-size row of same-type elements; indexes run from 0 to length - 1. Braces initialise it and missing elements become 0. C does not check indexes, and an array does not carry its length: compute it with sizeof a / sizeof a[0] where the array is declared, and pass the count to any function that needs it.",
+      "snippet": "#include <stdio.h>\n\nint main(void) {\n  int temps[5] = {18, 21, 19, 25, 22};\n  int hottest = temps[0];\n  for (int i = 1; i < 5; i++) {\n    if (temps[i] > hottest) hottest = temps[i];\n  }\n  printf(\"hottest %d of %zu\\n\", hottest, sizeof temps / sizeof temps[0]);\n  return 0;\n}",
+      "gotcha": "Whole arrays cannot be assigned or compared with = or ==. Copy element by element, and remember the last valid index is the length minus one.",
+      "questionIds": [
+        "c-s1-arrays-a",
+        "c-s1-arrays-b",
+        "c-s1-arrays-c",
+        "c-s1-arrays-d",
+        "c-s1-arrays-e",
+        "c-s1-arrays-f"
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "hottest 25 of 5\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int a[3] = {10, 20, 30};\n  printf(\"%d\\n\", a[1]);\n  return 0;\n}",
+          "choices": [
+            "10",
+            "20",
+            "30"
+          ],
+          "correct": 1,
+          "reveal": "Indexes count from 0, so a[0] is 10 and a[1] is the second element, 20."
+        },
+        {
+          "kind": "explain",
+          "title": "Indexing from zero",
+          "text": "An array is a row of boxes of the same type, side by side in memory. `int scores[4]` makes four ints; its elements are `scores[0]` to `scores[3]`, so the valid indexes run from 0 to the length minus one. Each element is an ordinary variable: read it, or assign to it. The length is part of the type and fixed. The program prints `90 85` and then `80`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int scores[4] = {90, 75, 60, 85};\n  printf(\"%d %d\\n\", scores[0], scores[3]);\n  scores[1] = 80;\n  printf(\"%d\\n\", scores[1]);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "90 85\n80\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Initialisers",
+          "text": "Braces give starting values. If you list fewer than the length, the rest become 0, so `{1, 2}` in an array of 5 gives `1 2 0 0 0`, and `{0}` zeroes everything. `[2] = 7` sets only element 2 (a designated initialiser). With empty brackets the compiler counts the values for you: `d[] = {4, 5, 6}` has 3 elements. Without an initialiser a local array holds garbage. C23 also allows `{}`; `{0}` works in every version. The program prints `1 2 0 0 0 | 0 | 0 0 7 0 0 | 6`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int a[5] = {1, 2};\n  int zeros[3] = {0};\n  int c[5] = {[2] = 7};\n  int d[] = {4, 5, 6};\n  for (int i = 0; i < 5; i++) printf(\"%d \", a[i]);\n  printf(\"| %d | \", zeros[2]);\n  for (int i = 0; i < 5; i++) printf(\"%d \", c[i]);\n  printf(\"| %d\\n\", d[2]);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 2 0 0 0 | 0 | 0 0 7 0 0 | 6\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Finding the length",
+          "text": "An array does not store its own length. Inside the function that declares it, you can compute the count: `sizeof a` is the whole array in bytes and `sizeof a[0]` is one element, so `sizeof a / sizeof a[0]` is the number of elements. The result is a `size_t`, an unsigned type, so the loop counter is a size_t too. Do not write the number 6 in the loop: if the array grows, the loop follows. The program prints `6 items, sum 23`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int a[6] = {3, 1, 4, 1, 5, 9};\n  size_t n = sizeof a / sizeof a[0];\n  int sum = 0;\n  for (size_t i = 0; i < n; i++) sum += a[i];\n  printf(\"%zu items, sum %d\\n\", n, sum);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "6 items, sum 23\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "No bounds checking",
+          "text": "C never checks an index. Writing `a[6]` on a 6-element array compiles, and at run time the program touches memory that is not part of the array: it may crash, print garbage, change an unrelated variable, or appear to work. The C standard calls this undefined behaviour. Python raises IndexError and Java throws an exception; C trusts you. So keep every index in `0` to `length - 1`: write `i < n`, never `i <= n`. Off-by-one loops are among the most common C bugs."
+        },
+        {
+          "kind": "explain",
+          "title": "Two dimensions",
+          "text": "An array of arrays is a grid: `int grid[2][3]` has 2 rows of 3 ints, and `grid[1][0]` means row 1, column 0. The inner braces fill one row each. Memory holds the rows one after the other. A nested for loop visits every cell: the outer counter picks the row and the inner one the column. The program prints `4 3 21`: the first number of row 1, the last of row 0, and the sum of all six.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int grid[2][3] = {{1, 2, 3}, {4, 5, 6}};\n  int sum = 0;\n  for (int r = 0; r < 2; r++)\n    for (int c = 0; c < 3; c++) sum += grid[r][c];\n  printf(\"%d %d %d\\n\", grid[1][0], grid[0][2], sum);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "4 3 21\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Arrays and functions",
+          "text": "An array does not know its length, and neither does a function that receives it. So a function that takes an array also takes the count as another parameter, and `const` promises the function will not change the elements. The parameter `const int a[]` is explained fully in Chapter 1. The caller passes the array name `v`. The program prints `50`. Never compute the length inside the function from `sizeof`; that gives a wrong answer, as Chapter 1 shows.",
+          "code": "#include <stdio.h>\n\nint total(const int a[], int n) {\n  int sum = 0;\n  for (int i = 0; i < n; i++) sum += a[i];\n  return sum;\n}\n\nint main(void) {\n  int v[4] = {5, 10, 15, 20};\n  printf(\"%d\\n\", total(v, 4));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "50\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it and follow the loop: it starts with the first temperature as the best so far and replaces it whenever a later one is higher. The length is computed with sizeof, not typed in. Change the array to hold 7 values and run it again: nothing else needs to change.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "hottest 25 of 5\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Whole arrays cannot be assigned or compared: after `int b[3];`, the line `b = a;` is a compile error, and `a == b` does not compare contents. Copy element by element with a loop. And remember the index limit: for 5 elements, the last valid index is 4."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "An array is a fixed-size row of same-type elements; indexes run from 0 to length - 1.",
+            "Braces initialise: missing values become 0, `[2] = 7` picks an element, `sizeof a / sizeof a[0]` counts them.",
+            "C does not check indexes, and an array does not carry its length: pass the count to functions yourself."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Array declaration (indexing, size, multidimensional)",
+          "url": "https://en.cppreference.com/w/c/language/array"
+        },
+        {
+          "title": "cppreference (C): Array initialization",
+          "url": "https://en.cppreference.com/w/c/language/array_initialization"
+        },
+        {
+          "title": "cppreference (C): Subscript operator",
+          "url": "https://en.cppreference.com/w/c/language/operator_member_access"
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-memory-model",
+      "conceptId": "c-memory-model",
+      "mentalModel": "Memory is a row of numbered bytes. An object is some bytes at an address, and distinct variables occupy distinct bytes. Automatic objects (locals, parameters) live in a stack frame and die when the function returns; static objects (globals and static locals) live for the whole program; allocated objects live until freed. The stack is small, and the address of a dead local must never be used.",
+      "snippet": "#include <stdio.h>\n\nstatic int made = 0;\n\nint make_id(void) {\n  static int next = 100;\n  int local = next;\n  next++;\n  made++;\n  return local;\n}\n\nint main(void) {\n  int a = make_id();\n  int b = make_id();\n  printf(\"%d %d made %d\\n\", a, b, made);\n  return 0;\n}",
+      "gotcha": "A pointer to a dead object looks like any other pointer and may even seem to work. There is no garbage collector, so holding an address keeps nothing alive.",
+      "questionIds": [
+        "c-s1-memory-model-a",
+        "c-s1-memory-model-b",
+        "c-s1-memory-model-c",
+        "c-s1-memory-model-d",
+        "c-s1-memory-model-e",
+        "c-s1-memory-model-f",
+        "c-s1-memory-model-g"
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "100 101 made 2\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Two separate variables hold the same value. What does this print?",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int a = 1, b = 1;\n  printf(\"%d\\n\", &a == &b);\n  return 0;\n}",
+          "choices": [
+            "1",
+            "0",
+            "It does not compile"
+          ],
+          "correct": 1,
+          "reveal": "Memory is a row of numbered bytes. Each variable occupies its own bytes, so two different variables always have different addresses, even when their values are equal. `&a` means the address of a."
+        },
+        {
+          "kind": "explain",
+          "title": "Memory is numbered bytes",
+          "text": "Picture memory as a long row of boxes, each one byte, each with a number: its address. A variable is an object: a few bytes at some address. An int is 4 bytes here (the platform decides), so x and y below sit in different boxes even though both hold 7. `&x` is the address of x. The program prints `4`, then `1 0` (x is at its own address, not at y's), then `1` (the values are equal). In Python and Java a variable refers to an object; in C the variable is the bytes.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int x = 7;\n  int y = 7;\n  printf(\"%zu\\n\", sizeof x);\n  printf(\"%d %d\\n\", &x == &x, &x == &y);\n  printf(\"%d\\n\", x == y);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "4\n1 0\n1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Three lifetimes",
+          "text": "Every object lives for a limited time, its lifetime. Automatic objects (ordinary locals and parameters) are created when their block starts and die when it ends. Static objects (globals, and locals marked `static`) live for the whole program. Allocated objects, made with malloc in Chapter 2, live until you free them. In the program, `hits` and `total` survive between calls and `calls` starts again. It prints `1 1 1`, then `2 1 2`.",
+          "code": "#include <stdio.h>\n\nint hits = 0;\n\nvoid visit(void) {\n  int calls = 0;\n  static int total = 0;\n  hits++;\n  calls++;\n  total++;\n  printf(\"%d %d %d\\n\", hits, calls, total);\n}\n\nint main(void) {\n  visit();\n  visit();\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 1 1\n2 1 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Stack frames",
+          "text": "Each call to a function gets a block of memory called a frame, holding its parameters and automatic locals. Frames are stacked: a call adds one on top, and a return removes it, so its bytes are free to be reused by the next call. Recursion therefore gives every call its own n. The program prints `in 3`, `in 2`, `in 1`, then `out 1`, `out 2`, `out 3`: the calls wait on the stack and finish in reverse order.",
+          "code": "#include <stdio.h>\n\nvoid down(int n) {\n  if (n == 0) return;\n  printf(\"in %d\\n\", n);\n  down(n - 1);\n  printf(\"out %d\\n\", n);\n}\n\nint main(void) {\n  down(3);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "in 3\nin 2\nin 1\nout 1\nout 2\nout 3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Never return the address of a local",
+          "text": "When `bad` returns, its frame is gone, so the address of `n` points at storage that no longer belongs to n. Using it later is undefined behaviour: it may print the old 5, print garbage, or crash. clang warns [-Wreturn-stack-address], and the program below never calls `bad`, so it only prints `bad is never called`. Safe ways: return the value, return the address of a static or allocated object, or let the caller pass in the storage.",
+          "code": "#include <stdio.h>\n\nint *bad(void) {\n  int n = 5;\n  return &n;\n}\n\nint main(void) {\n  printf(\"bad is never called\\n\");\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "bad is never called\n",
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 11,
+                "severity": "warning",
+                "message": "address of stack memory associated with local variable 'n' returned"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The stack is small",
+          "text": "The stack holds all the frames, and it has a fixed size: about 512 KiB in the Inkling runner and often 8 MiB on Linux. A huge local array, or a recursion with no end, can use it all, and the program then crashes. This array of 100000 bytes is a fifth of that stack. Big buffers belong in static or allocated memory, and deep recursion can be replaced by a loop with a stack you manage yourself. The program prints `100000`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  char buf[100000];\n  printf(\"%zu\\n\", sizeof buf);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "100000\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it and compare the three kinds: `local` is a fresh automatic object on every call, `next` is a static local that keeps growing, and `made` is a file-level static that the function also updates. The two ids are 100 and 101, and made is 2.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "100 101 made 2\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A pointer to a dead object looks exactly like a good one: nothing marks it, and the program may still seem to work. Coming from Java or Python: there is no garbage collector, so nothing keeps an object alive because you still hold its address. When in doubt, ask where the bytes live and when their lifetime ends."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "An object is bytes at an address; each variable has its own bytes, so different variables have different addresses.",
+            "Automatic objects die at the end of their block, static ones live for the whole program, allocated ones until freed.",
+            "Never keep the address of a local after its function returns; the stack is small, so keep big buffers and deep recursion off it."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Storage duration and lifetime",
+          "url": "https://en.cppreference.com/w/c/language/storage_duration"
+        },
+        {
+          "title": "cppreference (C): Objects and alignment",
+          "url": "https://en.cppreference.com/w/c/language/object"
+        },
+        {
+          "title": "cppreference (C): Function definitions (parameters are local objects)",
+          "url": "https://en.cppreference.com/w/c/language/function_definition"
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-pointers",
+      "conceptId": "c-pointers",
+      "mentalModel": "A pointer is a variable holding an address. `&x` is the address of x and `*p` is the object p points to, for reading and writing. Copying a pointer copies the address, so two pointers can alias one object. NULL means \"points at nothing\" and must be checked before use. Passing addresses lets a function change the caller's variables.",
+      "snippet": "#include <stdio.h>\n\nvoid add_to(int *total, int n) {\n  if (total == NULL) return;\n  *total += n;\n}\n\nint main(void) {\n  int sum = 0;\n  add_to(&sum, 4);\n  add_to(&sum, 6);\n  add_to(NULL, 99);\n  printf(\"sum %d\\n\", sum);\n  return 0;\n}",
+      "gotcha": "An uninitialised pointer holds garbage, and following it is undefined behaviour. Initialise every pointer to an address or to NULL, and check pointer parameters before using them.",
+      "questionIds": [
+        "c-s1-pointers-a",
+        "c-s1-pointers-b",
+        "c-s1-pointers-c",
+        "c-s1-pointers-d",
+        "c-s1-pointers-e",
+        "c-s1-pointers-f",
+        "c-s1-pointers-g"
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "sum 10\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int x = 5;\n  int *p = &x;\n  *p = 9;\n  printf(\"%d\\n\", x);\n  return 0;\n}",
+          "choices": [
+            "5",
+            "9",
+            "An address"
+          ],
+          "correct": 1,
+          "reveal": "`p` holds the address of x. `*p = 9;` follows the address and stores 9 in the box it points to, which is x itself."
+        },
+        {
+          "kind": "explain",
+          "title": "& and *",
+          "text": "A pointer is a variable that holds an address. `int *p` declares p as a pointer to an int. `&x` gives the address of x, so `p = &x` makes p point at x. `*p` follows the pointer to the int itself, and works for reading and for writing. So the program changes x without naming it: it prints `15 15`, and then `1`, because p holds exactly &x. Unlike a Java reference or a Python name, a pointer is an ordinary value you can copy, compare and store.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int x = 10;\n  int *p = &x;\n  *p = *p + 5;\n  printf(\"%d %d\\n\", x, *p);\n  printf(\"%d\\n\", p == &x);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "15 15\n1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "NULL: pointing at nothing",
+          "text": "A pointer must point at something valid before you follow it. `NULL` is the value for \"points at nothing\"; it comes with `<stdio.h>` and `<stddef.h>`, and C23 adds the keyword `nullptr`. Test with `p == NULL` or `if (p)` before using `*p`. Following a NULL pointer is undefined behaviour: on a PC it usually crashes, and on this runner it silently reads address 0, so you cannot count on a crash to find the bug. The program prints `p is empty`, then `p -> 3`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int *p = NULL;\n  int v = 3;\n  if (p == NULL) printf(\"p is empty\\n\");\n  p = &v;\n  if (p != NULL) printf(\"p -> %d\\n\", *p);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "p is empty\np -> 3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Two pointers, one object",
+          "text": "Several pointers may hold the same address. Then they are aliases: a change through one is visible through the others and through the variable. The program writes 10 through a, then adds 5 through b, and all three ways of reading the object agree: it prints `15 15 15`. Copying a pointer (`b = a`) copies the address, not the object. When a function receives two pointers, the question \"could they be the same object?\" is often the key to a bug.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int x = 2;\n  int *a = &x;\n  int *b = &x;\n  *a = 10;\n  *b += 5;\n  printf(\"%d %d %d\\n\", x, *a, *b);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "15 15 15\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Pointer to pointer",
+          "text": "A pointer is an object too, so it has an address, and another pointer can hold it: `int **pp = &p` makes pp a pointer to a pointer to an int. `*pp` is p itself, and `**pp` is the int at the end of the chain. Assigning `*pp = &y` repoints p, while `**pp = 20` changes the int. This is how a function changes which object a caller's pointer refers to. The program prints `10 20 20`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int x = 1, y = 2;\n  int *p = &x;\n  int **pp = &p;\n  **pp = 10;\n  *pp = &y;\n  **pp = 20;\n  printf(\"%d %d %d\\n\", x, y, *p);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "10 20 20\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Out-parameters",
+          "text": "A function returns one value, but it can also fill in the caller's variables if you pass their addresses. The function writes through the pointers, and the caller reads the results afterwards. Pointer arguments are still copies, but copies of the address, so both sides refer to the same object. This is why scanf needs `&a`: it must know where to store. The program prints `3 2`, the quotient and remainder of 17 and 5.",
+          "code": "#include <stdio.h>\n\nvoid divmod(int a, int b, int *q, int *r) {\n  *q = a / b;\n  *r = a % b;\n}\n\nint main(void) {\n  int quo = 0, rem = 0;\n  divmod(17, 5, &quo, &rem);\n  printf(\"%d %d\\n\", quo, rem);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "3 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The classic swap",
+          "text": "Chapter 0 showed that a function cannot swap two ints it receives by value. With pointers it can: the function reads and writes through the addresses. `*a` and `*b` are the callers' variables; `t` is a temporary that holds one value while the other moves. The call must pass the addresses, `&x` and `&y`. The program prints `2 1`. Languages with references hide this step; in C you write the `&` and the `*` yourself.",
+          "code": "#include <stdio.h>\n\nvoid swap(int *a, int *b) {\n  int t = *a;\n  *a = *b;\n  *b = t;\n}\n\nint main(void) {\n  int x = 1, y = 2;\n  swap(&x, &y);\n  printf(\"%d %d\\n\", x, y);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "2 1\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it and follow `sum`: the first call adds 4, the second adds 6, and the third passes NULL, which the function checks for and ignores. Without that check, the third call would write through a pointer to nothing.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "sum 10\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`int *p;` creates a pointer with no value: it holds garbage, so following it is undefined behaviour. Always initialise a pointer, to an address or to NULL. In a declaration `int *a, b;` only a is a pointer; b is a plain int. Write one declaration per line to avoid that surprise."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`&x` is the address of x; `*p` is the object p points to; both reading and writing work through it.",
+            "Copying a pointer copies the address, so two pointers can alias one object; NULL means \"points at nothing\" and must be checked.",
+            "Pass addresses to let a function change the caller's variables (out-parameters, swap); `int **` points at a pointer."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Pointer declaration",
+          "url": "https://en.cppreference.com/w/c/language/pointer"
+        },
+        {
+          "title": "cppreference (C): Address-of and indirection operators",
+          "url": "https://en.cppreference.com/w/c/language/operator_member_access"
+        },
+        {
+          "title": "cppreference (C): NULL",
+          "url": "https://en.cppreference.com/w/c/types/NULL"
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-pointer-arith",
+      "conceptId": "c-pointer-arith",
+      "mentalModel": "In most expressions an array name decays to a pointer to its first element, and `a[i]` is defined as `*(a + i)`. Adding n to a pointer moves n whole elements; subtracting two pointers into the same array gives an element count (ptrdiff_t). A pointer may point at an element or one past the end, but not further, and one-past is never dereferenced. An array parameter is really a pointer, so its length is lost.",
+      "snippet": "#include <stdio.h>\n\nint main(void) {\n  int a[5] = {2, 4, 6, 8, 10};\n  int *p = a + 1;\n  int *end = a + 5;\n  int sum = 0;\n  while (p != end) {\n    sum += *p;\n    p++;\n  }\n  printf(\"sum %d, count %td\\n\", sum, end - (a + 1));\n  return 0;\n}",
+      "gotcha": "Looping while `p <= end` with the one-past pointer reads one element too many. Use `p != end` or `p < end`, and keep every pointer inside one array.",
+      "questionIds": [
+        "c-s1-pointer-arith-a",
+        "c-s1-pointer-arith-b",
+        "c-s1-pointer-arith-c",
+        "c-s1-pointer-arith-d",
+        "c-s1-pointer-arith-e",
+        "c-s1-pointer-arith-f",
+        "c-s1-pointer-arith-g",
+        "c-s1-pointer-arith-h"
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "sum 28, count 4\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int a[3] = {5, 6, 7};\n  int *p = a;\n  printf(\"%d\\n\", *(p + 2));\n  return 0;\n}",
+          "choices": [
+            "5",
+            "7",
+            "An address"
+          ],
+          "correct": 1,
+          "reveal": "`p + 2` is the address two elements after p, so `*(p + 2)` is the third element of the array, 7."
+        },
+        {
+          "kind": "explain",
+          "title": "An array name becomes a pointer",
+          "text": "In most expressions an array name turns into a pointer to its first element; this is called decay. The subscript is defined on top of that: `a[i]` means `*(a + i)`. So all three forms below read the second element, and `p[1]` works on a pointer exactly as on the array. The program prints `20 20 20`. Python and Java arrays know their length and check indexes; a C array is only a run of elements, and a pointer into it has neither.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int a[3] = {10, 20, 30};\n  int *p = a;\n  printf(\"%d %d %d\\n\", a[1], *(a + 1), p[1]);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "20 20 20\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Adding to a pointer moves whole elements",
+          "text": "Adding 1 to a pointer moves it to the next element, whatever the element size: for an `int *` it moves by `sizeof(int)` bytes, for a `char *` by 1. C does the scaling for you, so `p + 3` is three elements ahead. That makes a pointer loop natural: start at the first element and stop at `a + 4`, the address just after the last one. The program adds 3, 5, 7 and 9 and prints `24`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int a[4] = {3, 5, 7, 9};\n  int sum = 0;\n  for (int *q = a; q < a + 4; q++) {\n    sum += *q;\n  }\n  printf(\"%d\\n\", sum);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "24\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Subtracting, and one past the end",
+          "text": "Two pointers into the same array can be subtracted; the result is the number of elements between them, of type `ptrdiff_t`, printed with `%td`. A pointer may point at any element or one past the last (`a + 5` for five elements), and you may compare it, but you must not follow the one-past pointer. Going further, or before the first element, is undefined behaviour even if you never follow it. The program prints `4 5`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int a[5] = {0};\n  int *first = a;\n  int *last = a + 4;\n  int *end = a + 5;\n  printf(\"%td %td\\n\", last - first, end - first);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "4 5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Array parameters are pointers",
+          "text": "A parameter written like an array, `const int a[4]`, is really a pointer, `const int *a`. The 4 is ignored. So inside the function `sizeof a` is the size of a pointer, not of the array, and clang warns [-Wsizeof-array-argument]. The length is lost, which is why functions take a separate count. The program prints `4` from main, where the array is known, and `1` because inside show the sizes of `a` and `const int *` are equal.",
+          "code": "#include <stdio.h>\n\nvoid show(const int a[4]) {\n  printf(\"%d\\n\", sizeof a == sizeof(const int *));\n}\n\nint main(void) {\n  int v[4] = {1, 2, 3, 4};\n  printf(\"%zu\\n\", sizeof v / sizeof v[0]);\n  show(v);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "4\n1\n",
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 25,
+                "severity": "warning",
+                "message": "sizeof on array function parameter will return size of 'const int *' instead of 'const int[4]'"
+              },
+              {
+                "line": 3,
+                "col": 21,
+                "severity": "note",
+                "message": "declared here"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Pointers to arrays and 2-D arrays",
+          "text": "A 2-D array is an array of rows. Passing it to a function decays to a pointer to its first row, so the parameter must give the row length: `int m[][3]` means `int (*m)[3]`, a pointer to an array of 3 ints. The parentheses matter: `int *m[3]` would be 3 pointers. A variable of that type can walk the rows too, so `row[1][2]` is row 1, column 2. The program prints `6 21`.",
+          "code": "#include <stdio.h>\n\nint total(int m[][3], int rows) {\n  int s = 0;\n  for (int r = 0; r < rows; r++)\n    for (int c = 0; c < 3; c++) s += m[r][c];\n  return s;\n}\n\nint main(void) {\n  int grid[2][3] = {{1, 2, 3}, {4, 5, 6}};\n  int (*row)[3] = grid;\n  printf(\"%d %d\\n\", row[1][2], total(grid, 2));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "6 21\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Valid pointer arithmetic",
+          "text": "Keep every pointer inside one array or one past its end; compare or subtract pointers only when they point into the same array. Use `ptrdiff_t` for a difference and `uintptr_t` (from `<stdint.h>`) when you must turn a pointer into an integer and back; an `int` may be too small. The program subtracts &a[1] from &a[4], round-trips a pointer through uintptr_t and compares two element addresses. It prints `3 1 1`.",
+          "code": "#include <stdio.h>\n#include <stddef.h>\n#include <stdint.h>\n\nint main(void) {\n  int a[5] = {1, 2, 3, 4, 5};\n  ptrdiff_t d = &a[4] - &a[1];\n  uintptr_t bits = (uintptr_t)&a[2];\n  int *back = (int *)bits;\n  printf(\"%td %d %d\\n\", d, back == &a[2], &a[3] > &a[1]);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "3 1 1\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it and trace `p`: it starts at the second element and stops when it equals `end`, one past the last. The sum covers 4, 6, 8 and 10, and the pointer difference gives the count.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "sum 28, count 4\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Comparing with `<=` against the one-past pointer, or looping while `p <= end`, reads one element too many. Prefer `p != end` or `p < end`. Coming from Java or Python: `for x in list` hides all of this; in C the loop bounds are yours to get right, and nothing checks them."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`a[i]` is `*(a + i)`; an array name decays to a pointer to its first element, and an array parameter is just a pointer.",
+            "Adding n to a pointer moves n elements; subtracting pointers gives a `ptrdiff_t` count; one past the end is allowed but not followable.",
+            "A 2-D array parameter needs the row length (`int m[][3]`); use `uintptr_t` for pointer-to-integer round trips."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Arithmetic operators: pointer arithmetic",
+          "url": "https://en.cppreference.com/w/c/language/operator_arithmetic"
+        },
+        {
+          "title": "cppreference (C): ptrdiff_t",
+          "url": "https://en.cppreference.com/w/c/types/ptrdiff_t"
+        },
+        {
+          "title": "cppreference (C): Arrays: array-to-pointer conversion",
+          "url": "https://en.cppreference.com/w/c/language/array"
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-pointer-decls",
+      "conceptId": "c-pointer-decls",
+      "mentalModel": "Read a declaration from the name outward: right first (arrays and function parentheses), then left (`*` means pointer to). Parentheses change the order, so `int *a[3]` is an array of pointers and `int (*a)[3]` a pointer to an array. `const T *p` fixes the data, `T *const p` fixes the pointer. `typedef` names a type, which makes function-pointer declarations readable.",
+      "snippet": "#include <stdio.h>\n\nint main(void) {\n  int n = 5;\n  const int *reader = &n;\n  int *const fixed = &n;\n  *fixed = 6;\n  printf(\"%d %d\\n\", *reader, *fixed);\n  return 0;\n}",
+      "gotcha": "To tell the two const forms apart, find the star: const on its left fixes the data, const on its right fixes the pointer.",
+      "questionIds": [
+        "c-s1-pointer-decls-a",
+        "c-s1-pointer-decls-b",
+        "c-s1-pointer-decls-c",
+        "c-s1-pointer-decls-d",
+        "c-s1-pointer-decls-e",
+        "c-s1-pointer-decls-f"
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "6 6\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What is `p` in `const char *p`?",
+          "choices": [
+            "A constant pointer to char",
+            "A pointer to a char that cannot be changed through p",
+            "A pointer to a constant pointer"
+          ],
+          "correct": 1,
+          "reveal": "Read it from the name outward: p is a pointer to const char. The characters are read-only through p, but p itself may point somewhere else."
+        },
+        {
+          "kind": "explain",
+          "title": "Read declarations from the name outward",
+          "text": "Start at the name, then read right (array `[]` or function `()`) before left (`*` is \"pointer to\"). `int *a[3]` : a is an array of 3 pointers to int. `int (*b)[3]` : the parentheses bind `*` to b first, so b is a pointer to an array of 3 ints. The program stores three addresses in a, points b at a row, and prints `2 9`. Without the parentheses you have the other type; this one detail separates arrays of pointers from pointers to arrays.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int x = 1, y = 2, z = 3;\n  int *a[3] = {&x, &y, &z};\n  int row[3] = {7, 8, 9};\n  int (*b)[3] = &row;\n  printf(\"%d %d\\n\", *a[1], (*b)[2]);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "2 9\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "const: which thing is fixed?",
+          "text": "`const` applies to what is on its left (or to the type, if nothing is). `const int *a` : a points to an int you may not change through a, but a may move. `int *const b` : b is fixed to one address, but the int it points at can change. `const int *const c` fixes both. In the program a is moved to w and b writes 5 into v, so it prints `2 5`. A `const char *` parameter promises the function will not modify the string.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int v = 1, w = 2;\n  const int *a = &v;\n  int *const b = &v;\n  a = &w;\n  *b = 5;\n  printf(\"%d %d\\n\", *a, *b);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "2 5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "char ** and argv",
+          "text": "A `char *` points at the first char of a string, and a `char **` points at a char pointer, so it names a list of strings. This is the type of `argv` in `main(int argc, char **argv)`, the same as `char *argv[]`. `pp[0]` is the first string and `*(pp + 1)` is the second. Both are char pointers, so printf prints them with `%s`. The next lesson explains strings; here, only the type matters. The program prints `ann bo`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  char *names[] = {\"ann\", \"bo\"};\n  char **pp = names;\n  printf(\"%s %s\\n\", pp[0], *(pp + 1));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "ann bo\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "typedef and function pointers",
+          "text": "`typedef` gives a name to a type, so the type is easier to write and read. A function has an address too, and a function pointer stores it: `int (*f)(int, int)` is a pointer to a function taking two ints and returning an int. The typedef `binop` names that whole type. A table of functions, as in the program, picks behaviour by index; interpreters and callbacks are built this way. The program prints `7 12`.",
+          "code": "#include <stdio.h>\n\ntypedef int (*binop)(int, int);\n\nint add(int a, int b) { return a + b; }\nint mul(int a, int b) { return a * b; }\n\nint main(void) {\n  binop ops[2] = {add, mul};\n  printf(\"%d %d\\n\", ops[0](3, 4), ops[1](3, 4));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "7 12\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Reading a harder declaration",
+          "text": "Apply the same rule step by step to `int *(*pf)(int)`. The name is pf. The `*` inside the first parentheses makes it a pointer. The `(int)` after that makes it a function taking an int. The `int *` at the start is what the function returns. So pf is a pointer to a function taking an int and returning a pointer to int. The program calls get through pf, follows the returned pointer and prints `42`. Write complex types with typedef.",
+          "code": "#include <stdio.h>\n\nstatic int v = 42;\n\nint *get(int n) {\n  (void)n;\n  return &v;\n}\n\nint main(void) {\n  int *(*pf)(int) = get;\n  printf(\"%d\\n\", *pf(0));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "42\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it and say which of the two pointers can change the int and which can move. Then try `reader = NULL;` (allowed) and `fixed = NULL;` (a compile error) to see which const is which.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "6 6\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`const char *p` and `char const *p` mean the same thing; `char *const p` is different. If you cannot tell, find the `*`: const to its left fixes the pointed-to data, const to its right fixes the pointer. Coming from Java: `final` fixes the variable (like `char *const`), not the object (the data)."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Read a declaration from the name: right first (`[]`, `()`), then left; parentheses change the order.",
+            "`const T *p` fixes the data, `T *const p` fixes the pointer; `char **` is a pointer to a char pointer, as in argv.",
+            "`typedef` names a type; `int (*f)(int)` is a function pointer, and a typedef makes it readable."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Declarations",
+          "url": "https://en.cppreference.com/w/c/language/declarations"
+        },
+        {
+          "title": "cppreference (C): typedef",
+          "url": "https://en.cppreference.com/w/c/language/typedef"
+        },
+        {
+          "title": "cppreference (C): Pointers and const",
+          "url": "https://en.cppreference.com/w/c/language/pointer"
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-strings",
+      "conceptId": "c-strings",
+      "mentalModel": "A C string is a char array whose end is marked by the character `\\0`, so it needs length + 1 bytes and nothing carries its length. String literals are read-only: point to them with `const char *` and copy into a `char[]` to edit. `==` on strings compares addresses; use strcmp. Prefer snprintf (and check its return) to strcpy and strcat, parse numbers with strtol, and remember the library counts bytes, not characters.",
+      "snippet": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n  char name[16] = \"Ada\";\n  size_t len = strlen(name);\n  name[len] = '!';\n  name[len + 1] = '\\0';\n  printf(\"%s has %zu letters, array holds %zu\\n\", name, len, sizeof name);\n  return 0;\n}",
+      "gotcha": "Without the \\0 marker a string has no end, and every library function reads on into whatever memory follows. Always leave room for it.",
+      "questionIds": [
+        "c-s1-strings-a",
+        "c-s1-strings-b",
+        "c-s1-strings-c",
+        "c-s1-strings-d",
+        "c-s1-strings-e",
+        "c-s1-strings-f",
+        "c-s1-strings-g",
+        "c-s1-strings-h"
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "Ada! has 3 letters, array holds 16\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n  char s[] = \"hi\";\n  printf(\"%zu\\n\", sizeof s);\n  return 0;\n}",
+          "choices": [
+            "2",
+            "3",
+            "4"
+          ],
+          "correct": 1,
+          "reveal": "A C string is an array of chars that ends with a `\\0` character. \"hi\" needs h, i and the terminator: 3 chars."
+        },
+        {
+          "kind": "explain",
+          "title": "A string is a char array ending in \\0",
+          "text": "C has no string type. A string is an array of chars whose end is marked by the character `\\0` (NUL, the value 0). `strlen` counts the chars before it, so the array needs length + 1 bytes. `\"hi\"` makes a 3-byte array, and the two arrays below are identical. The program prints `3 2 1`, then `hi hi`. Because the end is only a marker, a string with no `\\0` runs on into whatever memory follows. Python and Java strings carry their length; C strings do not.",
+          "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n  char a[] = \"hi\";\n  char b[] = {'h', 'i', '\\0'};\n  printf(\"%zu %zu %d\\n\", sizeof a, strlen(a), a[2] == '\\0');\n  printf(\"%s %s\\n\", a, b);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "3 2 1\nhi hi\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Literals are read-only",
+          "text": "A string literal such as `\"hello\"` is stored by the compiler, and changing it is undefined behaviour. Declare a pointer to it as `const char *`. To get text you may edit, copy it into your own array: `char buf[] = \"hello\"` creates a writable copy. Here the copy is changed to Jello and the literal is untouched. The program prints `Jello hello`. Writing through `char *p = \"hello\"` compiles in C but may crash or be silently ignored.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  const char *msg = \"hello\";\n  char buf[] = \"hello\";\n  buf[0] = 'J';\n  printf(\"%s %s\\n\", buf, msg);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "Jello hello\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Searching and comparing",
+          "text": "`strlen(s)` counts chars. `strcmp(a, b)` returns 0 when equal, a negative number when a sorts first and a positive number otherwise; it is never a plain true/false, and `==` on strings compares addresses, not text. `strchr(s, c)` finds the first char and `strstr(s, t)` the first substring, both returning NULL when absent. The program prints `value`, then `1 1`, then `9`. Include `<string.h>` for all of these.",
+          "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n  const char *s = \"key=value\";\n  const char *eq = strchr(s, '=');\n  printf(\"%s\\n\", eq + 1);\n  printf(\"%d %d\\n\", strcmp(\"abc\", \"abd\") < 0, strstr(s, \"zz\") == NULL);\n  printf(\"%zu\\n\", strlen(s));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "value\n1 1\n9\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Copying without overflowing",
+          "text": "`strcpy` and `strcat` write until the source ends, whatever the destination size: an overflow is a classic bug. `strncpy` may leave the result without a `\\0`. The safe choice is `snprintf(buf, size, format, ...)`: it never writes more than size bytes, always ends with `\\0`, and returns the length the full text needed. If that is not less than size, the text was cut. Here \"item-12345\" is 10 chars in an 8-byte buffer. The program prints `item-12 10`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  char buf[8];\n  int n = snprintf(buf, sizeof buf, \"%s-%d\", \"item\", 12345);\n  printf(\"%s %d\\n\", buf, n);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "item-12 10\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Bytes, characters and ctype",
+          "text": "`memcpy`, `memset` and `memcmp` work on a count of bytes, not on strings. `<ctype.h>` tests chars: `isdigit`, `isalpha`, `tolower`; cast the char to `unsigned char` first. A char is a small integer, so `d[i] - '0'` turns a digit char into its value. The program adds the digits of \"a1b22\" and fills z with three x chars: it prints `5 xxx`. Letters are in order in ASCII, but do not rely on it for anything but digits.",
+          "code": "#include <stdio.h>\n#include <ctype.h>\n#include <string.h>\n\nint main(void) {\n  char d[] = \"a1b22\";\n  int sum = 0;\n  for (int i = 0; d[i] != '\\0'; i++) {\n    if (isdigit((unsigned char)d[i])) sum += d[i] - '0';\n  }\n  char z[4];\n  memset(z, 'x', 3);\n  z[3] = '\\0';\n  printf(\"%d %s\\n\", sum, z);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "5 xxx\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Parsing numbers",
+          "text": "`strtol(text, &end, 10)` turns text into a long. It stores in `end` where it stopped, so `end == text` means no digits were found, and a non-empty `*end` means leftover text. `atoi` cannot report either problem; avoid it. A full check also sets `errno` to 0 first and tests for ERANGE afterwards (from `<errno.h>`). `strtod` does the same for doubles. The program prints `42 [abc]`, then `0 1` for the text \"xyz\".",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n  const char *in = \"42abc\";\n  char *end;\n  long v = strtol(in, &end, 10);\n  printf(\"%ld [%s]\\n\", v, end);\n  in = \"xyz\";\n  v = strtol(in, &end, 10);\n  printf(\"%ld %d\\n\", v, end == in);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "42 [abc]\n0 1\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it and see that `sizeof name` is the whole array (16) while `strlen` stops at the \\0. The program overwrites the old \\0 with an exclamation mark and writes a new \\0 after it.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "Ada! has 3 letters, array holds 16\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "The C library counts bytes, not characters. The accented letter in \"caf\\xc3\\xa9\" is two bytes in UTF-8, so strlen reports 5 for a 4-letter word, and isalpha cannot judge such bytes. Python and Java count characters and handle encoding for you; here a \\0 byte inside the text also ends it early. The program prints `5`.",
+          "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n  printf(\"%zu\\n\", strlen(\"caf\\xc3\\xa9\"));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "5\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A string is a char array ending in `\\0`; it needs length + 1 bytes, and `==` compares addresses, so use strcmp.",
+            "Literals are read-only: use `const char *` for them and a `char[]` copy to edit; prefer snprintf to strcpy and strcat and check its return.",
+            "strtol with endptr reports bad input where atoi cannot; strlen counts bytes, not characters."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Null-terminated byte strings",
+          "url": "https://en.cppreference.com/w/c/string/byte"
+        },
+        {
+          "title": "cppreference (C): strtol",
+          "url": "https://en.cppreference.com/w/c/string/byte/strtol"
+        },
+        {
+          "title": "cppreference (C): snprintf",
+          "url": "https://en.cppreference.com/w/c/io/fprintf"
+        },
+        {
+          "title": "cppreference (C): String literals",
+          "url": "https://en.cppreference.com/w/c/language/string_literal"
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-structs",
+      "conceptId": "c-structs",
+      "mentalModel": "A struct groups named members into one object. `.` reaches a member of an object and `->` a member through a pointer. Assignment copies every member: arrays inside are copied, but a pointer member is copied as an address, so the copy shares what it points to (a shallow copy). A struct may hold a pointer to its own type, which is how linked nodes are built. Padding makes sizeof larger than the sum of the members.",
+      "snippet": "#include <stdio.h>\n\nstruct rect {\n  int w;\n  int h;\n};\n\nint area(struct rect r) {\n  r.w += 1;\n  return r.w * r.h;\n}\n\nint main(void) {\n  struct rect r = {.w = 3, .h = 4};\n  printf(\"%d %d\\n\", area(r), r.w);\n  return 0;\n}",
+      "gotcha": "A shallow copy shares whatever its pointers reach, so two structs can control the same memory. Never compare structs with memcmp: padding bytes have no defined values.",
+      "questionIds": [
+        "c-s1-structs-a",
+        "c-s1-structs-b",
+        "c-s1-structs-c",
+        "c-s1-structs-d",
+        "c-s1-structs-e",
+        "c-s1-structs-f",
+        "c-s1-structs-g"
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "16 3\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "#include <stdio.h>\n\nstruct pt {\n  int x;\n  int y;\n};\n\nint main(void) {\n  struct pt a = {1, 2};\n  struct pt b = a;\n  b.x = 9;\n  printf(\"%d %d\\n\", a.x, b.x);\n  return 0;\n}",
+          "choices": [
+            "1 9",
+            "9 9",
+            "1 1"
+          ],
+          "correct": 0,
+          "reveal": "A struct assignment copies all the members into the new object. After that a and b are independent: changing b.x does not touch a.x."
+        },
+        {
+          "kind": "explain",
+          "title": "Members and initialisers",
+          "text": "A struct groups named members of different types into one object. `struct point { int x; int y; };` is a new type; `struct point p` makes an object with two ints, and `p.x` reads one member. Initialise with braces in order, or by name with designated initialisers, which are clearer and let you skip members: any member you leave out becomes 0. The program prints `3 4 1 8`. Unlike a Java class, a struct has no methods, no hidden header and no references; it is just its members.",
+          "code": "#include <stdio.h>\n\nstruct point {\n  int x;\n  int y;\n};\n\nint main(void) {\n  struct point p = {3, 4};\n  struct point q = {.y = 8, .x = 1};\n  printf(\"%d %d %d %d\\n\", p.x, p.y, q.x, q.y);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "3 4 1 8\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Pointers to structs and ->",
+          "text": "To change a struct in a function, pass its address. Through a pointer, `p->x` means `(*p).x` : follow the pointer, then take the member. Both forms appear in the program. Passing a pointer also avoids copying a large struct on every call. Use `.` on a struct object and `->` on a pointer to one; mixing them up is a compile error. The program moves the point by 9 in both directions and prints `10 11`.",
+          "code": "#include <stdio.h>\n\nstruct point {\n  int x;\n  int y;\n};\n\nvoid move(struct point *p, int dx) {\n  p->x += dx;\n  (*p).y += dx;\n}\n\nint main(void) {\n  struct point a = {1, 2};\n  move(&a, 9);\n  printf(\"%d %d\\n\", a.x, a.y);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "10 11\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Copies are shallow",
+          "text": "Assigning a struct copies every member, byte for byte. That includes an array member, which is copied whole. But a pointer member is copied as an address, so the original and the copy still point at the same object: this is a shallow copy. In the program, b gets its own id, but both boxes share n. It prints `1 2 5`. In Java the assignment would share the whole object; in C only what a pointer reaches is shared.",
+          "code": "#include <stdio.h>\n\nstruct box {\n  int id;\n  int *count;\n};\n\nint main(void) {\n  int n = 1;\n  struct box a = {1, &n};\n  struct box b = a;\n  b.id = 2;\n  *b.count = 5;\n  printf(\"%d %d %d\\n\", a.id, b.id, *a.count);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 2 5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Arrays of structs and nested structs",
+          "text": "Structs can sit in arrays and inside other structs. `inv[1].name` is the name member of the second element, and `sizeof inv / sizeof inv[0]` counts elements as for any array. A struct may contain another struct by value: `struct line { struct point a, b; };` and `l.a.x` reaches in. The program adds the quantities and prints `bolt 8`. A struct cannot contain itself by value, but it can contain a pointer to its own type, which the next part uses.",
+          "code": "#include <stdio.h>\n\nstruct item {\n  const char *name;\n  int qty;\n};\n\nint main(void) {\n  struct item inv[] = {{\"nut\", 5}, {\"bolt\", 3}};\n  int total = 0;\n  for (size_t i = 0; i < sizeof inv / sizeof inv[0]; i++) total += inv[i].qty;\n  printf(\"%s %d\\n\", inv[1].name, total);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "bolt 8\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Self-referential nodes",
+          "text": "A struct may hold a pointer to its own type. That is the building block of linked lists and trees: each node holds a value and the address of the next node. The last node's `next` is NULL. This list has three nodes, built here on the stack so that nothing needs malloc yet. The loop starts at the first node, follows `next`, and stops at NULL. The program prints `1 2 3`.",
+          "code": "#include <stdio.h>\n\nstruct node {\n  int value;\n  struct node *next;\n};\n\nint main(void) {\n  struct node c = {3, NULL};\n  struct node b = {2, &c};\n  struct node a = {1, &b};\n  for (struct node *p = &a; p != NULL; p = p->next) printf(\"%d \", p->value);\n  printf(\"\\n\");\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 2 3 \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Padding",
+          "text": "The compiler may insert unused bytes between members so each one sits at an address it likes; that is padding. So `sizeof` a struct can be larger than the sum of its members, and member order changes it. On this runner the loose layout takes 12 bytes and the tight one 8, and the program prints `12 8`; other platforms may differ, but never rely on a layout. Do not compare structs with memcmp: the padding bytes have no defined values.",
+          "code": "#include <stdio.h>\n\nstruct loose { char a; int b; char c; };\nstruct tight { int b; char a; char c; };\n\nint main(void) {\n  printf(\"%zu %zu\\n\", sizeof(struct loose), sizeof(struct tight));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "12 8\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it and see that area changes its own copy of r: the width becomes 4 inside area, so the area is 16, while main still sees 3. Pass a pointer if the function should change the original.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "16 3\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A struct copy shares whatever its pointers reach, so two structs can silently control the same memory, and freeing it twice (Chapter 2) is a bug. Also write `struct point` in full, or add `typedef struct point point;`: the tag alone is not a type name in C. Coming from Java: no struct is ever a reference, unless you take its address."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A struct is a group of named members; `.` reaches a member of an object and `->` a member through a pointer.",
+            "Assignment copies the members (shallow): arrays inside are copied, pointers are shared; designated initialisers name members.",
+            "Self-referential structs use a pointer to their own type; padding makes sizeof larger than the sum, so never compare structs with memcmp."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Struct declaration (padding, copying)",
+          "url": "https://en.cppreference.com/w/c/language/struct"
+        },
+        {
+          "title": "cppreference (C): Struct initialization",
+          "url": "https://en.cppreference.com/w/c/language/struct_initialization"
+        },
+        {
+          "title": "cppreference (C): Member access operators",
+          "url": "https://en.cppreference.com/w/c/language/operator_member_access"
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-enums-unions",
+      "conceptId": "c-enums-unions",
+      "mentalModel": "Enum constants are named ints: the first is 0, and each next one is the previous plus one unless you write a value. A final COUNT constant sizes name tables and loops. Flag enums give each option one bit, so `|` sets, `&` tests and `&= ~` clears. A union stores its members in the same bytes, so it holds one at a time; a tagged union pairs it with an enum tag in a struct and checks the tag before reading.",
+      "snippet": "#include <stdio.h>\n\nenum size { SMALL = 1, MEDIUM = 5, LARGE, SIZE_COUNT };\n\nint main(void) {\n  printf(\"%d %d %d\\n\", SMALL, MEDIUM, LARGE);\n  printf(\"%d\\n\", SIZE_COUNT);\n  return 0;\n}",
+      "gotcha": "An enum value is only an int, so nothing stops a variable from holding a number outside the list. Validate values from outside, and always check the tag of a union.",
+      "questionIds": [
+        "c-s1-enums-unions-a",
+        "c-s1-enums-unions-b",
+        "c-s1-enums-unions-c",
+        "c-s1-enums-unions-d",
+        "c-s1-enums-unions-e",
+        "c-s1-enums-unions-f"
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "1 5 6\n7\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "#include <stdio.h>\n\nenum color { RED, GREEN = 5, BLUE };\n\nint main(void) {\n  printf(\"%d %d %d\\n\", RED, GREEN, BLUE);\n  return 0;\n}",
+          "choices": [
+            "0 1 2",
+            "0 5 6",
+            "0 5 5"
+          ],
+          "correct": 1,
+          "reveal": "Enumerators are named int constants. The first is 0, a value you write sets that one, and each enumerator after it is one more than the one before."
+        },
+        {
+          "kind": "explain",
+          "title": "Enums, COUNT and name tables",
+          "text": "An enum defines named integer constants: `enum color { RED, GREEN, BLUE }` makes RED 0, GREEN 1 and BLUE 2. They are plain ints. A final `COLOR_COUNT` constant then equals the number of real values, so it can size a table and bound a loop. A name table indexed by the enum, built with designated initialisers `[RED] = \"red\"`, keeps names and values in step even if you reorder the enum. The program prints `0=red 1=green 2=blue`.",
+          "code": "#include <stdio.h>\n\nenum color { RED, GREEN, BLUE, COLOR_COUNT };\n\nstatic const char *names[COLOR_COUNT] = {\n  [RED] = \"red\", [GREEN] = \"green\", [BLUE] = \"blue\"\n};\n\nint main(void) {\n  for (int c = 0; c < COLOR_COUNT; c++) printf(\"%d=%s \", c, names[c]);\n  printf(\"\\n\");\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "0=red 1=green 2=blue \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "switch over an enum",
+          "text": "A switch on an enum value reads clearly, and clang warns [-Wswitch] when a case for one of the constants is missing, which flags every switch you forgot to extend after adding a value. Keep that warning working: a `default:` branch would silence it. The enum type does not stop you from passing 7, so keep a return after the switch for values outside the list. The program prints `calm cool`. The size of an enum type is up to the compiler, so never rely on it.",
+          "code": "#include <stdio.h>\n\nenum color { RED, GREEN, BLUE };\n\nconst char *mood(enum color c) {\n  switch (c) {\n    case RED: return \"warm\";\n    case GREEN: return \"calm\";\n    case BLUE: return \"cool\";\n  }\n  return \"?\";\n}\n\nint main(void) {\n  printf(\"%s %s\\n\", mood(GREEN), mood(BLUE));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "calm cool\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Flag enums",
+          "text": "To store several yes/no options in one number, give each constant its own bit: 1, 2, 4, 8. Then `|` sets bits, `&` tests them, and `&= ~x` clears one (`~` flips every bit). Each of these works on a whole number bit by bit. Here f starts with read and exec, gains write and loses read, leaving write and exec. Test with `(f & P_EXEC) != 0`. The program prints `6 1`. Use unsigned for the flag variable, since bit operations on signed numbers are error-prone.",
+          "code": "#include <stdio.h>\n\nenum perm { P_READ = 1, P_WRITE = 2, P_EXEC = 4 };\n\nint main(void) {\n  unsigned f = P_READ | P_EXEC;\n  f |= P_WRITE;\n  f &= ~(unsigned)P_READ;\n  printf(\"%u %d\\n\", f, (f & P_EXEC) != 0);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "6 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Unions overlap their members",
+          "text": "A union holds one of several members, all stored in the same bytes. Writing one member replaces the others. Its size is at least that of the largest member. Reading the member you wrote last is always fine; reading another one reinterprets the same bytes, so the result depends on the platform. In the program, the double is written last, so reading it is right. It prints `2.5 1`. Use a union to save space when only one alternative is in use at a time.",
+          "code": "#include <stdio.h>\n\nunion num {\n  int i;\n  double d;\n};\n\nint main(void) {\n  union num u;\n  u.i = 5;\n  u.d = 2.5;\n  printf(\"%.1f %d\\n\", u.d, sizeof(union num) == sizeof(double));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "2.5 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Tagged unions",
+          "text": "A union cannot tell you which member is valid. So put it in a struct beside an enum tag that records the choice, and test the tag before reading. This pattern, a tagged union, is how C represents values that can be one of several kinds: tokens, JSON values, interpreter objects. The program stores an int in a and a double in b, and show reads the right member of each: it prints `int 7`, then `double 2.5`. Rust and Java call this a sum type or a variant.",
+          "code": "#include <stdio.h>\n\nenum kind { K_INT, K_DBL };\nstruct value {\n  enum kind kind;\n  union { int i; double d; } as;\n};\n\nvoid show(struct value v) {\n  if (v.kind == K_INT) printf(\"int %d\\n\", v.as.i);\n  else printf(\"double %.1f\\n\", v.as.d);\n}\n\nint main(void) {\n  struct value a = {K_INT, {.i = 7}};\n  struct value b = {K_DBL, {.d = 2.5}};\n  show(a);\n  show(b);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "int 7\ndouble 2.5\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it and check the numbers against the rule: SMALL is 1, MEDIUM is written as 5, LARGE follows as 6, and SIZE_COUNT as the last constant becomes 7. A COUNT only works as the last entry.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 5 6\n7\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "An enum constant is only an int: nothing stops `enum color c = 42;`, and a COUNT entry is itself a valid-looking value. Validate values that come from outside. Coming from Java: an enum here is not an object, has no name() method, and does not compare as a type. A tagged union is only as safe as your habit of checking the tag."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Enum constants are ints starting at 0 and counting up; a final COUNT sizes tables, and designated initialisers keep name tables in step.",
+            "Flag enums give each option one bit; `|` sets, `&` tests, `&= ~` clears. Use -Wswitch to find a forgotten case.",
+            "A union shares its bytes between members; pair it with an enum tag in a struct and check the tag before reading."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Enumerations",
+          "url": "https://en.cppreference.com/w/c/language/enum"
+        },
+        {
+          "title": "cppreference (C): Unions",
+          "url": "https://en.cppreference.com/w/c/language/union"
+        },
+        {
+          "title": "cppreference (C): Bitwise operators",
+          "url": "https://en.cppreference.com/w/c/language/operator_arithmetic"
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "c-s1-run-a",
+      "conceptIds": [
+        "c-run"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "This program has four printf calls. What does it print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  printf(\"Red \");\n  printf(\"Green\\n\");\n  printf(\"Blue\");\n  printf(\"\\n\");\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Look for every \\n: only it ends a line."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-run-b",
+      "conceptIds": [
+        "c-run"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which of these stops a C program from running at all?",
+      "choices": [
+        "A warning about an unused variable",
+        "A compile error, such as a missing semicolon",
+        "Text written to stderr",
+        "main returning 0"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Which problem means clang produces no program?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-run-c",
+      "conceptIds": [
+        "c-run"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The runner shows `main.c:4:31: error: expected ';' after expression` and no output. Which line must change? Repair it so the program prints `sum is 9`.\n```c\n#include <stdio.h>\n\nint main(void) {\n  printf(\"sum is %d\\n\", 4 + 5)\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "The ; belongs at the end of the statement that the error names."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-run-d",
+      "conceptIds": [
+        "c-run"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What exit code does the runner show for this program?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int failures = 2;\n  printf(\"failures: %d\\n\", failures);\n  return failures;\n}\n```",
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "The exit code is the value main returns."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-run-e",
+      "conceptIds": [
+        "c-run"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A learner runs four programs. In which case did the program start running and was then stopped by a fault?",
+      "choices": [
+        "main.c:4:3: error: use of undeclared identifier 'total'",
+        "undefined symbol: helper",
+        "warning: unused variable 'n', then the normal output",
+        "Two lines of output, then a trap reported by the runner"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "A compile error or link error means no program was made, so nothing started."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-run-f",
+      "conceptIds": [
+        "c-run"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The runner compiles this program with a warning: `format specifies type 'int' but the argument has type 'double'`. The program should print 15. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n\nint main(void) {\n  int boxes = 5;\n  printf(\"%d\\n\", boxes * 3.0);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "3.0 makes the product a double, but %d expects an int."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-run-g",
+      "conceptIds": [
+        "c-run"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The runner shows stdout and stderr in separate places. What appears in the standard output (stdout) panel?\n```c\n#include <stdio.h>\n\nint main(void) {\n  printf(\"A\\n\");\n  fprintf(stderr, \"B\\n\");\n  printf(\"C\");\n  fprintf(stderr, \"D\\n\");\n  printf(\"E\\n\");\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Only printf writes to stdout; fprintf(stderr, ...) does not."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-variables-a",
+      "conceptIds": [
+        "c-variables"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "After the copy, a is changed. What does the program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int a = 4;\n  int b = a;\n  a = a + 10;\n  printf(\"%d %d\\n\", a, b);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "b got a copy of a at that moment, so later changes to a do not reach b."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-variables-b",
+      "conceptIds": [
+        "c-variables"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A char is printed twice, once as a letter and once as a number. What appears?\n```c\n#include <stdio.h>\n\nint main(void) {\n  char c = 'A';\n  printf(\"%c %d\\n\", c, c + 1);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A char is a small integer: %c shows it as a letter, and c + 1 is an int."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-variables-c",
+      "conceptIds": [
+        "c-variables"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which declaration can hold the value 3.75 without losing the .75?",
+      "choices": [
+        "int ratio = 3.75;",
+        "char ratio = 3.75;",
+        "double ratio = 3.75;",
+        "size_t ratio = 3.75;"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Only one of these types stores decimals."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-variables-d",
+      "conceptIds": [
+        "c-variables"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should print `25 24`, but it does not compile. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n\nint main(void) {\n  int speed = 20;\n  speed = speed + 5;\n  const int limit = 25;\n  limit = limit - 1;\n  printf(\"%d %d\\n\", speed, limit);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "The program changes limit later, so limit must not be const."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-variables-e",
+      "conceptIds": [
+        "c-variables"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which type does the `sizeof` operator produce its result in? Give the type name.",
+      "answerKey": {
+        "accept": [
+          "size_t"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The same type that %zu prints."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-variables-f",
+      "conceptIds": [
+        "c-variables"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two blocks each declare their own m. What is the output?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int n = 1;\n  {\n    int m = n + 1;\n    n = m * 2;\n  }\n  {\n    int m = 10;\n    n = n + m;\n  }\n  printf(\"%d\\n\", n);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The two blocks each declare their own m; follow n through both."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-operators-a",
+      "conceptIds": [
+        "c-operators"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Follow the arithmetic one operator at a time. What is the output?\n```c\n#include <stdio.h>\n\nint main(void) {\n  printf(\"%d\\n\", 17 / 5 * 2 + 17 % 5);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Work left to right inside * / %, then add."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-operators-b",
+      "conceptIds": [
+        "c-operators"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "What do a and n hold when the program prints them?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int n = 3;\n  int a = n++ + 10;\n  printf(\"%d %d\\n\", a, n);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "n++ gives the old value, then n grows by one."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-operators-c",
+      "conceptIds": [
+        "c-operators"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Which of the two right-hand sides run? What is the output?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int hits = 0;\n  int a = (hits == 0) || (++hits > 0);\n  int b = (hits > 0) && (++hits > 0);\n  printf(\"%d %d %d\\n\", a, b, hits);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Ask for each line whether the right-hand side is evaluated at all."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-operators-d",
+      "conceptIds": [
+        "c-operators"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What is the value of `10 / 4 * 2.0`?",
+      "choices": [
+        "5.0",
+        "4.0",
+        "5",
+        "4"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Work left to right: which division happens first, and are its operands ints?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-operators-e",
+      "conceptIds": [
+        "c-operators"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should print `game over` because lives is 0, but it prints nothing. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n\nint main(void) {\n  int lives = 0;\n  if (lives = 0) {\n    printf(\"game over\\n\");\n  }\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "One `=` stores a value; which operator compares?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-operators-f",
+      "conceptIds": [
+        "c-operators"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What does the expression `-9 % 4` evaluate to?",
+      "answerKey": {
+        "accept": [
+          "-1"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "The remainder takes the sign of the left operand, and -9 / 4 truncates toward zero."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-operators-g",
+      "conceptIds": [
+        "c-operators"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The int d may be 0. Which condition never divides by zero?",
+      "choices": [
+        "(d != 0) && (n / d > 2)",
+        "(n / d > 2) && (d != 0)",
+        "(d != 0) || (n / d > 2)",
+        "(n / d > 2) || (d == 0)"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Short-circuit: the right side runs only when the left side did not decide the answer."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-io-basics-a",
+      "conceptIds": [
+        "c-io-basics"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Fill each placeholder from the arguments. What is the output?\n```c\n#include <stdio.h>\n\nint main(void) {\n  printf(\"%d items, %c grade, %s\\n\", 3, 'B', \"ok\");\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Fill each placeholder from left to right."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-io-basics-b",
+      "conceptIds": [
+        "c-io-basics"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Read the width, alignment and zero-padding flags. What is the output?\n```c\n#include <stdio.h>\n\nint main(void) {\n  printf(\"[%6.2f] [%-4d] [%03d]\\n\", 3.14159, 7, 7);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A leading 0 pads with zeros; a minus sign left-aligns."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-io-basics-c",
+      "conceptIds": [
+        "c-io-basics"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which printf specifier prints a `size_t` value without a format warning?",
+      "choices": [
+        "%d",
+        "%u",
+        "%zu",
+        "%c"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "sizeof has this type; the lesson prints it with a z in the specifier."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-io-basics-d",
+      "conceptIds": [
+        "c-io-basics"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should print `12 pages cost 4.500000`. It compiles with a warning and prints the wrong price. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n\nint main(void) {\n  int pages = 12;\n  double price = 4.5;\n  printf(\"%d pages cost %d\\n\", pages, price);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "Each specifier must match the type of its own argument."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-io-basics-e",
+      "conceptIds": [
+        "c-io-basics"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The program reads from this input: `4 x`. What number does `scanf(\"%d %d\", &a, &b)` return?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int a = 0, b = 0;\n  int got = scanf(\"%d %d\", &a, &b);\n  printf(\"%d\\n\", got);\n  return 0;\n}\n```",
+      "answerKey": {
+        "accept": [
+          "1"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "scanf stops at the first thing that does not match, and counts what it stored."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-io-basics-f",
+      "conceptIds": [
+        "c-io-basics"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Why is the variable `c` declared as `int`, not `char`, in `while ((c = getchar()) != EOF)`?",
+      "choices": [
+        "getchar returns an int so that EOF can be told apart from every real character",
+        "int is faster than char",
+        "printf cannot print a char",
+        "A char cannot hold letters"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "EOF is a special value that must differ from all character values."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-control-a",
+      "conceptIds": [
+        "c-control"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Which branch of the chain runs? What is the output?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int n = 7;\n  if (n % 2 == 0) {\n    printf(\"even\\n\");\n  } else if (n > 5) {\n    printf(\"big odd\\n\");\n  } else {\n    printf(\"small odd\\n\");\n  }\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Only the first branch whose condition is true runs."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-control-b",
+      "conceptIds": [
+        "c-control"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Which passes of the loop reach the printf? What is the output?\n```c\n#include <stdio.h>\n\nint main(void) {\n  for (int i = 0; i < 6; i++) {\n    if (i % 3 == 0) continue;\n    printf(\"%d \", i);\n  }\n  printf(\"\\n\");\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "continue skips the printf for that pass only."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-control-c",
+      "conceptIds": [
+        "c-control"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Follow the switch from the matching case onward. What is the output?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int level = 2;\n  int pts = 0;\n  switch (level) {\n    case 1: pts += 1;\n    case 2: pts += 10;\n    case 3: pts += 100; break;\n    case 4: pts += 1000;\n  }\n  printf(\"%d\\n\", pts);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Without break, execution continues into the next case labels."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-control-d",
+      "conceptIds": [
+        "c-control"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which loop runs its body exactly once even though its condition is false from the start?",
+      "choices": [
+        "do { printf(\"x\"); } while (0);",
+        "while (0) { printf(\"x\"); }",
+        "for (int i = 1; i < 0; i++) { printf(\"x\"); }",
+        "if (0) { printf(\"x\"); }"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "One of these checks its condition only after the body."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-control-e",
+      "conceptIds": [
+        "c-control"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should print only `start`, but it prints two lines. Which line is missing something? Repair it.\n```c\n#include <stdio.h>\n\nint main(void) {\n  int code = 1;\n  switch (code) {\n    case 1:\n      printf(\"start\\n\");\n    case 2:\n      printf(\"stop\\n\");\n  }\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "Execution must not continue into case 2."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-control-f",
+      "conceptIds": [
+        "c-control"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many numbers does this program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  for (int i = 10; i > 0; i -= 3) {\n    printf(\"%d \", i);\n  }\n  return 0;\n}\n```",
+      "answerKey": {
+        "accept": [
+          "4"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "List the values of i, and stop when the condition fails."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-control-g",
+      "conceptIds": [
+        "c-control"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two nested loops and one break. What is the output?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int found = 0;\n  for (int r = 1; r <= 3; r++) {\n    for (int c = 1; c <= 3; c++) {\n      if (c == 2) continue;\n      if (r * c == 6) {\n        found = r * 10 + c;\n        break;\n      }\n    }\n  }\n  printf(\"%d\\n\", found);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "break leaves only the inner loop; check what the outer loop does next."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-functions-a",
+      "conceptIds": [
+        "c-functions"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two calls are added together. What is the output?\n```c\n#include <stdio.h>\n\nint cube(int n) {\n  return n * n * n;\n}\n\nint main(void) {\n  printf(\"%d\\n\", cube(2) + cube(3));\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Evaluate each call, then add the two results."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-functions-b",
+      "conceptIds": [
+        "c-functions"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The function swaps its parameters. What does main print afterwards?\n```c\n#include <stdio.h>\n\nvoid swap(int a, int b) {\n  int t = a;\n  a = b;\n  b = t;\n}\n\nint main(void) {\n  int x = 1, y = 2;\n  swap(x, y);\n  printf(\"%d %d\\n\", x, y);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "swap receives copies of x and y."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-functions-c",
+      "conceptIds": [
+        "c-functions"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The function calls itself on a smaller number. What is the output?\n```c\n#include <stdio.h>\n\nint digits(int n) {\n  if (n == 0) return 0;\n  return n % 10 + digits(n / 10);\n}\n\nint main(void) {\n  printf(\"%d\\n\", digits(4721));\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Peel off the last digit with % 10, and recurse on what is left."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-functions-d",
+      "conceptIds": [
+        "c-functions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which prototype declares a function next that takes no parameters and returns an int?",
+      "choices": [
+        "int next();",
+        "int next(void);",
+        "int next(null);",
+        "void next(int);"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Write the word that means \"no parameters\" in the parentheses."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-functions-e",
+      "conceptIds": [
+        "c-functions"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should print `21` but it does not compile: the compiler reaches the call before it has seen the function. Which line do you change? Repair it by adding the missing piece.\n```c\n#include <stdio.h>\n\nint main(void) {\n  printf(\"%d\\n\", triple(7));\n  return 0;\n}\n\nint triple(int n) {\n  return n * 3;\n}\n```",
+      "answerKey": {
+        "lines": [
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "Promise the function before main uses it."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-functions-f",
+      "conceptIds": [
+        "c-functions"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many times is `fib` called in total when main calls `fib(4)`, counting that first call?\n```c\n#include <stdio.h>\n\nint fib(int n) {\n  if (n < 2) return n;\n  return fib(n - 1) + fib(n - 2);\n}\n\nint main(void) {\n  printf(\"%d\\n\", fib(4));\n  return 0;\n}\n```",
+      "answerKey": {
+        "accept": [
+          "9"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Draw the tree of calls: fib(4) calls fib(3) and fib(2), and so on until n < 2."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-functions-g",
+      "conceptIds": [
+        "c-functions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Inside a function, `static int id = 0;` is declared. What is true?",
+      "choices": [
+        "id is set to 0 on every call",
+        "id is initialised once and keeps its value between calls",
+        "id becomes visible to all other functions",
+        "id is a constant"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Compare it with a plain local, which is created again on every call."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-arrays-a",
+      "conceptIds": [
+        "c-arrays"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "One element is overwritten. What is the output?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int a[4] = {2, 4, 6, 8};\n  a[2] = a[0] + a[3];\n  printf(\"%d %d\\n\", a[2], a[1]);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "a[2] is replaced by the sum of two other elements."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-arrays-b",
+      "conceptIds": [
+        "c-arrays"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A designated initialiser starts the list at index 1. What is the output?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int w[4] = {[1] = 9, 5};\n  for (int i = 0; i < 4; i++) printf(\"%d \", w[i]);\n  printf(\"\\n\");\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A value after [1] = 9 goes to the next index."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-arrays-c",
+      "conceptIds": [
+        "c-arrays"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "For `int v[6]`, which loop visits every element exactly once and stays inside the array?",
+      "choices": [
+        "for (int i = 0; i < 6; i++)",
+        "for (int i = 0; i <= 6; i++)",
+        "for (int i = 1; i <= 6; i++)",
+        "for (int i = 0; i < 7; i++)"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "The valid indexes are 0 to 5."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-arrays-d",
+      "conceptIds": [
+        "c-arrays"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should print `5 elements`, but it prints a bigger number. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n\nint main(void) {\n  int a[5] = {4, 8, 15, 16, 23};\n  size_t count = sizeof a;\n  printf(\"%zu elements\\n\", count);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "sizeof a counts bytes of the whole array, not elements."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-arrays-e",
+      "conceptIds": [
+        "c-arrays"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many ints does `int grid[3][4];` hold in total? Give the number.",
+      "answerKey": {
+        "accept": [
+          "12"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Three rows of four."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-arrays-f",
+      "conceptIds": [
+        "c-arrays"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Rows and columns are swapped and scaled. What is the output?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int m[2][3] = {{1, 2, 3}, {4, 5, 6}};\n  int t[3][2];\n  for (int r = 0; r < 2; r++)\n    for (int c = 0; c < 3; c++) t[c][r] = m[r][c] * 10;\n  printf(\"%d %d %d\\n\", t[0][1], t[2][0], t[1][1]);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "t[c][r] receives the value that m[r][c] held, times 10."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-memory-model-a",
+      "conceptIds": [
+        "c-memory-model"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Sizes are measured in bytes. What does this program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  char name[8];\n  double d = 1.0;\n  printf(\"%zu %zu\\n\", sizeof name, sizeof(char) * 3);\n  (void)d;\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "sizeof of a char is always 1; an array of 8 chars is 8 bytes."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-memory-model-b",
+      "conceptIds": [
+        "c-memory-model"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "One counter is automatic, the other static. What does this program print?\n```c\n#include <stdio.h>\n\nint plain(void) {\n  int n = 0;\n  n++;\n  return n;\n}\n\nint kept(void) {\n  static int n = 0;\n  n++;\n  return n;\n}\n\nint main(void) {\n  int a = plain(), b = plain();\n  int c = kept(), d = kept();\n  printf(\"%d %d %d %d\\n\", a, b, c, d);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Ask of each n: is it created again at every call?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-memory-model-c",
+      "conceptIds": [
+        "c-memory-model"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which of these objects lives for the whole run of the program?",
+      "choices": [
+        "An int declared in the body of a loop",
+        "A parameter of a function",
+        "A local variable declared static",
+        "A local variable declared const"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Only one of these uses the keyword that changes the lifetime."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-memory-model-d",
+      "conceptIds": [
+        "c-memory-model"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A function ends with `return &n;`, where n is one of its ordinary local variables. Why is that a bug?",
+      "choices": [
+        "n is const",
+        "The lifetime of n ends when the function returns, so the address then points at dead storage",
+        "Functions cannot return pointers",
+        "The address is always 0"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "What happens to a function's locals when it returns?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-memory-model-e",
+      "conceptIds": [
+        "c-memory-model"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should print `1 2 3`, but it prints `1 1 1`. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n\nint ticket(void) {\n  int n = 0;\n  n++;\n  return n;\n}\n\nint main(void) {\n  int a = ticket();\n  int b = ticket();\n  int c = ticket();\n  printf(\"%d %d %d\\n\", a, b, c);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "The counter must survive between calls."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-memory-model-f",
+      "conceptIds": [
+        "c-memory-model"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What storage lifetime does a global variable have: automatic, static or allocated?",
+      "answerKey": {
+        "accept": [
+          "static"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It exists from program start to program end."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-memory-model-g",
+      "conceptIds": [
+        "c-memory-model"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A static counter is updated inside a recursion. What does this program print?\n```c\n#include <stdio.h>\n\nint depth(int n) {\n  static int calls = 0;\n  calls++;\n  if (n > 0) depth(n - 1);\n  return calls;\n}\n\nint main(void) {\n  printf(\"%d\\n\", depth(3));\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "How many calls have happened by the time the outer call reaches its return?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-pointers-a",
+      "conceptIds": [
+        "c-pointers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A value is changed through its address. What does this program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int n = 4;\n  int *p = &n;\n  *p = *p * 3;\n  printf(\"%d\\n\", n);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "*p is n itself."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-pointers-b",
+      "conceptIds": [
+        "c-pointers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two pointers refer to one variable. What does this program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int v = 1;\n  int *a = &v;\n  int *b = a;\n  *b = *b + 1;\n  *a = *a * 10;\n  printf(\"%d %d\\n\", v, *b);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "b = a copied an address, not a value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-pointers-c",
+      "conceptIds": [
+        "c-pointers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A pointer is reassigned before it is used. What does this program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int a = 1, b = 2;\n  int *p = &a;\n  int *q = &b;\n  p = q;\n  *p = 9;\n  printf(\"%d %d\\n\", a, b);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "After p = q, which variable does p point at?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-pointers-d",
+      "conceptIds": [
+        "c-pointers"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "After `int *p = &x; int *q = p;` what is true?",
+      "choices": [
+        "q is a copy of the variable x",
+        "q is a pointer to p",
+        "q is NULL until assigned",
+        "q holds the same address as p"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Assigning a pointer copies what the pointer holds."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-pointers-e",
+      "conceptIds": [
+        "c-pointers"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should print 6, but `inc` does not change the caller's variable. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n\nvoid inc(int *p) {\n  p = p + 1;\n}\n\nint main(void) {\n  int v = 5;\n  inc(&v);\n  printf(\"%d\\n\", v);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "p = p + 1 moves the pointer; which expression changes the int it points at?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-pointers-f",
+      "conceptIds": [
+        "c-pointers"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "A function must be able to change an int variable of its caller. Write the type of its parameter, as it appears in C.",
+      "answerKey": {
+        "accept": [
+          "int *",
+          "int*",
+          "int * ",
+          "int *p",
+          "int* p"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The parameter receives the address of the caller's int."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-pointers-g",
+      "conceptIds": [
+        "c-pointers"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "p and q are both `int *`, each pointing at its own int. Which statement copies the int that q points at into the int that p points at?",
+      "choices": [
+        "*p = *q;",
+        "p = q;",
+        "p = *q;",
+        "&p = &q;"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "One statement changes an int; another only changes which int p points at."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-pointer-arith-a",
+      "conceptIds": [
+        "c-pointer-arith"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A pointer is moved into an array. What does this program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int a[4] = {3, 6, 9, 12};\n  int *p = a + 1;\n  printf(\"%d %d\\n\", *p, p[2]);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "p[2] is two elements after p, not after the start of the array."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-pointer-arith-b",
+      "conceptIds": [
+        "c-pointer-arith"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A pointer walks forward and writes. What does this program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int a[4] = {1, 2, 3, 4};\n  int *p = a;\n  p++;\n  p++;\n  *p = 0;\n  for (int i = 0; i < 4; i++) printf(\"%d \", a[i]);\n  printf(\"\\n\");\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Each p++ moves one element."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-pointer-arith-c",
+      "conceptIds": [
+        "c-pointer-arith"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two pointers into one array are subtracted. What does this program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int a[6] = {10, 20, 30, 40, 50, 60};\n  int *s = &a[1];\n  int *e = &a[5];\n  printf(\"%td %d\\n\", e - s, *(e - 2));\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Pointer subtraction counts elements, not bytes."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-pointer-arith-d",
+      "conceptIds": [
+        "c-pointer-arith"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Inside `void f(int a[10])`, what is `a`?",
+      "choices": [
+        "An array of 10 ints",
+        "A copy of the whole array",
+        "A pointer to an array of 10 ints",
+        "A pointer to the first int"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "The 10 in an array parameter is ignored."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-pointer-arith-e",
+      "conceptIds": [
+        "c-pointer-arith"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "With `int a[5]; int *p = a;` which expression may be computed and compared, but must never be followed with `*`?",
+      "choices": [
+        "p + 4",
+        "p + 6",
+        "p - 1",
+        "p + 5"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "One element past the last is the only allowed address beyond the array."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-pointer-arith-f",
+      "conceptIds": [
+        "c-pointer-arith"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should print `10`, the sum of the array, but it does not compile. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n\nint main(void) {\n  int v[4] = {1, 2, 3, 4};\n  int sum = 0;\n  for (int *p = v; p < v + 4; p++) {\n    sum += p;\n  }\n  printf(\"%d\\n\", sum);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "p is an address; you want the int it points at."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-pointer-arith-g",
+      "conceptIds": [
+        "c-pointer-arith"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Given `int a[10]; int *p = &a[2]; int *q = &a[9];` what does `q - p` evaluate to?",
+      "answerKey": {
+        "accept": [
+          "7"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Count the elements between the two pointers."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-pointer-arith-h",
+      "conceptIds": [
+        "c-pointer-arith"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A pointer to a row is used to walk a 2-D array. What does this program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int g[3][2] = {{1, 2}, {3, 4}, {5, 6}};\n  int (*r)[2] = g + 1;\n  printf(\"%d %d %d\\n\", r[0][1], r[1][0], *(*(g + 2) + 1));\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "g + 1 moves by one whole row."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-pointer-decls-a",
+      "conceptIds": [
+        "c-pointer-decls"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What is `p` in the declaration `const char *p`?",
+      "choices": [
+        "A char constant",
+        "A constant pointer to char: p cannot be reassigned",
+        "A pointer to a char that cannot be changed through p",
+        "A pointer to a pointer"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Read outward from the name: p is a pointer to what?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-pointer-decls-b",
+      "conceptIds": [
+        "c-pointer-decls"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does the declaration `int *a[3]` make a?",
+      "choices": [
+        "A pointer to an array of 3 ints",
+        "An array of 3 ints",
+        "A pointer to 3 pointers",
+        "An array of 3 pointers to int"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "The brackets bind before the star."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-pointer-decls-c",
+      "conceptIds": [
+        "c-pointer-decls"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two pointers with different const rules are used. What does this program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  int v = 3, w = 4;\n  const int *a = &v;\n  int *const b = &w;\n  a = &w;\n  *b = *a + 10;\n  printf(\"%d %d %d\\n\", v, w, *a);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "After a = &w, both pointers refer to w."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-pointer-decls-d",
+      "conceptIds": [
+        "c-pointer-decls"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should print `0` after `reset`, but it does not compile. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n\nvoid reset(const int *p) {\n  *p = 0;\n}\n\nint main(void) {\n  int v = 9;\n  reset(&v);\n  printf(\"%d\\n\", v);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "A function that writes through a pointer cannot promise const."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-pointer-decls-e",
+      "conceptIds": [
+        "c-pointer-decls"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Write the declaration of a variable `fp` that is a pointer to a function taking one int and returning an int (leave out any initialiser).",
+      "answerKey": {
+        "accept": [
+          "int (*fp)(int)",
+          "int (*fp)(int);",
+          "int(*fp)(int)",
+          "int(*fp)(int);",
+          "int (*fp)(int n)",
+          "int (*fp)(int n);"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The parentheses make fp a pointer before the (int) makes it a function."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-pointer-decls-f",
+      "conceptIds": [
+        "c-pointer-decls"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which declaration makes neither the pointer p nor the chars it points at changeable?",
+      "choices": [
+        "const char *const p",
+        "const char *p",
+        "char *const p",
+        "char const *p"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Both sides of the star need a const."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-strings-a",
+      "conceptIds": [
+        "c-strings"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A writable copy of a literal is edited. What does this program print?\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n  char w[] = \"code\";\n  w[0] = 'm';\n  printf(\"%s %zu\\n\", w, strlen(w));\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Only the first char changes; the length does not."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-strings-b",
+      "conceptIds": [
+        "c-strings"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The array is larger than the text. What does this program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  char t[6] = \"hey\";\n  printf(\"%zu %d\\n\", sizeof t, t[5]);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The unused elements of a partly initialised array are zero."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-strings-c",
+      "conceptIds": [
+        "c-strings"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The text contains an early \\0. What does this program print?\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n  char s[] = \"ab\\0cd\";\n  printf(\"%zu %zu\\n\", strlen(s), sizeof s);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "strlen stops at the first \\0; the array keeps everything the literal wrote."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-strings-d",
+      "conceptIds": [
+        "c-strings"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "After `char *p = \"hello\"; p[0] = 'J';` which is guaranteed?",
+      "choices": [
+        "The first letter becomes J",
+        "The program never compiles",
+        "The literal is copied, and the copy is changed",
+        "The behaviour is undefined, because a string literal must not be modified"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "The standard says what happens when a program modifies a string literal."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-strings-e",
+      "conceptIds": [
+        "c-strings"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should print `same`, but it prints `different`. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n  const char *a = \"red\";\n  const char *b = \"red\";\n  if (strcmp(a, b)) {\n    printf(\"same\\n\");\n  } else {\n    printf(\"different\\n\");\n  }\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "strcmp returns 0 when the strings are equal, and 0 counts as false."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-strings-f",
+      "conceptIds": [
+        "c-strings"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should print `equal`, but it prints nothing. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n  char x[] = \"go\";\n  char y[] = \"go\";\n  if (x == y) {\n    printf(\"equal\\n\");\n  }\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "== compares where the arrays are, not what they hold."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-strings-g",
+      "conceptIds": [
+        "c-strings"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number does `snprintf(buf, 4, \"%s\", \"abcdef\")` return?",
+      "answerKey": {
+        "accept": [
+          "6"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "It returns the length the full text needed, not what it wrote."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-strings-h",
+      "conceptIds": [
+        "c-strings"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which call copies the string src into dst (whose size is `sizeof dst`) so that the result is never longer than dst and is always terminated?",
+      "choices": [
+        "strcpy(dst, src);",
+        "strncpy(dst, src, sizeof dst);",
+        "snprintf(dst, sizeof dst, \"%s\", src);",
+        "memcpy(dst, src, sizeof dst);"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Two of the options can leave dst without a \\0 and one can write past its end."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-structs-a",
+      "conceptIds": [
+        "c-structs"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Some members are left out of the initialiser. What does this program print?\n```c\n#include <stdio.h>\n\nstruct pair {\n  int a;\n  int b;\n};\n\nint main(void) {\n  struct pair p = {.b = 5};\n  printf(\"%d %d\\n\", p.a, p.b);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A member with no initialiser is set to zero."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-structs-b",
+      "conceptIds": [
+        "c-structs"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A struct is changed through a pointer. What does this program print?\n```c\n#include <stdio.h>\n\nstruct rect {\n  int w;\n  int h;\n};\n\nvoid grow(struct rect *r) {\n  r->w *= 2;\n  r->h += 1;\n}\n\nint main(void) {\n  struct rect r = {3, 4};\n  grow(&r);\n  printf(\"%d %d\\n\", r.w, r.h);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The function receives the address of r, so it changes r."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-structs-c",
+      "conceptIds": [
+        "c-structs"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A struct holding an array is copied. What does this program print?\n```c\n#include <stdio.h>\n\nstruct hold {\n  int v[2];\n};\n\nint main(void) {\n  struct hold a = {{1, 2}};\n  struct hold b = a;\n  b.v[0] = 9;\n  printf(\"%d %d\\n\", a.v[0], b.v[0]);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "An array member lives inside the struct, so the copy gets its own elements."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-structs-d",
+      "conceptIds": [
+        "c-structs"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A struct node has a pointer member `next`. After `struct node b = a;` what is true?",
+      "choices": [
+        "b.next holds the same address as a.next",
+        "b.next points to a new copy of what a.next pointed to",
+        "b.next is NULL",
+        "The compiler refuses to copy a struct with pointers"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Assignment copies member values; the value of a pointer is an address."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-structs-e",
+      "conceptIds": [
+        "c-structs"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should print `7`, but it does not compile. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n\nstruct point {\n  int x;\n  int y;\n};\n\nint main(void) {\n  struct point a = {3, 4};\n  struct point *p = &a;\n  printf(\"%d\\n\", p.x + p.y);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          11
+        ]
+      },
+      "hints": [
+        "p is a pointer to a struct, not a struct."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-structs-f",
+      "conceptIds": [
+        "c-structs"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which operator, written with a pointer p and a member m, is the short form of `(*p).m`? Give the two characters.",
+      "answerKey": {
+        "accept": [
+          "->"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "It looks like an arrow."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-structs-g",
+      "conceptIds": [
+        "c-structs"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Why should you not compare two structs with memcmp?",
+      "choices": [
+        "memcmp only works on strings",
+        "Structs are too large for memcmp",
+        "Padding bytes between members have no defined value, so equal members can still compare unequal",
+        "The == operator already does this"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Think about the bytes that belong to no member."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-enums-unions-a",
+      "conceptIds": [
+        "c-enums-unions"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Some enumerators have explicit values. What does this program print?\n```c\n#include <stdio.h>\n\nenum level { LOW = 1, MID, HIGH = 10, MAX };\n\nint main(void) {\n  printf(\"%d %d %d %d\\n\", LOW, MID, HIGH, MAX);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "An enumerator without a value is one more than the one before it."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-enums-unions-b",
+      "conceptIds": [
+        "c-enums-unions"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Bits are set and cleared. What does this program print?\n```c\n#include <stdio.h>\n\nenum bit { A = 1, B = 2, C = 4, D = 8 };\n\nint main(void) {\n  unsigned f = B | D;\n  f |= A;\n  f &= ~(unsigned)B;\n  printf(\"%u\\n\", f);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Write f in binary after each step."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-enums-unions-c",
+      "conceptIds": [
+        "c-enums-unions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What is the value of COUNT in `enum { RED, GREEN, BLUE, COUNT }`?",
+      "choices": [
+        "2",
+        "3",
+        "4",
+        "0"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "RED is 0; count up to the last entry."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-enums-unions-d",
+      "conceptIds": [
+        "c-enums-unions"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should print `green`, but it prints `red`. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n\nenum color { RED, GREEN, BLUE };\n\nconst char *names[] = {\"blue\", \"red\", \"green\"};\n\nint main(void) {\n  printf(\"%s\\n\", names[GREEN]);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "The names must be in the same order as the enumerators."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-enums-unions-e",
+      "conceptIds": [
+        "c-enums-unions"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What is the value of Z in `enum { X = 4, Y, Z }`?",
+      "answerKey": {
+        "accept": [
+          "6"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Y follows X, and Z follows Y."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-enums-unions-f",
+      "conceptIds": [
+        "c-enums-unions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A union holds either an int or a double. How can a function know which member is valid?",
+      "choices": [
+        "It reads both and uses the one that is not zero",
+        "The compiler remembers the last member written",
+        "It checks sizeof the union",
+        "A tag stored beside the union records the choice, and the function checks it"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "The union itself stores no record of what was written."
+      ],
+      "difficulty": 4
+    }
+  ],
   "issues": [],
-  "repoIds": []
+  "repoIds": [],
+  "chapters": [
+    {
+      "stage": 1,
+      "n": 0,
+      "title": "First steps",
+      "blurb": "For someone who has never programmed: compile, run, read the output, and write small programs."
+    },
+    {
+      "stage": 1,
+      "n": 1,
+      "title": "Memory and pointers",
+      "blurb": "Values are bytes at addresses: pointers, arrays, strings, structs and enums."
+    }
+  ]
 }

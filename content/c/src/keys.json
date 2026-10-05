@@ -1,0 +1,200 @@
+{
+  "toolchain": "@yowasp/clang@22.0.0-git20542-10 (clang, wasm32-wasip1)",
+  "keys": {
+    "c-s1-arrays-a": {
+      "code": "0e25cff85962",
+      "std": "c17",
+      "output": "10 4\n"
+    },
+    "c-s1-arrays-b": {
+      "code": "9691617485e5",
+      "std": "c17",
+      "output": "0 9 5 0 \n"
+    },
+    "c-s1-arrays-f": {
+      "code": "0af63a8b1800",
+      "std": "c17",
+      "output": "40 30 50\n"
+    },
+    "c-s1-control-a": {
+      "code": "5f5fe2a28cc0",
+      "std": "c17",
+      "output": "big odd\n"
+    },
+    "c-s1-control-b": {
+      "code": "6da0e8228ab7",
+      "std": "c17",
+      "output": "1 2 4 5 \n"
+    },
+    "c-s1-control-c": {
+      "code": "232d1d19083c",
+      "std": "c17",
+      "output": "110\n"
+    },
+    "c-s1-control-g": {
+      "code": "45541c46633f",
+      "std": "c17",
+      "output": "23\n"
+    },
+    "c-s1-enums-unions-a": {
+      "code": "4744a9198b0b",
+      "std": "c17",
+      "output": "1 2 10 11\n"
+    },
+    "c-s1-enums-unions-b": {
+      "code": "306b6cad38e7",
+      "std": "c17",
+      "output": "9\n"
+    },
+    "c-s1-functions-a": {
+      "code": "e909341a3271",
+      "std": "c17",
+      "output": "35\n"
+    },
+    "c-s1-functions-b": {
+      "code": "687f9741c150",
+      "std": "c17",
+      "output": "1 2\n"
+    },
+    "c-s1-functions-c": {
+      "code": "250b62b8fe13",
+      "std": "c17",
+      "output": "14\n"
+    },
+    "c-s1-io-basics-a": {
+      "code": "173cfd28006e",
+      "std": "c17",
+      "output": "3 items, B grade, ok\n"
+    },
+    "c-s1-io-basics-b": {
+      "code": "6d6c8026a7c6",
+      "std": "c17",
+      "output": "[  3.14] [7   ] [007]\n"
+    },
+    "c-s1-memory-model-a": {
+      "code": "07ad396b8fa5",
+      "std": "c17",
+      "output": "8 3\n"
+    },
+    "c-s1-memory-model-b": {
+      "code": "c80afdf9c554",
+      "std": "c17",
+      "output": "1 1 1 2\n"
+    },
+    "c-s1-memory-model-g": {
+      "code": "c7830ce44c82",
+      "std": "c17",
+      "output": "4\n"
+    },
+    "c-s1-operators-a": {
+      "code": "1aaaddfa58f5",
+      "std": "c17",
+      "output": "8\n"
+    },
+    "c-s1-operators-b": {
+      "code": "86ada328a818",
+      "std": "c17",
+      "output": "13 4\n"
+    },
+    "c-s1-operators-c": {
+      "code": "d850450ddbf7",
+      "std": "c17",
+      "output": "1 0 0\n"
+    },
+    "c-s1-pointer-arith-a": {
+      "code": "7ea868b2c294",
+      "std": "c17",
+      "output": "6 12\n"
+    },
+    "c-s1-pointer-arith-b": {
+      "code": "06b798bdd022",
+      "std": "c17",
+      "output": "1 2 0 4 \n"
+    },
+    "c-s1-pointer-arith-c": {
+      "code": "6eac34d937c3",
+      "std": "c17",
+      "output": "4 40\n"
+    },
+    "c-s1-pointer-arith-h": {
+      "code": "7d114353f7d4",
+      "std": "c17",
+      "output": "4 5 6\n"
+    },
+    "c-s1-pointer-decls-c": {
+      "code": "71ab2775c48b",
+      "std": "c17",
+      "output": "3 14 14\n"
+    },
+    "c-s1-pointers-a": {
+      "code": "1badd2f3dbfb",
+      "std": "c17",
+      "output": "12\n"
+    },
+    "c-s1-pointers-b": {
+      "code": "845923ab1f71",
+      "std": "c17",
+      "output": "20 20\n"
+    },
+    "c-s1-pointers-c": {
+      "code": "87f0bd42238a",
+      "std": "c17",
+      "output": "1 9\n"
+    },
+    "c-s1-run-a": {
+      "code": "8387d0972fdf",
+      "std": "c17",
+      "output": "Red Green\nBlue\n"
+    },
+    "c-s1-run-g": {
+      "code": "8d2229e14e6b",
+      "std": "c17",
+      "output": "A\nCE\n"
+    },
+    "c-s1-strings-a": {
+      "code": "501d4296cf5f",
+      "std": "c17",
+      "output": "mode 4\n"
+    },
+    "c-s1-strings-b": {
+      "code": "2531fff268f4",
+      "std": "c17",
+      "output": "6 0\n"
+    },
+    "c-s1-strings-c": {
+      "code": "ba1e4cd14860",
+      "std": "c17",
+      "output": "2 6\n"
+    },
+    "c-s1-structs-a": {
+      "code": "7247e45cc53d",
+      "std": "c17",
+      "output": "0 5\n"
+    },
+    "c-s1-structs-b": {
+      "code": "f828de7346ea",
+      "std": "c17",
+      "output": "6 5\n"
+    },
+    "c-s1-structs-c": {
+      "code": "14f13fb6e188",
+      "std": "c17",
+      "output": "1 9\n"
+    },
+    "c-s1-variables-a": {
+      "code": "b3d54f5f9a3b",
+      "std": "c17",
+      "output": "14 4\n"
+    },
+    "c-s1-variables-b": {
+      "code": "4e72d94966d2",
+      "std": "c17",
+      "output": "A 66\n"
+    },
+    "c-s1-variables-f": {
+      "code": "4b303f009d9a",
+      "std": "c17",
+      "output": "14\n"
+    }
+  }
+}
