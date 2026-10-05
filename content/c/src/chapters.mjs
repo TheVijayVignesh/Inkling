@@ -4,6 +4,7 @@ export const chapters = [
   { n: 0, title: 'First steps', blurb: 'For someone who has never programmed: compile, run, read the output, and write small programs.' },
   { n: 1, title: 'Memory and pointers', blurb: 'Values are bytes at addresses: pointers, arrays, strings, structs and enums.' },
   { n: 2, title: 'Heap and ownership', blurb: 'Memory you manage yourself: malloc and free, who owns what, growable arrays, lists, hash tables, memory bugs and error handling.' },
+  { n: 3, title: 'Numbers, UB, storage', blurb: 'Where C silently changes your numbers, what undefined behaviour licenses the compiler to do, and how storage, linkage and layout work.' },
 ];
 
 export const concepts = [
@@ -28,4 +29,9 @@ export const concepts = [
   { id: 'c-hash-tables', chapter: 2, new: true, title: 'Hash tables', prerequisites: ['c-linked-structures', 'c-dynamic-array'] },
   { id: 'c-memory-bugs', chapter: 2, new: true, title: 'Memory bugs and how to read them', prerequisites: ['c-ownership'] },
   { id: 'c-errors', chapter: 2, new: true, title: 'Error handling and cleanup', prerequisites: ['c-ownership'], buildsOn: ['c-io-basics'] },
+  { id: 'c-integers', chapter: 3, new: true, title: 'Integer types, promotion and conversion', prerequisites: [], buildsOn: ['c-variables', 'c-operators'] },
+  { id: 'c-floats', chapter: 3, new: true, title: 'Floating point', prerequisites: ['c-integers'] },
+  { id: 'c-ub', chapter: 3, new: true, title: 'Undefined, unspecified and implementation-defined', prerequisites: ['c-integers'] },
+  { id: 'c-bits', chapter: 3, new: true, title: 'Bit operations and flags', prerequisites: ['c-integers'], buildsOn: ['c-enums-unions'] },
+  { id: 'c-storage', chapter: 3, new: true, title: 'const, volatile, restrict, storage and layout', prerequisites: ['c-ub'], buildsOn: ['c-structs', 'c-memory-model'] },
 ];

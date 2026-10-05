@@ -16,6 +16,21 @@
       "std": "c17",
       "output": "40 30 50\n"
     },
+    "c-s1-bits-a": {
+      "code": "52c097645611",
+      "std": "c17",
+      "output": "b a 1ab\n"
+    },
+    "c-s1-bits-b": {
+      "code": "d96813b48796",
+      "std": "c17",
+      "output": "80 50\n"
+    },
+    "c-s1-bits-c": {
+      "code": "311bd6c285f9",
+      "std": "c17",
+      "output": "8 96\n"
+    },
     "c-s1-control-a": {
       "code": "5f5fe2a28cc0",
       "std": "c17",
@@ -36,6 +51,16 @@
       "std": "c17",
       "output": "23\n"
     },
+    "c-s1-dynamic-array-a": {
+      "code": "2b4ad6ae6aeb",
+      "std": "c17",
+      "output": "5 8\n"
+    },
+    "c-s1-dynamic-array-b": {
+      "code": "a221d851d265",
+      "std": "c17",
+      "output": "4 28\n"
+    },
     "c-s1-enums-unions-a": {
       "code": "4744a9198b0b",
       "std": "c17",
@@ -45,6 +70,31 @@
       "code": "306b6cad38e7",
       "std": "c17",
       "output": "9\n"
+    },
+    "c-s1-errors-a": {
+      "code": "b1ce0a0ff113",
+      "std": "c17",
+      "output": "2 -1\n"
+    },
+    "c-s1-errors-b": {
+      "code": "7b59e1aea6c7",
+      "std": "c17",
+      "output": "12 abc\n0 1\n"
+    },
+    "c-s1-floats-a": {
+      "code": "0ab54c6071e7",
+      "std": "c17",
+      "output": "2 2.75 2.75\n"
+    },
+    "c-s1-floats-b": {
+      "code": "d89fcf6acc65",
+      "std": "c17",
+      "output": "1 0\n"
+    },
+    "c-s1-floats-c": {
+      "code": "2643fdc187e0",
+      "std": "c17",
+      "output": "0 1 0 0\n"
     },
     "c-s1-functions-a": {
       "code": "e909341a3271",
@@ -61,6 +111,31 @@
       "std": "c17",
       "output": "14\n"
     },
+    "c-s1-hash-tables-a": {
+      "code": "53c1c4df3e95",
+      "std": "c17",
+      "output": "8 15\n"
+    },
+    "c-s1-hash-tables-b": {
+      "code": "93d4b8da89c4",
+      "std": "c17",
+      "output": "3 1 0 0 "
+    },
+    "c-s1-integers-a": {
+      "code": "33e07fff1e1c",
+      "std": "c17",
+      "output": "280 24\n"
+    },
+    "c-s1-integers-b": {
+      "code": "bf0e3f353844",
+      "std": "c17",
+      "output": "4294967294\n"
+    },
+    "c-s1-integers-c": {
+      "code": "fb28affdc638",
+      "std": "c17",
+      "output": "-2 255 0\n"
+    },
     "c-s1-io-basics-a": {
       "code": "173cfd28006e",
       "std": "c17",
@@ -70,6 +145,36 @@
       "code": "6d6c8026a7c6",
       "std": "c17",
       "output": "[  3.14] [7   ] [007]\n"
+    },
+    "c-s1-linked-structures-a": {
+      "code": "3f5d676bbdd6",
+      "std": "c17",
+      "output": "15 3\n"
+    },
+    "c-s1-linked-structures-b": {
+      "code": "64af81ade1a6",
+      "std": "c17",
+      "output": "2 4 5 9 \n"
+    },
+    "c-s1-linked-structures-c": {
+      "code": "83140e067910",
+      "std": "c17",
+      "output": "18\n"
+    },
+    "c-s1-malloc-a": {
+      "code": "a1a2a85ffa07",
+      "std": "c17",
+      "output": "9\n"
+    },
+    "c-s1-malloc-b": {
+      "code": "b8c01615399f",
+      "std": "c17",
+      "output": "5 6 15\n"
+    },
+    "c-s1-memory-bugs-b": {
+      "code": "d67cf4e29a92",
+      "std": "c17",
+      "output": "2\n"
     },
     "c-s1-memory-model-a": {
       "code": "07ad396b8fa5",
@@ -100,6 +205,11 @@
       "code": "d850450ddbf7",
       "std": "c17",
       "output": "1 0 0\n"
+    },
+    "c-s1-ownership-b": {
+      "code": "55e485b5fd1d",
+      "std": "c17",
+      "output": "tea Sea\n"
     },
     "c-s1-pointer-arith-a": {
       "code": "7ea868b2c294",
@@ -151,6 +261,16 @@
       "std": "c17",
       "output": "A\nCE\n"
     },
+    "c-s1-storage-a": {
+      "code": "419f07752591",
+      "std": "c17",
+      "output": "0 0 10\n"
+    },
+    "c-s1-storage-b": {
+      "code": "0746270c7174",
+      "std": "c17",
+      "output": "4 12\n"
+    },
     "c-s1-strings-a": {
       "code": "501d4296cf5f",
       "std": "c17",
@@ -180,6 +300,11 @@
       "code": "14f13fb6e188",
       "std": "c17",
       "output": "1 9\n"
+    },
+    "c-s1-ub-c": {
+      "code": "2d98ceebc577",
+      "std": "c17",
+      "output": "AC 1\n"
     },
     "c-s1-variables-a": {
       "code": "b3d54f5f9a3b",

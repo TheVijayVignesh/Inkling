@@ -140,6 +140,144 @@
       ],
       "stage": 1,
       "chapter": 1
+    },
+    {
+      "id": "c-malloc",
+      "language": "c",
+      "title": "malloc, calloc, realloc, free",
+      "prerequisites": [],
+      "stage": 1,
+      "chapter": 2,
+      "buildsOn": [
+        "c-pointer-arith",
+        "c-strings"
+      ]
+    },
+    {
+      "id": "c-ownership",
+      "language": "c",
+      "title": "Ownership and API contracts",
+      "prerequisites": [
+        "c-malloc"
+      ],
+      "stage": 1,
+      "chapter": 2,
+      "buildsOn": [
+        "c-structs"
+      ]
+    },
+    {
+      "id": "c-dynamic-array",
+      "language": "c",
+      "title": "Growable arrays",
+      "prerequisites": [
+        "c-ownership"
+      ],
+      "stage": 1,
+      "chapter": 2
+    },
+    {
+      "id": "c-linked-structures",
+      "language": "c",
+      "title": "Linked lists and trees",
+      "prerequisites": [
+        "c-ownership"
+      ],
+      "stage": 1,
+      "chapter": 2
+    },
+    {
+      "id": "c-hash-tables",
+      "language": "c",
+      "title": "Hash tables",
+      "prerequisites": [
+        "c-linked-structures",
+        "c-dynamic-array"
+      ],
+      "stage": 1,
+      "chapter": 2
+    },
+    {
+      "id": "c-memory-bugs",
+      "language": "c",
+      "title": "Memory bugs and how to read them",
+      "prerequisites": [
+        "c-ownership"
+      ],
+      "stage": 1,
+      "chapter": 2
+    },
+    {
+      "id": "c-errors",
+      "language": "c",
+      "title": "Error handling and cleanup",
+      "prerequisites": [
+        "c-ownership"
+      ],
+      "stage": 1,
+      "chapter": 2,
+      "buildsOn": [
+        "c-io-basics"
+      ]
+    },
+    {
+      "id": "c-integers",
+      "language": "c",
+      "title": "Integer types, promotion and conversion",
+      "prerequisites": [],
+      "stage": 1,
+      "chapter": 3,
+      "buildsOn": [
+        "c-variables",
+        "c-operators"
+      ]
+    },
+    {
+      "id": "c-floats",
+      "language": "c",
+      "title": "Floating point",
+      "prerequisites": [
+        "c-integers"
+      ],
+      "stage": 1,
+      "chapter": 3
+    },
+    {
+      "id": "c-ub",
+      "language": "c",
+      "title": "Undefined, unspecified and implementation-defined",
+      "prerequisites": [
+        "c-integers"
+      ],
+      "stage": 1,
+      "chapter": 3
+    },
+    {
+      "id": "c-bits",
+      "language": "c",
+      "title": "Bit operations and flags",
+      "prerequisites": [
+        "c-integers"
+      ],
+      "stage": 1,
+      "chapter": 3,
+      "buildsOn": [
+        "c-enums-unions"
+      ]
+    },
+    {
+      "id": "c-storage",
+      "language": "c",
+      "title": "const, volatile, restrict, storage and layout",
+      "prerequisites": [
+        "c-ub"
+      ],
+      "stage": 1,
+      "chapter": 3,
+      "buildsOn": [
+        "c-structs",
+        "c-memory-model"
+      ]
     }
   ],
   "lessons": [
@@ -2119,6 +2257,1535 @@
           "url": "https://en.cppreference.com/w/c/language/operator_arithmetic"
         }
       ]
+    },
+    {
+      "id": "c-lesson-malloc",
+      "conceptId": "c-malloc",
+      "mentalModel": "malloc(n) asks the C library for n bytes that stay yours until you pass the same pointer to free. It returns NULL on failure, so check it. Write p = malloc(n * sizeof *p) so the size follows the pointer type. calloc(n, size) zeroes the bytes and takes the two factors separately so it can refuse a product that wraps. realloc may move the block, so use only the pointer it returns, and keep the old one until it succeeds.",
+      "snippet": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(void) {\n  const char *src = \"heap\";\n  char *copy = malloc(strlen(src) + 1);\n  if (copy == NULL) return 1;\n  memcpy(copy, src, strlen(src) + 1);\n  copy[0] = 'H';\n  printf(\"%s %s\\n\", src, copy);\n  free(copy);\n  return 0;\n}",
+      "gotcha": "Every allocation is a promise to free it exactly once. The three classic slips are p = realloc(p, n) (leaks on failure), malloc(n) without the element size, and using a pointer after free or realloc.",
+      "questionIds": [
+        "c-s1-malloc-a",
+        "c-s1-malloc-b",
+        "c-s1-malloc-c",
+        "c-s1-malloc-d",
+        "c-s1-malloc-e",
+        "c-s1-malloc-f",
+        "c-s1-malloc-g",
+        "c-s1-malloc-h"
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): malloc",
+          "url": "https://en.cppreference.com/w/c/memory/malloc"
+        },
+        {
+          "title": "cppreference (C): realloc",
+          "url": "https://en.cppreference.com/w/c/memory/realloc"
+        },
+        {
+          "title": "cppreference (C): aligned_alloc",
+          "url": "https://en.cppreference.com/w/c/memory/aligned_alloc"
+        },
+        {
+          "title": "SEI CERT MEM07-C: calloc arguments must not wrap",
+          "url": "https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/recommendations/memory-management-mem/mem07-c"
+        }
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "heap Heap\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "The first line asks for room for three ints. What does this print?",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n  int *p = malloc(3 * sizeof *p);\n  if (p == NULL) return 1;\n  for (int i = 0; i < 3; i++) p[i] = i * i;\n  printf(\"%d %d %d\\n\", p[0], p[1], p[2]);\n  free(p);\n  return 0;\n}",
+          "choices": [
+            "0 1 4",
+            "0 1 2",
+            "Whatever bytes were in memory"
+          ],
+          "correct": 0,
+          "reveal": "malloc hands you bytes you can use like an array: p[i] works because p points at the first of three ints. The program wrote each element before reading it, so it prints the squares."
+        },
+        {
+          "kind": "explain",
+          "title": "Asking for memory with malloc",
+          "text": "Local variables vanish when their function returns. For memory that must outlive the function, ask the library: malloc(n) reserves n bytes and returns a pointer to them, or NULL if it cannot. Its lifetime, called allocated storage, lasts until you call free on that pointer. Write the size as n * sizeof *p: sizeof *p is the size of whatever p points at, so changing p’s type keeps the request right. Always test for NULL. The function below returns heap memory to its caller, which then owns it; the program prints `4 9`. If you know Python or Java: nothing frees this for you, there is no garbage collector.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint *squares(size_t n) {\n  int *p = malloc(n * sizeof *p);\n  if (p == NULL) return NULL;\n  for (size_t i = 0; i < n; i++) p[i] = (int)(i * i);\n  return p;\n}\n\nint main(void) {\n  int *s = squares(4);\n  if (s == NULL) return 1;\n  printf(\"%d %d\\n\", s[2], s[3]);\n  free(s);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "4 9\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "calloc, free and free(NULL)",
+          "text": "malloc leaves the bytes as they were: reading them before writing is a bug. calloc(n, size) asks for n elements of size bytes and sets every byte to zero. Integers become 0 (pointers and doubles too on every common platform, though the standard does not promise it). free(p) gives the block back; p still holds the old address, and using it afterwards is undefined. free(NULL) does nothing, so setting p = NULL after free makes a second free harmless. Freeing a pointer that did not come from an allocation function is undefined. The program prints `sum 0` then `done`.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n  int *z = calloc(4, sizeof *z);\n  if (z == NULL) return 1;\n  int sum = 0;\n  for (int i = 0; i < 4; i++) sum += z[i];\n  printf(\"sum %d\\n\", sum);\n  free(z);\n  z = NULL;\n  free(z);\n  printf(\"done\\n\");\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "sum 0\ndone\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "realloc and the temporary pointer",
+          "text": "realloc(p, size) resizes a block, keeping the old contents up to the smaller size. The library may extend it in place or allocate a new block, copy, and free the old one, so after success the old pointer is invalid even if the address did not change; use only the returned one. If realloc fails it returns NULL and leaves the old block untouched. So p = realloc(p, n) overwrites your only pointer with NULL and leaks the block. Assign to a temporary, test it, then copy it back. The program prints `1 3 60`.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n  int *a = malloc(3 * sizeof *a);\n  if (a == NULL) return 1;\n  for (int i = 0; i < 3; i++) a[i] = i + 1;\n  int *t = realloc(a, 6 * sizeof *a);\n  if (t == NULL) {\n    free(a);\n    return 1;\n  }\n  a = t;\n  for (int i = 3; i < 6; i++) a[i] = (i + 1) * 10;\n  printf(\"%d %d %d\\n\", a[0], a[2], a[5]);\n  free(a);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 3 60\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Sizes that wrap, and size zero",
+          "text": "Sizes are size_t, an unsigned type, and unsigned arithmetic wraps around. If n is huge, n * 4 wraps to a small number and malloc succeeds with a block far too small for n elements. calloc gets n and the size separately, so a decent library notices that the product does not fit and returns NULL; alternatively test n > SIZE_MAX / size yourself. The program prints that the product wraps to 4, then that calloc says NULL. malloc(0) may return NULL or a unique pointer you must not dereference but should still free, and realloc(p, 0) is not portable (undefined since C23), so avoid both.",
+          "code": "#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n  size_t n = SIZE_MAX / 4 + 2;\n  size_t bytes = n * 4;\n  printf(\"n * 4 wraps to %zu\\n\", bytes);\n  int *p = calloc(n, 4);\n  printf(\"calloc says %s\\n\", p == NULL ? \"NULL\" : \"ok\");\n  free(p);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "n * 4 wraps to 4\ncalloc says NULL\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Failure, and alignment on request",
+          "text": "malloc fails when memory runs out (this runner caps memory at 64 MiB). A function that allocates should not ignore that: free what it already holds and report failure to its caller, by returning NULL or an error code. Memory from malloc is aligned for any ordinary type. For stricter alignment, such as a 64-byte cache line, call aligned_alloc(alignment, size); the size must be a multiple of the alignment, and a request that breaks the rule fails with NULL. The program prints `aligned`.",
+          "code": "#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n  void *p = aligned_alloc(64, 128);\n  if (p == NULL) return 1;\n  if ((uintptr_t)p % 64 == 0) printf(\"aligned\\n\");\n  free(p);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "aligned\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it. The string \"heap\" has four letters, so the copy needs five bytes: four letters and the terminating zero. Check that the original and the copy print differently, because the copy has its own bytes.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "heap Heap\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "The size is the thing people get wrong: malloc(n) gives n bytes, not n elements, so write n * sizeof *p. If you know Python or Java, remember that assigning a pointer copies an address, not the memory it points at, and that no allocation cleans itself up."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "p = malloc(n * sizeof *p), test for NULL, and free exactly once; free(NULL) is harmless. calloc zeroes and checks the multiplication.",
+            "realloc may move the block: use only its return value, via a temporary, and keep the old pointer until it succeeds.",
+            "A size that wraps gives a block too small. malloc(0) and realloc(p, 0) are not portable; aligned_alloc needs a size that is a multiple of the alignment."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-ownership",
+      "conceptId": "c-ownership",
+      "mentalModel": "Every heap block has exactly one owner: the code responsible for freeing it. C does not track this, so it is a convention that the API states in its comments. Constructors and destructors come in pairs (x_new/x_free, x_init/x_destroy), a function that returns a pointer into someone else’s object returns a borrowed pointer that dies with its owner, and a container that keeps a string keeps its own copy. A pointer into a buffer dies when realloc moves it.",
+      "snippet": "#include <stdio.h>\n#include <stdlib.h>\n\nstruct counter { int n; };\n\nstruct counter *counter_new(void) {\n  return calloc(1, sizeof(struct counter));\n}\n\nvoid counter_free(struct counter *c) {\n  free(c);\n}\n\nint main(void) {\n  struct counter *c = counter_new();\n  if (c == NULL) return 1;\n  c->n += 3;\n  printf(\"%d\\n\", c->n);\n  counter_free(c);\n  return 0;\n}",
+      "gotcha": "The compiler cannot tell an owner from a borrower: both are plain pointers. If a pointer’s comment does not say who frees it, you have to read the code, so write the rule down where the function is declared.",
+      "questionIds": [
+        "c-s1-ownership-a",
+        "c-s1-ownership-b",
+        "c-s1-ownership-c",
+        "c-s1-ownership-d",
+        "c-s1-ownership-e",
+        "c-s1-ownership-f",
+        "c-s1-ownership-g"
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): free",
+          "url": "https://en.cppreference.com/w/c/memory/free"
+        },
+        {
+          "title": "cppreference (C): malloc",
+          "url": "https://en.cppreference.com/w/c/memory/malloc"
+        },
+        {
+          "title": "SEI CERT MEM00-C: allocate and free memory in the same module, at the same level of abstraction",
+          "url": "https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/recommendations/memory-management-mem/mem00-c"
+        }
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "3\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A struct is created by one function and released by another. What does this print?",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n\nstruct tally { int hits; };\n\nstruct tally *tally_new(void) { return calloc(1, sizeof(struct tally)); }\n\nvoid tally_free(struct tally *t) { free(t); }\n\nint main(void) {\n  struct tally *t = tally_new();\n  if (t == NULL) return 1;\n  t->hits += 2;\n  t->hits *= 5;\n  printf(\"%d\\n\", t->hits);\n  tally_free(t);\n  return 0;\n}",
+          "choices": [
+            "0",
+            "10",
+            "2"
+          ],
+          "correct": 1,
+          "reveal": "calloc zeroed the counter, so it starts at 0, becomes 2, then 10. Notice who does what: tally_new allocates, main uses it, tally_free releases it. That pairing is the whole idea of this lesson."
+        },
+        {
+          "kind": "explain",
+          "title": "The owner frees",
+          "text": "The owner of a heap block is the code responsible for freeing it. C does not track owners; it is a convention you keep in comments and function names. Java, Python and JavaScript have a garbage collector, C++ and Rust free at the end of a scope, Go has defer. In C you write the free yourself. A function that hands back new memory transfers ownership to its caller, so say so above it. Here join returns a new string and its comment says the caller owns it; main frees it. The program prints `owner`.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n/* Returns a new string. The caller owns it and must free it. */\nchar *join(const char *a, const char *b) {\n  size_t la = strlen(a), lb = strlen(b);\n  char *s = malloc(la + lb + 1);\n  if (s == NULL) return NULL;\n  memcpy(s, a, la);\n  memcpy(s + la, b, lb + 1);\n  return s;\n}\nint main(void) {\n  char *s = join(\"own\", \"er\");\n  if (s == NULL) return 1;\n  printf(\"%s\\n\", s);\n  free(s);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "owner\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "new and free, init and destroy",
+          "text": "Name the two ends of a lifetime as a pair. x_new allocates an object and x_free releases it, including everything the object owns, and x_free accepts NULL like free does. When the caller supplies the struct itself (perhaps on the stack), use x_init and x_destroy: the struct is the caller’s, but the memory it points to belongs to the struct, so destroy frees that. Both functions below are called once each by main, which prints `Ada`.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nstruct person { char *name; };\nint person_init(struct person *p, const char *name) {\n  p->name = malloc(strlen(name) + 1);\n  if (p->name == NULL) return -1;\n  strcpy(p->name, name);\n  return 0;\n}\nvoid person_destroy(struct person *p) { free(p->name); }\n\nint main(void) {\n  struct person p;\n  if (person_init(&p, \"Ada\") != 0) return 1;\n  printf(\"%s\\n\", p.name);\n  person_destroy(&p);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "Ada\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Owning a copy, borrowing a view",
+          "text": "A container that stores a string should store its own copy: if it kept the caller’s pointer, the caller could change or free the text underneath it. The names struct below copies in add and frees every copy at the end, so it owns them. The caller’s tmp stays the caller’s, which is why changing it later does not change the stored copy: the program prints `ada Xda`. The opposite is a borrowed pointer, such as a function that returns a pointer into an object. It is valid only while that object lives and is not changed, so copy it if you need it longer. A const parameter promises that the function only borrows.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nstruct names { char *item[4]; int n; };\nint add(struct names *s, const char *text) {\n  char *copy = malloc(strlen(text) + 1);\n  if (copy == NULL) return -1;\n  strcpy(copy, text);\n  s->item[s->n++] = copy;\n  return 0;\n}\nint main(void) {\n  struct names s = {0};\n  char tmp[] = \"ada\";\n  add(&s, tmp);\n  tmp[0] = 'X';\n  printf(\"%s %s\\n\", s.item[0], tmp);\n  for (int i = 0; i < s.n; i++) free(s.item[i]);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "ada Xda\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Pointers die when a block moves",
+          "text": "A pointer into a buffer is a borrowed view of it. If the owner calls realloc, the block may move, and every pointer into the old block is then invalid, even when the library happened to keep the address. Use an index, which stays meaningful, and form the pointer again when you need it. The program keeps `pos`, grows the array, and then reads through the new pointer; it prints `2`. In the same way a pointer into a freed object is dangling; nothing tells you, so the discipline has to be yours.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n  int *a = malloc(2 * sizeof *a);\n  if (a == NULL) return 1;\n  a[0] = 1;\n  a[1] = 2;\n  size_t pos = 1;\n  int *t = realloc(a, 1000 * sizeof *a);\n  if (t == NULL) {\n    free(a);\n    return 1;\n  }\n  a = t;\n  printf(\"%d\\n\", a[pos]);\n  free(a);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Opaque types and caller-supplied buffers",
+          "text": "A header can declare `struct stack;` without its members. Callers then hold only `struct stack *` and must go through stack_new and stack_free: nobody reaches inside, and there is one allocation policy. Another contract is for the caller to supply the memory. fmt_range writes into the caller’s buffer and returns how many characters it needed, like snprintf, so it never allocates and leaves nothing to free. Document who owns what in the comment above each function in the header. The program prints `3..9`.",
+          "code": "#include <stdio.h>\n\n/* Writes \"lo..hi\" into out (at most cap bytes, with a terminator).\n   Returns the length it needed. The caller owns out. */\nint fmt_range(char *out, size_t cap, int lo, int hi) {\n  return snprintf(out, cap, \"%d..%d\", lo, hi);\n}\n\nint main(void) {\n  char buf[16];\n  int need = fmt_range(buf, sizeof buf, 3, 9);\n  if (need >= (int)sizeof buf) return 1;\n  printf(\"%s\\n\", buf);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "3..9\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it and follow the pair: counter_new allocates, main uses the counter, counter_free releases it. Every allocating call you write should have a matching release that you can point to.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "3\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "In C ownership is not enforced, so the comment above the function is the contract. If you know Java, a pointer parameter is not a reference that the runtime keeps alive; if you know Python, nothing counts references for you."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Each heap block has one owner who frees it once. Write the rule above the function: returns new memory the caller frees, borrows, or takes ownership.",
+            "Pair x_new with x_free and x_init with x_destroy; a container stores its own copies and frees them.",
+            "Borrowed pointers die with their owner, and every pointer into a block dies when realloc moves it. Prefer indexes, and let callers supply buffers."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-dynamic-array",
+      "conceptId": "c-dynamic-array",
+      "mentalModel": "A growable array is a struct with a pointer to the items, a length (items in use) and a capacity (slots allocated). When length reaches capacity, push doubles the capacity with realloc through a temporary pointer, so the cost per push averages out to a constant. Deleting from the middle slides the tail down with memmove, counted in bytes. Any pointer into the items becomes stale when a push reallocates, so remember indexes.",
+      "snippet": "#include <stdio.h>\n#include <stdlib.h>\n\nstruct vec { int *items; size_t len, cap; };\n\nint main(void) {\n  struct vec v = {0};\n  for (int i = 1; i <= 3; i++) {\n    if (v.len == v.cap) {\n      v.cap = v.cap ? v.cap * 2 : 2;\n      v.items = realloc(v.items, v.cap * sizeof *v.items);\n      if (v.items == NULL) return 1;\n    }\n    v.items[v.len++] = i * 10;\n  }\n  printf(\"len %zu cap %zu last %d\\n\", v.len, v.cap, v.items[v.len - 1]);\n  free(v.items);\n  return 0;\n}",
+      "gotcha": "A pointer taken into the items before a push may be stale after it, even though it still looks fine. Keep indexes between pushes, and take the address again when you need it.",
+      "questionIds": [
+        "c-s1-dynamic-array-a",
+        "c-s1-dynamic-array-b",
+        "c-s1-dynamic-array-c",
+        "c-s1-dynamic-array-d",
+        "c-s1-dynamic-array-e",
+        "c-s1-dynamic-array-f"
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): realloc",
+          "url": "https://en.cppreference.com/w/c/memory/realloc"
+        },
+        {
+          "title": "cppreference (C): memmove",
+          "url": "https://en.cppreference.com/w/c/string/byte/memmove"
+        },
+        {
+          "title": "cppreference (C): memcpy (regions must not overlap)",
+          "url": "https://en.cppreference.com/w/c/string/byte/memcpy"
+        }
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "len 3 cap 4 last 30\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Three values are stored with a length counter and a capacity. What does this print?",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int items[8];\n  size_t len = 0;\n  for (int i = 1; i <= 3; i++) items[len++] = i * i;\n  items[len++] = 100;\n  printf(\"%zu %d %d\\n\", len, items[0], items[3]);\n  return 0;\n}",
+          "choices": [
+            "3 1 100",
+            "4 1 100",
+            "4 1 9"
+          ],
+          "correct": 1,
+          "reveal": "len counts the items in use and is also the index of the next free slot, so `items[len++] = x` stores and then grows the count. Three squares and then 100 make four items, and items[3] is the 100."
+        },
+        {
+          "kind": "explain",
+          "title": "Pointer, length and capacity",
+          "text": "A growable array is a struct of three fields: items (a pointer to the heap block), len (how many items are in use) and cap (how many slots the block has). The invariant is len <= cap. To push, check len == cap; if so, grow, then store at items[len] and add one to len. Growing doubles cap, using the temporary-pointer idiom from realloc. This sketch exits if memory runs out; a library would return an error. The program pushes squares and prints `5 8 16`.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\nstruct vec { int *items; size_t len, cap; };\nvoid push(struct vec *v, int x) {\n  if (v->len == v->cap) {\n    size_t cap = v->cap ? v->cap * 2 : 1;\n    int *t = realloc(v->items, cap * sizeof *t);\n    if (t == NULL) exit(1);\n    v->items = t;\n    v->cap = cap;\n  }\n  v->items[v->len++] = x;\n}\nint main(void) {\n  struct vec v = {0};\n  for (int i = 0; i < 5; i++) push(&v, i * i);\n  printf(\"%zu %zu %d\\n\", v.len, v.cap, v.items[4]);\n  free(v.items);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "5 8 16\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Why doubling is cheap",
+          "text": "Growing by one slot copies the whole array on every push, so n pushes copy about n squared / 2 items. Doubling copies rarely: the copies add up to less than 2n items in total, so each push costs a constant amount on average. That is called amortised constant time: an occasional expensive push paid for by many cheap ones. The program counts the growth steps for 100 pushes without allocating anything and prints `7 grows, cap 128`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  size_t cap = 1, grows = 0;\n  for (size_t len = 1; len <= 100; len++) {\n    if (len > cap) {\n      cap *= 2;\n      grows++;\n    }\n  }\n  printf(\"%zu grows, cap %zu\\n\", grows, cap);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "7 grows, cap 128\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Deleting with memmove",
+          "text": "To remove the item at index i, slide everything after it one slot down, then reduce len. memmove copies bytes and is safe when the source and destination overlap, as they do here. memcpy is not: overlapping memcpy is undefined. The size is in bytes, so multiply the item count by sizeof an item; forgetting it moves too few bytes. The program removes index 1 from 10, 20, 30, 40 and prints `3: 10 30 40`. Order is kept; swapping in the last item is faster if order does not matter.",
+          "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n  int a[4] = {10, 20, 30, 40};\n  size_t len = 4, i = 1;\n  memmove(&a[i], &a[i + 1], (len - i - 1) * sizeof a[0]);\n  len--;\n  printf(\"%zu:\", len);\n  for (size_t k = 0; k < len; k++) printf(\" %d\", a[k]);\n  printf(\"\\n\");\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "3: 10 30 40\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "A string builder",
+          "text": "A string builder is the same idea for char: buf, len (without the terminator) and cap. Appending text s needs len + strlen(s) + 1 bytes, the extra one for the terminating zero. Grow to twice what is needed, copy the text with its terminator, and add strlen(s) to len. The caller can print buf at any moment because it is always a valid string. Here exit stands in for real error handling. The program prints `abcdef 6`.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nstruct sb { char *buf; size_t len, cap; };\nvoid sb_add(struct sb *b, const char *s) {\n  if (b->len + strlen(s) + 1 > b->cap) {\n    b->cap = (b->len + strlen(s) + 1) * 2;\n    if ((b->buf = realloc(b->buf, b->cap)) == NULL) exit(1);\n  }\n  strcpy(b->buf + b->len, s);\n  b->len += strlen(s);\n}\nint main(void) {\n  struct sb b = {0};\n  sb_add(&b, \"ab\");\n  sb_add(&b, \"cdef\");\n  printf(\"%s %zu\\n\", b.buf, b.len);\n  free(b.buf);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "abcdef 6\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Pointers go stale, indexes do not",
+          "text": "push may call realloc, and realloc may move the block. A pointer such as `int *last = &v.items[v.len - 1]` taken before a push can then point into freed memory: using it is undefined, and it may even appear to work. Keep the index and rebuild the pointer after the push. Python lists and Java ArrayLists hide this problem, because their elements are reached through the list each time. The program stores the index, pushes 50 more items, and prints `7` from the item the index names.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n  int *a = malloc(2 * sizeof *a);\n  if (a == NULL) return 1;\n  a[0] = 5;\n  a[1] = 7;\n  size_t mark = 1;\n  int *t = realloc(a, 52 * sizeof *a);\n  if (t == NULL) {\n    free(a);\n    return 1;\n  }\n  a = t;\n  printf(\"%d\\n\", a[mark]);\n  free(a);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "7\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it. Three pushes into a vector that starts at capacity 2 means one growth: the capacity goes 2 to 4, and the length is 3. Check that len never exceeds cap.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "len 3 cap 4 last 30\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Do not keep pointers into the items across a push. Also, doubling needs cap * 2 not to overflow; for huge arrays check it first."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A growable array is items, len and cap with len <= cap. Push grows by doubling through a temporary pointer, which averages to constant time per push.",
+            "Delete with memmove and count bytes: (len - i - 1) * sizeof item. memcpy must not be used on overlapping ranges.",
+            "A pointer into the items goes stale on a push. Keep an index, and take the address after the push."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-linked-structures",
+      "conceptId": "c-linked-structures",
+      "mentalModel": "A linked list is nodes that each hold a value and a pointer to the next node; the last next is NULL, which ends every loop. A pointer to the pointer that links a node (struct node **pp) lets one loop append, insert and unlink without special-casing the head. A tree node has two links and is handled by recursion whose base case is NULL. To free, save the next link before freeing a node; for a tree, free the children before the parent.",
+      "snippet": "#include <stdio.h>\n#include <stdlib.h>\nstruct node { int v; struct node *next; };\nstruct node *mk(int v, struct node *next) {\n  struct node *n = malloc(sizeof *n);\n  if (n != NULL) *n = (struct node){v, next};\n  return n;\n}\nint main(void) {\n  struct node *head = mk(7, mk(8, mk(9, NULL)));\n  struct node *next;\n  for (struct node *p = head; p != NULL; p = next) {\n    next = p->next;\n    printf(\"%d \", p->v);\n    free(p);\n  }\n  printf(\"\\n\");\n  return 0;\n}",
+      "gotcha": "The classic bug is for (p = head; p; p = p->next) free(p): the increment reads p->next after p was freed. Save the next pointer first.",
+      "questionIds": [
+        "c-s1-linked-structures-a",
+        "c-s1-linked-structures-b",
+        "c-s1-linked-structures-c",
+        "c-s1-linked-structures-d",
+        "c-s1-linked-structures-e",
+        "c-s1-linked-structures-f",
+        "c-s1-linked-structures-g"
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Structs",
+          "url": "https://en.cppreference.com/w/c/language/struct"
+        },
+        {
+          "title": "cppreference (C): free",
+          "url": "https://en.cppreference.com/w/c/memory/free"
+        },
+        {
+          "title": "SEI CERT MEM30-C: do not access freed memory",
+          "url": "https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/memory-management-mem/mem30-c"
+        }
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "7 8 9 \n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Three nodes are chained by their next pointers. What does this print?",
+          "code": "#include <stdio.h>\n\nstruct node { int v; struct node *next; };\n\nint main(void) {\n  struct node c = {30, NULL};\n  struct node b = {20, &c};\n  struct node a = {10, &b};\n  printf(\"%d %d\\n\", a.next->v, a.next->next->v);\n  return 0;\n}",
+          "choices": [
+            "10 20",
+            "20 30",
+            "30 NULL"
+          ],
+          "correct": 1,
+          "reveal": "a.next points at b and b.next points at c, so a.next->v is b’s 20 and a.next->next->v is c’s 30. Following next links one node at a time is how every list loop works, and c.next being NULL is where it stops."
+        },
+        {
+          "kind": "explain",
+          "title": "Nodes on the heap, and walking them",
+          "text": "Real lists are made of heap nodes, so they can grow while the program runs. A node holds a value and a next pointer; the last next is NULL, which ends the loop `p != NULL`. The helper mk allocates a node and fills it with a compound literal, `(struct node){v, next}`, a temporary struct value that is copied in. The program builds 7, 8, 9, walks the list printing each value, and frees each node: it prints `7 8 9`. It saves p->next in next before calling free(p).",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\nstruct node { int v; struct node *next; };\nstruct node *mk(int v, struct node *next) {\n  struct node *n = malloc(sizeof *n);\n  if (n != NULL) *n = (struct node){v, next};\n  return n;\n}\nint main(void) {\n  struct node *head = mk(7, mk(8, mk(9, NULL)));\n  struct node *next;\n  for (struct node *p = head; p != NULL; p = next) {\n    next = p->next;\n    printf(\"%d \", p->v);\n    free(p);\n  }\n  printf(\"\\n\");\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "7 8 9 \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Freeing in the right order",
+          "text": "After free(p), the node is gone: reading p->next is undefined. So a free loop must read the next link first, as above. The same function can be recursive: free_all saves next, frees the node, and calls itself on what is left, stopping at NULL. This version returns how many nodes it freed, so the program prints `freed 2`. Freeing only head leaks every other node, because nothing else points at them.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\nstruct node { int v; struct node *next; };\nstruct node *mk(int v, struct node *next) {\n  struct node *n = malloc(sizeof *n);\n  if (n != NULL) *n = (struct node){v, next};\n  return n;\n}\nsize_t free_all(struct node *n) {\n  if (n == NULL) return 0;\n  struct node *next = n->next;\n  free(n);\n  return 1 + free_all(next);\n}\nint main(void) {\n  printf(\"freed %zu\\n\", free_all(mk(1, mk(2, NULL))));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "freed 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Node ** and the link that points at a node",
+          "text": "Inserting or removing at the head is a special case if you track only a node pointer. Track the link instead: pp is a pointer to the pointer that leads to the current node, starting at &head. Advancing is pp = &(*pp)->next. Then `*pp = n` changes whichever link you stand on: append when *pp is NULL, unlink by setting *pp to (*pp)->next, and no case for the head. Nodes here are on the stack, so unlink only detaches them. With heap nodes, free the node you unlinked. The program prints `1 3`.",
+          "code": "#include <stdio.h>\nstruct node { int v; struct node *next; };\nvoid append(struct node **pp, struct node *n) {\n  while (*pp != NULL) pp = &(*pp)->next;\n  *pp = n;\n}\nvoid unlink_first(struct node **pp, int v) {\n  while (*pp != NULL && (*pp)->v != v) pp = &(*pp)->next;\n  if (*pp != NULL) *pp = (*pp)->next;\n}\nint main(void) {\n  struct node a = {1, NULL}, b = {2, NULL}, c = {3, NULL}, *head = NULL;\n  append(&head, &a);\n  append(&head, &b);\n  append(&head, &c);\n  unlink_first(&head, 2);\n  for (struct node *p = head; p != NULL; p = p->next) printf(\"%d \", p->v);\n  printf(\"\\n\");\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 3 \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Trees: two links and recursion",
+          "text": "A binary search tree node has a key and two links, left for smaller keys and right for larger. The recursion has two parts: if the node is NULL, stop; otherwise handle the node and recurse into its links. Insert returns the root of the subtree, which lets the caller store it in a link. Reading left, node, right (in-order) visits keys in sorted order. This program links stack nodes and prints `1 2 5 8`. Deep, unbalanced trees recurse deeply, and the stack is small.",
+          "code": "#include <stdio.h>\nstruct tree { int k; struct tree *l, *r; };\nstruct tree *ins(struct tree *t, struct tree *n) {\n  if (t == NULL) return n;\n  if (n->k < t->k) t->l = ins(t->l, n);\n  else t->r = ins(t->r, n);\n  return t;\n}\nvoid inorder(const struct tree *t) {\n  if (t == NULL) return;\n  inorder(t->l);\n  printf(\"%d \", t->k);\n  inorder(t->r);\n}\nint main(void) {\n  struct tree n[4] = {{5, NULL, NULL}, {2, NULL, NULL}, {8, NULL, NULL}, {1, NULL, NULL}}, *root = NULL;\n  for (int i = 0; i < 4; i++) root = ins(root, &n[i]);\n  inorder(root);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 2 5 8 "
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Freeing a tree: children first",
+          "text": "A tree is freed from the bottom up. If you free the parent first, its left and right links are gone with it, and the subtrees leak or are read after free. So destroy recurses into both children, then frees the node (post-order), and a NULL link ends the recursion. The program makes a three-node tree on the heap, frees it, and prints `freed 3`. Each branch reports the count it freed, so the numbers add up.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\nstruct tree { int k; struct tree *l, *r; };\nstruct tree *node(int k, struct tree *l, struct tree *r) {\n  struct tree *t = malloc(sizeof *t);\n  if (t != NULL) *t = (struct tree){k, l, r};\n  return t;\n}\nsize_t destroy(struct tree *t) {\n  if (t == NULL) return 0;\n  size_t n = destroy(t->l) + destroy(t->r);\n  free(t);\n  return n + 1;\n}\nint main(void) {\n  struct tree *root = node(2, node(1, NULL, NULL), node(3, NULL, NULL));\n  printf(\"freed %zu\\n\", destroy(root));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "freed 3\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it. The loop prints 7, 8, 9 in order because mk(7, ...) is the head. Notice that the list ends where next is NULL, and that each node is freed after its next pointer was saved.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "7 8 9 \n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Freeing then reading is undefined: `for (p = head; p; p = p->next) free(p);` reads p->next after free(p). It may seem to work, which is the danger. If you know Java or Python, an unreachable node is collected for you; here, losing the only pointer to a node is a leak."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A list node holds a value and a next pointer; NULL ends the list. Save next before freeing a node.",
+            "A struct node ** (the link pointing at the current node) appends, inserts and unlinks with no special case for the head.",
+            "Tree functions recurse on left and right with NULL as the base case. Free the children before the parent."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-hash-tables",
+      "conceptId": "c-hash-tables",
+      "mentalModel": "A hash table turns a key into a number with a hash function (a loop over its bytes using unsigned arithmetic, which wraps by definition), and uses index = hash % capacity to pick a bucket. Collisions are handled by chaining (a list per bucket) or by probing to the next free slot. The load factor, entries divided by buckets, rises as the table fills, so the table grows and rehashes every entry, because the index depends on the capacity. The table owns copies of its keys, and equal keys must have equal hashes.",
+      "snippet": "#include <stdint.h>\n#include <stdio.h>\n\nuint32_t hash(const char *s) {\n  uint32_t h = 5381;\n  while (*s) h = h * 33 + (unsigned char)*s++;\n  return h;\n}\n\nint main(void) {\n  const char *key = \"key\";\n  uint32_t h = hash(key);\n  printf(\"%u %u\\n\", (unsigned)h, (unsigned)(h % 16));\n  return 0;\n}",
+      "gotcha": "Compare keys with strcmp, never ==. Two equal strings usually sit at different addresses, so == on char pointers answers a different question and the lookup misses.",
+      "questionIds": [
+        "c-s1-hash-tables-a",
+        "c-s1-hash-tables-b",
+        "c-s1-hash-tables-c",
+        "c-s1-hash-tables-d",
+        "c-s1-hash-tables-e",
+        "c-s1-hash-tables-f",
+        "c-s1-hash-tables-g"
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Arithmetic operators: unsigned overflow wraps",
+          "url": "https://en.cppreference.com/w/c/language/operator_arithmetic"
+        },
+        {
+          "title": "cppreference (C): strcmp",
+          "url": "https://en.cppreference.com/w/c/string/byte/strcmp"
+        },
+        {
+          "title": "cppreference (C): Fixed-width integer types (uint32_t)",
+          "url": "https://en.cppreference.com/w/c/types/integer"
+        },
+        {
+          "title": "FNV hash (Fowler, Noll, Vo)",
+          "url": "https://www.isthe.com/chongo/tech/comp/fnv/"
+        }
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "193496974 14\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A hash is built from the bytes of a string, and the table index is the remainder. What does this print?",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  unsigned h = 5381;\n  for (const char *s = \"ab\"; *s; s++)\n    h = h * 33 + (unsigned char)*s;\n  printf(\"%u %u\\n\", h, h % 8);\n  return 0;\n}",
+          "choices": [
+            "5863208 0",
+            "195 3",
+            "177670 6"
+          ],
+          "correct": 0,
+          "reveal": "The loop starts from 5381 and for each byte multiplies by 33 and adds the byte: ‘a’ (97) gives 177670, then ‘b’ (98) gives 5863208. That number is divisible by 8, so the remainder, which is the bucket index, is 0."
+        },
+        {
+          "kind": "explain",
+          "title": "A hash: bytes to a number",
+          "text": "A hash function maps a key to a number, the same number every time, so equal keys get equal hashes. This one, called djb2, starts at 5381 and for each byte does h = h * 33 + byte. The arithmetic is on an unsigned type, which wraps around by definition when it overflows (a signed int would be undefined), and uint32_t fixes the width at 32 bits. FNV-1a is similar: start at 2166136261, xor in each byte, multiply by 16777619. The table index is hash % capacity. The program prints `ant 0`, `bee 1` and `cat 5`.",
+          "code": "#include <stdint.h>\n#include <stdio.h>\n\nuint32_t hash(const char *s) {\n  uint32_t h = 5381;\n  while (*s) h = h * 33 + (unsigned char)*s++;\n  return h;\n}\n\nint main(void) {\n  const char *keys[] = {\"ant\", \"bee\", \"cat\"};\n  for (int i = 0; i < 3; i++)\n    printf(\"%s %u\\n\", keys[i], (unsigned)(hash(keys[i]) % 8));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "ant 0\nbee 1\ncat 5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Chaining: one list per bucket",
+          "text": "Two keys can land in the same bucket; that is a collision. Chaining keeps a linked list in each bucket: put pushes a node at the front, and get walks the one chain with strcmp. A missing key walks to NULL and reports -1. To show collisions in few lines, this toy hash uses the first letter; real tables use a byte hash. \"bee\" and \"bat\" share bucket 1 and are told apart by the key comparison. The program prints `2 3 -1`.",
+          "code": "#include <stdio.h>\n#include <string.h>\nstruct e { const char *k; int v; struct e *next; };\nstruct e *tab[4];\nunsigned idx(const char *k) { return (unsigned)(k[0] - 'a') % 4; }\nvoid put(struct e *n) { n->next = tab[idx(n->k)]; tab[idx(n->k)] = n; }\nint get(const char *k) {\n  for (struct e *n = tab[idx(k)]; n != NULL; n = n->next)\n    if (strcmp(n->k, k) == 0) return n->v;\n  return -1;\n}\nint main(void) {\n  struct e n[3] = {{\"ant\", 1, NULL}, {\"bee\", 2, NULL}, {\"bat\", 3, NULL}};\n  for (int i = 0; i < 3; i++) put(&n[i]);\n  printf(\"%d %d %d\\n\", get(\"bee\"), get(\"bat\"), get(\"cow\"));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "2 3 -1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Open addressing: probe to the next slot",
+          "text": "Open addressing keeps everything in one array. If the slot is taken, try the next one, wrapping at the end (linear probing). A lookup follows the same path and stops at an empty slot, which means the key is absent. So the table must never become full, or the probe loops forever, and deleting an entry needs a marker, not an empty slot, or later keys become unreachable. Here \"cat\" wants slot 1, finds it taken, and lands in 2; \"emu\" wants 0 and ends in 3. The program prints `0 1 2 3`.",
+          "code": "#include <stdint.h>\n#include <stdio.h>\nuint32_t hash(const char *s) {\n  uint32_t h = 5381;\n  while (*s) h = h * 33 + (unsigned char)*s++;\n  return h;\n}\nconst char *slot[4];\nint put(const char *k) {\n  unsigned i = hash(k) % 4;\n  while (slot[i] != NULL) i = (i + 1) % 4;\n  slot[i] = k;\n  return (int)i;\n}\nint main(void) {\n  int a = put(\"ant\"), b = put(\"bee\"), c = put(\"cat\"), d = put(\"emu\");\n  printf(\"%d %d %d %d\\n\", a, b, c, d);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "0 1 2 3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Load factor and rehashing",
+          "text": "The load factor is entries divided by buckets. Chains get longer, or probes more frequent, as it rises, so tables grow at a limit such as 0.75. Growing is not a copy: the index is hash % capacity, so most entries move when capacity changes. Rehash by allocating the larger array, re-inserting every entry with the new capacity, then freeing the old array. Here \"cat\" is in bucket 1 of 4 and bucket 5 of 8, and six entries in eight buckets is a load of 0.75. The program prints `cat: 1 5, load 0.75`.",
+          "code": "#include <stdint.h>\n#include <stdio.h>\nuint32_t hash(const char *s) {\n  uint32_t h = 5381;\n  while (*s) h = h * 33 + (unsigned char)*s++;\n  return h;\n}\nint main(void) {\n  uint32_t h = hash(\"cat\");\n  double load = 6.0 / 8;\n  printf(\"cat: %u %u, load %.2f\\n\", (unsigned)(h % 4), (unsigned)(h % 8), load);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "cat: 1 5, load 0.75\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Owning keys, and equality that matches the hash",
+          "text": "A table that stores a char * key from the caller breaks the moment the caller changes or frees that text. So the table keeps its own copy and frees it when the entry goes, the ownership rule from earlier. And the table needs two functions that agree: if two keys are equal, their hashes must be equal. If equality ignores case but the hash does not, \"Bee\" and \"bee\" go to different buckets and a lookup misses. Here the caller changes probe afterwards, and the entry keeps its copy. The program prints `bee Xee 1`.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nstruct entry { char *key; int val; };\nint entry_init(struct entry *e, const char *key, int val) {\n  e->key = malloc(strlen(key) + 1);\n  if (e->key == NULL) return -1;\n  strcpy(e->key, key);\n  e->val = val;\n  return 0;\n}\nint main(void) {\n  char probe[] = \"bee\";\n  struct entry e;\n  if (entry_init(&e, probe, 2) != 0) return 1;\n  probe[0] = 'X';\n  printf(\"%s %s %d\\n\", e.key, probe, strcmp(e.key, \"bee\") == 0);\n  free(e.key);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "bee Xee 1\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it. h is 32 bits wide, and \"key\" is short, so nothing wraps yet; the second number is the bucket for a table of 16. Longer keys would wrap, which is fine for unsigned arithmetic.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "193496974 14\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A hash table lookup answers \"is there an entry whose key equals this?\", so the comparison must be string equality. If you know Python or Java: there, == on strings and dict keys is built in; in C, == on char pointers compares addresses and strcmp compares the text."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A hash function loops over the key bytes with unsigned arithmetic (it wraps by definition); the bucket is hash % capacity.",
+            "Chaining keeps a list per bucket; open addressing probes to the next slot and needs a free slot to stop. Compare keys with strcmp.",
+            "Load factor is entries / buckets. Growing rehashes every entry because the index depends on capacity. The table owns copies of its keys, and equal keys must hash equal."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-memory-bugs",
+      "conceptId": "c-memory-bugs",
+      "mentalModel": "Memory bugs have names. A leak is a block never freed. Use after free, double free and free of a pointer that malloc did not return break the lifetime rules. A buffer overflow or off-by-one touches bytes outside an object, and an uninitialised read uses bytes nobody wrote. All of these are undefined behaviour: they may crash, print garbage, or seem to work, and the runner here does not trap them. Sanitizer and valgrind reports name the bug in their first line and show where the block was allocated and freed.",
+      "snippet": "#include <stdio.h>\n#include <stdlib.h>\nstatic int live = 0;\nstatic void *get(size_t n) { live++; return malloc(n); }\nstatic void put(void *p) { if (p) { live--; free(p); } }\nint main(void) {\n  char *a = get(8);\n  char *b = get(8);\n  put(a);\n  printf(\"live %d\\n\", live);\n  put(b);\n  return 0;\n}",
+      "gotcha": "A memory bug often does not fail where it happens. The overflow or the use after free may only corrupt something that is printed a hundred lines later, or nothing at all until the compiler or the data changes. Name the bug from the code, do not wait for a crash.",
+      "questionIds": [
+        "c-s1-memory-bugs-a",
+        "c-s1-memory-bugs-b",
+        "c-s1-memory-bugs-c",
+        "c-s1-memory-bugs-d",
+        "c-s1-memory-bugs-e",
+        "c-s1-memory-bugs-f",
+        "c-s1-memory-bugs-g",
+        "c-s1-memory-bugs-h"
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): free (what is undefined)",
+          "url": "https://en.cppreference.com/w/c/memory/free"
+        },
+        {
+          "title": "AddressSanitizer (clang documentation)",
+          "url": "https://clang.llvm.org/docs/AddressSanitizer.html"
+        },
+        {
+          "title": "Valgrind Memcheck manual",
+          "url": "https://valgrind.org/docs/manual/mc-manual.html"
+        },
+        {
+          "title": "SEI CERT FIO30-C: exclude user input from format strings",
+          "url": "https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/input-output-fio/fio30-c"
+        }
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "live 1\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Two blocks are counted, one is released. What does this print?",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\nstatic int live = 0;\nstatic void *get(size_t n) { live++; return malloc(n); }\nstatic void put(void *p) { if (p) { live--; free(p); } }\nint main(void) {\n  char *a = get(4);\n  char *b = get(4);\n  put(a);\n  printf(\"%d\\n\", live);\n  (void)b;\n  return 0;\n}",
+          "choices": [
+            "0",
+            "1",
+            "2"
+          ],
+          "correct": 1,
+          "reveal": "get adds one to live for each block and put takes one off. Two blocks minus one release leaves 1. The block b is never freed: that is a leak, and a counter like this is how you can see one. This runner has no leak report of its own."
+        },
+        {
+          "kind": "explain",
+          "title": "Leaks: a block nobody frees",
+          "text": "A leak is a heap block that is never freed. The usual causes are an early return that skips the free, and overwriting the only pointer. The counter makes it visible: after p = get(16), the first block has no pointer left, so nothing can free it. A leak is not undefined behaviour; the program works until the memory runs out, which is why long-running servers care. The program prints `live 1`. Ask of every allocation: which line frees it, on every path?",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\nstatic int live = 0;\nstatic void *get(size_t n) { live++; return malloc(n); }\nstatic void put(void *p) { if (p) { live--; free(p); } }\nint main(void) {\n  char *p = get(8);\n  p = get(16);\n  put(p);\n  printf(\"live %d\\n\", live);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "live 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Lifetime bugs: after free, twice, never allocated",
+          "text": "Use after free: reading or writing a block after free. Double free: freeing a block that was already freed. Invalid free: passing free a pointer that malloc did not return, such as the address of a local or p + 1. All three are undefined behaviour. The functions below are never called (main prints `not called`); calling any of them is the bug. Setting a pointer to NULL after free turns a second free into a harmless free(NULL), but not every alias of the block. If you know Python or Java: nothing stops you here; the block is gone and the pointer remains.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\nvoid use_after_free(void) {\n  int *p = malloc(sizeof *p);\n  if (p == NULL) return;\n  free(p);\n  *p = 1;\n}\nvoid double_free(void) {\n  int *p = malloc(sizeof *p);\n  free(p);\n  free(p);\n}\nvoid invalid_free(void) {\n  int x = 0;\n  int *q = &x;\n  free(q);\n}\nint main(void) { puts(\"not called\"); return 0; }",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "not called\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Bounds bugs: overflow and off-by-one",
+          "text": "A buffer overflow writes (or reads) outside an object. An off-by-one is the common form: a loop with i <= n over n elements, or malloc(strlen(s)) for a copy, which leaves no room for the terminating zero. Heap and stack overflows both corrupt neighbouring data silently here; no check stops them. The functions below are never called (main prints `not called`). A related bug is the uninitialised read: a local or a malloc block holds whatever bytes were there, so reading it before writing is undefined. Prefer calloc, or initialise at the declaration.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nvoid short_copy(const char *s) {\n  char *p = malloc(strlen(s));\n  if (p == NULL) return;\n  strcpy(p, s);\n  free(p);\n}\nvoid too_far(void) {\n  int a[4] = {1, 2, 3, 4};\n  for (int i = 0; i <= 4; i++) a[i] = 0;\n}\nint main(void) { puts(\"not called\"); return 0; }",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "not called\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Reading a report",
+          "text": "Tools turn these bugs into messages. AddressSanitizer (clang -fsanitize=address) prints a first line such as `ERROR: AddressSanitizer: heap-use-after-free`, then the stack of the bad access, a section `freed by thread T0 here:` and one `previously allocated by thread T0 here:`. Valgrind Memcheck says `Invalid read of size 4`, `Invalid free()`, `Conditional jump or move depends on uninitialised value(s)`, and at exit `definitely lost` for a leak. This runner has neither, so you rely on reading code. Read a report from the top: the name, then where it was freed or allocated."
+        },
+        {
+          "kind": "explain",
+          "title": "The secure-coding view",
+          "text": "Attackers use these bugs, so the CERT C rules group them. Typical ones: a buffer overflow, an integer overflow that shrinks an allocation size, use after free, an ignored return value (a failed malloc), a leaked uninitialised buffer, and the format-string bug: printf(text) treats user text as a format, so a %s or %n in it is acted on. Pass it as an argument instead: printf(\"%s\", text). Reject sizes before multiplying. The program prints `count rejected` and then `100%s`.",
+          "code": "#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n  size_t n = SIZE_MAX / 2;\n  const char *user = \"100%s\";\n  if (n > SIZE_MAX / sizeof(int)) printf(\"count rejected\\n\");\n  else free(malloc(n * sizeof(int)));\n  printf(\"%s\\n\", user);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "count rejected\n100%s\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it. The counter reads 1 while b is still allocated, and the later put(b) brings it back to zero. A counter wrapper like get and put is a quick way to see leaks in a small program.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "live 1\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Nothing here crashes on purpose. Undefined behaviour means the standard promises nothing: a double free may corrupt the allocator today and print the right answer tomorrow. If you know Java or Python, remember there is no exception to catch."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Name the bug: leak, use after free, double free, invalid free, buffer overflow, off-by-one, uninitialised read, returning the address of a local.",
+            "All but the leak are undefined behaviour; the runner does not trap them. Make leaks visible with a counter, and set pointers to NULL after free.",
+            "A sanitizer or Valgrind report names the bug first, then shows where the block was freed and allocated. Keep user text out of format strings and reject sizes before multiplying."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-errors",
+      "conceptId": "c-errors",
+      "mentalModel": "C has no exceptions: a function reports failure through its return value (0 or -1, NULL, a bool, an error enum) or an out-parameter plus status, and the caller must check every call. The library also sets errno, which you reset before a call and read only after the call reports failure. assert checks for bugs and disappears under NDEBUG; bad input needs a real check. One cleanup label at the end, reached with goto, releases resources in reverse order on every path. exit runs atexit handlers; abort does not.",
+      "snippet": "#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n  char *end;\n  errno = 0;\n  const char *s = \"17 apples\";\n  long v = strtol(s, &end, 10);\n  if (errno != 0 || end == s) return 1;\n  printf(\"%ld rest:%s\\n\", v, end);\n  return 0;\n}",
+      "gotcha": "An unchecked return value is an error that pretends not to have happened. And errno is only meaningful right after a call that failed; a successful call may leave an old value in place, so reset it to 0 before the call you care about.",
+      "questionIds": [
+        "c-s1-errors-a",
+        "c-s1-errors-b",
+        "c-s1-errors-c",
+        "c-s1-errors-d",
+        "c-s1-errors-e",
+        "c-s1-errors-f",
+        "c-s1-errors-g"
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): errno",
+          "url": "https://en.cppreference.com/w/c/error/errno"
+        },
+        {
+          "title": "cppreference (C): strtol",
+          "url": "https://en.cppreference.com/w/c/string/byte/strtol"
+        },
+        {
+          "title": "cppreference (C): assert",
+          "url": "https://en.cppreference.com/w/c/error/assert"
+        },
+        {
+          "title": "cppreference (C): exit",
+          "url": "https://en.cppreference.com/w/c/program/exit"
+        }
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "17 rest: apples\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A function reports failure by its return value and hands the result back through a pointer. What does this print?",
+          "code": "#include <stdio.h>\n\nint safe_div(int a, int b, int *out) {\n  if (b == 0) return -1;\n  *out = a / b;\n  return 0;\n}\n\nint main(void) {\n  int q = 99;\n  int r1 = safe_div(7, 2, &q);\n  printf(\"%d %d\\n\", r1, q);\n  int r2 = safe_div(7, 0, &q);\n  printf(\"%d %d\\n\", r2, q);\n  return 0;\n}",
+          "choices": [
+            "0 3 then -1 99",
+            "0 3 then -1 0",
+            "0 3 then -1 3"
+          ],
+          "correct": 2,
+          "reveal": "The first call succeeds and q becomes 7 / 2 = 3. The second call returns -1 before it touches *out, so q keeps its earlier value, 3. The return value is the status; the out-parameter holds the result only when the status says it is valid."
+        },
+        {
+          "kind": "explain",
+          "title": "Return codes: four common styles",
+          "text": "C has no exceptions, so failure travels in values. Common styles: return 0 for success and -1 for failure; return NULL for a pointer that could not be made; return a bool; or return an enum with a name per error. When the function also produces a value, use an out-parameter and let the return be the status. The caller must check each call. The program prints `0 7`, then `1`, then `2`. If you know Java or Python: there is no try/catch, and ignoring the result compiles without complaint.",
+          "code": "#include <stdio.h>\nenum status { OK, ERR_EMPTY, ERR_DIGIT };\nenum status digit(const char *s, int *out) {\n  if (s[0] == '\\0') return ERR_EMPTY;\n  if (s[0] < '0' || s[0] > '9') return ERR_DIGIT;\n  *out = s[0] - '0';\n  return OK;\n}\nint main(void) {\n  int v = -1;\n  enum status a = digit(\"7\", &v);\n  printf(\"%d %d\\n\", a, v);\n  printf(\"%d\\n\", digit(\"\", &v));\n  printf(\"%d\\n\", digit(\"x\", &v));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "0 7\n1\n2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "errno, ERANGE and strtol",
+          "text": "Library functions that fail often also store a code in errno (from errno.h). Rules: set errno = 0 just before the call, because a successful call may leave an old value; look at errno only after the call reports failure; read it before anything else can change it. strtol is the model: it returns LONG_MAX with errno ERANGE when the number does not fit, and sets end to the first unread character, so \"42x\" parses to 42 with end at \"x\". perror and strerror turn errno into a message, but the text differs between systems. The program prints `1 1` and then `42 0 x`.",
+          "code": "#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n  char *end;\n  errno = 0;\n  long v = strtol(\"99999999999999999999\", &end, 10);\n  printf(\"%d %d\\n\", errno == ERANGE, v == LONG_MAX);\n  errno = 0;\n  v = strtol(\"42x\", &end, 10);\n  printf(\"%ld %d %s\\n\", v, errno, end);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 1\n42 0 x\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "assert is for bugs, checks are for input",
+          "text": "assert(cond) says \"this must be true if my code is right\". When it fails it prints the expression, file and line to stderr and calls abort. Compile with NDEBUG defined and every assert vanishes, even its side effects, so never put needed work inside one. Bad input (a typed number, a missing file) is not a bug: it is an expected event that needs a real check and an error return. In this program NDEBUG is defined, the assert disappears, and n stays at 0: it prints `0`.",
+          "code": "#define NDEBUG\n#include <assert.h>\n#include <stdio.h>\n\nint main(void) {\n  int n = 0;\n  assert(++n > 0);\n  printf(\"%d\\n\", n);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "0\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "One cleanup label: the goto ladder",
+          "text": "A function that acquires several resources and can fail at each step needs to release exactly what it holds. Start every pointer at NULL, jump to one label at the end on any failure, and release in reverse order of acquisition: free(NULL) is harmless, so unacquired ones need no test. The same label serves the success path. Here fail_at makes step 1 or step 2 fail on purpose. The program prints `0 -1 -1`; run(1) and run(2) still free what they allocated.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint run(int fail_at) {\n  int rc = -1;\n  char *a = malloc(4), *b = NULL;\n  if (a == NULL || fail_at == 1) goto done;\n  b = malloc(4);\n  if (b == NULL || fail_at == 2) goto done;\n  rc = 0;\ndone:\n  free(b);\n  free(a);\n  return rc;\n}\n\nint main(void) {\n  printf(\"%d %d %d\\n\", run(0), run(1), run(2));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "0 -1 -1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "exit, abort, atexit and ignored results",
+          "text": "exit(n) ends the program normally: it calls the functions registered with atexit in reverse order, flushes and closes the streams, then returns n to the system. Returning from main does the same. abort ends it abnormally, skipping the handlers and with no promise that output is flushed; longjmp likewise jumps over cleanup. To catch ignored results, clang and gcc accept the attribute `warn_unused_result` on a function, as ready has below, so callers that drop its result get a warning (C23 spells it [[nodiscard]]). The program prints `working`, then `bye`.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n\n__attribute__((warn_unused_result)) int ready(void) { return 1; }\nvoid bye(void) { puts(\"bye\"); }\n\nint main(void) {\n  atexit(bye);\n  puts(\"working\");\n  if (!ready()) return 1;\n  exit(0);\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "working\nbye\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it. strtol reads \"17\" and stops at the space: v is 17 and end points at the rest of the text. Look at how the return value, errno and end each give a different piece of the answer.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "17 rest: apples\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Check what a call can report, not only what you hope for: malloc can return NULL, strtol can saturate, scanf can return fewer items than you asked. If you know Python: there is no exception to stop the program for you; an ignored error simply continues with bad data."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Failure is a value: 0/-1, NULL, bool, an error enum, or an out-parameter plus status. Check every call.",
+            "Reset errno to 0 before a call and read it only after a failure; strtol also reports through endptr. assert is for bugs and vanishes under NDEBUG; user input needs a real check.",
+            "Use one cleanup label, reverse order, pointers initialised to NULL. exit runs atexit handlers and flushes; abort does not."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-integers",
+      "conceptId": "c-integers",
+      "mentalModel": "Integer types have implementation-defined sizes (char is 1 byte, int is 4 here, long is 4 here and 8 on 64-bit Linux), so use <stdint.h> types when the width matters. In arithmetic, anything narrower than int is first promoted to int, then both operands are converted to a common type; when signed meets unsigned of the same rank the signed value becomes unsigned. Converting to an unsigned type wraps modulo 2 to the width; unsigned arithmetic wraps; signed overflow is undefined, so check before you add.",
+      "snippet": "#include <stdint.h>\n#include <stdio.h>\n\nint main(void) {\n  uint8_t small = 250;\n  small = small + 10;\n  uint32_t big = 0;\n  big = big - 1;\n  printf(\"%d %u\\n\", small, (unsigned)big);\n  return 0;\n}",
+      "gotcha": "Unsigned arithmetic wraps by definition and signed arithmetic does not: a signed overflow is undefined behaviour, not a wrap. Neither warns. Comparisons and subtractions that mix signed and unsigned values are where wrong answers come from.",
+      "questionIds": [
+        "c-s1-integers-a",
+        "c-s1-integers-b",
+        "c-s1-integers-c",
+        "c-s1-integers-d",
+        "c-s1-integers-e",
+        "c-s1-integers-f",
+        "c-s1-integers-g",
+        "c-s1-integers-h"
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Implicit conversions: promotions and usual arithmetic conversions",
+          "url": "https://en.cppreference.com/w/c/language/conversion"
+        },
+        {
+          "title": "cppreference (C): Arithmetic types and data models",
+          "url": "https://en.cppreference.com/w/c/language/arithmetic_types"
+        },
+        {
+          "title": "cppreference (C): Arithmetic operators: overflow",
+          "url": "https://en.cppreference.com/w/c/language/operator_arithmetic"
+        },
+        {
+          "title": "SEI CERT INT32-C: ensure signed integer operations do not overflow",
+          "url": "https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/integers-int/int32-c"
+        }
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "4 4294967295\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Two small unsigned numbers are added and printed as an int. What does this print?",
+          "code": "#include <stdint.h>\n#include <stdio.h>\n\nint main(void) {\n  uint8_t a = 200, b = 100;\n  printf(\"%d\\n\", a + b);\n  return 0;\n}",
+          "choices": [
+            "44",
+            "300",
+            "200"
+          ],
+          "correct": 1,
+          "reveal": "Before the addition both operands are promoted to int, because anything narrower than int always is. 200 + 100 is computed in int and is 300. It would only become 44 if you stored it back into a uint8_t, which keeps just the low 8 bits."
+        },
+        {
+          "kind": "explain",
+          "title": "Sizes, limits and fixed-width types",
+          "text": "The standard only fixes minimums: char is 1 byte, short at least 16 bits, int at least 16, long at least 32, long long at least 64. Real sizes vary, so <limits.h> gives the actual limits (INT_MAX, CHAR_BIT) and <stdint.h> gives exact-width types such as int8_t, uint32_t and int64_t. Use those when a format or a calculation needs a certain width. On this runner int is 32 bits. The program prints `2147483647 4294967295`, then `-128 255`, then `4 8`.",
+          "code": "#include <limits.h>\n#include <stdint.h>\n#include <stdio.h>\n\nint main(void) {\n  printf(\"%d %u\\n\", INT_MAX, UINT_MAX);\n  printf(\"%d %d\\n\", INT8_MIN, (int)UINT8_MAX);\n  printf(\"%zu %zu\\n\", sizeof(int32_t), sizeof(int64_t));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "2147483647 4294967295\n-128 255\n4 8\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Integer promotion",
+          "text": "C does no arithmetic on types narrower than int. In any expression, a char, short, uint8_t or bool operand is first promoted to int (to unsigned int only if int cannot hold every value). So a + b with two uint8_t is computed as int, and 250 + 10 is 260, not a wrapped byte. Only when the result is stored back into a narrower unsigned variable is it reduced modulo 256. The same holds for short * short: an int result. Python and Java have a similar widening, but a byte there does not silently wrap. The program prints `260 4`.",
+          "code": "#include <stdint.h>\n#include <stdio.h>\n\nint main(void) {\n  uint8_t a = 250, b = 10;\n  int wide = a + b;\n  uint8_t narrow = a + b;\n  printf(\"%d %d\\n\", wide, narrow);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "260 4\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The usual arithmetic conversions",
+          "text": "When two operands of different types meet, they are converted to a common type: any floating type wins; otherwise both are promoted, and if one is unsigned and has at least the rank of the other, the signed one becomes unsigned. So -1 < 1u converts -1 to a huge unsigned number, and the answer is 0 (false). The same trap is strlen(s) - strlen(t): unsigned, so never negative. clang warns with -Wsign-compare, as it does here. The program prints `0 1`, then `4294967295`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int neg = -1;\n  unsigned one = 1;\n  printf(\"%d %d\\n\", neg < one, neg < 1);\n  printf(\"%u\\n\", neg + 0u);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "0 1\n4294967295\n",
+            "diagnostics": [
+              {
+                "line": 6,
+                "col": 25,
+                "severity": "warning",
+                "message": "comparison of integers of different signs: 'int' and 'unsigned int'"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Conversions and narrowing",
+          "text": "Converting to an unsigned type is always defined: the value is reduced modulo 2 to the width, so (unsigned char)300 is 44 and (unsigned)-1 is the largest unsigned. Converting an out-of-range value to a signed type is implementation-defined, so avoid it. Converting a floating value to an integer drops the fraction toward zero, and is undefined if the result does not fit. abs(INT_MIN) is undefined too, because +2147483648 does not fit. Use an explicit cast and a wide enough type to show intent. The program prints `4294967295 44 3 -3`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  int big = 300;\n  unsigned char low = (unsigned char)big;\n  double up = 3.99, down = -3.99;\n  printf(\"%u %d %d %d\\n\", (unsigned)-1, low, (int)up, (int)down);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "4294967295 44 3 -3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Overflow-safe arithmetic, and data models",
+          "text": "Check before you compute: for ints with b >= 0, a + b overflows exactly when a > INT_MAX - b, and a size computation n * size is safe only if n <= SIZE_MAX / size. Unsigned wrap is defined, so those tests are reliable. C23 adds <stdckdint.h>, where ckd_add(&r, a, b) does it for you. Sizes also depend on the data model: ILP32 (this runner, wasm32) has 4-byte int, long and pointers; LP64 (64-bit Linux, macOS) has an 8-byte long and pointers; LLP64 (64-bit Windows) keeps long at 4 but pointers at 8. The program prints `5 0`.",
+          "code": "#include <limits.h>\n#include <stdio.h>\n\nint add_checked(int a, int b, int *out) {\n  if (b > 0 && a > INT_MAX - b) return 0;\n  *out = a + b;\n  return 1;\n}\n\nint main(void) {\n  int r = 0;\n  int ok = add_checked(2, 3, &r);\n  printf(\"%d \", r);\n  printf(\"%d\\n\", add_checked(INT_MAX, 1, &r) && ok);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "5 0\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it. small starts at 250, and small + 10 is computed as an int, 260, then stored back into one byte, which keeps 260 modulo 256, 4. The unsigned big goes from 0 to the largest value, and no error is reported for either.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "4 4294967295\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Do not assume sizes: long is 4 bytes on this runner and Windows, 8 on 64-bit Linux and macOS. Use int32_t, int64_t and size_t when the width matters. If you know Java: its int is always 32 bits and there are no unsigned types; here both facts are untrue."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Types narrower than int are promoted to int before arithmetic. Mixed signed and unsigned operands become unsigned, so -1 < 1u is false.",
+            "Conversion to an unsigned type wraps (defined); an out-of-range conversion to signed is implementation-defined; signed overflow is undefined. Test a > INT_MAX - b before adding, and n <= SIZE_MAX / size before multiplying.",
+            "ILP32, LP64 and LLP64 differ in the sizes of long and pointers. Use <stdint.h> types when width matters."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-floats",
+      "conceptId": "c-floats",
+      "mentalModel": "float and double store binary fractions with a fixed number of significant bits (about 7 and 15 decimal digits), so most decimal fractions such as 0.1 are stored approximately and results differ from the decimal you expect. Compare with a tolerance, not ==. NaN is unequal to everything, itself included; division by zero in floating point gives infinity or NaN, not a crash. Converting to int truncates toward zero. In integer division the fraction is gone before any floating conversion.",
+      "snippet": "#include <math.h>\n#include <stdio.h>\n\nint main(void) {\n  double total = 0.0;\n  for (int i = 0; i < 3; i++) total += 0.1;\n  printf(\"%d %d\\n\", total == 0.3, fabs(total - 0.3) < 1e-9);\n  return 0;\n}",
+      "gotcha": "Exact equality on floating-point results is almost always a bug. The values look equal when printed with %f because it rounds to six decimals, but their bits differ.",
+      "questionIds": [
+        "c-s1-floats-a",
+        "c-s1-floats-b",
+        "c-s1-floats-c",
+        "c-s1-floats-d",
+        "c-s1-floats-e",
+        "c-s1-floats-f"
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Floating-point types",
+          "url": "https://en.cppreference.com/w/c/language/arithmetic_types"
+        },
+        {
+          "title": "cppreference (C): fabs",
+          "url": "https://en.cppreference.com/w/c/numeric/math/fabs"
+        },
+        {
+          "title": "cppreference (C): isnan",
+          "url": "https://en.cppreference.com/w/c/numeric/math/isnan"
+        },
+        {
+          "title": "cppreference (C): printf: %f, %e, %g",
+          "url": "https://en.cppreference.com/w/c/io/fprintf"
+        }
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "0 1\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "The division happens before the assignment. What does this print?",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  double x = 9 / 2;\n  double y = 9 / 2.0;\n  printf(\"%.1f %.1f\\n\", x, y);\n  return 0;\n}",
+          "choices": [
+            "4.5 4.5",
+            "4.0 4.5",
+            "4.5 4.0"
+          ],
+          "correct": 1,
+          "reveal": "Both 9 and 2 are ints in the first line, so the division is an integer division and gives 4; only then is 4 converted to the double 4.0. In the second line 2.0 is a double, so 9 is converted and the division is 4.5."
+        },
+        {
+          "kind": "explain",
+          "title": "Binary fractions are approximate",
+          "text": "A double stores a number as a sign, an exponent and 53 significant bits, in the IEEE 754 format. Fractions such as one half or one quarter are exact in binary, but 0.1 is a repeating binary fraction, rounded when stored. So 0.1 + 0.2 is the double nearest to 0.30000000000000004, which is not the double that 0.3 is. Printing with %.17g shows enough digits to see it. Python and JavaScript doubles behave the same. The program prints `0.30000000000000004 0`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  double a = 0.1 + 0.2;\n  printf(\"%.17g %d\\n\", a, a == 0.3);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "0.30000000000000004 0\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Compare with a tolerance",
+          "text": "Because results carry tiny rounding errors, test whether two values are close: fabs(a - b) < eps, where eps fits the size of the numbers (1e-9 for values near 1; for large values scale it, or compare relative to their size). fabs and the other maths functions live in <math.h>; on many systems you also link the maths library with -lm. Adding 0.1 ten times gives a value just below 1. The program prints `0 1`.",
+          "code": "#include <math.h>\n#include <stdio.h>\n\nint main(void) {\n  double s = 0.0;\n  for (int i = 0; i < 10; i++) s += 0.1;\n  printf(\"%d %d\\n\", s == 1.0, fabs(s - 1.0) < 1e-9);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "0 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Infinity and NaN",
+          "text": "Floating-point division by zero does not crash: a nonzero value divided by 0.0 is infinity, and 0.0 / 0.0 is NaN, \"not a number\". NaN is unequal to everything, itself included, so x == x is false for a NaN. Test it with isnan and infinity with isinf, from <math.h>; both return a nonzero value, not necessarily 1. Integer division by zero is different: it is undefined behaviour. The zero below comes from a variable. The program prints `0 1 1`.",
+          "code": "#include <math.h>\n#include <stdio.h>\n\nint main(void) {\n  double zero = 0.0;\n  double nan_value = zero / zero;\n  double inf_value = 1.0 / zero;\n  printf(\"%d %d \", nan_value == nan_value, isnan(nan_value) != 0);\n  printf(\"%d\\n\", isinf(inf_value) != 0);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "0 1 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Printing, float to int, and float versus double",
+          "text": "%f prints six decimals by default, %.2f two, %e uses an exponent, and %g picks the shorter form and drops trailing zeros. A conversion to int drops the fraction toward zero. A float has 24 significant bits, so above 16777216 not every integer exists. When you pass a float to printf it is promoted to double, so %f suits both. The first program line prints `3.500000 3.14 0.0001 1.234568e+04`; the second prints `-2 4 8`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  printf(\"%f %.2f %g %e\\n\", 3.5, 3.14159, 0.0001, 12345.678);\n  printf(\"%d %zu %zu\\n\", (int)-2.7, sizeof(float), sizeof(double));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "3.500000 3.14 0.0001 1.234568e+04\n-2 4 8\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it. The first number is 0 because the sum is not bit-for-bit 0.3; the second is 1 because the difference is far below the tolerance. Change 1e-9 to 1e-20 and see the answer flip.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "0 1\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Do not use floating-point for money or counters you compare for equality. If you know Python, its float is the same IEEE double, but 7 / 2 there is 3.5; in C, 7 / 2 is 3 and you must write 7 / 2.0 or cast one operand."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Doubles are binary fractions with about 15 significant digits: 0.1 is not exact, so 0.1 + 0.2 != 0.3. Compare with fabs(a - b) < eps.",
+            "Float division by zero gives inf or NaN; NaN is unequal to itself; use isnan and isinf. Integer division by zero is undefined.",
+            "int / int divides as integers before any conversion. (int)x truncates toward zero. printf promotes float to double."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-ub",
+      "conceptId": "c-ub",
+      "mentalModel": "The standard describes the program’s behaviour in four ways. Implementation-defined: the compiler documents a choice (the size of int, whether plain char is signed). Unspecified: several results are allowed and nothing is documented (the order in which function arguments are evaluated). Undefined: the standard puts no requirement on the program at all, and the compiler may assume it never happens. Undefined behaviour is not a crash; it may crash, appear to work, or be optimised into something else. So the question \"what does this print?\" only has an answer for defined behaviour.",
+      "snippet": "#include <limits.h>\n#include <stdio.h>\n\nint main(void) {\n  printf(\"%d %d\\n\", CHAR_BIT, -8 >> 1);\n  return 0;\n}",
+      "gotcha": "Undefined behaviour is not \"a crash I will notice\". The same program can print the right answer today and something else after a compiler update, an optimisation flag, or a change of data. If you know Java or Python: there is no exception for it; the language simply stops promising anything.",
+      "questionIds": [
+        "c-s1-ub-a",
+        "c-s1-ub-b",
+        "c-s1-ub-c",
+        "c-s1-ub-d",
+        "c-s1-ub-e",
+        "c-s1-ub-f",
+        "c-s1-ub-g"
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Undefined, unspecified and implementation-defined behavior",
+          "url": "https://en.cppreference.com/w/c/language/behavior"
+        },
+        {
+          "title": "cppreference (C): Arithmetic operators: overflow, division, shifts",
+          "url": "https://en.cppreference.com/w/c/language/operator_arithmetic"
+        },
+        {
+          "title": "ISO C draft N3220 (C23 working draft): Annex J, portability issues",
+          "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf"
+        }
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "8 -4\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "The && operator decides whether to run its right side. What does this print?",
+          "code": "#include <stdio.h>\n\nint f(void) { puts(\"f\"); return 0; }\nint g(void) { puts(\"g\"); return 1; }\n\nint main(void) {\n  if (f() && g()) puts(\"both\");\n  else puts(\"no\");\n  return 0;\n}",
+          "choices": [
+            "f, g, no",
+            "f, no",
+            "g, f, no"
+          ],
+          "correct": 1,
+          "reveal": "&& evaluates its left operand first and stops if it is false, so g is never called. This order is one of the few the language guarantees. Most others, such as the order of the arguments in a call, are not guaranteed, and this lesson is about telling the two kinds apart."
+        },
+        {
+          "kind": "explain",
+          "title": "Four kinds of \"not fixed\"",
+          "text": "Implementation-defined: the compiler must document its choice, for example how many bits are in a byte or whether right-shifting a negative number keeps the sign. Unspecified: the standard allows two or more results and nothing says which; the evaluation order of function arguments is the classic one. Undefined behaviour (UB): no requirement at all. Locale-specific is implementation-defined that depends on the locale. The program prints `8 -4` on this runner, but both numbers are choices the implementation makes.",
+          "code": "#include <limits.h>\n#include <stdio.h>\n\nint main(void) {\n  printf(\"%d %d\\n\", CHAR_BIT, -8 >> 1);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "8 -4\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "A catalogue of undefined behaviour",
+          "text": "Annex J of the C standard lists the cases. The ones you meet daily: signed integer overflow, integer division by zero, shifting by a negative amount or by the width of the type or more, reading or writing outside an object, dereferencing NULL or a dangling pointer, reading an uninitialised local, modifying a string literal or a const object, two unsequenced writes to one variable (i = i++), a data race, and passing free a pointer it did not allocate. Compilers often warn but must still compile. The function below is never called; clang warns `division by zero is undefined` and main prints `not called`.",
+          "code": "#include <stdio.h>\n\nint never_called(void) {\n  return 1 / 0;\n}\n\nint main(void) {\n  puts(\"not called\");\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "not called\n",
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 12,
+                "severity": "warning",
+                "message": "division by zero is undefined"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "UB is not a crash",
+          "text": "When the standard imposes no requirements, anything is allowed: a crash, garbage, the \"expected\" result, or a different result next week. Optimisers go further: since correct programs never overflow a signed int, the compiler may treat x + 1 > x as always true, and delete a later check such as `if (a + b < a)` meant to catch overflow. At -O0, as here, you might see the \"expected\" wraparound, which proves nothing. The function below is defined for small values; the program prints `1`. Calling it with INT_MAX would be undefined behaviour.",
+          "code": "#include <stdio.h>\n\nint bigger(int x) {\n  return x + 1 > x;\n}\n\nint main(void) {\n  printf(\"%d\\n\", bigger(5));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Unspecified order, and what is guaranteed",
+          "text": "In f() + g() the standard does not say which call happens first, and in printf(\"%d %d\", a(), b()) the arguments may be evaluated in either order: that is unspecified. Writing a variable twice without a sequence point between, as in i = i++ + 1, is undefined. Only a few operators fix an order: && || ?: and the comma operator, and the end of a full statement. The safe fix is to separate the steps into statements. The program prints `1 2`. Because UB and unspecified results have no single answer, this course never asks you to predict their output.",
+          "code": "#include <stdio.h>\n\nint n = 0;\nint next(void) { return ++n; }\n\nint main(void) {\n  int a = next();\n  int b = next();\n  printf(\"%d %d\\n\", a, b);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Plain char: an implementation choice",
+          "text": "Whether a plain char is signed is implementation-defined. On this runner (clang for wasm32) it is signed, on many ARM Linux systems it is unsigned. So (char)200 is -56 here and 200 there. Anything that depends on it should say what it means: use unsigned char for bytes, as the string functions and <ctype.h> expect, and int for the result of getchar. The program prints `-56` on this runner and a different number elsewhere, which is why you never rely on it.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  char c = (char)200;\n  unsigned char u = 200;\n  printf(\"%d %d\\n\", c, u);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "-56 200\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it. The two numbers come from choices the implementation made and documented: the width of a byte, and what a right shift of a negative number does. Neither is undefined, and neither is the same on every compiler.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "8 -4\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "You cannot test your way out of undefined behaviour. A program that passed every test may still contain it, and it can break when the compiler, the flags or the platform change. Avoid it by knowing the list."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Implementation-defined results are documented choices; unspecified ones are not documented and may vary; undefined behaviour has no requirements at all.",
+            "Common UB: signed overflow, division by zero, bad shifts, out-of-bounds, NULL or dangling dereference, uninitialised reads, unsequenced double writes. It is not necessarily a crash.",
+            "Only && || ?: , and full-statement ends fix an evaluation order. Predicting output is only valid for defined behaviour."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-bits",
+      "conceptId": "c-bits",
+      "mentalModel": "The bit operators & | ^ ~ work on every bit of their operands separately. A mask is a number with the bits you care about set: set with |= mask, clear with &= ~mask, toggle with ^= mask, test with (x & mask) != 0, and 1u << n builds the mask for bit n. Do bit work on unsigned types: a shift by a negative amount, or by the width or more, is undefined, and so is shifting a 1 into the sign bit of an int. Shifts and masks read and write bytes the same way on every machine, unlike pointer casts.",
+      "snippet": "#include <stdio.h>\n\nint main(void) {\n  unsigned flags = 0;\n  flags |= 1u << 3;\n  flags |= 1u << 0;\n  flags &= ~(1u << 0);\n  printf(\"%u %d\\n\", flags, (flags & (1u << 3)) != 0);\n  return 0;\n}",
+      "gotcha": "Precedence bites: == binds tighter than &, so x & m == 0 means x & (m == 0). Always parenthesise a masked test as (x & m) == 0.",
+      "questionIds": [
+        "c-s1-bits-a",
+        "c-s1-bits-b",
+        "c-s1-bits-c",
+        "c-s1-bits-d",
+        "c-s1-bits-e",
+        "c-s1-bits-f",
+        "c-s1-bits-g"
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): Arithmetic operators: bitwise and shift operators",
+          "url": "https://en.cppreference.com/w/c/language/operator_arithmetic"
+        },
+        {
+          "title": "SEI CERT INT34-C: do not shift by a negative or too large amount",
+          "url": "https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/integers-int/int34-c"
+        },
+        {
+          "title": "ISO C draft N3220 (C23 working draft), 6.5.8 Bitwise shift operators (6.5.7 in C17)",
+          "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf"
+        }
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "8 1\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Each bit of the two numbers is combined on its own. What does this print, in hexadecimal?",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  printf(\"%x %x %x\\n\", 0xF0 & 0x3C, 0xF0 | 0x3C, 0xF0 ^ 0x3C);\n  return 0;\n}",
+          "choices": [
+            "30 fc cc",
+            "f0 3c cc",
+            "30 ff 3c"
+          ],
+          "correct": 0,
+          "reveal": "In binary 0xF0 is 11110000 and 0x3C is 00111100. AND keeps bits set in both (00110000 = 0x30), OR keeps bits set in either (11111100 = 0xFC), XOR keeps bits set in exactly one (11001100 = 0xCC)."
+        },
+        {
+          "kind": "explain",
+          "title": "The operators, on unsigned numbers",
+          "text": "Hexadecimal is the natural way to write bit patterns, since one digit is four bits. The operators: & (both), | (either), ^ (exactly one), ~ (flip every bit), << and >> (move bits left or right). A ~ flips all the bits of the type, so mask the result when you want fewer: ~a & 0xFF keeps one byte. Use unsigned operands, because right-shifting a negative number is implementation-defined. The program prints `30 fc cc f`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  unsigned a = 0xF0, b = 0x3C;\n  printf(\"%x %x %x \", a & b, a | b, a ^ b);\n  printf(\"%x\\n\", ~a & 0xFFu);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "30 fc cc f\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Masks: set, clear, toggle, test",
+          "text": "To work on one bit, build a mask: bit n is 1u << n. Set it with flags |= mask; clear it with flags &= ~mask; toggle it with flags ^= mask; test it with (flags & mask) != 0. A flag set is a group of such bits in one integer, as in the flag enums from earlier. Start with 0x0A (binary 1010). Setting bit 2 gives 1110, clearing bit 1 gives 1100, toggling bit 0 gives 1101, which is 0xD. The program prints `d 1`: bit 3 is still set.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  unsigned flags = 0x0A;\n  flags |= 1u << 2;\n  flags &= ~(1u << 1);\n  flags ^= 1u << 0;\n  printf(\"%x %d\\n\", flags, (flags >> 3) & 1);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "d 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Shifts: what is allowed",
+          "text": "In E1 << E2 and E1 >> E2 the right operand must be at least 0 and less than the width of the promoted left operand, or the behaviour is undefined. Left-shifting a signed value into the sign bit is also undefined, so 1 << 31 is undefined for a 32-bit int while 1u << 31 is fine. Operands narrower than int are promoted first, so write (uint32_t)b << 24 for a byte. A rotate must avoid shifting by the full width: mask the counts. The program prints `1 1 12`.",
+          "code": "#include <stdint.h>\n#include <stdio.h>\n\nuint32_t rotl(uint32_t x, unsigned n) {\n  n &= 31;\n  return (x << n) | (x >> ((32 - n) & 31));\n}\n\nint main(void) {\n  uint32_t hi = (uint32_t)1 << 31;\n  printf(\"%u %x %x\\n\", (unsigned)(hi >> 31), (unsigned)rotl(hi, 1), (unsigned)rotl(0x12u, 0));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 1 12\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Idioms: counting bits and powers of two",
+          "text": "x & (x - 1) clears the lowest set bit of x, so a loop that repeats it until x is zero counts the set bits (popcount). It also tests for a power of two: such a number has one set bit, so x != 0 && (x & (x - 1)) == 0. Clang and gcc offer __builtin_popcount, __builtin_clz and __builtin_ctz as extensions; C23 adds <stdbit.h>, which this runner does not have. The program prints `5 1 0 1`: 0xB5 has five bits set, 64 is a power of two and 96 is not.",
+          "code": "#include <stdint.h>\n#include <stdio.h>\n\nint popcount(uint32_t x) {\n  int n = 0;\n  for (; x != 0; x &= x - 1) n++;\n  return n;\n}\n\nint main(void) {\n  uint32_t a = 64, b = 96;\n  int p2a = a != 0 && (a & (a - 1)) == 0;\n  int p2b = b != 0 && (b & (b - 1)) == 0;\n  printf(\"%d %d %d \", popcount(0xB5), p2a, p2b);\n  printf(\"%d\\n\", __builtin_popcount(0xB5) == popcount(0xB5));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "5 1 0 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Packing bytes, and why shifts beat casts",
+          "text": "To split a 32-bit number into bytes, shift it down and keep the low byte: (uint8_t)(v >> 24) is the top byte. To rebuild it, shift the result left by 8 and OR in the next byte. This gives the same answer on every machine, because shifts work on values. Reading the same bytes by casting a buffer to a uint32_t pointer depends on the machine’s byte order and on alignment, so avoid it. Bit-fields in structs have an implementation-defined layout. The program prints `12 34 56 78 12345678`.",
+          "code": "#include <stdint.h>\n#include <stdio.h>\n\nint main(void) {\n  uint32_t v = 0x12345678;\n  uint8_t b[4];\n  for (int i = 0; i < 4; i++) b[i] = (uint8_t)(v >> (24 - 8 * i));\n  uint32_t back = 0;\n  for (int i = 0; i < 4; i++) back = (back << 8) | b[i];\n  printf(\"%02x %02x %02x %02x %x\\n\", b[0], b[1], b[2], b[3], (unsigned)back);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "12 34 56 78 12345678\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it. Bit 3 and bit 0 are set, then bit 0 is cleared, leaving only bit 3, which is the value 8. The test (flags & (1u << 3)) != 0 reports 1.",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "8 1\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "1 << 31 on an int is undefined and shifting by 32 is undefined, whatever the hardware does. In Java the shift count is reduced and >>> exists; in C neither is true. Use unsigned types and mask the count."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Set with |=, clear with &= ~, toggle with ^=, test with (x & mask) != 0, using 1u << n for the mask.",
+            "A shift by a negative count or by the width or more is undefined; so is shifting a 1 into the sign bit of an int. Use unsigned types.",
+            "x & (x - 1) clears the lowest set bit (popcount, power-of-two test). Build and split multi-byte values with shifts, not pointer casts."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c-lesson-storage",
+      "conceptId": "c-storage",
+      "mentalModel": "const promises not to write through a name; writing to an object defined const is undefined even through a cast. volatile says every access must really happen as written (hardware, signal flags), and gives no atomicity. restrict promises that a pointer is the only route to its object, so the compiler may optimise. Every object has a storage duration (automatic, static, allocated) and file-scope names have a linkage (static means private to the file). Static objects start at zero, automatic ones indeterminate. Struct layout has padding, so compare fields, not bytes.",
+      "snippet": "#include <stdio.h>\n\nstatic int hits;\nint total = 5;\n\nint main(void) {\n  int local;\n  local = 1;\n  hits += local;\n  total += hits;\n  printf(\"%d %d\\n\", hits, total);\n  return 0;\n}",
+      "gotcha": "A name having a qualifier or linkage is a rule about names, not a guarantee about bytes. Writing through a const pointer to an object that was not const is fine; writing to an object that was defined const is undefined, whichever pointer you use.",
+      "questionIds": [
+        "c-s1-storage-a",
+        "c-s1-storage-b",
+        "c-s1-storage-c",
+        "c-s1-storage-d",
+        "c-s1-storage-e",
+        "c-s1-storage-f",
+        "c-s1-storage-g",
+        "c-s1-storage-h"
+      ],
+      "sources": [
+        {
+          "title": "cppreference (C): const qualifier",
+          "url": "https://en.cppreference.com/w/c/language/const"
+        },
+        {
+          "title": "cppreference (C): restrict qualifier",
+          "url": "https://en.cppreference.com/w/c/language/restrict"
+        },
+        {
+          "title": "cppreference (C): Storage duration and linkage",
+          "url": "https://en.cppreference.com/w/c/language/storage_duration"
+        },
+        {
+          "title": "cppreference (C): Initialization",
+          "url": "https://en.cppreference.com/w/c/language/initialization"
+        }
+      ],
+      "run": {
+        "std": "c17",
+        "exit": 0,
+        "stdout": "1 6\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Three objects of different storage kinds are printed before any assignment. What does this print?",
+          "code": "#include <stdio.h>\n\nstatic int s;\n\nint main(void) {\n  int a[4] = {5};\n  printf(\"%d %d %d\\n\", s, a[0], a[3]);\n  return 0;\n}",
+          "choices": [
+            "0 5 0",
+            "0 5 garbage",
+            "5 5 5"
+          ],
+          "correct": 0,
+          "reveal": "A static object (s) is set to zero before main starts. An array with an initialiser that lists fewer values than it has elements fills the rest with zero, so a[0] is 5 and a[3] is 0. Only an automatic object with no initialiser at all would hold garbage."
+        },
+        {
+          "kind": "explain",
+          "title": "const: a promise about a name",
+          "text": "const int *view means \"I will not write through view\". It does not stop the object changing by another name: here n changes and view shows it. An object defined as const (const int limit = 10) may live in read-only memory, so writing to it, even through a cast, is undefined. Casting const away is only safe when the object was not defined const. A string literal behaves like a const object. If you know Java: final fixes a variable; const here constrains one access path. The program prints `10 4`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  const int limit = 10;\n  int n = 3;\n  const int *view = &n;\n  n = 4;\n  printf(\"%d %d\\n\", limit, *view);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "10 4\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "volatile: every access happens",
+          "text": "The compiler may remove, merge or reorder reads and writes it can prove unnecessary. volatile forbids that: each read or write of a volatile object must happen as the program wrote it. It is for memory-mapped hardware registers, flags changed by a signal handler (volatile sig_atomic_t), and locals that survive longjmp. It does not make an access atomic and is not a lock: using it to share data between threads is a data race, which is undefined. At -O0, as here, nothing changes visibly. The program prints `5 5`.",
+          "code": "#include <stdio.h>\n\nint main(void) {\n  volatile int sensor = 5;\n  int a = sensor;\n  int b = sensor;\n  printf(\"%d %d\\n\", a, b);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "5 5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "restrict, and arrays that promise a size",
+          "text": "A pointer declared restrict promises that, within its scope, the object it points to is reached only through it. The compiler then keeps values in registers and vectorises. If you break the promise the behaviour is undefined: memcpy has restrict parameters, so overlapping ranges are not allowed there, while memmove accepts them. An array parameter written `const int a[static 3]` promises at least three valid elements. The program passes separate arrays and prints `11 22 33 66`.",
+          "code": "#include <stdio.h>\n\nvoid add(int n, int *restrict dst, const int *restrict src) {\n  for (int i = 0; i < n; i++) dst[i] += src[i];\n}\nint sum3(const int a[static 3]) { return a[0] + a[1] + a[2]; }\n\nint main(void) {\n  int x[3] = {1, 2, 3}, y[3] = {10, 20, 30};\n  add(3, x, y);\n  printf(\"%d %d %d %d\\n\", x[0], x[1], x[2], sum3(x));\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "11 22 33 66\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Storage duration and linkage",
+          "text": "Storage duration is how long an object lives: automatic (locals and parameters, on the stack), static (the whole program: file-scope objects and static locals), allocated (malloc to free). Linkage is who can see a file-scope name: static gives internal linkage (private to this file); no static gives external linkage (other files may declare it with extern); locals have none. The stack is small (512 KiB here), so a large array belongs in static storage or malloc. A variable-length array, int vla[n], is automatic with a size set at run time; since C11 it is optional. The program prints `1 7 1000000 12`.",
+          "code": "#include <stdio.h>\n\nstatic int calls;\nint shared = 7;\nstatic char big[1000000];\n\nint main(void) {\n  int n = 3;\n  int vla[n];\n  for (int i = 0; i < n; i++) vla[i] = i * i;\n  big[0] = 1;\n  calls++;\n  printf(\"%d %d %zu %zu\\n\", calls, shared, sizeof big, sizeof vla);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 7 1000000 12\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Initialisation rules and layout",
+          "text": "Static objects start as zero. Automatic ones are indeterminate until assigned. An initialiser that lists fewer values zero-fills the rest; designated initialisers like [3] = 9 name a slot; (const int[]){7, 8, 9} is a compound literal, an unnamed array. A flexible array member, the last member written `int d[]`, takes its size from malloc(sizeof *v + n * sizeof v->d[0]). Structs have padding between members, so a == b does not compile and memcmp may see padding bytes: compare field by field. The program prints `0 0 9 0 8`.",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\nstruct vec { size_t n; int d[]; };\nstatic int zeros[3];\nint main(void) {\n  int part[4] = {1, 2};\n  int pick[5] = {[3] = 9};\n  const int *lit = (const int[]){7, 8, 9};\n  struct vec *v = malloc(sizeof *v + 3 * sizeof v->d[0]);\n  if (v == NULL) return 1;\n  v->n = 3;\n  v->d[2] = lit[1];\n  printf(\"%d %d %d %d %d\\n\", zeros[2], part[3], pick[3], pick[0], v->d[2]);\n  free(v);\n  return 0;\n}",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "0 0 9 0 8\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Run it. hits is static and starts at zero, local is automatic and gets its value from the assignment, and total is a file-scope global with external linkage. Where does each of the three live?",
+          "run": {
+            "std": "c17",
+            "exit": 0,
+            "stdout": "1 6\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Do not memcmp structs or write them to a file as raw bytes: the padding bytes are unspecified, and the layout differs between compilers and platforms. Compare and serialise field by field. If you know Python or Java, a large local array is not an object on a growing heap: here it sits on a small, fixed stack."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "const restricts a name, not the object; writing to an object defined const is undefined. volatile forces each access to happen and is not atomic. restrict is a no-aliasing promise.",
+            "Automatic objects are on the small stack and indeterminate; static ones live for the whole run and start at zero; allocated ones live until free. File-scope static means internal linkage.",
+            "Initialisers zero-fill what they omit; designated initialisers and compound literals name parts. Compare structs field by field because of padding."
+          ]
+        }
+      ]
     }
   ],
   "questions": [
@@ -3804,6 +5471,1611 @@
         "The union itself stores no record of what was written."
       ],
       "difficulty": 4
+    },
+    {
+      "id": "c-s1-malloc-a",
+      "conceptIds": [
+        "c-malloc"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "calloc hands out zeroed memory. What does this program print?\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n  int *p = calloc(5, sizeof *p);\n  if (p == NULL) return 1;\n  p[1] = 7;\n  p[3] = 2;\n  int sum = 0;\n  for (int i = 0; i < 5; i++) sum += p[i];\n  printf(\"%d\\n\", sum);\n  free(p);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The three elements you did not write are zero."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-malloc-b",
+      "conceptIds": [
+        "c-malloc"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "An array of two is grown to four. What does this program print?\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n  int *v = malloc(2 * sizeof *v);\n  if (v == NULL) return 1;\n  v[0] = 5;\n  v[1] = 6;\n  int *t = realloc(v, 4 * sizeof *v);\n  if (t == NULL) {\n    free(v);\n    return 1;\n  }\n  v = t;\n  v[2] = 7;\n  v[3] = 8;\n  printf(\"%d %d %d\\n\", v[0], v[1], v[2] + v[3]);\n  free(v);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "realloc keeps the old contents."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-malloc-c",
+      "conceptIds": [
+        "c-malloc"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does `free(NULL)` do?",
+      "choices": [
+        "It crashes the program",
+        "It does nothing",
+        "It frees every allocated block",
+        "It returns an error code"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The standard singles out the null pointer as a harmless argument."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-malloc-d",
+      "conceptIds": [
+        "c-malloc"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The call `t = realloc(p, newsize)` returns NULL because memory ran out. What is true of the block p points to?",
+      "choices": [
+        "It has been freed",
+        "It has been shrunk to zero bytes",
+        "It is untouched and you still own it",
+        "It was freed and a new empty block was made"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The failed call changes nothing it did not finish."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-malloc-e",
+      "conceptIds": [
+        "c-malloc"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should print 10, the sum of the copied array, but it prints 1. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(void) {\n  int src[4] = {1, 2, 3, 4};\n  int *dst = calloc(4, sizeof *dst);\n  if (dst == NULL) return 1;\n  memcpy(dst, src, 4);\n  printf(\"%d\\n\", dst[0] + dst[1] + dst[2] + dst[3]);\n  free(dst);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          9
+        ]
+      },
+      "hints": [
+        "memcpy counts bytes, and each int is more than one byte."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-malloc-f",
+      "conceptIds": [
+        "c-malloc"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "On a machine where size_t has 32 bits, `n` is 0x40000003 (1073741827). How many bytes does `malloc(n * 4)` actually request? Answer with a number.",
+      "answerKey": {
+        "accept": [
+          "12"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Unsigned arithmetic wraps modulo 2 to the 32nd power; 0x40000003 times 4 is 0x10000000C."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-malloc-g",
+      "conceptIds": [
+        "c-malloc"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "n comes from a file and may be enormous. Which request notices a count whose total size does not fit in size_t?",
+      "choices": [
+        "malloc(n * sizeof *p)",
+        "malloc(sizeof *p * n)",
+        "realloc(NULL, n * sizeof *p)",
+        "calloc(n, sizeof *p)"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Only one of these keeps n and the size apart until the library has multiplied them."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-malloc-h",
+      "conceptIds": [
+        "c-malloc"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A program calls `malloc(0)`. Which statement is true under the C standard?",
+      "choices": [
+        "It always returns NULL",
+        "It may return NULL or a unique pointer; either way the result must not be dereferenced",
+        "It returns a pointer to one usable byte",
+        "It is undefined behaviour"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The standard leaves the choice to the implementation."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-ownership-a",
+      "conceptIds": [
+        "c-ownership"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A function’s comment says: \"Returns a new string; the caller must free it.\" After the call returns, who owns the string?",
+      "choices": [
+        "The function that returned it",
+        "The caller",
+        "Nobody, it is freed automatically",
+        "The C library"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The comment names who must free it."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-ownership-b",
+      "conceptIds": [
+        "c-ownership"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A copy is stored, then the original text is changed. What does this program print?\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(void) {\n  char word[] = \"tea\";\n  char *own = malloc(strlen(word) + 1);\n  if (own == NULL) return 1;\n  strcpy(own, word);\n  word[0] = 'S';\n  printf(\"%s %s\\n\", own, word);\n  free(own);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "own is a separate block with its own bytes."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-ownership-c",
+      "conceptIds": [
+        "c-ownership"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A function `const char *person_name(const struct person *p)` returns p->name. For how long is the returned pointer valid?",
+      "choices": [
+        "Forever, it is a copy",
+        "Until the end of the statement that called it",
+        "Only while the person exists and its name is not changed",
+        "Until the next call to malloc"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The result points into the person’s own memory."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-ownership-d",
+      "conceptIds": [
+        "c-ownership"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The counters get and put track live blocks, so the program should print 0, but it prints 1. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\nstatic int live = 0;\nstatic void *get(size_t n) { live++; return malloc(n); }\nstatic void put(void *p) { live--; free(p); }\nstruct box { int *data; };\n\nstruct box *box_new(void) {\n  struct box *b = get(sizeof *b);\n  b->data = get(sizeof *b->data);\n  return b;\n}\n\nvoid box_free(struct box *b) { put(b); }\n\nint main(void) {\n  box_free(box_new());\n  printf(\"%d\\n\", live);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          15
+        ]
+      },
+      "hints": [
+        "box_free must release what the box owns before the box."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-ownership-e",
+      "conceptIds": [
+        "c-ownership"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A user is renamed twice. The counters should end at 0 live blocks after the last put, but it prints 1. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nstatic int live = 0;\nstatic void *get(size_t n) { live++; return malloc(n); }\nstatic void put(void *p) { if (p) { live--; free(p); } }\nstruct user { char *name; };\nvoid rename_to(struct user *u, const char *nm) {\n  char *copy = get(strlen(nm) + 1);\n  strcpy(copy, nm);\n  u->name = copy;\n}\nint main(void) {\n  struct user u = {0};\n  rename_to(&u, \"ann\");\n  rename_to(&u, \"bo\");\n  put(u.name);\n  printf(\"%d\\n\", live);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          11
+        ]
+      },
+      "hints": [
+        "The old name is replaced; who releases it?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-ownership-f",
+      "conceptIds": [
+        "c-ownership"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "A function’s documentation says: \"Takes ownership of buf.\" After calling it, may the caller call free(buf)? Answer yes or no.",
+      "answerKey": {
+        "accept": [
+          "no",
+          "No",
+          "NO",
+          "no."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Two owners would free the same block twice."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-ownership-g",
+      "conceptIds": [
+        "c-ownership"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A library says `config_get` \"returns a pointer into the config; do not free it; invalid after config_free\". How do you keep the value after calling config_free?",
+      "choices": [
+        "Call free on the pointer first",
+        "Keep the pointer, it stays valid",
+        "Copy the text into your own allocation before config_free",
+        "Cast the pointer to non-const"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The text belongs to the config, which is about to go away."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-dynamic-array-a",
+      "conceptIds": [
+        "c-dynamic-array"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A vector starts with room for two and doubles when full. What does this program print?\n```c\n#include <stdio.h>\n#include <stdlib.h>\nstruct vec { int *items; size_t len, cap; };\nvoid push(struct vec *v, int x) {\n  if (v->len == v->cap) {\n    size_t cap = v->cap ? v->cap * 2 : 2;\n    int *t = realloc(v->items, cap * sizeof *t);\n    if (t == NULL) exit(1);\n    v->items = t;\n    v->cap = cap;\n  }\n  v->items[v->len++] = x;\n}\nint main(void) {\n  struct vec v = {0};\n  for (int i = 0; i < 5; i++) push(&v, 3);\n  printf(\"%zu %zu\\n\", v.len, v.cap);\n  free(v.items);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Capacity goes 2, 4, 8 as the third and fifth items arrive."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-dynamic-array-b",
+      "conceptIds": [
+        "c-dynamic-array"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The first item of five is removed. What does this program print?\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n  int a[5] = {2, 4, 6, 8, 10};\n  size_t len = 5, at = 0;\n  memmove(&a[at], &a[at + 1], (len - at - 1) * sizeof a[0]);\n  len--;\n  int sum = 0;\n  for (size_t k = 0; k < len; k++) sum += a[k];\n  printf(\"%zu %d\\n\", len, sum);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "After the move the four remaining items are 4, 6, 8, 10."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-dynamic-array-c",
+      "conceptIds": [
+        "c-dynamic-array"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Why does a vector that doubles its capacity beat one that adds a single slot on each push?",
+      "choices": [
+        "It copies items far less often, so the average cost per push stays constant",
+        "It uses less memory at every moment",
+        "realloc cannot add exactly one slot",
+        "It never needs a NULL check"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Count how many times each policy copies the whole array."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-dynamic-array-d",
+      "conceptIds": [
+        "c-dynamic-array"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The item at index 1 is removed, so the program should print `3`, but it prints `4`. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n  int a[4] = {7, 8, 9, 6};\n  size_t len = 4, i = 1;\n  memmove(&a[i], &a[i + 1], (len - i - 1) * sizeof a[0]);\n  printf(\"%zu\\n\", len);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "Moving the items does not change the count by itself."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-dynamic-array-e",
+      "conceptIds": [
+        "c-dynamic-array"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The item at index 1 is removed. The program should print `1 3 4 5`, but it prints `1 3 3 4`. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n  int a[5] = {1, 2, 3, 4, 5};\n  size_t len = 5, i = 1;\n  memmove(&a[i], &a[i + 1], len - i - 1);\n  len--;\n  for (size_t k = 0; k < len; k++) printf(\"%d \", a[k]);\n  printf(\"\\n\");\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "memmove counts bytes, not items."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-dynamic-array-f",
+      "conceptIds": [
+        "c-dynamic-array"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "A vector starts at capacity 1 and doubles whenever it is full. What is its capacity just after the 9th item is pushed? Answer with a number.",
+      "answerKey": {
+        "accept": [
+          "16"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "The capacity grows at the 2nd, 3rd, 5th and 9th pushes."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-linked-structures-a",
+      "conceptIds": [
+        "c-linked-structures"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A list of three heap nodes is summed and freed as it is walked. What does this program print?\n```c\n#include <stdio.h>\n#include <stdlib.h>\nstruct node { int v; struct node *next; };\nstruct node *mk(int v, struct node *next) {\n  struct node *n = malloc(sizeof *n);\n  if (n != NULL) *n = (struct node){v, next};\n  return n;\n}\nint main(void) {\n  struct node *head = mk(4, mk(5, mk(6, NULL)));\n  int sum = 0, len = 0;\n  struct node *next;\n  for (struct node *p = head; p != NULL; p = next) {\n    next = p->next;\n    sum += p->v;\n    len++;\n    free(p);\n  }\n  printf(\"%d %d\\n\", sum, len);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The loop runs once per node and stops when next is NULL."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-linked-structures-b",
+      "conceptIds": [
+        "c-linked-structures"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Four nodes are inserted into a sorted list through a pointer to a link. What does this program print?\n```c\n#include <stdio.h>\nstruct node { int v; struct node *next; };\nvoid insert_sorted(struct node **pp, struct node *n) {\n  while (*pp != NULL && (*pp)->v < n->v) pp = &(*pp)->next;\n  n->next = *pp;\n  *pp = n;\n}\nint main(void) {\n  struct node x[4] = {{5, NULL}, {2, NULL}, {9, NULL}, {4, NULL}}, *head = NULL;\n  for (int i = 0; i < 4; i++) insert_sorted(&head, &x[i]);\n  for (struct node *p = head; p != NULL; p = p->next) printf(\"%d \", p->v);\n  printf(\"\\n\");\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Each insertion walks past the smaller values and splices in front of the first bigger one."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-linked-structures-c",
+      "conceptIds": [
+        "c-linked-structures"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A function recurses over a small tree whose missing children are NULL. What does this program print?\n```c\n#include <stdio.h>\nstruct t { int k; struct t *l, *r; };\nint total(const struct t *n) {\n  return n ? n->k + total(n->l) + total(n->r) : 0;\n}\nint main(void) {\n  struct t c = {1, NULL, NULL}, d = {4, NULL, NULL};\n  struct t b = {3, &c, &d};\n  struct t a = {10, &b, NULL};\n  printf(\"%d\\n\", total(&a));\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "c and d are written with NULL children, so total stops there."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-linked-structures-d",
+      "conceptIds": [
+        "c-linked-structures"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Why does a loop that frees a list save p->next in a variable before calling free(p)?",
+      "choices": [
+        "free(p) sets p->next to NULL",
+        "It makes the loop faster",
+        "Reading p->next after free(p) is undefined",
+        "free needs the next pointer as an argument"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "What state is the node’s memory in after free?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-linked-structures-e",
+      "conceptIds": [
+        "c-linked-structures"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Nodes a, b and c are appended in turn, so the program should print `1 2 3`, but it prints only `3`. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\nstruct node { int v; struct node *next; };\nvoid append(struct node **head, struct node *n) {\n  struct node **pp = head;\n  while (*pp != NULL) pp = &(*pp)->next;\n  *head = n;\n}\nint main(void) {\n  struct node a = {1, NULL}, b = {2, NULL}, c = {3, NULL}, *list = NULL;\n  append(&list, &a);\n  append(&list, &b);\n  append(&list, &c);\n  for (struct node *p = list; p != NULL; p = p->next) printf(\"%d \", p->v);\n  printf(\"\\n\");\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "After the loop pp points at the NULL link at the end, not at the head."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-linked-structures-f",
+      "conceptIds": [
+        "c-linked-structures"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "This loop walks a list through a pointer to a link: `for (struct node **pp = &head; *pp != NULL; pp = &(*pp)->next) {}`. When the loop ends, what does `*pp` equal? Answer with the value.",
+      "answerKey": {
+        "accept": [
+          "NULL",
+          "null",
+          "Null",
+          "NULL."
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "That is the condition that stopped the loop."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-linked-structures-g",
+      "conceptIds": [
+        "c-linked-structures"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A function must free a whole binary tree. Which order is correct?",
+      "choices": [
+        "Free the root first, then recurse into its children",
+        "Free only the root; the rest is freed automatically",
+        "Free the left subtree, the right subtree never",
+        "Free each node’s children first, then the node itself"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "After a node is freed, can you still read its left and right links?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-hash-tables-a",
+      "conceptIds": [
+        "c-hash-tables"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two short keys are hashed with the same loop and reduced for a table of sixteen. What does this program print?\n```c\n#include <stdint.h>\n#include <stdio.h>\n\nuint32_t hash(const char *s) {\n  uint32_t h = 5381;\n  while (*s) h = h * 33 + (unsigned char)*s++;\n  return h;\n}\n\nint main(void) {\n  printf(\"%u %u\\n\", (unsigned)(hash(\"ab\") % 16), (unsigned)(hash(\"ok\") % 16));\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Work the loop for each key, then take the remainder."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-hash-tables-b",
+      "conceptIds": [
+        "c-hash-tables"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Four keys go into four buckets by their first letter. What does this program print?\n```c\n#include <stdio.h>\nstruct e { const char *k; struct e *next; };\nint idx(const char *k) { return (k[0] - 'a') % 4; }\nint main(void) {\n  struct e a = {\"ant\", NULL}, b = {\"axe\", NULL}, c = {\"bee\", NULL}, d = {\"eel\", NULL};\n  struct e *tab[4] = {NULL};\n  struct e *all[4] = {&a, &b, &c, &d};\n  for (int i = 0; i < 4; i++) {\n    int j = idx(all[i]->k);\n    all[i]->next = tab[j];\n    tab[j] = all[i];\n  }\n  for (int j = 0; j < 4; j++) {\n    int len = 0;\n    for (struct e *p = tab[j]; p != NULL; p = p->next) len++;\n    printf(\"%d \", len);\n  }\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "a is 0, b is 1, e is 4 and 4 % 4 is 0."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-hash-tables-c",
+      "conceptIds": [
+        "c-hash-tables"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Why must a growing hash table re-insert every entry instead of just copying the old bucket array into a bigger one?",
+      "choices": [
+        "The index is hash % capacity, so an entry’s bucket changes when the capacity changes",
+        "realloc cannot copy arrays of pointers",
+        "Copying would make the load factor negative",
+        "Entries must be sorted again after growth"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Look at what the index is computed from."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-hash-tables-d",
+      "conceptIds": [
+        "c-hash-tables"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does the load factor of a hash table measure, and what is the trouble when it gets high?",
+      "choices": [
+        "Bytes of memory used; the table may not fit",
+        "Bucket count divided by entries; some buckets are empty",
+        "The number of collisions ever seen; the hash must be replaced",
+        "Entries divided by buckets; chains or probe sequences get long, so lookups slow down"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "It is a ratio of two counts the table already keeps."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-hash-tables-e",
+      "conceptIds": [
+        "c-hash-tables"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The lookup should print 2, the value stored under \"bee\", but it prints -1. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n#include <string.h>\nstruct entry { const char *key; int val; };\nint find(const struct entry *t, int n, const char *key) {\n  for (int i = 0; i < n; i++)\n    if (t[i].key == key) return t[i].val;\n  return -1;\n}\nint main(void) {\n  struct entry t[2] = {{\"ant\", 1}, {\"bee\", 2}};\n  char probe[] = \"bee\";\n  printf(\"%d\\n\", find(t, 2, probe));\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "One of the two things compared lives in a local array."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-hash-tables-f",
+      "conceptIds": [
+        "c-hash-tables"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "A uint32_t h is 0xFFFFFFFF, and the hash step h = h * 33 + 1 runs once. What is h afterwards, in decimal?",
+      "answerKey": {
+        "accept": [
+          "4294967264"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Unsigned arithmetic wraps modulo 2 to the 32nd power; 0xFFFFFFFF is minus one in that arithmetic."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-hash-tables-g",
+      "conceptIds": [
+        "c-hash-tables"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A table compares keys ignoring case, so \"Bee\" equals \"bee\", but its hash function uses the raw bytes. What goes wrong?",
+      "choices": [
+        "Nothing, collisions are allowed",
+        "A lookup for \"Bee\" can look in a different bucket than the one holding \"bee\" and miss it",
+        "The table runs out of memory",
+        "strcmp stops working"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Equal keys must hash equal. Which bucket does each spelling pick?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-memory-bugs-a",
+      "conceptIds": [
+        "c-memory-bugs"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which bug is this? `char *p = malloc(8); p = malloc(16);` and p is later freed once.",
+      "choices": [
+        "Use after free",
+        "A memory leak",
+        "Double free",
+        "A stack overflow"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "What happens to the address of the first block?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-memory-bugs-b",
+      "conceptIds": [
+        "c-memory-bugs"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A pointer is overwritten in a loop and freed once. The counters get and put track live blocks. What does this program print?\n```c\n#include <stdio.h>\n#include <stdlib.h>\nstatic int live = 0;\nstatic void *get(size_t n) { live++; return malloc(n); }\nstatic void put(void *p) { if (p) { live--; free(p); } }\nint main(void) {\n  char *p = NULL;\n  for (int i = 0; i < 3; i++) {\n    p = get(4);\n  }\n  put(p);\n  printf(\"%d\\n\", live);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Count how many blocks still have a pointer when the loop ends, then how many are freed."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-memory-bugs-c",
+      "conceptIds": [
+        "c-memory-bugs"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does a compiler do with `int *f(void) { int n = 5; return &n; }` that is never called?",
+      "choices": [
+        "It refuses to compile it",
+        "It compiles it silently, with no way to notice",
+        "It makes n static automatically",
+        "It compiles it, and clang warns that the address of a local variable is returned"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Think of -Wall: it is the first line of defence for this bug."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-memory-bugs-d",
+      "conceptIds": [
+        "c-memory-bugs"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A report begins `ERROR: AddressSanitizer: heap-use-after-free` and has sections \"freed by thread T0 here\" and \"previously allocated by thread T0 here\". What happened?",
+      "choices": [
+        "A heap block was accessed after it had been freed",
+        "A heap block was never freed",
+        "The stack ran out",
+        "A block was freed that malloc never returned"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "The name of the bug is in the first line."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-memory-bugs-e",
+      "conceptIds": [
+        "c-memory-bugs"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The counters should end at 0, but the program prints 1: one path leaks. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n#include <stdlib.h>\nstatic int live = 0;\nstatic void *get(size_t n) { live++; return malloc(n); }\nstatic void put(void *p) { if (p) { live--; free(p); } }\nint parse(const char *s) {\n  char *buf = get(8);\n  if (s == NULL) return -1;\n  put(buf);\n  return 0;\n}\nint main(void) {\n  parse(\"ok\");\n  parse(NULL);\n  printf(\"%d\\n\", live);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          8
+        ]
+      },
+      "hints": [
+        "Which exit from parse does not reach put?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-memory-bugs-f",
+      "conceptIds": [
+        "c-memory-bugs"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A bounds test should accept indexes 0 to 3 of a four-element array only, so it should print `1 0`, but it prints `1 1`. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\nint in_bounds(size_t i, size_t len) {\n  return i <= len;\n}\nint main(void) {\n  printf(\"%d %d\\n\", in_bounds(2, 4), in_bounds(4, 4));\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "An array of 4 elements has no element number 4."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-memory-bugs-g",
+      "conceptIds": [
+        "c-memory-bugs"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "A program copies the 5-letter word \"hello\" with `char *p = malloc(strlen(w)); strcpy(p, w);`. How many bytes does strcpy write beyond the end of the block? Answer with a number.",
+      "answerKey": {
+        "accept": [
+          "1"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "strcpy also writes the terminating zero."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-memory-bugs-h",
+      "conceptIds": [
+        "c-memory-bugs"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A program contains `printf(user_text);`, where user_text comes from the network. Which problem is this?",
+      "choices": [
+        "A leak",
+        "A double free",
+        "A format-string vulnerability, since conversions such as %s or %n in the text are acted on",
+        "An off-by-one error"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The first argument of printf is the format."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-errors-a",
+      "conceptIds": [
+        "c-errors"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A search reports a missing value with -1. What does this program print?\n```c\n#include <stdio.h>\n\nint find(const int *a, int n, int x) {\n  for (int i = 0; i < n; i++)\n    if (a[i] == x) return i;\n  return -1;\n}\n\nint main(void) {\n  int v[4] = {8, 6, 4, 2};\n  int hit = find(v, 4, 4);\n  int miss = find(v, 4, 5);\n  printf(\"%d %d\\n\", hit, miss);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The index of 4 counts from zero."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-errors-b",
+      "conceptIds": [
+        "c-errors"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two strings are parsed with strtol. What does this program print?\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n  char *end;\n  const char *s = \"abc\";\n  long a = strtol(\"12abc\", &end, 10);\n  printf(\"%ld %s\\n\", a, end);\n  long b = strtol(s, &end, 10);\n  printf(\"%ld %d\\n\", b, end == s);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "When nothing can be converted, endptr is the start of the string."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-errors-c",
+      "conceptIds": [
+        "c-errors"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which of these should be handled with a real run-time check and an error return, not with assert?",
+      "choices": [
+        "A function that is documented to take a non-NULL pointer receives NULL from your own code",
+        "A number typed by the user is out of the allowed range",
+        "An internal index that must be below the array length",
+        "A loop counter that must never be negative"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "assert is for situations that can only happen if the program has a bug."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-errors-d",
+      "conceptIds": [
+        "c-errors"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The second parse succeeds, so the program should print 12, but it prints `bad`. Which line has the bug? Repair it.\n```c\n#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n  char *end;\n  strtol(\"99999999999999999999\", &end, 10);\n  long v = strtol(\"12\", &end, 10);\n  if (errno == ERANGE) printf(\"bad\\n\");\n  else printf(\"%ld\\n\", v);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          8
+        ]
+      },
+      "hints": [
+        "errno keeps the value of the earlier failure until you reset it."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-errors-e",
+      "conceptIds": [
+        "c-errors"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The counters get and put track live blocks. After make(0) and make(1) all blocks should be released, so the program should print 0, but it prints 2. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n#include <stdlib.h>\nstatic int live = 0;\nstatic void *get(size_t n) { live++; return malloc(n); }\nstatic void put(void *p) { if (p) { live--; free(p); } }\nint make(int fail) {\n  int rc = -1;\n  char *a = get(4);\n  char *b = get(4);\n  if (fail) goto done;\n  rc = 0;\ndone:\n  put(a);\n  return rc;\n}\nint main(void) {\n  make(0);\n  make(1);\n  printf(\"%d\\n\", live);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          13
+        ]
+      },
+      "hints": [
+        "The cleanup label must release everything the function acquired, newest first."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-errors-f",
+      "conceptIds": [
+        "c-errors"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "In a program that defines NDEBUG, this runs: `int n = 0; assert(++n > 0); printf(\"%d\", n);`. What does it print? Answer with a number.",
+      "answerKey": {
+        "accept": [
+          "0"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "With NDEBUG the assert expands to nothing, including the ++n inside it."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-errors-g",
+      "conceptIds": [
+        "c-errors"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A function acquires a, then b, then c, and may fail at any step. At its single cleanup label, in which order should it release them?",
+      "choices": [
+        "a, b, c: the order they were acquired",
+        "Any order, because free accepts anything",
+        "b, a, c, so the middle one goes first",
+        "c, b, a: the reverse of acquisition"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "A later resource may depend on an earlier one still being there."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-integers-a",
+      "conceptIds": [
+        "c-integers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two bytes are added, once into an int and once back into a byte. What does this program print?\n```c\n#include <stdint.h>\n#include <stdio.h>\n\nint main(void) {\n  uint8_t x = 250, y = 30;\n  int s = x + y;\n  uint8_t t = x + y;\n  printf(\"%d %d\\n\", s, t);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The sum is computed in int; only the store into t narrows it."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-integers-b",
+      "conceptIds": [
+        "c-integers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A signed number is added to an unsigned one of the same width. What does this program print?\n```c\n#include <stdint.h>\n#include <stdio.h>\n\nint main(void) {\n  uint32_t u = 3;\n  int32_t i = -5;\n  printf(\"%u\\n\", (unsigned)(u + i));\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The int operand is converted to the unsigned type before adding."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-integers-c",
+      "conceptIds": [
+        "c-integers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Values are converted in three different ways. What does this program print?\n```c\n#include <stdint.h>\n#include <stdio.h>\n\nint main(void) {\n  double d = -2.9;\n  int a = (int)d;\n  unsigned char b = (unsigned char)-1;\n  uint8_t c = 255;\n  c++;\n  printf(\"%d %d %d\\n\", a, b, c);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Truncation drops the fraction toward zero; unsigned conversion wraps modulo 256."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-integers-d",
+      "conceptIds": [
+        "c-integers"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does `-1 < 1u` evaluate to in C?",
+      "choices": [
+        "1, because -1 is less than 1",
+        "It does not compile",
+        "It is undefined behaviour",
+        "0, because -1 is converted to a huge unsigned value first"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "One operand is unsigned int and the other is int."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-integers-e",
+      "conceptIds": [
+        "c-integers"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement about the sizes of integer types holds in all three common data models, ILP32, LP64 and LLP64?",
+      "choices": [
+        "long is 8 bytes",
+        "Pointers are 8 bytes",
+        "int is 4 bytes",
+        "long long is 4 bytes"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Compare the three rows of the data-model table for the one column that never changes."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-integers-f",
+      "conceptIds": [
+        "c-integers"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program should say that \"tea\" is not longer than \"coffee\", but it says it is longer. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n  const char *a = \"tea\", *b = \"coffee\";\n  if (strlen(a) - strlen(b) > 0) printf(\"longer\\n\");\n  else printf(\"not longer\\n\");\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "strlen returns an unsigned type. What is 3 minus 6 in unsigned arithmetic?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-integers-g",
+      "conceptIds": [
+        "c-integers"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What is the type of `a * b` when a and b are both `short`? Answer with the type name.",
+      "answerKey": {
+        "accept": [
+          "int"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Integer promotion applies to both operands before the multiplication."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-integers-h",
+      "conceptIds": [
+        "c-integers"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Both a and b are non-negative ints. Which test detects that `a + b` would overflow, without overflowing itself?",
+      "choices": [
+        "a + b < a",
+        "a + b > INT_MAX",
+        "a > INT_MAX - b",
+        "(a + b) / 2 < 0"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The test itself must be computed with values that cannot overflow."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-floats-a",
+      "conceptIds": [
+        "c-floats"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Integer and floating division are mixed. What does this program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  printf(\"%d %.2f %.2f\\n\", 11 / 4, 11 / 4.0, (double)11 / 4);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A double operand makes the whole division floating."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-floats-b",
+      "conceptIds": [
+        "c-floats"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two sums are compared with ==. What does this program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  double a = 0.5 + 0.25;\n  double b = 0.1 * 3;\n  printf(\"%d %d\\n\", a == 0.75, b == 0.3);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "One half and one quarter are exact in binary; 0.1 is not."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-floats-c",
+      "conceptIds": [
+        "c-floats"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A NaN is compared in four ways. What does this program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  double z = 0.0;\n  double n = z / z;\n  printf(\"%d %d %d %d\\n\", n == n, n != n, n < 1, n > 1);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Every ordered comparison with a NaN is false; only != is true."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-floats-d",
+      "conceptIds": [
+        "c-floats"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Why should you compare doubles with a small tolerance instead of ==?",
+      "choices": [
+        "Results of decimal arithmetic are rounded in binary, so values that should be equal can differ by tiny amounts",
+        "Doubles cannot be compared at all",
+        "The == operator on doubles is undefined behaviour",
+        "Doubles are stored in decimal with a limited number of digits"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Think of 0.1 + 0.2."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-floats-e",
+      "conceptIds": [
+        "c-floats"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Ten tenths should make exactly one, so the program should print `equal`, but it prints `different`. Which line has the bug? Repair it.\n```c\n#include <math.h>\n#include <stdio.h>\n\nint main(void) {\n  double s = 0.0;\n  for (int i = 0; i < 10; i++) s += 0.1;\n  if (s == 1.0) printf(\"equal\\n\");\n  else printf(\"different\\n\");\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "Test whether the sum is close to 1, not whether it is identical."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-floats-f",
+      "conceptIds": [
+        "c-floats"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "A float f holds 16777216.0f (2 to the 24th power). What does `f + 1.0f == f` evaluate to, 1 or 0?",
+      "answerKey": {
+        "accept": [
+          "1"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "A float has 24 significant bits; is 16777217 one of the values it can store?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-ub-a",
+      "conceptIds": [
+        "c-ub"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The number of bits in an int is which kind of behaviour?",
+      "choices": [
+        "Undefined behaviour",
+        "Unspecified behaviour",
+        "Implementation-defined behaviour",
+        "Locale-specific behaviour"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The compiler documents the answer, and the answer is the same on every run."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-ub-b",
+      "conceptIds": [
+        "c-ub"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does clang do with `int f(void) { return 1 / 0; }`?",
+      "choices": [
+        "Refuses to compile it, since the division is obviously invalid",
+        "Compiles it, with a warning that the division by zero is undefined",
+        "Compiles it silently",
+        "Compiles it and always returns 0"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The standard does not require a compiler to reject undefined behaviour."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-ub-c",
+      "conceptIds": [
+        "c-ub"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The operators && and || fix their order of evaluation. What does this program print?\n```c\n#include <stdio.h>\n\nint t(const char *name, int v) {\n  printf(\"%s\", name);\n  return v;\n}\n\nint main(void) {\n  int r = (t(\"A\", 0) && t(\"B\", 1)) || t(\"C\", 1);\n  printf(\" %d\\n\", r);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The parenthesised && runs first, and each operator stops as soon as its result is known."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-ub-d",
+      "conceptIds": [
+        "c-ub"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement is true about a program that executes undefined behaviour?",
+      "choices": [
+        "It always crashes with a message",
+        "The standard places no requirement on what it does",
+        "It always produces the same wrong result",
+        "It is rejected by the compiler"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Think about what \"undefined\" means for the people who write compilers."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-ub-e",
+      "conceptIds": [
+        "c-ub"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program should print the byte value 200 on every compiler, but on this runner it prints -56. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n\nint main(void) {\n  char byte = (char)200;\n  printf(\"%d\\n\", byte);\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "Is plain char signed? That is the compiler’s choice."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-ub-f",
+      "conceptIds": [
+        "c-ub"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The order in which the arguments of a function call are evaluated is undefined, unspecified or implementation-defined? Answer with one word.",
+      "answerKey": {
+        "accept": [
+          "unspecified",
+          "Unspecified"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The standard allows several orders and does not require the compiler to say which."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-ub-g",
+      "conceptIds": [
+        "c-ub"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Why does this course never ask \"what does this program print?\" for code with signed integer overflow?",
+      "choices": [
+        "Because the output is always zero",
+        "Because the compiler refuses to run it",
+        "Because it prints different digits on each run",
+        "Because the standard allows any behaviour, so there is no single correct answer"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "A question about output needs the language to promise an output."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-bits-a",
+      "conceptIds": [
+        "c-bits"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A byte value is split and combined with masks. What does this program print, in hexadecimal?\n```c\n#include <stdio.h>\n\nint main(void) {\n  unsigned v = 0xAB;\n  printf(\"%x %x %x\\n\", v & 0x0F, v >> 4, v | 0x100);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Hexadecimal digits are four bits each."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-bits-b",
+      "conceptIds": [
+        "c-bits"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Bits are set, toggled and cleared one after another. What does this program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  unsigned f = 0;\n  f |= 1u << 1;\n  f |= 1u << 3;\n  f |= 1u << 4;\n  f ^= 1u << 3;\n  f ^= 1u << 6;\n  f &= ~(1u << 1);\n  printf(\"%u %x\\n\", f, f);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Track which bits are set after each line: 2, 8 and 16 are the first three values."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-bits-c",
+      "conceptIds": [
+        "c-bits"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The lowest set bit of an unsigned number is isolated and then cleared. What does this program print?\n```c\n#include <stdio.h>\n\nint main(void) {\n  unsigned x = 104;\n  unsigned low = x & -x;\n  unsigned rest = x & (x - 1);\n  printf(\"%u %u\\n\", low, rest);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "104 is 1101000 in binary."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-bits-d",
+      "conceptIds": [
+        "c-bits"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "With a 32-bit int, which of these expressions has undefined behaviour?",
+      "choices": [
+        "1u << 31",
+        "1 << 31",
+        "0x80000000u >> 31",
+        "(uint32_t)1 << 31"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Where does the 1 end up in a signed int?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-bits-e",
+      "conceptIds": [
+        "c-bits"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The function should report that 8 is a power of two and 6 is not, so the program should print `1 0`, but it prints `0 0`. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\n\nint is_pow2(unsigned x) {\n  return x != 0 && x & (x - 1) == 0;\n}\n\nint main(void) {\n  printf(\"%d %d\\n\", is_pow2(8), is_pow2(6));\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "Which binds tighter, == or &?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-bits-f",
+      "conceptIds": [
+        "c-bits"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What does `(0x1234ABCD >> 8) & 0xFF` evaluate to? Answer in decimal.",
+      "answerKey": {
+        "accept": [
+          "171"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Shift the second byte down, then mask one byte. 0xAB is 10 × 16 + 11."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-bits-g",
+      "conceptIds": [
+        "c-bits"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which expression reads a 32-bit big-endian number from the bytes b[0] to b[3] (an array of uint8_t) the same way on every machine?",
+      "choices": [
+        "((uint32_t)b[0] << 24) | ((uint32_t)b[1] << 16) | ((uint32_t)b[2] << 8) | b[3]",
+        "*(uint32_t *)b",
+        "A union of uint32_t and uint8_t[4], read through the uint32_t member",
+        "b[0] + b[1] + b[2] + b[3]"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "One option works on values; the others reinterpret memory."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-storage-a",
+      "conceptIds": [
+        "c-storage"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Arrays are initialised with fewer values than they have slots. What does this program print?\n```c\n#include <stdio.h>\n\nstatic int g[3];\n\nint main(void) {\n  int a[5] = {1, 2, [4] = 7};\n  int sum = 0;\n  for (int i = 0; i < 5; i++) sum += a[i];\n  printf(\"%d %d %d\\n\", g[1], a[3], sum);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Slots you do not name are zero."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "c-s1-storage-b",
+      "conceptIds": [
+        "c-storage"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A struct with a flexible array member is allocated with room for four ints. What does this program print?\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\nstruct buf { size_t n; int d[]; };\n\nint main(void) {\n  struct buf *b = malloc(sizeof *b + 4 * sizeof b->d[0]);\n  if (b == NULL) return 1;\n  b->n = 4;\n  for (size_t i = 0; i < b->n; i++) b->d[i] = (int)i * 2;\n  int sum = 0;\n  for (size_t i = 0; i < b->n; i++) sum += b->d[i];\n  printf(\"%zu %d\\n\", b->n, sum);\n  free(b);\n  return 0;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The values stored are 0, 2, 4, 6."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s1-storage-c",
+      "conceptIds": [
+        "c-storage"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "When is it defined to write through a pointer whose const was cast away?",
+      "choices": [
+        "Only if the object it points to was not itself defined const",
+        "Never",
+        "Always, because the cast makes the write legal",
+        "Only for string literals"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Think about whether the object itself is read-only."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-storage-d",
+      "conceptIds": [
+        "c-storage"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement about volatile is true?",
+      "choices": [
+        "It makes reads and writes atomic",
+        "It stores the object in a register",
+        "It is the right way to share a counter between two threads",
+        "Every access to the object must really happen as written; it is not atomic and not a lock"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "It constrains what the optimiser may remove."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-storage-e",
+      "conceptIds": [
+        "c-storage"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The two points have equal members, so the program should print `same`, but it does not compile. Which line has the bug? Repair it.\n```c\n#include <stdio.h>\nstruct point { int x, y; };\nint main(void) {\n  struct point a = {1, 2}, b = {1, 2};\n  if (a == b) printf(\"same\\n\");\n  else printf(\"different\\n\");\n  return 0;\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "== does not accept whole structs; compare their members."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s1-storage-f",
+      "conceptIds": [
+        "c-storage"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "A function needs a 2-million-byte buffer and the stack is only 512 KiB. Name one way to keep it off the stack: a storage class keyword or an allocation function.",
+      "answerKey": {
+        "accept": [
+          "static",
+          "malloc",
+          "calloc",
+          "Static",
+          "Malloc",
+          "a static array",
+          "a static variable"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The buffer needs a storage duration other than automatic."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-storage-g",
+      "conceptIds": [
+        "c-storage"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which file-scope definition has external linkage, so another source file can refer to it with extern?",
+      "choices": [
+        "int b = 3;",
+        "static int a;",
+        "static const int c = 1;",
+        "static void f(void) {}"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "One keyword makes a file-scope name private to the file."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s1-storage-h",
+      "conceptIds": [
+        "c-storage"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does declaring a pointer parameter `int *restrict p` promise?",
+      "choices": [
+        "The pointer will not be changed",
+        "The pointed-to memory is read-only",
+        "During this function, the object p points to is accessed only through p (or pointers derived from it)",
+        "The pointer is never NULL"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "It is a promise about other names for the same object."
+      ],
+      "difficulty": 4
     }
   ],
   "issues": [],
@@ -3820,6 +7092,18 @@
       "n": 1,
       "title": "Memory and pointers",
       "blurb": "Values are bytes at addresses: pointers, arrays, strings, structs and enums."
+    },
+    {
+      "stage": 1,
+      "n": 2,
+      "title": "Heap and ownership",
+      "blurb": "Memory you manage yourself: malloc and free, who owns what, growable arrays, lists, hash tables, memory bugs and error handling."
+    },
+    {
+      "stage": 1,
+      "n": 3,
+      "title": "Numbers, UB, storage",
+      "blurb": "Where C silently changes your numbers, what undefined behaviour licenses the compiler to do, and how storage, linkage and layout work."
     }
   ]
 }

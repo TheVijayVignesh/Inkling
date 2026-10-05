@@ -1,0 +1,7 @@
+[
+  {
+    "id": "c-s1-memory-bugs-d",
+    "docs": "https://clang.llvm.org/docs/AddressSanitizer.html",
+    "claim": "The AddressSanitizer documentation shows a report whose first line is ERROR: AddressSanitizer heap-use-after-free and which has the sections \"freed by thread T0 here:\" and \"previously allocated by thread T0 here:\"."
+  }
+]
