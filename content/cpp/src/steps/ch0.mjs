@@ -161,7 +161,7 @@ int main() {
     ),
     explain(
       'Compiling C++ files',
-      "This chapter is for programmers who know C. If you have never programmed, start with the C track's Chapter 0 and come back. C++ is built like C: each `.cpp` file is compiled on its own, then the linker joins the results. The compiler is `clang++`, here with `-std=c++23`. Headers are usually `.hpp`, and the standard library headers have no extension: `<vector>`, `<string>`, `<cstdio>`. A `main` that reaches its closing brace returns 0 by itself, so the examples leave `return 0;` out.",
+      "This chapter is for programmers who know C. If you have never programmed, start with the C track's Chapter 0 and come back. C++ is built like C: each `.cpp` file is compiled on its own, then the linker joins the results. The compiler is `clang++`, here with `-std=c++23`. Headers are usually `.hpp`, and the standard library headers have no extension: `<vector>`, `<string>`, `<cstdio>`. A `main` that reaches its closing brace returns 0 by itself, so the examples leave `return 0;` out; the value it returns is the exit code, and `int main(int argc, char** argv)` receives the arguments as in C.",
       cpp`
 #include <cstdio>
 int main() {

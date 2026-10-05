@@ -7,6 +7,11 @@ export const chapters = [
     blurb: 'Your C compiles; now write it the C++ way: streams, std::string, vector, references, and what the compiler does with your files. New to programming? Start with the C track.',
     needs: { language: 'c', upTo: 2 },
   },
+  {
+    n: 1,
+    title: 'Classes and resources',
+    blurb: 'Types that manage themselves: constructors, const, destructors that release, operators that read naturally.',
+  },
 ];
 
 export const concepts = [
@@ -18,4 +23,9 @@ export const concepts = [
   { id: 'cpp-references', chapter: 0, new: true, title: 'References', prerequisites: ['cpp-vector'] },
   { id: 'cpp-auto-init', chapter: 0, new: true, title: 'auto, initialisation and structured bindings', prerequisites: ['cpp-references'] },
 
+  { id: 'cpp-classes', chapter: 1, new: true, title: 'Classes and constructors', prerequisites: ['cpp-auto-init'] },
+  { id: 'cpp-const', chapter: 1, new: true, title: 'const correctness', prerequisites: ['cpp-classes'] },
+  { id: 'cpp-raii', chapter: 1, new: true, title: 'Destructors and RAII', prerequisites: ['cpp-const'] },
+  { id: 'cpp-overloading', chapter: 1, new: true, title: 'Overloading functions and operators', prerequisites: ['cpp-raii'] },
+  { id: 'cpp-conversions', chapter: 1, new: true, title: 'Conversions, casts and enum class', prerequisites: ['cpp-overloading'] },
 ];

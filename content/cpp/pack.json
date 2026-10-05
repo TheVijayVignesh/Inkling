@@ -69,6 +69,56 @@
       ],
       "stage": 1,
       "chapter": 0
+    },
+    {
+      "id": "cpp-classes",
+      "language": "cpp",
+      "title": "Classes and constructors",
+      "prerequisites": [
+        "cpp-auto-init"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "cpp-const",
+      "language": "cpp",
+      "title": "const correctness",
+      "prerequisites": [
+        "cpp-classes"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "cpp-raii",
+      "language": "cpp",
+      "title": "Destructors and RAII",
+      "prerequisites": [
+        "cpp-const"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "cpp-overloading",
+      "language": "cpp",
+      "title": "Overloading functions and operators",
+      "prerequisites": [
+        "cpp-raii"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "cpp-conversions",
+      "language": "cpp",
+      "title": "Conversions, casts and enum class",
+      "prerequisites": [
+        "cpp-overloading"
+      ],
+      "stage": 1,
+      "chapter": 1
     }
   ],
   "lessons": [
@@ -237,7 +287,7 @@
         {
           "kind": "explain",
           "title": "Compiling C++ files",
-          "text": "This chapter is for programmers who know C. If you have never programmed, start with the C track's Chapter 0 and come back. C++ is built like C: each `.cpp` file is compiled on its own, then the linker joins the results. The compiler is `clang++`, here with `-std=c++23`. Headers are usually `.hpp`, and the standard library headers have no extension: `<vector>`, `<string>`, `<cstdio>`. A `main` that reaches its closing brace returns 0 by itself, so the examples leave `return 0;` out.",
+          "text": "This chapter is for programmers who know C. If you have never programmed, start with the C track's Chapter 0 and come back. C++ is built like C: each `.cpp` file is compiled on its own, then the linker joins the results. The compiler is `clang++`, here with `-std=c++23`. Headers are usually `.hpp`, and the standard library headers have no extension: `<vector>`, `<string>`, `<cstdio>`. A `main` that reaches its closing brace returns 0 by itself, so the examples leave `return 0;` out; the value it returns is the exit code, and `int main(int argc, char** argv)` receives the arguments as in C.",
           "code": "#include <cstdio>\nint main() {\n  std::printf(\"hello from C++\\n\");\n}",
           "run": {
             "std": "c++23",
@@ -1017,6 +1067,693 @@
         {
           "title": "cppreference: nullptr",
           "url": "https://en.cppreference.com/w/cpp/language/nullptr"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-classes",
+      "conceptId": "cpp-classes",
+      "mentalModel": "A class keeps its data private and exposes member functions; struct is a class whose default is public. The constructor builds members through the initialiser list, in declaration order. A one-argument constructor should be explicit, static members belong to the class, and = default / = delete keep or remove special functions.",
+      "snippet": "#include <iostream>\nstruct Tag {\n  Tag(const char* n) { std::cout << n << ' '; }\n};\nclass Pair {\n public:\n  Pair() : a_(\"a\"), b_(\"b\") {}\n private:\n  Tag a_;\n  Tag b_;\n};\nint main() {\n  Pair p;\n  std::cout << '\\n';\n}",
+      "gotcha": "Set members in the initialiser list, not by assignment in the body: const and reference members cannot be assigned, and the list order is ignored in favour of declaration order.",
+      "questionIds": [
+        "cpp-s1-classes-a",
+        "cpp-s1-classes-b",
+        "cpp-s1-classes-c",
+        "cpp-s1-classes-d",
+        "cpp-s1-classes-e",
+        "cpp-s1-classes-f",
+        "cpp-s1-classes-g",
+        "cpp-s1-classes-h"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "a b \n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\nclass Rect {\n public:\n  Rect(int w, int h) : w_(w), h_(h) {}\n  int area() { return w_ * h_; }\n private:\n  int w_;\n  int h_;\n};\nint main() {\n  Rect r(3, 4);\n  std::cout << r.area() << '\\n';\n}",
+          "choices": [
+            "12",
+            "7",
+            "It does not compile: w_ is private"
+          ],
+          "correct": 0,
+          "reveal": "The constructor stores 3 and 4; `area()` is a member function, so it may use the private members. Only code outside the class cannot touch `w_`."
+        },
+        {
+          "kind": "explain",
+          "title": "Anatomy of a class",
+          "text": "A class bundles data members with the member functions that work on them. `public:` members can be used by anyone; `private:` members only by the class's own functions, which lets the class keep its data consistent. A trailing underscore (`total_`) is a common convention for data members. A member function's `this` is a pointer to the object it was called on, and `total_` means `this->total_`. A `struct` is the same thing with `public` as the default. `int total_ = 0;` gives the member a starting value.",
+          "code": "#include <iostream>\nclass Counter {\n public:\n  void add(int n) { total_ += n; }\n  int total() { return total_; }\n private:\n  int total_ = 0;\n};\nint main() {\n  Counter c;\n  c.add(2);\n  c.add(5);\n  std::cout << c.total() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "7\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Constructors and the initialiser list",
+          "text": "A constructor has the class's name, no return type, and runs when an object is created. After the colon comes the member-initialiser list: it builds each member directly, instead of building it empty and assigning in the body. Members are always initialised in the order they are declared in the class, whatever order the list is written in (clang warns about a mismatch with `-Wreorder`). A `const` member or a reference member can only be set in this list.",
+          "code": "#include <iostream>\nstruct Tag {\n  Tag(const char* n) { std::cout << n << ' '; }\n};\nclass Pair {\n public:\n  Pair() : a_(\"a\"), b_(\"b\") {}\n private:\n  Tag a_;\n  Tag b_;\n};\nint main() {\n  Pair p;\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "a b \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Default member values and = default",
+          "text": "A member can carry its starting value in the class, as in `int hp_ = 100;`. A constructor that does not mention `hp_` uses it, and one that does overrides it. If you declare no constructor, the compiler writes a default one; as soon as you declare any, it does not. `Unit() = default;` asks for the compiler's version back, so a class can have both a no-argument constructor and others.",
+          "code": "#include <iostream>\nclass Unit {\n public:\n  Unit() = default;\n  Unit(int hp) : hp_(hp) {}\n  int hp() { return hp_; }\n private:\n  int hp_ = 100;\n};\nint main() {\n  Unit a;\n  Unit b(5);\n  std::cout << a.hp() << ' ' << b.hp() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "100 5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "explicit stops silent conversions",
+          "text": "A constructor that can be called with one argument is also a conversion: `show(3.0)` could quietly build a `Meters` from a `double`. Writing `explicit` before the constructor forbids that, so the caller must say `Meters(3.0)`. Mark every one-argument constructor `explicit` unless the conversion is exactly what you want. In the sample, line 11 does not compile; line 10 does.",
+          "code": "class Meters {\n public:\n  explicit Meters(double v) : v_(v) {}\n  double value() { return v_; }\n private:\n  double v_;\n};\nvoid show(Meters m) { (void)m; }\nint main() {\n  show(Meters(3.0));\n  show(3.0);\n}",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 11,
+                "col": 3,
+                "severity": "error",
+                "message": "no matching function for call to 'show'"
+              },
+              {
+                "line": 8,
+                "col": 6,
+                "severity": "note",
+                "message": "candidate function not viable: no known conversion from 'double' to 'Meters' for 1st argument"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "static members and = delete",
+          "text": "A `static` data member exists once for the whole class, not once per object, and a `static` member function has no `this`. Since C++17, `static inline int count_ = 0;` defines it right in the class. `= delete` removes a function: `Temp(const Temp&) = delete;` forbids copying an object, and any use is a compile error. Older code hid the copy operations by declaring them `private` and never defining them.",
+          "code": "#include <iostream>\nclass Id {\n public:\n  Id() { ++count_; }\n  Id(const Id&) = delete;\n  static int count() { return count_; }\n private:\n  static inline int count_ = 0;\n};\nint main() {\n  Id a, b, c;\n  std::cout << Id::count() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "3\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the order: the two members are built in the order they are declared, `a_` then `b_`, and only after both does the constructor body run. It prints `a b`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "a b \n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Older code sets members in the constructor body (`w_ = w;`), which first default-builds the member and then overwrites it, and cannot work at all for `const` and reference members; use the initialiser list. Coming from Java or Python: `Rect r(3, 4);` creates the object right there on the stack, with no `new`, and a copy of `r` is another object, not another name for it. In older code you will also meet `typedef struct {...} Name;` and `NULL`."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A class keeps its data `private` and exposes member functions; `struct` is a class whose default is `public`.",
+            "The initialiser list builds members in declaration order; `const` and reference members need it.",
+            "`explicit` forbids silent conversions from a one-argument constructor.",
+            "`static` members are shared by the class; `= default` and `= delete` keep or remove a special function."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Class declaration",
+          "url": "https://en.cppreference.com/w/cpp/language/classes"
+        },
+        {
+          "title": "cppreference: Constructors and member initializer lists",
+          "url": "https://en.cppreference.com/w/cpp/language/constructor"
+        },
+        {
+          "title": "cppreference: explicit specifier",
+          "url": "https://en.cppreference.com/w/cpp/language/explicit"
+        },
+        {
+          "title": "cppreference: static members",
+          "url": "https://en.cppreference.com/w/cpp/language/static"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-const",
+      "conceptId": "cpp-const",
+      "mentalModel": "const after a member function promises it does not change the object, and const objects can call only those functions. Read pointer declarations right to left: const T* freezes the data, T* const freezes the pointer. Const and non-const overloads can coexist, mutable is for hidden bookkeeping, and const spreads upward from the getters.",
+      "snippet": "#include <iostream>\nclass Temp {\n public:\n  explicit Temp(int c) : c_(c) {}\n  int get() const { return c_; }\n  void set(int c) { c_ = c; }\n private:\n  int c_;\n};\nint main() {\n  const Temp t(5);\n  Temp u(1);\n  u.set(t.get() + 1);\n  std::cout << t.get() << ' ' << u.get() << '\\n';\n}",
+      "gotcha": "const_cast on an object that was created const, followed by a write, is undefined behaviour; fix the missing const instead of casting it away.",
+      "questionIds": [
+        "cpp-s1-const-a",
+        "cpp-s1-const-b",
+        "cpp-s1-const-c",
+        "cpp-s1-const-d",
+        "cpp-s1-const-e",
+        "cpp-s1-const-f"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "5 6\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\nclass Box {\n public:\n  const char* kind() { return \"plain\"; }\n  const char* kind() const { return \"const\"; }\n};\nint main() {\n  Box b;\n  const Box& cb = b;\n  std::cout << b.kind() << ' ' << cb.kind() << '\\n';\n}",
+          "choices": [
+            "plain plain",
+            "plain const",
+            "const const"
+          ],
+          "correct": 1,
+          "reveal": "Two member functions may differ only by `const`. The compiler picks the const one when the object is reached through a const reference, and the other one otherwise."
+        },
+        {
+          "kind": "explain",
+          "title": "const member functions",
+          "text": "A `const` after a member function's parameter list is a promise: this function does not change the object. Inside it, assigning to a data member is a compile error. A `const` object, or a reference or pointer to one, can call only `const` member functions. So mark every function that only reads, such as getters: `int get() const`.",
+          "code": "#include <iostream>\nclass Temp {\n public:\n  explicit Temp(int c) : c_(c) {}\n  int get() const { return c_; }\n  void set(int c) { c_ = c; }\n private:\n  int c_;\n};\nint main() {\n  const Temp t(5);\n  Temp u(1);\n  u.set(t.get() + 1);\n  std::cout << t.get() << ' ' << u.get() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "5 6\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "const with pointers",
+          "text": "Read a declaration from right to left. `const int* p` is \"p is a pointer to a const int\": you cannot write through `p`, but `p` may point elsewhere. `int* const q` is \"q is a const pointer to int\": `q` is fixed, but you may write through it. `const int* const` freezes both. The `const` in a parameter `const std::string& s` is the first kind: the function may read the object but not change it.",
+          "code": "#include <iostream>\nint main() {\n  int a = 1, b = 2;\n  const int* p = &a;\n  p = &b;\n  int* const q = &a;\n  *q = 7;\n  std::cout << *p << ' ' << a << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "2 7\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "const overload pairs and mutable",
+          "text": "A class often has two versions of an accessor: a non-const one that returns a reference you can write through, and a const one that returns a `const` reference. The compiler chooses by the constness of the object. A data member marked `mutable` may be changed even inside a `const` function; use it only for things that are not part of the object's visible value, such as a counter or a cache.",
+          "code": "#include <iostream>\nclass Buf {\n public:\n  int& at(int i) { return d_[i]; }\n  const int& at(int i) const { return d_[i]; }\n  int reads() const { return reads_; }\n  int peek(int i) const { ++reads_; return d_[i]; }\n private:\n  int d_[3] = {4, 5, 6};\n  mutable int reads_ = 0;\n};\nint main() {\n  Buf b;\n  b.at(0) = 40;\n  const Buf& cb = b;\n  cb.peek(0);\n  cb.peek(1);\n  std::cout << cb.at(0) << ' ' << cb.reads() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "40 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Why const spreads",
+          "text": "Once a parameter is `const&`, every function it calls must be `const` too, or the call is rejected. In the sample, `report` takes a `const Counter&` and calls `bump`, which changes the object: line 9 does not compile. The cure is not a cast but to mark the genuine readers `const`, starting with the small getters and working up. Const-correct code lets callers pass things as `const&` safely, and the compiler checks the promise for you.",
+          "code": "class Counter {\n public:\n  void bump() { ++n_; }\n  int n() const { return n_; }\n private:\n  int n_ = 0;\n};\nvoid report(const Counter& c) {\n  c.bump();\n}\nint main() {\n  Counter c;\n  report(c);\n}",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 9,
+                "col": 3,
+                "severity": "error",
+                "message": "'this' argument to member function 'bump' has type 'const Counter', but function is not marked const"
+              },
+              {
+                "line": 3,
+                "col": 8,
+                "severity": "note",
+                "message": "'bump' declared here"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the two objects: `t` is const, so only `get()` may be called on it; `u` is an ordinary object that `set` changes to 6. It prints `5 6`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "5 6\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`const_cast` can remove `const`, but writing to an object that was created `const` is undefined behaviour, so treat it as a last resort for old interfaces. A `const` on a by-value return (`const int f()`) does nothing useful. Older code spelled constants `#define LIMIT 10` instead of `const int kLimit = 10;`, and wrote `int const* p`, which means the same as `const int* p`."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Put `const` after a member function that only reads; const objects can call only those.",
+            "Read pointer declarations right to left: `const T*` freezes the data, `T* const` freezes the pointer.",
+            "Const and non-const overloads can coexist; `mutable` is for hidden bookkeeping only.",
+            "Const spreads: a `const&` parameter can only call `const` functions."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: const and volatile qualifiers",
+          "url": "https://en.cppreference.com/w/cpp/language/cv"
+        },
+        {
+          "title": "cppreference: Member functions (const-qualified)",
+          "url": "https://en.cppreference.com/w/cpp/language/member_functions"
+        },
+        {
+          "title": "C++ Core Guidelines: Con.1: by default, make objects immutable",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rconst-immutable"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-raii",
+      "conceptId": "cpp-raii",
+      "mentalModel": "A destructor runs automatically when an object goes out of scope, on every exit path, in reverse order of creation. RAII ties a resource to an object: the constructor acquires it and the destructor releases it, so cleanup cannot be forgotten; guards, owning classes and standard types all use this pattern.",
+      "snippet": "#include <iostream>\nstruct Noisy {\n  const char* name;\n  explicit Noisy(const char* n) : name(n) { std::cout << '+' << name << ' '; }\n  ~Noisy() { std::cout << '-' << name << ' '; }\n};\nint main() {\n  for (int i = 0; i < 2; i++) {\n    Noisy n(\"loop\");\n    std::cout << \"body \";\n  }\n  std::cout << '\\n';\n}",
+      "gotcha": "An object made with new is not destroyed at the end of a scope: its destructor runs only when you delete it. Use RAII types instead of calling new and delete in application code.",
+      "questionIds": [
+        "cpp-s1-raii-a",
+        "cpp-s1-raii-b",
+        "cpp-s1-raii-c",
+        "cpp-s1-raii-d",
+        "cpp-s1-raii-e",
+        "cpp-s1-raii-f",
+        "cpp-s1-raii-g"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "+loop body -loop +loop body -loop \n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "In which order do the messages appear?",
+          "code": "#include <iostream>\nstruct Noisy {\n  const char* name;\n  explicit Noisy(const char* n) : name(n) { std::cout << '+' << name << ' '; }\n  ~Noisy() { std::cout << '-' << name << ' '; }\n};\nint main() {\n  Noisy a(\"a\");\n  {\n    Noisy b(\"b\");\n  }\n  Noisy c(\"c\");\n  std::cout << '\\n';\n}",
+          "choices": [
+            "+a +b -b +c, a newline, then -c -a",
+            "+a +b +c -c -b -a, with the newline last",
+            "+a +b -b +c -a -c, then the newline"
+          ],
+          "correct": 0,
+          "reveal": "An object is destroyed when its scope ends: `b` at the inner brace, `c` and `a` when `main` ends, after the newline, in reverse order of creation."
+        },
+        {
+          "kind": "explain",
+          "title": "The destructor runs at scope exit",
+          "text": "A destructor is a member function named `~ClassName` that runs automatically when an object's scope ends, on every way out: the closing brace, `return`, `break`. Objects of one scope are destroyed in the reverse of the order they were created, so the last thing built is the first thing released. Unlike a Java `finally` or a Python `with`, you write the cleanup once, in the class, and every user of the class gets it.",
+          "code": "#include <iostream>\nstruct Noisy {\n  const char* name;\n  explicit Noisy(const char* n) : name(n) { std::cout << '+' << name << ' '; }\n  ~Noisy() { std::cout << '-' << name << ' '; }\n};\nint main() {\n  for (int i = 0; i < 2; i++) {\n    Noisy n(\"loop\");\n    std::cout << \"body \";\n  }\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "+loop body -loop +loop body -loop \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "A class that owns memory",
+          "text": "RAII, resource acquisition is initialisation, ties a resource to an object's lifetime: the constructor acquires it, the destructor releases it. `new int[n]()` allocates `n` zeroed ints (C++'s `malloc`), and `delete[]` frees an array (its `free`). The class below holds the only raw pointer, and its destructor holds the only `delete[]`. Copying it would give two owners and a double free, so the copy operations are deleted (Chapter 2 shows how to copy properly).",
+          "code": "#include <iostream>\nclass Buffer {\n public:\n  explicit Buffer(std::size_t n) : p_(new int[n]()) { std::cout << \"alloc\\n\"; }\n  ~Buffer() { delete[] p_; std::cout << \"free\\n\"; }\n  Buffer(const Buffer&) = delete;\n  Buffer& operator=(const Buffer&) = delete;\n  int& at(std::size_t i) { return p_[i]; }\n private:\n  int* p_;\n};\nint main() {\n  Buffer b(3);\n  b.at(1) = 5;\n  std::cout << b.at(0) + b.at(1) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "alloc\n5\nfree\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Order and early exits",
+          "text": "Destructors run on every path out of a scope, so an early `return` still cleans up what was built so far. Members are constructed in declaration order and destroyed in the reverse order. A temporary, such as `Noisy(\"t\");` on its own, is destroyed at the end of the statement that created it. In the sample, `run(true)` leaves before `y` exists, so `y` is never created or destroyed.",
+          "code": "#include <iostream>\nstruct Noisy {\n  const char* name;\n  explicit Noisy(const char* n) : name(n) { std::cout << '+' << name << ' '; }\n  ~Noisy() { std::cout << '-' << name << ' '; }\n};\nvoid run(bool early) {\n  Noisy x(\"x\");\n  if (early) return;\n  Noisy y(\"y\");\n}\nint main() {\n  run(true);\n  std::cout << '\\n';\n  run(false);\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "+x -x \n+x +y -y -x \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Guards: RAII beyond memory",
+          "text": "The same pattern manages anything that must be released: a lock, a file, a transaction, an indentation level in a log. The standard library ships the guards: `std::lock_guard` locks a mutex in its constructor and unlocks it in its destructor, and `std::fstream` closes its file; those need threads and files, which this runner does not have, so here you read about them and write your own. Who frees? The type answers: a `std::string`, `std::vector` or (later) `std::unique_ptr` owns and releases itself, while a raw `T*` or `T&` parameter only looks.",
+          "code": "#include <iostream>\nclass Section {\n public:\n  explicit Section(const char* n) : n_(n) { std::cout << \"enter \" << n_ << '\\n'; }\n  ~Section() { std::cout << \"leave \" << n_ << '\\n'; }\n private:\n  const char* n_;\n};\nvoid work() {\n  Section s(\"work\");\n  std::cout << \"doing\\n\";\n}\nint main() { work(); }",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "enter work\ndoing\nleave work\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Exceptions and unwinding (not run here)",
+          "text": "When an exception leaves a scope, the destructors of the objects already built there run, in reverse order. That stack unwinding is why C++ needs no `finally`: the same destructors clean up on a normal exit and on an error. The cppreference page on `throw` states this rule. This runner compiles with `-fno-exceptions`, so `throw` is a compile error (line 6 below) and this part is reading only.",
+          "code": "struct Guard {\n  ~Guard() {}\n};\nint main() {\n  Guard g;\n  throw 1;\n}",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 6,
+                "col": 3,
+                "severity": "error",
+                "message": "cannot use 'throw' with exceptions disabled"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the loop: each pass builds `n` (the `+loop`), runs the body, and destroys `n` at the closing brace (the `-loop`). It prints `+loop body -loop +loop body -loop`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "+loop body -loop +loop body -loop \n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "An object created with `new` has no scope to end: its destructor runs only when you `delete` it, so a forgotten `delete` is the same leak as a forgotten `free`. That is why application code uses RAII types instead of calling `new` and `delete` itself. Older code cleans up by hand at every exit, or jumps to a `cleanup:` label."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A destructor runs when its object goes out of scope, on every exit path, in reverse order of creation.",
+            "RAII: the constructor acquires a resource and the destructor releases it, so cleanup cannot be forgotten.",
+            "Guard classes (locks, files, scope markers) use the same pattern; the type shows who owns what.",
+            "Exceptions run the same destructors (stack unwinding); this runner has exceptions off."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: RAII",
+          "url": "https://en.cppreference.com/w/cpp/language/raii"
+        },
+        {
+          "title": "cppreference: Destructors",
+          "url": "https://en.cppreference.com/w/cpp/language/destructor"
+        },
+        {
+          "title": "cppreference: throw expression (stack unwinding)",
+          "url": "https://en.cppreference.com/w/cpp/language/throw"
+        },
+        {
+          "title": "C++ Core Guidelines: R.1: manage resources automatically using RAII",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rr-raii"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-overloading",
+      "conceptId": "cpp-overloading",
+      "mentalModel": "The compiler picks among same-named functions by ranking each argument: exact match, then promotion, then conversion; a tie is an ambiguity error and a deleted overload that wins is an error. Operators are functions: << is a non-member that returns the stream, prefix ++ returns a reference and postfix a copy, and a defaulted <=> supplies all comparisons.",
+      "snippet": "#include <iostream>\nstruct Pt {\n  int x, y;\n  Pt operator+(const Pt& o) const { return {x + o.x, y + o.y}; }\n  bool operator==(const Pt& o) const { return x == o.x && y == o.y; }\n};\nstd::ostream& operator<<(std::ostream& os, const Pt& p) {\n  return os << '(' << p.x << ',' << p.y << ')';\n}\nint main() {\n  Pt a{1, 2}, b{3, 4};\n  std::cout << a + b << ' ' << (a == b) << '\\n';\n}",
+      "gotcha": "An argument that matches nothing exactly can be ambiguous between two conversions, and a deleted overload that wins is still a compile error.",
+      "questionIds": [
+        "cpp-s1-overloading-a",
+        "cpp-s1-overloading-b",
+        "cpp-s1-overloading-c",
+        "cpp-s1-overloading-d",
+        "cpp-s1-overloading-e",
+        "cpp-s1-overloading-f",
+        "cpp-s1-overloading-g",
+        "cpp-s1-overloading-h"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "(4,6) 0\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\nvoid show(int) { std::cout << \"int \"; }\nvoid show(double) { std::cout << \"double \"; }\nint main() {\n  show('a');\n  show(2.5f);\n  show(7);\n  std::cout << '\\n';\n}",
+          "choices": [
+            "int double int",
+            "double double int",
+            "It does not compile: the call is ambiguous"
+          ],
+          "correct": 0,
+          "reveal": "A `char` is promoted to `int`, and a `float` is promoted to `double`; a promotion beats a conversion, so each call has one clear best match."
+        },
+        {
+          "kind": "explain",
+          "title": "Same name, different parameters",
+          "text": "Functions may share a name if their parameter lists differ. The compiler chooses at compile time by ranking how each argument matches: an exact match is best, then a promotion (`char` or `short` to `int`, `float` to `double`), then any other conversion (`int` to `double`, `int` to `long`). The best overall match wins; the return type plays no part. A non-template function also beats a template that matches equally well (templates come in Chapter 5).",
+          "code": "#include <iostream>\nvoid put(int) { std::cout << \"int \"; }\nvoid put(long) { std::cout << \"long \"; }\nvoid put(const char*) { std::cout << \"text \"; }\nvoid put(bool) { std::cout << \"bool \"; }\nint main() {\n  put(1);\n  put(1L);\n  put(\"hi\");\n  put(true);\n  put('c');\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "int long text bool int \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Ambiguity and = delete",
+          "text": "When two candidates are equally good, the call is ambiguous and does not compile. Here `1` is an `int`, and both `int` to `long` and `int` to `float` are plain conversions, so neither wins (line 4). You can add an overload or a cast to decide it. The opposite tool is `= delete`: a deleted overload still takes part in the ranking, and if it wins, the call is an error. `void put(double) = delete;` is the way to forbid a silent conversion.",
+          "code": "void pick(long) {}\nvoid pick(float) {}\nint main() {\n  pick(1);\n}",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 3,
+                "severity": "error",
+                "message": "call to 'pick' is ambiguous"
+              },
+              {
+                "line": 1,
+                "col": 6,
+                "severity": "note",
+                "message": "candidate function"
+              },
+              {
+                "line": 2,
+                "col": 6,
+                "severity": "note",
+                "message": "candidate function"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Operators are functions",
+          "text": "`a + b` means `a.operator+(b)` or `operator+(a, b)`, so your own types can use operators. Keep the meaning natural. Write an operator as a member when it needs the left object (`+=`, `[]`, `=`); write it as a non-member when the left operand is not your type, like `std::ostream << Pt`. Return the stream by reference so `<<` chains. Make `+` from `+=` if both exist. Do not overload `&&`, `||`, `,` or unary `&`: the built-in meaning cannot be copied.",
+          "code": "#include <iostream>\nstruct Pt {\n  int x, y;\n  Pt operator+(const Pt& o) const { return {x + o.x, y + o.y}; }\n  bool operator==(const Pt& o) const { return x == o.x && y == o.y; }\n};\nstd::ostream& operator<<(std::ostream& os, const Pt& p) {\n  return os << '(' << p.x << ',' << p.y << ')';\n}\nint main() {\n  Pt a{1, 2}, b{3, 4};\n  std::cout << a + b << ' ' << (a == b) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "(4,6) 0\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "++, () and []",
+          "text": "The prefix `++t` is `operator++()` and returns the updated object by reference. The postfix `t++` is `operator++(int)`, where the unused `int` only marks it as postfix; it returns a copy of the old value, so it costs a copy and `++t` is the better habit. `operator()` makes an object callable like a function. `operator[]` indexes; returning `int&` lets `t[1] = 9` assign.",
+          "code": "#include <iostream>\nclass Ticker {\n public:\n  Ticker& operator++() { ++n_; return *this; }\n  Ticker operator++(int) { Ticker old = *this; ++n_; return old; }\n  int operator()(int scale) const { return n_ * scale; }\n  int& operator[](int i) { return hist_[i]; }\n private:\n  int n_ = 0;\n  int hist_[2] = {7, 8};\n};\nint main() {\n  Ticker t;\n  ++t;\n  t++;\n  Ticker u = t++;\n  std::cout << t(10) << ' ' << u(10) << ' ' << t[1] << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "30 20 8\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Comparisons with a defaulted <=> (C++20)",
+          "text": "Writing six comparison operators by hand is tedious. In C++20, `auto operator<=>(const Ver&) const = default;` makes the compiler write them: it compares the members in declaration order and stops at the first difference. It also provides `==`, and `<`, `<=`, `>` and `>=` are rewritten from `<=>`. You need `#include <compare>`. Older code wrote `operator<` by hand and derived the rest from it.",
+          "code": "#include <compare>\n#include <iostream>\nstruct Ver {\n  int major;\n  int minor;\n  auto operator<=>(const Ver&) const = default;\n};\nint main() {\n  Ver a{1, 9}, b{2, 0};\n  std::cout << (a < b) << (a == b) << (a >= b);\n  std::cout << ' ' << (Ver{1, 2} < Ver{1, 3}) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "100 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "friend gives a non-member access",
+          "text": "A function declared `friend` inside a class may read the class's private members although it is not a member. It is how a non-member `operator<<` prints private data. Defining it in the class body, as below, is a common shortcut: it is still a non-member function, found when `<<` is used on a `Money`. Use `friend` sparingly, only for operators that are logically part of the class's interface.",
+          "code": "#include <iostream>\nclass Money {\n public:\n  explicit Money(int c) : cents_(c) {}\n  friend std::ostream& operator<<(std::ostream& os, const Money& m) {\n    return os << m.cents_ / 100 << '.' << (m.cents_ % 100 < 10 ? \"0\" : \"\") << m.cents_ % 100;\n  }\n private:\n  int cents_;\n};\nint main() {\n  std::cout << Money(1205) << ' ' << Money(399) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "12.05 3.99\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch `a + b`: it calls `operator+`, which builds a new `Pt` from the sums, and `<<` then prints it through the stream operator. It prints `(4,6) 0`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "(4,6) 0\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "When in doubt about an overload, check the ranking: an argument that matches nothing exactly may be ambiguous, and a deleted overload that wins is still a compile error. Prefer a non-member `==` when you want `5 == money` to work, because a member needs your type on the left. Older code wrote `operator<` and `operator==` by hand, and `operator void*` or `operator!` for truth tests."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "The compiler ranks conversions: exact match, then promotion, then conversion; ties are an ambiguity error.",
+            "`= delete` removes an overload; a deleted function that wins makes the call an error.",
+            "Operators are functions: `<<` is a non-member that returns the stream; prefix `++` returns a reference, postfix a copy.",
+            "A defaulted `<=>` compares members in order and supplies all six comparisons."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Overload resolution",
+          "url": "https://en.cppreference.com/w/cpp/language/overload_resolution"
+        },
+        {
+          "title": "cppreference: Operator overloading",
+          "url": "https://en.cppreference.com/w/cpp/language/operators"
+        },
+        {
+          "title": "cppreference: Default comparisons (operator<=>)",
+          "url": "https://en.cppreference.com/w/cpp/language/default_comparisons"
+        },
+        {
+          "title": "cppreference: friend declaration",
+          "url": "https://en.cppreference.com/w/cpp/language/friend"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-conversions",
+      "conceptId": "cpp-conversions",
+      "mentalModel": "Arithmetic promotes small types and turns an int into a double when they meet; assigning a double to an int truncates. Say static_cast when you mean a conversion and avoid C casts, const_cast and reinterpret_cast. Mixing signed and unsigned converts to unsigned, unsigned arithmetic wraps, and enum class does not convert to int implicitly.",
+      "snippet": "#include <iostream>\nint main() {\n  int a = 7;\n  double x = 3.9;\n  int i = x;\n  double r = a / 2;\n  double q = a / 2.0;\n  char c = 'a';\n  int up = c + 1;\n  std::cout << i << ' ' << r << ' ' << q << ' ' << up << '\\n';\n}",
+      "gotcha": "Mixing size() (unsigned) with a negative int, or assigning a double to an int, loses information without an error; turn on -Wconversion in your own builds.",
+      "questionIds": [
+        "cpp-s1-conversions-a",
+        "cpp-s1-conversions-b",
+        "cpp-s1-conversions-c",
+        "cpp-s1-conversions-d",
+        "cpp-s1-conversions-e",
+        "cpp-s1-conversions-f"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "3 3 3.5 98\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\nint main() {\n  double x = 3.9;\n  int i = x;\n  double d = 7 / 2;\n  std::cout << i << ' ' << d << '\\n';\n}",
+          "choices": [
+            "3 3",
+            "4 3.5",
+            "3 3.5"
+          ],
+          "correct": 0,
+          "reveal": "Converting a `double` to `int` drops the fraction. And `7 / 2` is integer division (3) before it is stored in a `double`."
+        },
+        {
+          "kind": "explain",
+          "title": "Implicit conversions",
+          "text": "The compiler converts silently in many places. Small integer types are promoted to `int` in arithmetic; when an `int` meets a `double`, the `int` becomes a `double` (so `a / 2.0` is exact while `a / 2` is integer division); a `double` assigned to an `int` loses its fraction; any number or pointer becomes `bool` in a condition. A one-argument constructor that is not `explicit` is an implicit conversion too. Only brace initialisation refuses narrowing.",
+          "code": "#include <iostream>\nint main() {\n  int a = 7;\n  double x = 3.9;\n  int i = x;\n  double r = a / 2;\n  double q = a / 2.0;\n  char c = 'a';\n  int up = c + 1;\n  std::cout << i << ' ' << r << ' ' << q << ' ' << up << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "3 3 3.5 98\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Named casts",
+          "text": "When you want a conversion, say so with a named cast. `static_cast<T>(x)` performs the well-defined conversions between related types. `const_cast` removes `const` and `reinterpret_cast` reinterprets bits: both are red flags in review. `dynamic_cast` is for class hierarchies (Chapter 3). The old C cast `(T)x` tries `const_cast`, then `static_cast`, then `reinterpret_cast`, and uses the first that compiles, so it can do the dangerous ones silently. Core Guidelines advise against it.",
+          "code": "#include <iostream>\nint main() {\n  double d = 3.9;\n  int n = static_cast<int>(d);\n  double avg = static_cast<double>(7) / 2;\n  char c = static_cast<char>(65);\n  std::cout << n << ' ' << avg << ' ' << c << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "3 3.5 A\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Signed and unsigned",
+          "text": "When a signed and an unsigned `int` meet, the signed one is converted to unsigned: `-1` becomes the largest value, and `-1 + 1u` wraps to 0. Unsigned arithmetic is defined to wrap around (modulo 2 to the power of the width), so an `unsigned char` holding 250 plus 10 becomes 4. Signed overflow is undefined behaviour, a difference worth remembering. Integer division truncates toward zero, and `%` takes its sign from the left operand: `-7 / 2` is -3 and `-7 % 2` is -1. The `-Wconversion` flag warns about silent narrowing; this runner does not enable it.",
+          "code": "#include <iostream>\nint main() {\n  int a = -1;\n  unsigned b = 1;\n  unsigned char c = 250;\n  c += 10;\n  std::cout << a + b << ' ' << static_cast<int>(c) << ' ';\n  std::cout << -7 / 2 << ' ' << -7 % 2 << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "0 4 -3 -1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "enum class and using (std::to_underlying is C++23)",
+          "text": "A plain C `enum` leaks its names into the enclosing scope and converts to `int` silently. An `enum class` keeps its names inside (`Color::Blue`) and does not convert to an integer implicitly; you must ask with `static_cast<int>(c)`, or with `std::to_underlying(c)` from `<utility>` (C++23), which uses the enum's own underlying type. `enum class Color : unsigned char` fixes that type. `using Id = unsigned;` names a type, and replaces the old `typedef unsigned Id;`.",
+          "code": "#include <iostream>\n#include <utility>\nenum class Color : unsigned char { Red, Green = 5, Blue };\nusing Id = unsigned;\nint main() {\n  Color c = Color::Blue;\n  Id id = 7;\n  std::cout << static_cast<int>(c) << ' ';\n  std::cout << std::to_underlying(Color::Green) + id << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "6 12\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the conversions: `x` is cut to 3 when stored in `i`, `a / 2` is integer division, `a / 2.0` is exact, and `c + 1` is an `int`. It prints `3 3 3.5 98`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "3 3 3.5 98\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Mixing `size()` (unsigned) with a negative `int` gives wrong answers without an error, and `double` to `int` assignments hide a lost fraction: turn on `-Wconversion` in your own builds. Older code used C casts like `(int)x`, `typedef`, and plain `enum`s that convert to `int` silently. When you read `reinterpret_cast` or `const_cast`, look for the reason."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Arithmetic promotes small types and converts `int` to `double`; assigning `double` to `int` truncates.",
+            "Use `static_cast` when you mean a conversion; avoid C casts, `const_cast` and `reinterpret_cast`.",
+            "Mixing signed and unsigned converts to unsigned; unsigned arithmetic wraps, signed overflow is undefined.",
+            "`enum class` does not convert implicitly; `using` names a type."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Implicit conversions",
+          "url": "https://en.cppreference.com/w/cpp/language/implicit_conversion"
+        },
+        {
+          "title": "cppreference: Explicit type conversion (cast notation)",
+          "url": "https://en.cppreference.com/w/cpp/language/explicit_cast"
+        },
+        {
+          "title": "cppreference: Enumeration declaration (enum class)",
+          "url": "https://en.cppreference.com/w/cpp/language/enum"
+        },
+        {
+          "title": "cppreference: std::to_underlying (C++23)",
+          "url": "https://en.cppreference.com/w/cpp/utility/to_underlying"
         }
       ]
     }
@@ -1903,6 +2640,637 @@
         "`auto` drops the reference, so `p` is a copy."
       ],
       "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-classes-a",
+      "conceptIds": [
+        "cpp-classes"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Member functions read and write the private members. What does this program print?\n```cpp\n#include <iostream>\nclass Account {\n public:\n  Account(int start) : balance_(start) {}\n  void deposit(int n) { balance_ += n; }\n  void withdraw(int n) { if (n <= balance_) balance_ -= n; }\n  int balance() { return balance_; }\n private:\n  int balance_;\n};\nint main() {\n  Account a(50);\n  a.deposit(20);\n  a.withdraw(100);\n  a.withdraw(30);\n  std::cout << a.balance() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The first `withdraw` asks for more than the balance holds."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-classes-b",
+      "conceptIds": [
+        "cpp-classes"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A constructor can override a default member value. What does this program print?\n```cpp\n#include <iostream>\nclass Slot {\n public:\n  Slot() {}\n  Slot(int n) : n_(n) {}\n  Slot(int a, int b) : n_(a + b) {}\n  int n() { return n_; }\n private:\n  int n_ = 1;\n};\nint main() {\n  std::cout << Slot().n() << Slot(4).n() << Slot(2, 3).n() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`Slot()` mentions no member, so `n_` keeps its starting value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-classes-c",
+      "conceptIds": [
+        "cpp-classes"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What is the difference between a `struct` and a `class` in C++?",
+      "choices": [
+        "A struct cannot have member functions",
+        "A class cannot be copied",
+        "The default access: public for a struct, private for a class",
+        "A struct lives on the stack and a class on the heap"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Try writing the same members in both and see which one lets `x.value` compile."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-classes-d",
+      "conceptIds": [
+        "cpp-classes"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The members are built in the order they are declared. The compiler warns about the mismatch; the output is still defined. What does this program print?\n```cpp\n#include <iostream>\nstruct Tag {\n  Tag(const char* n) { std::cout << n << ' '; }\n};\nclass Two {\n public:\n  Two() : first_(\"first\"), second_(\"second\") {}\n private:\n  Tag second_;\n  Tag first_;\n};\nint main() {\n  Two t;\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Look at the order of the two declarations, not of the list."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-classes-e",
+      "conceptIds": [
+        "cpp-classes"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does `explicit` on a one-argument constructor do?",
+      "choices": [
+        "It makes the constructor private",
+        "It makes the constructor run at compile time",
+        "It lets the constructor be called with no arguments",
+        "It stops the compiler from using the constructor for implicit conversions"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Think about passing a `double` to a function that takes a class."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-classes-f",
+      "conceptIds": [
+        "cpp-classes"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which keyword declares a data member that exists once for the whole class instead of once per object?",
+      "answerKey": {
+        "accept": [
+          "static",
+          "the static keyword"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It is also used for functions that have no `this`."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-classes-g",
+      "conceptIds": [
+        "cpp-classes"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program should print 7, but it does not compile. Which line is wrong?\n```cpp\n#include <iostream>\nclass Item {\n public:\n  Item(int id) { id_ = id; }\n  int id() { return id_; }\n private:\n  const int id_;\n};\nint main() {\n  Item it(7);\n  std::cout << it.id() << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "A `const` member cannot be assigned; it must be built."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-classes-h",
+      "conceptIds": [
+        "cpp-classes"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Each ticket should get a number one higher than the last, so the program should print `1 2`. Which line is wrong?\n```cpp\n#include <iostream>\nclass Ticket {\n public:\n  Ticket() : id_(++last_) {}\n  int id() { return id_; }\n private:\n  int last_ = 0;\n  int id_;\n};\nint main() {\n  Ticket a;\n  Ticket b;\n  std::cout << a.id() << ' ' << b.id() << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "Each object has its own `last_`, so each starts counting from 0."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-const-a",
+      "conceptIds": [
+        "cpp-const"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A const object can call const member functions. What does this program print?\n```cpp\n#include <iostream>\nclass Dial {\n public:\n  Dial(int v) : v_(v) {}\n  int read() const { return v_; }\n private:\n  int v_;\n};\nint main() {\n  const Dial d(8);\n  const Dial e = d;\n  std::cout << d.read() + e.read() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`e` is a copy of `d`."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-const-b",
+      "conceptIds": [
+        "cpp-const"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A mutable member may change inside a const function. What does this program print?\n```cpp\n#include <iostream>\nclass Probe {\n public:\n  int look() const { return ++hits_; }\n private:\n  mutable int hits_ = 0;\n};\nint main() {\n  Probe p;\n  const Probe& r = p;\n  r.look();\n  r.look();\n  std::cout << r.look() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Count the calls: the third one returns the new value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-const-c",
+      "conceptIds": [
+        "cpp-const"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does `int* const q = &a;` mean?",
+      "choices": [
+        "`*q` cannot be assigned",
+        "`q` can be pointed at another variable",
+        "It is the same type as `const int* q`",
+        "`q` cannot be repointed, but `*q` can be assigned"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Read the declaration from right to left: \"q is a const ...\"."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-const-d",
+      "conceptIds": [
+        "cpp-const"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Does this file, which calls `toggle` through a const reference, compile? Pick the best verdict.\n```cpp\nLamp base;\nconst Lamp& l = base;\nl.toggle();\n```",
+      "choices": [
+        "Yes, and toggle changes base",
+        "No: toggle is not const, so it cannot be called through a const reference",
+        "Yes, with a warning",
+        "Yes, but toggle changes a copy"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "What kind of reference is `l`?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-const-e",
+      "conceptIds": [
+        "cpp-const"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which getter returns a member `std::string name_` without copying it and can be called on a const object?",
+      "choices": [
+        "`const std::string& name() const`",
+        "`std::string& name()`",
+        "`const std::string& name()`",
+        "`std::string name() const`"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "It needs two `const`s: one for what is returned, one for the function."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-const-f",
+      "conceptIds": [
+        "cpp-const"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program should print 2, but it does not compile. Which line is wrong?\n```cpp\n#include <iostream>\nclass Bag {\n public:\n  void add() { ++n_; }\n  int size() { return n_; }\n private:\n  int n_ = 0;\n};\nvoid show(const Bag& b) {\n  std::cout << b.size() << '\\n';\n}\nint main() {\n  Bag b;\n  b.add();\n  b.add();\n  show(b);\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "`show` promises not to change its argument, so it may only call const functions."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-raii-a",
+      "conceptIds": [
+        "cpp-raii"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Members are destroyed in the reverse of the order they were built. What does this program print?\n```cpp\n#include <iostream>\nstruct Noisy {\n  const char* name;\n  explicit Noisy(const char* n) : name(n) { std::cout << '+' << name << ' '; }\n  ~Noisy() { std::cout << '-' << name << ' '; }\n};\nstruct Pair {\n  Noisy first;\n  Noisy second;\n  Pair() : first(\"f\"), second(\"s\") {}\n};\nint main() {\n  Pair p;\n  std::cout << \"mid \";\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The destructor of `Pair` runs first, then its members are destroyed."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-raii-b",
+      "conceptIds": [
+        "cpp-raii"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The destructor runs on every way out of a function. What does this program print?\n```cpp\n#include <iostream>\nstruct Noisy {\n  const char* name;\n  explicit Noisy(const char* n) : name(n) { std::cout << '+' << name << ' '; }\n  ~Noisy() { std::cout << '-' << name << ' '; }\n};\nvoid visit(int n) {\n  Noisy t(\"t\");\n  if (n == 1) return;\n  std::cout << \"body \";\n}\nint main() {\n  visit(1);\n  visit(2);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Each call builds and destroys its own `t`."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-raii-c",
+      "conceptIds": [
+        "cpp-raii"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Three local objects `a`, `b`, `c` are declared in this order in one scope. In which order are their destructors run when the scope ends?",
+      "choices": [
+        "`c`, then `b`, then `a`",
+        "`a`, then `b`, then `c`",
+        "The order the compiler picks",
+        "Only `c`, the last one declared"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Think of a stack: the last thing built is the first released."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-raii-d",
+      "conceptIds": [
+        "cpp-raii"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A temporary is destroyed at the end of the statement that made it. What does this program print?\n```cpp\n#include <iostream>\nstruct Noisy {\n  const char* name;\n  explicit Noisy(const char* n) : name(n) { std::cout << '+' << name << ' '; }\n  ~Noisy() { std::cout << '-' << name << ' '; }\n};\nint main() {\n  Noisy(\"t\");\n  std::cout << \"next \";\n  Noisy g(\"g\");\n  std::cout << \"end \";\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The first line makes a nameless object and ends with a semicolon."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-raii-e",
+      "conceptIds": [
+        "cpp-raii"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "How many times does the destructor of `N` run in this program? Answer with a number.\n```cpp\nstruct N {\n  N() {}\n  ~N() { std::cout << '-'; }\n};\nint main() {\n  for (int i = 0; i < 3; i++) {\n    N n;\n  }\n}\n```",
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "The object is declared inside the loop body."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-raii-f",
+      "conceptIds": [
+        "cpp-raii"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "A `Slot` counts how many are held. After the block ends the program should print 0, but it prints 1. Which line is wrong?\n```cpp\n#include <iostream>\nclass Slot {\n public:\n  Slot() { ++held; }\n  ~Slot() {}\n  static inline int held = 0;\n};\nint main() {\n  {\n    Slot s;\n  }\n  std::cout << Slot::held << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "The constructor takes one; what should the destructor do?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-raii-g",
+      "conceptIds": [
+        "cpp-raii"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The guard should print `enter work`, `doing`, `leave` in that order, but `leave` comes too early. Which line is wrong?\n```cpp\n#include <iostream>\nstruct Section {\n  explicit Section(const char* n) { std::cout << \"enter \" << n << '\\n'; }\n  ~Section() { std::cout << \"leave\\n\"; }\n};\nvoid work() {\n  Section(\"work\");\n  std::cout << \"doing\\n\";\n}\nint main() { work(); }\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "A nameless object lives only until the end of its statement."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-overloading-a",
+      "conceptIds": [
+        "cpp-overloading"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Each call picks the overload whose parameter matches best. What does this program print?\n```cpp\n#include <iostream>\nvoid f(int) { std::cout << \"i \"; }\nvoid f(double) { std::cout << \"d \"; }\nvoid f(const char*) { std::cout << \"s \"; }\nint main() {\n  f(3);\n  f(3.0);\n  f(\"3\");\n  f('3');\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A `char` is promoted to `int`."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-overloading-b",
+      "conceptIds": [
+        "cpp-overloading"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Promotion ranks above conversion. What does this program print?\n```cpp\n#include <iostream>\nvoid h(int) { std::cout << \"int \"; }\nvoid h(double) { std::cout << \"double \"; }\nint main() {\n  h(2.5f);\n  h(short(1));\n  h('b');\n  h(true);\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A `float` is promoted to `double`; `short`, `char` and `bool` are promoted to `int`."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-overloading-c",
+      "conceptIds": [
+        "cpp-overloading"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The file declares `void g(unsigned)` and `void g(double)`, then calls `g(5)`. What happens?",
+      "choices": [
+        "It calls g(unsigned)",
+        "It calls g(double)",
+        "It does not compile: the call is ambiguous",
+        "It compiles with a warning"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "`int` to `unsigned` and `int` to `double` are both plain conversions."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-overloading-d",
+      "conceptIds": [
+        "cpp-overloading"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Prefix ++ returns the updated object and postfix ++ returns a copy of the old one. What does this program print?\n```cpp\n#include <iostream>\nstruct V {\n  int n;\n  V& operator++() { ++n; return *this; }\n  V operator++(int) { V old = *this; ++n; return old; }\n};\nint main() {\n  V a{1};\n  V b = a++;\n  V c = ++a;\n  std::cout << b.n << ' ' << a.n << ' ' << c.n << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`b` is a copy of `a` from before the increment."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-overloading-e",
+      "conceptIds": [
+        "cpp-overloading"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Does this file, which streams a plain struct to `cout`, compile? Pick the best verdict.\n```cpp\n#include <iostream>\nstruct Box { int v; };\nint main() {\n  Box b{1};\n  std::cout << b << '\\n';\n}\n```",
+      "choices": [
+        "No: there is no operator<< that prints a Box",
+        "Yes, it prints the contents of the Box",
+        "Yes, it prints the address of the Box",
+        "Yes, with a warning"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Which `<<` operators does the standard library provide, and for which types?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-overloading-f",
+      "conceptIds": [
+        "cpp-overloading"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which is the usual declaration of stream output for a type `T`?",
+      "choices": [
+        "`void operator<<(const T& t, std::ostream& os)`",
+        "`std::ostream& operator<<(std::ostream& os, const T& t)`",
+        "`T& operator<<(T& t)` as a member of T",
+        "`std::ostream operator<<(std::ostream os, T t)`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The stream is on the left of `<<`, and the result must allow chaining."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-overloading-g",
+      "conceptIds": [
+        "cpp-overloading"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "A struct has the members `major` and then `minor`, and a defaulted `<=>`. Which member decides `a < b` first? Name it.",
+      "answerKey": {
+        "accept": [
+          "major",
+          "the major member"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Members are compared in declaration order."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-overloading-h",
+      "conceptIds": [
+        "cpp-overloading"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program should print `1,2 3,4`, but it does not compile. Which line is wrong?\n```cpp\n#include <iostream>\nstruct P { int x; int y; };\nvoid operator<<(std::ostream& os, const P& p) { os << p.x << ',' << p.y; }\nint main() {\n  P a{1, 2}, b{3, 4};\n  std::cout << a << ' ' << b << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "After `std::cout << a`, what is left to the right of the next `<<`?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-conversions-a",
+      "conceptIds": [
+        "cpp-conversions"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Integer division happens before the result is stored in a double. What does this program print?\n```cpp\n#include <iostream>\nint main() {\n  int a = 9;\n  double h = a / 4;\n  double k = a / 4.0;\n  std::cout << h << ' ' << k << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`a / 4` has two `int`s, so it is an integer division."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-conversions-b",
+      "conceptIds": [
+        "cpp-conversions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Does this file, which assigns a scoped enumerator to an `int`, compile? Pick the best verdict.\n```cpp\nenum class Dir { Up, Down };\nint main() {\n  int n = Dir::Down;\n  return n;\n}\n```",
+      "choices": [
+        "Yes, and n is 1",
+        "No: a scoped enum does not convert to int implicitly",
+        "Yes, with a warning",
+        "Yes, and n is 0"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "What does `enum class` change compared with a plain `enum`?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-conversions-c",
+      "conceptIds": [
+        "cpp-conversions"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Unsigned arithmetic wraps; integer division truncates toward zero. What does this program print?\n```cpp\n#include <iostream>\nint main() {\n  unsigned char c = 200;\n  c += 100;\n  int i = -5;\n  std::cout << static_cast<int>(c) << ' ' << i / 2 << ' ' << i % 2 << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "200 + 100 = 300, and an `unsigned char` holds 0 to 255."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-conversions-d",
+      "conceptIds": [
+        "cpp-conversions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement about the C-style cast `(T)x` is true?",
+      "choices": [
+        "It is the same as `static_cast<T>(x)`",
+        "It is checked at run time",
+        "It may silently act as `const_cast`, `static_cast` or `reinterpret_cast`",
+        "It only works on numbers"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The lesson lists the order in which it tries the named casts."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-conversions-e",
+      "conceptIds": [
+        "cpp-conversions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Does this file, which uses `static_cast` on a `const int*`, compile? Pick the best verdict.\n```cpp\nint main() {\n  const int v = 4;\n  const int* p = &v;\n  int* q = static_cast<int*>(p);\n  return *q;\n}\n```",
+      "choices": [
+        "Yes, and it removes the const",
+        "Yes, with a warning",
+        "No: a static_cast cannot remove const",
+        "It compiles but crashes"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Which of the named casts is allowed to remove `const`?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-conversions-f",
+      "conceptIds": [
+        "cpp-conversions"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program should print the average of the numbers, `3.5`, but it prints 3. Which line is wrong?\n```cpp\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v = {3, 4};\n  int total = 0;\n  for (int x : v) total += x;\n  double avg = total / v.size();\n  std::cout << avg << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "Both operands of the division are integers."
+      ],
+      "difficulty": 4
     }
   ],
   "issues": [],
@@ -1917,6 +3285,12 @@
         "language": "c",
         "upTo": 2
       }
+    },
+    {
+      "stage": 1,
+      "n": 1,
+      "title": "Classes and resources",
+      "blurb": "Types that manage themselves: constructors, const, destructors that release, operators that read naturally."
     }
   ]
 }

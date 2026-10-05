@@ -6,58 +6,93 @@ checked when the pack was built; the build fails on any mismatch.
 Execution engine: @yowasp/clang@22.0.0-git20542-10 (clang, wasm32-wasip1), the toolchain the learner's browser runs (wasm32: `sizeof(long)` is 4). Predict-output keys are filled by
 running the program twice (src/keys.json); docs-verified checks are listed in UNVERIFIED.json (0).
 
-48 questions over 7 concepts. mcq correct positions: {"0":4,"1":4,"2":3,"3":3}.
+83 questions over 12 concepts. mcq correct positions: {"0":7,"1":7,"2":7,"3":5}.
 
 | Question | Type | Verified by | Result |
 |---|---|---|---|
-| `cpp-s1-from-java-python-a` | predict_output | execution (wasm32) | key filled: "3 2\n" |
-| `cpp-s1-from-java-python-b` | predict_output | execution (wasm32) | key filled: "8\n" |
+| `cpp-s1-from-java-python-a` | predict_output | execution (wasm32) | key matches the stored key: "3 2\n" |
+| `cpp-s1-from-java-python-b` | predict_output | execution (wasm32) | key matches the stored key: "8\n" |
 | `cpp-s1-from-java-python-c` | mcq | execution (wasm32) | 1 check(s) pass |
 | `cpp-s1-from-java-python-d` | multi_select | reasoning | see reasoning |
 | `cpp-s1-from-java-python-e` | short_answer | reasoning | see reasoning |
 | `cpp-s1-from-java-python-f` | spot_error | execution (wasm32) | faulty ≠ intended; line 3 fixed = intended |
-| `cpp-s1-compile-model-a` | predict_output | execution (wasm32) | key filled: "salut hello\n" |
+| `cpp-s1-compile-model-a` | predict_output | execution (wasm32) | key matches the stored key: "salut hello\n" |
 | `cpp-s1-compile-model-b` | mcq | reasoning | see reasoning |
 | `cpp-s1-compile-model-c` | mcq | execution (wasm32) | 1 check(s) pass |
 | `cpp-s1-compile-model-d` | mcq | execution (wasm32) | 1 check(s) pass |
-| `cpp-s1-compile-model-e` | predict_output | execution (wasm32) | key filled: "1 2 3\n" |
+| `cpp-s1-compile-model-e` | predict_output | execution (wasm32) | key matches the stored key: "1 2 3\n" |
 | `cpp-s1-compile-model-f` | mcq | reasoning | see reasoning |
 | `cpp-s1-compile-model-g` | short_answer | execution (wasm32) | 1 check(s) pass |
-| `cpp-s1-streams-a` | predict_output | execution (wasm32) | key filled: "x6y5\n" |
-| `cpp-s1-streams-b` | predict_output | execution (wasm32) | key filled: "5[ ]6\n" |
+| `cpp-s1-streams-a` | predict_output | execution (wasm32) | key matches the stored key: "x6y5\n" |
+| `cpp-s1-streams-b` | predict_output | execution (wasm32) | key matches the stored key: "5[ ]6\n" |
 | `cpp-s1-streams-c` | mcq | reasoning | see reasoning |
 | `cpp-s1-streams-d` | mcq | execution (wasm32) | 1 check(s) pass |
 | `cpp-s1-streams-e` | short_answer | execution (wasm32) | 1 check(s) pass |
 | `cpp-s1-streams-f` | spot_error | execution (wasm32) | faulty ≠ intended; line 6 fixed = intended |
-| `cpp-s1-string-a` | predict_output | execution (wasm32) | key filled: "goal go! 4\n" |
-| `cpp-s1-string-b` | predict_output | execution (wasm32) | key filled: "3 txt\n" |
+| `cpp-s1-string-a` | predict_output | execution (wasm32) | key matches the stored key: "goal go! 4\n" |
+| `cpp-s1-string-b` | predict_output | execution (wasm32) | key matches the stored key: "3 txt\n" |
 | `cpp-s1-string-c` | mcq | reasoning | see reasoning |
-| `cpp-s1-string-d` | predict_output | execution (wasm32) | key filled: "World 5\n" |
+| `cpp-s1-string-d` | predict_output | execution (wasm32) | key matches the stored key: "World 5\n" |
 | `cpp-s1-string-e` | short_answer | execution (wasm32) | 1 check(s) pass |
 | `cpp-s1-string-f` | spot_error | execution (wasm32) | faulty ≠ intended; line 6 fixed = intended |
 | `cpp-s1-string-g` | spot_error | execution (wasm32) | faulty ≠ intended; line 5 fixed = intended |
 | `cpp-s1-string-h` | mcq | reasoning | see reasoning |
-| `cpp-s1-vector-a` | predict_output | execution (wasm32) | key filled: "2 4 10 6 4\n" |
-| `cpp-s1-vector-b` | predict_output | execution (wasm32) | key filled: "9 1 2 3 5 \n" |
+| `cpp-s1-vector-a` | predict_output | execution (wasm32) | key matches the stored key: "2 4 10 6 4\n" |
+| `cpp-s1-vector-b` | predict_output | execution (wasm32) | key matches the stored key: "9 1 2 3 5 \n" |
 | `cpp-s1-vector-c` | mcq | execution (wasm32) | 1 check(s) pass |
-| `cpp-s1-vector-d` | predict_output | execution (wasm32) | key filled: "10 20 2\n" |
+| `cpp-s1-vector-d` | predict_output | execution (wasm32) | key matches the stored key: "10 20 2\n" |
 | `cpp-s1-vector-e` | short_answer | execution (wasm32) | 1 check(s) pass |
 | `cpp-s1-vector-f` | spot_error | execution (wasm32) | faulty ≠ intended; line 8 fixed = intended |
 | `cpp-s1-vector-g` | spot_error | execution (wasm32) | faulty ≠ intended; line 5 fixed = intended |
-| `cpp-s1-references-a` | predict_output | execution (wasm32) | key filled: "7\n" |
-| `cpp-s1-references-b` | predict_output | execution (wasm32) | key filled: "2 2 7\n" |
+| `cpp-s1-references-a` | predict_output | execution (wasm32) | key matches the stored key: "7\n" |
+| `cpp-s1-references-b` | predict_output | execution (wasm32) | key matches the stored key: "2 2 7\n" |
 | `cpp-s1-references-c` | short_answer | reasoning | see reasoning |
 | `cpp-s1-references-d` | mcq | execution (wasm32) | 2 check(s) pass |
-| `cpp-s1-references-e` | predict_output | execution (wasm32) | key filled: "a? b? \n" |
+| `cpp-s1-references-e` | predict_output | execution (wasm32) | key matches the stored key: "a? b? \n" |
 | `cpp-s1-references-f` | mcq | reasoning | see reasoning |
 | `cpp-s1-references-g` | spot_error | execution (wasm32) | faulty ≠ intended; line 3 fixed = intended |
-| `cpp-s1-auto-init-a` | predict_output | execution (wasm32) | key filled: "2 2.5 121\n" |
+| `cpp-s1-auto-init-a` | predict_output | execution (wasm32) | key matches the stored key: "2 2.5 121\n" |
 | `cpp-s1-auto-init-b` | mcq | execution (wasm32) | 1 check(s) pass |
-| `cpp-s1-auto-init-c` | predict_output | execution (wasm32) | key filled: "221 20\n" |
-| `cpp-s1-auto-init-d` | predict_output | execution (wasm32) | key filled: "20 10 6\n" |
+| `cpp-s1-auto-init-c` | predict_output | execution (wasm32) | key matches the stored key: "221 20\n" |
+| `cpp-s1-auto-init-d` | predict_output | execution (wasm32) | key matches the stored key: "20 10 6\n" |
 | `cpp-s1-auto-init-e` | mcq | execution (wasm32) | 1 check(s) pass |
 | `cpp-s1-auto-init-f` | short_answer | execution (wasm32) | 1 check(s) pass |
 | `cpp-s1-auto-init-g` | spot_error | execution (wasm32) | faulty ≠ intended; line 5 fixed = intended |
+| `cpp-s1-classes-a` | predict_output | execution (wasm32) | key matches the stored key: "40\n" |
+| `cpp-s1-classes-b` | predict_output | execution (wasm32) | key matches the stored key: "145\n" |
+| `cpp-s1-classes-c` | mcq | execution (wasm32) | 2 check(s) pass |
+| `cpp-s1-classes-d` | predict_output | execution (wasm32) | key matches the stored key: "second first \n" |
+| `cpp-s1-classes-e` | mcq | execution (wasm32) | 1 check(s) pass |
+| `cpp-s1-classes-f` | short_answer | execution (wasm32) | 1 check(s) pass |
+| `cpp-s1-classes-g` | spot_error | execution (wasm32) | faulty ≠ intended; line 4 fixed = intended |
+| `cpp-s1-classes-h` | spot_error | execution (wasm32) | faulty ≠ intended; line 7 fixed = intended |
+| `cpp-s1-const-a` | predict_output | execution (wasm32) | key matches the stored key: "16\n" |
+| `cpp-s1-const-b` | predict_output | execution (wasm32) | key matches the stored key: "3\n" |
+| `cpp-s1-const-c` | mcq | execution (wasm32) | 2 check(s) pass |
+| `cpp-s1-const-d` | mcq | execution (wasm32) | 1 check(s) pass |
+| `cpp-s1-const-e` | mcq | execution (wasm32) | 1 check(s) pass |
+| `cpp-s1-const-f` | spot_error | execution (wasm32) | faulty ≠ intended; line 5 fixed = intended |
+| `cpp-s1-raii-a` | predict_output | execution (wasm32) | key matches the stored key: "+f +s mid -s -f " |
+| `cpp-s1-raii-b` | predict_output | execution (wasm32) | key matches the stored key: "+t -t +t body -t " |
+| `cpp-s1-raii-c` | mcq | execution (wasm32) | 1 check(s) pass |
+| `cpp-s1-raii-d` | predict_output | execution (wasm32) | key matches the stored key: "+t -t next +g end -g " |
+| `cpp-s1-raii-e` | short_answer | execution (wasm32) | 1 check(s) pass |
+| `cpp-s1-raii-f` | spot_error | execution (wasm32) | faulty ≠ intended; line 5 fixed = intended |
+| `cpp-s1-raii-g` | spot_error | execution (wasm32) | faulty ≠ intended; line 7 fixed = intended |
+| `cpp-s1-overloading-a` | predict_output | execution (wasm32) | key matches the stored key: "i d s i \n" |
+| `cpp-s1-overloading-b` | predict_output | execution (wasm32) | key matches the stored key: "double int int int \n" |
+| `cpp-s1-overloading-c` | mcq | execution (wasm32) | 1 check(s) pass |
+| `cpp-s1-overloading-d` | predict_output | execution (wasm32) | key matches the stored key: "1 3 3\n" |
+| `cpp-s1-overloading-e` | mcq | execution (wasm32) | 1 check(s) pass |
+| `cpp-s1-overloading-f` | mcq | execution (wasm32) | 1 check(s) pass |
+| `cpp-s1-overloading-g` | short_answer | execution (wasm32) | 1 check(s) pass |
+| `cpp-s1-overloading-h` | spot_error | execution (wasm32) | faulty ≠ intended; line 3 fixed = intended |
+| `cpp-s1-conversions-a` | predict_output | execution (wasm32) | key matches the stored key: "2 2.25\n" |
+| `cpp-s1-conversions-b` | mcq | execution (wasm32) | 1 check(s) pass |
+| `cpp-s1-conversions-c` | predict_output | execution (wasm32) | key matches the stored key: "44 -2 -1\n" |
+| `cpp-s1-conversions-d` | mcq | reasoning | see reasoning |
+| `cpp-s1-conversions-e` | mcq | execution (wasm32) | 1 check(s) pass |
+| `cpp-s1-conversions-f` | spot_error | execution (wasm32) | faulty ≠ intended; line 7 fixed = intended |
 
 ## Lesson steps
 
@@ -68,6 +103,11 @@ running the program twice (src/keys.json); docs-verified checks are listed in UN
 - cpp-vector guess: execution (wasm32)
 - cpp-references guess: execution (wasm32)
 - cpp-auto-init guess: execution (wasm32)
+- cpp-classes guess: execution (wasm32)
+- cpp-const guess: execution (wasm32)
+- cpp-raii guess: execution (wasm32)
+- cpp-overloading guess: execution (wasm32)
+- cpp-conversions guess: execution (wasm32)
 
 ## Verified by reasoning (not executable)
 
@@ -80,6 +120,7 @@ running the program twice (src/keys.json); docs-verified checks are listed in UN
 - `cpp-s1-string-h`: cppreference basic_string_view: "it is the programmer's responsibility to ensure that std::string_view does not outlive the pointed-to character array"; its own example of a dangling view is one made from a std::string temporary, destroyed at the end of the statement. A literal has static storage and s outlives a.
 - `cpp-s1-references-c`: cppreference reference declaration: a reference must be bound to a valid object and cannot be null; a pointer may be nullptr (lesson: "can never be null").
 - `cpp-s1-references-f`: cppreference reference declaration (lifetime): a reference to an object whose lifetime ended is dangling. label returns a reference to its local s, destroyed at the closing brace; first returns an element of the caller's vector; size_of returns by value.
+- `cpp-s1-conversions-d`: cppreference explicit_cast: a C-style cast tries const_cast, then static_cast, then static_cast followed by const_cast, then reinterpret_cast, then reinterpret_cast followed by const_cast, and uses the first that satisfies the requirements.
 
 ## Warnings
 
@@ -87,3 +128,6 @@ running the program twice (src/keys.json); docs-verified checks are listed in UN
 - cpp-s1-streams-e (ch0b): no check output equals an accepted answer (key tied by reasoning only)
 - cpp-s1-string-e (ch0b): no check output equals an accepted answer (key tied by reasoning only)
 - cpp-s1-vector-e (ch0b): no check output equals an accepted answer (key tied by reasoning only)
+- cpp-s1-classes-f (ch1a): no check output equals an accepted answer (key tied by reasoning only)
+- cpp-s1-raii-e (ch1a): no check output equals an accepted answer (key tied by reasoning only)
+- cpp-s1-overloading-g (ch1b): no check output equals an accepted answer (key tied by reasoning only)
