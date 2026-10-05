@@ -1,8 +1,1922 @@
 {
   "language": "cpp",
-  "concepts": [],
-  "lessons": [],
-  "questions": [],
+  "concepts": [
+    {
+      "id": "cpp-from-java-python",
+      "language": "cpp",
+      "title": "C essentials for Java and Python programmers (skippable)",
+      "prerequisites": [],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "cpp-compile-model",
+      "language": "cpp",
+      "title": "Compiling C++: namespaces, headers and what is not C",
+      "prerequisites": [],
+      "stage": 1,
+      "chapter": 0,
+      "buildsOn": [
+        "cpp-from-java-python"
+      ]
+    },
+    {
+      "id": "cpp-streams",
+      "language": "cpp",
+      "title": "Streams: cout, cin and string streams",
+      "prerequisites": [
+        "cpp-compile-model"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "cpp-string",
+      "language": "cpp",
+      "title": "std::string and string_view",
+      "prerequisites": [
+        "cpp-streams"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "cpp-vector",
+      "language": "cpp",
+      "title": "vector, array and span",
+      "prerequisites": [
+        "cpp-string"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "cpp-references",
+      "language": "cpp",
+      "title": "References",
+      "prerequisites": [
+        "cpp-vector"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "cpp-auto-init",
+      "language": "cpp",
+      "title": "auto, initialisation and structured bindings",
+      "prerequisites": [
+        "cpp-references"
+      ],
+      "stage": 1,
+      "chapter": 0
+    }
+  ],
+  "lessons": [
+    {
+      "id": "cpp-lesson-from-java-python",
+      "conceptId": "cpp-from-java-python",
+      "mentalModel": "A short refresher of the C you need before C++, for Java and Python programmers who skipped the C track: pointers hold addresses, arrays and C strings carry no length checks, structs copy by value, malloc memory has one owner who must free it, and each source file is compiled alone and joined by the linker. If you finished the C track, skip it.",
+      "snippet": "#include <cstdio>\nint main() {\n  int a[3] = {10, 20, 30};\n  int* p = a;\n  p = p + 1;\n  *p = 99;\n  std::printf(\"%d %d %d\\n\", a[0], a[1], a[2]);\n}",
+      "gotcha": "There is no garbage collector, no bounds check and no exception: a struct assignment copies its fields, a string is a char array ending in a zero byte, and undefined behaviour may crash, print garbage or seem to work.",
+      "questionIds": [
+        "cpp-s1-from-java-python-a",
+        "cpp-s1-from-java-python-b",
+        "cpp-s1-from-java-python-c",
+        "cpp-s1-from-java-python-d",
+        "cpp-s1-from-java-python-e",
+        "cpp-s1-from-java-python-f"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "10 99 30\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "You can skip this lesson if you finished the C track. It is for Java and Python programmers who start here. What does this program print?",
+          "code": "#include <cstdio>\nint main() {\n  int x = 5;\n  int* p = &x;\n  *p = 9;\n  std::printf(\"%d\\n\", x);\n}",
+          "choices": [
+            "5",
+            "9",
+            "An address, a large number"
+          ],
+          "correct": 1,
+          "reveal": "`p` holds the address of `x`, and `*p = 9` writes through that address, so `x` itself changes. Java and Python hide this: here the address is a value you hold and use."
+        },
+        {
+          "kind": "explain",
+          "title": "Pointers and addresses",
+          "text": "A variable lives at an address in memory. `&x` is that address, a type such as `int*` holds one, and `*p` follows it back to the variable. A pointer is a plain value, not a checked reference: `p + 1` is the next `int` in memory (not the next byte), and nothing stops you moving past the data. Passing `&n` lets a function change the caller's variable, because the function receives the address, not a copy of `n`. The C track's Chapter 1 teaches this in full.",
+          "code": "#include <cstdio>\nvoid bump(int* p) { *p += 1; }\nint main() {\n  int n = 4;\n  bump(&n);\n  int* q = &n;\n  *q += 10;\n  std::printf(\"%d %d\\n\", n, *q);\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "15 15\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Arrays and C strings",
+          "text": "A C array is a fixed number of values side by side. It does not store its length, and indexing past the end is not checked: that is undefined behaviour (anything may happen; on this runner it often looks fine). Passed to a function, an array turns into a pointer to its first element and the length is lost. A C string is a `char` array whose last element is a zero byte, `'\\0'`. `strlen` counts up to that zero byte; `sizeof` gives the size of the whole array, which includes it. `\"hi\"` occupies 3 bytes: h, i, `'\\0'`.",
+          "code": "#include <cstdio>\n#include <cstring>\nint main() {\n  int a[3] = {10, 20, 30};\n  char s[] = \"hi\";\n  std::printf(\"%d %zu %zu\\n\", *(a + 1), sizeof s, std::strlen(s));\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "20 3 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Structs are copied by value",
+          "text": "A `struct` bundles fields into one value. Assigning one struct to another copies every field, and passing a struct to a function copies it too, so the function works on its own copy. That is different from Java and Python, where assignment shares one object. A struct holds no hidden header and no methods in C (C++ adds methods, from Chapter 1 on). To let a function change the caller's struct, pass its address.",
+          "code": "#include <cstdio>\nstruct Pt { int x; int y; };\nint main() {\n  Pt a = {1, 2};\n  Pt b = a;\n  b.x = 9;\n  std::printf(\"%d %d\\n\", a.x, b.x);\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 9\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "malloc, free and who owns the memory",
+          "text": "`malloc(n)` asks for `n` bytes on the heap and returns a pointer; the bytes are not cleared. There is no garbage collector: the code that owns the block must call `free` on it exactly once. The three classic bugs are a leak (never freed), a double free (freed twice) and a use after free (reading or writing the block after `free`); the last two are undefined behaviour. C++ needs the cast `(int*)` that C does not, and the rest of this track replaces `malloc` with types that free for you.",
+          "code": "#include <cstdio>\n#include <cstdlib>\nint main() {\n  int* v = (int*)std::malloc(3 * sizeof(int));\n  for (int i = 0; i < 3; i++) v[i] = i + 1;\n  std::printf(\"%d\\n\", v[0] + v[1] + v[2]);\n  std::free(v);\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "6\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Headers, translation units and macros",
+          "text": "The compiler handles one source file at a time. `#include` pastes the named header's text first, and the result is a translation unit. A header declares what other files may use (a promise), the `.c`/`.cpp` file defines it, and the linker joins every call to its definition, so a missing definition is a link error. The preprocessor also runs before the compiler: `#define SQUARE(x) x * x` is text replacement, so `SQUARE(1 + 2)` becomes `1 + 2 * 1 + 2`, which is 5, not 9.",
+          "code": "#include <cstdio>\n#define SQUARE(x) x * x\nint main() {\n  std::printf(\"%d\\n\", SQUARE(1 + 2));\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "5\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch `p`: it starts at the first element, `p + 1` moves it to the second, and `*p = 99` writes into that element, so the array changes. It prints `10 99 30`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "10 99 30\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "If you know Java or Python: there is no garbage collector, no bounds check, and no exception when you get it wrong. `=` on a struct copies its fields. A string is a `char` array with a zero byte at the end. Undefined behaviour means the program may crash, print garbage, or seem to work today; on this runner, writes past an array are silent. Every `malloc` needs one `free`."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A pointer holds an address; `*p` follows it, `p + 1` moves one element.",
+            "Arrays do not know their length or check indexes; a C string ends with a zero byte.",
+            "Structs copy by value; `malloc` memory must be freed exactly once by its owner.",
+            "Each source file is compiled alone, the linker joins them, and macros are text replacement."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: C pointers (declarations)",
+          "url": "https://en.cppreference.com/w/c/language/pointer"
+        },
+        {
+          "title": "cppreference: malloc (C)",
+          "url": "https://en.cppreference.com/w/c/memory/malloc"
+        },
+        {
+          "title": "cppreference: Macro replacement (C)",
+          "url": "https://en.cppreference.com/w/c/preprocessor/replace"
+        },
+        {
+          "title": "cppreference: Translation phases",
+          "url": "https://en.cppreference.com/w/cpp/language/translation_phases"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-compile-model",
+      "conceptId": "cpp-compile-model",
+      "mentalModel": "C++ is built like C: every .cpp file is compiled on its own and the linker joins the results. Names live in namespaces (std:: for the library), headers need include guards, and a function defined in a header must be inline. C++ is not a superset of C: a void* needs a cast.",
+      "snippet": "#include <cstdio>\nnamespace geo {\ninline double half(double v) { return v / 2; }\n}\nint main() {\n  std::printf(\"%.1f\\n\", geo::half(5));\n}",
+      "gotcha": "Never put using namespace std; in a header, and never put a non-inline function body in a header that two .cpp files include: the link fails with a duplicate symbol.",
+      "questionIds": [
+        "cpp-s1-compile-model-a",
+        "cpp-s1-compile-model-b",
+        "cpp-s1-compile-model-c",
+        "cpp-s1-compile-model-d",
+        "cpp-s1-compile-model-e",
+        "cpp-s1-compile-model-f",
+        "cpp-s1-compile-model-g"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "2.5\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <cstdio>\nnamespace app {\nint twice(int n) { return 2 * n; }\n}\nint main() {\n  std::printf(\"%d\\n\", app::twice(21));\n}",
+          "choices": [
+            "42",
+            "A compile error: twice is not declared",
+            "Nothing: namespaces hide the function"
+          ],
+          "correct": 0,
+          "reveal": "`app::twice` names the function inside the namespace `app`. The prefix `app::` is how code outside the namespace reaches it."
+        },
+        {
+          "kind": "explain",
+          "title": "Compiling C++ files",
+          "text": "This chapter is for programmers who know C. If you have never programmed, start with the C track's Chapter 0 and come back. C++ is built like C: each `.cpp` file is compiled on its own, then the linker joins the results. The compiler is `clang++`, here with `-std=c++23`. Headers are usually `.hpp`, and the standard library headers have no extension: `<vector>`, `<string>`, `<cstdio>`. A `main` that reaches its closing brace returns 0 by itself, so the examples leave `return 0;` out.",
+          "code": "#include <cstdio>\nint main() {\n  std::printf(\"hello from C++\\n\");\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "hello from C++\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Namespaces and std::",
+          "text": "A namespace is a named scope that keeps names apart. The whole standard library lives in `std`, so you write `std::printf`. `a::b::name` reaches a name, `namespace app::cfg {}` (C++17) opens nested ones, `using std::string;` brings in one name, and `using namespace std;` brings in all of them. The last is fine in a small `.cpp` file but never belongs in a header, because it leaks into every file that includes it.",
+          "code": "#include <cstdio>\nnamespace net { namespace tcp { int port() { return 80; } } }\nnamespace app::cfg { int port() { return 8080; } }\nusing app::cfg::port;\nint main() {\n  std::printf(\"%d %d\\n\", net::tcp::port(), port());\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "80 8080\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "C++ is not a superset of C",
+          "text": "Most C compiles as C++, but not all of it. The classic break: C converts `void*` to any pointer type silently, and C++ refuses without a cast, so `int* p = malloc(8);` is an error. Also different: calling an undeclared function is an error in C++, `f()` means \"no parameters\", and a character literal such as `'a'` has type `char`. In practice C++ code rarely calls `malloc`; containers and smart pointers (later) do that job. In the example, line 3 does not compile.",
+          "code": "#include <cstdlib>\nint main() {\n  int* p = std::malloc(8);\n  std::free(p);\n}",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 8,
+                "severity": "error",
+                "message": "cannot initialize a variable of type 'int *' with an rvalue of type 'void *'"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Headers, include guards and inline",
+          "text": "A header holds declarations and small definitions that many `.cpp` files share. `#include` pastes its text, so a header reached twice would be defined twice: an include guard (`#ifndef NAME`, `#define NAME`, `#endif`) makes the second paste empty. A function with its body in a header, included by two `.cpp` files, would be defined twice and fail to link (\"duplicate symbol\"). Marking it `inline` allows one identical definition per file, which is how header-only libraries work. The sample pastes one header twice.",
+          "code": "// area.hpp\n#ifndef AREA_HPP\n#define AREA_HPP\ninline int area(int w, int h) { return w * h; }\n#endif\n// the same header pasted a second time:\n#ifndef AREA_HPP\n#define AREA_HPP\ninline int area(int w, int h) { return w * h; }\n#endif\n#include <cstdio>\nint main() { std::printf(\"%d\\n\", area(3, 4)); }",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "12\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "In older code you will see",
+          "text": "Older and C-style code still compiles, so you will read it. `<stdio.h>` is the C header; `<cstdio>` is the C++ form, which declares `std::printf` (and may also declare `::printf`). `typedef struct {...} Name;` is a C habit, since C++ needs only `struct Name {...};`. `#define LIMIT 10` is a text macro; `constexpr int kLimit = 10;` is a typed constant the compiler knows at compile time. `NULL` is the old null pointer; Chapter 0 later introduces `nullptr`.",
+          "code": "#include <stdio.h>\ntypedef struct Box { int w; } Box_t;\nstruct Mid { int w; };\n#define LIMIT 10\nconstexpr int kLimit = 10;\nint main() {\n  Box_t a{3};\n  Mid m{4};\n  printf(\"%d %d %d %d\\n\", a.w, m.w, LIMIT, kLimit);\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "3 4 10 10\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the call `geo::half(5)`: the name is looked up inside `geo`, the argument 5 becomes a `double`, and the function returns half of it. It prints `2.5`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "2.5\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`using namespace std;` in a header pastes every standard name into every file that includes it, and an ordinary (non-`inline`) function body in a header breaks the link as soon as two `.cpp` files include it. When you report a bug, shrink it to the smallest `main.cpp` that fails with the same flags: five lines anyone can compile and run."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Each `.cpp` file is compiled alone; the linker joins them; `main` returns 0 if it ends.",
+            "`ns::name` reaches a name in a namespace; keep `using namespace` out of headers.",
+            "C++ is not a C superset: `void*` needs a cast, and undeclared functions are errors.",
+            "Include guards stop double pastes; `inline` lets a header define functions."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Namespaces",
+          "url": "https://en.cppreference.com/w/cpp/language/namespace"
+        },
+        {
+          "title": "cppreference: inline specifier and the one-definition rule",
+          "url": "https://en.cppreference.com/w/cpp/language/inline"
+        },
+        {
+          "title": "cppreference: main function",
+          "url": "https://en.cppreference.com/w/cpp/language/main_function"
+        },
+        {
+          "title": "cppreference: <cstdio>",
+          "url": "https://en.cppreference.com/w/cpp/header/cstdio"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-streams",
+      "conceptId": "cpp-streams",
+      "mentalModel": "A stream picks how to print or read a value from its type: cout << x writes and returns the stream so calls chain, in >> x reads and can fail, getline reads a line, and istringstream/ostringstream do the same with strings. Test the read itself, never eof().",
+      "snippet": "#include <iostream>\n#include <sstream>\n#include <string>\nint main() {\n  std::istringstream in(\"3\\nhello world\\n\");\n  int n = 0;\n  std::string line;\n  in >> n;\n  std::getline(in, line);\n  std::cout << '[' << line << \"]\\n\";\n  std::getline(in, line);\n  std::cout << '[' << line << \"]\\n\";\n}",
+      "gotcha": "while (!in.eof()) runs once too often, because the end-of-file flag is set only after a read has failed. Loop on the read: while (in >> x) or while (std::getline(in, line)).",
+      "questionIds": [
+        "cpp-s1-streams-a",
+        "cpp-s1-streams-b",
+        "cpp-s1-streams-c",
+        "cpp-s1-streams-d",
+        "cpp-s1-streams-e",
+        "cpp-s1-streams-f"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "[]\n[hello world]\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\nint main() {\n  std::cout << \"sum \" << 1 + 2 << '\\n';\n}",
+          "choices": [
+            "sum 3",
+            "sum 12",
+            "sum 1 + 2"
+          ],
+          "correct": 0,
+          "reveal": "`1 + 2` is evaluated first (`+` binds tighter than `<<`), then the value 3 is streamed as text."
+        },
+        {
+          "kind": "explain",
+          "title": "cout, << and no format strings",
+          "text": "In C you pick `%d` or `%s` to match each argument. A C++ stream picks the output code from the argument's type. `std::cout << x` writes `x` and returns the stream itself, so the calls chain left to right. `std::cerr` writes to the error stream. `'\\n'` ends a line. Streams show a `bool` as 1 or 0 unless you insert `std::boolalpha`. C++23 adds `std::print(\"{}\\n\", x)` (header `<print>`), a format-string form like `printf` but type-checked; this track uses streams.",
+          "code": "#include <iostream>\nint main() {\n  int n = 3;\n  double d = 2.5;\n  std::cout << \"n=\" << n << \" d=\" << d << ' ' << true << '\\n';\n  std::cout << std::boolalpha << true << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "n=3 d=2.5 1\ntrue\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Reading with >> and when it fails",
+          "text": "`in >> x` skips whitespace, then reads text that fits the type of `x`. If it cannot, it sets the stream's fail state: the stream converts to `false` and every later read does nothing until you clear it, and since C++11 `x` is set to 0. So the safe pattern tests the read itself, `if (in >> x)`. `std::cin` works the same way as the `std::istringstream` used here, a stream that reads from a string, so the example needs no keyboard.",
+          "code": "#include <iostream>\n#include <sstream>\nint main() {\n  std::istringstream in(\"12 abc\");\n  int a = 0, b = 7;\n  if (in >> a) std::cout << \"a=\" << a << '\\n';\n  if (!(in >> b)) std::cout << \"failed, b=\" << b << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "a=12\nfailed, b=0\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "getline and the left-over newline",
+          "text": "`std::getline(in, line)` reads a whole line (up to the newline, which it discards). After `in >> n`, the newline that ended the number is still waiting, so the next `getline` returns an empty line. Skip it first with `in.ignore(256, '\\n')`, which discards up to 256 characters or through the next newline. A `getline` loop, `while (std::getline(in, line))`, reads every line, because the call itself reports success or failure.",
+          "code": "#include <iostream>\n#include <sstream>\n#include <string>\nint main() {\n  std::istringstream in(\"3\\nhello world\\n\");\n  int n = 0;\n  std::string line;\n  in >> n;\n  std::getline(in, line);\n  std::cout << '[' << line << \"]\\n\";\n  std::getline(in, line);\n  std::cout << '[' << line << \"]\\n\";\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "[]\n[hello world]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "String streams build text",
+          "text": "An `std::ostringstream` is a stream that collects what you write into a string; `.str()` returns it. It replaces `sprintf` and its buffer-size worries: the text grows as needed and you format with the same `<<` as for `cout`. An `std::istringstream` is the mirror image, used above for parsing a line of text. Both live in `<sstream>`.",
+          "code": "#include <iostream>\n#include <sstream>\nint main() {\n  std::ostringstream os;\n  os << \"x=\" << 5 << \", y=\" << 2.5;\n  std::string text = os.str();\n  std::cout << text << \" (\" << text.size() << \" chars)\\n\";\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "x=5, y=2.5 (10 chars)\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "'\\n', endl and speed",
+          "text": "`std::endl` writes a newline and flushes the stream, forcing the text out at once. Flushing on every line is slow when you print a lot, so write `'\\n'` and flush only when you need to (before reading input, or for a log you must not lose). Another C++ speed trick: `std::ios::sync_with_stdio(false);` stops `cout` and `printf` sharing one buffer, which makes `cout` faster but means you must not mix the two styles in one program.",
+          "code": "#include <iostream>\nint main() {\n  std::ios::sync_with_stdio(false);\n  std::cout << \"one\\n\";\n  std::cout << \"two\" << std::endl;\n  std::cout << \"three\" << std::flush << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "one\ntwo\nthree\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the reads: `in >> n` takes the digits, `getline` takes the rest of that same line (empty), and the next `getline` takes the whole second line. It prints `[]` and then `[hello world]`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "[]\n[hello world]\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Never write `while (!in.eof())`. The end-of-file flag is set only after a read has already failed, so the loop body runs one time too many with a stale or zero value. Loop on the read itself: `while (in >> x)` or `while (std::getline(in, line))`."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`<<` picks the output from the type and chains because it returns the stream.",
+            "`in >> x` can fail; test it with `if (in >> x)`, and a failed read stores 0.",
+            "`getline` reads a line; after `>>` the newline is still there until you `ignore` it.",
+            "`ostringstream` builds strings; prefer `'\\n'` to `endl`."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: operator>> of basic_istream",
+          "url": "https://en.cppreference.com/w/cpp/io/basic_istream/operator_gtgt"
+        },
+        {
+          "title": "cppreference: std::endl",
+          "url": "https://en.cppreference.com/w/cpp/io/manip/endl"
+        },
+        {
+          "title": "cppreference: basic_ios::eof",
+          "url": "https://en.cppreference.com/w/cpp/io/basic_ios/eof"
+        },
+        {
+          "title": "cppreference: std::print (C++23)",
+          "url": "https://en.cppreference.com/w/cpp/io/print"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-string",
+      "conceptId": "cpp-string",
+      "mentalModel": "std::string owns its text and copies by value: += joins, == compares contents, find returns npos when absent, substr makes a new string. [] is unchecked and at() is checked; string_view borrows text without owning it and must not outlive it; c_str() hands text to C.",
+      "snippet": "#include <iostream>\n#include <string>\nint main() {\n  std::string s = \"key=value\";\n  std::size_t pos = s.find('=');\n  std::cout << s.substr(0, pos) << ' ' << s.substr(pos + 1) << '\\n';\n  std::cout << (s.find('#') == std::string::npos) << '\\n';\n}",
+      "gotcha": "A string_view (or the pointer from c_str()) of a string that dies first dangles: std::string_view v = std::string(\"temp\"); is dead after that statement.",
+      "questionIds": [
+        "cpp-s1-string-a",
+        "cpp-s1-string-b",
+        "cpp-s1-string-c",
+        "cpp-s1-string-d",
+        "cpp-s1-string-e",
+        "cpp-s1-string-f",
+        "cpp-s1-string-g",
+        "cpp-s1-string-h"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "key value\n1\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\n#include <string>\nint main() {\n  std::string a = \"hi\";\n  std::string b = a;\n  b += \"!\";\n  std::cout << a << ' ' << b << '\\n';\n}",
+          "choices": [
+            "hi hi!",
+            "hi! hi!",
+            "hi hi"
+          ],
+          "correct": 0,
+          "reveal": "`std::string b = a` makes an independent copy, so changing `b` leaves `a` alone. That is value semantics: Java and Python would share one object here."
+        },
+        {
+          "kind": "explain",
+          "title": "A string is a value",
+          "text": "`std::string` owns its characters and grows as needed; no `char` buffer, no `strcpy`, no length bookkeeping. Copying makes a new string, `+` and `+=` join, `==` and `<` compare contents (not addresses), and `size()` is the length without the terminator. Coming from C: `char*` pointing at text becomes `std::string`; there is no `strlen`, no `strcat`, and no overflow to guard.",
+          "code": "#include <iostream>\n#include <string>\nint main() {\n  std::string s = \"abc\";\n  std::string t = s;\n  t[0] = 'X';\n  s += t;\n  std::cout << s << ' ' << t << ' ' << (s == \"abcXbc\") << ' ' << s.size() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "abcXbc Xbc 1 6\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "find, npos and substr",
+          "text": "`s.find(x)` returns the index of the first match, or the special value `std::string::npos` when there is none. `npos` is the largest `size_t` (an unsigned type), so test with `== std::string::npos`, never `< 0`. `s.substr(pos, len)` returns a new string from `pos` of at most `len` characters; with no `len` it runs to the end. This is the C++ way to split `key=value`.",
+          "code": "#include <iostream>\n#include <string>\nint main() {\n  std::string s = \"key=value\";\n  std::size_t pos = s.find('=');\n  std::cout << s.substr(0, pos) << ' ' << s.substr(pos + 1) << '\\n';\n  std::cout << (s.find('#') == std::string::npos) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "key value\n1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "[] against at()",
+          "text": "`s[i]` does not check `i`. For `i > size()` it is undefined behaviour (in the C++ standard); on this runner the read silently returns whatever is in memory. `s.at(i)` checks and signals an error: normal C++ throws `std::out_of_range`, and in this runner (exceptions are off) it stops the program with a message. `s[s.size()]` is allowed to read: it is the terminating zero. Use `at()` while learning and where an index comes from input.",
+          "code": "#include <iostream>\n#include <string>\nint main() {\n  std::string s = \"cat\";\n  std::cout << s.at(0) << s[1] << s.back() << '\\n';\n  std::cout << (s[s.size()] == '\\0') << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "cat\n1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "string_view: a window, not a copy",
+          "text": "`std::string_view` (C++17) is a pointer plus a length that looks at characters someone else owns. It copies nothing, so it is the right type for a function that only reads text, and it accepts literals, `std::string` and other views. It does not own the text and does not promise a zero terminator. `remove_prefix(n)` moves the start forward. The trap: a view of a temporary string dangles once that string is destroyed.",
+          "code": "#include <iostream>\n#include <string>\n#include <string_view>\nint count_a(std::string_view v) {\n  int n = 0;\n  for (char c : v) if (c == 'a') n++;\n  return n;\n}\nint main() {\n  std::string s = \"banana\";\n  std::string_view v = s;\n  v.remove_prefix(3);\n  std::cout << count_a(\"data\") << count_a(s) << count_a(v) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "232\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "c_str(), bytes and small helpers",
+          "text": "A C function wants `const char*`: `s.c_str()` gives one, valid until `s` changes or dies. A `std::string` can hold a zero byte inside, so its `size()` can differ from `strlen(s.c_str())`. Strings are bytes, not characters: `\"café\"` in UTF-8 has 5 bytes. `std::to_string(42)` makes text from a number; `starts_with` (C++20) and `contains` (C++23) test content; `std::stoi` parses an int (its errors stop the program here).",
+          "code": "#include <cstring>\n#include <iostream>\n#include <string>\nint main() {\n  std::string a(\"ab\\0cd\", 5);\n  std::string b = \"café\";\n  std::cout << a.size() << ' ' << std::strlen(a.c_str()) << ' ' << b.size() << '\\n';\n  std::cout << std::to_string(42) + \"!\" << ' ' << b.starts_with(\"caf\") << ' ' << b.contains(\"fé\") << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "5 2 5\n42! 1 1\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch `find` locate the `=`: position 3. `substr(0, 3)` is the part before it, and `substr(4)` the rest. It prints `key value`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "key value\n1\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Do not keep a `string_view` (or the pointer from `c_str()`) of a string that dies first: `std::string_view v = std::string(\"temp\");` leaves `v` dangling at the end of that statement, and using it is undefined behaviour. In older code you will see `const std::string&` parameters where a `string_view` fits better, and `char buf[N]` with `strcpy` where `std::string` is safe."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`std::string` owns and copies its text; `+=`, `==`, `size()` work on contents.",
+            "`find` returns `npos` when absent; compare with `std::string::npos`.",
+            "`s[i]` is unchecked, `s.at(i)` is checked; `string_view` borrows text without owning it.",
+            "`c_str()` hands text to C code; a string is bytes, and `size()` counts them."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: std::string::operator[]",
+          "url": "https://en.cppreference.com/w/cpp/string/basic_string/operator_at"
+        },
+        {
+          "title": "cppreference: std::string::find",
+          "url": "https://en.cppreference.com/w/cpp/string/basic_string/find"
+        },
+        {
+          "title": "cppreference: std::string_view",
+          "url": "https://en.cppreference.com/w/cpp/string/basic_string_view"
+        },
+        {
+          "title": "cppreference: std::string::c_str",
+          "url": "https://en.cppreference.com/w/cpp/string/basic_string/c_str"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-vector",
+      "conceptId": "cpp-vector",
+      "mentalModel": "std::vector owns a heap array that grows with push_back and frees itself. size() counts elements, capacity() is room, reserve(n) raises only the capacity; erase and insert shift later elements and invalidate iterators. std::array is a fixed size, std::span a non-owning view, and size() is unsigned.",
+      "snippet": "#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v = {5, 6};\n  v.push_back(v[0] + v[1]);\n  for (int x : v) std::cout << x << ' ';\n  std::cout << \"size \" << v.size() << '\\n';\n}",
+      "gotcha": "A reference, pointer or iterator into a vector dangles when push_back reallocates, and erase inside a loop skips the element that moved into the erased slot.",
+      "questionIds": [
+        "cpp-s1-vector-a",
+        "cpp-s1-vector-b",
+        "cpp-s1-vector-c",
+        "cpp-s1-vector-d",
+        "cpp-s1-vector-e",
+        "cpp-s1-vector-f",
+        "cpp-s1-vector-g"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "5 6 11 size 3\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v = {1, 2, 3};\n  v.push_back(4);\n  std::cout << v.size() << ' ' << v[3] << '\\n';\n}",
+          "choices": [
+            "4 4",
+            "3 4",
+            "4 3"
+          ],
+          "correct": 0,
+          "reveal": "`push_back` adds an element at the end, so the size becomes 4 and the new element has index 3."
+        },
+        {
+          "kind": "explain",
+          "title": "vector: the array that grows",
+          "text": "`std::vector<T>` owns a heap array and its length, and grows when you add. It replaces the C pattern of `malloc` plus a count plus `realloc`, and it frees itself. `push_back(x)` appends, `size()` counts, `v[i]` reads an element, and a range-for, `for (int x : v)`, visits each one. A plain `int x` is a copy of the element; `int& x` makes `x` another name for the element (the next lesson explains references).",
+          "code": "#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v = {5, 6};\n  v.push_back(v[0] + v[1]);\n  for (int x : v) std::cout << x << ' ';\n  std::cout << \"size \" << v.size() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "5 6 11 size 3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "size, capacity and reserve",
+          "text": "`size()` is how many elements you have; `capacity()` is how many fit before the vector must move to a bigger block. When the block is full, `push_back` allocates a larger one, copies or moves everything, and frees the old one; how much bigger is up to the library, so never print capacity numbers. `reserve(n)` raises the capacity up front and does not change the size. Do it when you know the count, to avoid repeated moves.",
+          "code": "#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v;\n  v.reserve(10);\n  std::cout << v.size() << ' ' << (v.capacity() >= 10) << '\\n';\n  for (int i = 0; i < 10; i++) v.push_back(i);\n  std::cout << v.size() << ' ' << (v.capacity() >= v.size()) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "0 1\n10 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Insert, erase and their cost",
+          "text": "`v.erase(v.begin() + i)` removes element `i`, and `v.insert(v.begin() + i, x)` puts `x` before position `i`. Both shift every later element, so they cost time proportional to the size, and they invalidate iterators and references at or after the change. `v.begin() + i` is an iterator: a position object that acts like a pointer. `emplace_back(args)` builds the new element in place instead of copying a finished one. A vector is the default container; pick another only for a measured reason.",
+          "code": "#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v = {1, 2, 3, 4};\n  v.erase(v.begin() + 1);\n  v.insert(v.begin() + 2, 9);\n  v.emplace_back(7);\n  for (int x : v) std::cout << x << ' ';\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 3 9 4 7 \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "array and span",
+          "text": "`std::array<T, N>` is a fixed-size array that knows its size and sits inside the object, with no heap. `std::span<T>` (C++20) is a non-owning view of contiguous elements: a pointer plus a length, accepted from a vector, an `std::array` or a C array, so one function serves all three. `subspan(start, count)` is a smaller window. Like `[]` on a vector, `[]` on a span does not check the index.",
+          "code": "#include <array>\n#include <iostream>\n#include <span>\n#include <vector>\nint sum(std::span<const int> s) {\n  int t = 0;\n  for (int x : s) t += x;\n  return t;\n}\nint main() {\n  std::vector<int> v = {1, 2, 3};\n  std::array<int, 2> a = {10, 20};\n  int c[4] = {1, 1, 1, 1};\n  std::cout << sum(v) << ' ' << sum(a) << ' ' << sum(c) << ' ' << sum(std::span<const int>(c).subspan(1, 2)) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "6 30 4 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "size_t and signed trouble",
+          "text": "`size()` returns an unsigned type (`size_t`, 4 bytes on this runner), so `v.size() - 1` on an empty vector wraps around to the largest value instead of -1. A loop `for (size_t i = v.size() - 1; i >= 0; --i)` never ends, because an unsigned number is never below 0. Comparing a signed `int` with `size()` draws a compiler warning. C++20's `std::ssize(v)` returns a signed size, which makes expressions such as `std::ssize(v) - 1` safe.",
+          "code": "#include <iostream>\n#include <iterator>\n#include <vector>\nint main() {\n  std::vector<int> v;\n  std::cout << (v.size() - 1 > 1000) << ' ' << std::ssize(v) - 1 << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 -1\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the loop: it visits each element of the vector in order and prints it, then the program prints the final size. It prints `5 6 11 size 3`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "5 6 11 size 3\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A reference, pointer or iterator into a vector is invalidated when `push_back` makes it reallocate: `int& first = v[0]; v.push_back(1);` leaves `first` dangling, the same bug as a stale pointer after `realloc` in C. Erasing inside a loop is the other classic: after `erase(i)` the next element has moved into slot `i`, so do not advance. Older code wrote `std::vector<int>::iterator it` loops; `auto` and range-for replace them."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A vector owns its heap array, grows with `push_back`, and frees itself.",
+            "`size()` counts elements, `capacity()` is room; `reserve(n)` changes only capacity.",
+            "`erase` and `insert` shift later elements and invalidate iterators at or after the change.",
+            "`size()` is unsigned: `v.size() - 1` wraps when empty; `std::span` views any contiguous run."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: std::vector",
+          "url": "https://en.cppreference.com/w/cpp/container/vector"
+        },
+        {
+          "title": "cppreference: vector::reserve",
+          "url": "https://en.cppreference.com/w/cpp/container/vector/reserve"
+        },
+        {
+          "title": "cppreference: vector::erase",
+          "url": "https://en.cppreference.com/w/cpp/container/vector/erase"
+        },
+        {
+          "title": "cppreference: std::span (C++20)",
+          "url": "https://en.cppreference.com/w/cpp/container/span"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-references",
+      "conceptId": "cpp-references",
+      "mentalModel": "A reference is another name for an existing object: bound once, never null, and r = b copies a value rather than rebinding. T& lets a function change the caller's object, const T& reads a big one without copying, and a reference to a local or a temporary dangles.",
+      "snippet": "#include <iostream>\nint main() {\n  int a = 1, b = 2;\n  int& r = a;\n  r = b;\n  r = 10;\n  std::cout << a << ' ' << b << '\\n';\n}",
+      "gotcha": "Never return a reference or pointer to a local variable; it dangles at the closing brace. A range-for variable is a copy unless written T& or const auto&.",
+      "questionIds": [
+        "cpp-s1-references-a",
+        "cpp-s1-references-b",
+        "cpp-s1-references-c",
+        "cpp-s1-references-d",
+        "cpp-s1-references-e",
+        "cpp-s1-references-f",
+        "cpp-s1-references-g"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "10 2\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\nint main() {\n  int a = 1;\n  int& r = a;\n  r = 5;\n  std::cout << a << '\\n';\n}",
+          "choices": [
+            "1",
+            "5",
+            "Nothing: it does not compile"
+          ],
+          "correct": 1,
+          "reveal": "`r` is another name for `a`, not a copy of it, so `r = 5` changes `a`."
+        },
+        {
+          "kind": "explain",
+          "title": "A reference is another name",
+          "text": "`int& r = a;` makes `r` an alias for `a`. A reference must be bound when it is created, always names the same object, and can never be null. After that, `r = b` does not rebind it: it copies the value of `b` into `a`. Compared with a pointer, a reference needs no `&` to take an address and no `*` to read, and it cannot do pointer arithmetic. Use a pointer only when \"no object\" is a possible state.",
+          "code": "#include <iostream>\nint main() {\n  int a = 1, b = 2;\n  int& r = a;\n  r = b;\n  r = 10;\n  std::cout << a << ' ' << b << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "10 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Reference parameters",
+          "text": "A parameter of type `int&` is an alias for the caller's variable, so a function can change it with no pointers at the call site: `swap_ints(x, y)`, not `swap_ints(&x, &y)`. Coming from C, this replaces most pointer parameters. Coming from Java or Python, note that a plain `int` or `std::string` parameter is a copy; only the `&` makes it shared.",
+          "code": "#include <iostream>\nvoid swap_ints(int& x, int& y) {\n  int tmp = x;\n  x = y;\n  y = tmp;\n}\nint main() {\n  int p = 3, q = 8;\n  swap_ints(p, q);\n  std::cout << p << ' ' << q << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "8 3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "const& for big read-only arguments",
+          "text": "Copying a long string to read it wastes time. `const std::string&` passes the original with no copy and forbids changing it. A `const&` parameter also accepts temporaries such as the literal `\"banana\"`, which a plain `std::string&` refuses. The rule of thumb: cheap types (`int`, `double`, pointers) by value, big read-only objects by `const&`, and results returned by value. `std::string_view` (last lesson) is the other choice for text.",
+          "code": "#include <iostream>\n#include <string>\nstd::size_t vowels(const std::string& s) {\n  std::size_t n = 0;\n  for (char c : s)\n    if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u') n++;\n  return n;\n}\nint main() {\n  std::string w = \"queue\";\n  std::cout << vowels(w) << ' ' << vowels(\"banana\") << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "4 3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Returning references",
+          "text": "A function can return a reference, so a call can be assigned to. This is safe only when the object outlives the call, such as an element of a container the caller passed in. Returning a reference to a local variable is a bug: the local is destroyed at the closing brace and the reference dangles. Return by value (a copy, often free through move and elision, covered in Chapter 2) unless you are handing back part of something that lives on.",
+          "code": "#include <iostream>\n#include <vector>\nint& slot(std::vector<int>& v, std::size_t i) {\n  return v[i];\n}\nint main() {\n  std::vector<int> v = {1, 2, 3};\n  slot(v, 1) = 99;\n  std::cout << v[0] << ' ' << v[1] << ' ' << v[2] << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 99 3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "References in loops and members",
+          "text": "A range-for variable is a copy unless you write `&`: `for (int x : v)` changes copies, `for (int& x : v)` changes the elements. `auto` (next lesson) asks the compiler to fill in the type; `const auto&` reads each element without copying it. A struct may hold a reference member, which must be set when the object is built and keeps the original alive no longer than it already lived. Chapter 1 shows how a class sets such members.",
+          "code": "#include <iostream>\n#include <string>\n#include <vector>\nstruct Label { const std::string& text; };\nint main() {\n  std::vector<int> v = {1, 2, 3};\n  for (int x : v) { x *= 10; std::cout << x << ' '; }\n  for (int& x : v) x += 1;\n  std::string name = \"total\";\n  Label l{name};\n  std::cout << v[0] << v[1] << v[2] << ' ' << l.text << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "10 20 30 234 total\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the alias: `r` is bound to `a`, `r = b` copies 2 into `a` (it does not rebind `r`), and the last assignment writes 10. It prints `10 2`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "10 2\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Never return a reference or pointer to a local variable or to a temporary: `const std::string& name() { std::string s = \"x\"; return s; }` hands back a dangling reference (undefined behaviour; on this runner it silently reads freed stack). A reference is also not a copy when you store it: a reference member keeps pointing at the original, so the original must outlive the object. Coming from C: `T*` can be null and reseated, `T&` cannot."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A reference is a permanent alias: bound once, never null, `r = b` copies a value.",
+            "Use `T&` to change the caller's object and `const T&` to read a big one without copying.",
+            "Returning a reference is safe only for objects that outlive the call, never for locals.",
+            "Range-for copies each element unless the variable is written `T&` or `const auto&`."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Reference declaration",
+          "url": "https://en.cppreference.com/w/cpp/language/reference"
+        },
+        {
+          "title": "cppreference: Range-based for loop",
+          "url": "https://en.cppreference.com/w/cpp/language/range-for"
+        },
+        {
+          "title": "C++ Core Guidelines: F.16: pass cheaply-copied types by value, others by const reference",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rf-in"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-auto-init",
+      "conceptId": "cpp-auto-init",
+      "mentalModel": "auto takes the initialiser's type and drops const and references; T x{}; zero-initialises while T x; of a built-in type is uninitialised, and braces refuse narrowing. vector(3, 4) is three 4s but vector{3, 4} is two elements; nullptr is the null pointer; structured bindings name the parts of a pair, struct or array.",
+      "snippet": "#include <iostream>\n#include <string>\nint main() {\n  int a{};\n  int b = 3;\n  int c(4);\n  int d{5};\n  std::string s(3, 'a');\n  std::cout << a << b << c << d << ' ' << s << '\\n';\n}",
+      "gotcha": "auto copies: auto s = names[0]; copies the string, so write const auto& s to look for free. Braces prefer a list constructor: std::vector<int> v{5}; is one element, std::vector<int> v(5); is five zeros.",
+      "questionIds": [
+        "cpp-s1-auto-init-a",
+        "cpp-s1-auto-init-b",
+        "cpp-s1-auto-init-c",
+        "cpp-s1-auto-init-d",
+        "cpp-s1-auto-init-e",
+        "cpp-s1-auto-init-f",
+        "cpp-s1-auto-init-g"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "0345 aaa\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\nint main() {\n  auto x = 7 / 2;\n  auto y = 7 / 2.0;\n  std::cout << x << ' ' << y << '\\n';\n}",
+          "choices": [
+            "3 3.5",
+            "3.5 3.5",
+            "3 3"
+          ],
+          "correct": 0,
+          "reveal": "`auto` takes the type of the initialiser: `7 / 2` is an `int` (3), `7 / 2.0` is a `double` (3.5)."
+        },
+        {
+          "kind": "explain",
+          "title": "auto: let the compiler fill in the type",
+          "text": "`auto x = expr;` gives `x` the type of `expr`, so it needs an initialiser. It is for long type names and for code where the type is obvious, not a way to hide a type that matters. `auto` drops `const` and references: `auto a = c;` is a plain copy. Write `auto&` for an alias and `const auto&` for a read-only one. The type is still fixed at compile time; this is not Python's dynamic typing.",
+          "code": "#include <iostream>\nint main() {\n  const int c = 5;\n  auto a = c;\n  a++;\n  auto& r = a;\n  r += 10;\n  std::cout << a << ' ' << c << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "16 5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Initialisation forms",
+          "text": "`int x;` leaves a local `int` uninitialised: reading it is undefined behaviour. `int x{};` value-initialises it to zero. `int x = 3;`, `int x(3);` and `int x{3};` all give 3, but the braces form refuses to lose information (next part). Class types are built the same ways: `std::string s(3, 'a')` is \"aaa\". Prefer initialising every variable where you declare it, and `{}` for \"zero or empty\".",
+          "code": "#include <iostream>\n#include <string>\nint main() {\n  int a{};\n  int b = 3;\n  int c(4);\n  int d{5};\n  std::string s(3, 'a');\n  std::cout << a << b << c << d << ' ' << s << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "0345 aaa\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Braces refuse narrowing",
+          "text": "A narrowing conversion can lose information, such as `double` to `int`. With `=` it compiles silently (3.5 becomes 3). With braces it is an error, which makes `{}` the safer way to initialise. In the example, line 3 does not compile; `int ok = 3.5;` on line 2 does. Constants that fit are allowed: `unsigned char u{200};` is fine, `unsigned char u{-1};` is not.",
+          "code": "int main() {\n  int ok = 3.5;\n  int bad{3.5};\n  return ok + bad;\n}",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 11,
+                "severity": "error",
+                "message": "type 'double' cannot be narrowed to 'int' in initializer list"
+              },
+              {
+                "line": 3,
+                "col": 11,
+                "severity": "note",
+                "message": "insert an explicit cast to silence this issue"
+              },
+              {
+                "line": 2,
+                "col": 12,
+                "severity": "warning",
+                "message": "implicit conversion from 'double' to 'int' changes value from 3.5 to 3"
+              },
+              {
+                "line": 3,
+                "col": 11,
+                "severity": "warning",
+                "message": "implicit conversion from 'double' to 'int' changes value from 3.5 to 3"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "() against {} for containers, and aggregates",
+          "text": "Parentheses call a constructor with those arguments, braces list the contents when the type accepts a list. So `std::vector<int> a(3, 4)` is three 4s but `std::vector<int> b{3, 4}` is the two elements 3 and 4. A struct with only public fields (an aggregate) is initialised field by field with braces; C++20 adds designated initialisers, `P{.x = 1, .y = 2}`, with the fields in declaration order.",
+          "code": "#include <iostream>\n#include <vector>\nstruct P { int x; int y; };\nint main() {\n  std::vector<int> a(3, 4);\n  std::vector<int> b{3, 4};\n  P p{1, 2};\n  P q{.x = 7, .y = 8};\n  std::cout << a.size() << b.size() << ' ' << p.x << p.y << ' ' << q.x << q.y << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "32 12 78\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "nullptr and bool",
+          "text": "`nullptr` is the null pointer: it has its own type and converts to any pointer type, but not to an integer. Older code wrote `NULL`, which is just the integer 0, so a call `f(NULL)` could pick an `int` overload by mistake. `bool` is a real type with the values `true` and `false`; a pointer in a condition is false when null, so `if (p)` means \"p is not null\". Modern C++ code uses `nullptr` everywhere.",
+          "code": "#include <iostream>\nint main() {\n  int n = 4;\n  int* p = nullptr;\n  std::cout << (p == nullptr) << ' ' << bool(p) << '\\n';\n  p = &n;\n  if (p) std::cout << *p << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 0\n4\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Structured bindings (C++17)",
+          "text": "A structured binding splits a pair, a struct or an array into named parts: `auto [a, b] = p;`. The names are copies unless you write `auto& [a, b] = p;`, which makes them aliases for the parts. Fields are bound in declaration order. You will read `for (const auto& [key, value] : map)` constantly in real code (Chapter 4 covers maps).",
+          "code": "#include <iostream>\n#include <string>\n#include <utility>\nint main() {\n  std::pair<int, std::string> p{1, \"one\"};\n  auto [n, name] = p;\n  n = 50;\n  auto& [m, label] = p;\n  m = 2;\n  std::cout << n << ' ' << name << ' ' << p.first << ' ' << label << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "50 one 2 one\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch each form: `a{}` is 0, and `b`, `c` and `d` get 3, 4 and 5 by `=`, parentheses and braces. The string `s(3, 'a')` repeats a letter. It prints `0345 aaa`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "0345 aaa\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`auto` copies: `auto s = names[0];` makes a copy of the string, so write `const auto& s = names[0];` to look at it for free. Braces can surprise too: `std::vector<int> v{5};` is one element holding 5, while `std::vector<int> v(5);` is five zeros. Older code wrote `NULL` and `0` for null pointers, and `std::vector<int>::const_iterator` where `const auto&` or range-for does the job today."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`auto` takes the initialiser's type and drops `const` and `&`; use `auto&` or `const auto&` to keep them.",
+            "`T x{};` zeroes; `T x;` of a built-in type is uninitialised; braces forbid narrowing.",
+            "`vector<int>(3, 4)` is three 4s but `vector<int>{3, 4}` is two elements.",
+            "`nullptr` is the null pointer; structured bindings name the parts of a pair or struct."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Placeholder type specifiers (auto)",
+          "url": "https://en.cppreference.com/w/cpp/language/auto"
+        },
+        {
+          "title": "cppreference: List-initialization and narrowing",
+          "url": "https://en.cppreference.com/w/cpp/language/list_initialization"
+        },
+        {
+          "title": "cppreference: Structured binding declaration",
+          "url": "https://en.cppreference.com/w/cpp/language/structured_binding"
+        },
+        {
+          "title": "cppreference: nullptr",
+          "url": "https://en.cppreference.com/w/cpp/language/nullptr"
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "cpp-s1-from-java-python-a",
+      "conceptIds": [
+        "cpp-from-java-python"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Pointer arithmetic moves by whole elements. What does this program print?\n```cpp\n#include <cstdio>\nint main() {\n  int d[4] = {1, 2, 3, 4};\n  int* q = d + 2;\n  std::printf(\"%d %d\\n\", *q, *(q - 1));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`d + 2` points at the element with index 2."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-from-java-python-b",
+      "conceptIds": [
+        "cpp-from-java-python"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The macro is replaced by text before the compiler runs. What does this program print?\n```cpp\n#include <cstdio>\n#define DOUBLE(x) x + x\nint main() {\n  std::printf(\"%d\\n\", 3 * DOUBLE(2));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Write out `3 * 2 + 2` and remember that `*` binds tighter than `+`."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-from-java-python-c",
+      "conceptIds": [
+        "cpp-from-java-python"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "How many bytes does `char name[] = \"Ada\";` occupy?",
+      "choices": [
+        "3",
+        "4",
+        "5",
+        "8"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Count the letters, then the terminating zero byte."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-from-java-python-d",
+      "conceptIds": [
+        "cpp-from-java-python"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these are bugs in a program that uses `malloc` and `free`? Select all that apply.",
+      "choices": [
+        "Calling `free` twice on the same pointer",
+        "Never calling `free` on a block that is no longer needed, in a long-running program",
+        "Reading `*p` after `free(p)`",
+        "Calling `free(p)` once when the owner is done with `p`",
+        "Passing `&n` of a local `int` to a function that takes `int*`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Two of the bugs corrupt memory; one only wastes it."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-from-java-python-e",
+      "conceptIds": [
+        "cpp-from-java-python"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "A program has `main.cpp` and `util.cpp`. The compiler turns each into its own object. What do we call the tool that then joins them into one executable, matching calls to definitions?",
+      "answerKey": {
+        "accept": [
+          "linker",
+          "the linker",
+          "ld",
+          "lld",
+          "wasm-ld"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It reports \"undefined\" or \"duplicate\" symbol errors."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-from-java-python-f",
+      "conceptIds": [
+        "cpp-from-java-python"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The function should add 10 to the caller's `n`, so the program should print 11. Which line is wrong?\n```cpp\n#include <cstdio>\nvoid add_ten(int* p) {\n  p = p + 10;\n}\nint main() {\n  int n = 1;\n  add_ten(&n);\n  std::printf(\"%d\\n\", n);\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "`p = ...` changes the local pointer, not what it points at."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-compile-model-a",
+      "conceptIds": [
+        "cpp-compile-model"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Each greeting lives in its own namespace. What does this program print?\n```cpp\n#include <cstdio>\nnamespace en { const char* hi() { return \"hello\"; } }\nnamespace fr { const char* hi() { return \"salut\"; } }\nint main() {\n  std::printf(\"%s %s\\n\", fr::hi(), en::hi());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Both functions are called `hi`; the prefix chooses which."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-compile-model-b",
+      "conceptIds": [
+        "cpp-compile-model"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does an include guard (`#ifndef X`, `#define X`, `#endif`) around a header do?",
+      "choices": [
+        "It makes a second paste of the same header into one translation unit empty",
+        "It stops other programs from reading the header",
+        "It makes the linker ignore duplicate definitions",
+        "It puts the header's names into their own namespace"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "`#include` pastes text; think about what happens when it is pasted twice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-compile-model-c",
+      "conceptIds": [
+        "cpp-compile-model"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Does this file, which assigns the result of `std::malloc` to a `char*`, compile? Pick the best verdict.\n```cpp\n#include <cstdlib>\nint main() {\n  char* buf = std::malloc(16);\n  std::free(buf);\n}\n```",
+      "choices": [
+        "Yes, it compiles without warnings",
+        "No: a void* does not convert to char* without a cast in C++",
+        "Yes, but with a warning about the missing cast",
+        "It compiles but fails to link"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Compare with what the C track allowed for `malloc`."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-compile-model-d",
+      "conceptIds": [
+        "cpp-compile-model"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The header below is included by both `main.cpp` and `util.cpp`, and both are built into one program. What happens?\n```cpp\n// util.hpp\n#ifndef UTIL_HPP\n#define UTIL_HPP\nint twice(int n) { return 2 * n; }\n#endif\n```",
+      "choices": [
+        "It builds and runs",
+        "main.cpp does not compile: the guard hides twice",
+        "util.cpp does not compile: the guard hides twice",
+        "Both files compile, but the link fails because twice is defined in two files"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Include guards work within one translation unit, not across several."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-compile-model-e",
+      "conceptIds": [
+        "cpp-compile-model"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Names are looked up from the inside out. What does this program print?\n```cpp\n#include <cstdio>\nnamespace a {\nint v = 1;\nnamespace b { int v = 2; int get() { return v; } }\nint get() { return v; }\n}\nint main() {\n  std::printf(\"%d %d %d\\n\", a::get(), a::b::get(), a::b::v + a::v);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Inside a namespace, a bare name finds the closest `v` first."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-compile-model-f",
+      "conceptIds": [
+        "cpp-compile-model"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement about `<cstdio>` and `<stdio.h>` is correct?",
+      "choices": [
+        "`<cstdio>` declares `std::printf` (and may also declare `::printf`); `<stdio.h>` is the C header",
+        "They are the same file",
+        "`<stdio.h>` does not exist in C++",
+        "`<cstdio>` declares its names only in the global namespace"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "One of them is the C++ form: look at where it puts the names."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-compile-model-g",
+      "conceptIds": [
+        "cpp-compile-model"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which keyword lets the same function definition appear in a header that several `.cpp` files include, without a duplicate-symbol link error?",
+      "answerKey": {
+        "accept": [
+          "inline",
+          "the inline keyword",
+          "inline keyword"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It is used in header-only libraries."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-streams-a",
+      "conceptIds": [
+        "cpp-streams"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Arithmetic inside a chain of << happens before the value is streamed. What does this program print?\n```cpp\n#include <iostream>\nint main() {\n  std::cout << \"x\" << 2 * 3 << \"y\" << 4 + 1 << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Evaluate `2 * 3` and `4 + 1` first, then stream everything in order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-streams-b",
+      "conceptIds": [
+        "cpp-streams"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A >> read stops right after the last character it used. What does this program print?\n```cpp\n#include <iostream>\n#include <sstream>\nint main() {\n  std::istringstream in(\"5 6\\n\");\n  int a = 0, b = 0;\n  in >> a;\n  char c = in.get();\n  in >> b;\n  std::cout << a << '[' << c << ']' << b << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`in.get()` reads exactly one character, whatever it is."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-streams-c",
+      "conceptIds": [
+        "cpp-streams"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does `std::endl` do that writing `'\\n'` does not?",
+      "choices": [
+        "It writes the newline in the terminal's own encoding",
+        "It makes the output faster",
+        "It flushes the stream as well as ending the line, which is slow if done on every line",
+        "It is required before reading from `std::cin`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The name stands for \"end line\"; the page for it lists a second effect."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-streams-d",
+      "conceptIds": [
+        "cpp-streams"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The text is `\"abc\"` and the program runs `int n = 5; in >> n;`. What is true afterwards?\n```cpp\nstd::istringstream in(\"abc\");\nint n = 5;\nin >> n;\n```",
+      "choices": [
+        "n is still 5 and the stream is fine",
+        "An exception is thrown",
+        "n is 97, the code of the letter a",
+        "The stream is in a fail state and n is 0"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "The text does not look like an integer. What does the lesson say a failed read stores?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-streams-e",
+      "conceptIds": [
+        "cpp-streams"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which member function of `std::ostringstream` returns the text collected so far as a `std::string`?",
+      "answerKey": {
+        "accept": [
+          "str",
+          "str()",
+          ".str()",
+          "os.str()"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It has a three-letter name."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-streams-f",
+      "conceptIds": [
+        "cpp-streams"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program should print 3, the number of values in the text. Which line is wrong?\n```cpp\n#include <iostream>\n#include <sstream>\nint main() {\n  std::istringstream in(\"4 5 6\\n\");\n  int x = 0, count = 0;\n  while (!in.eof()) { in >> x; ++count; }\n  std::cout << count << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "Think about when the end-of-file flag becomes true."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-string-a",
+      "conceptIds": [
+        "cpp-string"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A copy of a string is independent of the original. What does this program print?\n```cpp\n#include <iostream>\n#include <string>\nint main() {\n  std::string a = \"go\";\n  std::string b = a + \"!\";\n  a += \"al\";\n  std::cout << a << ' ' << b << ' ' << a.size() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`a + \"!\"` builds a new string; it does not change `a`."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-string-b",
+      "conceptIds": [
+        "cpp-string"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "find returns a position; substr cuts from it. What does this program print?\n```cpp\n#include <iostream>\n#include <string>\nint main() {\n  std::string path = \"dir/file.txt\";\n  std::size_t slash = path.find('/');\n  std::string ext = path.substr(path.find('.') + 1);\n  std::cout << slash << ' ' << ext << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Count positions from 0: d is 0."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-string-c",
+      "conceptIds": [
+        "cpp-string"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A `std::string s` holds `\"cat\"`. What does `s[10]` do?",
+      "choices": [
+        "Undefined behaviour: the index is not checked",
+        "Throws std::out_of_range",
+        "Returns '\\0' safely",
+        "Does not compile"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Which of the two access functions checks the index?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-string-d",
+      "conceptIds": [
+        "cpp-string"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A string_view looks at the original characters instead of copying them. What does this program print?\n```cpp\n#include <iostream>\n#include <string>\n#include <string_view>\nint main() {\n  std::string s = \"hello world\";\n  std::string_view v = s;\n  v.remove_prefix(6);\n  s[6] = 'W';\n  std::cout << v << ' ' << v.size() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The view was made before the change to `s[6]`, but it refers to the same characters."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-string-e",
+      "conceptIds": [
+        "cpp-string"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "A function only reads text. Which parameter type avoids a copy and accepts both string literals and `std::string` objects? Name the type.",
+      "answerKey": {
+        "accept": [
+          "string_view",
+          "std::string_view"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It is a pointer plus a length."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-string-f",
+      "conceptIds": [
+        "cpp-string"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program should print the part after the first comma, so `a b,c`. Which line is wrong?\n```cpp\n#include <iostream>\n#include <string>\nint main() {\n  std::string s = \"a,b,c\";\n  std::size_t pos = s.find(',');\n  std::string rest = s.substr(pos);\n  std::cout << s.substr(0, pos) << ' ' << rest << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "`substr(pos)` starts at the comma itself."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-string-g",
+      "conceptIds": [
+        "cpp-string"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program should print `Hello, dear Ada`, but it does not compile. Which line is wrong?\n```cpp\n#include <iostream>\n#include <string>\nint main() {\n  std::string name = \"Ada\";\n  std::string greeting = \"Hello, \" + \"dear \" + name;\n  std::cout << greeting << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Two string literals are not `std::string` objects."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-string-h",
+      "conceptIds": [
+        "cpp-string"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which view is dangling right after its declaration line (so using it is undefined behaviour)?\n```cpp\nstd::string make() { return \"temp\"; }\nint main() {\n  std::string s = \"abc\";\n  std::string_view a = s;\n  std::string_view b = make();\n  std::string_view c = \"lit\";\n}\n```",
+      "choices": [
+        "`a`, the view of the local string `s`",
+        "`b`, the view of the string returned by `make()`",
+        "`c`, the view of the string literal",
+        "None: a string_view always keeps its text alive"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The returned string is a temporary. When is a temporary destroyed?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-vector-a",
+      "conceptIds": [
+        "cpp-vector"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "push_back adds at the end and the new element can use the old ones. What does this program print?\n```cpp\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v = {2, 4};\n  v.push_back(10);\n  v.push_back(v[0] * 3);\n  for (int x : v) std::cout << x << ' ';\n  std::cout << v.size() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`v[0]` is 2 when the last `push_back` runs."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-vector-b",
+      "conceptIds": [
+        "cpp-vector"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "erase removes by position and insert adds before one. What does this program print?\n```cpp\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v = {1, 2, 3, 4, 5};\n  v.erase(v.begin() + 3);\n  v.insert(v.begin(), 9);\n  for (int x : v) std::cout << x << ' ';\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`v.begin() + 3` is the element with index 3."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-vector-c",
+      "conceptIds": [
+        "cpp-vector"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "An empty `std::vector<int> v` runs `v.reserve(50);`. What is true afterwards?",
+      "choices": [
+        "`size()` is 50",
+        "`capacity()` is exactly the old size",
+        "`size()` is 0 and `capacity()` is at least 50",
+        "`v[49]` is a valid element"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "`reserve` makes room; it does not add elements."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-vector-d",
+      "conceptIds": [
+        "cpp-vector"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A span is a window onto the original elements. What does this program print?\n```cpp\n#include <iostream>\n#include <span>\nint main() {\n  int raw[4] = {1, 2, 3, 4};\n  std::span<int> all(raw);\n  all[0] = 10;\n  std::span<int> mid = all.subspan(1, 2);\n  mid[0] = 20;\n  std::cout << raw[0] << ' ' << raw[1] << ' ' << mid.size() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Writing through a span writes the original array."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-vector-e",
+      "conceptIds": [
+        "cpp-vector"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which C++20 function returns the size of a container as a signed number, so that `x - 1` on an empty vector gives -1 instead of wrapping? Give its name.",
+      "answerKey": {
+        "accept": [
+          "ssize",
+          "std::ssize",
+          "ssize()",
+          "std::ssize()"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The name is `size` with one more letter in front."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-vector-f",
+      "conceptIds": [
+        "cpp-vector"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program should remove every even number and print `1`. Which line is wrong?\n```cpp\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v = {2, 4, 6, 1};\n  std::size_t i = 0;\n  while (i < v.size()) {\n    if (v[i] % 2 == 0) v.erase(v.begin() + i);\n    ++i;\n  }\n  for (int x : v) std::cout << x << ' ';\n  std::cout << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          8
+        ]
+      },
+      "hints": [
+        "After an erase, the next element has moved into slot `i`."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-vector-g",
+      "conceptIds": [
+        "cpp-vector"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program should append a 0 to every row and print `23`. Which line is wrong?\n```cpp\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<std::vector<int>> grid = {{1}, {2, 3}};\n  for (std::vector<int> row : grid) row.push_back(0);\n  std::cout << grid[0].size() << grid[1].size() << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "The loop variable is a copy of each row."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-references-a",
+      "conceptIds": [
+        "cpp-references"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A reference parameter changes the caller's variable. What does this program print?\n```cpp\n#include <iostream>\nvoid add_one(int& n) { ++n; }\nint main() {\n  int v = 5;\n  add_one(v);\n  add_one(v);\n  std::cout << v << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`n` is another name for `v`."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-references-b",
+      "conceptIds": [
+        "cpp-references"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Assigning to a reference assigns to its target. What does this program print?\n```cpp\n#include <iostream>\nint main() {\n  int a = 1, b = 2;\n  int& r = a;\n  r = b;\n  b = 7;\n  std::cout << a << ' ' << r << ' ' << b << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`r = b` copied the value 2 into `a`; `b` is a separate variable afterwards."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-references-c",
+      "conceptIds": [
+        "cpp-references"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which of `T*` and `T&` can hold \"no object\", that is, be null? Answer with the type.",
+      "answerKey": {
+        "accept": [
+          "T*",
+          "T *",
+          "pointer",
+          "a pointer",
+          "the pointer"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "One of them must always be bound to an object."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-references-d",
+      "conceptIds": [
+        "cpp-references"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which parameter type reads a long `std::string` without copying it, cannot change it, and also accepts a literal such as `\"abc\"`?",
+      "choices": [
+        "`std::string s`",
+        "`const std::string& s`",
+        "`std::string& s`",
+        "`std::string* s`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "A literal is a temporary string; which reference kind can bind to a temporary?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-references-e",
+      "conceptIds": [
+        "cpp-references"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The range-for variable is a copy unless it is a reference. What does this program print?\n```cpp\n#include <iostream>\n#include <string>\n#include <vector>\nint main() {\n  std::vector<std::string> w = {\"a\", \"b\"};\n  for (std::string s : w) s += \"!\";\n  for (std::string& s : w) s += \"?\";\n  for (const auto& s : w) std::cout << s << ' ';\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Only the second loop changes the elements."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-references-f",
+      "conceptIds": [
+        "cpp-references"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which of these functions leaves its caller with a dangling reference?\n```cpp\nconst std::string& label() { std::string s = \"x\"; return s; }\nint& first(std::vector<int>& v) { return v[0]; }\nint size_of(const std::vector<int>& v) { return (int)v.size(); }\n```",
+      "choices": [
+        "`label`",
+        "`first`",
+        "`size_of`",
+        "All three"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Where does `s` live, and when does it die?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-references-g",
+      "conceptIds": [
+        "cpp-references"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The function should append the total of the numbers to the caller's vector, so the program should print 4. Which line is wrong?\n```cpp\n#include <iostream>\n#include <vector>\nvoid add_total(std::vector<int> v) {\n  int t = 0;\n  for (int x : v) t += x;\n  v.push_back(t);\n}\nint main() {\n  std::vector<int> nums = {1, 2, 3};\n  add_total(nums);\n  std::cout << nums.size() << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "A plain parameter is a copy of the argument."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-auto-init-a",
+      "conceptIds": [
+        "cpp-auto-init"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "auto takes its type from the initialiser. What does this program print?\n```cpp\n#include <iostream>\nint main() {\n  auto a = 5 / 2;\n  auto b = 5 / 2.0;\n  auto c = 'x' + 1;\n  std::cout << a << ' ' << b << ' ' << c << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The letter x has the code 120."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-auto-init-b",
+      "conceptIds": [
+        "cpp-auto-init"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Does this file, which initialises an `int` from a `double` with braces, compile? Pick the best verdict.\n```cpp\nint main() {\n  double d = 2.7;\n  int i{d};\n  return i;\n}\n```",
+      "choices": [
+        "It compiles; i is 2",
+        "It compiles with a warning; i is 2",
+        "It compiles; i is 3",
+        "It does not compile: braces refuse the narrowing double-to-int conversion"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Compare initialising with `=` and with `{}`."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-auto-init-c",
+      "conceptIds": [
+        "cpp-auto-init"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Parentheses and braces pick different constructors. What does this program print?\n```cpp\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> a(2, 9);\n  std::vector<int> b{2, 9};\n  std::vector<int> c{9};\n  std::cout << a.size() << b.size() << c.size() << ' ' << a[1] + b[0] + c[0] << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`a` is the count-and-value form; `b` and `c` list their elements."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-auto-init-d",
+      "conceptIds": [
+        "cpp-auto-init"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A structured binding is a copy unless it is written with &. What does this program print?\n```cpp\n#include <iostream>\nstruct Pt { int x; int y; };\nint main() {\n  Pt p{1, 2};\n  auto [a, b] = p;\n  a = 10;\n  auto& [c, d] = p;\n  c = 20;\n  std::cout << p.x << ' ' << a << ' ' << p.y + b + d << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Only the second binding refers to `p` itself."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-auto-init-e",
+      "conceptIds": [
+        "cpp-auto-init"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Pick the verdict for this file with `auto x;`: does it compile?\n```cpp\nint main() {\n  auto x;\n  x = 5;\n}\n```",
+      "choices": [
+        "It compiles; x is an int",
+        "It compiles; x is uninitialised",
+        "It does not compile: auto needs an initialiser to deduce the type from",
+        "It compiles with a warning"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "What type could the compiler possibly deduce here?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-auto-init-f",
+      "conceptIds": [
+        "cpp-auto-init"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "With `struct Pt { int x; int y; };`, what value does `p.x` hold after `Pt p{};`? Answer with the number.",
+      "answerKey": {
+        "accept": [
+          "0",
+          "zero"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Empty braces value-initialise."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-auto-init-g",
+      "conceptIds": [
+        "cpp-auto-init"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The loop should add 10 to the x of every point, so the program should print `11 13`. Which line is wrong?\n```cpp\n#include <iostream>\nstruct Pt { int x; int y; };\nint main() {\n  Pt pts[2] = {{1, 2}, {3, 4}};\n  for (auto p : pts) p.x += 10;\n  std::cout << pts[0].x << ' ' << pts[1].x << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "`auto` drops the reference, so `p` is a copy."
+      ],
+      "difficulty": 4
+    }
+  ],
   "issues": [],
-  "repoIds": []
+  "repoIds": [],
+  "chapters": [
+    {
+      "stage": 1,
+      "n": 0,
+      "title": "A C programmer's first C++",
+      "blurb": "Your C compiles; now write it the C++ way: streams, std::string, vector, references, and what the compiler does with your files. New to programming? Start with the C track.",
+      "needs": {
+        "language": "c",
+        "upTo": 2
+      }
+    }
+  ]
 }

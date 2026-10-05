@@ -1,0 +1,95 @@
+{
+  "toolchain": "@yowasp/clang@22.0.0-git20542-10 (clang, wasm32-wasip1)",
+  "keys": {
+    "cpp-s1-auto-init-a": {
+      "code": "ae68652e483b",
+      "std": "c++23",
+      "output": "2 2.5 121\n"
+    },
+    "cpp-s1-auto-init-c": {
+      "code": "49411789e514",
+      "std": "c++23",
+      "output": "221 20\n"
+    },
+    "cpp-s1-auto-init-d": {
+      "code": "43f4d8ee6559",
+      "std": "c++23",
+      "output": "20 10 6\n"
+    },
+    "cpp-s1-compile-model-a": {
+      "code": "fc2dec117444",
+      "std": "c++23",
+      "output": "salut hello\n"
+    },
+    "cpp-s1-compile-model-e": {
+      "code": "d26e35d8a3de",
+      "std": "c++23",
+      "output": "1 2 3\n"
+    },
+    "cpp-s1-from-java-python-a": {
+      "code": "757a0a9d87b9",
+      "std": "c++23",
+      "output": "3 2\n"
+    },
+    "cpp-s1-from-java-python-b": {
+      "code": "fa0a5a00d5e1",
+      "std": "c++23",
+      "output": "8\n"
+    },
+    "cpp-s1-references-a": {
+      "code": "17ee5baf3a28",
+      "std": "c++23",
+      "output": "7\n"
+    },
+    "cpp-s1-references-b": {
+      "code": "35fa3ca06bc1",
+      "std": "c++23",
+      "output": "2 2 7\n"
+    },
+    "cpp-s1-references-e": {
+      "code": "3ffc5ddcb013",
+      "std": "c++23",
+      "output": "a? b? \n"
+    },
+    "cpp-s1-streams-a": {
+      "code": "e371acf332ec",
+      "std": "c++23",
+      "output": "x6y5\n"
+    },
+    "cpp-s1-streams-b": {
+      "code": "a37bafa25ab6",
+      "std": "c++23",
+      "output": "5[ ]6\n"
+    },
+    "cpp-s1-string-a": {
+      "code": "7e0752e2c8c5",
+      "std": "c++23",
+      "output": "goal go! 4\n"
+    },
+    "cpp-s1-string-b": {
+      "code": "5dd121848061",
+      "std": "c++23",
+      "output": "3 txt\n"
+    },
+    "cpp-s1-string-d": {
+      "code": "f266e423ca47",
+      "std": "c++23",
+      "output": "World 5\n"
+    },
+    "cpp-s1-vector-a": {
+      "code": "def02ff9cd64",
+      "std": "c++23",
+      "output": "2 4 10 6 4\n"
+    },
+    "cpp-s1-vector-b": {
+      "code": "e1dbf2a58be4",
+      "std": "c++23",
+      "output": "9 1 2 3 5 \n"
+    },
+    "cpp-s1-vector-d": {
+      "code": "fe80e5965954",
+      "std": "c++23",
+      "output": "10 20 2\n"
+    }
+  }
+}

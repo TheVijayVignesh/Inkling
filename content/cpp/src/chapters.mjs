@@ -1,5 +1,21 @@
-// Chapters and the Stage 1 concept order of the cpp track (see content/js/src/chapters.mjs for the shape).
-// A new concept: { id: 'cpp-name', chapter: 0, title: 'Title', new: true, lesson: { mentalModel, snippet, gotcha } }.
-// A cpp chapter can suggest the C track first: needs: { language: 'c', upTo: 3 }.
-export const chapters = [];
-export const concepts = [];
+// Chapters and the Stage 1 concept order of the cpp track (shape: content/js/src/chapters.mjs).
+// WP-CPP-01 wrote chapters 0 and 1; later writers append their chapters and concepts here, in order.
+export const chapters = [
+  {
+    n: 0,
+    title: "A C programmer's first C++",
+    blurb: 'Your C compiles; now write it the C++ way: streams, std::string, vector, references, and what the compiler does with your files. New to programming? Start with the C track.',
+    needs: { language: 'c', upTo: 2 },
+  },
+];
+
+export const concepts = [
+  { id: 'cpp-from-java-python', chapter: 0, new: true, title: 'C essentials for Java and Python programmers (skippable)', prerequisites: [] },
+  { id: 'cpp-compile-model', chapter: 0, new: true, title: 'Compiling C++: namespaces, headers and what is not C', prerequisites: [], buildsOn: ['cpp-from-java-python'] },
+  { id: 'cpp-streams', chapter: 0, new: true, title: 'Streams: cout, cin and string streams', prerequisites: ['cpp-compile-model'] },
+  { id: 'cpp-string', chapter: 0, new: true, title: 'std::string and string_view', prerequisites: ['cpp-streams'] },
+  { id: 'cpp-vector', chapter: 0, new: true, title: 'vector, array and span', prerequisites: ['cpp-string'] },
+  { id: 'cpp-references', chapter: 0, new: true, title: 'References', prerequisites: ['cpp-vector'] },
+  { id: 'cpp-auto-init', chapter: 0, new: true, title: 'auto, initialisation and structured bindings', prerequisites: ['cpp-references'] },
+
+];
