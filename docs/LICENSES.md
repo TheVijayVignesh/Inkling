@@ -61,3 +61,18 @@ Dev tool: Playwright WebKit build 2370 (Apache-2.0 / WebKit's BSD/LGPL component
 ## Notes on the in-browser toolchain
 
 `@yowasp/clang` bundles LLVM/Clang/LLD (Apache-2.0 with LLVM exception), wasi-libc (Apache-2.0 with LLVM exception, with MIT parts from musl and CC0 parts) and LLVM's libc++, libc++abi and compiler-rt (Apache-2.0 with LLVM exception) as `llvm.core.wasm` and `llvm-resources.tar`. The README says "Apache 2 license (LICENSE.txt)" but the published tarball contains no LICENSE file, and `package.json` says ISC; this project treats it as Apache-2.0 and ships the upstream LLVM license text with the toolchain when it is vendored. Checked 2026-10-23; spike notes in `docs/audit/c/spike/REPORT.md`.
+
+## Boss repositories (C and C++)
+
+Each boss ships a snapshot of an upstream repository at the parent of a bug-fix commit, as content in `content/<track>/repos/<id>/files/` (not as a dependency). The upstream licence file travels with the snapshot, and `boss.json` records it. Checked against the files of each snapshot on 2026-10-24; details and local patches are in each boss's `SOURCE.md`.
+
+| Boss repo | Upstream | Commit (parent of fix) | License | Holder | Licence file(s) in the snapshot |
+|---|---|---|---|---|---|
+| `c-boss-inih` | benhoyt/inih | `57188e8` | BSD-3-Clause | Ben Hoyt | `LICENSE.txt` |
+| `c-boss-tinyexpr` | codeplea/tinyexpr | `40fad97` | Zlib | Lewis Van Winkle | `LICENSE` |
+| `c-boss-parson` | kgabis/parson | `60b2c69` | MIT | Krzysztof Gabis | `LICENSE` |
+| `cpp-boss-json11` | dropbox/json11 | `8ccf1f0` | MIT | Dropbox, Inc. | `LICENSE.txt` |
+| `cpp-boss-variant` | mapbox/variant | `cb02ad4` | BSD-3-Clause; BSL-1.0 for `recursive_wrapper.hpp` | MapBox; Eric Friedman and Itay Maman (Boost) | `LICENSE`, `LICENSE_1_0.txt` |
+| `cpp-boss-inipp` | mcmtroffaes/inipp | `91577b5` | MIT | Matthias C. M. Troffaes | `LICENSE.txt` |
+
+The only upstream files changed in a snapshot are two include lines in mapbox/variant's `variant.hpp` and the two trim helpers in inipp's `inipp.h` (so they build in the in-app runner); each is recorded in the boss's `SOURCE.md`. Snapshots add an Inkling-written `driver.c` / `driver.cpp` (the app's own code, not upstream's).
