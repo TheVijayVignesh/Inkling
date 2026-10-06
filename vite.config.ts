@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { clangAssets } from './scripts/vite-clang-assets.mjs';
 
 // Grading calls go to the local proxy (proxy/server.ts), which holds the API keys; the browser never sees them.
 const proxyTarget = process.env.INKLING_PROXY_URL ?? 'http://127.0.0.1:8797';
@@ -8,7 +9,8 @@ const api = { '/api': { target: proxyTarget, changeOrigin: true } };
 
 // The e2e engine suite serves the stable fixture content from its own public dir and build (playwright.config.ts).
 export default defineConfig({
-  plugins: [svelte()],
+  // clangAssets serves the C/C++ toolchain from node_modules (dev and preview); see scripts/vite-clang-assets.mjs.
+  plugins: [svelte(), clangAssets()],
   publicDir: process.env.INKLING_PUBLIC_DIR ?? 'public',
   build: { outDir: process.env.INKLING_OUT_DIR ?? 'dist' },
   server: { proxy: api },
