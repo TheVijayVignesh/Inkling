@@ -87,7 +87,7 @@ export function toolsNote(status: CRunnerStatus): string | null {
     case 'unavailable':
       return 'The C tools are not installed in this build, so this code cannot run here. Read it with the mental model above.';
     case 'cold':
-      return 'The C tools download once (a few MB), then run in your browser, offline.';
+      return 'The C tools download once (about 100 MB, 27 MB compressed), then run in your browser, offline.';
     case 'downloading':
       return 'Downloading the C tools…';
     default:

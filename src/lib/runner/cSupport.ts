@@ -9,8 +9,8 @@ import { TRACK_META, type Language } from '../types';
 export const LIMITS = {
   /** Run limit (the SQL console uses 5000, JS 3000). */
   timeoutMs: 5000,
-  /** Compile limit: the first C++ compile with <iostream> is slow. */
-  compileTimeoutMs: 30000,
+  /** Compile limit (the browser is slower than Node: the first C++ compile with <iostream> takes seconds). */
+  compileTimeoutMs: 60000,
   maxOutputBytes: 64 * 1024,
   maxOutputLines: 1000,
   /** Whole request: 256 KB across at most 32 files. */

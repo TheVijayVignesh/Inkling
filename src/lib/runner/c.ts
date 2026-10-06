@@ -24,7 +24,7 @@ export interface CRunRequest {
   opt?: 'O0' | 'O1' | 'O2';
   /** Run limit in ms (default 5000). */
   timeoutMs?: number;
-  /** Compile limit in ms (default 30000: the first C++ compile with <iostream> is slow). */
+  /** Compile limit in ms (default 60000: the first C++ compile with <iostream> is slow). */
   compileTimeoutMs?: number;
 }
 

@@ -47,6 +47,17 @@ async function fakeRunner(page: Page, mode: Mode = {}) {
     };
   }, mode);
 }
+/** A build without the C tools: the stub's state, whatever the app build registered (the fixture app has the real runner). */
+async function noRunner(page: Page) {
+  await page.addInitScript(() => {
+    (window as unknown as Record<string, unknown>).__INKLING_C_RUNNER__ = {
+      status: () => 'unavailable',
+      prepare: async () => {},
+      compileAndRun: async () => ({ stdout: '', stderr: 'The C tools are not installed in this build.', exitCode: null, compileErrors: [], warnings: [], timedOut: false, unavailable: true, ms: { compile: 0, run: 0 } }),
+      dispose() {},
+    };
+  });
+}
 const calls = (page: Page) => page.evaluate(() => (window as unknown as { __cCalls: { files: Record<string, string>; entries?: string[]; std: string; stdin?: string; args?: string[] }[] }).__cCalls);
 const openLesson = async (page: Page, id: string) => {
   await page.goto(`/#/lesson?id=${id}`);
@@ -107,6 +118,7 @@ test('lesson Run: an example that reads input starts with its stdin and passes e
 });
 
 test('no runner in the build: the lesson says so, shows the output recorded at build time, and the part still counts as read', async ({ page }) => {
+  await noRunner(page);
   await openLesson(page, 'c-lesson-fx-basics');
   const watch = page.getByTestId('step-watch');
   await expect(watch.getByTestId('native-note')).toContainText('not installed');
@@ -152,6 +164,7 @@ test.describe('predict_output', () => {
   });
 
   test('with no runner the recorded output grades it and says where it came from', async ({ page }) => {
+    await noRunner(page);
     await page.goto('/#/lesson?id=c-lesson-fx-basics');
     await answer(page, '2 10');
     await expect(predict(page).getByTestId('verdict')).toContainText('Correct!');
@@ -184,6 +197,7 @@ test.describe('predict_output', () => {
   });
 
   test('without a runner and without a recorded output the question cannot be graded and says so', async ({ page }) => {
+    await noRunner(page);
     await page.route('**/content/c/pack.json', async (route) => {
       const res = await route.fetch();
       const pack = await res.json();
@@ -259,9 +273,107 @@ test.describe('the Study console', () => {
   });
 
   test('with no runner the console says the tools are not installed and the Build button is disabled', async ({ page }) => {
+    await noRunner(page);
     await openConsole(page);
     const con = page.getByTestId('c-console');
     await expect(con.getByTestId('native-console-note')).toContainText('not installed');
     await expect(con.getByTestId('c-build')).toBeDisabled();
+  });
+});
+
+// The REAL toolchain (clang in WebAssembly, served from node_modules by the app build): no fake. One test per browser, one download
+// (each test's browser context starts with an empty Cache API). Chromium and WebKit (the Safari proxy) both run it.
+test.describe('the real C and C++ runner', () => {
+  test.setTimeout(420_000);
+
+  test('downloads the tools on the first Run, compiles and runs C and C++, reports compile errors, stops an infinite loop, and starts from the cache on reload', async ({ page }, info) => {
+    const timings: Record<string, number> = {};
+    const timed = async (name: string, f: () => Promise<void>) => {
+      const t0 = Date.now();
+      await f();
+      timings[name] = Date.now() - t0;
+    };
+    const watch = page.getByTestId('step-watch');
+    const marks = () => page.evaluate(() => performance.getEntriesByType('measure').filter((e) => e.name.startsWith('inkling-c ')).map((e) => `${e.name.slice(10)}=${Math.round(e.duration)}`));
+    const calledTools = () => page.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.includes('/clang/')).length);
+
+    // Nothing is downloaded on Home, and nothing on a C page until Run is pressed.
+    await page.goto('/#/');
+    await expect(page.getByTestId('lang-svelte')).toBeVisible();
+    await openLesson(page, 'c-lesson-fx-basics');
+    await expect(watch.getByTestId('native-run-button')).toHaveText('Download the C tools and run');
+    expect(await calledTools()).toBe(0);
+
+    // First C run: download + start clang + compile + run.
+    await timed('c-cold-download-and-first-run', async () => {
+      await watch.getByTestId('native-run-button').click();
+      await expect(watch.getByTestId('c-stdout')).toHaveText('7', { timeout: 360_000 });
+    });
+    await expect(watch.getByTestId('native-run-button')).toHaveText('Run again');
+    console.log(`[${info.project.name}] marks after the first C run: ${(await marks()).join(' ')}`);
+
+    // The gotcha: a real compile error, with the line.
+    const gotcha = page.getByTestId('step-gotcha');
+    await timed('c-warm-compile-error', async () => {
+      await gotcha.getByTestId('native-run-button').click();
+      await expect(gotcha.getByTestId('c-output')).toHaveAttribute('data-state', 'compile-error');
+    });
+    await expect(gotcha.getByTestId('c-diagnostics')).toContainText("undeclared identifier 'y'");
+
+    // C++ through the same runner (the first C++ compile parses libc++).
+    await openLesson(page, 'cpp-lesson-fx-basics');
+    await timed('cpp-first-compile-and-run', async () => {
+      await watch.getByTestId('native-run-button').click();
+      await expect(watch.getByTestId('c-stdout')).toHaveText('7');
+    });
+    // A second <iostream> program: the warm C++ compile.
+    const cppExplain = page.getByTestId('step-explain');
+    await timed('cpp-warm-compile-and-run', async () => {
+      await cppExplain.getByTestId('native-run-button').click();
+      await expect(cppExplain.getByTestId('c-stdout')).toHaveText('42');
+    });
+    console.log(`[${info.project.name}] marks after C++: ${(await marks()).join(' ')}`);
+    const cppGotcha = page.getByTestId('step-gotcha');
+    await cppGotcha.getByTestId('native-run-button').click();
+    await expect(cppGotcha.getByTestId('c-diagnostics')).toContainText('exceptions disabled');
+
+    // The Study console: a multi-file build, a program that never ends (stopped at the limit), and a trap.
+    await page.goto('/#/ide?repo=c-s2-tally');
+    await page.getByRole('button', { name: 'Start the exercises' }).click();
+    await page.getByRole('tab', { name: 'Console' }).click();
+    const con = page.getByTestId('c-console');
+    await timed('c-warm-multi-file-build', async () => {
+      await con.getByTestId('c-build').click();
+      await expect(con.getByTestId('c-stdout')).toHaveText('total=1 max=2');
+    });
+    await con.getByTestId('c-file').selectOption('tally.c');
+    await con.getByTestId('c-code').fill('#include "tally.h"\nvoid tally_init(Tally *t) { (void)t; for (;;) {} }\nvoid tally_add(Tally *t, int b) { (void)t; (void)b; }\nint tally_total(const Tally *t) { (void)t; return 0; }\nint tally_max(const Tally *t) { (void)t; return 0; }\n');
+    await timed('c-infinite-loop-stopped', async () => {
+      await con.getByTestId('c-build').click();
+      await expect(con.getByTestId('c-output')).toHaveAttribute('data-state', 'timeout', { timeout: 30_000 });
+    });
+    expect(timings['c-infinite-loop-stopped']).toBeLessThan(15_000);
+    await con.getByTestId('c-code').fill('#include "tally.h"\nvoid tally_init(Tally *t) { (void)t; __builtin_trap(); }\nvoid tally_add(Tally *t, int b) { (void)t; (void)b; }\nint tally_total(const Tally *t) { (void)t; return 0; }\nint tally_max(const Tally *t) { (void)t; return 0; }\n');
+    await con.getByTestId('c-build').click();
+    await expect(con.getByTestId('c-output')).toHaveAttribute('data-state', 'trap');
+
+    // A new page load in the same browser: the tools come from the Cache API, not the network.
+    await page.goto('/#/');
+    await page.reload();
+    // Chromium: from here on the network may not serve any toolchain file, the Cache API must. (Playwright's WebKit runs an ephemeral
+    // session that drops every Cache API entry on a reload, so there the tools simply download again; real Safari keeps them.)
+    if (info.project.name === 'chromium') await page.route('**/clang/**/*.{wasm,tar}', (route) => route.abort());
+    await page.goto('/#/lesson?id=c-lesson-fx-basics');
+    const showAll = page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all parts' });
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    if (await showAll.isVisible()) await showAll.click(); // an earlier visit may already have opened every part
+    await timed('c-cached-load-and-first-run', async () => {
+      await watch.getByTestId('native-run-button').click();
+      await expect(watch.getByTestId('c-stdout')).toHaveText('7', { timeout: 120_000 });
+    });
+    console.log(`[${info.project.name}] marks after the cached load: ${(await marks()).join(' ')}`);
+    const cached = await page.evaluate(async () => (await caches.keys()).length);
+    console.log(`[${info.project.name}] timings ms: ${JSON.stringify(timings)} cacheEntries=${cached}`);
+    info.annotations.push({ type: 'timings', description: JSON.stringify(timings) });
   });
 });
