@@ -12,6 +12,11 @@ export const chapters = [
     title: 'Classes and resources',
     blurb: 'Types that manage themselves: constructors, const, destructors that release, operators that read naturally.',
   },
+  {
+    n: 2,
+    title: 'Value semantics and ownership',
+    blurb: 'Copy, move, own and borrow: the part of C++ that has no equivalent elsewhere.',
+  },
 ];
 
 export const concepts = [
@@ -28,4 +33,10 @@ export const concepts = [
   { id: 'cpp-raii', chapter: 1, new: true, title: 'Destructors and RAII', prerequisites: ['cpp-const'] },
   { id: 'cpp-overloading', chapter: 1, new: true, title: 'Overloading functions and operators', prerequisites: ['cpp-raii'] },
   { id: 'cpp-conversions', chapter: 1, new: true, title: 'Conversions, casts and enum class', prerequisites: ['cpp-overloading'] },
+
+  { id: 'cpp-copy', chapter: 2, new: true, title: 'Copying: copy constructor, assignment and the rule of three', prerequisites: ['cpp-conversions'], buildsOn: ['cpp-raii'] },
+  { id: 'cpp-move', chapter: 2, new: true, title: 'Moving: std::move, noexcept and the rule of five', prerequisites: ['cpp-copy'] },
+  { id: 'cpp-smart-pointers', chapter: 2, new: true, title: 'Smart pointers: unique_ptr, shared_ptr and weak_ptr', prerequisites: ['cpp-move'] },
+  { id: 'cpp-lifetime', chapter: 2, new: true, title: 'Lifetime: dangling, temporaries and invalidation', prerequisites: ['cpp-smart-pointers'] },
+
 ];
