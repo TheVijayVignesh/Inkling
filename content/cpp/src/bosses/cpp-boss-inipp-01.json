@@ -2,6 +2,7 @@
   "id": "cpp-boss-inipp-01",
   "repoId": "cpp-boss-inipp",
   "title": "The Settings That Stayed Silent",
+  "art": "blind-eye-proofreader",
   "text": "An application lets users edit their settings as INI-style text and lists every line the parser could not understand, so they can fix them. The test text has two typos: a section header missing its closing bracket (`[server`) and a line that starts with `=` and so has no name (`=8080`). The parser reports neither. The line `retries 3`, which has no `=` at all, is listed correctly. Worse, the nameless line is stored as a real setting with an empty name, and the broken header is dropped without a word, so `host` quietly ends up in the wrong section.",
   "tracePrompt": "Start at the program's entry point and end at the helper that trims whitespace from the right end of a line. Name each function once, in the order the path first enters it. Leave out the standard library calls.",
   "hints": [

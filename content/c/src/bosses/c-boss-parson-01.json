@@ -2,6 +2,7 @@
   "id": "c-boss-parson-01",
   "repoId": "c-boss-parson",
   "title": "The Key That Stayed Behind",
+  "art": "ribbon-magician",
   "text": "A tool parses JSON documents that arrive from outside and installs counting allocators so that it can check for leaks. After each document it frees whatever the parser handed back, then prints how many allocations are still alive. For the well-formed documents and for most malformed ones the count returns to 0. After the third document, `{\"\\u0000\": 1}`, which is rejected, the count stays at 1, and it never comes back down: every later line still shows 1. Nothing crashes and every call returns the right answer. The maintainers want the count at 0 after every document, including the rejected ones.",
   "tracePrompt": "Start at the program's entry point and follow the third document down to the place where it is rejected. Name each function once, in the order the path first enters it. Leave out the allocator callbacks and the string-decoding helpers.",
   "hints": [

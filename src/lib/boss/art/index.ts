@@ -3,7 +3,7 @@
 // scene. New bosses add components + a spec here; bosses without art get the generic character and plain arena.
 import type { Component } from 'svelte';
 import type { BossArtSpec } from './anim';
-import { CLERK, FOLIO, GENERIC_BOSS, KNOTMONGER, LATCH, METRONOME, PHANTOM_FINE, PORTER, RONIN, SNUFFER, TWINS } from './specs';
+import { CLERK, FOLIO, GENERIC_BOSS, KNOTMONGER, LATCH, METRONOME, PHANTOM_FINE, PORTER, ARCHIVIST, MAGICIAN, ABACUS, PROOFREADER, ATTENDANT, CONJURER, RONIN, SNUFFER, TWINS } from './specs';
 import PhantomFine from './PhantomFine.svelte';
 import GenericBoss from './GenericBoss.svelte';
 import InkBlot from './fx/InkBlot.svelte';
@@ -13,7 +13,7 @@ import InkSplat from './fx/InkSplat.svelte';
 import DueDateDesert from './scenes/DueDateDesert.svelte';
 import { DESERT } from './scenes/desert';
 import PlainArena from './scenes/PlainArena.svelte';
-import { RAIN, MILL, ROOM, CAFE, LOBBY, THEATRE, LOCKERS, STATION, DISPATCH } from './scenes/palettes';
+import { RAIN, MILL, ROOM, CAFE, LOBBY, THEATRE, LOCKERS, STATION, DISPATCH, RECORDS, PROPS, COUNTING, PRESS, COAT, STAGE } from './scenes/palettes';
 import Ronin from './bosses/Ronin.svelte';
 import SlashWave from './fx/bosses/SlashWave.svelte';
 import SlashCut from './fx/bosses/SlashCut.svelte';
@@ -50,6 +50,30 @@ import Metronome from './bosses/Metronome.svelte';
 import ShortSpring from './fx/bosses/ShortSpring.svelte';
 import BoingBurst from './fx/bosses/BoingBurst.svelte';
 import DispatchOffice from './scenes/DispatchOffice.svelte';
+import Archivist from './bosses/Archivist.svelte';
+import InkStamp from './fx/bosses/InkStamp.svelte';
+import RedBlot from './fx/bosses/RedBlot.svelte';
+import RecordsOffice from './scenes/RecordsOffice.svelte';
+import Magician from './bosses/Magician.svelte';
+import KeyRibbon from './fx/bosses/KeyRibbon.svelte';
+import KeyScatter from './fx/bosses/KeyScatter.svelte';
+import PropRoom from './scenes/PropRoom.svelte';
+import Abacus from './bosses/Abacus.svelte';
+import BeadPair from './fx/bosses/BeadPair.svelte';
+import SignFlip from './fx/bosses/SignFlip.svelte';
+import CountingHouse from './scenes/CountingHouse.svelte';
+import Proofreader from './bosses/Proofreader.svelte';
+import ProofMark from './fx/bosses/ProofMark.svelte';
+import MarkedUp from './fx/bosses/MarkedUp.svelte';
+import LetterpressShop from './scenes/LetterpressShop.svelte';
+import Attendant from './bosses/Attendant.svelte';
+import EmptyHanger from './fx/bosses/EmptyHanger.svelte';
+import PunchHoles from './fx/bosses/PunchHoles.svelte';
+import CoatCheck from './scenes/CoatCheck.svelte';
+import Conjurer from './bosses/Conjurer.svelte';
+import SwapTrunk from './fx/bosses/SwapTrunk.svelte';
+import DustPuff from './fx/bosses/DustPuff.svelte';
+import SingleStage from './scenes/SingleStage.svelte';
 
 /** A travelling attack: what flies, what shows where it lands, and how it moves. */
 export interface AttackFx {
@@ -143,6 +167,42 @@ export const BOSS_ART: Record<string, BossArt> = {
     component: Metronome,
     attack: { projectile: ShortSpring, impact: BoingBurst, flightMs: 380, arc: 0.1, spin: 3 },
     arena: { id: 'dispatch-office', scene: DispatchOffice, base: { light: DISPATCH.light.wall, dark: DISPATCH.dark.wall } },
+  },
+  [ARCHIVIST.id]: {
+    spec: ARCHIVIST,
+    component: Archivist,
+    attack: { projectile: InkStamp, impact: RedBlot, flightMs: 500, arc: 0.2, spin: 1.5 },
+    arena: { id: 'records-office', scene: RecordsOffice, base: { light: RECORDS.light.wall, dark: RECORDS.dark.wall } },
+  },
+  [MAGICIAN.id]: {
+    spec: MAGICIAN,
+    component: Magician,
+    attack: { projectile: KeyRibbon, impact: KeyScatter, flightMs: 480, arc: 0.3, spin: 1 },
+    arena: { id: 'prop-room', scene: PropRoom, base: { light: PROPS.light.wall, dark: PROPS.dark.wall } },
+  },
+  [ABACUS.id]: {
+    spec: ABACUS,
+    component: Abacus,
+    attack: { projectile: BeadPair, impact: SignFlip, flightMs: 440, arc: 0.1, spin: 0.5 },
+    arena: { id: 'counting-house', scene: CountingHouse, base: { light: COUNTING.light.wall, dark: COUNTING.dark.wall } },
+  },
+  [PROOFREADER.id]: {
+    spec: PROOFREADER,
+    component: Proofreader,
+    attack: { projectile: ProofMark, impact: MarkedUp, flightMs: 420, arc: 0.1, spin: 0 },
+    arena: { id: 'letterpress-shop', scene: LetterpressShop, base: { light: PRESS.light.wall, dark: PRESS.dark.wall } },
+  },
+  [ATTENDANT.id]: {
+    spec: ATTENDANT,
+    component: Attendant,
+    attack: { projectile: EmptyHanger, impact: PunchHoles, flightMs: 480, arc: 0.25, spin: 2 },
+    arena: { id: 'coat-check', scene: CoatCheck, base: { light: COAT.light.wall, dark: COAT.dark.wall } },
+  },
+  [CONJURER.id]: {
+    spec: CONJURER,
+    component: Conjurer,
+    attack: { projectile: SwapTrunk, impact: DustPuff, flightMs: 500, arc: 0.35, spin: 1.5 },
+    arena: { id: 'single-stage', scene: SingleStage, base: { light: STAGE.light.wall, dark: STAGE.dark.wall } },
   },
   [GENERIC_BOSS.id]: {
     spec: GENERIC_BOSS,

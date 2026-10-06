@@ -77,3 +77,11 @@ export const LATCH = standard('late-latch', 'The Late Latch');
 export const CLERK = standard('keyhole-clerk', 'The Keyhole Clerk');
 export const TWINS = standard('twin-conductor', 'The Twin Conductor');
 export const METRONOME = standard('short-fuse-metronome', 'The Short-Fuse Metronome', 160, 480);
+
+// The C and C++ bosses.
+export const ARCHIVIST = standard('stork-archivist', 'The Stork Archivist');
+export const MAGICIAN = standard('ribbon-magician', 'The Ribbon Magician');
+export const ABACUS = standard('bracket-abacus', 'The Bracket Peeler');
+export const PROOFREADER = standard('blind-eye-proofreader', 'The Blind-Eye Proofreader');
+export const ATTENDANT = standard('cloakroom-attendant', 'The Cloakroom Attendant');
+export const CONJURER = standard('trunk-conjurer', 'The Trunk Conjurer');

@@ -71,3 +71,35 @@ export const THEATRE = {
   light: { wall: '#e6e0f4', panel: '#d5cbec', line: '#3d2a5e', marquee: '#5a3a86', bulb: '#fff1a8', gold: '#e0b13a', glass: '#c9d8ee', carpet: '#a3263a', floor: '#cfc3e6', bill: '#f4ead0' },
   dark: { wall: '#1a1530', panel: '#221b3e', line: '#0a0716', marquee: '#3a2560', bulb: '#ffe680', gold: '#c4962c', glass: '#2d3a5c', carpet: '#6e1424', floor: '#15112a', bill: '#c9bf9e' },
 }
+
+// Six arenas for the C and C++ bosses. Fixed colors: they belong to each arena, not the color theme.
+// "The Records Office" (Stork Archivist): slate blue, red ink.
+export const RECORDS = {
+  light: { wall: '#dfe5ee', line: '#2c3647', wood: '#a98550', hole: '#7d6038', paper: '#f4ecd6', ink: '#b3261e', metal: '#9aa6b4', floor: '#c9b48a' },
+  dark: { wall: '#151b26', line: '#05070b', wood: '#4d3b22', hole: '#2e2314', paper: '#a9a187', ink: '#8e1e18', metal: '#46515f', floor: '#2a2214' },
+}
+// "The Prop Room" (Ribbon Magician): plum and wood, a lamp in the rafters.
+export const PROPS = {
+  light: { wall: '#ead9e8', line: '#3a2840', wood: '#a47a46', beam: '#8f6a3c', glow: '#ffe08a', brass: '#cfa03a', trunk: '#9a6b34', cloth: '#7c5ea0', floor: '#cdb48f' },
+  dark: { wall: '#1d1424', line: '#08040b', wood: '#4a3418', beam: '#33240f', glow: '#ffc24a', brass: '#a07a28', trunk: '#4d3517', cloth: '#42305a', floor: '#2b2012' },
+}
+// "The Counting House" (Abacus clerk): chalk slate and honey wood.
+export const COUNTING = {
+  light: { wall: '#ebe6d3', line: '#2f3a30', slate: '#3b4d44', chalk: '#f3f1e6', wood: '#8a5a2b', bead: '#d9a845', paper: '#f4ecd6', floor: '#c6b48c' },
+  dark: { wall: '#1a1d16', line: '#060805', slate: '#1c2a24', chalk: '#cfd3c2', wood: '#4d3217', bead: '#a07a28', paper: '#a9a187', floor: '#262015' },
+}
+// "The Letterpress Shop" (Proofreader): ink-stained cream, green-grey iron.
+export const PRESS = {
+  light: { wall: '#e9eadb', line: '#2c3a30', paper: '#fbf8ee', red: '#b3261e', wood: '#a47a46', case: '#c7a86e', type: '#6b7279', metal: '#7e8a86', floor: '#c4b891' },
+  dark: { wall: '#161c18', line: '#050806', paper: '#b8b5a3', red: '#8e1e18', wood: '#4a3418', case: '#5a4727', type: '#3b4044', metal: '#3e4845', floor: '#232016' },
+}
+// "The Coat Check" (Cloakroom Attendant): burgundy and brass.
+export const COAT = {
+  light: { wall: '#f1dfdc', line: '#4a2228', wood: '#8a5a2b', brass: '#cfa03a', coatA: '#6b7a8f', coatB: '#8f6b4a', coatC: '#4f6b57', tag: '#f3e2c0', floor: '#d1b79a' },
+  dark: { wall: '#25100f', line: '#0c0405', wood: '#4a2f16', brass: '#a07a28', coatA: '#323b49', coatB: '#4a3523', coatC: '#27382d', tag: '#a99c80', floor: '#2d1d12' },
+}
+// "The Single-Trunk Stage" (Trunk Conjurer): plum curtains, footlights.
+export const STAGE = {
+  light: { wall: '#e4d9ef', line: '#33204a', curtain: '#8a3f6b', glow: '#ffe08a', trunk: '#9a6b34', brass: '#cfa03a', floor: '#b79a73' },
+  dark: { wall: '#150c1f', line: '#05020a', curtain: '#4a1f3a', glow: '#ffc24a', trunk: '#4d3517', brass: '#a07a28', floor: '#21160f' },
+}

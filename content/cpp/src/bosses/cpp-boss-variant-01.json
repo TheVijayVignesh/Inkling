@@ -2,6 +2,7 @@
   "id": "cpp-boss-variant-01",
   "repoId": "cpp-boss-variant",
   "title": "The Value That Copied Itself Away",
+  "art": "trunk-conjurer",
   "text": "A small program keeps a handle that announces every copy, move and destruction inside a variant. It then assigns the variant to itself, first by copy and then by move, the kind of thing that happens when code does `a = list[i]` and `list[i]` happens to be `a`. After either assignment the handle should be exactly as it was. Instead the log shows the handle being dropped in the middle of the assignment, and the variant then reports that it holds no value at all, although nothing was removed on purpose. At the end of `main` the handle is never dropped a second time, because the variant is empty. Assigning one variant to a different variant works fine.",
   "tracePrompt": "Start at the program's entry point and follow the copy self-assignment until the handle is dropped. Name each function once, in the order the path first enters it. Leave out the code that builds the variants and the printing.",
   "hints": [

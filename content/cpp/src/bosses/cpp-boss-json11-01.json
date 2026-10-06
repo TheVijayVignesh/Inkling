@@ -2,6 +2,7 @@
   "id": "cpp-boss-json11-01",
   "repoId": "cpp-boss-json11",
   "title": "The Proxy Nobody Chose",
+  "art": "cloakroom-attendant",
   "text": "A service checks every config document against a shape before it uses it. The shape for the proxy setting says that `proxy` must be present and `null`, which means \"no proxy, on purpose\". A document with `\"proxy\": null` is accepted and one with `\"proxy\": 8080` is rejected, as expected. But a document that leaves the `proxy` key out altogether is also reported as valid, so the service starts without anyone having made the choice. A shape that asks for a string behaves correctly: leaving that key out is invalid.",
   "tracePrompt": "Start at the program's entry point and end at the lookup that fetches one member of an object by its key. Name each function once, in the order the path first enters it. Leave out string, number and whitespace handling inside the parser, and the error message building.",
   "hints": [

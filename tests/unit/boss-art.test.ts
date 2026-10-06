@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { BOSS_STATES, duration, frameAt, framesOf, type Anim } from '../../src/lib/boss/art/anim';
 import { GENERIC_BOSS, PHANTOM_FINE } from '../../src/lib/boss/art/specs';
 import { BOSS_ART } from '../../src/lib/boss/art';
@@ -47,9 +47,11 @@ describe('every boss artwork', () => {
   const fileOf: Record<string, string> = {
     ronin: 'Ronin', knotmonger: 'Knotmonger', 'unbound-folio': 'Folio', snuffer: 'Snuffer', 'teetering-porter': 'Porter',
     'late-latch': 'Latch', 'keyhole-clerk': 'Clerk', 'twin-conductor': 'Twins', 'short-fuse-metronome': 'Metronome',
+    'stork-archivist': 'Archivist', 'ribbon-magician': 'Magician', 'bracket-abacus': 'Abacus', 'blind-eye-proofreader': 'Proofreader',
+    'cloakroom-attendant': 'Attendant', 'trunk-conjurer': 'Conjurer',
   };
-  it('has ten bosses, each with its own arena, projectile and impact', () => {
-    expect(art).toHaveLength(10);
+  it('has sixteen bosses, each with its own arena, projectile and impact', () => {
+    expect(art).toHaveLength(16);
     for (const key of ['arena', 'projectile', 'impact'] as const) {
       const ids = art.map((a) => (key === 'arena' ? a.arena.id : a.attack[key]));
       expect(new Set(ids).size, key).toBe(art.length);
@@ -65,10 +67,22 @@ describe('every boss artwork', () => {
     }
   });
   it('every boss in the content packs names registered artwork', () => {
-    // C and C++ bosses have no artwork yet (the app falls back to generic art; the art is a separate workstream).
     for (const t of ['js', 'svelte', 'sql']) {
       const pack = JSON.parse(readFileSync(`content/${t}/pack.json`, 'utf8'));
       for (const i of pack.issues) expect(BOSS_ART[i.art], `${t} ${i.id} art ${i.art}`).toBeDefined();
     }
+  });
+  it('the six C and C++ boss Issues name their own registered, distinct artwork', () => {
+    const ids: string[] = [];
+    for (const t of ['c', 'cpp']) {
+      for (const f of readdirSync(`content/${t}/src/bosses`).filter((n) => n.endsWith('.json'))) {
+        const issue = JSON.parse(readFileSync(`content/${t}/src/bosses/${f}`, 'utf8'));
+        expect(BOSS_ART[issue.art], `${issue.id} art ${issue.art}`).toBeDefined();
+        expect(issue.art).not.toBe('generic');
+        ids.push(issue.art);
+      }
+    }
+    expect(ids).toHaveLength(6);
+    expect(new Set(ids).size).toBe(6);
   });
 });

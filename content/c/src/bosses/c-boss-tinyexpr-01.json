@@ -2,6 +2,7 @@
   "id": "c-boss-tinyexpr-01",
   "repoId": "c-boss-tinyexpr",
   "title": "The Parentheses That Lost Their Sign",
+  "art": "bracket-abacus",
   "text": "A small calculator library can be built so that `^` groups from the right, the way mathematicians read it: `2^3^2` is `2^(3^2)`. In that mode `-2^2` correctly gives -4, because the minus applies to the whole `2^2`. But a minus (or a `!`) written inside parentheses is treated the same way: `(-2)^2` prints -4 instead of 4, `(-1)^0` and `(-5)^0` print -1 instead of 1, `(!0)^0` prints 0 instead of 1, and chains such as `2^-3^4` come out wrong too. The driver lists each expression beside the value worked out by hand. Without the right-to-left mode the same expressions are fine.",
   "tracePrompt": "Start at the program's entry point and end at the function that reads a number or a parenthesised group. Name each function once, in the order the path first enters it. Leave out token reading, evaluation, optimisation and freeing.",
   "hints": [
