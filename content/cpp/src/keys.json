@@ -61,6 +61,51 @@
       "std": "c++23",
       "output": "44 -2 -1\n"
     },
+    "cpp-s1-copy-a": {
+      "code": "67d810195718",
+      "std": "c++23",
+      "output": "2 7\n"
+    },
+    "cpp-s1-copy-b": {
+      "code": "760b32d06ae4",
+      "std": "c++23",
+      "output": "3\n"
+    },
+    "cpp-s1-copy-d": {
+      "code": "527821aa29c0",
+      "std": "c++23",
+      "output": "C A C T C \n"
+    },
+    "cpp-s1-copy-f": {
+      "code": "cacfa607a663",
+      "std": "c++23",
+      "output": "1 9\n"
+    },
+    "cpp-s1-exception-safety-a": {
+      "code": "ffc13c67285d",
+      "std": "c++23",
+      "output": "2 6\n"
+    },
+    "cpp-s1-exception-safety-c": {
+      "code": "bbe8a46c3c79",
+      "std": "c++23",
+      "output": "0101 1\n"
+    },
+    "cpp-s1-exceptions-a": {
+      "code": "2e813bad0781",
+      "std": "c++23",
+      "output": "08 18 28 \n"
+    },
+    "cpp-s1-exceptions-b": {
+      "code": "e03a0414ccae",
+      "std": "c++23",
+      "output": "-4 0 0\n"
+    },
+    "cpp-s1-exceptions-e": {
+      "code": "e1b21e2d0a61",
+      "std": "c++23",
+      "output": "3 -1 zero divisor\n"
+    },
     "cpp-s1-from-java-python-a": {
       "code": "757a0a9d87b9",
       "std": "c++23",
@@ -70,6 +115,46 @@
       "code": "fa0a5a00d5e1",
       "std": "c++23",
       "output": "8\n"
+    },
+    "cpp-s1-inheritance-a": {
+      "code": "c365bf763996",
+      "std": "c++23",
+      "output": "A B C | ~C ~B ~A "
+    },
+    "cpp-s1-inheritance-c": {
+      "code": "7d26ae29e50b",
+      "std": "c++23",
+      "output": "3 0 0\n"
+    },
+    "cpp-s1-lifetime-a": {
+      "code": "aa3972ef11d3",
+      "std": "c++23",
+      "output": "+p +q -q mid -p \n"
+    },
+    "cpp-s1-lifetime-d": {
+      "code": "e01d68cb211a",
+      "std": "c++23",
+      "output": "105 5 1\n"
+    },
+    "cpp-s1-move-a": {
+      "code": "ecd5e62b7bf3",
+      "std": "c++23",
+      "output": "0 5\n"
+    },
+    "cpp-s1-move-b": {
+      "code": "874ac07a0c52",
+      "std": "c++23",
+      "output": "move copy copy \n"
+    },
+    "cpp-s1-move-d": {
+      "code": "de2a8715df4d",
+      "std": "c++23",
+      "output": "move 2\n"
+    },
+    "cpp-s1-move-f": {
+      "code": "931a577c5536",
+      "std": "c++23",
+      "output": "copy move \n"
     },
     "cpp-s1-overloading-a": {
       "code": "491d19b982aa",
@@ -116,6 +201,21 @@
       "std": "c++23",
       "output": "a? b? \n"
     },
+    "cpp-s1-smart-pointers-a": {
+      "code": "ceca2c435eb1",
+      "std": "c++23",
+      "output": "on1 on2 inner off2 outer\noff1 "
+    },
+    "cpp-s1-smart-pointers-c": {
+      "code": "f4c8411b3c4b",
+      "std": "c++23",
+      "output": "2 1 7\n"
+    },
+    "cpp-s1-smart-pointers-e": {
+      "code": "7ee3f758e603",
+      "std": "c++23",
+      "output": "2 3 1 5\n"
+    },
     "cpp-s1-streams-a": {
       "code": "e371acf332ec",
       "std": "c++23",
@@ -155,6 +255,26 @@
       "code": "fe80e5965954",
       "std": "c++23",
       "output": "10 20 2\n"
+    },
+    "cpp-s1-virtual-a": {
+      "code": "d6c148f67c8d",
+      "std": "c++23",
+      "output": "4 0 0\n"
+    },
+    "cpp-s1-virtual-b": {
+      "code": "6038db7cf143",
+      "std": "c++23",
+      "output": "start ~Leaf ~Mid ~Base end\n"
+    },
+    "cpp-s1-virtual-d": {
+      "code": "4fb351cec7fc",
+      "std": "c++23",
+      "output": "B D B \n"
+    },
+    "cpp-s1-virtual-f": {
+      "code": "cbcf7d43b1da",
+      "std": "c++23",
+      "output": "2 3\n"
     }
   }
 }

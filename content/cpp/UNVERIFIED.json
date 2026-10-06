@@ -1,0 +1,17 @@
+[
+  {
+    "id": "cpp-s1-exceptions-f",
+    "docs": "https://en.cppreference.com/w/cpp/language/catch",
+    "claim": "When an exception is thrown from a try block, the handlers in the sequence are tried in order of appearance to match the exception; a handler for a derived class placed after one for its base class can never be executed."
+  },
+  {
+    "id": "cpp-s1-exception-safety-d",
+    "docs": "https://en.cppreference.com/w/cpp/error/terminate",
+    "claim": "std::terminate is called when a function directly invoked by the exception handling mechanism while handling an exception that has not yet been caught exits via an exception, for example a destructor of some local object."
+  },
+  {
+    "id": "cpp-s1-exception-safety-e",
+    "docs": "https://en.cppreference.com/w/cpp/error/terminate",
+    "claim": "std::terminate is called when a noexcept specification is violated."
+  }
+]

@@ -119,6 +119,95 @@
       ],
       "stage": 1,
       "chapter": 1
+    },
+    {
+      "id": "cpp-copy",
+      "language": "cpp",
+      "title": "Copying: copy constructor, assignment and the rule of three",
+      "prerequisites": [
+        "cpp-conversions"
+      ],
+      "stage": 1,
+      "chapter": 2,
+      "buildsOn": [
+        "cpp-raii"
+      ]
+    },
+    {
+      "id": "cpp-move",
+      "language": "cpp",
+      "title": "Moving: std::move, noexcept and the rule of five",
+      "prerequisites": [
+        "cpp-copy"
+      ],
+      "stage": 1,
+      "chapter": 2
+    },
+    {
+      "id": "cpp-smart-pointers",
+      "language": "cpp",
+      "title": "Smart pointers: unique_ptr, shared_ptr and weak_ptr",
+      "prerequisites": [
+        "cpp-move"
+      ],
+      "stage": 1,
+      "chapter": 2
+    },
+    {
+      "id": "cpp-lifetime",
+      "language": "cpp",
+      "title": "Lifetime: dangling, temporaries and invalidation",
+      "prerequisites": [
+        "cpp-smart-pointers"
+      ],
+      "stage": 1,
+      "chapter": 2
+    },
+    {
+      "id": "cpp-inheritance",
+      "language": "cpp",
+      "title": "Inheritance and composition",
+      "prerequisites": [
+        "cpp-lifetime"
+      ],
+      "stage": 1,
+      "chapter": 3
+    },
+    {
+      "id": "cpp-virtual",
+      "language": "cpp",
+      "title": "virtual functions and the object model",
+      "prerequisites": [
+        "cpp-inheritance"
+      ],
+      "stage": 1,
+      "chapter": 3
+    },
+    {
+      "id": "cpp-exceptions",
+      "language": "cpp",
+      "title": "Errors: exceptions (read) and error codes, optional, expected",
+      "prerequisites": [
+        "cpp-virtual"
+      ],
+      "stage": 1,
+      "chapter": 3,
+      "buildsOn": [
+        "cpp-raii"
+      ]
+    },
+    {
+      "id": "cpp-exception-safety",
+      "language": "cpp",
+      "title": "Exception safety, noexcept and rollback",
+      "prerequisites": [
+        "cpp-exceptions"
+      ],
+      "stage": 1,
+      "chapter": 3,
+      "buildsOn": [
+        "cpp-move"
+      ]
     }
   ],
   "lessons": [
@@ -1756,6 +1845,1132 @@
           "url": "https://en.cppreference.com/w/cpp/utility/to_underlying"
         }
       ]
+    },
+    {
+      "id": "cpp-lesson-copy",
+      "conceptId": "cpp-copy",
+      "mentalModel": "T b = a makes an independent copy (Java and Python alias, C++ copies). The copy constructor builds a new object, the copy assignment overwrites an existing one, and the compiler's versions copy members one by one, so a raw pointer is copied shallow. A class that owns a resource needs destructor, copy constructor and copy assignment together (rule of three); copy-and-swap makes assignment safe.",
+      "snippet": "#include <iostream>\nclass Cell {\n public:\n  explicit Cell(int v) : p_(new int(v)) {}\n  Cell(const Cell& o) : p_(new int(*o.p_)) {}\n  Cell& operator=(const Cell& o) { *p_ = *o.p_; return *this; }\n  ~Cell() { delete p_; }\n  int get() const { return *p_; }\n  void set(int v) { *p_ = v; }\n private:\n  int* p_;\n};\nint main() {\n  Cell a(1);\n  Cell b = a;\n  b.set(5);\n  std::cout << a.get() << ' ' << b.get() << '\\n';\n}",
+      "gotcha": "Never keep the compiler's copy for a class that owns a raw pointer: it compiles and runs, then double-frees. Write all three of destructor, copy constructor and copy assignment, or hold members that copy themselves.",
+      "questionIds": [
+        "cpp-s1-copy-a",
+        "cpp-s1-copy-b",
+        "cpp-s1-copy-c",
+        "cpp-s1-copy-d",
+        "cpp-s1-copy-e",
+        "cpp-s1-copy-f",
+        "cpp-s1-copy-g"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "1 5\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Every `copy` message comes from the copy constructor. How many times does this program print it?",
+          "code": "#include <iostream>\nstruct T {\n  T() = default;\n  T(const T&) { std::cout << \"copy \"; }\n};\nvoid byValue(T) {}\nvoid byRef(const T&) {}\nint main() {\n  T a;\n  T b = a;\n  byValue(a);\n  byRef(a);\n  std::cout << '\\n';\n}",
+          "choices": [
+            "once",
+            "twice",
+            "three times"
+          ],
+          "correct": 1,
+          "reveal": "`T b = a;` builds a new object from `a`, a copy. `byValue(a)` copies `a` into the parameter. `byRef` binds a reference to `a` itself, so nothing is copied."
+        },
+        {
+          "kind": "explain",
+          "title": "What a copy is",
+          "text": "In C++ `T b = a;` makes a second, independent object with the same value. Changing `b` never changes `a`, for ints, structs, strings and vectors alike. Coming from Java or Python: `b = a` there copies a reference, so both names reach one object; here it copies the object. To get aliasing in C++ you must ask for it, with a reference or a pointer. Passing an argument by value, returning by value and `v.push_back(x)` all make copies too.",
+          "code": "#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> a = {1, 2, 3};\n  std::vector<int> b = a;\n  b[0] = 9;\n  std::cout << a[0] << ' ' << b[0] << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 9\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The copy constructor and copy assignment",
+          "text": "Two special member functions define a copy. The copy constructor `T(const T&)` builds a new object from an existing one. The copy assignment operator `T& operator=(const T&)` overwrites an object that already exists. `T b = a;` and `T b(a);` call the constructor, even with an `=` sign; `b = a;` on an existing `b` calls the assignment. If you write neither, the compiler writes both and copies each member in turn.",
+          "code": "#include <iostream>\nstruct L {\n  L() { std::cout << \"make \"; }\n  L(const L&) { std::cout << \"copy \"; }\n  L& operator=(const L&) {\n    std::cout << \"assign \";\n    return *this;\n  }\n};\nint main() {\n  L a;\n  L b = a;\n  L c;\n  c = a;\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "make copy make assign \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The default copy is shallow",
+          "text": "The compiler's copy copies each member, and copying a pointer copies the address, not the thing it points at. After `Slot b = a;` both objects hold the same pointer, so a write through one shows in the other. In the sample nothing frees the block, to keep it safe. Give the class a destructor that does `delete p_` and both objects would delete the same block: a double free, undefined behaviour, the bug from the C track, now inside a class. Not run here.",
+          "code": "#include <iostream>\nclass Slot {\n public:\n  explicit Slot(int v) : p_(new int(v)) {}\n  int get() const { return *p_; }\n  void set(int v) { *p_ = v; }\n private:\n  int* p_;\n};\nint main() {\n  Slot a(1);\n  Slot b = a;\n  b.set(5);\n  std::cout << a.get() << ' ' << b.get() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "5 5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The rule of three",
+          "text": "A class that owns a resource needs a destructor to release it, a copy constructor that makes a new resource, and a copy assignment that copies into the existing one. If you write one of the three you almost certainly need all three: the rule of three. Below, `Cell` owns one heap `int`. The copy constructor allocates a fresh `int` holding the same value, so the copies are independent. Copying the value in `operator=` is also safe when you write `a = a`.",
+          "code": "#include <iostream>\nclass Cell {\n public:\n  explicit Cell(int v) : p_(new int(v)) {}\n  Cell(const Cell& o) : p_(new int(*o.p_)) {}\n  Cell& operator=(const Cell& o) { *p_ = *o.p_; return *this; }\n  ~Cell() { delete p_; }\n  int get() const { return *p_; }\n  void set(int v) { *p_ = v; }\n private:\n  int* p_;\n};\nint main() {\n  Cell a(1);\n  Cell b = a;\n  b.set(5);\n  std::cout << a.get() << ' ' << b.get() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Copy-and-swap, and by value or const&",
+          "text": "When assignment must replace a whole resource, take the parameter by value: the copy is made before anything is touched, then `std::swap` the pointers and the parameter's destructor frees the old resource. This is copy-and-swap, and it handles `a = a` and a failed copy without special code. The same by-value rule explains parameters: pass cheap types (`int`, `double`) by value and big ones by `const&` so no copy happens, unless the function needs its own copy anyway.",
+          "code": "#include <iostream>\n#include <utility>\nclass Cell {\n public:\n  explicit Cell(int v) : p_(new int(v)) {}\n  Cell(const Cell& o) : p_(new int(*o.p_)) {}\n  Cell& operator=(Cell o) { std::swap(p_, o.p_); return *this; }\n  ~Cell() { delete p_; }\n  int get() const { return *p_; }\n private:\n  int* p_;\n};\nint main() {\n  Cell a(1), b(2);\n  b = a;\n  Cell& r = b;\n  b = r;\n  std::cout << a.get() << ' ' << b.get() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 1\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the copy: `b` is built from `a` with its own `int`, `b.set(5)` changes only that one, and `a` still holds 1. It prints `1 5`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 5\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Never leave the compiler's copy in place for a class that holds a raw owning pointer: it compiles, runs, and double-frees at scope exit. Either write all three, or (better) hold a `std::string`, `std::vector` or smart pointer so the compiler's copy is already correct, as the next two lessons show. In older code you will see the copy operations declared `private` and left undefined to forbid copying; `= delete` is the modern spelling."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`T b = a;` makes an independent copy; Java and Python alias, C++ copies unless you use a reference or pointer.",
+            "The copy constructor builds a new object, the copy assignment overwrites an existing one.",
+            "The compiler's copy copies pointers, not what they point at: shallow, and a double free once a destructor deletes.",
+            "Rule of three: destructor, copy constructor and copy assignment come together; copy-and-swap makes assignment safe."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Copy constructors",
+          "url": "https://en.cppreference.com/w/cpp/language/copy_constructor"
+        },
+        {
+          "title": "cppreference: Copy assignment operator",
+          "url": "https://en.cppreference.com/w/cpp/language/copy_assignment"
+        },
+        {
+          "title": "cppreference: Rule of three/five/zero",
+          "url": "https://en.cppreference.com/w/cpp/language/rule_of_three"
+        },
+        {
+          "title": "C++ Core Guidelines: C.20: if you can avoid defining default operations, do",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rc-zero"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-move",
+      "conceptId": "cpp-move",
+      "mentalModel": "A move constructor T(T&&) steals the contents of an object that is about to be discarded and leaves it destructible; std::move is only a cast to T&& that lets a move overload be chosen, and a const source is copied. Mark moves noexcept, or a normal-build std::vector copies on growth (libc++ with exceptions off, as here, moves anyway). Prefer the rule of zero, else write all five; return locals by name, take sink parameters by value.",
+      "snippet": "#include <iostream>\n#include <utility>\nclass Cell {\n public:\n  explicit Cell(int v) : p_(new int(v)) {}\n  Cell(Cell&& o) noexcept : p_(std::exchange(o.p_, nullptr)) {}\n  ~Cell() { delete p_; }\n  bool empty() const { return p_ == nullptr; }\n private:\n  int* p_;\n};\nint main() {\n  Cell a(4);\n  Cell b = std::move(a);\n  std::cout << a.empty() << ' ' << b.empty() << '\\n';\n}",
+      "gotcha": "Do not read a moved-from std::string or vector expecting its old value: it is valid but unspecified. Moving a const object or an int just copies.",
+      "questionIds": [
+        "cpp-s1-move-a",
+        "cpp-s1-move-b",
+        "cpp-s1-move-c",
+        "cpp-s1-move-d",
+        "cpp-s1-move-e",
+        "cpp-s1-move-f",
+        "cpp-s1-move-g",
+        "cpp-s1-move-h"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "1 0\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\n#include <utility>\nstruct T {\n  T() {}\n  T(const T&) { std::cout << \"copy \"; }\n  T(T&&) { std::cout << \"move \"; }\n};\nT make() { return T(); }\nint main() {\n  T a = make();\n  T b = a;\n  T c = std::move(b);\n  std::cout << '\\n';\n}",
+          "choices": [
+            "copy move",
+            "move copy move",
+            "copy copy move"
+          ],
+          "correct": 0,
+          "reveal": "`make()` constructs its result straight into `a`: no copy and no move. `T b = a;` copies, because `a` is a named object. `std::move(b)` lets the compiler pick the move constructor `T(T&&)`."
+        },
+        {
+          "kind": "explain",
+          "title": "Moving: steal instead of copy",
+          "text": "Copying a big owner is expensive. A move constructor `T(T&&)` takes the contents of an object that is about to be thrown away: it copies the pointer and leaves the source empty. `T&&` is an rvalue reference, which binds to temporaries and to objects marked with `std::move`. The source stays a valid object whose destructor still runs, so a move must leave it destructible: `std::exchange(x, y)` sets `x` to `y` and returns the old `x`, which makes this a one-liner.",
+          "code": "#include <iostream>\n#include <utility>\nclass Cell {\n public:\n  explicit Cell(int v) : p_(new int(v)) {}\n  Cell(Cell&& o) noexcept : p_(std::exchange(o.p_, nullptr)) {}\n  ~Cell() { delete p_; }\n  bool empty() const { return p_ == nullptr; }\n private:\n  int* p_;\n};\nint main() {\n  Cell a(4);\n  Cell b = std::move(a);\n  std::cout << a.empty() << ' ' << b.empty() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 0\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "std::move is only a cast",
+          "text": "`std::move(x)` moves nothing. It is a cast to `T&&` that tells overload resolution \"this object may be emptied\", so a move constructor or move assignment can be chosen. Whether anything moves depends on those functions. A `const` object cannot be emptied: `std::move` of a const object gives a `const T&&`, which cannot bind to `T&&`, so the copy constructor runs. Using the source afterwards: the standard library leaves its moved-from objects valid but unspecified, so assign to them or destroy them, and do not rely on their value.",
+          "code": "#include <iostream>\n#include <utility>\nstruct M {\n  M() {}\n  M(const M&) { std::cout << \"copy \"; }\n  M(M&&) { std::cout << \"move \"; }\n};\nint main() {\n  M a;\n  M b = a;\n  M c = std::move(a);\n  const M k;\n  M d = std::move(k);\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "copy move copy \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Move assignment and noexcept",
+          "text": "Move assignment `T& operator=(T&&)` does the same for an existing object. Mark both move operations `noexcept`, a promise that they do not throw (Chapter 3 covers it fully). The standard library checks that promise: when a `std::vector` grows it relocates its elements, and in a normal build it moves them only if the move is `noexcept`, otherwise it copies so a failure cannot lose data. This runner has exceptions off, so libc++ moves both types below; the trait `is_nothrow_move_constructible_v` is what the library asks.",
+          "code": "#include <iostream>\n#include <type_traits>\n#include <vector>\nstruct A { A() {} A(A&&) noexcept {} };\nstruct B {\n  B() {}\n  B(const B&) { std::cout << \"b-copy \"; }\n  B(B&&) { std::cout << \"b-move \"; }\n};\nint main() {\n  std::cout << std::is_nothrow_move_constructible_v<A>;\n  std::cout << std::is_nothrow_move_constructible_v<B> << ' ';\n  std::vector<B> v;\n  v.reserve(1);\n  v.emplace_back();\n  v.emplace_back();\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "10 b-move \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Rule of zero, rule of five",
+          "text": "Declaring a destructor, copy constructor or copy assignment stops the compiler writing the move operations, and a move request then quietly falls back to copying. The rule of five says: if you write any of the five (destructor, copy and move constructor, copy and move assignment), consider all five. The better rule of zero: write none, and hold members that already manage themselves (`std::string`, `std::vector`, smart pointers), so the compiler's versions are right. Here `Plain` has no destructor and moves; `Loud` declares one and copies.",
+          "code": "#include <iostream>\n#include <utility>\nstruct Tag {\n  Tag() {}\n  Tag(const Tag&) { std::cout << \"copy \"; }\n  Tag(Tag&&) { std::cout << \"move \"; }\n};\nstruct Plain { Tag t; };\nstruct Loud {\n  Tag t;\n  ~Loud() {}\n};\nint main() {\n  Plain p;\n  Plain q = std::move(p);\n  Loud l;\n  Loud m = std::move(l);\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "move copy \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Returning, eliding and sink parameters",
+          "text": "Return a local by name (`return t;`) and the compiler already treats it as movable; `return std::move(t);` is worse, because it blocks the optimisation that builds the result in place (clang warns). Since C++17, returning a temporary, `return T();`, is guaranteed to copy and move nothing. A sink parameter takes its argument by value because the function keeps it: callers pass a copy, a move or a temporary, and the function moves from it once, on its last use.",
+          "code": "#include <iostream>\n#include <utility>\n#include <vector>\nstruct T {\n  T() {}\n  T(const T&) { std::cout << \"copy \"; }\n  T(T&&) { std::cout << \"move \"; }\n};\nT fresh() { return T(); }\nvoid keep(std::vector<T>& v, T t) { v.push_back(std::move(t)); }\nint main() {\n  std::vector<T> v;\n  v.reserve(4);\n  T a;\n  keep(v, a);\n  keep(v, fresh());\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "copy move move \n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch `std::move`: it is only a cast, so `Cell b = std::move(a);` runs the move constructor, which takes the pointer and leaves `a` empty. It prints `1 0`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 0\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Never read a moved-from object expecting its old value: a moved-from `std::string` or `std::vector` is valid but unspecified, so only call functions that need no precondition, such as `clear()`, assignment or `empty()`. Moving a `const` object, or an `int`, just copies. Coming from Java or Python: nothing moves behind your back from a named variable; you ask with `std::move`. In older code, `auto_ptr` copied by moving (removed in C++17) and `swap` tricks stood in for moves."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`T(T&&)` and `operator=(T&&)` steal from an object that is about to be discarded and leave it destructible.",
+            "`std::move` is a cast to `T&&`; it moves nothing itself, and a `const` source is copied.",
+            "Mark move operations `noexcept`, or a normal-build `std::vector` copies on growth; prefer the rule of zero, else write all five.",
+            "Return locals by name and temporaries directly; take sink parameters by value and `std::move` them once."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: std::move",
+          "url": "https://en.cppreference.com/w/cpp/utility/move"
+        },
+        {
+          "title": "cppreference: Move constructors",
+          "url": "https://en.cppreference.com/w/cpp/language/move_constructor"
+        },
+        {
+          "title": "cppreference: Copy elision",
+          "url": "https://en.cppreference.com/w/cpp/language/copy_elision"
+        },
+        {
+          "title": "C++ Core Guidelines: C.66: make move operations noexcept",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rc-move-noexcept"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-smart-pointers",
+      "conceptId": "cpp-smart-pointers",
+      "mentalModel": "std::unique_ptr owns one object and deletes it at scope end; it is move-only, so ownership transfers with std::move and factories return it. A unique_ptr by value means \"I own it\", while a raw T* or T& parameter only looks. Custom deleters wrap C handles, shared_ptr shares by reference count, and a weak_ptr (read with lock()) breaks shared_ptr cycles.",
+      "snippet": "#include <iostream>\n#include <memory>\nstruct Res {\n  explicit Res(int n) : n_(n) { std::cout << \"open\" << n_ << ' '; }\n  ~Res() { std::cout << \"close\" << n_ << ' '; }\n  int n_;\n};\nstd::unique_ptr<Res> make(int n) { return std::make_unique<Res>(n); }\nint main() {\n  auto a = make(2);\n  auto b = std::move(a);\n  std::cout << (a ? \"full \" : \"empty \") << (b ? \"full\" : \"empty\") << '\\n';\n}",
+      "gotcha": "Keep raw new and delete out of application code. Pass T& or T* to functions that only use the object, keep shared_ptr for genuinely shared ownership, and never build two owning pointers from one raw pointer.",
+      "questionIds": [
+        "cpp-s1-smart-pointers-a",
+        "cpp-s1-smart-pointers-b",
+        "cpp-s1-smart-pointers-c",
+        "cpp-s1-smart-pointers-d",
+        "cpp-s1-smart-pointers-e",
+        "cpp-s1-smart-pointers-f",
+        "cpp-s1-smart-pointers-g",
+        "cpp-s1-smart-pointers-h"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "open2 empty full\nclose2 "
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\n#include <memory>\nstruct Res {\n  explicit Res(int n) : n_(n) { std::cout << \"open\" << n_ << ' '; }\n  ~Res() { std::cout << \"close\" << n_ << ' '; }\n  int n_;\n};\nint main() {\n  auto p = std::make_unique<Res>(1);\n  std::cout << \"work \";\n}",
+          "choices": [
+            "open1 work",
+            "open1 work close1",
+            "work open1 close1"
+          ],
+          "correct": 1,
+          "reveal": "The `unique_ptr` owns the `Res` and is an ordinary local: when `main` ends, its destructor deletes the object. No `delete` appears anywhere in the program."
+        },
+        {
+          "kind": "explain",
+          "title": "unique_ptr: one owner, released automatically",
+          "text": "A `std::unique_ptr<T>` (header `<memory>`) owns one heap object and deletes it when the pointer itself is destroyed. `std::make_unique<T>(args)` builds the object and returns the pointer, so you never write `new`. Use `->` and `*` like a raw pointer. It costs no more than a raw pointer. Rule: code you write uses smart pointers for ownership and keeps raw `new` and `delete` inside the few classes (such as the `Cell` of the last lessons) that exist to manage memory.",
+          "code": "#include <iostream>\n#include <memory>\nstruct Res {\n  explicit Res(int n) : n_(n) { std::cout << \"open\" << n_ << ' '; }\n  ~Res() { std::cout << \"close\" << n_ << ' '; }\n  int n_;\n};\nvoid use() {\n  auto p = std::make_unique<Res>(1);\n  std::cout << \"using \" << p->n_ << ' ';\n}\nint main() {\n  use();\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "open1 using 1 close1 \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Move-only: ownership moves, it is never copied",
+          "text": "Two owners of one object would delete it twice, so `unique_ptr` has no copy: `auto b = a;` does not compile. Ownership moves with `std::move`, and the source becomes empty, a null pointer, which for `unique_ptr` is fully specified. Returning a `unique_ptr` from a function hands ownership to the caller, with no `std::move` needed. This makes factories safe: the return type says \"you own this\". A pointer tests as `false` when empty.",
+          "code": "#include <iostream>\n#include <memory>\nstruct Res {\n  explicit Res(int n) : n_(n) { std::cout << \"open\" << n_ << ' '; }\n  ~Res() { std::cout << \"close\" << n_ << ' '; }\n  int n_;\n};\nstd::unique_ptr<Res> make(int n) { return std::make_unique<Res>(n); }\nint main() {\n  auto a = make(2);\n  auto b = std::move(a);\n  std::cout << (a ? \"full \" : \"empty \") << (b ? \"full\" : \"empty\") << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "open2 empty full\nclose2 "
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Owning versus observing",
+          "text": "The type tells who is responsible. A `unique_ptr` parameter taken by value means \"I take ownership\"; the caller must `std::move` into it. A raw `T*` or a `T&` parameter means \"I only look\": it must never `delete` it or keep it past the call. `p.get()` hands out a raw pointer while `p` keeps ownership. `p.release()` gives up ownership without deleting, so you now own the raw pointer: avoid it. `p.reset()` deletes now and leaves `p` empty.",
+          "code": "#include <iostream>\n#include <memory>\nstruct Res {\n  explicit Res(int n) : n_(n) { std::cout << \"open\" << n_ << ' '; }\n  ~Res() { std::cout << \"close\" << n_ << ' '; }\n  int n_;\n};\nvoid show(const Res* r) { std::cout << \"see\" << r->n_ << ' '; }\nvoid take(std::unique_ptr<Res> r) { std::cout << \"took\" << r->n_ << ' '; }\nint main() {\n  auto p = std::make_unique<Res>(3);\n  show(p.get());\n  take(std::move(p));\n  std::cout << (p ? \"has\" : \"none\") << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "open3 see3 took3 close3 none\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Custom deleters and arrays",
+          "text": "A `unique_ptr` can run any cleanup, not just `delete`: give it a second template argument, the deleter. This wraps a C handle (`fopen`/`fclose`, `malloc`/`free`) in RAII. The sample uses a stand-in C-style pair of functions, because this runner has no files. `unique_ptr<int[]>` owns an array and calls `delete[]`, but a `std::vector` is almost always better. In older code you will see `std::auto_ptr`, a pre-C++11 type that \"copied\" by moving; it was removed in C++17.",
+          "code": "#include <iostream>\n#include <memory>\nstruct Handle { int id; };\nHandle* h_open(int id) { std::cout << \"open\" << id << ' '; return new Handle{id}; }\nvoid h_close(Handle* h) { std::cout << \"close\" << h->id << ' '; delete h; }\nint main() {\n  std::unique_ptr<Handle, decltype(&h_close)> h(h_open(7), &h_close);\n  auto arr = std::make_unique<int[]>(3);\n  arr[1] = 4;\n  std::cout << arr[0] + arr[1] << ' ';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "open7 4 close7 "
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "shared_ptr: shared ownership by counting",
+          "text": "`std::shared_ptr<T>` can be copied. Every copy shares the object and a reference count; the object is deleted when the last owner goes. `use_count()` shows the count. `std::make_shared<T>(args)` allocates the object and its count together. The count update is thread-safe; the object itself is not. Reach for it only when ownership is truly shared, with no single natural owner; otherwise `unique_ptr` is cheaper and clearer. Coming from Java or Python: `shared_ptr` is the closest thing to their references, but the count is visible and the object dies at a known moment.",
+          "code": "#include <iostream>\n#include <memory>\nint main() {\n  auto a = std::make_shared<int>(10);\n  std::cout << a.use_count() << ' ';\n  {\n    auto b = a;\n    std::cout << a.use_count() << ' ';\n  }\n  std::cout << a.use_count() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 2 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "weak_ptr breaks cycles",
+          "text": "If two objects hold `shared_ptr`s to each other, neither count ever reaches zero and neither is freed: a leak. A `std::weak_ptr` observes without counting. To use it, call `lock()`: you get a `shared_ptr`, empty if the object is already gone. The owning direction (a list's `next`) uses `shared_ptr`; the back-pointer (`prev`) uses `weak_ptr`. In the sample, `a` and `b` are both freed at the end. With `prev` as a `shared_ptr` the program would print only `a`, and nothing would be freed.",
+          "code": "#include <iostream>\n#include <memory>\nstruct Node {\n  explicit Node(const char* n) : name(n) {}\n  ~Node() { std::cout << \"free \" << name << ' '; }\n  const char* name;\n  std::shared_ptr<Node> next;\n  std::weak_ptr<Node> prev;\n};\nint main() {\n  auto a = std::make_shared<Node>(\"a\");\n  auto b = std::make_shared<Node>(\"b\");\n  a->next = b;\n  b->prev = a;\n  std::cout << b->prev.lock()->name << ' ';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "a free a free b "
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the ownership move: `make(2)` builds the `Res`, `std::move(a)` hands it to `b`, `a` is now empty and the object closes when `b` ends. It prints `open2 empty full` and then `close2`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "open2 empty full\nclose2 "
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A smart pointer is not a licence to wrap everything: pass `T&` or `T*` to functions that only use the object, and keep `shared_ptr` for genuinely shared ownership. Never make two owning pointers from one raw pointer (`shared_ptr<T>(raw)` twice): each deletes it. In older code you will see raw `new` and `delete` and `auto_ptr`; Chapter 2 code should show neither."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`std::unique_ptr` owns one object, deletes it at scope end, and is move-only; build it with `std::make_unique`.",
+            "A `unique_ptr` by value means \"I own it\"; a raw `T*` or `T&` parameter only looks and never deletes.",
+            "A custom deleter wraps a C handle; `shared_ptr` shares by reference count.",
+            "A `shared_ptr` cycle leaks; the back-pointer is a `weak_ptr`, read with `lock()`."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: std::unique_ptr",
+          "url": "https://en.cppreference.com/w/cpp/memory/unique_ptr"
+        },
+        {
+          "title": "cppreference: std::shared_ptr",
+          "url": "https://en.cppreference.com/w/cpp/memory/shared_ptr"
+        },
+        {
+          "title": "cppreference: std::weak_ptr",
+          "url": "https://en.cppreference.com/w/cpp/memory/weak_ptr"
+        },
+        {
+          "title": "C++ Core Guidelines: R.20: use unique_ptr or shared_ptr to represent ownership",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rr-owner"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-lifetime",
+      "conceptId": "cpp-lifetime",
+      "mentalModel": "An object lives from the end of its initialisation to the start of its destructor; a pointer or reference to it afterwards dangles, and using it is undefined behaviour. A temporary dies at the end of the full expression unless it is bound directly to a const& or &&. Views, c_str() pointers and iterators borrow; vector growth invalidates all of them and erase invalidates from the erased element on.",
+      "snippet": "#include <iostream>\nstruct Tag {\n  explicit Tag(char c) : c_(c) { std::cout << '+' << c_ << ' '; }\n  ~Tag() { std::cout << '-' << c_ << ' '; }\n  char c_;\n};\nint main() {\n  Tag('x');\n  const Tag& r = Tag('y');\n  std::cout << \"mid \" << r.c_ << ' ';\n}",
+      "gotcha": "A dangling read often appears to work, and a debug build can hide a bug a release build shows. Ask of every reference and pointer: what object does it name, and when does that object end?",
+      "questionIds": [
+        "cpp-s1-lifetime-a",
+        "cpp-s1-lifetime-b",
+        "cpp-s1-lifetime-c",
+        "cpp-s1-lifetime-d",
+        "cpp-s1-lifetime-e",
+        "cpp-s1-lifetime-f",
+        "cpp-s1-lifetime-g",
+        "cpp-s1-lifetime-h"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "+x -x +y mid y -y "
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\nstruct Tag {\n  explicit Tag(char c) : c_(c) { std::cout << '+' << c_ << ' '; }\n  ~Tag() { std::cout << '-' << c_ << ' '; }\n  char c_;\n};\nint main() {\n  {\n    Tag a('a');\n    std::cout << \"in \";\n  }\n  std::cout << \"out\\n\";\n}",
+          "choices": [
+            "+a in -a out",
+            "+a in out -a",
+            "in +a -a out"
+          ],
+          "correct": 0,
+          "reveal": "`a` is destroyed at the closing brace of its block, before `out` is printed."
+        },
+        {
+          "kind": "explain",
+          "title": "Lifetime and dangling",
+          "text": "An object's lifetime starts when its initialisation finishes and ends when its destructor starts (or its storage is freed). A pointer or reference to an object that has ended is dangling, and using it is undefined behaviour: on this runner it usually still reads the old bytes, which is not a guarantee. The classic ways to get one: returning a reference or pointer to a local, keeping a pointer to an object from an inner block, storing `s.c_str()` or a `string_view` after `s` changes or dies. Coming from Java or Python: a garbage collector keeps anything referenced alive; C++ does not.",
+          "code": "#include <iostream>\nstruct Tag {\n  explicit Tag(char c) : c_(c) { std::cout << '+' << c_ << ' '; }\n  ~Tag() { std::cout << '-' << c_ << ' '; }\n  char c_;\n};\nint main() {\n  Tag outer('o');\n  {\n    Tag inner('i');\n  }\n  std::cout << \"after\\n\";\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "+o +i -i after\n-o "
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Temporaries and lifetime extension",
+          "text": "A temporary, the unnamed object that `Tag('x')` creates, is destroyed at the end of the full expression, usually the next `;`. One rule extends it: binding a temporary straight to a `const T&` or a `T&&` keeps it alive as long as that reference. It works only for a direct binding. If the temporary goes through a function that returns a reference to it, the extension is lost and the reference dangles after the semicolon.",
+          "code": "#include <iostream>\nstruct Tag {\n  explicit Tag(char c) : c_(c) { std::cout << '+' << c_ << ' '; }\n  ~Tag() { std::cout << '-' << c_ << ' '; }\n  char c_;\n};\nint main() {\n  Tag('x');\n  const Tag& r = Tag('y');\n  std::cout << \"mid \" << r.c_ << ' ';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "+x -x +y mid y -y "
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Views and pointers into other objects",
+          "text": "`std::string_view`, `std::span`, a `char*` from `c_str()` and an iterator all borrow: they point into someone else's data and do not keep it alive. They are safe while the owner lives and is not changed. As a function parameter a view is fine even for a temporary argument, because the temporary lives to the end of the call's full expression. Stored, it dangles: `string_view v = name();` is dead at the `;` and `const char* p = name().c_str();` likewise. Growing the owner (`s += ...`) can also move its characters and invalidate the view.",
+          "code": "#include <iostream>\n#include <string>\n#include <string_view>\nstd::size_t letters(std::string_view v) { return v.size(); }\nstd::string name() { return \"inkling\"; }\nint main() {\n  std::cout << letters(name()) << ' ';\n  std::string s = name();\n  std::string_view v = s;\n  std::cout << v.substr(0, 3) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "7 ink\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Invalidation: erase and growth",
+          "text": "Container operations end the validity of iterators, pointers and references to elements. For a `vector`, `erase` invalidates the erased element and everything after it, and `push_back` or `insert` that makes the vector grow past its capacity moves all elements to new memory and invalidates every iterator, pointer and reference. `erase` returns an iterator to the next element: that return value is the one safe way to keep going, so a loop either erases and takes the result, or advances. Never do both.",
+          "code": "#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v = {1, 2, 3, 4, 5, 6};\n  for (auto it = v.begin(); it != v.end();) {\n    if (*it % 2 == 0) it = v.erase(it);\n    else ++it;\n  }\n  for (int x : v) std::cout << x << ' ';\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 3 5 \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Growth, reserve, and finding these bugs",
+          "text": "A pointer into a vector survives `push_back` only while the size stays within the capacity; `reserve(n)` fixes the capacity up front. Without it, the sample's pointer may dangle at the second `push_back`. Other undefined behaviour you now know: `v[i]` past the end, `*v.end()`, an uninitialised read, signed overflow, `delete` on a `new[]` block. This runner reports none of them; on your own machine compile with `-fsanitize=address,undefined` and ask: who owns this, and how long does it live?",
+          "code": "#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v;\n  v.reserve(4);\n  v.push_back(10);\n  int* p = &v[0];\n  v.push_back(20);\n  v.push_back(30);\n  std::cout << *p << ' ' << v.size() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "10 3\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the lifetimes: `Tag('x')` dies at its semicolon, while `r` keeps the `y` temporary alive until `main` ends. It prints `+x -x +y mid y -y`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "+x -x +y mid y -y "
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Do not trust \"it worked when I ran it\": a dangling read on this runner often returns the old value, and a debug build can hide the bug that a release build shows. Check each reference and pointer by asking what object it names and when that object ends. In older code you will see `const char* p = s.c_str();` kept in a member for later; that pointer is valid only until `s` changes."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "An object lives from the end of its initialisation to the start of its destructor; anything pointing at it afterwards dangles.",
+            "A temporary dies at the end of the full expression unless it is bound directly to a `const&` or `&&`.",
+            "Views, `c_str()` pointers and iterators borrow; they are valid only while the owner lives and is unchanged.",
+            "`vector` growth invalidates everything, `erase` invalidates from the erased element on, and `it = v.erase(it)` is the safe loop."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Object lifetime and temporaries",
+          "url": "https://en.cppreference.com/w/cpp/language/lifetime"
+        },
+        {
+          "title": "cppreference: std::vector (iterator invalidation)",
+          "url": "https://en.cppreference.com/w/cpp/container/vector"
+        },
+        {
+          "title": "cppreference: Undefined behavior",
+          "url": "https://en.cppreference.com/w/cpp/language/ub"
+        },
+        {
+          "title": "Clang: AddressSanitizer",
+          "url": "https://clang.llvm.org/docs/AddressSanitizer.html"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-inheritance",
+      "conceptId": "cpp-inheritance",
+      "mentalModel": "Public inheritance means \"is a\": a derived object can be used where a base reference is expected. Base parts are built first and destroyed last. Copying a derived object into a base variable slices it, and without virtual the declared type picks the function; a derived name hides base overloads (using Base::f restores them). Prefer composition, and write public explicitly.",
+      "snippet": "#include <iostream>\nstruct Base {\n  Base() { std::cout << \"B+ \"; }\n  ~Base() { std::cout << \"B- \"; }\n};\nstruct Derived : Base {\n  Derived() { std::cout << \"D+ \"; }\n  ~Derived() { std::cout << \"D- \"; }\n};\nint main() {\n  Derived d;\n  std::cout << '\\n';\n}",
+      "gotcha": "Do not inherit just to reuse code, and do not copy a derived object into a base variable: the extra members are sliced off. Prefer a member (composition) unless the new class really is a kind of the old one.",
+      "questionIds": [
+        "cpp-s1-inheritance-a",
+        "cpp-s1-inheritance-b",
+        "cpp-s1-inheritance-c",
+        "cpp-s1-inheritance-d",
+        "cpp-s1-inheritance-e",
+        "cpp-s1-inheritance-f"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "B+ D+ \nD- B- "
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "In what order do the messages appear?",
+          "code": "#include <iostream>\nstruct Base {\n  Base() { std::cout << \"B+ \"; }\n  ~Base() { std::cout << \"B- \"; }\n};\nstruct Derived : Base {\n  Derived() { std::cout << \"D+ \"; }\n  ~Derived() { std::cout << \"D- \"; }\n};\nint main() {\n  Derived d;\n  std::cout << '\\n';\n}",
+          "choices": [
+            "B+ D+, then D- B-",
+            "D+ B+, then B- D-",
+            "B+ D+, then B- D-"
+          ],
+          "correct": 0,
+          "reveal": "A derived object contains a base part, which must exist first: the base constructor runs before the derived one, and destruction runs in the reverse order."
+        },
+        {
+          "kind": "explain",
+          "title": "Public inheritance means \"is a\"",
+          "text": "`class Dog : public Animal` makes `Dog` a kind of `Animal`: it contains an `Animal` part and gains its public and protected members (`protected` is reachable from derived classes, not from outside). Anywhere an `Animal&` or `Animal*` is expected, a `Dog` can be passed. Use public inheritance only for that substitutable \"is a\" relationship. Coming from Java: this is `extends`, but it is written per class with an access word, and a C++ class can have several bases.",
+          "code": "#include <iostream>\n#include <string>\nclass Animal {\n public:\n  explicit Animal(std::string n) : name_(n) {}\n  const std::string& name() const { return name_; }\n protected:\n  std::string name_;\n};\nclass Dog : public Animal {\n public:\n  explicit Dog(std::string n) : Animal(n) {}\n  std::string bark() const { return name_ + \" says woof\"; }\n};\nvoid greet(const Animal& a) { std::cout << \"hi \" << a.name() << ' '; }\nint main() {\n  Dog d(\"Rex\");\n  greet(d);\n  std::cout << d.bark() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "hi Rex Rex says woof\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Construction and destruction order",
+          "text": "A derived constructor first builds its base part (passing arguments through the initialiser list, `Base(1)`), then its own members in declaration order, then runs its body. Destruction is the exact reverse: the derived body, the members, then the base. Rule: base before members before body when building; the opposite when destroying.",
+          "code": "#include <iostream>\nstruct Part {\n  explicit Part(const char* n) { std::cout << n << ' '; }\n};\nstruct Base {\n  explicit Base(int) { std::cout << \"base \"; }\n  ~Base() { std::cout << \"~base \"; }\n};\nstruct Derived : Base {\n  Derived() : Base(1), p_(\"member\") { std::cout << \"body \"; }\n  ~Derived() { std::cout << \"~derived \"; }\n  Part p_;\n};\nint main() { Derived d; }",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "base member body ~derived ~base "
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Slicing, and calls follow the static type",
+          "text": "Without `virtual`, which function runs depends on the declared type of the expression, not on the object. Copying a `Dog` into an `Animal` variable keeps only the `Animal` part and throws the rest away: slicing. Even through a reference, an ordinary member function is chosen by the reference's type. Pass polymorphic objects by reference or pointer, never by value. The next lesson adds `virtual` to make the object's own type decide.",
+          "code": "#include <iostream>\n#include <string>\nstruct Animal {\n  std::string sound() const { return \"...\"; }\n};\nstruct Dog : Animal {\n  int tricks = 3;\n  std::string sound() const { return \"woof\"; }\n};\nint main() {\n  Dog d;\n  Animal a = d;\n  const Animal& r = d;\n  std::cout << d.sound() << ' ' << a.sound() << ' ' << r.sound() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "woof ... ...\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Name hiding and using",
+          "text": "A function in a derived class hides every base function of the same name, even with different parameters. So `Plain` below only has `put(double)`, and `p.put(2)` converts to `double`. `using Base::put;` brings the base overloads back so overload resolution sees all of them. The same lookup rule explains many \"my base function disappeared\" errors.",
+          "code": "#include <iostream>\nstruct Base {\n  void put(int n) { std::cout << \"int\" << n << ' '; }\n  void put(const char* s) { std::cout << \"str\" << s << ' '; }\n};\nstruct Plain : Base { void put(double d) { std::cout << \"dbl\" << d << ' '; } };\nstruct Shown : Base {\n  using Base::put;\n  void put(double d) { std::cout << \"dbl\" << d << ' '; }\n};\nint main() {\n  Plain p;\n  Shown s;\n  p.put(2);\n  s.put(2);\n  s.put(\"hi\");\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "dbl2 int2 strhi \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Composition first",
+          "text": "Inheritance ties a derived class to its base's implementation: change the base and every derived class may break (the fragile base class problem). So ask \"is it a kind of?\" or \"does it have one?\". A `Car` has an `Engine`, so it holds one as a member and forwards calls. Reuse alone is not a reason to inherit. The Google C++ style guide says composition is often more appropriate than inheritance, and allows only public inheritance for true is-a.",
+          "code": "#include <iostream>\nclass Engine {\n public:\n  void start() { std::cout << \"vroom \"; }\n};\nclass Car {\n public:\n  void start() { engine_.start(); std::cout << \"go \"; }\n private:\n  Engine engine_;\n};\nint main() {\n  Car c;\n  c.start();\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "vroom go \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Access defaults, final and several bases",
+          "text": "`struct` inherits publicly by default; `class` inherits privately, so the sample's conversion at line 5 fails. Always write `public`. `final` after a class name forbids deriving from it. A class may list several bases, `class C : public A, public B`: bases are built in the order listed. If two bases share a common base, `C` holds two copies unless that base is inherited `virtual`. Treat multiple inheritance as reading-level: one real base plus pure interfaces is the safe shape.",
+          "code": "struct Animal {};\nclass Dog : Animal {};\nint main() {\n  Dog d;\n  Animal& a = d;\n}",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 15,
+                "severity": "error",
+                "message": "cannot cast 'Dog' to its private base class 'Animal'"
+              },
+              {
+                "line": 2,
+                "col": 13,
+                "severity": "note",
+                "message": "implicitly declared private here"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the order: `Derived d;` builds the base part first (`B+`), then runs the derived constructor (`D+`); at the end the derived destructor runs before the base one. It prints `B+ D+`, then `D- B-`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "B+ D+ \nD- B- "
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Do not inherit just to reuse code, and do not copy a derived object into a base variable: the extra members are sliced off. Coming from Java: every method call looks virtual there; in C++ it is not unless you say so. In older code you will see deep hierarchies and `protected` data members used for sharing; prefer a small interface and private data."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Public inheritance means \"is a\": a derived object can be used where a base reference is expected.",
+            "Base parts are built first and destroyed last; members sit between base and body.",
+            "Copying a derived object into a base variable slices it; without `virtual`, the declared type picks the function.",
+            "A derived name hides base overloads (`using Base::f;` restores them); prefer composition, and write `public` explicitly."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Derived classes",
+          "url": "https://en.cppreference.com/w/cpp/language/derived_class"
+        },
+        {
+          "title": "cppreference: using-declarations (bringing base names back)",
+          "url": "https://en.cppreference.com/w/cpp/language/using_declaration"
+        },
+        {
+          "title": "Google C++ Style Guide: Inheritance",
+          "url": "https://google.github.io/styleguide/cppguide.html#Inheritance"
+        },
+        {
+          "title": "C++ Core Guidelines: C.129: distinguish implementation inheritance from interface inheritance",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rh-kind"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-virtual",
+      "conceptId": "cpp-virtual",
+      "mentalModel": "virtual picks the function by the object's real type, and override makes the compiler check the match. = 0 makes an abstract class (an interface when everything is pure), and a polymorphic base needs a virtual destructor. Constructors see only their own class, default arguments come from the static type, dynamic_cast checks a downcast at run time, and a vptr plus vtable do what a C struct of function pointers did.",
+      "snippet": "#include <iostream>\nstruct Animal {\n  virtual const char* sound() const { return \"...\"; }\n};\nstruct Dog : Animal {\n  const char* sound() const override { return \"woof\"; }\n};\nvoid speak(const Animal& a) { std::cout << a.sound() << ' '; }\nint main() {\n  Dog d;\n  Animal a;\n  speak(d);\n  speak(a);\n  Animal b = d;\n  speak(b);\n  std::cout << '\\n';\n}",
+      "gotcha": "Always write override: a derived function that differs by const or a parameter type silently creates a new function instead of an override. A polymorphic base needs a virtual destructor.",
+      "questionIds": [
+        "cpp-s1-virtual-a",
+        "cpp-s1-virtual-b",
+        "cpp-s1-virtual-c",
+        "cpp-s1-virtual-d",
+        "cpp-s1-virtual-e",
+        "cpp-s1-virtual-f",
+        "cpp-s1-virtual-g",
+        "cpp-s1-virtual-h"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "woof ... ... \n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\nstruct Animal {\n  virtual const char* sound() const { return \"...\"; }\n};\nstruct Dog : Animal {\n  const char* sound() const override { return \"woof\"; }\n};\nvoid speak(const Animal& a) { std::cout << a.sound() << ' '; }\nint main() {\n  Dog d;\n  Animal a;\n  speak(d);\n  speak(a);\n  Animal b = d;\n  speak(b);\n  std::cout << '\\n';\n}",
+          "choices": [
+            "woof ... woof",
+            "woof ... ...",
+            "... ... ..."
+          ],
+          "correct": 1,
+          "reveal": "`virtual` lets the actual object choose: `d` says woof through a base reference. `b` is a plain `Animal` made by slicing, so it is an `Animal` and says `...`."
+        },
+        {
+          "kind": "explain",
+          "title": "virtual and override",
+          "text": "Marking a member function `virtual` makes a call through a base reference or pointer run the version of the object's real type, decided at run time. A derived class replaces it by declaring the same name, parameters and constness; write `override` after it, so the compiler checks that it really overrides something. A call by value, or on an object's own type, is not dispatched. Coming from Java: methods are virtual by default there; in C++ you opt in.",
+          "code": "#include <iostream>\nstruct Shape {\n  virtual double area() const { return 0; }\n};\nstruct Sq : Shape {\n  explicit Sq(double s) : s_(s) {}\n  double area() const override { return s_ * s_; }\n  double s_;\n};\nstruct Rect : Shape {\n  Rect(double w, double h) : w_(w), h_(h) {}\n  double area() const override { return w_ * h_; }\n  double w_, h_;\n};\nvoid show(const Shape& s) { std::cout << s.area() << ' '; }\nint main() { show(Sq(3)); show(Rect(2, 5)); std::cout << '\\n'; }",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "9 10 \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Pure virtual functions and interfaces",
+          "text": "`= 0` makes a function pure virtual: it has no body to inherit, and derived classes must supply one. A class with a pure virtual function is abstract, so you cannot create an object of it (line 6 below), but references and pointers to it are fine. A class with only pure virtual functions and a virtual destructor is an interface, like a Java `interface`. Derived classes that override every pure function are concrete and usable.",
+          "code": "struct Shape {\n  virtual double area() const = 0;\n  virtual ~Shape() = default;\n};\nint main() {\n  Shape s;\n}",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 6,
+                "col": 9,
+                "severity": "error",
+                "message": "variable type 'Shape' is an abstract class"
+              },
+              {
+                "line": 2,
+                "col": 18,
+                "severity": "note",
+                "message": "unimplemented pure virtual method 'area' in 'Shape'"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Virtual destructors",
+          "text": "Deleting a derived object through a base pointer, which is what a `unique_ptr<Base>` does, runs only the base destructor unless the destructor is `virtual`: undefined behaviour, not run here. The rule: a class meant to be a polymorphic base gets a public virtual destructor (`virtual ~Base() = default;` costs nothing). With one, deletion runs the derived destructor first and then the base's.",
+          "code": "#include <iostream>\n#include <memory>\nstruct Base {\n  virtual ~Base() { std::cout << \"~Base \"; }\n};\nstruct Derived : Base {\n  ~Derived() override { std::cout << \"~Derived \"; }\n};\nint main() {\n  std::unique_ptr<Base> p = std::make_unique<Derived>();\n  std::cout << \"bye \";\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "bye ~Derived ~Base "
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "What is decided at compile time",
+          "text": "Two things surprise people. Inside a constructor (or destructor) the object is only as derived as the class being built, so a virtual call there reaches that class's version, never a later override. And a default argument is filled in at compile time from the static type of the call. So `r.f()` through a `B&` runs `D::f` but with `B`'s default. Never call virtual functions from constructors, and never give an override a different default.",
+          "code": "#include <iostream>\nstruct B {\n  B() { f(); }\n  virtual void f(int x = 1) { std::cout << \"B\" << x << ' '; }\n};\nstruct D : B {\n  void f(int x = 2) override { std::cout << \"D\" << x << ' '; }\n};\nint main() {\n  D d;\n  B& r = d;\n  r.f();\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "B1 D1 "
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "dynamic_cast and RTTI",
+          "text": "`dynamic_cast<Derived*>(basePtr)` asks at run time whether the object really is a `Derived`: it gives the pointer, or `nullptr` if not. It needs a polymorphic base (one with a virtual function) and run-time type information, RTTI. The reference form, `dynamic_cast<D&>`, throws `std::bad_cast` on failure, so it is unusable with exceptions off. Casting down usually means a virtual function is missing. Google's guide says avoid RTTI outside tests, and LLVM's standard forbids RTTI and builds its own `isa<>` and `dyn_cast<>`; compilers can turn it off with `-fno-rtti`.",
+          "code": "#include <iostream>\nstruct Shape { virtual ~Shape() = default; };\nstruct Circle : Shape { int r = 2; };\nstruct Square : Shape {};\nint main() {\n  Circle c;\n  Square q;\n  Shape* a = &c;\n  Shape* b = &q;\n  Circle* x = dynamic_cast<Circle*>(a);\n  Circle* y = dynamic_cast<Circle*>(b);\n  std::cout << (x != nullptr) << (y != nullptr) << ' ' << x->r << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "10 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The vtable: the C function-pointer table, built for you",
+          "text": "In C you wrote a struct of function pointers by hand and each object pointed to its table. C++ does the same behind `virtual`: every object of a class with virtual functions carries a hidden pointer (the vptr) to a per-class table of function pointers (the vtable), and a virtual call loads that pointer, indexes the table and calls. That is why such objects are a pointer larger, and why `final` on a class or function lets the compiler skip the lookup. The layout is up to the platform's ABI, not the language.",
+          "code": "#include <iostream>\nstruct Ops { const char* (*sound)(); };\nconst char* woof() { return \"woof\"; }\nconst char* meow() { return \"meow\"; }\nstruct Pet { const Ops* ops; };\nconst char* speak(const Pet& p) { return p.ops->sound(); }\nint main() {\n  Ops dogOps{woof}, catOps{meow};\n  Pet d{&dogOps}, c{&catOps};\n  std::cout << speak(d) << ' ' << speak(c) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "woof meow\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the dispatch: `speak` knows only about `Animal`, yet the `Dog` says woof because the call goes through the object's real type, and the sliced copy says `...`. It prints `woof ... ...`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "woof ... ... \n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Forgetting `virtual` on the base function, or writing a derived function that differs by `const` or a parameter type, silently creates a new function instead of an override; always write `override`. A base class without a virtual destructor is a bug waiting for `delete base_ptr`. In older code (before C++11) there is no `override`, so mismatches go unnoticed."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`virtual` picks the function by the object's real type; `override` makes the compiler check the match.",
+            "`= 0` makes an abstract class (an interface when everything is pure); a polymorphic base needs a virtual destructor.",
+            "Constructors see only their own class, and default arguments come from the static type.",
+            "`dynamic_cast` checks a downcast at run time (pointer form gives `nullptr`); behind it, a vptr and a vtable do what a C struct of function pointers did."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Virtual function specifier",
+          "url": "https://en.cppreference.com/w/cpp/language/virtual"
+        },
+        {
+          "title": "cppreference: Abstract classes",
+          "url": "https://en.cppreference.com/w/cpp/language/abstract_class"
+        },
+        {
+          "title": "cppreference: dynamic_cast",
+          "url": "https://en.cppreference.com/w/cpp/language/dynamic_cast"
+        },
+        {
+          "title": "C++ Core Guidelines: C.35: a base class destructor should be either public and virtual, or protected and non-virtual",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rc-dtor-virtual"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-exceptions",
+      "conceptId": "cpp-exceptions",
+      "mentalModel": "An exception unwinds the stack to a matching catch (by const&, first match wins, throw; rethrows); this runner compiles exceptions out, so .at(), stoi, a failed new and a failed assert print a message and stop the program. Without exceptions use error codes (check them, [[nodiscard]]), std::optional (maybe nothing) or std::expected (C++23, also says why). Google and LLVM style guides avoid exceptions.",
+      "snippet": "#include <expected>\n#include <iostream>\nenum class Err { empty, not_digit };\nstd::expected<int, Err> digit(char c) {\n  if (c == ' ') return std::unexpected(Err::empty);\n  if (c < '0' || c > '9') return std::unexpected(Err::not_digit);\n  return c - '0';\n}\nint main() {\n  for (char c : {'7', 'x', ' '}) {\n    auto r = digit(c);\n    if (r) std::cout << *r << ' ';\n    else std::cout << 'E' << static_cast<int>(r.error()) << ' ';\n  }\n  std::cout << '\\n';\n}",
+      "gotcha": "Never read *opt or r.error() without checking first, and do not use error codes for things a caller can ignore unnoticed. Only the exception mechanism is compiled out here; the style and the checks you write are the same in codebases that allow it.",
+      "questionIds": [
+        "cpp-s1-exceptions-a",
+        "cpp-s1-exceptions-b",
+        "cpp-s1-exceptions-c",
+        "cpp-s1-exceptions-d",
+        "cpp-s1-exceptions-e",
+        "cpp-s1-exceptions-f",
+        "cpp-s1-exceptions-g",
+        "cpp-s1-exceptions-h"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "7 E1 E0 \n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\n#include <optional>\nstd::optional<int> parse_digit(char c) {\n  if (c >= '0' && c <= '9') return c - '0';\n  return std::nullopt;\n}\nint main() {\n  std::cout << parse_digit('7').value_or(-1) << ' ';\n  std::cout << parse_digit('x').value_or(-1) << '\\n';\n}",
+          "choices": [
+            "7 -1",
+            "7 0",
+            "It does not compile"
+          ],
+          "correct": 0,
+          "reveal": "An `optional<int>` holds an `int` or nothing. `value_or(-1)` gives the stored digit for `'7'`, and the fallback `-1` for `'x'`, where the function returned `std::nullopt`."
+        },
+        {
+          "kind": "explain",
+          "title": "Exceptions: what they are (not run here)",
+          "text": "An exception moves an error up the call stack. `throw std::runtime_error(\"bad\");` throws an object, by value; control leaves each function in turn, running the destructors of its locals (stack unwinding), until a `try` block has a matching `catch`. Handlers are tried in order, the first match wins, so list derived types first; catch by `const&`. `catch (...)` matches anything, and a bare `throw;` rethrows. No match: `std::terminate`. Standard types such as `std::out_of_range` derive from `std::exception`, with `what()`. This runner compiles with exceptions off, so lines 3 and 4 fail to compile.",
+          "code": "#include <stdexcept>\nint main() {\n  try {\n    throw std::runtime_error(\"bad input\");\n  } catch (const std::exception& e) {\n    return 1;\n  }\n}",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 5,
+                "severity": "error",
+                "message": "cannot use 'throw' with exceptions disabled"
+              },
+              {
+                "line": 3,
+                "col": 3,
+                "severity": "error",
+                "message": "cannot use 'try' with exceptions disabled"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "What the standard library does here instead",
+          "text": "In a normal build `v.at(i)` out of range throws `out_of_range`, `std::stoi(\"abc\")` throws `invalid_argument`, and a failed `new` throws `bad_alloc`. With exceptions off, this runner's library cannot throw: it prints a line such as `out_of_range was thrown in -fno-exceptions mode` on the error stream and the program stops, with earlier output kept. `assert(cond)` from `<cassert>` also prints a diagnostic and calls `abort()` when `cond` is false. All of these are defined behaviour, and a good way to report programmer mistakes. They are not a way to handle input that is often wrong.",
+          "code": "#include <iostream>\n#include <string>\n#include <vector>\nint main() {\n  std::vector<int> v = {10, 20, 30};\n  std::cout << v.at(1) << ' ' << std::stoi(\"42\") << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "20 42\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Error codes and out-parameters",
+          "text": "The oldest way: a function returns a status and passes the result back through a reference. The caller must remember to look. An `enum class` gives the codes names, and `[[nodiscard]]` (C++17) makes the compiler warn when a caller ignores the returned status. C functions use the same shape with `-1` and `errno`. Weakness: nothing in the type shows that `out` is garbage after an error.",
+          "code": "#include <iostream>\nenum class Err { ok, negative, too_big };\n[[nodiscard]] Err half(int n, int& out) {\n  if (n < 0) return Err::negative;\n  if (n > 100) return Err::too_big;\n  out = n / 2;\n  return Err::ok;\n}\nint main() {\n  int r = 0;\n  for (int n : {40, 500, -1}) {\n    if (half(n, r) == Err::ok) std::cout << r << ' ';\n    else std::cout << \"err \";\n  }\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "20 err err \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "std::optional: a value or nothing",
+          "text": "`std::optional<T>` (C++17, `<optional>`) is either a `T` or empty. Test it with `if (opt)` or `opt.has_value()`, read it with `*opt`, and use `value_or(x)` for a default. `*opt` on an empty optional is undefined behaviour, so check first; `opt.value()` is checked but would throw, which aborts here. An optional says \"there may be no answer\", but not why. Use it for lookups and parsing where absence is normal.",
+          "code": "#include <iostream>\n#include <optional>\n#include <string>\nstd::optional<std::size_t> find_dash(const std::string& s) {\n  auto i = s.find('-');\n  if (i == std::string::npos) return std::nullopt;\n  return i;\n}\nint main() {\n  if (auto i = find_dash(\"ab-cd\")) std::cout << \"at \" << *i << ' ';\n  std::cout << find_dash(\"abcd\").value_or(99) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "at 2 99\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "std::expected (C++23): a value or an error",
+          "text": "`std::expected<T, E>` (C++23, `<expected>`) holds either a `T` or an error of type `E`, so the caller sees why it failed. Return a value normally, or `std::unexpected(err)` for an error. Test with `if (r)`, read `*r` or `r.error()`, or use `value_or`. Calling `value()` on an error would throw, which aborts here. It is the exceptions-free way to carry a reason, and this toolchain's library supports it.",
+          "code": "#include <expected>\n#include <iostream>\nenum class Err { empty, not_digit };\nstd::expected<int, Err> digit(char c) {\n  if (c == ' ') return std::unexpected(Err::empty);\n  if (c < '0' || c > '9') return std::unexpected(Err::not_digit);\n  return c - '0';\n}\nint main() {\n  for (char c : {'7', 'x', ' '}) {\n    auto r = digit(c);\n    if (r) std::cout << *r << ' ';\n    else std::cout << 'E' << static_cast<int>(r.error()) << ' ';\n  }\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "7 E1 E0 \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Choosing, and what style guides say",
+          "text": "A broken precondition (the caller's bug): `assert`. Failure that is normal and needs no reason: `optional`. Failure with a reason: `std::expected` or a status code (C APIs, `[[nodiscard]]`). A rare, truly exceptional failure in code that allows exceptions: `throw`. The Google C++ style guide does not use exceptions, for practical reasons about existing code; LLVM's coding standard uses neither exceptions nor RTTI. Other projects use them freely, so you must be able to read both. Code compiled with `-fno-exceptions` ignores none of this: it just never catches.",
+          "code": "#include <cassert>\n#include <iostream>\nint pick(const int* a, int n, int i) {\n  assert(i >= 0 && i < n);\n  return a[i];\n}\nint main() {\n  int a[3] = {5, 6, 7};\n  std::cout << pick(a, 3, 2) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "7\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the three outcomes: `7` is a digit, `x` is not (error code 1), and the space is empty (error code 0), so each result either holds a number or says why not. It prints `7 E1 E0`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "7 E1 E0 \n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Do not rely on `*opt` or `r.error()` without checking, and do not use error codes for things the caller can ignore without noticing. Coming from Java or Python: there is no `finally` and no checked exceptions; destructors do the cleanup, and any type can be thrown, though only types derived from `std::exception` should be. In older code you will see `errno`, `-1` returns, `NULL` for failure and `throw()` specifications."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "An exception unwinds the stack to a matching `catch` (by `const&`, first match wins, `throw;` rethrows); this runner compiles it out.",
+            "With exceptions off, `.at()`, `stoi`, a failed `new` and a failed `assert` print a message and stop the program.",
+            "Error codes need a check, `optional` says \"maybe nothing\", `expected` (C++23) also says why.",
+            "Google and LLVM style guides avoid exceptions; choose by who can fix the failure."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Exceptions: throw, try and catch",
+          "url": "https://en.cppreference.com/w/cpp/language/exceptions"
+        },
+        {
+          "title": "cppreference: std::optional",
+          "url": "https://en.cppreference.com/w/cpp/utility/optional"
+        },
+        {
+          "title": "cppreference: std::expected (C++23)",
+          "url": "https://en.cppreference.com/w/cpp/utility/expected"
+        },
+        {
+          "title": "Google C++ Style Guide: Exceptions",
+          "url": "https://google.github.io/styleguide/cppguide.html#Exceptions"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-exception-safety",
+      "conceptId": "cpp-exception-safety",
+      "mentalModel": "Basic guarantee: valid and no leaks. Strong: all or nothing. No-throw: cannot fail. The strong-guarantee recipe is to do risky work on a copy or behind a guard and commit with a no-throw step; a guard object restores state in its destructor unless told to commit. noexcept promises that no exception escapes (otherwise std::terminate); destructors are implicitly noexcept, and moves should be noexcept so containers use them.",
+      "snippet": "#include <iostream>\nstruct Undo {\n  int& t; int old; bool ok = false;\n  explicit Undo(int& x) : t(x), old(x) {}\n  ~Undo() { if (!ok) t = old; }\n};\nbool set(int& n, int v) {\n  Undo u(n);\n  n = v;\n  if (v > 10) return false;\n  u.ok = true;\n  return true;\n}\nint main() {\n  int n = 1;\n  set(n, 5);\n  set(n, 50);\n  std::cout << n << '\\n';\n}",
+      "gotcha": "noexcept is a promise, not a check: a noexcept function that does throw ends the program, so mark only what truly cannot fail. With exceptions off, the guarantees you write cover your own error returns.",
+      "questionIds": [
+        "cpp-s1-exception-safety-a",
+        "cpp-s1-exception-safety-b",
+        "cpp-s1-exception-safety-c",
+        "cpp-s1-exception-safety-d",
+        "cpp-s1-exception-safety-e",
+        "cpp-s1-exception-safety-f"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "5\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\nstruct Rollback {\n  bool done = false;\n  ~Rollback() { if (!done) std::cout << \"undo \"; }\n};\nbool step(bool ok) {\n  Rollback r;\n  if (!ok) return false;\n  r.done = true;\n  return true;\n}\nint main() {\n  step(true);\n  step(false);\n  std::cout << '\\n';\n}",
+          "choices": [
+            "undo",
+            "undo undo",
+            "nothing"
+          ],
+          "correct": 0,
+          "reveal": "The destructor runs on every way out of `step`. For `step(true)` the flag is set before the exit, so nothing is undone; for `step(false)` the early `return` skips it, so `undo` is printed once."
+        },
+        {
+          "kind": "explain",
+          "title": "Three guarantees",
+          "text": "Exception safety describes what a function promises when something fails partway. The basic guarantee: no leaks and every object stays valid, but values may have changed. The strong guarantee: the operation either completes or leaves everything exactly as before. The no-throw guarantee: it cannot fail. The usual route to the strong guarantee is to do all the risky work on a copy, then commit with a no-throw step such as `swap`. Here an error return plays the part of a throw.",
+          "code": "#include <iostream>\n#include <vector>\nbool add_two(std::vector<int>& v, int a, int b) {\n  std::vector<int> tmp = v;\n  tmp.push_back(a);\n  if (b < 0) return false;\n  tmp.push_back(b);\n  v.swap(tmp);\n  return true;\n}\nint main() {\n  std::vector<int> v = {1};\n  add_two(v, 2, -1);\n  std::cout << v.size() << ' ';\n  add_two(v, 2, 3);\n  std::cout << v.size() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "RAII as rollback",
+          "text": "A guard object can undo a half-finished change: it remembers the old state, and its destructor restores it unless told to commit. Because destructors run on every exit, early returns and, in code that has exceptions, a throw are all covered by one line. This is the strong guarantee without a copy of the whole object, and it is the same pattern as a lock guard or a file closer.",
+          "code": "#include <iostream>\nstruct Undo {\n  int& t; int old; bool ok = false;\n  explicit Undo(int& x) : t(x), old(x) {}\n  ~Undo() { if (!ok) t = old; }\n};\nbool set(int& n, int v) {\n  Undo u(n);\n  n = v;\n  if (v > 10) return false;\n  u.ok = true;\n  return true;\n}\nint main() {\n  int n = 1;\n  set(n, 5);\n  set(n, 50);\n  std::cout << n << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "noexcept",
+          "text": "`noexcept` after a function's parameters promises it cannot throw. If an exception escapes such a function the program calls `std::terminate`, and the compiler may unwind less. The `noexcept(expr)` operator asks, at compile time and without running anything, whether an expression is declared non-throwing. Mark small functions that cannot fail, moves and `swap` as `noexcept`: the standard library selects faster paths for them. Do not mark a function `noexcept` if it allocates or calls code that might throw.",
+          "code": "#include <iostream>\nint plain(int x) { return x + 1; }\nint safe(int x) noexcept { return x + 1; }\nint main() {\n  std::cout << noexcept(plain(1)) << ' ';\n  std::cout << noexcept(safe(1)) << ' ';\n  std::cout << noexcept(1 + 2) << ' ';\n  std::cout << noexcept(plain(1) + safe(1)) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "0 1 1 0\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Destructors must not throw",
+          "text": "A destructor is implicitly `noexcept`, because it may run while another exception is already unwinding the stack, and a second exception then ends the program with `std::terminate`. A class is destructible without throwing unless you write `noexcept(false)` or a member or base does. So do cleanup that can fail (a flush or a close) in a separate function the caller can check, and let the destructor do the quiet part. The sample asks the compiler through a trait.",
+          "code": "#include <iostream>\n#include <type_traits>\nstruct Quiet { ~Quiet() {} };\nstruct Loud { ~Loud() noexcept(false) {} };\nstruct Holder { Loud l; };\nint main() {\n  std::cout << std::is_nothrow_destructible_v<Quiet>;\n  std::cout << std::is_nothrow_destructible_v<Loud>;\n  std::cout << std::is_nothrow_destructible_v<Holder> << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "100\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "noexcept moves and the strong guarantee",
+          "text": "When a `vector` grows it relocates its elements. If a move could throw halfway, the old elements would be damaged and the strong guarantee lost; so in a normal build the vector moves only if the move is `noexcept` (this is `std::move_if_noexcept`) and otherwise copies. The trait `is_nothrow_move_constructible_v` shows what it sees. A class using the rule of zero gets the right answer free; a hand-written move needs the keyword. Exceptions are off here, so the library moves either way.",
+          "code": "#include <iostream>\n#include <string>\n#include <type_traits>\nstruct Good { std::string s; };\nstruct Bad { Bad(Bad&&) {} };\nstruct Fixed { Fixed(Fixed&&) noexcept {} };\nint main() {\n  std::cout << std::is_nothrow_move_constructible_v<Good>;\n  std::cout << std::is_nothrow_move_constructible_v<Bad>;\n  std::cout << std::is_nothrow_move_constructible_v<Fixed> << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "101\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the guard: `set(n, 5)` commits, so `n` stays 5; `set(n, 50)` fails the check, the guard is not committed, and its destructor puts 5 back. It prints `5`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "5\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`noexcept` is a promise, not a check: a `noexcept` function that does throw ends the program, so mark only what truly cannot fail. With exceptions disabled, a failed `new` aborts instead of throwing, so the guarantees you write here are about your own error returns. In older code you will see `throw()` specifications, deprecated in C++11 and removed in C++20, and manual `try`/`catch(...) { cleanup; throw; }` instead of RAII."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Basic: valid and no leaks. Strong: all or nothing. No-throw: cannot fail.",
+            "Strong guarantee recipe: do risky work on a copy or behind a guard, then commit with a no-throw step.",
+            "`noexcept` promises no exception escapes; if one does, `std::terminate`. Destructors are implicitly `noexcept`.",
+            "Mark moves `noexcept` so containers use them on growth; the rule of zero gives it for free."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: noexcept specifier",
+          "url": "https://en.cppreference.com/w/cpp/language/noexcept_spec"
+        },
+        {
+          "title": "cppreference: Destructors (implicitly noexcept)",
+          "url": "https://en.cppreference.com/w/cpp/language/destructor"
+        },
+        {
+          "title": "cppreference: assert",
+          "url": "https://en.cppreference.com/w/cpp/error/assert"
+        },
+        {
+          "title": "C++ Core Guidelines: E.12: use noexcept when exiting a function because of a throw is impossible or unacceptable",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#re-noexcept"
+        }
+      ]
     }
   ],
   "questions": [
@@ -3271,6 +4486,1076 @@
         "Both operands of the division are integers."
       ],
       "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-copy-a",
+      "conceptIds": [
+        "cpp-copy"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A copy is independent of its source. What does this program print?\n```cpp\n#include <iostream>\nstruct Score {\n  int pts[3];\n};\nint main() {\n  Score a = {{1, 2, 3}};\n  Score b = a;\n  b.pts[1] = 7;\n  std::cout << a.pts[1] << ' ' << b.pts[1] << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The array is a member, so the copy has its own array."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-copy-b",
+      "conceptIds": [
+        "cpp-copy"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The static counter goes up in each copy constructor call. What is printed at the end?\n```cpp\n#include <iostream>\nstruct Dup {\n  static inline int copies = 0;\n  Dup() = default;\n  Dup(const Dup&) { ++copies; }\n};\nvoid f(Dup) {}\nvoid g(const Dup&) {}\nint main() {\n  Dup d;\n  f(d);\n  g(d);\n  Dup e = d;\n  f(e);\n  std::cout << Dup::copies << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Count the calls that take `Dup` by value and the one that initialises `e`."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-copy-c",
+      "conceptIds": [
+        "cpp-copy"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A class owns an `int*` made with `new`, deletes it in its destructor, and declares no copy operations. What happens at `Cell b = a;`, and when both go out of scope?",
+      "choices": [
+        "It does not compile, because the class has no copy constructor",
+        "b gets its own int, so the two destructors free different blocks",
+        "The compiler copies the pointer, so both destructors delete the same block: undefined behaviour (a double free)",
+        "b holds a null pointer, so only a frees anything"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Think about what the compiler's copy does to a pointer member."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-copy-d",
+      "conceptIds": [
+        "cpp-copy"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Here the assignment operator takes its parameter by value and each function prints one letter. What does this program print?\n```cpp\n#include <iostream>\nstruct W {\n  W() {}\n  W(const W&) { std::cout << \"C \"; }\n  W& operator=(W) { std::cout << \"A \"; return *this; }\n};\nvoid take(W) { std::cout << \"T \"; }\nint main() {\n  W a;\n  W b;\n  b = a;\n  take(b);\n  W c = a;\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A by-value parameter is built by the copy constructor before the function body runs."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-copy-e",
+      "conceptIds": [
+        "cpp-copy"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Assignment written as `T& operator=(T o) { swap(...); return *this; }` copies first, then exchanges the guts. What is this technique called? (Three words joined by hyphens.)",
+      "answerKey": {
+        "accept": [
+          "copy-and-swap",
+          "copy and swap",
+          "copy-swap",
+          "the copy-and-swap idiom"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The copy is made when the parameter is initialised."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-copy-f",
+      "conceptIds": [
+        "cpp-copy"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "This struct has no copy operations of its own. What does the program print?\n```cpp\n#include <iostream>\n#include <vector>\nstruct Mixed {\n  std::vector<int> v;\n  int* p;\n};\nint main() {\n  int cell = 1;\n  Mixed a{{1, 2}, &cell};\n  Mixed b = a;\n  b.v[0] = 5;\n  *b.p = 9;\n  std::cout << a.v[0] << ' ' << *a.p << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The compiler copies each member with that member's own copy rule."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-copy-g",
+      "conceptIds": [
+        "cpp-copy"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The copy should hold the same value as the original, so the program should print 7. Which line is wrong?\n```cpp\n#include <iostream>\nclass Box {\n public:\n  explicit Box(int v) : p_(new int(v)) {}\n  Box(const Box& o) : p_(new int(0)) {}\n  ~Box() { delete p_; }\n  int get() const { return *p_; }\n private:\n  int* p_;\n};\nint main() {\n  Box a(7);\n  Box b = a;\n  std::cout << b.get() << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "The copy constructor builds a fresh `int` but never looks at `o`."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-move-a",
+      "conceptIds": [
+        "cpp-move"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The move constructor takes the id and resets the source to 0. What does this program print?\n```cpp\n#include <iostream>\n#include <utility>\nclass Handle {\n public:\n  explicit Handle(int id) : id_(id) {}\n  Handle(Handle&& o) noexcept : id_(std::exchange(o.id_, 0)) {}\n  int id() const { return id_; }\n private:\n  int id_;\n};\nint main() {\n  Handle h1(5);\n  Handle h2 = std::move(h1);\n  std::cout << h1.id() << ' ' << h2.id() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`std::exchange(x, 0)` stores 0 in `x` and returns the old value."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-move-b",
+      "conceptIds": [
+        "cpp-move"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Each constructor prints its name, and the line with `Mark()` makes a temporary. What does this program print?\n```cpp\n#include <iostream>\n#include <utility>\nstruct Mark {\n  Mark() {}\n  Mark(const Mark&) { std::cout << \"copy \"; }\n  Mark(Mark&&) { std::cout << \"move \"; }\n};\nint main() {\n  Mark e = Mark();\n  Mark f = std::move(e);\n  const Mark k;\n  Mark g = std::move(k);\n  Mark h = f;\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A temporary used to initialise a variable is built in place. A const object cannot be moved from."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-move-c",
+      "conceptIds": [
+        "cpp-move"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does `std::move(x)` do?",
+      "choices": [
+        "It casts `x` to an rvalue reference so a move operation can be chosen; it moves nothing itself",
+        "It moves the contents of `x` into a new object",
+        "It makes `x` const so that nobody can change it",
+        "It destroys `x` straight away"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Call a function that takes `const T&` with `std::move(x)` and watch whether anything moves."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-move-d",
+      "conceptIds": [
+        "cpp-move"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "This element type cannot be copied, and its move constructor is not marked `noexcept`. What does the program print?\n```cpp\n#include <iostream>\n#include <vector>\nstruct Row {\n  Row() {}\n  Row(const Row&) = delete;\n  Row(Row&&) { std::cout << \"move \"; }\n};\nint main() {\n  std::vector<Row> v;\n  v.reserve(1);\n  v.emplace_back();\n  v.emplace_back();\n  std::cout << v.size() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "When growth must relocate an element and copying is impossible, the vector moves it."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-move-e",
+      "conceptIds": [
+        "cpp-move"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "A function takes its argument by value because it will keep it, and then moves from it once. What is such a parameter called?",
+      "answerKey": {
+        "accept": [
+          "sink",
+          "sink parameter",
+          "a sink",
+          "a sink parameter"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The data flows in and stays."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-move-f",
+      "conceptIds": [
+        "cpp-move"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "One struct declares only a destructor; the other also asks for a defaulted move constructor. What does the program print?\n```cpp\n#include <iostream>\n#include <utility>\nstruct Tag {\n  Tag() {}\n  Tag(const Tag&) { std::cout << \"copy \"; }\n  Tag(Tag&&) { std::cout << \"move \"; }\n};\nstruct Keep { Tag t; ~Keep() {} };\nstruct Fixed { Tag t; Fixed() = default; Fixed(Fixed&&) = default; ~Fixed() {} };\nint main() {\n  Keep k;\n  Keep k2 = std::move(k);\n  Fixed f;\n  Fixed f2 = std::move(f);\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A user-declared destructor suppresses the implicit move; `= default` brings it back."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-move-g",
+      "conceptIds": [
+        "cpp-move"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "After the move, the old connection must report that it is closed, so the program should print `0 1`. Which line is wrong?\n```cpp\n#include <iostream>\n#include <utility>\nclass Conn {\n public:\n  explicit Conn(int fd) : fd_(fd) {}\n  Conn(Conn&& o) noexcept : fd_(o.fd_) {}\n  bool open() const { return fd_ != -1; }\n private:\n  int fd_;\n};\nint main() {\n  Conn a(3);\n  Conn b = std::move(a);\n  std::cout << a.open() << ' ' << b.open() << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "The move constructor copies the number but leaves it in the source."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-move-h",
+      "conceptIds": [
+        "cpp-move"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The bag should move the sink argument into its vector, so the program should print `move`. Which line is wrong?\n```cpp\n#include <iostream>\n#include <utility>\n#include <vector>\nstruct Tag {\n  Tag() {}\n  Tag(const Tag&) { std::cout << \"copy\"; }\n  Tag(Tag&&) { std::cout << \"move\"; }\n};\nstruct Bag {\n  std::vector<Tag> v;\n  void add(Tag t) { v.push_back(t); }\n};\nint main() {\n  Bag b;\n  b.v.reserve(1);\n  b.add(Tag());\n  std::cout << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          11
+        ]
+      },
+      "hints": [
+        "`t` has a name, so inside `add` it is an lvalue and `push_back` copies it."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-smart-pointers-a",
+      "conceptIds": [
+        "cpp-smart-pointers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Each `unique_ptr` deletes its object when its scope ends. What does this program print?\n```cpp\n#include <iostream>\n#include <memory>\nstruct Res {\n  explicit Res(int n) : n_(n) { std::cout << \"on\" << n_ << ' '; }\n  ~Res() { std::cout << \"off\" << n_ << ' '; }\n  int n_;\n};\nint main() {\n  auto x = std::make_unique<Res>(1);\n  {\n    auto y = std::make_unique<Res>(2);\n    std::cout << \"inner \";\n  }\n  std::cout << \"outer\\n\";\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The inner block ends before the `outer` line is printed."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-smart-pointers-b",
+      "conceptIds": [
+        "cpp-smart-pointers"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which parameter type tells the reader that the function takes ownership of the widget?",
+      "choices": [
+        "Widget*",
+        "const Widget&",
+        "Widget&",
+        "std::unique_ptr<Widget>"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Only one of these can own an object; the caller must `std::move` into it."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-smart-pointers-c",
+      "conceptIds": [
+        "cpp-smart-pointers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A moved-from `unique_ptr` is empty. What does this program print?\n```cpp\n#include <iostream>\n#include <memory>\n#include <utility>\n#include <vector>\nint main() {\n  std::vector<std::unique_ptr<int>> v;\n  auto p = std::make_unique<int>(3);\n  v.push_back(std::move(p));\n  v.push_back(std::make_unique<int>(4));\n  std::cout << v.size() << ' ' << (p == nullptr) << ' ' << *v[0] + *v[1] << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`p == nullptr` is 1 when `p` owns nothing."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-smart-pointers-d",
+      "conceptIds": [
+        "cpp-smart-pointers"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Here `p` is a non-empty `std::unique_ptr<Res>`. Select all true statements.",
+      "choices": [
+        "`p.get()` returns a raw pointer while `p` keeps ownership",
+        "`auto q = p;` copies the pointer and shares ownership between `p` and `q`",
+        "`p.release()` deletes the object and empties `p`",
+        "A function that only looks at the object can take `Res*` or `Res&` instead of the smart pointer",
+        "If `p` is still non-empty when its scope ends, the object is deleted"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "One of the false ones does not compile; the other leaves you holding a raw pointer."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-smart-pointers-e",
+      "conceptIds": [
+        "cpp-smart-pointers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Count the owners at each step. What does this program print?\n```cpp\n#include <iostream>\n#include <memory>\nint main() {\n  auto a = std::make_shared<int>(5);\n  auto b = a;\n  std::cout << a.use_count();\n  {\n    auto c = b;\n    std::cout << ' ' << a.use_count();\n  }\n  b.reset();\n  std::cout << ' ' << a.use_count() << ' ' << *a << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`reset()` makes `b` give up its share; `c` is gone at the closing brace."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-smart-pointers-f",
+      "conceptIds": [
+        "cpp-smart-pointers"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which member function of `std::weak_ptr` gives you a `std::shared_ptr` that is empty if the object has already been destroyed?",
+      "answerKey": {
+        "accept": [
+          "lock",
+          "lock()",
+          "weak_ptr::lock",
+          "the lock function"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It \"locks\" the object alive for as long as you hold the result."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-smart-pointers-g",
+      "conceptIds": [
+        "cpp-smart-pointers"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The `Res` should be closed when `main` ends, so the program should print `on4 work off4`. Which line is wrong?\n```cpp\n#include <iostream>\n#include <memory>\nstruct Res {\n  explicit Res(int n) : n_(n) { std::cout << \"on\" << n_ << ' '; }\n  ~Res() { std::cout << \"off\" << n_ << ' '; }\n  int n_;\n};\nint main() {\n  Res* r = new Res(4);\n  std::cout << \"work\\n\";\n}\n```",
+      "answerKey": {
+        "lines": [
+          9
+        ]
+      },
+      "hints": [
+        "Nothing ever calls `delete r`, and there is a type for exactly this."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-smart-pointers-h",
+      "conceptIds": [
+        "cpp-smart-pointers"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Both objects should be destroyed at the end of `main`, so the program should print `parent gone` and then `child gone`. Which line is wrong?\n```cpp\n#include <iostream>\n#include <memory>\nstruct Child;\nstruct Parent {\n  std::shared_ptr<Child> kid;\n  ~Parent() { std::cout << \"parent gone\\n\"; }\n};\nstruct Child {\n  std::shared_ptr<Parent> mom;\n  ~Child() { std::cout << \"child gone\\n\"; }\n};\nint main() {\n  auto p = std::make_shared<Parent>();\n  p->kid = std::make_shared<Child>();\n  p->kid->mom = p;\n}\n```",
+      "answerKey": {
+        "lines": [
+          9
+        ]
+      },
+      "hints": [
+        "The child must not count as an owner of its parent."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-lifetime-a",
+      "conceptIds": [
+        "cpp-lifetime"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A temporary is destroyed at the end of its statement. What does this program print?\n```cpp\n#include <iostream>\nstruct Mark {\n  explicit Mark(char c) : c_(c) { std::cout << '+' << c_ << ' '; }\n  ~Mark() { std::cout << '-' << c_ << ' '; }\n  char c_;\n};\nint main() {\n  {\n    Mark a('p');\n    Mark('q');\n    std::cout << \"mid \";\n  }\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The unnamed `Mark('q')` lives only until its semicolon."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-lifetime-b",
+      "conceptIds": [
+        "cpp-lifetime"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The function `make()` returns a `std::string` by value. After which declaration is `r` dangling at the next statement?",
+      "choices": [
+        "const std::string& r = make();",
+        "std::string_view r = make();",
+        "std::string&& r = make();",
+        "const int& r = 5;"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Which of these four keeps the temporary alive, and which only borrows from it?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-lifetime-c",
+      "conceptIds": [
+        "cpp-lifetime"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A reference `int& first = v[0];` is taken from a `std::vector<int> v`, then `v.push_back(4);` runs. What is true of `first`?",
+      "choices": [
+        "It is always valid: references to elements never change",
+        "It is always invalid after any `push_back`",
+        "It stays valid only if no reallocation happened; if `size()` was equal to `capacity()` it dangles and using it is undefined behaviour",
+        "It is valid but now refers to the new last element"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Growing past the capacity moves all elements to new memory."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-lifetime-d",
+      "conceptIds": [
+        "cpp-lifetime"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The capacity is fixed before the iterator is taken. What does this program print? (`capacity() >= 10` prints 1 when true.)\n```cpp\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v = {4, 5, 6};\n  v.reserve(10);\n  auto it = v.begin() + 1;\n  v.push_back(7);\n  v.push_back(8);\n  *it += 100;\n  std::cout << v[1] << ' ' << v.size() << ' ' << (v.capacity() >= 10) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Five elements fit in a capacity of at least ten, so nothing moved."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-lifetime-e",
+      "conceptIds": [
+        "cpp-lifetime"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these statements are undefined behaviour? Select all that apply.",
+      "choices": [
+        "`std::vector<int> v(3); int x = v[3];`",
+        "`int a[2] = {0, 0}; int y = a[1];`",
+        "`std::vector<int> v{1}; int z = *v.end();`",
+        "`int n; int m = n + 1;` (n never assigned)",
+        "`unsigned u = 4000000000u; u += 1000000000u;`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "One is in range, and unsigned arithmetic wraps by definition."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-lifetime-f",
+      "conceptIds": [
+        "cpp-lifetime"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What do we call a pointer or reference that still refers to an object whose lifetime has ended?",
+      "answerKey": {
+        "accept": [
+          "dangling",
+          "dangling pointer",
+          "dangling reference",
+          "a dangling pointer",
+          "a dangling reference"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Use the adjective that the lesson uses."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-lifetime-g",
+      "conceptIds": [
+        "cpp-lifetime"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The loop should remove every even number, so the program should print `1`. Which line is wrong?\n```cpp\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v = {2, 4, 6, 1};\n  auto it = v.begin();\n  while (it != v.end()) {\n    if (*it % 2 == 0) it = v.erase(it);\n    ++it;\n  }\n  for (int x : v) std::cout << x << ' ';\n  std::cout << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          8
+        ]
+      },
+      "hints": [
+        "`erase` already returns the next element; the loop then steps past it."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-lifetime-h",
+      "conceptIds": [
+        "cpp-lifetime"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The section guard should stay alive while the work is done, so the program should print `enter work`, `working`, `leave work`. Which line is wrong?\n```cpp\n#include <iostream>\nstruct Section {\n  explicit Section(const char* n) : n_(n) { std::cout << \"enter \" << n_ << '\\n'; }\n  ~Section() { std::cout << \"leave \" << n_ << '\\n'; }\n  const char* n_;\n};\nint main() {\n  Section(\"work\");\n  std::cout << \"working\\n\";\n}\n```",
+      "answerKey": {
+        "lines": [
+          8
+        ]
+      },
+      "hints": [
+        "An unnamed temporary is destroyed at the end of its statement."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-inheritance-a",
+      "conceptIds": [
+        "cpp-inheritance"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Three classes are stacked on each other. What does this program print?\n```cpp\n#include <iostream>\nstruct A {\n  A() { std::cout << \"A \"; }\n  ~A() { std::cout << \"~A \"; }\n};\nstruct B : A {\n  B() { std::cout << \"B \"; }\n  ~B() { std::cout << \"~B \"; }\n};\nstruct C : B {\n  C() { std::cout << \"C \"; }\n  ~C() { std::cout << \"~C \"; }\n};\nint main() {\n  C c;\n  std::cout << \"| \";\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Construction goes from the most basic class up; destruction is the exact reverse."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-inheritance-b",
+      "conceptIds": [
+        "cpp-inheritance"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "For which pair is public inheritance the right design?",
+      "choices": [
+        "`class Square : public Shape`",
+        "`class Car : public Engine`",
+        "`class Stack : public std::vector<int>` (to reuse its storage)",
+        "`class Logger : public File` (to reuse its write function)"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Public inheritance needs the substitution test: can a derived object be used wherever the base is expected, and is it a kind of that base?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-inheritance-c",
+      "conceptIds": [
+        "cpp-inheritance"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Neither function is `virtual`. What does this program print?\n```cpp\n#include <iostream>\nstruct Shape {\n  int sides() const { return 0; }\n};\nstruct Tri : Shape {\n  int sides() const { return 3; }\n};\nint byValue(Shape s) { return s.sides(); }\nint byRef(const Shape& s) { return s.sides(); }\nint main() {\n  Tri t;\n  std::cout << t.sides() << ' ' << byValue(t) << ' ' << byRef(t) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "In both helper functions the parameter type is `Shape`."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-inheritance-d",
+      "conceptIds": [
+        "cpp-inheritance"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What happens when this program is compiled?\n```cpp\nstruct A { void hi() {} };\nclass B : A {};\nint main() {\n  B b;\n  b.hi();\n}\n```",
+      "choices": [
+        "It compiles and runs",
+        "It does not compile: `class` inherits privately by default, so `hi` is not accessible through `B`",
+        "It does not compile: `A` has no member called `hi`",
+        "It compiles, with a warning about the missing `public`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Compare the default access of `struct` and `class` bases."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-inheritance-e",
+      "conceptIds": [
+        "cpp-inheritance"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "When a `Dog` is copied into a variable of its base type `Animal`, the `Dog`-only members are lost. What is this called?",
+      "answerKey": {
+        "accept": [
+          "slicing",
+          "object slicing",
+          "the slicing problem"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The derived part is cut off."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-inheritance-f",
+      "conceptIds": [
+        "cpp-inheritance"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The call `d.put(\"hi\")` should work next to `d.put(2)`, so the program should print `int2 strhi`. It does not compile. Which line is wrong?\n```cpp\n#include <iostream>\nstruct Base {\n  void put(int n) { std::cout << \"int\" << n << ' '; }\n  void put(const char* s) { std::cout << \"str\" << s << ' '; }\n};\nstruct Derived : Base { void put(double d) { std::cout << \"dbl\" << d << ' '; } };\nint main() {\n  Derived d;\n  d.put(2);\n  d.put(\"hi\");\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "`Derived::put` hides every `put` of `Base`."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-virtual-a",
+      "conceptIds": [
+        "cpp-virtual"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Only one function is `virtual`. What does this program print?\n```cpp\n#include <iostream>\nstruct V {\n  virtual int wheels() const { return 0; }\n  int doors() const { return 0; }\n};\nstruct Car : V {\n  int wheels() const override { return 4; }\n  int doors() const { return 5; }\n};\nint main() {\n  Car c;\n  const V& r = c;\n  V v = c;\n  std::cout << r.wheels() << ' ' << r.doors() << ' ' << v.wheels() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`v` is a plain `V` made by slicing."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-virtual-b",
+      "conceptIds": [
+        "cpp-virtual"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The base destructor is `virtual`. What does this program print?\n```cpp\n#include <iostream>\n#include <memory>\nstruct Base {\n  virtual ~Base() { std::cout << \"~Base \"; }\n};\nstruct Mid : Base {\n  ~Mid() override { std::cout << \"~Mid \"; }\n};\nstruct Leaf : Mid {\n  ~Leaf() override { std::cout << \"~Leaf \"; }\n};\nint main() {\n  std::unique_ptr<Base> p = std::make_unique<Leaf>();\n  std::cout << \"start \";\n  p.reset();\n  std::cout << \"end\\n\";\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`reset()` deletes the object through a `Base` pointer; derived destructors run before base ones."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-virtual-c",
+      "conceptIds": [
+        "cpp-virtual"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The base class declares `virtual void f(int)`. What does the compiler do with this derived class?\n```cpp\nstruct B { virtual void f(int) {} };\nstruct D : B {\n  void f(long) override {}\n};\n```",
+      "choices": [
+        "It compiles and `D::f` overrides `B::f`",
+        "It compiles; `D::f` is a new function that hides `B::f`",
+        "It compiles with a warning only",
+        "It does not compile: `f` is marked `override` but overrides no base function"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "`override` is a request for the compiler to check; the parameter types differ."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-virtual-d",
+      "conceptIds": [
+        "cpp-virtual"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The destructor and constructor of `Base` both call a virtual function. What does this program print?\n```cpp\n#include <iostream>\nstruct Base {\n  Base() { show(); }\n  virtual ~Base() { show(); }\n  virtual void show() const { std::cout << \"B \"; }\n};\nstruct Derived : Base {\n  void show() const override { std::cout << \"D \"; }\n};\nint main() {\n  {\n    Derived d;\n    d.show();\n  }\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "While `Base` is being built or destroyed, the object is only a `Base`."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-virtual-e",
+      "conceptIds": [
+        "cpp-virtual"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The hidden per-class table of function pointers that a virtual call goes through has a short name. What is it?",
+      "answerKey": {
+        "accept": [
+          "vtable",
+          "virtual table",
+          "v-table",
+          "vtbl",
+          "the vtable",
+          "virtual function table"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Each object carries a pointer to it, the vptr."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-virtual-f",
+      "conceptIds": [
+        "cpp-virtual"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A container of base pointers is searched with `dynamic_cast`. What does this program print?\n```cpp\n#include <iostream>\n#include <memory>\n#include <vector>\nstruct Shape { virtual ~Shape() = default; };\nstruct Circle : Shape {};\nstruct Square : Shape {};\nint main() {\n  std::vector<std::unique_ptr<Shape>> v;\n  v.push_back(std::make_unique<Circle>());\n  v.push_back(std::make_unique<Square>());\n  v.push_back(std::make_unique<Circle>());\n  int circles = 0;\n  for (const auto& p : v)\n    if (dynamic_cast<Circle*>(p.get())) ++circles;\n  std::cout << circles << ' ' << v.size() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The pointer form of `dynamic_cast` gives `nullptr` for a `Square`."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-virtual-g",
+      "conceptIds": [
+        "cpp-virtual"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The area should come from `Sq`, so the program should print 9. Which line is wrong?\n```cpp\n#include <iostream>\nstruct Shape {\n  double area() const { return 0; }\n};\nstruct Sq : Shape {\n  explicit Sq(double s) : s_(s) {}\n  double area() const { return s_ * s_; }\n  double s_;\n};\nvoid show(const Shape& s) { std::cout << s.area() << '\\n'; }\nint main() {\n  Sq q(3);\n  show(q);\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "`show` only knows `Shape`; the call is resolved by the static type unless the function is `virtual`."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-virtual-h",
+      "conceptIds": [
+        "cpp-virtual"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The circle should draw itself through the base reference, so the program should print `circle`. It prints `base`. Which line is wrong?\n```cpp\n#include <iostream>\nstruct Base {\n  virtual void draw() const { std::cout << \"base\\n\"; }\n};\nstruct Circle : Base {\n  void draw() { std::cout << \"circle\\n\"; }\n};\nvoid render(const Base& b) { b.draw(); }\nint main() {\n  Circle c;\n  render(c);\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "`draw() const` and `draw()` are different functions."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-exceptions-a",
+      "conceptIds": [
+        "cpp-exceptions"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A status code is returned and the result goes into a reference. What does this program print?\n```cpp\n#include <iostream>\n#include <string>\nenum Status { kOk, kEmpty, kNotDigit };\nStatus first_digit(const std::string& s, int& out) {\n  if (s.empty()) return kEmpty;\n  if (s[0] < '0' || s[0] > '9') return kNotDigit;\n  out = s[0] - '0';\n  return kOk;\n}\nint main() {\n  int d = -1;\n  for (const char* t : {\"8x\", \"\", \"x9\"}) {\n    Status st = first_digit(t, d);\n    std::cout << st << d << ' ';\n  }\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`out` is only written on success, so after an error `d` keeps its old value."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-exceptions-b",
+      "conceptIds": [
+        "cpp-exceptions"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The function returns an optional. What does this program print? (`has_value()` prints 1 or 0.)\n```cpp\n#include <iostream>\n#include <optional>\n#include <vector>\nstd::optional<int> first_neg(const std::vector<int>& v) {\n  for (int x : v)\n    if (x < 0) return x;\n  return std::nullopt;\n}\nint main() {\n  std::vector<int> a = {3, -4, 5}, b = {1, 2};\n  std::cout << first_neg(a).value_or(0) << ' ';\n  std::cout << first_neg(b).value_or(0) << ' ';\n  std::cout << first_neg(b).has_value() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`value_or` supplies the fallback when the optional is empty."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-exceptions-c",
+      "conceptIds": [
+        "cpp-exceptions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "This runner compiles with `-fno-exceptions`. What happens when this program is compiled?\n```cpp\n#include <iostream>\nint main() {\n  try {\n    std::cout << \"hi\\n\";\n  } catch (...) {\n    std::cout << \"oops\\n\";\n  }\n}\n```",
+      "choices": [
+        "It does not compile: `try` is not allowed with exceptions disabled",
+        "It compiles and prints `hi`",
+        "It compiles, and the `catch` block is removed with a warning",
+        "It compiles and prints `hi` and then `oops`"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Even a `try` block that throws nothing counts as using exceptions."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-exceptions-d",
+      "conceptIds": [
+        "cpp-exceptions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "In a normal build, `v.at(5)` on a three-element vector throws `std::out_of_range`. What happens on this runner, which has exceptions turned off?",
+      "choices": [
+        "It returns 0",
+        "It silently reads whatever follows the vector",
+        "It writes an error message and the program stops; output printed before it is kept",
+        "It throws, and the program can catch the exception with `catch (...)`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The library cannot throw here, but it still must not continue as if nothing happened."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-exceptions-e",
+      "conceptIds": [
+        "cpp-exceptions"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The function returns a `std::expected` (C++23). What does this program print?\n```cpp\n#include <expected>\n#include <iostream>\nstd::expected<int, const char*> ratio(int a, int b) {\n  if (b == 0) return std::unexpected(\"zero divisor\");\n  return a / b;\n}\nint main() {\n  auto x = ratio(7, 2);\n  auto y = ratio(1, 0);\n  std::cout << x.value() << ' ' << y.value_or(-1) << ' ';\n  if (!y) std::cout << y.error() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`value_or` gives the fallback for an error; `error()` reads the reason."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-exceptions-f",
+      "conceptIds": [
+        "cpp-exceptions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Reading only (exceptions are off here). In a build that allows them, a `ParseError`, which derives from `std::exception`, is thrown inside the `try` below. Which handler runs?\n```cpp\ntry {\n  parse(text);\n} catch (const std::exception& e) {\n  report(e);\n} catch (const ParseError& e) {\n  fix(e);\n}\n```",
+      "choices": [
+        "Both handlers run, in order",
+        "The second one, because it is the closest match",
+        "Neither: the program calls `std::terminate`",
+        "The first one: handlers are tried in order of appearance and the first match wins"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "A derived object matches a handler for its base class."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-exceptions-g",
+      "conceptIds": [
+        "cpp-exceptions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Your code is built with `-fno-exceptions`. `parse_age(text)` fails often on user input, and the caller wants to tell the user why. Which return type fits best?",
+      "choices": [
+        "`int`, with `-1` meaning failure",
+        "`std::expected<int, ParseError>` (C++23)",
+        "`int`, calling `std::abort()` on bad input",
+        "`void`, with the reason in a global variable"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The failure is common, so aborting is out; and the caller needs the reason, which a bare optional cannot carry."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-exceptions-h",
+      "conceptIds": [
+        "cpp-exceptions"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The caller should print the first digit, so the program should print `n=4`. It prints `failed`. Which line is wrong?\n```cpp\n#include <iostream>\nenum Status { ok, bad };\nStatus parse(const char* s, int& out) {\n  if (s[0] < '0' || s[0] > '9') return bad;\n  out = s[0] - '0';\n  return ok;\n}\nint main() {\n  int n = 0;\n  if (parse(\"42\", n)) std::cout << \"n=\" << n << '\\n';\n  else std::cout << \"failed\\n\";\n}\n```",
+      "answerKey": {
+        "lines": [
+          10
+        ]
+      },
+      "hints": [
+        "`ok` is the first enumerator, so its value is 0, which counts as false."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-exception-safety-a",
+      "conceptIds": [
+        "cpp-exception-safety"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A guard restores the vector size unless it is told the step finished. What does this program print?\n```cpp\n#include <iostream>\n#include <vector>\nstruct Batch {\n  std::vector<int>& v; std::size_t n; bool ok = false;\n  explicit Batch(std::vector<int>& x) : v(x), n(x.size()) {}\n  ~Batch() { if (!ok) v.resize(n); }\n};\nvoid add(std::vector<int>& v, int x) {\n  Batch b(v);\n  v.push_back(x);\n  if (x < 0) return;\n  b.ok = true;\n}\nint main() {\n  std::vector<int> v;\n  add(v, 4);\n  add(v, -1);\n  add(v, 6);\n  std::cout << v.size() << ' ' << v[1] << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The call with -1 returns before `ok` is set."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-exception-safety-b",
+      "conceptIds": [
+        "cpp-exception-safety"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A function either completes fully or leaves the program exactly as it was before the call. Which exception-safety guarantee is that?",
+      "choices": [
+        "The basic guarantee",
+        "The no-throw guarantee",
+        "No guarantee",
+        "The strong guarantee"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "One guarantee says \"nothing changes on failure\"; another only says \"nothing is leaked or broken\"."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-exception-safety-c",
+      "conceptIds": [
+        "cpp-exception-safety"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The `noexcept` operator inspects declarations without running the code. What does this program print?\n```cpp\n#include <iostream>\nvoid a() {}\nvoid b() noexcept {}\nstruct S {\n  S() noexcept {}\n  void m() const {}\n};\nint main() {\n  S s;\n  std::cout << noexcept(a()) << noexcept(b()) << noexcept(s.m()) << noexcept(S());\n  std::cout << ' ' << noexcept(noexcept(a())) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Only functions declared `noexcept` count as non-throwing; the `noexcept` operator itself never throws."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-exception-safety-d",
+      "conceptIds": [
+        "cpp-exception-safety"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Why must a destructor not let an exception escape?",
+      "choices": [
+        "It may run during stack unwinding, and a second exception then makes the program call `std::terminate`",
+        "A destructor cannot contain a `try` block",
+        "It would make the object impossible to copy",
+        "The compiler rejects any `throw` in a function with no return type"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Think about what is already happening when a destructor runs during unwinding."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-exception-safety-e",
+      "conceptIds": [
+        "cpp-exception-safety"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "An exception tries to leave a function declared `noexcept`. Which standard function does the program call? (Give its name with the `std::` prefix.)",
+      "answerKey": {
+        "accept": [
+          "std::terminate",
+          "terminate",
+          "std::terminate()",
+          "terminate()"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It ends the program, by default through `std::abort`."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-exception-safety-f",
+      "conceptIds": [
+        "cpp-exception-safety"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The guard must keep the new value when the check passes, so the program should print `11`. It prints `1`. Which line is wrong?\n```cpp\n#include <iostream>\nstruct Restore {\n  int& t; int old; bool done = false;\n  explicit Restore(int& x) : t(x), old(x) {}\n  ~Restore() { if (!done) t = old; }\n};\nbool bump(int& n) {\n  Restore r(n);\n  n += 10;\n  if (n > 100) return false;\n  return true;\n}\nint main() {\n  int n = 1;\n  bump(n);\n  std::cout << n << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          11
+        ]
+      },
+      "hints": [
+        "The success path never tells the guard it may keep the change."
+      ],
+      "difficulty": 4
     }
   ],
   "issues": [],
@@ -3291,6 +5576,18 @@
       "n": 1,
       "title": "Classes and resources",
       "blurb": "Types that manage themselves: constructors, const, destructors that release, operators that read naturally."
+    },
+    {
+      "stage": 1,
+      "n": 2,
+      "title": "Value semantics and ownership",
+      "blurb": "Copy, move, own and borrow: the part of C++ that has no equivalent elsewhere."
+    },
+    {
+      "stage": 1,
+      "n": 3,
+      "title": "Polymorphism and errors",
+      "blurb": "Interfaces with virtual, and failure without exceptions: error codes, optional and expected, plus what exceptions are and why many codebases ban them."
     }
   ]
 }

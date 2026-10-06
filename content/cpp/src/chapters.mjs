@@ -17,6 +17,11 @@ export const chapters = [
     title: 'Value semantics and ownership',
     blurb: 'Copy, move, own and borrow: the part of C++ that has no equivalent elsewhere.',
   },
+  {
+    n: 3,
+    title: 'Polymorphism and errors',
+    blurb: 'Interfaces with virtual, and failure without exceptions: error codes, optional and expected, plus what exceptions are and why many codebases ban them.',
+  },
 ];
 
 export const concepts = [
@@ -39,4 +44,8 @@ export const concepts = [
   { id: 'cpp-smart-pointers', chapter: 2, new: true, title: 'Smart pointers: unique_ptr, shared_ptr and weak_ptr', prerequisites: ['cpp-move'] },
   { id: 'cpp-lifetime', chapter: 2, new: true, title: 'Lifetime: dangling, temporaries and invalidation', prerequisites: ['cpp-smart-pointers'] },
 
+  { id: 'cpp-inheritance', chapter: 3, new: true, title: 'Inheritance and composition', prerequisites: ['cpp-lifetime'] },
+  { id: 'cpp-virtual', chapter: 3, new: true, title: 'virtual functions and the object model', prerequisites: ['cpp-inheritance'] },
+  { id: 'cpp-exceptions', chapter: 3, new: true, title: 'Errors: exceptions (read) and error codes, optional, expected', prerequisites: ['cpp-virtual'], buildsOn: ['cpp-raii'] },
+  { id: 'cpp-exception-safety', chapter: 3, new: true, title: 'Exception safety, noexcept and rollback', prerequisites: ['cpp-exceptions'], buildsOn: ['cpp-move'] },
 ];
