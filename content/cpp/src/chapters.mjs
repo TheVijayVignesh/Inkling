@@ -22,6 +22,11 @@ export const chapters = [
     title: 'Polymorphism and errors',
     blurb: 'Interfaces with virtual, and failure without exceptions: error codes, optional and expected, plus what exceptions are and why many codebases ban them.',
   },
+  {
+    n: 4,
+    title: 'The standard library',
+    blurb: 'Containers, iterators, algorithms, lambdas, optional and variant, and ranges: what real C++ is written in.',
+  },
 ];
 
 export const concepts = [
@@ -48,4 +53,11 @@ export const concepts = [
   { id: 'cpp-virtual', chapter: 3, new: true, title: 'virtual functions and the object model', prerequisites: ['cpp-inheritance'] },
   { id: 'cpp-exceptions', chapter: 3, new: true, title: 'Errors: exceptions (read) and error codes, optional, expected', prerequisites: ['cpp-virtual'], buildsOn: ['cpp-raii'] },
   { id: 'cpp-exception-safety', chapter: 3, new: true, title: 'Exception safety, noexcept and rollback', prerequisites: ['cpp-exceptions'], buildsOn: ['cpp-move'] },
+
+  { id: 'cpp-containers', chapter: 4, new: true, title: 'Containers: map, set and unordered_*', prerequisites: ['cpp-exception-safety'], buildsOn: ['cpp-vector'] },
+  { id: 'cpp-iterators', chapter: 4, new: true, title: 'Iterators and range-for', prerequisites: ['cpp-containers'] },
+  { id: 'cpp-callables', chapter: 4, new: true, title: 'Lambdas, std::function and callables', prerequisites: ['cpp-iterators'], buildsOn: ['cpp-lifetime'] },
+  { id: 'cpp-algorithms', chapter: 4, new: true, title: 'Standard algorithms', prerequisites: ['cpp-callables'] },
+  { id: 'cpp-vocab-types', chapter: 4, new: true, title: 'optional, variant, tuple and friends', prerequisites: ['cpp-algorithms'], buildsOn: ['cpp-exceptions'] },
+  { id: 'cpp-ranges', chapter: 4, new: true, title: 'Ranges and views', prerequisites: ['cpp-vocab-types'], buildsOn: ['cpp-iterators', 'cpp-callables'] },
 ];
