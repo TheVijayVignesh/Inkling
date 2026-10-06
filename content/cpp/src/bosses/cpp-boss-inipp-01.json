@@ -1,0 +1,119 @@
+{
+  "id": "cpp-boss-inipp-01",
+  "repoId": "cpp-boss-inipp",
+  "title": "The Settings That Stayed Silent",
+  "text": "An application lets users edit their settings as INI-style text and lists every line the parser could not understand, so they can fix them. The test text has two typos: a section header missing its closing bracket (`[server`) and a line that starts with `=` and so has no name (`=8080`). The parser reports neither. The line `retries 3`, which has no `=` at all, is listed correctly. Worse, the nameless line is stored as a real setting with an empty name, and the broken header is dropped without a word, so `host` quietly ends up in the wrong section.",
+  "tracePrompt": "Start at the program's entry point and end at the helper that trims whitespace from the right end of a line. Name each function once, in the order the path first enters it. Leave out the standard library calls.",
+  "hints": [
+    "Compare the line that is reported (`retries 3`) with the two that are not. In what order does the parser decide what kind of line it has?",
+    "Each trimmed line is tried as a comment, then as a section header, then as a name and value, and anything left over is an error. Follow each typo through those branches and note what the branch does when the line is malformed.",
+    "A header without its closing bracket enters the header branch and leaves it without a word. A line that begins with `=` finds the `=` at position zero. Look at the conditions that decide that a line is acceptable."
+  ],
+  "goldTrace": [
+    {
+      "file": "driver.cpp",
+      "name": "main"
+    },
+    {
+      "file": "inipp/inipp.h",
+      "name": "parse"
+    },
+    {
+      "file": "inipp/inipp.h",
+      "name": "ltrim"
+    },
+    {
+      "file": "inipp/inipp.h",
+      "name": "rtrim"
+    }
+  ],
+  "goldFiles": [
+    "inipp/inipp.h"
+  ],
+  "goldFunctions": [
+    {
+      "file": "inipp/inipp.h",
+      "name": "parse"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "inipp/inipp.h",
+      "range": [
+        132,
+        137
+      ]
+    }
+  ],
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "The parser classifies each trimmed line in a fixed order: comment, section header, name and value, and otherwise an error.",
+      "weight": 2
+    },
+    {
+      "id": "rc2",
+      "point": "A line that starts with the section marker but lacks the closing marker enters the header branch, which does nothing in that case, so the line is neither stored nor reported.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "A line starting with the assignment character finds it at position zero; the name and value test only checks that a position was found, so an empty name is accepted as a variable.",
+      "weight": 3
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Record the line as an error when a section header lacks its closing bracket.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Accept a name and value only when the assignment character is found after at least one character, so a nameless line falls through to the error branch.",
+      "weight": 3
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Parse text with an unterminated header and a nameless assignment and assert both lines are in the error list and neither is stored.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Parse well-formed sections, comments and assignments with spaces around the equals sign and assert there are no errors and the same sections as before.",
+      "weight": 2
+    }
+  ],
+  "referenceDiff": "diff --git a/inipp/inipp.h b/inipp/inipp.h\nindex 6414f63..325d7fd 100644\n--- a/inipp/inipp.h\n+++ b/inipp/inipp.h\n@@ -132,8 +132,10 @@ public:\n \t\t\t\telse if (front == char_section_start) {\n \t\t\t\t\tif (line.back() == char_section_end)\n \t\t\t\t\t\tsection = line.substr(1, length - 2);\n+\t\t\t\t\telse\n+\t\t\t\t\t\terrors.push_back(line);\n \t\t\t\t}\n-\t\t\t\telse if (pos != String::npos) {\n+\t\t\t\telse if (pos != 0 && pos != String::npos) {\n \t\t\t\t\tString variable(line.substr(0, pos));\n \t\t\t\t\tString value(line.substr(pos + 1, length));\n \t\t\t\t\trtrim(variable);\n",
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "inipp/inipp.h",
+        "range": [
+          118,
+          150
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "inipp/inipp.h",
+        "range": [
+          128,
+          146
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "driver.cpp",
+        "range": [
+          1,
+          32
+        ]
+      }
+    ]
+  }
+}

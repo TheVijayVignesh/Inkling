@@ -1,0 +1,134 @@
+{
+  "id": "cpp-boss-json11-01",
+  "repoId": "cpp-boss-json11",
+  "title": "The Proxy Nobody Chose",
+  "text": "A service checks every config document against a shape before it uses it. The shape for the proxy setting says that `proxy` must be present and `null`, which means \"no proxy, on purpose\". A document with `\"proxy\": null` is accepted and one with `\"proxy\": 8080` is rejected, as expected. But a document that leaves the `proxy` key out altogether is also reported as valid, so the service starts without anyone having made the choice. A shape that asks for a string behaves correctly: leaving that key out is invalid.",
+  "tracePrompt": "Start at the program's entry point and end at the lookup that fetches one member of an object by its key. Name each function once, in the order the path first enters it. Leave out string, number and whitespace handling inside the parser, and the error message building.",
+  "hints": [
+    "Compare the shape that expects a null member with the shape that expects a string. Only one of them accepts a missing key.",
+    "The check asks the object for each member and compares only the kind of the answer. Think about what that lookup hands back when the key is not in the object.",
+    "A missing key and an explicit `null` look identical to a comparison of kinds. The check needs a lookup that can tell absent from present."
+  ],
+  "goldTrace": [
+    {
+      "file": "driver.cpp",
+      "name": "main"
+    },
+    {
+      "file": "driver.cpp",
+      "name": "validate"
+    },
+    {
+      "file": "json11.cpp",
+      "name": "parse"
+    },
+    {
+      "file": "json11.cpp",
+      "name": "parse_json"
+    },
+    {
+      "file": "json11.cpp",
+      "name": "has_shape"
+    },
+    {
+      "file": "json11.cpp",
+      "name": "operator[]"
+    }
+  ],
+  "goldFiles": [
+    "json11.cpp"
+  ],
+  "goldFunctions": [
+    {
+      "file": "json11.cpp",
+      "name": "has_shape"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "json11.cpp",
+      "range": [
+        775,
+        782
+      ]
+    }
+  ],
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "The shape check fetches each expected member with the object's subscript operator and compares only the type of what comes back.",
+      "weight": 3
+    },
+    {
+      "id": "rc2",
+      "point": "For a key that is not in the object the subscript operator does not fail: it returns a shared static null value, whose type is the null type.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "So a shape that expects a null member matches a missing key, while shapes that expect any other type still fail, which hides the bug.",
+      "weight": 2
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Look each key up with a search that can report absence (find compared with the end iterator) instead of the subscript operator.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Report the existing type-mismatch error when the key is absent or its type differs.",
+      "weight": 2
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Check an object without the key against a shape that expects it to be null and assert the result is invalid.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Keep the controls: an explicit null member is valid for the null shape and a number member is invalid.",
+      "weight": 2
+    }
+  ],
+  "referenceDiff": "diff --git a/json11.cpp b/json11.cpp\nindex 549463d..88024e9 100644\n--- a/json11.cpp\n+++ b/json11.cpp\n@@ -775,8 +775,10 @@ bool Json::has_shape(const shape & types, string & err) const {\n         return false;\n     }\n \n+    const auto& obj_items = object_items();\n     for (auto & item : types) {\n-        if ((*this)[item.first].type() != item.second) {\n+        const auto it = obj_items.find(item.first);\n+        if (it == obj_items.cend() || it->second.type() != item.second) {\n             err = \"bad type for \" + item.first + \" in \" + dump();\n             return false;\n         }\n",
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "json11.cpp",
+        "range": [
+          286,
+          296
+        ]
+      },
+      {
+        "file": "json11.cpp",
+        "range": [
+          772,
+          786
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "json11.cpp",
+        "range": [
+          772,
+          786
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "driver.cpp",
+        "range": [
+          1,
+          29
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+diff --git a/inipp/inipp.h b/inipp/inipp.h
+index 6414f63..325d7fd 100644
+--- a/inipp/inipp.h
++++ b/inipp/inipp.h
+@@ -132,8 +132,10 @@ public:
+ 				else if (front == char_section_start) {
+ 					if (line.back() == char_section_end)
+ 						section = line.substr(1, length - 2);
++					else
++						errors.push_back(line);
+ 				}
+-				else if (pos != String::npos) {
++				else if (pos != 0 && pos != String::npos) {
+ 					String variable(line.substr(0, pos));
+ 					String value(line.substr(pos + 1, length));
+ 					rtrim(variable);
+diff --git a/unittest/test4.ini b/unittest/test4.ini
+new file mode 100644
+index 0000000..5123d45
+--- /dev/null
++++ b/unittest/test4.ini
+@@ -0,0 +1,11 @@
++a=1
++[badsec
++badsec]
++=badvar
++=
++bla
++[]
++b=2
++c=${:a}
++d=${:e}
++b=3
+diff --git a/unittest/test4.output b/unittest/test4.output
+new file mode 100644
+index 0000000..793b861
+--- /dev/null
++++ b/unittest/test4.output
+@@ -0,0 +1,18 @@
++>>> ERRORS <<<
++[badsec
++badsec]
++=badvar
++=
++bla
++>>> GENERATE <<<
++[]
++a=1
++b=3
++c=${:a}
++d=${:e}
++>>> INTERPOLATE <<<
++[]
++a=1
++b=3
++c=1
++d=${:e}
+diff --git a/unittest/unittest.cpp b/unittest/unittest.cpp
+index 73d8af2..04ea68e 100644
+--- a/unittest/unittest.cpp
++++ b/unittest/unittest.cpp
+@@ -85,6 +85,13 @@ namespace unittest
+ 			Logger::WriteMessage(os.str().c_str());
+ 		}
+ 
++		TEST_METHOD(TestParseGenerate4)
++		{
++			std::basic_ostringstream<char> os;
++			Assert::IsTrue(runtest<char>("test4.ini", "test4.output", os));
++			Logger::WriteMessage(os.str().c_str());
++		}
++
+ 		TEST_METHOD(TestInfiniteRecursion1)
+ 		{
+ 			Ini<char> ini;
+@@ -168,6 +175,7 @@ int main() {
+ 	test.TestParseGenerate2();
+ 	test.TestParseGenerate2W();
+ 	test.TestParseGenerate3();
++	test.TestParseGenerate4();
+ 	test.TestInfiniteRecursion1();
+ 	test.TestInfiniteRecursion2();
+ 	test.TestInfiniteRecursion3();

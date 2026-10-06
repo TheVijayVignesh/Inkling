@@ -1,0 +1,17 @@
+cpp-boss-json11-01  (MIT, Dropbox, Inc.; https://github.com/dropbox/json11 8ccf1f0 -> e2e3a11)
+engine: @yowasp/clang@22.0.0-git20542-10 (clang, wasm32-wasip1)
+build: {"entries":["driver.cpp","json11.cpp"],"std":"c++23"}
+
+--- before (exit 0, 15 warning(s)) ---
+proxy off on purpose: valid
+proxy key left out: valid
+proxy is a number: invalid
+proxy named: valid
+proxy key left out (named): invalid
+
+--- after (exit 0, 15 warning(s)) ---
+proxy off on purpose: valid
+proxy key left out: invalid
+proxy is a number: invalid
+proxy named: valid
+proxy key left out (named): invalid

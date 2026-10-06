@@ -1,0 +1,24 @@
+cpp-boss-inipp-01  (MIT, Matthias C. M. Troffaes; https://github.com/mcmtroffaes/inipp 91577b5 -> c6331ed)
+engine: @yowasp/clang@22.0.0-git20542-10 (clang, wasm32-wasip1)
+build: {"entries":["driver.cpp"],"std":"c++17"}
+
+--- before (exit 0, 0 warning(s)) ---
+errors reported: 1
+  bad line: retries 3
+kept:
+  []
+    '' = '8080'
+    'host' = 'example.org'
+  [client]
+    'name' = 'demo'
+
+--- after (exit 0, 0 warning(s)) ---
+errors reported: 3
+  bad line: [server
+  bad line: =8080
+  bad line: retries 3
+kept:
+  []
+    'host' = 'example.org'
+  [client]
+    'name' = 'demo'

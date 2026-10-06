@@ -1,0 +1,33 @@
+cpp-boss-variant-01  (BSD-3-Clause, MapBox; https://github.com/mapbox/variant cb02ad4 -> 4da4557)
+engine: @yowasp/clang@22.0.0-git20542-10 (clang, wasm32-wasip1)
+build: {"entries":["driver.cpp"],"std":"c++17"}
+
+--- before (exit 0, 0 warning(s)) ---
+  make alpha
+  move alpha
+  drop 
+assign a to itself (copy):
+  drop alpha
+a still holds a value: no
+  make beta
+  move beta
+  drop 
+assign b to itself (move):
+  drop beta
+b still holds a value: no
+end of main
+
+--- after (exit 0, 0 warning(s)) ---
+  make alpha
+  move alpha
+  drop 
+assign a to itself (copy):
+a still holds a value: yes
+  make beta
+  move beta
+  drop 
+assign b to itself (move):
+b still holds a value: yes
+end of main
+  drop beta
+  drop alpha

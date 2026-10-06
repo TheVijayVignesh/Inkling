@@ -1,0 +1,132 @@
+{
+  "id": "cpp-boss-variant-01",
+  "repoId": "cpp-boss-variant",
+  "title": "The Value That Copied Itself Away",
+  "text": "A small program keeps a handle that announces every copy, move and destruction inside a variant. It then assigns the variant to itself, first by copy and then by move, the kind of thing that happens when code does `a = list[i]` and `list[i]` happens to be `a`. After either assignment the handle should be exactly as it was. Instead the log shows the handle being dropped in the middle of the assignment, and the variant then reports that it holds no value at all, although nothing was removed on purpose. At the end of `main` the handle is never dropped a second time, because the variant is empty. Assigning one variant to a different variant works fine.",
+  "tracePrompt": "Start at the program's entry point and follow the copy self-assignment until the handle is dropped. Name each function once, in the order the path first enters it. Leave out the code that builds the variants and the printing.",
+  "hints": [
+    "Compare the self-assignment with an assignment between two different variants. What does the assignment do first, and which object does it read second?",
+    "On the copy path the stored value is destroyed before the new one is copied in. Ask what the source of the copy is when both sides are the same object.",
+    "Neither assignment form ever asks whether the two sides are the same object. Decide where that question belongs, and what each form should do when the answer is yes."
+  ],
+  "goldTrace": [
+    {
+      "file": "driver.cpp",
+      "name": "main"
+    },
+    {
+      "file": "include/mapbox/variant.hpp",
+      "name": "operator="
+    },
+    {
+      "file": "include/mapbox/variant.hpp",
+      "name": "copy_assign"
+    },
+    {
+      "file": "include/mapbox/variant.hpp",
+      "name": "destroy"
+    },
+    {
+      "file": "driver.cpp",
+      "name": "~Handle"
+    },
+    {
+      "file": "include/mapbox/variant.hpp",
+      "name": "copy"
+    }
+  ],
+  "goldFiles": [
+    "include/mapbox/variant.hpp"
+  ],
+  "goldFunctions": [
+    {
+      "file": "include/mapbox/variant.hpp",
+      "name": "operator="
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "include/mapbox/variant.hpp",
+      "range": [
+        643,
+        656
+      ]
+    }
+  ],
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "Assignment first destroys the value the variant currently holds, then constructs the new value in the same storage from the right-hand side.",
+      "weight": 2
+    },
+    {
+      "id": "rc2",
+      "point": "When the right-hand side is the variant itself, the source has already been destroyed by then, so the copy or move reads an object whose lifetime has ended.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "The variant is left holding no valid alternative, so it reports no value and the handle is never dropped again at scope exit.",
+      "weight": 2
+    },
+    {
+      "id": "rc4",
+      "point": "The copy-assignment and the move-assignment operators both lack a check that the argument is the object itself.",
+      "weight": 1
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Return early from both the copy and the move assignment when the argument is the object itself (compare addresses), before anything is destroyed.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Leave the normal path unchanged so assigning between two different variants still destroys and rebuilds the value.",
+      "weight": 2
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Assign a variant that holds a lifetime-logging type to itself by copy and by move, and assert it still holds the value and nothing was dropped.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Assign between two different variants, holding the same and different alternatives, to check that ordinary assignment still works.",
+      "weight": 2
+    }
+  ],
+  "referenceDiff": "diff --git a/include/mapbox/variant.hpp b/include/mapbox/variant.hpp\nindex aa215f8..03ca389 100644\n--- a/include/mapbox/variant.hpp\n+++ b/include/mapbox/variant.hpp\n@@ -645,12 +645,14 @@ public:\n         // move_assign uses move-construction via placement new.\n         noexcept(detail::conjunction<std::is_nothrow_move_constructible<Types>...>::value)\n     {\n+        if (this == &other) return *this; // check for self-assignment\n         move_assign(std::move(other));\n         return *this;\n     }\n \n     VARIANT_INLINE variant<Types...>& operator=(variant<Types...> const& other)\n     {\n+        if (this == &other) return *this; // check for self-assignment\n         copy_assign(other);\n         return *this;\n     }\n",
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "include/mapbox/variant.hpp",
+        "range": [
+          626,
+          656
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "include/mapbox/variant.hpp",
+        "range": [
+          643,
+          656
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "driver.cpp",
+        "range": [
+          1,
+          34
+        ]
+      }
+    ]
+  }
+}
