@@ -5,6 +5,9 @@ export const chapters = [
   { n: 1, title: 'Memory and pointers', blurb: 'Values are bytes at addresses: pointers, arrays, strings, structs and enums.' },
   { n: 2, title: 'Heap and ownership', blurb: 'Memory you manage yourself: malloc and free, who owns what, growable arrays, lists, hash tables, memory bugs and error handling.' },
   { n: 3, title: 'Numbers, UB, storage', blurb: 'Where C silently changes your numbers, what undefined behaviour licenses the compiler to do, and how storage, linkage and layout work.' },
+  { n: 4, title: 'Programs made of parts', blurb: 'Several files, the preprocessor, function pointers, generic code, streams and the build tools real repositories use.' },
+  { n: 5, title: 'Real programs and the machine', blurb: 'Parsers and virtual machines, the abstract machine and what optimisers exploit, allocators, ABIs and linking, and C23.' },
+  { n: 6, title: 'Beyond the browser', blurb: 'Optional, read-only: threads, atomics and signals, sanitizers and exploitation, and low-level craft the runner cannot execute.' },
 ];
 
 export const concepts = [
@@ -34,4 +37,10 @@ export const concepts = [
   { id: 'c-ub', chapter: 3, new: true, title: 'Undefined, unspecified and implementation-defined', prerequisites: ['c-integers'] },
   { id: 'c-bits', chapter: 3, new: true, title: 'Bit operations and flags', prerequisites: ['c-integers'], buildsOn: ['c-enums-unions'] },
   { id: 'c-storage', chapter: 3, new: true, title: 'const, volatile, restrict, storage and layout', prerequisites: ['c-ub'], buildsOn: ['c-structs', 'c-memory-model'] },
+  { id: 'c-headers-tu', chapter: 4, new: true, title: 'Headers, translation units and linkage', prerequisites: [], buildsOn: ['c-storage', 'c-structs'] },
+  { id: 'c-preprocessor', chapter: 4, new: true, title: 'The preprocessor', prerequisites: ['c-headers-tu'], buildsOn: ['c-functions'] },
+  { id: 'c-function-pointers', chapter: 4, new: true, title: 'Function pointers, callbacks and variadics', prerequisites: ['c-preprocessor'], buildsOn: ['c-pointer-decls', 'c-structs'] },
+  { id: 'c-generic', chapter: 4, new: true, title: 'void *, memcpy and generic code', prerequisites: ['c-function-pointers'], buildsOn: ['c-dynamic-array', 'c-preprocessor'] },
+  { id: 'c-stdio', chapter: 4, new: true, title: 'Streams, buffering and robust input', prerequisites: ['c-generic'], buildsOn: ['c-io-basics', 'c-errors'] },
+  { id: 'c-tools', chapter: 4, new: true, title: 'Build, warnings and debugging tools', prerequisites: ['c-stdio'], buildsOn: ['c-memory-bugs', 'c-preprocessor'] },
 ];
