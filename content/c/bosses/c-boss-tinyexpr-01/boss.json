@@ -1,0 +1,12 @@
+{
+  "license": { "spdx": "Zlib", "holder": "Lewis Van Winkle", "file": "LICENSE" },
+  "upstream": {
+    "url": "https://github.com/codeplea/tinyexpr",
+    "parent": "40fad97d8d29c8d9cee49ad4b57b042882480ecf",
+    "fix": "1e2ba481598e1937bd11318d395aecf810c32e31"
+  },
+  "build": { "entries": ["driver.c", "tinyexpr.c"], "std": "c17", "defines": ["TE_POW_FROM_RIGHT"] },
+  "before": { "stdout": "2^3^2     = 512          expected 512\n-2^2      = -4           expected -4\n(-2)^2    = -4           expected 4\n(-1)^0    = -1           expected 1\n(-5)^0    = -1           expected 1\n(!0)^0    = 0            expected 1\n2^-3^4    = 2.41785e+24  expected 4.1359e-25\n-2^-3^-4  = -1.00859     expected -0.991479\n" },
+  "after": { "stdout": "2^3^2     = 512          expected 512\n-2^2      = -4           expected -4\n(-2)^2    = 4            expected 4\n(-1)^0    = 1            expected 1\n(-5)^0    = 1            expected 1\n(!0)^0    = 1            expected 1\n2^-3^4    = 4.1359e-25   expected 4.1359e-25\n-2^-3^-4  = -0.991479    expected -0.991479\n" },
+  "allowWarnings": true
+}

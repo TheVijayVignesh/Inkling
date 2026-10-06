@@ -1,0 +1,11 @@
+{
+  "license": { "spdx": "BSD-3-Clause", "holder": "Ben Hoyt", "file": "LICENSE.txt" },
+  "upstream": {
+    "url": "https://github.com/benhoyt/inih",
+    "parent": "57188e8acd8051b39a503faa30d27c50b94d8770",
+    "fix": "498f34b78610cf9e42197d22730c91f942431ea4"
+  },
+  "build": { "entries": ["driver.c", "ini.c"], "std": "c17", "defines": ["INI_ALLOW_NO_VALUE=1"] },
+  "before": { "stdout": "  [server] port = 8080\n  [server] verbose (flag)\n  [server] retries = 3\nfirst error line: 5\nhandler calls: 3\n" },
+  "after": { "stdout": "  [server] port = 8080\n  [server] verbose (flag)\n  [server] debug (flag)\n  [server] retries = 3\n  [server] trace (flag)\nfirst error line: 5\nhandler calls: 5\n" }
+}

@@ -1,0 +1,157 @@
+diff --git a/ini.c b/ini.c
+index 421e492..ff566e8 100644
+--- a/ini.c
++++ b/ini.c
+@@ -238,7 +238,7 @@ int ini_parse_stream(ini_reader reader, void* stream, ini_handler handler,
+                 if (!HANDLER(user, section, name, value) && !error)
+                     error = lineno;
+             }
+-            else if (!error) {
++            else {
+                 /* No '=' or ':' found on name[=:]value line */
+ #if INI_ALLOW_NO_VALUE
+                 *end = '\0';
+@@ -246,7 +246,8 @@ int ini_parse_stream(ini_reader reader, void* stream, ini_handler handler,
+                 if (!HANDLER(user, section, name, NULL) && !error)
+                     error = lineno;
+ #else
+-                error = lineno;
++                if (!error)
++                    error = lineno;
+ #endif
+             }
+         }
+diff --git a/tests/baseline_allow_no_value.txt b/tests/baseline_allow_no_value.txt
+index 5c4824d..78381a9 100644
+--- a/tests/baseline_allow_no_value.txt
++++ b/tests/baseline_allow_no_value.txt
+@@ -83,3 +83,5 @@ long_section.ini: e=0 user=110
+ ... [no trailing \n]
+ ... _123456782=12345678;
+ long_line.ini: e=0 user=111
++... name;
++name_only_after_error.ini: e=5 user=112
+diff --git a/tests/baseline_call_handler_on_new_section.txt b/tests/baseline_call_handler_on_new_section.txt
+index 730d16e..00ba2e3 100644
+--- a/tests/baseline_call_handler_on_new_section.txt
++++ b/tests/baseline_call_handler_on_new_section.txt
+@@ -81,3 +81,4 @@ long_section.ini: e=0 user=110
+ ... [no trailing \n]
+ ... _123456782=12345678;
+ long_line.ini: e=0 user=111
++name_only_after_error.ini: e=5 user=111
+diff --git a/tests/baseline_disallow_inline_comments.txt b/tests/baseline_disallow_inline_comments.txt
+index 7574c51..fd95cdd 100644
+--- a/tests/baseline_disallow_inline_comments.txt
++++ b/tests/baseline_disallow_inline_comments.txt
+@@ -79,3 +79,4 @@ long_section.ini: e=0 user=110
+ ... [no trailing \n]
+ ... _123456782=12345678;
+ long_line.ini: e=0 user=111
++name_only_after_error.ini: e=5 user=111
+diff --git a/tests/baseline_handler_lineno.txt b/tests/baseline_handler_lineno.txt
+index 8d20790..b636237 100644
+--- a/tests/baseline_handler_lineno.txt
++++ b/tests/baseline_handler_lineno.txt
+@@ -78,3 +78,4 @@ long_section.ini: e=0 user=110
+ ... [no trailing \n]
+ ... _123456782=12345678;  line 23
+ long_line.ini: e=0 user=111
++name_only_after_error.ini: e=5 user=111
+diff --git a/tests/baseline_heap.txt b/tests/baseline_heap.txt
+index 362456c..fc16ff9 100644
+--- a/tests/baseline_heap.txt
++++ b/tests/baseline_heap.txt
+@@ -78,3 +78,4 @@ long_section.ini: e=0 user=110
+ ... [no trailing \n]
+ ... _123456782=12345678;
+ long_line.ini: e=0 user=111
++name_only_after_error.ini: e=5 user=111
+diff --git a/tests/baseline_heap_max_line.txt b/tests/baseline_heap_max_line.txt
+index 4803594..b957df4 100644
+--- a/tests/baseline_heap_max_line.txt
++++ b/tests/baseline_heap_max_line.txt
+@@ -77,3 +77,4 @@ long_section.ini: e=1 user=110
+ ... [no trailing \n]
+ ... _123456782=12345678;
+ long_line.ini: e=10 user=111
++name_only_after_error.ini: e=1 user=111
+diff --git a/tests/baseline_heap_realloc.txt b/tests/baseline_heap_realloc.txt
+index 362456c..fc16ff9 100644
+--- a/tests/baseline_heap_realloc.txt
++++ b/tests/baseline_heap_realloc.txt
+@@ -78,3 +78,4 @@ long_section.ini: e=0 user=110
+ ... [no trailing \n]
+ ... _123456782=12345678;
+ long_line.ini: e=0 user=111
++name_only_after_error.ini: e=5 user=111
+diff --git a/tests/baseline_heap_realloc_max_line.txt b/tests/baseline_heap_realloc_max_line.txt
+index 4803594..b957df4 100644
+--- a/tests/baseline_heap_realloc_max_line.txt
++++ b/tests/baseline_heap_realloc_max_line.txt
+@@ -77,3 +77,4 @@ long_section.ini: e=1 user=110
+ ... [no trailing \n]
+ ... _123456782=12345678;
+ long_line.ini: e=10 user=111
++name_only_after_error.ini: e=1 user=111
+diff --git a/tests/baseline_multi.txt b/tests/baseline_multi.txt
+index 362456c..fc16ff9 100644
+--- a/tests/baseline_multi.txt
++++ b/tests/baseline_multi.txt
+@@ -78,3 +78,4 @@ long_section.ini: e=0 user=110
+ ... [no trailing \n]
+ ... _123456782=12345678;
+ long_line.ini: e=0 user=111
++name_only_after_error.ini: e=5 user=111
+diff --git a/tests/baseline_multi_max_line.txt b/tests/baseline_multi_max_line.txt
+index 4803594..b957df4 100644
+--- a/tests/baseline_multi_max_line.txt
++++ b/tests/baseline_multi_max_line.txt
+@@ -77,3 +77,4 @@ long_section.ini: e=1 user=110
+ ... [no trailing \n]
+ ... _123456782=12345678;
+ long_line.ini: e=10 user=111
++name_only_after_error.ini: e=1 user=111
+diff --git a/tests/baseline_single.txt b/tests/baseline_single.txt
+index 21d4f3e..b34f318 100644
+--- a/tests/baseline_single.txt
++++ b/tests/baseline_single.txt
+@@ -73,3 +73,4 @@ long_section.ini: e=0 user=110
+ ... [no trailing \n]
+ ... _123456782=12345678;
+ long_line.ini: e=0 user=111
++name_only_after_error.ini: e=5 user=111
+diff --git a/tests/baseline_stop_on_first_error.txt b/tests/baseline_stop_on_first_error.txt
+index aeaddbf..c9bfea3 100644
+--- a/tests/baseline_stop_on_first_error.txt
++++ b/tests/baseline_stop_on_first_error.txt
+@@ -72,3 +72,4 @@ long_section.ini: e=0 user=110
+ ... [no trailing \n]
+ ... _123456782=12345678;
+ long_line.ini: e=0 user=111
++name_only_after_error.ini: e=5 user=111
+diff --git a/tests/name_only_after_error.ini b/tests/name_only_after_error.ini
+new file mode 100644
+index 0000000..1aec97b
+--- /dev/null
++++ b/tests/name_only_after_error.ini
+@@ -0,0 +1,8 @@
++; Test case to ensure name only options are still processed after an error if
++; INI_ALLOW_NO_VALUE is set.
++
++; Deliberately cause an error due to unterminated section.
++[broken
++
++; This should still be processed (unless INI_STOP_ON_FIRST_ERROR is set).
++name
+diff --git a/tests/unittest.c b/tests/unittest.c
+index 3c9b8c3..c744d34 100644
+--- a/tests/unittest.c
++++ b/tests/unittest.c
+@@ -81,5 +81,6 @@ int main(void)
+     parse("no_value.ini");
+     parse("long_section.ini");
+     parse("long_line.ini");
++    parse("name_only_after_error.ini");
+     return 0;
+ }

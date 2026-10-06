@@ -1,0 +1,11 @@
+{
+  "license": { "spdx": "MIT", "holder": "Krzysztof Gabis", "file": "LICENSE" },
+  "upstream": {
+    "url": "https://github.com/kgabis/parson",
+    "parent": "60b2c69f171f0a66e3ff5afa56de74660032f3d0",
+    "fix": "ab7f5e5401d45462f517f204e5ce52d80d7dbcd6"
+  },
+  "build": { "entries": ["driver.c", "parson.c"], "std": "c17" },
+  "before": { "stdout": "doc 1: parsed   live allocations: 0\ndoc 2: rejected live allocations: 0\ndoc 3: rejected live allocations: 1\ndoc 4: rejected live allocations: 1\ndoc 5: parsed   live allocations: 1\n" },
+  "after": { "stdout": "doc 1: parsed   live allocations: 0\ndoc 2: rejected live allocations: 0\ndoc 3: rejected live allocations: 0\ndoc 4: rejected live allocations: 0\ndoc 5: parsed   live allocations: 0\n" }
+}

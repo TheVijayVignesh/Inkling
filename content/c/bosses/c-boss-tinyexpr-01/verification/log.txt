@@ -1,0 +1,23 @@
+c-boss-tinyexpr-01  (Zlib, Lewis Van Winkle; https://github.com/codeplea/tinyexpr 40fad97 -> 1e2ba48)
+engine: @yowasp/clang@22.0.0-git20542-10 (clang, wasm32-wasip1)
+build: {"entries":["driver.c","tinyexpr.c"],"std":"c17","defines":["TE_POW_FROM_RIGHT"]}
+
+--- before (exit 0, 116 warning(s)) ---
+2^3^2     = 512          expected 512
+-2^2      = -4           expected -4
+(-2)^2    = -4           expected 4
+(-1)^0    = -1           expected 1
+(-5)^0    = -1           expected 1
+(!0)^0    = 0            expected 1
+2^-3^4    = 2.41785e+24  expected 4.1359e-25
+-2^-3^-4  = -1.00859     expected -0.991479
+
+--- after (exit 0, 111 warning(s)) ---
+2^3^2     = 512          expected 512
+-2^2      = -4           expected -4
+(-2)^2    = 4            expected 4
+(-1)^0    = 1            expected 1
+(-5)^0    = 1            expected 1
+(!0)^0    = 1            expected 1
+2^-3^4    = 4.1359e-25   expected 4.1359e-25
+-2^-3^-4  = -0.991479    expected -0.991479

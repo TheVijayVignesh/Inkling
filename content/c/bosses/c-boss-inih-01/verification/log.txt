@@ -1,0 +1,19 @@
+c-boss-inih-01  (BSD-3-Clause, Ben Hoyt; https://github.com/benhoyt/inih 57188e8 -> 498f34b)
+engine: @yowasp/clang@22.0.0-git20542-10 (clang, wasm32-wasip1)
+build: {"entries":["driver.c","ini.c"],"std":"c17","defines":["INI_ALLOW_NO_VALUE=1"]}
+
+--- before (exit 0, 0 warning(s)) ---
+  [server] port = 8080
+  [server] verbose (flag)
+  [server] retries = 3
+first error line: 5
+handler calls: 3
+
+--- after (exit 0, 0 warning(s)) ---
+  [server] port = 8080
+  [server] verbose (flag)
+  [server] debug (flag)
+  [server] retries = 3
+  [server] trace (flag)
+first error line: 5
+handler calls: 5

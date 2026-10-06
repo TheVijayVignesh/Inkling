@@ -1,0 +1,17 @@
+c-boss-parson-01  (MIT, Krzysztof Gabis; https://github.com/kgabis/parson 60b2c69 -> ab7f5e5)
+engine: @yowasp/clang@22.0.0-git20542-10 (clang, wasm32-wasip1)
+build: {"entries":["driver.c","parson.c"],"std":"c17"}
+
+--- before (exit 0, 0 warning(s)) ---
+doc 1: parsed   live allocations: 0
+doc 2: rejected live allocations: 0
+doc 3: rejected live allocations: 1
+doc 4: rejected live allocations: 1
+doc 5: parsed   live allocations: 1
+
+--- after (exit 0, 0 warning(s)) ---
+doc 1: parsed   live allocations: 0
+doc 2: rejected live allocations: 0
+doc 3: rejected live allocations: 0
+doc 4: rejected live allocations: 0
+doc 5: parsed   live allocations: 0

@@ -1,0 +1,162 @@
+{
+  "id": "c-boss-tinyexpr-01",
+  "repoId": "c-boss-tinyexpr",
+  "title": "The Parentheses That Lost Their Sign",
+  "text": "A small calculator library can be built so that `^` groups from the right, the way mathematicians read it: `2^3^2` is `2^(3^2)`. In that mode `-2^2` correctly gives -4, because the minus applies to the whole `2^2`. But a minus (or a `!`) written inside parentheses is treated the same way: `(-2)^2` prints -4 instead of 4, `(-1)^0` and `(-5)^0` print -1 instead of 1, `(!0)^0` prints 0 instead of 1, and chains such as `2^-3^4` come out wrong too. The driver lists each expression beside the value worked out by hand. Without the right-to-left mode the same expressions are fine.",
+  "tracePrompt": "Start at the program's entry point and end at the function that reads a number or a parenthesised group. Name each function once, in the order the path first enters it. Leave out token reading, evaluation, optimisation and freeing.",
+  "hints": [
+    "Compare `-2^2` (correct) with `(-2)^2` (wrong). What does the parser see differently in the two cases?",
+    "The parser climbs one level per grammar rule. Find the level that handles `^` in the right-to-left mode and see how it decides that a leading minus belongs outside the `^` chain.",
+    "That decision looks only at the node the previous level returned. Ask whether a node from a bracketed group can look exactly like one built from a minus written in front of the number, and what extra information the next level would need."
+  ],
+  "goldTrace": [
+    {
+      "file": "driver.c",
+      "name": "main"
+    },
+    {
+      "file": "tinyexpr.c",
+      "name": "te_interp"
+    },
+    {
+      "file": "tinyexpr.c",
+      "name": "te_compile"
+    },
+    {
+      "file": "tinyexpr.c",
+      "name": "list"
+    },
+    {
+      "file": "tinyexpr.c",
+      "name": "expr"
+    },
+    {
+      "file": "tinyexpr.c",
+      "name": "term"
+    },
+    {
+      "file": "tinyexpr.c",
+      "name": "factor"
+    },
+    {
+      "file": "tinyexpr.c",
+      "name": "power"
+    },
+    {
+      "file": "tinyexpr.c",
+      "name": "base"
+    }
+  ],
+  "goldFiles": [
+    "tinyexpr.c"
+  ],
+  "goldFunctions": [
+    {
+      "file": "tinyexpr.c",
+      "name": "factor"
+    },
+    {
+      "file": "tinyexpr.c",
+      "name": "power"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "tinyexpr.c",
+      "range": [
+        73,
+        74
+      ]
+    },
+    {
+      "file": "tinyexpr.c",
+      "range": [
+        534,
+        538
+      ]
+    },
+    {
+      "file": "tinyexpr.c",
+      "range": [
+        547,
+        596
+      ]
+    }
+  ],
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "In right-to-left mode the exponent level lifts a unary operator off the base so that a leading minus applies to the whole exponentiation.",
+      "weight": 2
+    },
+    {
+      "id": "rc2",
+      "point": "It decides to lift by looking only at the function pointer of the node it received, so a node produced by a bracketed group looks identical to one produced by a minus written in front of the number.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "The level below does not tell the level above whether it applied a unary operator itself; without that signal the wrongly lifted sign is re-applied outside the power.",
+      "weight": 3
+    },
+    {
+      "id": "rc4",
+      "point": "The same lifting breaks chained exponents, because the slot where the next exponent is inserted is tracked as a node rather than the place that must change.",
+      "weight": 1
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Record in the parser state whether the base level just applied a unary operator, set after nested parsing so it cannot be overwritten, and lift only when it is set.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Track the insertion point of the next exponent as a pointer to the slot to overwrite, moving it inside the unary node when the exponent had one, so right-to-left chains nest correctly.",
+      "weight": 2
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Evaluate `(-2)^2`, `(-1)^0`, `(-5)^0` and `(!0)^0` in right-to-left mode and compare each with the hand-computed value.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Keep `-2^2`, `2^3^2` and the chained cases `2^-3^4` and `-2^-3^-4` in the same table so the unary-lifting behaviour that was already right stays right.",
+      "weight": 2
+    }
+  ],
+  "referenceDiff": "diff --git a/tinyexpr.c b/tinyexpr.c\nindex fbe67f0..5436efa 100644\n--- a/tinyexpr.c\n+++ b/tinyexpr.c\n@@ -72,6 +72,7 @@ typedef struct state {\n \n     const te_variable *lookup;\n     int lookup_len;\n+    int applied_unary;\n } state;\n \n \n@@ -534,6 +535,11 @@ static te_expr *power(state *s) {\n         }\n     }\n \n+    /* Distinguishes \"-1\" from \"(-1)\" for factor(), which must only hoist\n+       unary operators actually written to the left of a \"^\". Set last so\n+       nested parsing inside base() can't clobber it. */\n+    s->applied_unary = (sign != 1 || logical != 0);\n+\n     return ret;\n }\n \n@@ -545,42 +551,40 @@ static te_expr *factor(state *s) {\n \n     const void *left_function = NULL;\n \n-    if (ret->type == (TE_FUNCTION1 | TE_FLAG_PURE) &&\n-        (ret->function == negate || ret->function == logical_not || ret->function == logical_notnot ||\n-        ret->function == negate_logical_not || ret->function == negate_logical_notnot)) {\n+    if (s->applied_unary && ret->type == (TE_FUNCTION1 | TE_FLAG_PURE)) {\n         left_function = ret->function;\n         te_expr *se = ret->parameters[0];\n         free(ret);\n         ret = se;\n     }\n \n-    te_expr *insertion = 0;\n+    /* Slot where the next exponent inserts, to make \"^\" go right-to-left.\n+       A unary operator on an exponent applies to the whole chain after it,\n+       so the slot moves inside the unary node. */\n+    void **slot = NULL;\n \n     while (s->type == TOK_INFIX && (s->function == pow)) {\n         te_fun2 t = (te_fun2)s->function;\n         next_token(s);\n \n-        if (insertion) {\n-            /* Make exponentiation go right-to-left. */\n-            te_expr *p = power(s);\n-            CHECK_NULL(p, te_free(ret));\n+        te_expr *p = power(s);\n+        CHECK_NULL(p, te_free(ret));\n+        const int p_unary = s->applied_unary;\n \n-            te_expr *insert = NEW_EXPR(TE_FUNCTION2 | TE_FLAG_PURE, insertion->parameters[1], p);\n+        if (slot) {\n+            te_expr *insert = NEW_EXPR(TE_FUNCTION2 | TE_FLAG_PURE, *slot, p);\n             CHECK_NULL(insert, te_free(p), te_free(ret));\n \n             insert->function = t;\n-            insertion->parameters[1] = insert;\n-            insertion = insert;\n+            *slot = insert;\n+            slot = p_unary ? &p->parameters[0] : &insert->parameters[1];\n         } else {\n-            te_expr *p = power(s);\n-            CHECK_NULL(p, te_free(ret));\n-\n             te_expr *prev = ret;\n             ret = NEW_EXPR(TE_FUNCTION2 | TE_FLAG_PURE, ret, p);\n             CHECK_NULL(ret, te_free(p), te_free(prev));\n \n             ret->function = t;\n-            insertion = ret;\n+            slot = p_unary ? &p->parameters[0] : &ret->parameters[1];\n         }\n     }\n \n",
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "tinyexpr.c",
+        "range": [
+          483,
+          596
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "tinyexpr.c",
+        "range": [
+          483,
+          596
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "driver.c",
+        "range": [
+          1,
+          29
+        ]
+      }
+    ]
+  }
+}
