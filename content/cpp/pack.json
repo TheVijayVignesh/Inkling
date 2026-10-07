@@ -4246,7 +4246,7 @@
     {
       "id": "cpp-lesson-deduction",
       "conceptId": "cpp-deduction",
-      "mentalModel": "auto follows template deduction: it drops references and top-level const (auto& keeps const, auto&& forwards), and `auto x = {..}` is an initializer_list. decltype(x) is the declared type; decltype((x)) and any lvalue expression give a reference. A function returning auto copies; decltype(auto) returns exactly what the expression is; `-> decltype(..)` is the older trailing form. auto keeps proxies such as vector<bool>::reference.",
+      "mentalModel": "auto follows template deduction: it drops references and top-level const (auto& keeps const, auto&& forwards), and `auto x = {..}` is an initializer_list. decltype(x) is the declared type; decltype((x)) and any lvalue expression give a reference. A function returning auto copies; decltype(auto) returns exactly what the expression is; `-> decltype(..)` is the older trailing form. auto keeps proxies such as vector<bool>::reference. A deduced T&& is a forwarding reference, and std::forward<T>(x) passes on whether the caller gave an lvalue or an rvalue.",
       "snippet": "#include <initializer_list>\n#include <iostream>\nint main() {\n  auto x = {1, 2, 3};\n  auto y{4};\n  std::cout << x.size() << ' ' << y << '\\n';\n}",
       "gotcha": "`auto` copies, so use `const auto&` to look at a big element. `auto x = {1}` is a list, not an int. auto on a vector<bool> element keeps a proxy that tracks the vector.",
       "questionIds": [
@@ -4255,7 +4255,8 @@
         "cpp-s1-deduction-c",
         "cpp-s1-deduction-d",
         "cpp-s1-deduction-e",
-        "cpp-s1-deduction-f"
+        "cpp-s1-deduction-f",
+        "cpp-s1-deduction-g"
       ],
       "run": {
         "std": "c++23",
@@ -4320,6 +4321,17 @@
           }
         },
         {
+          "kind": "explain",
+          "title": "Forwarding references and std::forward",
+          "text": "A parameter `T&&` where `T` is deduced is a forwarding reference: it binds to lvalues (`T` becomes `int&`) and rvalues. Reference collapsing makes `T& &&` mean `T&`; only `&&` with `&&` stays `&&`. Inside the function the parameter has a name, so it is an lvalue, and passing it on picks the lvalue overload. `std::forward<T>(x)` casts it back to what the caller passed: a conditional `std::move`. Use it on forwarding references only, once per argument. `make_unique` and `emplace_back` do this.",
+          "code": "#include <iostream>\n#include <utility>\nvoid take(int&) { std::cout << \"lvalue \"; }\nvoid take(int&&) { std::cout << \"rvalue \"; }\ntemplate <class T> void bad(T&& x) { take(x); }\ntemplate <class T> void good(T&& x) { take(std::forward<T>(x)); }\nint main() {\n  int n = 1;\n  bad(n);\n  bad(2);\n  good(n);\n  good(2);\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "lvalue lvalue lvalue rvalue \n"
+          }
+        },
+        {
           "kind": "watch",
           "text": "Watch the first program: the braces after `=` make `x` a `std::initializer_list<int>` of three elements, and `y{4}` is an ordinary `int`. It prints `3 4`.",
           "run": {
@@ -4338,7 +4350,7 @@
             "`auto` drops references and top-level `const`; `auto&` keeps `const`; `auto&&` forwards; `auto x = {..}` is an initializer_list.",
             "`decltype(x)` is the declared type; `decltype((x))` and any lvalue expression give a reference.",
             "`auto` returns a copy, `decltype(auto)` returns exactly what the expression is; `-> decltype(...)` is the older trailing form.",
-            "`auto` keeps proxies such as `vector<bool>::reference`; spell the type when you want a value."
+            "`auto` keeps proxies such as `vector<bool>::reference`. A deduced `T&&` is a forwarding reference: `std::forward<T>(x)` passes on lvalue-ness."
           ]
         }
       ],
@@ -4356,8 +4368,8 @@
           "url": "https://en.cppreference.com/w/cpp/container/vector_bool"
         },
         {
-          "title": "C++ Core Guidelines: ES.11: use auto to avoid redundant repetition of type names",
-          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#es11-use-auto-to-avoid-redundant-repetition-of-type-names"
+          "title": "cppreference: std::forward",
+          "url": "https://en.cppreference.com/w/cpp/utility/forward"
         }
       ]
     },
@@ -8452,6 +8464,20 @@
       "answerKey": null,
       "hints": [
         "`auto` keeps the proxy, which reads the bit when it is used, not when it was created."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-deduction-g",
+      "conceptIds": [
+        "cpp-deduction"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A wrapper forwards its argument to an overloaded constructor. What does this program print?\n```cpp\n#include <iostream>\n#include <string>\n#include <utility>\nstruct Msg {\n  Msg(const std::string&) { std::cout << \"copy \"; }\n  Msg(std::string&&) { std::cout << \"move \"; }\n};\ntemplate <class T> Msg wrap(T&& s) { return Msg(std::forward<T>(s)); }\nint main() {\n  std::string a = \"x\";\n  wrap(a);\n  wrap(std::string(\"y\"));\n  wrap(\"z\");\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`forward` keeps lvalues as lvalues; a string literal is converted to a temporary `std::string`."
       ],
       "difficulty": 4
     },

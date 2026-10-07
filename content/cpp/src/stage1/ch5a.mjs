@@ -195,7 +195,7 @@ int main() {
   {
     concept: 'cpp-deduction',
     lesson: {
-      mentalModel: 'auto follows template deduction: it drops references and top-level const (auto& keeps const, auto&& forwards), and `auto x = {..}` is an initializer_list. decltype(x) is the declared type; decltype((x)) and any lvalue expression give a reference. A function returning auto copies; decltype(auto) returns exactly what the expression is; `-> decltype(..)` is the older trailing form. auto keeps proxies such as vector<bool>::reference.',
+      mentalModel: 'auto follows template deduction: it drops references and top-level const (auto& keeps const, auto&& forwards), and `auto x = {..}` is an initializer_list. decltype(x) is the declared type; decltype((x)) and any lvalue expression give a reference. A function returning auto copies; decltype(auto) returns exactly what the expression is; `-> decltype(..)` is the older trailing form. auto keeps proxies such as vector<bool>::reference. A deduced T&& is a forwarding reference, and std::forward<T>(x) passes on whether the caller gave an lvalue or an rvalue.',
       snippet: cpp`
 #include <initializer_list>
 #include <iostream>
@@ -273,6 +273,22 @@ int main() {
   flags[2] = false;
   std::cout << f << g << flags[2] << '\n';
 }`, ['`auto` keeps the proxy, which reads the bit when it is used, not when it was created.']),
+      po('g', 4, 'A wrapper forwards its argument to an overloaded constructor. What does this program print?', cpp`
+#include <iostream>
+#include <string>
+#include <utility>
+struct Msg {
+  Msg(const std::string&) { std::cout << "copy "; }
+  Msg(std::string&&) { std::cout << "move "; }
+};
+template <class T> Msg wrap(T&& s) { return Msg(std::forward<T>(s)); }
+int main() {
+  std::string a = "x";
+  wrap(a);
+  wrap(std::string("y"));
+  wrap("z");
+  std::cout << '\n';
+}`, ['`forward` keeps lvalues as lvalues; a string literal is converted to a temporary `std::string`.']),
     ],
   },
 ];

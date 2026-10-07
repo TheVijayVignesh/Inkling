@@ -186,6 +186,11 @@
       "std": "c++23",
       "output": "110\n"
     },
+    "cpp-s1-deduction-g": {
+      "code": "c9ff09fddd82",
+      "std": "c++23",
+      "output": "copy move move \n"
+    },
     "cpp-s1-exception-safety-a": {
       "code": "ffc13c67285d",
       "std": "c++23",

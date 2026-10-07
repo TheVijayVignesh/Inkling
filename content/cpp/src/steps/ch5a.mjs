@@ -19,7 +19,7 @@ export const sources = {
     cppref('cpp/language/auto', 'Placeholder type specifiers (auto)'),
     cppref('cpp/language/decltype', 'decltype specifier'),
     cppref('cpp/container/vector_bool', 'std::vector<bool> (proxy reference)'),
-    cpg('es11-use-auto-to-avoid-redundant-repetition-of-type-names', 'ES.11: use auto to avoid redundant repetition of type names'),
+    cppref('cpp/utility/forward', 'std::forward'),
   ],
 };
 
@@ -374,13 +374,33 @@ int main() {
 }`,
       { output: '01' },
     ),
+    explain(
+      'Forwarding references and std::forward',
+      "A parameter `T&&` where `T` is deduced is a forwarding reference: it binds to lvalues (`T` becomes `int&`) and rvalues. Reference collapsing makes `T& &&` mean `T&`; only `&&` with `&&` stays `&&`. Inside the function the parameter has a name, so it is an lvalue, and passing it on picks the lvalue overload. `std::forward<T>(x)` casts it back to what the caller passed: a conditional `std::move`. Use it on forwarding references only, once per argument. `make_unique` and `emplace_back` do this.",
+      cpp`
+#include <iostream>
+#include <utility>
+void take(int&) { std::cout << "lvalue "; }
+void take(int&&) { std::cout << "rvalue "; }
+template <class T> void bad(T&& x) { take(x); }
+template <class T> void good(T&& x) { take(std::forward<T>(x)); }
+int main() {
+  int n = 1;
+  bad(n);
+  bad(2);
+  good(n);
+  good(2);
+  std::cout << '\n';
+}`,
+      { output: 'lvalue lvalue lvalue rvalue' },
+    ),
     watch('Watch the first program: the braces after `=` make `x` a `std::initializer_list<int>` of three elements, and `y{4}` is an ordinary `int`. It prints `3 4`.'),
     gotcha("`auto` copies: `auto s = names[0];` copies the string, so use `const auto&` to look. `auto x = {1}` is a list, not an int. `auto` on `std::vector<bool>` elements and on expression templates keeps a proxy that can dangle. In older code you will see the type written out in full, trailing return types, and `typedef`; modern code lets `auto` and `decltype` do it."),
     recap(
       '`auto` drops references and top-level `const`; `auto&` keeps `const`; `auto&&` forwards; `auto x = {..}` is an initializer_list.',
       '`decltype(x)` is the declared type; `decltype((x))` and any lvalue expression give a reference.',
       '`auto` returns a copy, `decltype(auto)` returns exactly what the expression is; `-> decltype(...)` is the older trailing form.',
-      '`auto` keeps proxies such as `vector<bool>::reference`; spell the type when you want a value.',
+      '`auto` keeps proxies such as `vector<bool>::reference`. A deduced `T&&` is a forwarding reference: `std::forward<T>(x)` passes on lvalue-ness.',
     ),
   ],
 };
