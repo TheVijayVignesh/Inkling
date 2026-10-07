@@ -1,6 +1,21 @@
 {
   "toolchain": "@yowasp/clang@22.0.0-git20542-10 (clang, wasm32-wasip1)",
   "keys": {
+    "cpp-s1-algorithms-a": {
+      "code": "bc68bf3970e8",
+      "std": "c++23",
+      "output": "3 1\n"
+    },
+    "cpp-s1-algorithms-b": {
+      "code": "922cc476f670",
+      "std": "c++23",
+      "output": "5 2 12\n"
+    },
+    "cpp-s1-algorithms-d": {
+      "code": "69311e69022c",
+      "std": "c++23",
+      "output": "fig kiwi plum pear apple \n"
+    },
     "cpp-s1-auto-init-a": {
       "code": "ae68652e483b",
       "std": "c++23",
@@ -15,6 +30,36 @@
       "code": "43f4d8ee6559",
       "std": "c++23",
       "output": "20 10 6\n"
+    },
+    "cpp-s1-callables-a": {
+      "code": "157bdbb94c22",
+      "std": "c++23",
+      "output": "101 1\n"
+    },
+    "cpp-s1-callables-b": {
+      "code": "e16c065da781",
+      "std": "c++23",
+      "output": "223\n"
+    },
+    "cpp-s1-callables-d": {
+      "code": "3c29c8e8e04b",
+      "std": "c++23",
+      "output": "12\n"
+    },
+    "cpp-s1-class-templates-a": {
+      "code": "66340a0da2dc",
+      "std": "c++23",
+      "output": "z1\n"
+    },
+    "cpp-s1-class-templates-b": {
+      "code": "da996364fdf0",
+      "std": "c++23",
+      "output": "0121\n"
+    },
+    "cpp-s1-class-templates-d": {
+      "code": "21be83a5a100",
+      "std": "c++23",
+      "output": "411\n"
     },
     "cpp-s1-classes-a": {
       "code": "aac2e9b2cfa8",
@@ -41,6 +86,16 @@
       "std": "c++23",
       "output": "1 2 3\n"
     },
+    "cpp-s1-concepts-a": {
+      "code": "aa0abab2a9c4",
+      "std": "c++23",
+      "output": "IF?I\n"
+    },
+    "cpp-s1-concepts-b": {
+      "code": "e7c4bfcbc5d7",
+      "std": "c++23",
+      "output": "1100\n"
+    },
     "cpp-s1-const-a": {
       "code": "50a1999acf1a",
       "std": "c++23",
@@ -50,6 +105,36 @@
       "code": "f838d032c8d0",
       "std": "c++23",
       "output": "3\n"
+    },
+    "cpp-s1-constexpr-a": {
+      "code": "d3f6265a8160",
+      "std": "c++23",
+      "output": "24 120\n"
+    },
+    "cpp-s1-constexpr-b": {
+      "code": "21fa3ce6b51e",
+      "std": "c++23",
+      "output": "77\n"
+    },
+    "cpp-s1-constexpr-d": {
+      "code": "665a0138f523",
+      "std": "c++23",
+      "output": "40 4\n"
+    },
+    "cpp-s1-containers-a": {
+      "code": "c4aa7f79686a",
+      "std": "c++23",
+      "output": "a3 b1 n2 \n"
+    },
+    "cpp-s1-containers-b": {
+      "code": "fe602ccf9e4b",
+      "std": "c++23",
+      "output": "002\n"
+    },
+    "cpp-s1-containers-d": {
+      "code": "54d0ced3c03f",
+      "std": "c++23",
+      "output": "01 ein two\n"
     },
     "cpp-s1-conversions-a": {
       "code": "9ff9183b087b",
@@ -81,6 +166,26 @@
       "std": "c++23",
       "output": "1 9\n"
     },
+    "cpp-s1-deduction-a": {
+      "code": "315ef5212d56",
+      "std": "c++23",
+      "output": "2 2.5 121 4\n"
+    },
+    "cpp-s1-deduction-b": {
+      "code": "4f58bc7f2d27",
+      "std": "c++23",
+      "output": "0011\n"
+    },
+    "cpp-s1-deduction-d": {
+      "code": "53c15881634f",
+      "std": "c++23",
+      "output": "1011\n"
+    },
+    "cpp-s1-deduction-f": {
+      "code": "50a1395a5e9b",
+      "std": "c++23",
+      "output": "110\n"
+    },
     "cpp-s1-exception-safety-a": {
       "code": "ffc13c67285d",
       "std": "c++23",
@@ -106,6 +211,21 @@
       "std": "c++23",
       "output": "3 -1 zero divisor\n"
     },
+    "cpp-s1-fn-templates-a": {
+      "code": "0f67c3ec8b30",
+      "std": "c++23",
+      "output": "4 1 b\n"
+    },
+    "cpp-s1-fn-templates-b": {
+      "code": "8f1f0ae70732",
+      "std": "c++23",
+      "output": "T T* cstr\n"
+    },
+    "cpp-s1-fn-templates-d": {
+      "code": "18753358512a",
+      "std": "c++23",
+      "output": "0111\n"
+    },
     "cpp-s1-from-java-python-a": {
       "code": "757a0a9d87b9",
       "std": "c++23",
@@ -126,6 +246,21 @@
       "std": "c++23",
       "output": "3 0 0\n"
     },
+    "cpp-s1-iterators-a": {
+      "code": "5d6a41c0c433",
+      "std": "c++23",
+      "output": "z2y\n"
+    },
+    "cpp-s1-iterators-b": {
+      "code": "e189413b6cdb",
+      "std": "c++23",
+      "output": "a? b? \n"
+    },
+    "cpp-s1-iterators-d": {
+      "code": "8becdde5a913",
+      "std": "c++23",
+      "output": "1 16 49 \n"
+    },
     "cpp-s1-lifetime-a": {
       "code": "aa3972ef11d3",
       "std": "c++23",
@@ -135,6 +270,21 @@
       "code": "e01d68cb211a",
       "std": "c++23",
       "output": "105 5 1\n"
+    },
+    "cpp-s1-meta-a": {
+      "code": "6f130bc8e8e3",
+      "std": "c++23",
+      "output": "2402\n"
+    },
+    "cpp-s1-meta-b": {
+      "code": "bd627c881faa",
+      "std": "c++23",
+      "output": "1122\n"
+    },
+    "cpp-s1-meta-d": {
+      "code": "009885f582e4",
+      "std": "c++23",
+      "output": "10 3\n"
     },
     "cpp-s1-move-a": {
       "code": "ecd5e62b7bf3",
@@ -185,6 +335,21 @@
       "code": "d087777e802a",
       "std": "c++23",
       "output": "+t -t next +g end -g "
+    },
+    "cpp-s1-ranges-a": {
+      "code": "a8842f31b2d0",
+      "std": "c++23",
+      "output": "8 7 6 \n"
+    },
+    "cpp-s1-ranges-b": {
+      "code": "ca3811e95634",
+      "std": "c++23",
+      "output": "3 3\n"
+    },
+    "cpp-s1-ranges-d": {
+      "code": "0215ae61bd25",
+      "std": "c++23",
+      "output": "2 4 10 \n"
     },
     "cpp-s1-references-a": {
       "code": "17ee5baf3a28",
@@ -275,6 +440,21 @@
       "code": "cbcf7d43b1da",
       "std": "c++23",
       "output": "2 3\n"
+    },
+    "cpp-s1-vocab-types-a": {
+      "code": "2dd664302497",
+      "std": "c++23",
+      "output": "ann:  ?|ann|false\n"
+    },
+    "cpp-s1-vocab-types-b": {
+      "code": "370b7a030ecf",
+      "std": "c++23",
+      "output": "x93\n"
+    },
+    "cpp-s1-vocab-types-d": {
+      "code": "36dc5f2ed3cc",
+      "std": "c++23",
+      "output": "0 21 1go\n"
     }
   }
 }

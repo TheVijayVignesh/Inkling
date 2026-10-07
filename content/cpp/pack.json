@@ -208,6 +208,148 @@
       "buildsOn": [
         "cpp-move"
       ]
+    },
+    {
+      "id": "cpp-containers",
+      "language": "cpp",
+      "title": "Containers: map, set and unordered_*",
+      "prerequisites": [
+        "cpp-exception-safety"
+      ],
+      "stage": 1,
+      "chapter": 4,
+      "buildsOn": [
+        "cpp-vector"
+      ]
+    },
+    {
+      "id": "cpp-iterators",
+      "language": "cpp",
+      "title": "Iterators and range-for",
+      "prerequisites": [
+        "cpp-containers"
+      ],
+      "stage": 1,
+      "chapter": 4
+    },
+    {
+      "id": "cpp-callables",
+      "language": "cpp",
+      "title": "Lambdas, std::function and callables",
+      "prerequisites": [
+        "cpp-iterators"
+      ],
+      "stage": 1,
+      "chapter": 4,
+      "buildsOn": [
+        "cpp-lifetime"
+      ]
+    },
+    {
+      "id": "cpp-algorithms",
+      "language": "cpp",
+      "title": "Standard algorithms",
+      "prerequisites": [
+        "cpp-callables"
+      ],
+      "stage": 1,
+      "chapter": 4
+    },
+    {
+      "id": "cpp-vocab-types",
+      "language": "cpp",
+      "title": "optional, variant, tuple and friends",
+      "prerequisites": [
+        "cpp-algorithms"
+      ],
+      "stage": 1,
+      "chapter": 4,
+      "buildsOn": [
+        "cpp-exceptions"
+      ]
+    },
+    {
+      "id": "cpp-ranges",
+      "language": "cpp",
+      "title": "Ranges and views",
+      "prerequisites": [
+        "cpp-vocab-types"
+      ],
+      "stage": 1,
+      "chapter": 4,
+      "buildsOn": [
+        "cpp-iterators",
+        "cpp-callables"
+      ]
+    },
+    {
+      "id": "cpp-fn-templates",
+      "language": "cpp",
+      "title": "Function templates and deduction",
+      "prerequisites": [
+        "cpp-ranges"
+      ],
+      "stage": 1,
+      "chapter": 5,
+      "buildsOn": [
+        "cpp-callables"
+      ]
+    },
+    {
+      "id": "cpp-class-templates",
+      "language": "cpp",
+      "title": "Class templates, specialisation and CRTP",
+      "prerequisites": [
+        "cpp-fn-templates"
+      ],
+      "stage": 1,
+      "chapter": 5,
+      "buildsOn": [
+        "cpp-iterators"
+      ]
+    },
+    {
+      "id": "cpp-deduction",
+      "language": "cpp",
+      "title": "auto, decltype and return type deduction",
+      "prerequisites": [
+        "cpp-class-templates"
+      ],
+      "stage": 1,
+      "chapter": 5
+    },
+    {
+      "id": "cpp-meta",
+      "language": "cpp",
+      "title": "Variadic templates, traits and SFINAE (reading)",
+      "prerequisites": [
+        "cpp-deduction"
+      ],
+      "stage": 1,
+      "chapter": 5
+    },
+    {
+      "id": "cpp-concepts",
+      "language": "cpp",
+      "title": "Concepts and constraints",
+      "prerequisites": [
+        "cpp-meta"
+      ],
+      "stage": 1,
+      "chapter": 5,
+      "buildsOn": [
+        "cpp-fn-templates"
+      ]
+    },
+    {
+      "id": "cpp-constexpr",
+      "language": "cpp",
+      "title": "constexpr, consteval and compile-time evaluation",
+      "prerequisites": [
+        "cpp-concepts"
+      ],
+      "stage": 1,
+      "chapter": 5
     }
   ],
   "lessons": [
@@ -2971,6 +3113,1684 @@
           "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#re-noexcept"
         }
       ]
+    },
+    {
+      "id": "cpp-lesson-containers",
+      "conceptId": "cpp-containers",
+      "mentalModel": "map and set keep unique keys sorted; unordered_* are hash tables with unspecified order, so sort before printing. m[key] inserts a default value, while find, count and contains do not. insert keeps the old value, insert_or_assign overwrites, try_emplace builds only for new keys. Trees never move elements; a rehash invalidates unordered iterators but not references; vector growth invalidates everything. Start with vector.",
+      "snippet": "#include <iostream>\n#include <map>\n#include <string>\nint main() {\n  std::map<std::string, int> stock;\n  stock[\"pear\"] = 4;\n  if (stock[\"plum\"] > 0) std::cout << \"have plum\\n\";\n  std::cout << stock.size() << '\\n';\n}",
+      "gotcha": "Do not test for a key with `if (m[key])`: it inserts the key. Use contains, find or count, and never depend on the iteration order of an unordered container.",
+      "questionIds": [
+        "cpp-s1-containers-a",
+        "cpp-s1-containers-b",
+        "cpp-s1-containers-c",
+        "cpp-s1-containers-d",
+        "cpp-s1-containers-e",
+        "cpp-s1-containers-f",
+        "cpp-s1-containers-g",
+        "cpp-s1-containers-h"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "2\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "How many entries does the map hold when the program ends, and what is printed?",
+          "code": "#include <iostream>\n#include <map>\n#include <string>\nint main() {\n  std::map<std::string, int> stock;\n  stock[\"pear\"] = 4;\n  if (stock[\"plum\"] > 0) std::cout << \"have plum\\n\";\n  std::cout << stock.size() << '\\n';\n}",
+          "choices": [
+            "1, and nothing else is printed before it",
+            "2, printed alone",
+            "2, after \"have plum\""
+          ],
+          "correct": 1,
+          "reveal": "Reading `stock[\"plum\"]` with `[]` creates the entry with a value of 0, so the map now has two entries and the condition is false."
+        },
+        {
+          "kind": "explain",
+          "title": "map and set keep their keys sorted",
+          "text": "`std::map<K, V>` stores unique keys in sorted order (by `<`), each with a value; `std::set<K>` stores just the keys. Iterating visits keys in ascending order, and each element is a `std::pair<const K, V>`: the key is `const`, so you cannot change it. Containers hold copies of their elements. Coming from Python: a dict keeps insertion order, a `std::map` keeps key order.",
+          "code": "#include <iostream>\n#include <map>\n#include <set>\n#include <string>\nint main() {\n  std::map<std::string, int> count;\n  for (std::string w : {\"pear\", \"fig\", \"pear\", \"apple\", \"fig\", \"pear\"}) count[w]++;\n  for (const auto& [word, n] : count) std::cout << word << '=' << n << ' ';\n  std::set<int> s{5, 1, 5, 3};\n  std::cout << '\\n' << s.size() << ' ' << *s.begin() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "apple=1 fig=2 pear=3 \n3 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "[] inserts; find and contains do not",
+          "text": "`m[key]` returns a reference to the value and, if the key is missing, first inserts it with a default value (0 for numbers, empty for strings). So a lookup through `[]` can grow the map and does not work on a `const` map. To ask without changing anything use `find(key)` (an iterator, or `end()` when absent), `count(key)` or, since C++20, `contains(key)`. `at(key)` checks the key and stops the program here when it is missing.",
+          "code": "#include <iostream>\n#include <map>\nint main() {\n  std::map<int, int> m{{1, 10}};\n  int a = m[2];\n  std::cout << a << ' ' << m.size() << ' ';\n  std::cout << m.contains(3) << ' ' << m.size() << ' ';\n  auto it = m.find(1);\n  if (it != m.end()) std::cout << it->second;\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "0 2 0 2 10\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "insert, insert_or_assign and try_emplace",
+          "text": "`insert({k, v})` does nothing when the key exists and returns a pair: an iterator and a `bool` that says whether it inserted. `insert_or_assign(k, v)` (C++17) overwrites an existing value. `try_emplace(k, args...)` (C++17) builds the value only when the key is absent, so the arguments are left untouched otherwise. `erase(key)` returns how many entries it removed; `erase(it)` removes one entry and returns the next iterator.",
+          "code": "#include <iostream>\n#include <map>\n#include <string>\nint main() {\n  std::map<std::string, int> m;\n  auto [it1, ok1] = m.insert({\"a\", 1});\n  auto [it2, ok2] = m.insert({\"a\", 2});\n  m.insert_or_assign(\"a\", 3);\n  m.try_emplace(\"b\", 4);\n  m.try_emplace(\"b\", 5);\n  std::cout << ok1 << ok2 << ' ' << m[\"a\"] << m[\"b\"] << ' ';\n  std::cout << m.erase(\"zz\") << m.erase(\"b\") << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "10 34 01\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Unordered containers, and what a key must provide",
+          "text": "`std::unordered_map` and `std::unordered_set` are hash tables: lookup takes constant time on average, but the iteration order is unspecified, so never print or test it directly (sort first, or use `map`). A `map` or `set` key needs `operator<` that is a strict weak ordering; an unordered key needs `==` and a `std::hash` specialisation. A transparent comparator, `std::map<std::string, int, std::less<>>`, lets `find` take a `string_view` without building a string.",
+          "code": "#include <iostream>\n#include <set>\n#include <unordered_set>\nstruct Pt {\n  int x, y;\n  bool operator<(const Pt& o) const { return x != o.x ? x < o.x : y < o.y; }\n  bool operator==(const Pt& o) const { return x == o.x && y == o.y; }\n};\ntemplate <> struct std::hash<Pt> {\n  size_t operator()(const Pt& p) const { return p.x * 31u + p.y; }\n};\nint main() {\n  std::set<Pt> ordered{{2, 1}, {1, 9}, {1, 2}};\n  std::unordered_set<Pt> seen{{2, 1}, {2, 1}, {0, 0}};\n  for (const Pt& p : ordered) std::cout << p.x << ',' << p.y << ' ';\n  std::cout << seen.size() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1,2 1,9 2,1 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Adapters, and picking a container",
+          "text": "Start with `vector`: contiguous, fast to scan, fast at the back. `deque` adds fast push and pop at both ends; `list` splices in constant time but is slow to walk; `array` has a fixed size. `stack`, `queue` and `priority_queue` are adapters: they wrap another container and expose only push and pop at the right end. `priority_queue` always yields the largest element first. Pick by the operations you need, then measure.",
+          "code": "#include <iostream>\n#include <queue>\n#include <stack>\nint main() {\n  std::stack<int> st;\n  std::queue<int> q;\n  std::priority_queue<int> pq;\n  for (int x : {3, 9, 4}) {\n    st.push(x);\n    q.push(x);\n    pq.push(x);\n  }\n  std::cout << st.top() << ' ' << q.front() << ' ' << pq.top() << '\\n';\n  pq.pop();\n  std::cout << pq.top() << ' ' << q.size() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "4 3 9\n4 3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Invalidation, and what is inside",
+          "text": "`map` and `set` are balanced trees with one heap node per element; `unordered_*` is an array of buckets pointing at nodes. Hence inserting into a tree invalidates nothing, erasing invalidates only the erased element, and a rehash of an unordered container invalidates its iterators but not references to elements. A `vector` that grows invalidates everything. To erase while looping, use `it = m.erase(it)`; C++20 `std::erase_if(m, pred)` does the loop for you.",
+          "code": "#include <iostream>\n#include <map>\n#include <unordered_map>\nint main() {\n  std::unordered_map<int, int> um{{1, 100}};\n  int& ref = um[1];\n  for (int i = 2; i < 500; ++i) um[i] = i;\n  std::map<int, int> m{{1, 1}, {2, 2}, {3, 3}, {4, 4}};\n  for (auto it = m.begin(); it != m.end();) {\n    if (it->first % 2 == 0) it = m.erase(it);\n    else ++it;\n  }\n  std::cout << ref << ' ' << m.size() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "100 2\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the last program: `ref` points at an element of `um`, and 500 insertions rehash the table several times, yet `ref` still reads 100, because the elements live in nodes. The loop erases keys 2 and 4 and leaves two entries, so the output is the line 100 2.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "2\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`if (m[key])` to test for presence silently adds the key. Use `contains`, `find` or `count`. Never rely on the order of an `unordered_map`; two libraries (or two runs of a program with randomised hashing) may order it differently. In older code you will see `m.find(k) != m.end()` for `contains`, and hand-written erase loops where `erase_if` fits, and `std::map<K, V>::iterator` spelled out."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`map` and `set` iterate in key order; `unordered_*` order is unspecified, so sort before printing.",
+            "`m[key]` inserts a default value; `find`, `count` and `contains` (C++20) do not.",
+            "`insert` keeps the old value, `insert_or_assign` overwrites, `try_emplace` builds the value only if the key is new.",
+            "Trees keep references and iterators to other elements valid; a vector reallocation invalidates all; a rehash invalidates unordered iterators but not references."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: std::map",
+          "url": "https://en.cppreference.com/w/cpp/container/map"
+        },
+        {
+          "title": "cppreference: std::unordered_map",
+          "url": "https://en.cppreference.com/w/cpp/container/unordered_map"
+        },
+        {
+          "title": "cppreference: Containers library (iterator invalidation table)",
+          "url": "https://en.cppreference.com/w/cpp/container"
+        },
+        {
+          "title": "C++ Core Guidelines: SL.con.2: prefer std::vector by default",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#slcon2-prefer-using-stl-vector-by-default-unless-you-have-a-reason-to-use-a-different-container"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-iterators",
+      "conceptId": "cpp-iterators",
+      "mentalModel": "An iterator is a position used like a pointer: *it, it->, ++it. begin() is the first element and end() is one past the last, so compare with it and never dereference it. Range-for is an iterator loop (auto copies, auto& aliases, const auto& reads). Categories (forward, bidirectional, random access, contiguous) decide which algorithms accept a container. Any type with begin() and end() works in range-for.",
+      "snippet": "#include <iostream>\n#include <iterator>\n#include <vector>\nint main() {\n  std::vector<int> v{10, 20, 30, 40};\n  auto it = v.begin();\n  it += 2;\n  --it;\n  std::cout << *it << ' ' << *std::next(it) << ' ' << std::distance(v.begin(), it) << '\\n';\n}",
+      "gotcha": "end() is a boundary, not an element: dereferencing it is undefined behaviour. Do not modify a container inside a range-for over it.",
+      "questionIds": [
+        "cpp-s1-iterators-a",
+        "cpp-s1-iterators-b",
+        "cpp-s1-iterators-c",
+        "cpp-s1-iterators-d",
+        "cpp-s1-iterators-e",
+        "cpp-s1-iterators-f"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "20 30 1\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\n#include <iterator>\n#include <vector>\nint main() {\n  std::vector<int> v{10, 20, 30, 40};\n  auto it = v.begin();\n  it += 2;\n  --it;\n  std::cout << *it << ' ' << *std::next(it) << ' ' << std::distance(v.begin(), it) << '\\n';\n}",
+          "choices": [
+            "20 30 1",
+            "30 40 2",
+            "20 20 1"
+          ],
+          "correct": 0,
+          "reveal": "The iterator moves to index 2, back to index 1 (value 20); `std::next` gives the following element (30) without moving `it`; the distance from the start is 1."
+        },
+        {
+          "kind": "explain",
+          "title": "An iterator is a position in a container",
+          "text": "An iterator points at one element and is used like a pointer: `*it` reads it, `it->member` reaches a field, `++it` moves on. `c.begin()` is the first element and `c.end()` is one past the last, a position you may compare with but never dereference. An empty container has `begin() == end()`. `std::next(it, n)` returns a moved copy, and `std::distance(a, b)` counts the steps between two iterators.",
+          "code": "#include <iostream>\n#include <string>\n#include <vector>\nint main() {\n  std::vector<std::string> v{\"a\", \"bb\", \"ccc\"};\n  for (std::vector<std::string>::const_iterator it = v.begin(); it != v.end(); ++it)\n    std::cout << it->size() << ' ';\n  std::vector<int> none;\n  std::cout << (none.begin() == none.end()) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 2 3 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Range-for is an iterator loop",
+          "text": "`for (decl : c) body` is shorthand for a loop that calls `c.begin()` and `c.end()`, then for each position initialises `decl` from `*it`. So `auto x` makes a copy of each element, `auto& x` an alias that can change it, and `const auto& x` a read-only alias without a copy. It works on arrays and on any type that has `begin()` and `end()`. Do not add or remove elements of the container inside the loop: that invalidates the hidden iterators.",
+          "code": "#include <iostream>\n#include <string>\n#include <vector>\nint main() {\n  std::vector<std::string> v{\"x\", \"y\"};\n  for (auto s : v) s += \"1\";\n  for (auto& s : v) s += \"2\";\n  for (const auto& s : v) std::cout << s << ' ';\n  int a[] = {1, 2, 3};\n  for (int n : a) std::cout << n;\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "x2 y2 123\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "const, reverse and inserting iterators",
+          "text": "`cbegin()` and `cend()` give `const_iterator`s that read but cannot write; a `const` container gives them from `begin()` too. `rbegin()` and `rend()` walk backwards. `std::back_inserter(c)` is an output iterator that calls `c.push_back` on each assignment, so an algorithm can grow a container instead of overwriting. `std::copy(first, last, out)` copies a range to `out`; the next lessons cover more algorithms.",
+          "code": "#include <algorithm>\n#include <iostream>\n#include <iterator>\n#include <vector>\nint main() {\n  std::vector<int> v{1, 2, 3};\n  std::vector<int> w;\n  std::copy(v.rbegin(), v.rend(), std::back_inserter(w));\n  for (auto it = w.cbegin(); it != w.cend(); ++it) std::cout << *it;\n  std::cout << ' ' << w.size() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "321 3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Iterator categories",
+          "text": "Iterators come in categories by what they can do. Input and forward iterators move forward; bidirectional ones (`list`, `map`, `set`) also go back with `--`; random-access ones (`vector`, `deque`) jump with `it + n` and subtract; contiguous ones (`vector`, `array`, `string`; C++20) also guarantee adjacent elements. An algorithm names the category it needs. Line 5 does not compile for a `list`: `it + 2` needs random access, and `std::sort` jumps around the same way. Use `list.sort()`, or `std::next(it, 2)`, which works everywhere (slowly on a list).",
+          "code": "#include <list>\nint main() {\n  std::list<int> l{3, 1, 2};\n  auto it = l.begin();\n  auto jump = it + 2;\n}",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 18,
+                "severity": "error",
+                "message": "invalid operands to binary expression ('iterator' (aka '__list_iterator<int, void *>') and 'int')"
+              },
+              {
+                "line": 317,
+                "col": 1,
+                "severity": "note",
+                "message": "candidate template ignored: could not match 'move_iterator<_Iter>' against 'int'"
+              },
+              {
+                "line": 298,
+                "col": 1,
+                "severity": "note",
+                "message": "candidate template ignored: could not match 'reverse_iterator<_Iter>' against 'int'"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "A minimal iterator for your own type",
+          "text": "Range-for only needs `begin()` and `end()` that return something with `*`, `++` and `==`. Below, `Evens` counts in steps of two; C++20 derives `!=` from `==`. The loop stops when the position equals `end()` exactly, so the step must land on it: with an end of 7 this loop would never stop. Standard algorithms also need five type aliases (`value_type`, `difference_type`, `pointer`, `reference`, `iterator_category`) that this sketch leaves out.",
+          "code": "#include <iostream>\nstruct Evens {\n  struct It {\n    int i;\n    int operator*() const { return i; }\n    It& operator++() { i += 2; return *this; }\n    bool operator==(const It&) const = default;\n  };\n  int hi;\n  It begin() const { return {0}; }\n  It end() const { return {hi}; }\n};\nint main() {\n  for (int e : Evens{6}) std::cout << e << ' ';\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "0 2 4 \n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the first program: `it += 2` lands on 30, `--it` steps back to 20, and `std::next(it)` reads 30 without moving `it`; the distance from `begin()` is 1. It prints `20 30 1`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "20 30 1\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`*v.end()` is undefined behaviour: `end()` is a boundary, not an element. A loop `while (it != v.end())` that skips past `end()` never stops. In older code you will see explicit-typed loops, `for (std::vector<int>::iterator it = v.begin(); ...)`, and `v.begin() + i` arithmetic. Range-for or an algorithm says the same thing with less to get wrong."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`begin()` is the first element and `end()` is one past the last; compare with `end()`, never dereference it.",
+            "Range-for is an iterator loop: `auto` copies, `auto&` aliases, `const auto&` reads.",
+            "Iterator categories (forward, bidirectional, random access, contiguous) decide which algorithms accept a container.",
+            "A custom type works in range-for once it has `begin()` and `end()` returning something with `*`, `++` and `==`."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Iterator library (categories)",
+          "url": "https://en.cppreference.com/w/cpp/iterator"
+        },
+        {
+          "title": "cppreference: Range-based for loop",
+          "url": "https://en.cppreference.com/w/cpp/language/range-for"
+        },
+        {
+          "title": "cppreference: std::distance",
+          "url": "https://en.cppreference.com/w/cpp/iterator/distance"
+        },
+        {
+          "title": "C++ Core Guidelines: ES.71: prefer a range-for statement",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#es71-prefer-a-range-for-statement-to-a-for-statement-when-there-is-a-choice"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-callables",
+      "conceptId": "cpp-callables",
+      "mentalModel": "A lambda is a function object whose operator() is the body. [x] copies when the lambda is created, [&x] refers to the live variable, mutable lets the copy change (the original stays), [name = expr] builds a member (so a unique_ptr can be moved in), [this] captures the object pointer and [=] does not copy members. std::function stores any copyable callable of one signature, with indirection. A reference capture that outlives its variable dangles.",
+      "snippet": "#include <iostream>\nint main() {\n  int n = 1;\n  auto byVal = [n] { return n; };\n  auto byRef = [&n] { return n; };\n  n = 5;\n  std::cout << byVal() << ' ' << byRef() << '\\n';\n}",
+      "gotcha": "Never return or store a lambda that captures a local by reference: the local is gone when the lambda runs. Capture by value for anything that leaves the scope.",
+      "questionIds": [
+        "cpp-s1-callables-a",
+        "cpp-s1-callables-b",
+        "cpp-s1-callables-c",
+        "cpp-s1-callables-d",
+        "cpp-s1-callables-e",
+        "cpp-s1-callables-f",
+        "cpp-s1-callables-g"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "1 5\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\nint main() {\n  int n = 1;\n  auto byVal = [n] { return n; };\n  auto byRef = [&n] { return n; };\n  n = 5;\n  std::cout << byVal() << ' ' << byRef() << '\\n';\n}",
+          "choices": [
+            "1 5",
+            "5 5",
+            "1 1"
+          ],
+          "correct": 0,
+          "reveal": "A by-value capture copies `n` when the lambda is created, so it keeps 1. A by-reference capture reads the live `n`, which is 5 by the time it is called."
+        },
+        {
+          "kind": "explain",
+          "title": "A lambda is a function object you write inline",
+          "text": "`[captures](parameters) -> return_type { body }` creates an object of a new, unnamed class whose `operator()` is the body; the object is called a closure. The return type is deduced, so `-> T` is optional. A hand-written class with `operator()` (a functor) does the same job. Coming from C: this replaces the function pointer plus `void*` of `qsort`, with the captured state stored in the object.",
+          "code": "#include <iostream>\nstruct Twice {\n  int operator()(int x) const { return 2 * x; }\n};\nint main() {\n  auto add = [](int a, int b) { return a + b; };\n  auto half = [](double x) -> double { return x / 2; };\n  Twice twice;\n  std::cout << add(2, 3) << ' ' << half(5) << ' ' << twice(4) << ' ';\n  std::cout << [](int x) { return x * x; }(7) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "5 2.5 8 49\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Captures: copy, reference and mutable",
+          "text": "The brackets say which outer variables the body may use. `[x]` copies `x`, `[&x]` refers to it, `[=]` copies every variable the body uses, `[&]` refers to all of them. A copy is made when the lambda is created, not when it is called. Copies are read-only unless you write `mutable`, and a changed copy stays inside the lambda: the original is untouched. Copying a closure copies its captured state, so the copy starts from the values at that moment.",
+          "code": "#include <iostream>\nint main() {\n  int n = 10;\n  auto c = [n]() mutable { return ++n; };\n  auto d = c;\n  std::cout << c() << c() << ' ' << d() << ' ' << n << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1112 11 10\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Init-captures, move-only values and this",
+          "text": "`[name = expr]` (an init-capture, C++14) creates a new member of the closure from any expression, so a lambda can own a moved `unique_ptr`; such a closure is move-only. Inside a member function `[this]` captures the pointer to the current object and members are used through it. `[=]` does not copy members, and it is `[*this]` (C++17) that copies the whole object. Keep `[=]` and `[&]` for short local lambdas.",
+          "code": "#include <iostream>\n#include <memory>\n#include <utility>\nstruct Counter {\n  int n = 0;\n  auto bump() { return [this] { return ++n; }; }\n};\nint main() {\n  auto p = std::make_unique<int>(7);\n  auto owns = [q = std::move(p)] { return *q; };\n  Counter c;\n  auto f = c.bump();\n  f();\n  std::cout << owns() << ' ' << (p == nullptr) << ' ' << f() << ' ' << c.n << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "7 1 2 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Generic lambdas, std::function and what to choose",
+          "text": "A parameter written `auto` makes a generic lambda: one body, any type. `std::function<R(Args...)>` (in `<functional>`) holds any copyable callable with that signature: a function pointer, functor or lambda. It can be empty and may allocate, and each call is indirect, which is the price of one type for many callables. Choose a template parameter or `auto` for speed, a function pointer for C APIs, and `std::function` to store callables of unknown type.",
+          "code": "#include <functional>\n#include <iostream>\nint twice(int x) { return 2 * x; }\nint main() {\n  std::function<int(int)> f;\n  std::cout << bool(f) << ' ';\n  f = [](int x) { return x + 1; };\n  std::cout << f(1) << ' ';\n  f = twice;\n  auto show = [](auto v) { std::cout << v << ' '; };\n  show(f(4));\n  show(2.5);\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "0 2 8 2.5 \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Dangling captures",
+          "text": "A lambda that captures a local by reference holds a reference, not a copy. If the lambda outlives that local (it is returned, stored in a member or a `std::function`, or run later) the reference dangles, and calling it is undefined behaviour. Capture by value for any lambda that leaves the scope. `[this]` dangles the same way when the object is destroyed first. The commented line below is the bug; the working version copies `k`.",
+          "code": "#include <functional>\n#include <iostream>\nstd::function<int(int)> make_adder(int k) {\n  // return [&k](int x) { return x + k; };   // BUG: k dies when make_adder returns\n  return [k](int x) { return x + k; };\n}\nint main() {\n  auto add5 = make_adder(5);\n  std::cout << add5(1) << ' ' << make_adder(10)(1) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "6 11\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "std::invoke, and type erasure underneath",
+          "text": "`std::invoke(f, args...)` calls anything callable, including a pointer to a member function (`std::invoke(&T::get, obj)`), which plain call syntax cannot. `std::function` hides the concrete type with type erasure: a small base class with a virtual `call`, and a template derived class that stores the real callable. The sketch builds one by hand; Chapter 5 explains the `template` syntax.",
+          "code": "#include <functional>\n#include <iostream>\n#include <memory>\n#include <string>\nstruct AnyFn {\n  struct Base {\n    virtual ~Base() = default;\n    virtual int call(int) const = 0;\n  };\n  template <class F> struct Model : Base {\n    F f;\n    Model(F g) : f(g) {}\n    int call(int x) const override { return f(x); }\n  };\n  std::unique_ptr<Base> p;\n  template <class F> AnyFn(F f) : p(new Model<F>(f)) {}\n  int operator()(int x) const { return p->call(x); }\n};\nint main() { std::cout << AnyFn([](int x) { return x * 3; })(4) << ' ' << std::invoke(&std::string::size, std::string(\"abc\")) << '\\n'; }",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "12 3\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the first program: `byVal` was built when `n` was 1 and keeps that copy; `byRef` looks at the real `n`, which has become 5 by the call. It prints `1 5`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 5\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A reference capture is only safe while the variable lives. `[&]` in a lambda you return, store or hand to another thread is a dangling-reference bug waiting for a later call. Coming from Python or Java: a closure there keeps variables alive; in C++ it does not unless you capture by value. In older code you will see `std::bind`, `bind1st` and hand-written functor classes; a lambda replaces them."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A lambda is an object whose `operator()` is the body; `[x]` copies when created, `[&x]` refers, `mutable` lets the copy change.",
+            "`[name = expr]` moves or computes a captured member; `[this]` captures a pointer to the object, `[=]` does not copy members.",
+            "`std::function` stores any copyable callable of one signature, at the cost of indirection and maybe allocation.",
+            "A reference capture that outlives its variable dangles: capture by value for lambdas that leave the scope."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Lambda expressions",
+          "url": "https://en.cppreference.com/w/cpp/language/lambda"
+        },
+        {
+          "title": "cppreference: std::function",
+          "url": "https://en.cppreference.com/w/cpp/utility/functional/function"
+        },
+        {
+          "title": "cppreference: std::invoke",
+          "url": "https://en.cppreference.com/w/cpp/utility/functional/invoke"
+        },
+        {
+          "title": "C++ Core Guidelines: F.53: avoid capturing by reference in lambdas that outlive the scope",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#f53-avoid-capturing-by-reference-in-lambdas-that-will-be-used-non-locally-including-returned-stored-on-the-heap-or-passed-to-another-thread"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-algorithms",
+      "conceptId": "cpp-algorithms",
+      "mentalModel": "Algorithms work on iterator ranges. sort needs a strict weak ordering (false for equal elements, so never <=); stable_sort keeps equal elements in order. find, find_if and lower_bound return iterators to compare with end(); lower_bound needs sorted data. remove_if only moves, so erase afterwards (or erase_if in C++20); unique needs sorted input. accumulate takes its sum type from the start value. Chrono and random are typed and engine-based.",
+      "snippet": "#include <algorithm>\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v{3, 1, 2};\n  std::sort(v.begin(), v.end(), [](int a, int b) { return a > b; });\n  for (int x : v) std::cout << x << ' ';\n  std::cout << '\\n';\n}",
+      "gotcha": "remove_if does not shrink the vector: erase the tail it returns. A comparator that is true for equal elements is undefined behaviour. accumulate with 0 over doubles truncates; use 0.0.",
+      "questionIds": [
+        "cpp-s1-algorithms-a",
+        "cpp-s1-algorithms-b",
+        "cpp-s1-algorithms-c",
+        "cpp-s1-algorithms-d",
+        "cpp-s1-algorithms-e",
+        "cpp-s1-algorithms-f",
+        "cpp-s1-algorithms-g"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "3 2 1 \n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <algorithm>\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v{3, 1, 2};\n  std::sort(v.begin(), v.end(), [](int a, int b) { return a > b; });\n  for (int x : v) std::cout << x << ' ';\n  std::cout << '\\n';\n}",
+          "choices": [
+            "1 2 3",
+            "3 2 1",
+            "3 1 2"
+          ],
+          "correct": 1,
+          "reveal": "The comparator says `a` goes before `b` when `a` is larger, so the vector ends up in descending order."
+        },
+        {
+          "kind": "explain",
+          "title": "sort, stable_sort and the comparator rule",
+          "text": "`std::sort(first, last, comp)` needs random-access iterators; `comp(a, b)` must return true only when `a` goes strictly before `b`. That is a strict weak ordering: `comp(a, a)` must be false, so `<=` is a bug and undefined behaviour. `sort` may reorder equal elements; `stable_sort` keeps their original order. Coming from C: `qsort` with a `void*` comparator becomes `sort` with a typed lambda.",
+          "code": "#include <algorithm>\n#include <iostream>\n#include <string>\n#include <vector>\nstruct P {\n  std::string name;\n  int age;\n};\nint main() {\n  std::vector<P> v{{\"ann\", 30}, {\"bob\", 25}, {\"cy\", 30}, {\"di\", 25}};\n  std::stable_sort(v.begin(), v.end(), [](const P& a, const P& b) { return a.age < b.age; });\n  for (const P& p : v) std::cout << p.name << ' ';\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "bob di ann cy \n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Searching and counting",
+          "text": "`find(first, last, value)` and `find_if(first, last, pred)` return an iterator to the first match, or `last` when there is none: compare with `end()` before dereferencing. `count_if` counts matches; `any_of`, `all_of` and `none_of` answer yes or no. `lower_bound(first, last, value)` does a binary search and works only on sorted data: it returns the first element that is not less than `value`.",
+          "code": "#include <algorithm>\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v{2, 4, 7, 9, 12};\n  auto odd = [](int x) { return x % 2 == 1; };\n  auto it = std::find_if(v.begin(), v.end(), odd);\n  std::cout << *it << ' ' << std::count_if(v.begin(), v.end(), [](int x) { return x > 3; }) << ' ';\n  std::cout << std::any_of(v.begin(), v.end(), [](int x) { return x > 10; }) << ' ';\n  std::cout << std::lower_bound(v.begin(), v.end(), 9) - v.begin() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "7 4 1 3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "transform and accumulate",
+          "text": "`std::transform(first, last, out, f)` writes `f(x)` for every element to `out`; pair it with `std::back_inserter` so the destination grows. `std::accumulate(first, last, init)` (in `<numeric>`) adds up, and the type of `init` is the type of the running total: with an `int` start, a `double` sum is truncated at every step. Write `0.0` for doubles and `std::string()` to join strings.",
+          "code": "#include <algorithm>\n#include <iostream>\n#include <iterator>\n#include <numeric>\n#include <vector>\nint main() {\n  std::vector<double> v{0.5, 1.5, 2.5};\n  std::vector<int> sq;\n  std::transform(v.begin(), v.end(), std::back_inserter(sq), [](double d) { return int(d * 2); });\n  double a = std::accumulate(v.begin(), v.end(), 0.0);\n  int b = std::accumulate(v.begin(), v.end(), 0);\n  std::cout << a << ' ' << b << ' ' << sq[0] << sq[1] << sq[2] << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "4.5 3 135\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Erase-remove, erase_if and unique",
+          "text": "`remove_if` cannot shrink a container, because it only sees iterators. It shifts the elements to keep to the front and returns the new end; the tail holds unspecified leftovers. Follow it with `v.erase(newEnd, v.end())`: the erase-remove idiom. C++20 `std::erase_if(v, pred)` does both. `unique` drops adjacent duplicates, so call it after `sort` and erase the tail the same way.",
+          "code": "#include <algorithm>\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v{1, 2, 3, 4, 5, 6}, w = v, d{4, 1, 4, 2, 1};\n  v.erase(std::remove_if(v.begin(), v.end(), [](int x) { return x % 2 == 0; }), v.end());\n  std::erase_if(w, [](int x) { return x > 4; });\n  std::sort(d.begin(), d.end());\n  d.erase(std::unique(d.begin(), d.end()), d.end());\n  for (int x : v) std::cout << x;\n  std::cout << ' ' << w.size() << ' ';\n  for (int x : d) std::cout << x;\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "135 4 124\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Numbers, time and randomness",
+          "text": "`<numeric>` has `iota` (fill with 10, 11, 12...), `gcd` and `lcm`. `<chrono>` has typed durations: `1500ms` is a `milliseconds` value, `duration_cast<seconds>` converts (truncating), `.count()` reads the number; use `steady_clock` to time things and `system_clock` for wall time. `<random>` separates an engine (`std::mt19937`, deterministic from its seed) from a distribution; the distribution's output differs between libraries, so avoid `rand()` and never test exact random numbers.",
+          "code": "#include <chrono>\n#include <iostream>\n#include <numeric>\n#include <vector>\nint main() {\n  using namespace std::chrono_literals;\n  std::vector<int> v(5);\n  std::iota(v.begin(), v.end(), 10);\n  auto t = 1500ms;\n  std::cout << v[4] << ' ' << std::gcd(12, 18) << ' ';\n  std::cout << std::chrono::duration_cast<std::chrono::seconds>(t).count() << ' ' << (t + 2s).count() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "14 6 1 3500\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the sort: the lambda `a > b` puts bigger numbers first, so `{3, 1, 2}` becomes `3 2 1`. The same call with `a < b`, or with no comparator, gives ascending order. It prints `3 2 1`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "3 2 1 \n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A comparator must be false for equal elements: `a <= b` breaks the ordering rules and is undefined behaviour, even if it appears to work. `remove_if` alone leaves the size unchanged; erase afterwards. `accumulate` with `0` over doubles silently truncates. In older code you will see hand-written index loops and functor classes passed to `std::sort`; a lambda reads better."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`sort` needs a strict weak ordering (false for equal elements); `stable_sort` keeps the order of equal ones.",
+            "`find`, `find_if` and `lower_bound` return an iterator; compare with `end()` first; `lower_bound` needs sorted input.",
+            "Erase-remove (or C++20 `erase_if`) shrinks a container; `unique` works on sorted data; the `accumulate` start value sets the sum type.",
+            "`<chrono>` gives typed durations and `<random>` splits engine from distribution; do not print random numbers in tests."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Algorithms library",
+          "url": "https://en.cppreference.com/w/cpp/algorithm"
+        },
+        {
+          "title": "cppreference: std::remove, std::remove_if (erase-remove)",
+          "url": "https://en.cppreference.com/w/cpp/algorithm/remove"
+        },
+        {
+          "title": "cppreference: std::stable_sort",
+          "url": "https://en.cppreference.com/w/cpp/algorithm/stable_sort"
+        },
+        {
+          "title": "cppreference: Compare (strict weak ordering)",
+          "url": "https://en.cppreference.com/w/cpp/named_req/Compare"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-vocab-types",
+      "conceptId": "cpp-vocab-types",
+      "mentalModel": "optional is a value or nullopt (test it, then *opt, or value_or); variant holds exactly one alternative (index, holds_alternative, get_if gives a pointer or nullptr, get stops on a mismatch); visit with overloaded lambdas must cover every alternative and monostate makes a variant empty-able. tuple, tie and structured bindings group values, but a named struct is the better return type. any and reference_wrapper are rarer tools.",
+      "snippet": "#include <iostream>\n#include <optional>\nstd::optional<int> half(int n) {\n  if (n % 2 != 0) return std::nullopt;\n  return n / 2;\n}\nint main() {\n  std::cout << half(8).value_or(-1) << ' ' << half(7).value_or(-1) << ' ' << half(7).has_value() << '\\n';\n}",
+      "gotcha": "Dereferencing an empty optional and calling get<T> for the wrong alternative are mistakes the compiler cannot see: test first, or use value_or and get_if.",
+      "questionIds": [
+        "cpp-s1-vocab-types-a",
+        "cpp-s1-vocab-types-b",
+        "cpp-s1-vocab-types-c",
+        "cpp-s1-vocab-types-d",
+        "cpp-s1-vocab-types-e",
+        "cpp-s1-vocab-types-f",
+        "cpp-s1-vocab-types-g"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "4 -1 0\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\n#include <optional>\nstd::optional<int> half(int n) {\n  if (n % 2 != 0) return std::nullopt;\n  return n / 2;\n}\nint main() {\n  std::cout << half(8).value_or(-1) << ' ' << half(7).value_or(-1) << ' ' << half(7).has_value() << '\\n';\n}",
+          "choices": [
+            "4 -1 0",
+            "4 7 1",
+            "4 -1 1"
+          ],
+          "correct": 0,
+          "reveal": "`half(8)` holds 4. `half(7)` is empty, so `value_or(-1)` gives -1 and `has_value()` is false, which prints as 0."
+        },
+        {
+          "kind": "explain",
+          "title": "optional: a value or nothing",
+          "text": "`std::optional<T>` holds a `T` or nothing (`std::nullopt`). Test it with `if (opt)` or `has_value()`, read it with `*opt` or `opt->` (undefined behaviour when empty) or `value_or(fallback)`. `value()` stops the program here when empty. There is no `optional<T&>`; use a pointer. C++23 adds `transform`, `and_then` and `or_else`, which apply a function only when a value is present. Coming from Python: this is `None` made explicit in the type.",
+          "code": "#include <iostream>\n#include <optional>\nstd::optional<int> parse(char c) {\n  if (c >= '0' && c <= '9') return c - '0';\n  return std::nullopt;\n}\nint main() {\n  if (auto d = parse('7')) std::cout << *d + 1 << ' ';\n  std::cout << parse('x').has_value() << ' ';\n  auto r = parse('4').transform([](int d) { return d * 2; });\n  auto s = parse('z').transform([](int d) { return d * 2; });\n  std::cout << r.value_or(-1) << ' ' << s.value_or(-1) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "8 0 8 -1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "pair, tuple, and returning a struct",
+          "text": "`std::pair` has `first` and `second`; `std::tuple` holds any number of values, read with `std::get<index>(t)`. `std::tie(a, b)` makes a tuple of references, so `std::tie(a, b) = p;` assigns both. Structured bindings unpack any of them. For results you return, prefer a small named struct over a tuple (Core Guidelines F.21): the fields have names and no out-parameters are needed.",
+          "code": "#include <iostream>\n#include <string>\n#include <tuple>\nstruct Bounds {\n  int lo, hi;\n};\nBounds order(int a, int b) { return a < b ? Bounds{a, b} : Bounds{b, a}; }\nint main() {\n  auto [lo, hi] = order(9, 4);\n  std::tuple<int, char, std::string> t{1, 'x', \"s\"};\n  auto [n, c, s] = t;\n  int a = 0, b = 0;\n  std::tie(a, b) = std::make_pair(7, 8);\n  std::cout << lo << hi << ' ' << std::get<1>(t) << c << s << n << ' ' << a + b << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "49 xxs1 15\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "variant: exactly one of several types",
+          "text": "`std::variant<A, B, C>` is a type-safe union: it always holds one alternative and remembers which (`index()`, counted from 0). `std::get<T>(v)` returns it but stops the program here when another alternative is held; `std::get_if<T>(&v)` returns a pointer, or `nullptr` for a different alternative; `std::holds_alternative<T>(v)` answers yes or no. A default variant holds its first alternative.",
+          "code": "#include <iostream>\n#include <string>\n#include <variant>\nint main() {\n  std::variant<int, std::string, double> v = 2.5;\n  std::cout << v.index() << ' ';\n  v = std::string(\"hi\");\n  std::cout << v.index() << ' ' << std::holds_alternative<int>(v) << ' ';\n  if (auto* s = std::get_if<std::string>(&v)) std::cout << *s << ' ';\n  std::cout << (std::get_if<int>(&v) == nullptr) << ' ' << std::get<std::string>(v).size() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "2 1 0 hi 1 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "visit, the overloaded helper and monostate",
+          "text": "`std::visit(visitor, v)` calls the visitor with whatever the variant holds, and the compiler requires a case for every alternative. The usual visitor is a set of lambdas glued by the `overloaded` helper below (the second line, a deduction guide, is only needed before C++20). `std::monostate` is a do-nothing type: use it as the first alternative to mean empty. JSON libraries define their value type as a variant like this.",
+          "code": "#include <iostream>\n#include <string>\n#include <variant>\ntemplate <class... Ts> struct overloaded : Ts... { using Ts::operator()...; };\ntemplate <class... Ts> overloaded(Ts...) -> overloaded<Ts...>;\nusing Value = std::variant<std::monostate, int, std::string>;\nstd::string show(const Value& v) {\n  return std::visit(overloaded{\n    [](std::monostate) { return std::string(\"null\"); },\n    [](int i) { return std::to_string(i); },\n    [](const std::string& s) { return \"'\" + s + \"'\"; }}, v);\n}\nint main() {\n  Value a, b = 42, c = std::string(\"x\");\n  std::cout << show(a) << ' ' << show(b) << ' ' << show(c) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "null 42 'x'\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "any, reference_wrapper and choosing",
+          "text": "`std::any` holds a value of any type; `any_cast<T>(&a)` gives a pointer or `nullptr`. It throws away type information, so prefer `variant`. `std::reference_wrapper<T>` (from `std::ref`) is a copyable reference, which lets a container hold references. Choose: `optional` for maybe-absent, `variant` for one of several, `expected` (C++23) for a value or an error, `span` for a view of contiguous elements, `pair`/`tuple` for quick groups, a struct for results.",
+          "code": "#include <any>\n#include <functional>\n#include <iostream>\n#include <vector>\nint main() {\n  std::any a = 3;\n  std::cout << (std::any_cast<int>(&a) != nullptr) << (std::any_cast<double>(&a) != nullptr) << ' ';\n  int x = 1, y = 2;\n  std::vector<std::reference_wrapper<int>> refs{x, y};\n  for (int& r : refs) r *= 10;\n  std::cout << x << y << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "10 1020\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Formatting values: std::format and std::print",
+          "text": "`std::format(\"{} {}\", a, b)` (C++20, `<format>`) builds a `std::string`: each `{}` takes the next argument, `{0}` picks by position, and after a colon come the format specs: `>6` right-aligns in 6 columns, `<6` left, `^6` centres, `.2f` is two decimals, `#x` hex, `08` zero-pads. A `bool` shows as the word true or false. C++23 adds the functions std::print and std::println (header `<print>`), which write straight to stdout. A wrong literal format string is a compile error, unlike `printf`.",
+          "code": "#include <format>\n#include <iostream>\n#include <print>\n#include <string>\nint main() {\n  std::string s = std::format(\"{} has {} items, total {:.2f}\", \"cart\", 3, 7.5);\n  std::cout << s << '\\n';\n  std::print(\"{:>6}|{:<6}|{:^6}|\\n\", \"r\", \"l\", \"c\");\n  std::println(\"{0} {1} {0}\", 'a', true);\n  std::cout << std::format(\"{:#x} {:08.3f} {:+}\", 255, 3.14159, 5) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "cart has 3 items, total 7.50\n     r|l     |  c   |\na true a\n0xff 0003.142 +5\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the optional program: `half(8)` holds 4, while `half(7)` is empty, so `value_or(-1)` supplies -1 and `has_value()` is false. It prints `4 -1 0`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "4 -1 0\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`*opt` on an empty optional and `std::get<T>` on the wrong alternative are errors the compiler cannot see: check first, or use `value_or` and `get_if`. A `variant` that you `visit` must handle every alternative. In older code you will see `boost::optional` and `boost::variant`, a `bool` return plus an out-parameter, a `-1` sentinel, and `union` with a tag field by hand."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`optional` is a value or `nullopt`: test it, then use `*`, or use `value_or`; C++23 adds `transform` and `and_then`.",
+            "Return a named struct instead of out-parameters; `tuple`, `tie` and structured bindings read and assign groups.",
+            "`variant` holds one alternative: `index`, `holds_alternative`, `get_if` (pointer or `nullptr`), `get` (stops on a mismatch).",
+            "`visit` with `overloaded` lambdas must cover every alternative; `monostate` makes a variant empty-able."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: std::optional",
+          "url": "https://en.cppreference.com/w/cpp/utility/optional"
+        },
+        {
+          "title": "cppreference: std::variant",
+          "url": "https://en.cppreference.com/w/cpp/utility/variant"
+        },
+        {
+          "title": "cppreference: std::format (format specs)",
+          "url": "https://en.cppreference.com/w/cpp/utility/format/format"
+        },
+        {
+          "title": "C++ Core Guidelines: F.21: to return multiple out values, prefer returning a struct",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#f21-to-return-multiple-out-values-prefer-returning-a-struct"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-ranges",
+      "conceptId": "cpp-ranges",
+      "mentalModel": "std::ranges algorithms take the whole container and accept projections (sort(v, {}, &P::age)). Views (filter, transform, take, drop, reverse, iota, keys) are lazy, do not own their elements, and chain with |; nothing runs until a loop pulls elements. A view of a temporary or a changed source is a bug, and ranges algorithms on temporaries return std::ranges::dangling. C++23 ranges::to collects a pipeline into a container.",
+      "snippet": "#include <iostream>\n#include <ranges>\nint main() {\n  auto evens = std::views::iota(1)\n             | std::views::filter([](int n) { return n % 2 == 0; })\n             | std::views::take(3);\n  for (int x : evens) std::cout << x << ' ';\n  std::cout << '\\n';\n}",
+      "gotcha": "A view holds no copy: a view of a temporary or of a container you change while using it is a dangling bug. Collect with ranges::to (C++23) when you need to keep the result.",
+      "questionIds": [
+        "cpp-s1-ranges-a",
+        "cpp-s1-ranges-b",
+        "cpp-s1-ranges-c",
+        "cpp-s1-ranges-d",
+        "cpp-s1-ranges-e",
+        "cpp-s1-ranges-f"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "2 4 6 \n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\n#include <ranges>\nint main() {\n  auto evens = std::views::iota(1)\n             | std::views::filter([](int n) { return n % 2 == 0; })\n             | std::views::take(3);\n  for (int x : evens) std::cout << x << ' ';\n  std::cout << '\\n';\n}",
+          "choices": [
+            "2 4 6",
+            "1 2 3",
+            "It never ends"
+          ],
+          "correct": 0,
+          "reveal": "`iota(1)` is an endless 1, 2, 3...; `filter` keeps the even ones and `take(3)` stops after three, so only the first few numbers are ever produced."
+        },
+        {
+          "kind": "explain",
+          "title": "Algorithms that take the whole range",
+          "text": "C++20 `std::ranges` algorithms take the container itself instead of two iterators: `std::ranges::sort(v)`, `find(v, x)`, `count(v, x)`. They also accept a projection, a function or member pointer applied to each element before comparing, so `sort(v, {}, &P::age)` sorts by `age` (`{}` means the default `<`) and `find(v, \"cy\", &P::name)` searches by name. Calls become shorter and cannot mix iterators from two containers.",
+          "code": "#include <algorithm>\n#include <iostream>\n#include <string>\n#include <vector>\nstruct P {\n  std::string name;\n  int age;\n};\nint main() {\n  std::vector<P> v{{\"ann\", 31}, {\"bob\", 25}, {\"cy\", 40}};\n  std::ranges::sort(v, {}, &P::age);\n  auto it = std::ranges::find(v, \"cy\", &P::name);\n  std::cout << v[0].name << ' ' << (it - v.begin()) << ' ' << std::ranges::count(v, 25, &P::age) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "bob 2 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Views are lazy and joined by pipes",
+          "text": "A view describes a sequence without computing or copying it: `views::filter`, `transform`, `take`, `drop`, `reverse`, `iota`, and for maps `keys` and `values`. Join them with `|`; nothing runs until a loop pulls an element, and then only as far as needed. A view does not own its elements; it refers to the source, so it sees later changes to the source and is only valid while the source lives.",
+          "code": "#include <iostream>\n#include <ranges>\n#include <vector>\nint main() {\n  std::vector<int> v{1, 2, 3, 4, 5};\n  int calls = 0;\n  auto sq = v | std::views::transform([&calls](int x) { ++calls; return x * x; });\n  std::cout << calls << ' ';\n  for (int y : sq | std::views::take(2)) std::cout << y << ' ';\n  std::cout << calls << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "0 1 4 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Dangling: a view or iterator into a temporary",
+          "text": "If a range algorithm is given a temporary container, any iterator it returns would point into an object that is destroyed at the end of the statement. The library prevents that: it returns `std::ranges::dangling` instead of an iterator, and using it does not compile (line 7 below). Name the container first. The same care applies to views: a view of a temporary, or of a source you change in the middle of iterating, is a bug.",
+          "code": "#include <algorithm>\n#include <iostream>\n#include <vector>\nstd::vector<int> load() { return {4, 5, 6}; }\nint main() {\n  auto it = std::ranges::find(load(), 5);\n  std::cout << *it << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 7,
+                "col": 16,
+                "severity": "error",
+                "message": "indirection requires pointer operand ('borrowed_iterator_t<std::vector<int, std::allocator<int>>>' (aka 'dangling') invalid)"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "ranges::to, keys, and when to use ranges",
+          "text": "C++23 `std::ranges::to<Container>()` ends a pipeline by collecting it into a real container, which is how you keep a result after the source changes. `views::keys` walks the keys of a map. Use a range pipeline when it names the steps (filter, then transform, then take); keep a plain loop when the logic has branches or state. `views::zip` and `views::enumerate` are newer still (C++23) and not used here.",
+          "code": "#include <iostream>\n#include <map>\n#include <ranges>\n#include <string>\n#include <vector>\nint main() {\n  std::vector<int> v{1, 2, 3, 4, 5, 6};\n  auto big = v | std::views::filter([](int x) { return x % 2 == 0; })\n               | std::views::transform([](int x) { return x * 10; })\n               | std::ranges::to<std::vector>();\n  std::map<std::string, int> m{{\"b\", 2}, {\"a\", 1}};\n  for (const auto& k : m | std::views::keys) std::cout << k;\n  std::cout << ' ' << big.size() << ' ' << big[2] << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "ab 3 60\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the pipeline: `iota(1)` has no end, yet the loop stops after three evens, because `take(3)` stops asking for more. Nothing was computed ahead of the loop. It prints `2 4 6`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "2 4 6 \n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A view is not a container: it holds no copy, so a view of a temporary, or of a vector you grow while using the view, is a dangling-reference bug. Pipelines can also hide cost (each pull runs the whole chain). In older code the same logic is a loop with `if`, or `std::copy_if` into a new vector with `back_inserter`; C++20 `<ranges>` and C++23 `ranges::to` are the modern spelling."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`std::ranges::sort(v)`, `find(v, x)` and projections (`&P::age`) take the whole container.",
+            "Views are lazy, non-owning and chained with `|`: `filter`, `transform`, `take`, `drop`, `reverse`, `iota`, `keys`.",
+            "A range algorithm on a temporary returns `std::ranges::dangling`, and a view of a temporary is a bug.",
+            "C++23 `ranges::to<Container>()` collects a pipeline into a container."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Ranges library",
+          "url": "https://en.cppreference.com/w/cpp/ranges"
+        },
+        {
+          "title": "cppreference: std::ranges::filter_view",
+          "url": "https://en.cppreference.com/w/cpp/ranges/filter_view"
+        },
+        {
+          "title": "cppreference: std::ranges::to (C++23)",
+          "url": "https://en.cppreference.com/w/cpp/ranges/to"
+        },
+        {
+          "title": "cppreference: std::ranges::dangling",
+          "url": "https://en.cppreference.com/w/cpp/ranges/dangling"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-fn-templates",
+      "conceptId": "cpp-fn-templates",
+      "mentalModel": "A function template is a recipe: the compiler deduces T from the arguments (all of them must agree, or give T explicitly) and instantiates a real function per set of types. T by value drops const and references, T& keeps const, T&& is a forwarding reference. A plain overload beats a template on a tie. Definitions live in headers because instantiation needs the body. ADL searches the argument types' namespaces, so use `using std::swap; swap(a, b);`.",
+      "snippet": "#include <iostream>\n#include <string>\ntemplate <class T>\nT twice(T x) { return x + x; }\nint main() {\n  std::cout << twice(21) << ' ' << twice(1.5) << ' ' << twice(std::string(\"ab\")) << '\\n';\n}",
+      "gotcha": "Both arguments must deduce the same T: biggest(1, 2.5) fails, biggest<double>(1, 2.5) works. A template whose body is hidden in a .cpp compiles at the call and fails at link time.",
+      "questionIds": [
+        "cpp-s1-fn-templates-a",
+        "cpp-s1-fn-templates-b",
+        "cpp-s1-fn-templates-c",
+        "cpp-s1-fn-templates-d",
+        "cpp-s1-fn-templates-e",
+        "cpp-s1-fn-templates-f",
+        "cpp-s1-fn-templates-g"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "42 3 abab\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\n#include <string>\ntemplate <class T>\nT twice(T x) { return x + x; }\nint main() {\n  std::cout << twice(21) << ' ' << twice(1.5) << ' ' << twice(std::string(\"ab\")) << '\\n';\n}",
+          "choices": [
+            "42 3 abab",
+            "42 3 ab",
+            "It does not compile: three different argument types"
+          ],
+          "correct": 0,
+          "reveal": "One template, three functions: the compiler builds `twice<int>`, `twice<double>` and `twice<std::string>`, and `+` means addition or concatenation depending on the type."
+        },
+        {
+          "kind": "explain",
+          "title": "A function template is a recipe",
+          "text": "`template <typename T>` before a function makes `T` a placeholder for a type. Nothing is generated until you call it: the compiler deduces `T` from the arguments and writes a real function for that type (instantiation). `typename` and `class` mean the same here. Coming from C: this replaces macros like `MAX(a, b)`, which evaluate an argument twice and have no types. Coming from Java: not generics with erasure; each type gets its own compiled function.",
+          "code": "#include <iostream>\ntemplate <typename T>\nT biggest(T a, T b) { return a > b ? a : b; }\nint main() {\n  std::cout << biggest(3, 9) << ' ' << biggest(2.5, 1.5) << ' ' << biggest<double>(1, 2.5) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "9 2.5 2.5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Deduction must agree, and errors appear at the call",
+          "text": "Each argument votes for `T`. In `biggest(1, 2.5)` the first says `int` and the second `double`, so deduction fails and the call at line 3 does not compile; the error names the template and ends with notes such as \"deduced conflicting types for parameter 'T'\". Fix it with an explicit argument, `biggest<double>(1, 2.5)`. Templates are checked when used, so read the first error line and the \"required from here\" or note lines that point at your call.",
+          "code": "template <typename T>\nT biggest(T a, T b) { return a > b ? a : b; }\nint main() {\n  return biggest(1, 2.5);\n}",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 10,
+                "severity": "error",
+                "message": "no matching function for call to 'biggest'"
+              },
+              {
+                "line": 2,
+                "col": 3,
+                "severity": "note",
+                "message": "candidate template ignored: deduced conflicting types for parameter 'T' ('int' vs. 'double')"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "How T is deduced from T, T& and T&&",
+          "text": "The parameter's shape decides what `T` becomes. `T x` (by value) drops `const` and references, so a `const int` argument gives `T = int`. `T& x` keeps `const`: `T = const int`. `T&& x` is a forwarding reference: an lvalue argument gives `T = int&`, an rvalue gives `T = int`. Below, each line prints 1 when `T` came out as shown. Arrays decay to pointers for by-value parameters.",
+          "code": "#include <iostream>\n#include <type_traits>\ntemplate <class T> void f(T) { std::cout << std::is_same_v<T, int>; }\ntemplate <class T> void g(T&) { std::cout << std::is_same_v<T, const int>; }\ntemplate <class T> void h(T&&) { std::cout << std::is_same_v<T, int&>; }\nint main() {\n  const int c = 1;\n  int i = 2;\n  f(c);\n  g(c);\n  h(i);\n  h(3);\n  std::cout << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1110\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Explicit, default and non-type arguments; overloads",
+          "text": "You may give arguments yourself: `times<int, 3>(4)`. A parameter can have a default (`class T = int`) and may be a value instead of a type (`int N`). A plain function beats a template when both match equally well, and `kind<>(1)` forces the template. Function templates cannot be partially specialised; add an overload instead. Before C++20 you would write `template <class T>` and nothing more; today an `auto` parameter is a shorthand for the same thing.",
+          "code": "#include <iostream>\ntemplate <class T> const char* kind(T) { return \"generic\"; }\nconst char* kind(int) { return \"int\"; }\ntemplate <class T, int N> T times(T x) { return x * N; }\nint main() {\n  std::cout << kind(1) << ' ' << kind(1.5) << ' ' << kind<>(1) << ' ';\n  std::cout << times<int, 3>(4) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "int generic generic 12\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Why templates live in headers",
+          "text": "A template is a recipe, not code. To instantiate it the compiler needs the full body in the file that uses it, so templates are defined in headers; every file that uses one gets its own copy and the linker keeps one. If you declare a template but hide its body in another `.cpp`, callers compile and the link fails with \"undefined symbol\", as here. Escape hatch: explicit instantiation in the `.cpp`, `template int twice<int>(int);`, and `extern template` in headers.",
+          "code": "template <class T> T twice(T x);\nint main() {\n  return twice(21);\n}",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 0,
+                "col": 0,
+                "severity": "error",
+                "message": "/tmp/main-62bf3f.o: undefined symbol: int twice<int>(int)"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "ADL and the swap idiom",
+          "text": "When you call a function without a namespace, the compiler also searches the namespaces of the argument types: argument-dependent lookup (ADL). That is how `std::cout << p` finds an `operator<<` placed next to `p`'s type. Generic code relies on it for swapping: `using std::swap; swap(a, b);` picks a `swap` written for the type if one exists in its namespace, and falls back to `std::swap`. The qualified call `std::swap(a, b)` switches ADL off.",
+          "code": "#include <iostream>\n#include <utility>\nnamespace geo {\nstruct V { int x; };\nvoid swap(V& a, V& b) { std::cout << \"geo::swap \"; std::swap(a.x, b.x); }\n}\ntemplate <class T> void my_swap(T& a, T& b) { using std::swap; swap(a, b); }\nint main() {\n  geo::V a{1}, b{2};\n  my_swap(a, b);\n  int i = 1, j = 2;\n  my_swap(i, j);\n  std::cout << a.x << i << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "geo::swap 22\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the first program: the three calls instantiate `twice` for `int`, `double` and `std::string`, so the same `x + x` adds numbers and joins text. It prints `42 3 abab`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "42 3 abab\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A template's error message is about the instantiated code, so it is long and points inside the template; start from the first error and the note that names your call. Coming from C: `MAX(a++, b)` evaluates `a++` twice, the template does not. In older code you will see `template <class T>` with `typename T::type` tricks, `std::bind`, and `void*` plus function pointers where a template now gives type safety."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A function template is instantiated per set of types at the call; all arguments must agree on `T` unless you give it explicitly.",
+            "`T` drops `const` and `&` by value, keeps `const` for `T&`, and becomes `int&` for an lvalue passed to `T&&`.",
+            "A plain overload beats a template on a tie; templates live in headers because the compiler needs the body to instantiate.",
+            "ADL finds functions in the argument types' namespaces; `using std::swap; swap(a, b);` is the safe generic swap."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Function templates",
+          "url": "https://en.cppreference.com/w/cpp/language/function_template"
+        },
+        {
+          "title": "cppreference: Template argument deduction",
+          "url": "https://en.cppreference.com/w/cpp/language/template_argument_deduction"
+        },
+        {
+          "title": "cppreference: Argument-dependent lookup",
+          "url": "https://en.cppreference.com/w/cpp/language/adl"
+        },
+        {
+          "title": "C++ Core Guidelines: T.40: use function objects to pass operations to algorithms",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#t40-use-function-objects-to-pass-operations-to-algorithms"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-class-templates",
+      "conceptId": "cpp-class-templates",
+      "mentalModel": "A class template is a family of unrelated types, generated when used; out-of-class members repeat `template <class T>` and `Name<T>::`, and a member function is only instantiated if called. typename marks a dependent name as a type; CTAD deduces class arguments from a constructor call. Full and partial specialisation replace the template for chosen arguments. A header-only container is a class template over T* storage; CRTP is compile-time polymorphism.",
+      "snippet": "#include <iostream>\ntemplate <class T>\nstruct Box {\n  T v;\n  Box(T x) : v(x) {}\n  T get() const { return v; }\n};\nint main() {\n  Box<int> a(3);\n  Box b(2.5);\n  std::cout << a.get() + b.get() << '\\n';\n}",
+      "gotcha": "Stack<int> and Stack<long> are unrelated types. A dependent type needs typename; a template whose member bodies sit in a .cpp fails at link time.",
+      "questionIds": [
+        "cpp-s1-class-templates-a",
+        "cpp-s1-class-templates-b",
+        "cpp-s1-class-templates-c",
+        "cpp-s1-class-templates-d",
+        "cpp-s1-class-templates-e",
+        "cpp-s1-class-templates-f",
+        "cpp-s1-class-templates-g"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "5.5\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\ntemplate <class T>\nstruct Box {\n  T v;\n  Box(T x) : v(x) {}\n  T get() const { return v; }\n};\nint main() {\n  Box<int> a(3);\n  Box b(2.5);\n  std::cout << a.get() + b.get() << '\\n';\n}",
+          "choices": [
+            "5.5",
+            "5",
+            "It does not compile: `Box b` needs `<double>`"
+          ],
+          "correct": 0,
+          "reveal": "`Box b(2.5)` needs no `<double>`: since C++17 the compiler deduces the class template arguments from the constructor call, so `b` is a `Box<double>` and the sum is 5.5."
+        },
+        {
+          "kind": "explain",
+          "title": "A class template is a family of types",
+          "text": "`template <class T> class Stack` defines no type by itself; `Stack<int>` and `Stack<std::string>` are two separate classes, each generated when used. Members defined outside the class repeat the template header and the full name: `template <class T> void Stack<T>::push(...)`. A member function is only instantiated if something calls it, so a class can hold members that would not compile for some `T` as long as they go unused.",
+          "code": "#include <iostream>\n#include <vector>\ntemplate <class T> class Stack {\n public:\n  void push(const T& x);\n  T pop();\n private:\n  std::vector<T> items_;\n};\ntemplate <class T> void Stack<T>::push(const T& x) { items_.push_back(x); }\ntemplate <class T> T Stack<T>::pop() {\n  T x = items_.back();\n  items_.pop_back();\n  return x;\n}\nint main() {\n  Stack<int> s;\n  s.push(1); s.push(2);\n  std::cout << s.pop() << s.pop() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "21\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Dependent names and typename",
+          "text": "Inside a template, `C::value_type` depends on `C`, so the compiler cannot know whether it names a type or a value until `C` is known. It assumes a value. Write `typename` to say it is a type: `typename C::const_iterator it = ...;`. C++20 lets you drop it in a few places, such as a function's return type, but not in a local declaration. The library convention `using value_type = T;` inside a container exists so generic code can ask `C::value_type`.",
+          "code": "#include <iostream>\n#include <string>\n#include <vector>\ntemplate <class C>\ntypename C::value_type first(const C& c) {\n  typename C::const_iterator it = c.begin();\n  return *it;\n}\nint main() {\n  std::cout << first(std::vector<int>{7, 8}) << first(std::string(\"hi\")) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "7h\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Deducing class template arguments, and defaults",
+          "text": "CTAD (class template argument deduction, C++17) lets you leave out the arguments when a constructor shows them: `std::vector v{1, 2, 3}` is a `vector<int>`, `std::pair p{1, 'a'}` a `pair<int, char>`, `std::array a{4.5, 5.5}` an `array<double, 2>`. A template parameter may have a default, `template <class T, int N = 4>`, used when you write `Buf<char>`. Older code spells everything out or calls helpers such as `std::make_pair`.",
+          "code": "#include <array>\n#include <iostream>\n#include <type_traits>\n#include <utility>\n#include <vector>\ntemplate <class T, int N = 4> struct Buf { T data[N]; };\nint main() {\n  std::vector v{1, 2, 3};\n  std::pair p{1, 'a'};\n  std::array a{4.5, 5.5};\n  Buf<char> b;\n  std::cout << std::is_same_v<decltype(v), std::vector<int>> << p.second << a.size() << sizeof(b) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1a24\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Specialisation",
+          "text": "A specialisation replaces the template for particular arguments. A full specialisation fixes every argument, `template <> struct Name<bool>`. A partial specialisation fixes a pattern and keeps some parameters, `template <class T> struct Name<T*>`, which matches every pointer. The compiler picks the most specialised match. Only class templates (and variable templates) can be partially specialised; for functions, overload instead. The standard library does this: `std::vector<bool>` is a full specialisation with a different design.",
+          "code": "#include <iostream>\ntemplate <class T> struct Name { static constexpr const char* v = \"other\"; };\ntemplate <> struct Name<bool> { static constexpr const char* v = \"bool\"; };\ntemplate <class T> struct Name<T*> { static constexpr const char* v = \"pointer\"; };\nint main() {\n  std::cout << Name<int>::v << ' ' << Name<bool>::v << ' ';\n  std::cout << Name<int*>::v << ' ' << Name<const char*>::v << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "other bool pointer pointer\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Reading a header-only container",
+          "text": "A container in a header is a class template with raw storage: `T* data_`, a size and a capacity, nested names such as `using iterator = T*;`, and `begin()`/`end()` returning pointers, which is all range-for needs. `push_back` reallocates when full (copy to a bigger array, delete the old one), so every iterator and reference into the old array is invalid afterwards. This sketch owns memory but omits copying; a real container declares the rule-of-five members, or copies would delete one array twice.",
+          "code": "#include <iostream>\ntemplate <class T> struct Vec {\n  using iterator = T*;\n  T* data_ = nullptr; size_t size_ = 0, cap_ = 0;\n  ~Vec() { delete[] data_; }\n  void push_back(const T& x) {\n    if (size_ == cap_) {\n      T* nd = new T[cap_ = cap_ ? cap_ * 2 : 2];\n      for (size_t i = 0; i < size_; ++i) nd[i] = data_[i];\n      delete[] data_; data_ = nd;\n    }\n    data_[size_++] = x;\n  }\n  iterator begin() { return data_; }\n  iterator end() { return data_ + size_; }\n};\nint main() { Vec<int> v; for (int i = 1; i <= 3; ++i) v.push_back(i); for (int x : v) std::cout << x << '\\n'; }",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1\n2\n3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "CRTP: static polymorphism",
+          "text": "The curiously recurring template pattern passes the derived class as the base's argument: `struct Cat : Printable<Cat>`. The base can then call derived members with `static_cast<const D&>(*this)`, resolved at compile time: no `virtual`, no vptr, and the calls can be inlined, but each `D` has an unrelated base type, so you cannot keep different ones in one container. C++23 deducing `this` (`void show(this const auto& self)`, clang 18 and later) gives the same effect without the template.",
+          "code": "#include <iostream>\ntemplate <class D> struct Printable {\n  void print() const { std::cout << static_cast<const D&>(*this).name() << '\\n'; }\n};\nstruct Cat : Printable<Cat> {\n  const char* name() const { return \"cat\"; }\n};\nstruct Dog : Printable<Dog> {\n  const char* name() const { return \"dog\"; }\n};\nint main() {\n  Cat{}.print();\n  Dog{}.print();\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "cat\ndog\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the first program: `Box<int> a(3)` is spelled out, `Box b(2.5)` is deduced as `Box<double>`, and `3 + 2.5` is 5.5. It prints `5.5`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "5.5\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`Stack<int>` and `Stack<long>` are unrelated types: a function taking `Stack<int>&` will not accept the other. A forgotten `typename` gives \"missing 'typename' prior to dependent type name\". Putting a template's member definitions in a `.cpp` fails at link time. In older code you will see `std::make_pair(1, 'a')` and `std::vector<int>::iterator` spelled out because CTAD and `auto` did not exist."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A class template is a family of types; out-of-class members repeat `template <class T>` and `Stack<T>::`.",
+            "`typename` marks a dependent name as a type; CTAD deduces class arguments from the constructor call.",
+            "Full and partial specialisation replace a template for chosen arguments; the most specialised one wins.",
+            "A header-only container is a class template with `T*` storage that reallocates on growth; CRTP gives compile-time polymorphism."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Class templates",
+          "url": "https://en.cppreference.com/w/cpp/language/class_template"
+        },
+        {
+          "title": "cppreference: Dependent names (typename)",
+          "url": "https://en.cppreference.com/w/cpp/language/dependent_name"
+        },
+        {
+          "title": "cppreference: Class template argument deduction",
+          "url": "https://en.cppreference.com/w/cpp/language/class_template_argument_deduction"
+        },
+        {
+          "title": "cppreference: Curiously recurring template pattern",
+          "url": "https://en.cppreference.com/w/cpp/language/crtp"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-deduction",
+      "conceptId": "cpp-deduction",
+      "mentalModel": "auto follows template deduction: it drops references and top-level const (auto& keeps const, auto&& forwards), and `auto x = {..}` is an initializer_list. decltype(x) is the declared type; decltype((x)) and any lvalue expression give a reference. A function returning auto copies; decltype(auto) returns exactly what the expression is; `-> decltype(..)` is the older trailing form. auto keeps proxies such as vector<bool>::reference.",
+      "snippet": "#include <initializer_list>\n#include <iostream>\nint main() {\n  auto x = {1, 2, 3};\n  auto y{4};\n  std::cout << x.size() << ' ' << y << '\\n';\n}",
+      "gotcha": "`auto` copies, so use `const auto&` to look at a big element. `auto x = {1}` is a list, not an int. auto on a vector<bool> element keeps a proxy that tracks the vector.",
+      "questionIds": [
+        "cpp-s1-deduction-a",
+        "cpp-s1-deduction-b",
+        "cpp-s1-deduction-c",
+        "cpp-s1-deduction-d",
+        "cpp-s1-deduction-e",
+        "cpp-s1-deduction-f"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "3 4\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <initializer_list>\n#include <iostream>\nint main() {\n  auto x = {1, 2, 3};\n  auto y{4};\n  std::cout << x.size() << ' ' << y << '\\n';\n}",
+          "choices": [
+            "3 4",
+            "It does not compile: `auto` cannot take braces",
+            "1 4"
+          ],
+          "correct": 0,
+          "reveal": "`auto x = {1, 2, 3}` deduces `std::initializer_list<int>`, which has a size of 3, while `auto y{4}` (one element, braces without `=`) deduces plain `int`."
+        },
+        {
+          "kind": "explain",
+          "title": "auto follows the template deduction rules",
+          "text": "`auto x = e;` deduces like `template <class T> void f(T)`: references and top-level `const` are dropped. `auto&` keeps `const`, `auto*` takes a pointer, and `auto&&` is a forwarding reference (an lvalue gives an lvalue reference). Each line below prints 1 when the variable has the stated type. A braced list with `=` gives `std::initializer_list`, but `auto x{4}` is an `int`.",
+          "code": "#include <iostream>\n#include <type_traits>\nint main() {\n  int i = 1;\n  const int c = 2;\n  auto a = c;\n  auto& b = c;\n  auto&& d = i;\n  auto&& e = 3;\n  std::cout << std::is_same_v<decltype(a), int> << std::is_same_v<decltype(b), const int&>;\n  std::cout << std::is_same_v<decltype(d), int&> << std::is_same_v<decltype(e), int&&> << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1111\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "decltype gives the declared type",
+          "text": "`decltype(x)` is the type `x` was declared with, references included. `decltype(expression)` is the type of the expression, and for an lvalue expression that is a reference: `decltype((x))`, with the extra parentheses, is `int&`. It is how templates name a type they cannot spell. `decltype(x + 0.5)` is `double`. Use it for return types and aliases, not to avoid learning the type.",
+          "code": "#include <iostream>\n#include <type_traits>\nint main() {\n  int x = 0;\n  int& r = x;\n  std::cout << std::is_same_v<decltype(x), int>;\n  std::cout << std::is_same_v<decltype(r), int&>;\n  std::cout << std::is_same_v<decltype((x)), int&>;\n  std::cout << std::is_same_v<decltype(x + 0.5), double> << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1111\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Return type deduction and decltype(auto)",
+          "text": "A function may write `auto` as its return type (C++14) and the compiler deduces it from the `return`, using the by-value rule, so a returned element is a copy. `decltype(auto)` keeps the exact type of the returned expression, references included, so it can return `int&`. Older code puts the type after the parameters, `auto f(int a, double b) -> decltype(a + b)`, which was the only way before C++14, and you will see it often.",
+          "code": "#include <iostream>\n#include <vector>\nauto first(std::vector<int>& v) { return v[0]; }\ndecltype(auto) firstRef(std::vector<int>& v) { return v[0]; }\nauto sum(int a, double b) -> decltype(a + b) { return a + b; }\nint main() {\n  std::vector<int> v{1, 2};\n  first(v);\n  firstRef(v) = 9;\n  std::cout << v[0] << ' ' << first(v) << ' ' << sum(1, 0.5) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "9 9 1.5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The proxy trap, and where auto helps",
+          "text": "Some containers return a proxy object instead of a reference. `std::vector<bool>` packs eight bools into a byte, so `v[0]` is a small object that points at a bit, and `auto b = v[0];` keeps that proxy, which keeps tracking the vector. Write the type you want (`bool c = v[0];`) when the proxy is not what you mean. Use `auto` to avoid repeating a long type (`auto it = m.find(k);`) or when the type is obvious from the right side; spell the type when it matters.",
+          "code": "#include <iostream>\n#include <vector>\nint main() {\n  std::vector<bool> v{true, true};\n  auto b = v[0];\n  bool c = v[0];\n  v[0] = false;\n  std::cout << b << c << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "01\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the first program: the braces after `=` make `x` a `std::initializer_list<int>` of three elements, and `y{4}` is an ordinary `int`. It prints `3 4`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "3 4\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`auto` copies: `auto s = names[0];` copies the string, so use `const auto&` to look. `auto x = {1}` is a list, not an int. `auto` on `std::vector<bool>` elements and on expression templates keeps a proxy that can dangle. In older code you will see the type written out in full, trailing return types, and `typedef`; modern code lets `auto` and `decltype` do it."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`auto` drops references and top-level `const`; `auto&` keeps `const`; `auto&&` forwards; `auto x = {..}` is an initializer_list.",
+            "`decltype(x)` is the declared type; `decltype((x))` and any lvalue expression give a reference.",
+            "`auto` returns a copy, `decltype(auto)` returns exactly what the expression is; `-> decltype(...)` is the older trailing form.",
+            "`auto` keeps proxies such as `vector<bool>::reference`; spell the type when you want a value."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Placeholder type specifiers (auto)",
+          "url": "https://en.cppreference.com/w/cpp/language/auto"
+        },
+        {
+          "title": "cppreference: decltype specifier",
+          "url": "https://en.cppreference.com/w/cpp/language/decltype"
+        },
+        {
+          "title": "cppreference: std::vector<bool> (proxy reference)",
+          "url": "https://en.cppreference.com/w/cpp/container/vector_bool"
+        },
+        {
+          "title": "C++ Core Guidelines: ES.11: use auto to avoid redundant repetition of type names",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#es11-use-auto-to-avoid-redundant-repetition-of-type-names"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-meta",
+      "conceptId": "cpp-meta",
+      "mentalModel": "A parameter pack (class... Ts, Ts... xs) takes any number of arguments; xs... expands it and sizeof...(xs) counts it. Folds like (xs + ...) and (0 + ... + xs) replace recursion. Type traits (is_integral_v, remove_cvref_t, conditional_t) answer questions about types, and if constexpr discards the false branch so it need not be valid for that T. SFINAE silently drops an overload whose signature fails to substitute: read enable_if in old code, write if constexpr or concepts.",
+      "snippet": "#include <iostream>\ntemplate <class... Ts> int count(Ts... xs) { return sizeof...(xs); }\ntemplate <class... Ts> auto sum(Ts... xs) { return (xs + ...); }\nint main() {\n  std::cout << count(1, 'a', 2.5) << ' ' << sum(1, 2, 3, 4) << '\\n';\n}",
+      "gotcha": "A fold over an empty pack is an error for most operators unless you give a start value, (0 + ... + xs). if constexpr only discards a branch when its condition depends on a template parameter.",
+      "questionIds": [
+        "cpp-s1-meta-a",
+        "cpp-s1-meta-b",
+        "cpp-s1-meta-c",
+        "cpp-s1-meta-d",
+        "cpp-s1-meta-e",
+        "cpp-s1-meta-f"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "3 10\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\ntemplate <class... Ts> int count(Ts... xs) { return sizeof...(xs); }\ntemplate <class... Ts> auto sum(Ts... xs) { return (xs + ...); }\nint main() {\n  std::cout << count(1, 'a', 2.5) << ' ' << sum(1, 2, 3, 4) << '\\n';\n}",
+          "choices": [
+            "3 10",
+            "4 10",
+            "3 4"
+          ],
+          "correct": 0,
+          "reveal": "`Ts...` is a pack that takes any number of types: three arguments here, so `sizeof...` gives 3. The fold `(xs + ...)` expands to `1 + (2 + (3 + 4))`, which is 10."
+        },
+        {
+          "kind": "explain",
+          "title": "Variadic templates and parameter packs",
+          "text": "`class... Ts` declares a template parameter pack: zero or more types. `Ts... xs` declares a pack of function parameters, and `xs...` (the dots to the right) expands it into a comma-separated list. `sizeof...(xs)` counts the elements. Before C++17 the only way to loop over a pack was recursion: peel off the first argument, handle it, and call yourself with the rest, with an overload for the empty pack as the stopping case. You will meet this shape in older code.",
+          "code": "#include <iostream>\nvoid show() { std::cout << '\\n'; }\ntemplate <class T, class... Rest> void show(T first, Rest... rest) {\n  std::cout << first << ' ';\n  show(rest...);\n}\nint main() {\n  show(1, \"two\", 3.5);\n  show();\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 two 3.5 \n\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Fold expressions",
+          "text": "A fold (C++17) applies an operator across a pack without recursion. `(xs + ...)` folds from the right, `(... + xs)` from the left, and `(0 + ... + xs)` starts from a value, which also gives an answer for an empty pack. `(... && xs)` is true for an empty pack. `(std::cout << ... << xs)` prints every element, and `(f(xs), ...)` calls `f` on each in order. Prefer a fold to recursion whenever one operator does the job.",
+          "code": "#include <iostream>\ntemplate <class... Ts> auto sum(Ts... xs) { return (0 + ... + xs); }\ntemplate <class... Ts> bool all(Ts... xs) { return (... && xs); }\ntemplate <class... Ts> void line(Ts... xs) { (std::cout << ... << xs) << '\\n'; }\nint main() {\n  std::cout << sum() << ' ' << sum(1, 2, 3) << ' ' << all(true, false) << ' ';\n  line(\"a\", 1, 'b');\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "0 6 0 a1b\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "tuple, apply and index_sequence",
+          "text": "`std::tuple` is a pack stored as a value. `std::apply(f, t)` calls `f` with the elements of `t` as arguments, which is how a generic lambda such as `[](auto... xs)` receives them. When you need the index of each element, `std::make_index_sequence<N>` produces the numbers 0 to N-1 as a pack: a function takes `std::index_sequence<I...>` and writes `std::get<I>(t)`, expanded for every `I`. This is reading-level machinery: you will see it inside libraries.",
+          "code": "#include <iostream>\n#include <tuple>\n#include <utility>\ntemplate <class T, size_t... I>\nint sum_tuple(const T& t, std::index_sequence<I...>) { return (std::get<I>(t) + ...); }\nint main() {\n  auto t = std::make_tuple(1, 2.5, 'x');\n  std::apply([](auto... xs) { ((std::cout << xs << ' '), ...); }, t);\n  std::cout << sum_tuple(std::make_tuple(1, 2, 3), std::make_index_sequence<3>{}) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 2.5 x 6\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Type traits and if constexpr",
+          "text": "`<type_traits>` answers questions about types at compile time: `std::is_integral_v<T>`, `std::is_same_v<A, B>`, `std::remove_cvref_t<T>` (strip `const` and `&`) and `std::conditional_t<cond, A, B>` (pick a type). `if constexpr` (C++17) tests such a condition and discards the branch that is false: the discarded code is not instantiated, so it may be invalid for that `T`. One function can then do different work for different types, which replaces overloads and `enable_if`.",
+          "code": "#include <iostream>\n#include <string>\n#include <type_traits>\ntemplate <class T> std::string describe(T v) {\n  if constexpr (std::is_integral_v<T>) return \"int:\" + std::to_string(v);\n  else if constexpr (std::is_floating_point_v<T>) return \"float\";\n  else return \"other\";\n}\nstatic_assert(std::is_same_v<std::remove_cvref_t<const int&>, int>);\nint main() {\n  std::conditional_t<(sizeof(int) > 2), char, short> w = 1;\n  std::cout << describe(7) << ' ' << describe(2.5) << ' ' << describe(\"x\") << ' ' << sizeof(w) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "int:7 float other 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "SFINAE and enable_if: reading old code",
+          "text": "SFINAE, substitution failure is not an error: if putting the deduced types into a template's signature gives an invalid type, that template is quietly dropped from the overload set (failures inside the body are real errors). `std::enable_if_t<cond, int> = 0` is an extra parameter that exists only when `cond` holds; `decltype(t.size())` in a trailing return type removes the overload for types without `size()`. Concepts (next lesson) and `if constexpr` replace all of this, but libraries before C++20 are full of it.",
+          "code": "#include <iostream>\n#include <string>\n#include <type_traits>\ntemplate <class T, std::enable_if_t<std::is_integral_v<T>, int> = 0> const char* kind(T) { return \"integer\"; }\ntemplate <class T, std::enable_if_t<std::is_floating_point_v<T>, int> = 0> const char* kind(T) { return \"float\"; }\ntemplate <class T> auto len(const T& t) -> decltype(t.size()) { return t.size(); }\nint len(...) { return -1; }\nint main() {\n  std::cout << kind(3) << ' ' << kind(2.5f) << ' ';\n  std::cout << len(std::string(\"abc\")) << ' ' << len(5) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "integer float 3 -1\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the fold: `count(1, 'a', 2.5)` has a pack of three types, so `sizeof...` is 3, and `(xs + ...)` adds the four numbers of `sum(1, 2, 3, 4)`. It prints `3 10`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "3 10\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Packs and traits fail with long errors: look for the first line that names your call. `if constexpr` needs a condition that depends on a template parameter; outside a template a discarded branch is still checked. In older code you will see recursive templates with an empty-pack overload, `std::enable_if` in return types or default arguments, and hand-written traits with `::value` and `::type`, which the `_v` and `_t` forms replace."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`class... Ts` is a pack of types, `xs...` expands it, `sizeof...(xs)` counts it.",
+            "Folds (`(xs + ...)`, `(0 + ... + xs)`, `(std::cout << ... << xs)`) replace recursive templates.",
+            "`if constexpr` discards the false branch, so one function can serve several kinds of type; traits answer questions about types.",
+            "SFINAE drops an overload when its signature fails to substitute; read `enable_if` in old code and write concepts or `if constexpr` in new code."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Parameter packs",
+          "url": "https://en.cppreference.com/w/cpp/language/parameter_pack"
+        },
+        {
+          "title": "cppreference: Fold expressions (C++17)",
+          "url": "https://en.cppreference.com/w/cpp/language/fold"
+        },
+        {
+          "title": "cppreference: if constexpr (C++17)",
+          "url": "https://en.cppreference.com/w/cpp/language/if"
+        },
+        {
+          "title": "cppreference: std::enable_if and SFINAE",
+          "url": "https://en.cppreference.com/w/cpp/types/enable_if"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-concepts",
+      "conceptId": "cpp-concepts",
+      "mentalModel": "A concept (C++20) is a named compile-time condition on template arguments; attach it as template <C T>, a requires clause, or C auto x. Prefer standard concepts (integral, invocable, ranges::range); a concept used by name is a bool constant. A requires expression lists operations a type must support. When two templates match, the more constrained one wins (subsumption). A failed constraint reads \"no matching function\" plus \"because ... does not satisfy ...\".",
+      "snippet": "#include <concepts>\n#include <iostream>\nvoid show(std::integral auto) { std::cout << \"int \"; }\nvoid show(auto) { std::cout << \"other \"; }\nint main() {\n  show(3);\n  show(2.5);\n  show('a');\n  std::cout << '\\n';\n}",
+      "gotcha": "Constraints are checked at the call, but they only check that the operations compile, not what they mean. Subsumption works only through named concepts joined with && or ||.",
+      "questionIds": [
+        "cpp-s1-concepts-a",
+        "cpp-s1-concepts-b",
+        "cpp-s1-concepts-c",
+        "cpp-s1-concepts-d",
+        "cpp-s1-concepts-e",
+        "cpp-s1-concepts-f"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "int other int \n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <concepts>\n#include <iostream>\nvoid show(std::integral auto) { std::cout << \"int \"; }\nvoid show(auto) { std::cout << \"other \"; }\nint main() {\n  show(3);\n  show(2.5);\n  show('a');\n  std::cout << '\\n';\n}",
+          "choices": [
+            "int other int",
+            "other other other",
+            "int int int"
+          ],
+          "correct": 0,
+          "reveal": "Both overloads accept anything that the second allows, but the first is constrained to integral types, and the more constrained one wins: `3` and `'a'` (a `char` is integral) print `int`, and `2.5` falls through to `other`."
+        },
+        {
+          "kind": "explain",
+          "title": "Constraining a template",
+          "text": "A concept (C++20) is a named condition on template arguments. Attach it in whichever form reads best: `template <std::integral T>`, a `requires` clause after the parameters (`template <class T> requires std::floating_point<T>`), or an abbreviated parameter `std::signed_integral auto x`. A call whose arguments do not satisfy the condition is rejected with a clear message, instead of a long error from inside the body.",
+          "code": "#include <concepts>\n#include <iostream>\ntemplate <std::integral T> T twice(T x) { return x * 2; }\ntemplate <class T> requires std::floating_point<T> T half(T x) { return x / 2; }\nauto negate(std::signed_integral auto x) { return -x; }\nint main() {\n  std::cout << twice(21) << ' ' << half(5.0) << ' ' << negate(4) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "42 2.5 -4\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Standard concepts",
+          "text": "`<concepts>` provides the common ones: `integral`, `floating_point`, `same_as`, `convertible_to`, `invocable`, `regular`, `equality_comparable`. `<ranges>` adds `std::ranges::range`, `input_range` and friends, and `<iterator>` adds `std::sortable`. A concept used by name is a `bool` value known at compile time, so you can print it or put it in a `static_assert`. Prefer a standard concept to writing your own (Core Guidelines T.11).",
+          "code": "#include <concepts>\n#include <iostream>\n#include <ranges>\n#include <vector>\nint main() {\n  std::cout << std::integral<char> << std::floating_point<int> << std::same_as<int, int>;\n  std::cout << std::convertible_to<int, double> << std::ranges::range<std::vector<int>>;\n  std::cout << std::invocable<int (*)(int), int> << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "101111\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Writing a concept with requires",
+          "text": "`template <class T> concept Name = ...;` defines a concept from a constant expression or a `requires` expression: `requires(T a, T b) { a + b; }` is true when that code would compile. Inside you can state a simple requirement (`a + b;`), a type requirement (`typename T::value_type;`), a compound one with a constraint on the result (`{ t.size() } -> std::convertible_to<std::size_t>;`) or a nested boolean (`requires sizeof(T) > 1;`). Describe what the code needs, not how the type is built.",
+          "code": "#include <concepts>\n#include <iostream>\n#include <string>\n#include <vector>\ntemplate <class T> concept Addable = requires(T a, T b) { a + b; };\ntemplate <class T> concept Sized = requires(const T& t) {\n  { t.size() } -> std::convertible_to<std::size_t>;\n  typename T::value_type;\n};\nint main() {\n  std::cout << Addable<int> << Addable<std::vector<int>> << Sized<std::string> << Sized<int> << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1010\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Subsumption: the more constrained overload wins",
+          "text": "When two templates both accept a call, the compiler prefers the one whose constraints imply the other's: subsumption. `std::signed_integral` is defined as `std::integral` plus a condition, so it subsumes `std::integral`, and a signed argument selects the signed overload; an unsigned one cannot, so it uses the other. Subsumption only works through concepts joined by `&&` or `||`, not through arbitrary boolean expressions, so build constraints from named concepts.",
+          "code": "#include <concepts>\n#include <iostream>\ntemplate <std::integral T> const char* f(T) { return \"integral\"; }\ntemplate <std::signed_integral T> const char* f(T) { return \"signed\"; }\nint main() {\n  std::cout << f(1) << ' ' << f(1u) << ' ' << f(1L) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "signed integral signed\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Reading a concept error",
+          "text": "When a call fails a constraint, the compiler reports \"no matching function\" at the call (line 4 below), then a note per candidate: \"candidate template ignored: constraints not satisfied\", \"because 'double' does not satisfy 'integral'\". Read the last \"because\" note: it names the type and the failed condition. The same constraints apply to a class (`template <std::integral T> struct Counter`) and to a single member function (a trailing `requires` clause after the parameters).",
+          "code": "#include <concepts>\ntemplate <std::integral T> T twice(T x) { return x * 2; }\nint main() {\n  return twice(1.5);\n}",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 10,
+                "severity": "error",
+                "message": "no matching function for call to 'twice'"
+              },
+              {
+                "line": 2,
+                "col": 30,
+                "severity": "note",
+                "message": "candidate template ignored: constraints not satisfied [with T = double]"
+              },
+              {
+                "line": 2,
+                "col": 11,
+                "severity": "note",
+                "message": "because 'double' does not satisfy 'integral'"
+              },
+              {
+                "line": 28,
+                "col": 20,
+                "severity": "note",
+                "message": "because 'is_integral_v<double>' evaluated to false"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the overloads: the unconstrained `show(auto)` accepts everything, but `show(std::integral auto)` is more constrained, so it wins for `3` and for the integral `'a'`; `2.5` is not integral. It prints `int other int`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "int other int \n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A constraint is checked at the call, not inside the body: a missing operation in an unconstrained template still errors deep inside. Constraints do not check meaning (a `Sized` type may lie), so name the operations you need and no more. In older code the same job is `enable_if`, a `static_assert` in the body, or a comment that says \"T must be integral\"."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A concept names a compile-time condition; attach it as `template <C T>`, `requires C<T>` or `C auto x`.",
+            "Prefer standard concepts (`std::integral`, `std::invocable`, `std::ranges::range`); a concept used by name is a `bool` constant.",
+            "A `requires` expression lists operations the type must support; the more constrained overload wins (subsumption).",
+            "A failed constraint reads \"no matching function\" plus \"because ... does not satisfy ...\"; the last note names the cause."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Constraints and concepts",
+          "url": "https://en.cppreference.com/w/cpp/language/constraints"
+        },
+        {
+          "title": "cppreference: Concepts library",
+          "url": "https://en.cppreference.com/w/cpp/concepts"
+        },
+        {
+          "title": "cppreference: requires expression",
+          "url": "https://en.cppreference.com/w/cpp/language/requires"
+        },
+        {
+          "title": "C++ Core Guidelines: T.11: whenever possible use standard concepts",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#t11-whenever-possible-use-standard-concepts"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-constexpr",
+      "conceptId": "cpp-constexpr",
+      "mentalModel": "A constexpr variable is a compile-time constant; a constexpr function can run at compile time with constant arguments and still runs normally otherwise. Constant evaluation rejects undefined behaviour and I/O; C++20 allows loops and transient vector/string. consteval must run at compile time, constinit guarantees static initialisation without const, if consteval (C++23) tests the context. Compute tables with a constexpr function and check them with static_assert.",
+      "snippet": "#include <iostream>\nconstexpr int sq(int x) { return x * x; }\nint main() {\n  constexpr int a = sq(5);\n  int n = 6;\n  std::cout << a << ' ' << sq(n) << '\\n';\n}",
+      "gotcha": "constexpr does not force compile-time evaluation: a call with run-time arguments runs at run time. Use consteval or a constexpr variable when you need the guarantee.",
+      "questionIds": [
+        "cpp-s1-constexpr-a",
+        "cpp-s1-constexpr-b",
+        "cpp-s1-constexpr-c",
+        "cpp-s1-constexpr-d",
+        "cpp-s1-constexpr-e",
+        "cpp-s1-constexpr-f"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "25 36\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\nconstexpr int sq(int x) { return x * x; }\nint main() {\n  constexpr int a = sq(5);\n  int n = 6;\n  std::cout << a << ' ' << sq(n) << '\\n';\n}",
+          "choices": [
+            "25 36",
+            "It does not compile: `n` is not constant",
+            "25 6"
+          ],
+          "correct": 0,
+          "reveal": "`sq(5)` is evaluated by the compiler, so `a` is the constant 25. A `constexpr` function can also run at run time: `sq(n)` is an ordinary call and gives 36."
+        },
+        {
+          "kind": "explain",
+          "title": "constexpr variables and functions",
+          "text": "A `constexpr` variable must be initialised by a constant expression, a value the compiler can compute, and it is `const`. A `constexpr` function can be used in such expressions when its arguments are constants, and it is still an ordinary function at run time. Where a compile-time value is required (an array size, a template argument, `static_assert`) only constant expressions are accepted. Coming from C: this replaces many `#define` constants and macro computations.",
+          "code": "#include <array>\n#include <iostream>\nconstexpr int area(int w, int h) { return w * h; }\nconstexpr int N = area(2, 3);\nstatic_assert(area(4, 5) == 20);\nint main() {\n  std::array<int, N> a{};\n  int k = 7;\n  std::cout << a.size() << ' ' << area(k, 2) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "6 14\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Undefined behaviour is an error at compile time",
+          "text": "The compiler evaluates `constexpr` code itself, and it must not hit undefined behaviour: reading outside an array, dividing by zero, signed overflow or dereferencing null all make the initialisation \"not a constant expression\", so line 6 below does not compile while line 5 does. This makes `constexpr` a useful bug detector. Other limits: no input or output, no calls to functions that are not `constexpr`, and a cap on the number of steps (a loop that runs too long is rejected).",
+          "code": "constexpr int pick(int i) {\n  int a[3] = {1, 2, 3};\n  return a[i];\n}\nconstexpr int ok = pick(1);\nconstexpr int bad = pick(5);\nint main() { return ok + bad; }",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 6,
+                "col": 15,
+                "severity": "error",
+                "message": "constexpr variable 'bad' must be initialized by a constant expression"
+              },
+              {
+                "line": 3,
+                "col": 10,
+                "severity": "note",
+                "message": "cannot refer to element 5 of array of 3 elements in a constant expression"
+              },
+              {
+                "line": 6,
+                "col": 21,
+                "severity": "note",
+                "message": "in call to 'pick(5)'"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "constexpr with containers (C++20)",
+          "text": "Since C++20 a `constexpr` function may use loops, local variables, `new` and the standard `std::vector` and `std::string`, as long as everything allocated is freed before the evaluation ends: the containers exist only during the compile-time call (they are transient). A `constexpr` variable of type `vector` is not allowed, but the function's result can be a number or a `std::array`. The sample counts primes below `n` with a sieve held in a vector.",
+          "code": "#include <iostream>\n#include <vector>\nconstexpr int primes_below(int n) {\n  std::vector<int> composite(n, 0);\n  int count = 0;\n  for (int i = 2; i < n; ++i) {\n    if (composite[i]) continue;\n    ++count;\n    for (int j = i * 2; j < n; j += i) composite[j] = 1;\n  }\n  return count;\n}\nstatic_assert(primes_below(20) == 8);\nint main() { std::cout << primes_below(30) << '\\n'; }",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "10\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "consteval, constinit and if consteval",
+          "text": "`consteval` (C++20) makes a function that must be evaluated at compile time: every call needs constant arguments. `constinit` (C++20) on a global or static variable guarantees it is initialised statically (otherwise the program does not compile) but, unlike `constexpr`, leaves it modifiable. `if consteval` (C++23) picks a branch depending on whether the call is being evaluated at compile time, so a `constexpr` function can use a faster run-time algorithm.",
+          "code": "#include <iostream>\nconsteval int cube(int x) { return x * x * x; }\nconstinit int counter = cube(2);\nconstexpr int pick() {\n  if consteval { return 1; }\n  else { return 2; }\n}\nint main() {\n  counter += 1;\n  constexpr int k = pick();\n  std::cout << counter << ' ' << cube(3) << ' ' << pick() << ' ' << k << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "9 27 2 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Tables computed at compile time",
+          "text": "A `constexpr` function can fill a `std::array` once, at compile time, and the program carries the finished table: no start-up cost, and `static_assert` can check it. This is the use the Core Guidelines call moving computation from run time to compile time (Per.11). In a header, write `inline constexpr int limit = 100;` so every file shares one constant. `if constexpr` (previous lesson) chooses code per type; `constexpr` computes values.",
+          "code": "#include <array>\n#include <iostream>\nconstexpr std::array<int, 5> make() {\n  std::array<int, 5> a{};\n  for (int i = 0; i < 5; ++i) a[i] = i * i;\n  return a;\n}\nconstexpr auto table = make();\nstatic_assert(table[3] == 9);\nint main() { std::cout << table[4] << ' ' << table.size() << '\\n'; }",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "16 5\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the two calls: `sq(5)` initialises the `constexpr` variable, so the compiler computes it, while `sq(n)` uses a variable and runs when the program does. It prints `25 36`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "25 36\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`constexpr` does not force compile-time evaluation: a call with run-time arguments runs at run time, and a `constexpr` result that is not used in a constant context may still be computed at run time. Use `consteval` or a `constexpr` variable when you need the guarantee. In older code you will see `#define` constants, template metaprogramming (`Fact<5>::value`) and `static const` members where `constexpr` is now the tool."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`constexpr` variables hold compile-time constants; `constexpr` functions also run at run time with ordinary arguments.",
+            "Constant evaluation rejects undefined behaviour and I/O; C++20 allows loops and transient `std::vector`/`std::string`.",
+            "`consteval` must run at compile time, `constinit` guarantees static initialisation without `const`, `if consteval` (C++23) tests the context.",
+            "Compute tables with a `constexpr` function and check them with `static_assert`."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Constant expressions (undefined behaviour, allocation)",
+          "url": "https://en.cppreference.com/w/cpp/language/constant_expression"
+        },
+        {
+          "title": "cppreference: consteval specifier",
+          "url": "https://en.cppreference.com/w/cpp/language/consteval"
+        },
+        {
+          "title": "cppreference: constinit specifier",
+          "url": "https://en.cppreference.com/w/cpp/language/constinit"
+        },
+        {
+          "title": "C++ Core Guidelines: Per.11: move computation from run time to compile time",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#per11-move-computation-from-run-time-to-compile-time"
+        }
+      ]
     }
   ],
   "questions": [
@@ -5556,6 +7376,1413 @@
         "The success path never tells the guard it may keep the change."
       ],
       "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-containers-a",
+      "conceptIds": [
+        "cpp-containers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Letters are counted in a map. What does this program print?\n```cpp\n#include <iostream>\n#include <map>\n#include <string>\nint main() {\n  std::map<char, int> m;\n  for (char c : std::string(\"banana\")) m[c]++;\n  for (const auto& [c, n] : m) std::cout << c << n << ' ';\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A map visits its keys in ascending order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-containers-b",
+      "conceptIds": [
+        "cpp-containers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Only reads are made, yet something changes. What does this program print?\n```cpp\n#include <iostream>\n#include <map>\n#include <string>\nint main() {\n  std::map<std::string, int> age{{\"ann\", 31}};\n  int x = age[\"bob\"];\n  int y = age.count(\"cy\");\n  std::cout << x << y << age.size() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "One of the two lookups adds an entry."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-containers-c",
+      "conceptIds": [
+        "cpp-containers"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement about `std::unordered_map` is true?",
+      "choices": [
+        "Iteration visits the keys in ascending order, like `map`",
+        "Iteration order is unspecified, so a test should sort the keys before comparing",
+        "Iteration visits the elements in the order they were inserted",
+        "It needs `operator<` on the key type"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "It is a hash table; think about what a hash table promises."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-containers-d",
+      "conceptIds": [
+        "cpp-containers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Three ways to write to a map. What does this program print?\n```cpp\n#include <iostream>\n#include <map>\n#include <string>\nint main() {\n  std::map<int, std::string> m;\n  m.insert({1, \"one\"});\n  bool a = m.insert({1, \"uno\"}).second;\n  m.insert_or_assign(1, \"ein\");\n  auto r = m.try_emplace(2, \"two\");\n  std::cout << a << r.second << ' ' << m[1] << ' ' << m[2] << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`.second` of the insert result says whether a new element was added."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-containers-e",
+      "conceptIds": [
+        "cpp-containers"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Since C++20, which `std::map` member function returns a `bool` that says whether a key is present, without ever inserting? (Give just the function name.)",
+      "answerKey": {
+        "accept": [
+          "contains",
+          "contains()",
+          ".contains()",
+          "map::contains",
+          "std::map::contains"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It was added because `count` returns a number and `find` returns an iterator."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-containers-f",
+      "conceptIds": [
+        "cpp-containers"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A program keeps `int& r = um[1];` for an `std::unordered_map<int, int> um`, then inserts a thousand more keys, which rehashes the table several times. Which statement is correct?",
+      "choices": [
+        "`r` stays valid, but iterators into `um` may have been invalidated",
+        "Both `r` and every iterator into `um` stay valid",
+        "`r` is dangling, but iterators into `um` stay valid",
+        "Both `r` and the iterators are invalidated, because the table moved"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "The elements live in separate nodes; the bucket array is what moves."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-containers-g",
+      "conceptIds": [
+        "cpp-containers"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The second `set` call should replace the price, so the program should print `7`. It prints `5`. Which line is wrong?\n```cpp\n#include <iostream>\n#include <map>\n#include <string>\nint main() {\n  std::map<std::string, int> price;\n  price.insert({\"tea\", 5});\n  price.insert({\"tea\", 7});\n  std::cout << price[\"tea\"] << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "`insert` leaves an existing key untouched."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-containers-h",
+      "conceptIds": [
+        "cpp-containers"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program counts how many of three words are already known, and must leave the map unchanged, so it should print `12` (one hit, two entries). It prints `14`. Which line is wrong?\n```cpp\n#include <iostream>\n#include <map>\n#include <string>\nint main() {\n  std::map<std::string, int> seen{{\"a\", 2}, {\"b\", 1}};\n  int hits = 0;\n  for (std::string w : {\"a\", \"c\", \"d\"})\n    if (seen[w] > 0) ++hits;\n  std::cout << hits << seen.size() << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          8
+        ]
+      },
+      "hints": [
+        "`seen[w]` adds the missing words, so the map is bigger afterwards."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-iterators-a",
+      "conceptIds": [
+        "cpp-iterators"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Iterators are moved with helper functions. What does this program print?\n```cpp\n#include <iostream>\n#include <iterator>\n#include <vector>\nint main() {\n  std::vector<char> v{'x', 'y', 'z', 'w'};\n  auto it = std::prev(v.end(), 2);\n  std::cout << *it << std::distance(it, v.end()) << *std::next(v.begin()) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`prev(end, 2)` is two positions before the end."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-iterators-b",
+      "conceptIds": [
+        "cpp-iterators"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two loops edit a vector of strings, with different variable types. What does this program print?\n```cpp\n#include <iostream>\n#include <string>\n#include <vector>\nint main() {\n  std::vector<std::string> v{\"a\", \"b\"};\n  for (auto s : v) s += \"!\";\n  for (auto& s : v) s += \"?\";\n  for (const auto& s : v) std::cout << s << ' ';\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Only one loop variable is an alias."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-iterators-c",
+      "conceptIds": [
+        "cpp-iterators"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement about iterator categories is true?",
+      "choices": [
+        "`std::sort(l.begin(), l.end())` works for a `std::list` because every iterator can move",
+        "Output iterators such as `back_inserter` can be moved backwards with `--`",
+        "A `std::vector` has only forward iterators, because it stores elements in a row",
+        "`std::sort` needs random-access iterators, so it cannot sort a `std::list` directly"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Sorting jumps to arbitrary positions."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-iterators-d",
+      "conceptIds": [
+        "cpp-iterators"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A custom range steps by three. What does this program print?\n```cpp\n#include <iostream>\nstruct Steps {\n  struct It {\n    int i;\n    int operator*() const { return i * i; }\n    It& operator++() { i += 3; return *this; }\n    bool operator==(const It&) const = default;\n  };\n  int stop;\n  It begin() const { return {1}; }\n  It end() const { return {stop}; }\n};\nint main() {\n  for (int v : Steps{10}) std::cout << v << ' ';\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The loop stops when the position equals 10; list the positions first."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-iterators-e",
+      "conceptIds": [
+        "cpp-iterators"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which standard function returns the number of steps between two iterators? (Give its name with the `std::` prefix.)",
+      "answerKey": {
+        "accept": [
+          "std::distance",
+          "distance",
+          "std::distance()",
+          "distance()"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It lives in `<iterator>`."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-iterators-f",
+      "conceptIds": [
+        "cpp-iterators"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The loop should double every element, so the program should print `2 4 6`. It does not compile. Which line is wrong?\n```cpp\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v{1, 2, 3};\n  for (auto it = v.cbegin(); it != v.cend(); ++it) *it *= 2;\n  for (int x : v) std::cout << x << ' ';\n  std::cout << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "A `const_iterator` can read but not write."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-callables-a",
+      "conceptIds": [
+        "cpp-callables"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two lambdas read `base` after it changes. What does this program print?\n```cpp\n#include <iostream>\nint main() {\n  int base = 100;\n  auto f = [base](int x) { return base + x; };\n  auto g = [&](int x) { return base + x; };\n  base = 0;\n  std::cout << f(1) << ' ' << g(1) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "One lambda copied `base` when it was created; the other looks at the variable."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-callables-b",
+      "conceptIds": [
+        "cpp-callables"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A mutable lambda is copied in the middle of its life. What does this program print?\n```cpp\n#include <iostream>\nint main() {\n  int n = 0;\n  auto a = [n]() mutable { return ++n; };\n  a();\n  auto b = a;\n  std::cout << a() << b() << a() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The copy `b` starts from the state `a` has when the copy is made."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-callables-c",
+      "conceptIds": [
+        "cpp-callables"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "In `Timer::get`, the lambda `[=] { return ms; }` is returned and `ms` is a data member. What does it capture?",
+      "choices": [
+        "A copy of `ms`, taken when `get` is called",
+        "A reference to `ms` only, not the whole object",
+        "The `this` pointer, so it reads the live member and breaks if the `Timer` is destroyed first",
+        "Nothing: it does not compile, because members cannot be captured"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "`[=]` copies local variables; a member is reached through `this`."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-callables-d",
+      "conceptIds": [
+        "cpp-callables"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Callables of three kinds are stored in one vector. What does this program print?\n```cpp\n#include <functional>\n#include <iostream>\n#include <vector>\nstruct Twice {\n  int operator()(int x) const { return 2 * x; }\n};\nint main() {\n  int k = 3;\n  std::vector<std::function<int(int)>> ops;\n  ops.push_back([](int x) { return x + 1; });\n  ops.push_back(Twice{});\n  ops.push_back([k](int x) { return x * k; });\n  int v = 1;\n  for (const auto& f : ops) v = f(v);\n  std::cout << v << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Apply the three callables in order, feeding each result to the next."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-callables-e",
+      "conceptIds": [
+        "cpp-callables"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What is the name of the technique `std::function` uses to hold lambdas, functors and function pointers behind one type? (two words)",
+      "answerKey": {
+        "accept": [
+          "type erasure",
+          "type-erasure",
+          "type erased",
+          "type-erased"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "A base class with a virtual call hides the concrete type."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-callables-f",
+      "conceptIds": [
+        "cpp-callables"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The lambda should add to `total`, so the program should print `3`. It prints `0`. Which line is wrong?\n```cpp\n#include <iostream>\nint main() {\n  int total = 0;\n  auto add = [total](int x) mutable { total += x; };\n  add(1);\n  add(2);\n  std::cout << total << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "A copy changes inside the lambda only."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-callables-g",
+      "conceptIds": [
+        "cpp-callables"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The lambda should own the pointer and the program should print `5`. It does not compile. Which line is wrong?\n```cpp\n#include <iostream>\n#include <memory>\n#include <utility>\nint main() {\n  auto p = std::make_unique<int>(5);\n  auto get = [p] { return *p; };\n  std::cout << get() << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "A `unique_ptr` cannot be copied into the closure; it must be moved."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-algorithms-a",
+      "conceptIds": [
+        "cpp-algorithms"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two searches over strings. What does this program print?\n```cpp\n#include <algorithm>\n#include <iostream>\n#include <string>\n#include <vector>\nint main() {\n  std::vector<std::string> w{\"kiwi\", \"fig\", \"plum\", \"pear\"};\n  std::cout << std::count_if(w.begin(), w.end(), [](const std::string& s) { return s.size() == 4; }) << ' ';\n  auto it = std::find(w.begin(), w.end(), \"fig\");\n  std::cout << (it - w.begin()) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Three words have four letters; the index counts from zero."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-algorithms-b",
+      "conceptIds": [
+        "cpp-algorithms"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "`remove` is called without `erase`. What does this program print?\n```cpp\n#include <algorithm>\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v{5, 1, 5, 2, 5};\n  auto last = std::remove(v.begin(), v.end(), 5);\n  std::cout << v.size() << ' ' << (last - v.begin()) << ' ';\n  for (auto it = v.begin(); it != last; ++it) std::cout << *it;\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`remove` moves the kept elements forward and returns where they end; it does not resize."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-algorithms-c",
+      "conceptIds": [
+        "cpp-algorithms"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which comparator is NOT a valid strict weak ordering for `std::sort` on integers?",
+      "choices": [
+        "`[](int a, int b) { return a < b; }`",
+        "`[](int a, int b) { return a > b; }`",
+        "`[](int a, int b) { return a <= b; }`",
+        "`[](int a, int b) { return a % 10 < b % 10; }`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Ask what each returns when `a` and `b` are equal."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-algorithms-d",
+      "conceptIds": [
+        "cpp-algorithms"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Words are sorted by length with a generic lambda. What does this program print?\n```cpp\n#include <algorithm>\n#include <iostream>\n#include <string>\n#include <vector>\nint main() {\n  std::vector<std::string> w{\"kiwi\", \"fig\", \"plum\", \"pear\", \"apple\"};\n  std::stable_sort(w.begin(), w.end(), [](const auto& a, const auto& b) { return a.size() < b.size(); });\n  for (const auto& s : w) std::cout << s << ' ';\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Equal lengths keep their original order."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-algorithms-e",
+      "conceptIds": [
+        "cpp-algorithms"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which algorithm, for a sorted range, returns an iterator to the first element that is not less than a given value? (Give its name.)",
+      "answerKey": {
+        "accept": [
+          "lower_bound",
+          "std::lower_bound",
+          "lower_bound()",
+          "std::lower_bound()"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It does a binary search."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-algorithms-f",
+      "conceptIds": [
+        "cpp-algorithms"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The negatives should be removed, so the program should print `3`. It prints `5`. Which line is wrong?\n```cpp\n#include <algorithm>\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v{4, -1, 7, -2, 9};\n  std::remove_if(v.begin(), v.end(), [](int x) { return x < 0; });\n  std::cout << v.size() << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "`remove_if` leaves the size alone."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-algorithms-g",
+      "conceptIds": [
+        "cpp-algorithms"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The prices add up to 7, so the program should print `7`. It prints `6`. Which line is wrong?\n```cpp\n#include <iostream>\n#include <numeric>\n#include <vector>\nint main() {\n  std::vector<double> prices{1.5, 2.5, 3.0};\n  double total = std::accumulate(prices.begin(), prices.end(), 0);\n  std::cout << total << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "The start value `0` is an `int`, and so is the running total."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-vocab-types-a",
+      "conceptIds": [
+        "cpp-vocab-types"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A lookup may fail and the result is formatted. What does this program print?\n```cpp\n#include <format>\n#include <iostream>\n#include <optional>\n#include <string>\nstd::optional<std::string> find_user(int id) {\n  if (id == 1) return \"ann\";\n  return std::nullopt;\n}\nint main() {\n  std::string a = find_user(1).value_or(\"?\");\n  std::string b = find_user(2).value_or(\"?\");\n  std::cout << std::format(\"{}:{:>3}|{:<3}|{}\", a, b, a, find_user(2).has_value()) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`find_user(2)` is empty; `{}` prints a `bool` as a word, and `>3` pads on the left."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-vocab-types-b",
+      "conceptIds": [
+        "cpp-vocab-types"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Values are grouped with `tie` and `tuple`. What does this program print?\n```cpp\n#include <iostream>\n#include <tuple>\n#include <utility>\nint main() {\n  int lo = 0, hi = 0;\n  std::tie(lo, hi) = std::make_pair(2, 9);\n  auto t = std::make_tuple(lo, 'x', hi);\n  std::cout << std::get<1>(t) << std::get<2>(t) << std::tuple_size_v<decltype(t)> << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`std::get<1>` is the second element; `tuple_size_v` counts them."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-vocab-types-c",
+      "conceptIds": [
+        "cpp-vocab-types"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A parser returns either an `int` or an error message, and always one of the two. Which type states that most directly?",
+      "choices": [
+        "`std::variant<int, std::string>`",
+        "`std::optional<int>`",
+        "`std::any`",
+        "`std::pair<int, std::string>`"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "`optional` cannot carry a message; `pair` always holds both values."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-vocab-types-d",
+      "conceptIds": [
+        "cpp-vocab-types"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A variant changes its alternative. What does this program print?\n```cpp\n#include <iostream>\n#include <string>\n#include <variant>\nint main() {\n  std::variant<char, std::string, double> v = 'q';\n  std::cout << v.index() << ' ';\n  v = 1.5;\n  std::cout << v.index() << std::holds_alternative<double>(v) << ' ';\n  v = std::string(\"go\");\n  std::cout << (std::get_if<char>(&v) == nullptr) << std::get<std::string>(v) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`index()` counts alternatives from zero."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-vocab-types-e",
+      "conceptIds": [
+        "cpp-vocab-types"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What does `std::get_if<T>(&v)` return when the variant currently holds a different alternative? (one word)",
+      "answerKey": {
+        "accept": [
+          "nullptr",
+          "a null pointer",
+          "null pointer",
+          "null",
+          "a nullptr"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It returns a pointer, so it can say \"no\"."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-vocab-types-f",
+      "conceptIds": [
+        "cpp-vocab-types"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The call below omits the handler for `std::string`. What happens?\n```cpp\ntemplate <class... Ts> struct overloaded : Ts... { using Ts::operator()...; };\nstd::variant<int, std::string> v = 1;\nstd::visit(overloaded{[](int) {}}, v);\n```",
+      "choices": [
+        "It compiles, and the string case does nothing",
+        "It compiles, and throws `bad_variant_access` if the variant holds a string",
+        "It does not compile: `visit` needs a case for every alternative",
+        "It compiles with a warning about the missing case"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The compiler checks every alternative, not just the one held now."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-vocab-types-g",
+      "conceptIds": [
+        "cpp-vocab-types"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Every alternative is handled, but the program should print `6` and does not compile. Which line is wrong?\n```cpp\n#include <iostream>\n#include <string>\n#include <variant>\ntemplate <class... Ts> struct overloaded : Ts... { using Ts::operator()...; };\nint main() {\n  std::variant<int, std::string> v = 3;\n  auto r = std::visit(overloaded{[](int i) { return i * 2; },\n                                 [](const std::string& s) { return s; }}, v);\n  std::cout << r << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          8
+        ]
+      },
+      "hints": [
+        "All branches of a `visit` must return the same type."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-ranges-a",
+      "conceptIds": [
+        "cpp-ranges"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Views are chained with pipes. What does this program print?\n```cpp\n#include <iostream>\n#include <ranges>\n#include <vector>\nint main() {\n  std::vector<int> v{5, 6, 7, 8, 9};\n  for (int x : v | std::views::drop(1) | std::views::take(3) | std::views::reverse) std::cout << x << ' ';\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`drop(1)` skips 5, `take(3)` keeps 6 7 8, and `reverse` flips them."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-ranges-b",
+      "conceptIds": [
+        "cpp-ranges"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A filter view is asked for its first element only. What does this program print?\n```cpp\n#include <iostream>\n#include <ranges>\n#include <vector>\nint main() {\n  std::vector<int> v{1, 2, 3, 4};\n  int tests = 0;\n  auto big = v | std::views::filter([&tests](int x) { ++tests; return x > 2; });\n  int first = *big.begin();\n  std::cout << first << ' ' << tests << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Finding the first match tests every element up to and including it."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-ranges-c",
+      "conceptIds": [
+        "cpp-ranges"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement about `std::views::transform` is true?",
+      "choices": [
+        "It copies the source into a new container before the loop starts",
+        "It sorts the elements as it goes",
+        "It is lazy and does not own the elements: it computes each value when the loop asks for it",
+        "It keeps working after its source container is destroyed"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "A view is a description of a sequence, not a container."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-ranges-d",
+      "conceptIds": [
+        "cpp-ranges"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A view is created, then its source grows. What does this program print?\n```cpp\n#include <iostream>\n#include <ranges>\n#include <vector>\nint main() {\n  std::vector<int> v{1, 2};\n  auto dbl = v | std::views::transform([](int x) { return x * 2; });\n  v.push_back(5);\n  for (int x : dbl) std::cout << x << ' ';\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The view refers to the vector, not to a copy of it."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-ranges-e",
+      "conceptIds": [
+        "cpp-ranges"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which C++23 function collects a view pipeline into a real container such as a `std::vector`? (Give its name, with `std::ranges::` or without.)",
+      "answerKey": {
+        "accept": [
+          "std::ranges::to",
+          "ranges::to",
+          "to",
+          "std::ranges::to<std::vector>",
+          "ranges::to<std::vector>",
+          "to<std::vector>",
+          "std::ranges::to()",
+          "ranges::to()"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It is the last stage of a pipe."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-ranges-f",
+      "conceptIds": [
+        "cpp-ranges"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program should print the largest score, `9`. It does not compile. Which line is wrong?\n```cpp\n#include <algorithm>\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> scores{3, 9, 4};\n  auto m = std::ranges::max_element(std::vector<int>(scores));\n  std::cout << *m << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "The call receives a temporary copy, so the result would dangle."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-fn-templates-a",
+      "conceptIds": [
+        "cpp-fn-templates"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A template picks the smaller of two values. What does this program print?\n```cpp\n#include <iostream>\ntemplate <class T>\nT smaller(T a, T b) { return b < a ? b : a; }\nint main() {\n  std::cout << smaller(4, 7) << ' ' << smaller<double>(1, 2.5) << ' ' << smaller('x', 'b') << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`T` is `int`, `double` and `char` in the three calls."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-fn-templates-b",
+      "conceptIds": [
+        "cpp-fn-templates"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Three overloads compete. What does this program print?\n```cpp\n#include <iostream>\ntemplate <class T> const char* pick(T) { return \"T\"; }\ntemplate <class T> const char* pick(T*) { return \"T*\"; }\nconst char* pick(const char*) { return \"cstr\"; }\nint main() {\n  int n = 0;\n  std::cout << pick(1) << ' ' << pick(&n) << ' ' << pick(\"hi\") << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A pointer fits `T*` better than plain `T`; a non-template wins a tie."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-fn-templates-c",
+      "conceptIds": [
+        "cpp-fn-templates"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What happens when this code is compiled?\n```cpp\ntemplate <class T> T mid(T a, T b) { return (a + b) / 2; }\nint main() { return mid(7, 8L); }\n```",
+      "choices": [
+        "It compiles, and `T` becomes `long`",
+        "It does not compile: `T` is deduced as `int` from one argument and `long` from the other",
+        "It compiles, with a warning about the conversion",
+        "It does not compile: templates cannot take literals"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "`7` is an `int` and `8L` is a `long`."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-fn-templates-d",
+      "conceptIds": [
+        "cpp-fn-templates"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Each call prints 1 or 0, depending on the deduced `T`. What does this program print?\n```cpp\n#include <iostream>\n#include <type_traits>\ntemplate <class T> void a(const T&) { std::cout << std::is_same_v<T, int>; }\ntemplate <class T> void b(T*) { std::cout << std::is_same_v<T, const char>; }\ntemplate <class T> void c(T&&) { std::cout << std::is_same_v<T, const int&>; }\nint main() {\n  const int k = 1;\n  c(2);\n  a(k);\n  b(\"hi\");\n  c(k);\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`const T&` absorbs the `const`; `T&&` with an lvalue keeps it inside `T`."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-fn-templates-e",
+      "conceptIds": [
+        "cpp-fn-templates"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Does this program compile, and if so what does it print?\n```cpp\n#include <iostream>\ntemplate <class T> void show(T& x) { std::cout << x; }\nint main() { show(5); }\n```",
+      "choices": [
+        "It prints `5`",
+        "It compiles with `T` deduced as `const int`",
+        "It does not compile: `T` cannot be deduced from a literal",
+        "It does not compile: the literal `5` is not an lvalue, so it cannot bind to `T&`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "`T` is deduced as `int`; ask whether a literal can bind to `int&`."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-fn-templates-f",
+      "conceptIds": [
+        "cpp-fn-templates"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What is the name of the step in which the compiler generates a real function from a template for particular types? (one word)",
+      "answerKey": {
+        "accept": [
+          "instantiation",
+          "instantiating",
+          "template instantiation",
+          "instantiate"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It happens at the call, not at the definition."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-fn-templates-g",
+      "conceptIds": [
+        "cpp-fn-templates"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The generic `exchange` should use the swap written for the type, so the program should print `bank::swap 21`. It prints `21`. Which line is wrong?\n```cpp\n#include <iostream>\n#include <utility>\nnamespace bank {\nstruct Acct { int id; };\nvoid swap(Acct& a, Acct& b) { std::cout << \"bank::swap \"; std::swap(a.id, b.id); }\n}\ntemplate <class T> void exchange(T& a, T& b) { std::swap(a, b); }\nint main() {\n  bank::Acct x{1}, y{2};\n  exchange(x, y);\n  std::cout << x.id << y.id << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "A qualified call `std::swap` never looks in `bank`."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-class-templates-a",
+      "conceptIds": [
+        "cpp-class-templates"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A class template returns a flipped copy of itself. What does this program print?\n```cpp\n#include <iostream>\ntemplate <class A, class B> struct Duo {\n  A a;\n  B b;\n  Duo<B, A> flip() const { return {b, a}; }\n};\nint main() {\n  Duo<int, char> p{1, 'z'};\n  auto q = p.flip();\n  std::cout << q.a << q.b << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`flip` swaps the two type parameters as well as the values."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-class-templates-b",
+      "conceptIds": [
+        "cpp-class-templates"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Which specialisation is chosen for each type? What does this program print?\n```cpp\n#include <iostream>\ntemplate <class T> struct Info { static int id() { return 0; } };\ntemplate <class T> struct Info<T*> { static int id() { return 1; } };\ntemplate <> struct Info<char*> { static int id() { return 2; } };\nint main() {\n  std::cout << Info<int>::id() << Info<int*>::id() << Info<char*>::id() << Info<const char*>::id() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`const char*` is a pointer to `const char`, not the same type as `char*`."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-class-templates-c",
+      "conceptIds": [
+        "cpp-class-templates"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What happens when this program is compiled and run?\n```cpp\n#include <iostream>\ntemplate <class T> struct W {\n  T v;\n  int len() const { return v.size(); }\n};\nint main() {\n  W<int> w{3};\n  std::cout << w.v << '\\n';\n}\n```",
+      "choices": [
+        "It prints `3`: `len` is never called, so it is not instantiated for `int`",
+        "It does not compile: `int` has no member `size`",
+        "It compiles, but fails at run time",
+        "It does not link: `len` has no definition for `int`"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "A member function of a class template is generated only when something uses it."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-class-templates-d",
+      "conceptIds": [
+        "cpp-class-templates"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A default argument and a deduced argument. What does this program print?\n```cpp\n#include <iostream>\n#include <type_traits>\ntemplate <class T, class U = T> struct Duo {\n  T first;\n  U second;\n};\nint main() {\n  Duo<int> a{1, 2};\n  Duo b{1.5, 'c'};\n  std::cout << sizeof(a.second) << sizeof(b.second) << std::is_same_v<decltype(b), Duo<double, char>> << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`Duo<int>` means `Duo<int, int>`; `Duo b{...}` deduces both types from the values."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-class-templates-e",
+      "conceptIds": [
+        "cpp-class-templates"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement about CRTP (`struct Cat : Printable<Cat>`) is true?",
+      "choices": [
+        "Calls from the base to the derived class go through a vtable",
+        "A `Printable<Cat>` and a `Printable<Dog>` can be stored in one `std::vector<Printable<Cat>>`",
+        "The base can call derived members without `virtual`, because the derived type is known at compile time",
+        "It only works for classes with a virtual destructor"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The derived class is a template argument of its own base."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-class-templates-f",
+      "conceptIds": [
+        "cpp-class-templates"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What is the C++17 feature called that lets you write `std::pair p{1, 'a'};` without the template arguments? (Give the name or its four-letter abbreviation.)",
+      "answerKey": {
+        "accept": [
+          "ctad",
+          "class template argument deduction",
+          "class template argument deduction (ctad)"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The compiler deduces the arguments from the constructor call."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-class-templates-g",
+      "conceptIds": [
+        "cpp-class-templates"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The function should print the last element, `9`. It does not compile. Which line is wrong?\n```cpp\n#include <iostream>\n#include <vector>\ntemplate <class C>\nauto last(const C& c) {\n  C::const_iterator it = c.end();\n  return *--it;\n}\nint main() {\n  std::cout << last(std::vector<int>{4, 9}) << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "`C::const_iterator` depends on `C`."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-deduction-a",
+      "conceptIds": [
+        "cpp-deduction"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Types follow the initialiser. What does this program print?\n```cpp\n#include <iostream>\nint main() {\n  auto a = 5 / 2;\n  auto b = 5 / 2.0;\n  auto c = 'x' + 1;\n  auto d = 3.0f * 2;\n  std::cout << a << ' ' << b << ' ' << c << ' ' << sizeof(d) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`'x' + 1` is an `int` (the code of x is 120); `3.0f` is a `float`, which has 4 bytes."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-deduction-b",
+      "conceptIds": [
+        "cpp-deduction"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Each comparison prints 1 or 0. What does this program print?\n```cpp\n#include <iostream>\n#include <type_traits>\nint main() {\n  const int c = 1;\n  int n = 2;\n  auto a = c;\n  auto& b = c;\n  auto* p = &n;\n  auto&& f = n;\n  std::cout << std::is_same_v<decltype(a), const int> << std::is_same_v<decltype(b), int&>;\n  std::cout << std::is_same_v<decltype(p), int*> << std::is_same_v<decltype(f), int&> << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`auto a = c` drops the `const`, but `auto& b = c` keeps it."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-deduction-c",
+      "conceptIds": [
+        "cpp-deduction"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "With `const std::string& get();`, what is the type of `x` in `auto x = get();`?",
+      "choices": [
+        "`const std::string&`",
+        "`std::string&`",
+        "`const std::string`",
+        "`std::string`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "`auto` drops the reference, then the top-level `const`."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-deduction-d",
+      "conceptIds": [
+        "cpp-deduction"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Parentheses change what `decltype` reports. What does this program print?\n```cpp\n#include <iostream>\n#include <type_traits>\nint main() {\n  int n = 0;\n  std::cout << std::is_same_v<decltype(n), int> << std::is_same_v<decltype((n)), int>;\n  std::cout << std::is_same_v<decltype(n + n), int> << std::is_same_v<decltype(*(&n)), int&> << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "An lvalue expression in `decltype` gives a reference; `decltype(name)` gives the declared type."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-deduction-e",
+      "conceptIds": [
+        "cpp-deduction"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What is the type of `p` in `auto p = {1, 2, 3};`? (Give the full type name.)",
+      "answerKey": {
+        "accept": [
+          "std::initializer_list<int>",
+          "initializer_list<int>",
+          "std::initializer_list < int >"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "A braced list after `=` is not an array."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-deduction-f",
+      "conceptIds": [
+        "cpp-deduction"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A `vector<bool>` hands out proxies. What does this program print?\n```cpp\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<bool> flags{false, false, true};\n  auto f = flags[0];\n  bool g = flags[2];\n  flags[0] = true;\n  flags[2] = false;\n  std::cout << f << g << flags[2] << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`auto` keeps the proxy, which reads the bit when it is used, not when it was created."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-meta-a",
+      "conceptIds": [
+        "cpp-meta"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A fold with a start value, and the pack size. What does this program print?\n```cpp\n#include <iostream>\ntemplate <class... Ts> int product(Ts... xs) { return (1 * ... * xs); }\ntemplate <class... Ts> int n(Ts...) { return sizeof...(Ts); }\nint main() {\n  std::cout << product(2, 3, 4) << n() << n(1, 2) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The three numbers are 24, 0 and 2, printed with no spaces."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-meta-b",
+      "conceptIds": [
+        "cpp-meta"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "One template, different branches. What does this program print?\n```cpp\n#include <iostream>\ntemplate <class T> int weight(T) {\n  if constexpr (sizeof(T) > 4) return 2;\n  else return 1;\n}\nint main() {\n  std::cout << weight('a') << weight(1) << weight(1LL) << weight(1.0) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`char` is 1 byte, `int` 4, `long long` and `double` 8."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-meta-c",
+      "conceptIds": [
+        "cpp-meta"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Does this program compile?\n```cpp\n#include <type_traits>\ntemplate <class T> void f(T x) {\n  if constexpr (std::is_integral_v<T>) { x.bump(); }\n}\nint main() { f(2.5); }\n```",
+      "choices": [
+        "Yes: the branch is discarded for `double`, so `x.bump()` is never instantiated",
+        "No: `double` has no member `bump`",
+        "Yes, but only because there is no `else` branch",
+        "No: `if constexpr` cannot contain a member call"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "The condition is false for `double`; ask whether the discarded branch is checked."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-meta-d",
+      "conceptIds": [
+        "cpp-meta"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A tuple is unpacked into a call. What does this program print?\n```cpp\n#include <iostream>\n#include <tuple>\nint main() {\n  auto t = std::make_tuple(2, 3, 4);\n  std::cout << std::apply([](int a, int b, int c) { return a * b + c; }, t) << ' ' << std::tuple_size_v<decltype(t)> << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`apply` calls the lambda as `f(2, 3, 4)`."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-meta-e",
+      "conceptIds": [
+        "cpp-meta"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A call `first(5)` meets the overload `template <class T> typename T::value_type first(T& c);` next to a fallback `int first(...)`. What happens to the template overload?",
+      "choices": [
+        "The program fails to compile with an error inside the template",
+        "The template is chosen and the error appears at run time",
+        "The compiler converts `int` into a type that has `value_type`",
+        "It is silently dropped from the candidates, and the fallback is called"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "`int::value_type` is not a valid type; the question is where that failure counts."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-meta-f",
+      "conceptIds": [
+        "cpp-meta"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which C++17 statement discards the branch that is not taken at compile time, replacing many `enable_if` overloads? (two words)",
+      "answerKey": {
+        "accept": [
+          "if constexpr",
+          "constexpr if",
+          "if constexpr()",
+          "`if constexpr`"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It is written `if` followed by a keyword."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-concepts-a",
+      "conceptIds": [
+        "cpp-concepts"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Three overloads are constrained differently. What does this program print?\n```cpp\n#include <concepts>\n#include <iostream>\nvoid tag(std::floating_point auto) { std::cout << 'F'; }\nvoid tag(std::integral auto) { std::cout << 'I'; }\nvoid tag(auto) { std::cout << '?'; }\nint main() {\n  tag(1);\n  tag(1.5f);\n  tag(\"s\");\n  tag(2L);\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A string literal is neither integral nor floating point."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-concepts-b",
+      "conceptIds": [
+        "cpp-concepts"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A concept is tested on four types. What does this program print?\n```cpp\n#include <iostream>\n#include <string>\n#include <utility>\n#include <vector>\ntemplate <class T> concept HasSize = requires(const T& t) { t.size(); };\nint main() {\n  std::cout << HasSize<std::string> << HasSize<std::vector<int>> << HasSize<int[3]> << HasSize<std::pair<int, int>> << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "An array and a `pair` have no `size()` member."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-concepts-c",
+      "conceptIds": [
+        "cpp-concepts"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Is the call `half(3)` accepted by the compiler, and what comes of it?\n```cpp\n#include <concepts>\ntemplate <std::floating_point T> T half(T x) { return x / 2; }\nint main() { return half(3); }\n```",
+      "choices": [
+        "It does not compile: `int` does not satisfy `std::floating_point`",
+        "It compiles, and `half(3)` returns 1",
+        "It compiles: `3` is converted to `double`",
+        "It compiles with a warning about the integer"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "`T` is deduced from the argument, then checked against the concept."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-concepts-d",
+      "conceptIds": [
+        "cpp-concepts"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which calls in `main` compile?\n```cpp\n#include <concepts>\nvoid f(std::integral auto, std::integral auto) {}\ntemplate <std::integral T> void g(T, T) {}\nint main() {\n  f(1, 2L);\n  g(1, 2L);\n}\n```",
+      "choices": [
+        "Both",
+        "Only `f(1, 2L)`: each `auto` is deduced separately, but `g` needs one `T` for both",
+        "Only `g(1, 2L)`",
+        "Neither"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "`f` has two independent placeholders; `g` has one `T`."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-concepts-e",
+      "conceptIds": [
+        "cpp-concepts"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Two overloads exist: `template <class T> const char* f(T)` returning `\"plain\"`, and `template <std::integral T> const char* f(T)` returning `\"constrained\"`. Which one does `f(5)` call?",
+      "choices": [
+        "The first, because it was declared first",
+        "Neither: the call is ambiguous",
+        "Whichever the linker finds first",
+        "The second, because it is more constrained than the first"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Both accept an `int`; one has an extra requirement."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-concepts-f",
+      "conceptIds": [
+        "cpp-concepts"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What is the name of the rule by which the compiler prefers the more constrained of two viable templates? (one word)",
+      "answerKey": {
+        "accept": [
+          "subsumption",
+          "subsume",
+          "constraint subsumption"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "`signed_integral` implies `integral`, so it ... the other."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-constexpr-a",
+      "conceptIds": [
+        "cpp-constexpr"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A recursive `constexpr` function runs both ways. What does this program print?\n```cpp\n#include <iostream>\nconstexpr int fact(int n) { return n <= 1 ? 1 : n * fact(n - 1); }\nint main() {\n  constexpr int a = fact(4);\n  int n = 5;\n  std::cout << a << ' ' << fact(n) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "One call is computed by the compiler and the other when the program runs; both give the same kind of answer."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-constexpr-b",
+      "conceptIds": [
+        "cpp-constexpr"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The array size comes from a `constexpr` function. What does this program print?\n```cpp\n#include <array>\n#include <iostream>\nconstexpr int twice(int x) { return 2 * x; }\nint main() {\n  std::array<int, twice(3) + 1> a{};\n  std::cout << a.size() << sizeof(a) / sizeof(int) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`twice(3) + 1` is 7."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-constexpr-c",
+      "conceptIds": [
+        "cpp-constexpr"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Will the compiler accept the `constexpr` variable `k` below?\n```cpp\nconstexpr int twice(int x) { return 2 * x; }\nint main() {\n  int n = 3;\n  constexpr int k = twice(n);\n  return k;\n}\n```",
+      "choices": [
+        "It compiles, and `k` is 6",
+        "It does not compile: `twice` is not allowed to be `constexpr`",
+        "It compiles, but `k` is computed at run time",
+        "It does not compile: `n` is not a constant expression, so `k` cannot be `constexpr`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "A `constexpr` variable needs an initialiser the compiler can compute."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-constexpr-d",
+      "conceptIds": [
+        "cpp-constexpr"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A table is filled at compile time. What does this program print?\n```cpp\n#include <array>\n#include <iostream>\nconstexpr auto digits() {\n  std::array<int, 4> a{};\n  for (int i = 0; i < 4; ++i) a[i] = i * 10;\n  return a;\n}\nconstexpr auto d = digits();\nstatic_assert(d[2] == 20);\nint main() {\n  std::cout << d[3] + d[1] << ' ' << d.size() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The elements are 0, 10, 20 and 30."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-constexpr-e",
+      "conceptIds": [
+        "cpp-constexpr"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "With `constexpr int a(int x)` and `consteval int b(int x)`, and `int n = 4;`, which call is an error?",
+      "choices": [
+        "`a(n)`",
+        "`b(n)`",
+        "`a(4)`",
+        "`b(4)`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "A `consteval` function may only be called with constant arguments."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-constexpr-f",
+      "conceptIds": [
+        "cpp-constexpr"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which specifier guarantees that a global variable is initialised at compile time but, unlike `constexpr`, lets you change it later? (one word)",
+      "answerKey": {
+        "accept": [
+          "constinit",
+          "constinit specifier"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It is spelled like `const` plus `init`."
+      ],
+      "difficulty": 3
     }
   ],
   "issues": [],
@@ -5588,6 +8815,18 @@
       "n": 3,
       "title": "Polymorphism and errors",
       "blurb": "Interfaces with virtual, and failure without exceptions: error codes, optional and expected, plus what exceptions are and why many codebases ban them."
+    },
+    {
+      "stage": 1,
+      "n": 4,
+      "title": "The standard library",
+      "blurb": "Containers, iterators, algorithms, lambdas, optional and variant, and ranges: what real C++ is written in."
+    },
+    {
+      "stage": 1,
+      "n": 5,
+      "title": "Templates and compile-time",
+      "blurb": "Generic code the compiler checks and writes for you: templates, deduction, concepts and constexpr."
     }
   ]
 }

@@ -27,6 +27,11 @@ export const chapters = [
     title: 'The standard library',
     blurb: 'Containers, iterators, algorithms, lambdas, optional and variant, and ranges: what real C++ is written in.',
   },
+  {
+    n: 5,
+    title: 'Templates and compile-time',
+    blurb: 'Generic code the compiler checks and writes for you: templates, deduction, concepts and constexpr.',
+  },
 ];
 
 export const concepts = [
@@ -60,4 +65,11 @@ export const concepts = [
   { id: 'cpp-algorithms', chapter: 4, new: true, title: 'Standard algorithms', prerequisites: ['cpp-callables'] },
   { id: 'cpp-vocab-types', chapter: 4, new: true, title: 'optional, variant, tuple and friends', prerequisites: ['cpp-algorithms'], buildsOn: ['cpp-exceptions'] },
   { id: 'cpp-ranges', chapter: 4, new: true, title: 'Ranges and views', prerequisites: ['cpp-vocab-types'], buildsOn: ['cpp-iterators', 'cpp-callables'] },
+
+  { id: 'cpp-fn-templates', chapter: 5, new: true, title: 'Function templates and deduction', prerequisites: ['cpp-ranges'], buildsOn: ['cpp-callables'] },
+  { id: 'cpp-class-templates', chapter: 5, new: true, title: 'Class templates, specialisation and CRTP', prerequisites: ['cpp-fn-templates'], buildsOn: ['cpp-iterators'] },
+  { id: 'cpp-deduction', chapter: 5, new: true, title: 'auto, decltype and return type deduction', prerequisites: ['cpp-class-templates'] },
+  { id: 'cpp-meta', chapter: 5, new: true, title: 'Variadic templates, traits and SFINAE (reading)', prerequisites: ['cpp-deduction'] },
+  { id: 'cpp-concepts', chapter: 5, new: true, title: 'Concepts and constraints', prerequisites: ['cpp-meta'], buildsOn: ['cpp-fn-templates'] },
+  { id: 'cpp-constexpr', chapter: 5, new: true, title: 'constexpr, consteval and compile-time evaluation', prerequisites: ['cpp-concepts'] },
 ];
