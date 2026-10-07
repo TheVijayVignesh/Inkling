@@ -1176,7 +1176,7 @@ int main(void) {
   printf("%zu\n", sizeof data);
   return 0;
 }`, error: { line: 6, contains: 'file not found' } },
-      { engine: 'docs', docs: 'https://en.cppreference.com/w/c/preprocessor/embed', claim: 'The directive is replaced by a comma-separated list of integer constant expressions, one per byte.' }],
+      { engine: 'docs', docs: 'https://en.cppreference.com/w/c/preprocessor/embed', claim: 'replaces the directive by a comma separated list of integers corresponding to the data of the resource.' }],
     }),
     sa('g', 4, 'When the real sum does not fit in *result, what value does ckd_add return: true or false?', ['true', '1'], 'text', ['The return value says whether the operation overflowed.'], {
       checks: [{ code: R`

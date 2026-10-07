@@ -587,7 +587,7 @@ int main(void) {
       ),
       explain(
         'Callbacks with user data',
-        'C has no closures, so a callback cannot see variables of the code that registered it. The convention is an extra void * argument that the library stores and hands back untouched. The caller points it at whatever state the callback needs, here an int total, and the callback casts it back. The cast is safe only because the caller and the callback agree on the type. The program prints `10`.',
+        'C has no closures, so a callback cannot see variables of the code that registered it. The convention is an extra void * argument that the library stores and hands back untouched. The caller points it at whatever state the callback needs, here an int total, and the callback casts it back. The cast is safe only because the caller and the callback agree on the type. (int[]){ 1, 2, 3, 4 } is a compound literal: an unnamed array that lives until the end of the block. The program prints `10`.',
         R`
 #include <stdio.h>
 
@@ -598,8 +598,8 @@ static void each(const int *v, int n, void (*fn)(int, void *), void *ud) {
 }
 
 int main(void) {
-  int v[] = { 1, 2, 3, 4 }, total = 0;
-  each(v, 4, sum_cb, &total);
+  int total = 0;
+  each((int[]){ 1, 2, 3, 4 }, 4, sum_cb, &total);
   printf("%d\n", total);
   return 0;
 }`,
@@ -672,7 +672,7 @@ int main(void) {
     mcq('c', 2, 'Which comparator body is wrong for ints in general, even though it works on small values?', ['return (x > y) - (x < y);', 'return x - y;', 'return x < y ? -1 : x > y;', 'if (x < y) return -1; if (x > y) return 1; return 0;'], 1, ['What is INT_MAX minus a negative number?'], {
       reasoning: 'x - y overflows for operands of opposite sign and large magnitude (for example INT_MAX - (-1)), and signed overflow is undefined (cppreference qsort notes; SEI CERT INT32-C). The other three return only -1, 0 or 1.',
     }),
-    po('d', 3, 'A callback collects two statistics through a struct passed as user data. What does this program print?', R`
+    po('d', 3, 'A callback collects two statistics through a struct passed as user data, over an unnamed array written in place. What does this program print?', R`
 #include <stdio.h>
 
 struct Stat { int count, max; };
@@ -683,10 +683,13 @@ static void visit(int x, void *ud) {
   if (x > s->max) s->max = x;
 }
 
+static void each(const int *v, int n, void (*fn)(int, void *), void *ud) {
+  for (int i = 0; i < n; i++) fn(v[i], ud);
+}
+
 int main(void) {
-  int v[] = { 4, 9, 2, 7 };
   struct Stat st = { 0, 0 };
-  for (int i = 0; i < 4; i++) visit(v[i], &st);
+  each((int[]){ 4, 9, 2, 7 }, 4, visit, &st);
   printf("%d %d\n", st.count, st.max);
   return 0;
 }`, ['The callback updates the same struct on every call.']),
@@ -987,7 +990,7 @@ int main(void) {
       cpp('io/setvbuf', 'setvbuf: buffering modes'),
       cpp('io/fgets', 'fgets: what it reads and keeps'),
       cpp('io/fprintf', 'printf family: length modifiers and snprintf'),
-      cpp('types/integer', 'Fixed-width integer types and the inttypes macros'),
+      cpp('io/fread', 'fread and fwrite: return counts, feof and ferror'),
     ],
     steps: [
       guess(
@@ -1023,7 +1026,7 @@ int main(void) {
       ),
       explain(
         'Reading until EOF, and telling error from end',
-        'getchar returns the next byte as an int, or EOF (a negative int) when the input ends or fails, which is why the variable must be an int, not a char. After the loop, feof(stdin) says the input ended; ferror(stdin) says a read failed. fgets returns NULL in both cases. With the input ab, newline, cd, newline the program prints `6 2`.',
+        'getchar returns the next byte as an int, or EOF (a negative int) at the end or on failure, so the variable must be an int, not a char. After the loop, feof(stdin) says the input ended and ferror(stdin) says a read failed; fgets returns NULL for both. Files work alike (fopen, fclose; none exist here). fread and fwrite return how many items they handled, fewer than asked at the end or on error. A "b" in the mode, as in "rb", means binary: no effect on POSIX, but on Windows it turns off special handling of newlines. With the input ab, newline, cd, newline the program prints `6 2`.',
         R`
 #include <stdio.h>
 

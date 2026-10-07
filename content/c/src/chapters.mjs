@@ -48,4 +48,7 @@ export const concepts = [
   { id: 'c-allocators', chapter: 5, new: true, title: 'Arena, pool and allocator design', prerequisites: ['c-abstract-machine'], buildsOn: ['c-dynamic-array', 'c-storage'] },
   { id: 'c-abi-ffi', chapter: 5, new: true, title: 'ABI, linking and FFI', prerequisites: ['c-allocators'], buildsOn: ['c-headers-tu', 'c-tools'] },
   { id: 'c23', chapter: 5, new: true, title: 'C23 features', prerequisites: ['c-abi-ffi'], buildsOn: ['c-integers', 'c-ub'] },
+  { id: 'c-concurrency', chapter: 6, new: true, title: 'Threads, atomics and signals', prerequisites: [], buildsOn: ['c-storage', 'c-abstract-machine'] },
+  { id: 'c-hardening', chapter: 6, new: true, title: 'Sanitizer internals, exploitation and mitigations', prerequisites: ['c-concurrency'], buildsOn: ['c-memory-bugs', 'c-tools'] },
+  { id: 'c-low-level-craft', chapter: 6, new: true, title: 'setjmp, layout, intrusive structures and performance', prerequisites: ['c-hardening'], buildsOn: ['c-storage', 'c-floats'] },
 ];

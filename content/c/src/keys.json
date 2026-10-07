@@ -1,6 +1,31 @@
 {
   "toolchain": "@yowasp/clang@22.0.0-git20542-10 (clang, wasm32-wasip1)",
   "keys": {
+    "c-s1-abi-ffi-c": {
+      "code": "4f682649a460",
+      "std": "c17",
+      "output": "455\n"
+    },
+    "c-s1-abstract-machine-b": {
+      "code": "cb4a5c486968",
+      "std": "c17",
+      "output": "2 2 1\n"
+    },
+    "c-s1-abstract-machine-d": {
+      "code": "65cb4c3fa90d",
+      "std": "c17",
+      "output": "128\n"
+    },
+    "c-s1-allocators-a": {
+      "code": "a1f10be0f0d5",
+      "std": "c17",
+      "output": "0 8 8 12\n"
+    },
+    "c-s1-allocators-b": {
+      "code": "8446ad83cad0",
+      "std": "c17",
+      "output": "0 1 3\n"
+    },
     "c-s1-arrays-a": {
       "code": "0e25cff85962",
       "std": "c17",
@@ -30,6 +55,21 @@
       "code": "311bd6c285f9",
       "std": "c17",
       "output": "8 96\n"
+    },
+    "c-s1-c23-a": {
+      "code": "13c699892d86",
+      "std": "c23",
+      "output": "1 1 0\n"
+    },
+    "c-s1-c23-b": {
+      "code": "93bb2626b497",
+      "std": "c23",
+      "output": "6 7\n"
+    },
+    "c-s1-c23-c": {
+      "code": "6307ee06caf8",
+      "std": "c23",
+      "output": "1 9\n"
     },
     "c-s1-control-a": {
       "code": "5f5fe2a28cc0",
@@ -96,6 +136,21 @@
       "std": "c17",
       "output": "0 1 0 0\n"
     },
+    "c-s1-function-pointers-a": {
+      "code": "3aedeb547848",
+      "std": "c17",
+      "output": "9 3 18\n"
+    },
+    "c-s1-function-pointers-b": {
+      "code": "511024929c78",
+      "std": "c17",
+      "output": "fig plum apple banana \n"
+    },
+    "c-s1-function-pointers-d": {
+      "code": "8ae53feb9b43",
+      "std": "c17",
+      "output": "4 9\n"
+    },
     "c-s1-functions-a": {
       "code": "e909341a3271",
       "std": "c17",
@@ -111,6 +166,16 @@
       "std": "c17",
       "output": "14\n"
     },
+    "c-s1-generic-a": {
+      "code": "00b18477181f",
+      "std": "c17",
+      "output": "1 1 2 3 5 \n"
+    },
+    "c-s1-generic-b": {
+      "code": "e202940cf6d0",
+      "std": "c17",
+      "output": "long int other other\n"
+    },
     "c-s1-hash-tables-a": {
       "code": "53c1c4df3e95",
       "std": "c17",
@@ -120,6 +185,11 @@
       "code": "93d4b8da89c4",
       "std": "c17",
       "output": "3 1 0 0 "
+    },
+    "c-s1-headers-tu-b": {
+      "code": "c495ef53f8c9",
+      "std": "c17",
+      "output": "3\n"
     },
     "c-s1-integers-a": {
       "code": "33e07fff1e1c",
@@ -160,6 +230,11 @@
       "code": "83140e067910",
       "std": "c17",
       "output": "18\n"
+    },
+    "c-s1-low-level-craft-c": {
+      "code": "a552d651f32c",
+      "std": "c17",
+      "output": "3\n5\n"
     },
     "c-s1-malloc-a": {
       "code": "a1a2a85ffa07",
@@ -211,6 +286,21 @@
       "std": "c17",
       "output": "tea Sea\n"
     },
+    "c-s1-parsing-a": {
+      "code": "c3c9f0f24038",
+      "std": "c17",
+      "output": "[x1][=][42]\n"
+    },
+    "c-s1-parsing-b": {
+      "code": "619d24e21e96",
+      "std": "c17",
+      "output": "3\n"
+    },
+    "c-s1-parsing-c": {
+      "code": "774ae6baa270",
+      "std": "c17",
+      "output": "3\n2\n1\n"
+    },
     "c-s1-pointer-arith-a": {
       "code": "7ea868b2c294",
       "std": "c17",
@@ -251,6 +341,16 @@
       "std": "c17",
       "output": "1 9\n"
     },
+    "c-s1-preprocessor-a": {
+      "code": "76bd203c78da",
+      "std": "c17",
+      "output": "7\n"
+    },
+    "c-s1-preprocessor-b": {
+      "code": "d3b6e1a399fb",
+      "std": "c17",
+      "output": "fast\n"
+    },
     "c-s1-run-a": {
       "code": "8387d0972fdf",
       "std": "c17",
@@ -260,6 +360,16 @@
       "code": "8d2229e14e6b",
       "std": "c17",
       "output": "A\nCE\n"
+    },
+    "c-s1-stdio-a": {
+      "code": "4216329330c8",
+      "std": "c17",
+      "output": "1 5\n"
+    },
+    "c-s1-stdio-b": {
+      "code": "c41b6f09ebc9",
+      "std": "c17",
+      "output": "x=1 y=22 z=3 3\n"
     },
     "c-s1-storage-a": {
       "code": "419f07752591",
@@ -300,6 +410,11 @@
       "code": "14f13fb6e188",
       "std": "c17",
       "output": "1 9\n"
+    },
+    "c-s1-tools-c": {
+      "code": "0f11b4dcc168",
+      "std": "c17",
+      "output": "c11 or newer 1\n"
     },
     "c-s1-ub-c": {
       "code": "2d98ceebc577",

@@ -3,5 +3,135 @@
     "id": "c-s1-memory-bugs-d",
     "docs": "https://clang.llvm.org/docs/AddressSanitizer.html",
     "claim": "The AddressSanitizer documentation shows a report whose first line is ERROR: AddressSanitizer heap-use-after-free and which has the sections \"freed by thread T0 here:\" and \"previously allocated by thread T0 here:\"."
+  },
+  {
+    "id": "c-s1-tools-a",
+    "docs": "https://gcc.gnu.org/onlinedocs/gcc/Overall-Options.html",
+    "claim": "Stop after the preprocessing stage; do not run the compiler proper."
+  },
+  {
+    "id": "c-s1-tools-b",
+    "docs": "https://www.gnu.org/software/make/manual/make.html",
+    "claim": "The recompilation must be done if the source file, or any of the header files named as prerequisites, is more recent than the object file, or if the object file does not exist."
+  },
+  {
+    "id": "c-s1-tools-d",
+    "docs": "https://clang.llvm.org/docs/MemorySanitizer.html",
+    "claim": "MemorySanitizer is a detector of uninitialized memory use."
+  },
+  {
+    "id": "c-s1-tools-f",
+    "docs": "https://gcc.gnu.org/onlinedocs/gcc/Link-Options.html",
+    "claim": "It makes a difference where in the command you write this option; the linker searches and processes libraries and object files in the order they are specified."
+  },
+  {
+    "id": "c-s1-tools-g",
+    "docs": "https://www.gnu.org/software/make/manual/make.html",
+    "claim": "The automatic variable ‘$<’ is just the first prerequisite"
+  },
+  {
+    "id": "c-s1-allocators-e",
+    "docs": "https://man7.org/linux/man-pages/man3/malloc.3.html",
+    "claim": "the glibc malloc() implementation allocates the memory as a private anonymous mapping using mmap(2)."
+  },
+  {
+    "id": "c-s1-abi-ffi-d",
+    "docs": "https://llvm.org/docs/CommandGuide/llvm-nm.html",
+    "claim": "U: Named object is undefined in this file."
+  },
+  {
+    "id": "c-s1-abi-ffi-g",
+    "docs": "https://gcc.gnu.org/onlinedocs/gcc/Standards.html",
+    "claim": "GCC requires the freestanding environment provide memcpy, memmove, memset and memcmp."
+  },
+  {
+    "id": "c-s1-c23-f",
+    "docs": "https://en.cppreference.com/w/c/preprocessor/embed",
+    "claim": "replaces the directive by a comma separated list of integers corresponding to the data of the resource."
+  },
+  {
+    "id": "c-s1-concurrency-a",
+    "docs": "https://en.cppreference.com/w/c/language/memory_model",
+    "claim": "If a data race occurs, the behavior of the program is undefined."
+  },
+  {
+    "id": "c-s1-concurrency-b",
+    "docs": "https://en.cppreference.com/w/c/language/memory_model",
+    "claim": "two conflicting evaluations has a data race unless either both conflicting evaluations are atomic operations"
+  },
+  {
+    "id": "c-s1-concurrency-c",
+    "docs": "https://en.cppreference.com/w/c/program/signal",
+    "claim": "refers to any object with static or thread-local (since C11) storage duration that is not a lock-free atomic (since C11) other than by assigning to a static volatile sig_atomic_t."
+  },
+  {
+    "id": "c-s1-concurrency-d",
+    "docs": "https://en.cppreference.com/w/c/program/signal",
+    "claim": "other than by assigning to a static volatile sig_atomic_t."
+  },
+  {
+    "id": "c-s1-concurrency-e",
+    "docs": "https://en.cppreference.com/w/c/atomic/memory_order",
+    "claim": "All memory writes (including non-atomic and relaxed atomic) that happened-before the atomic store in thread A also happened-before the atomic load in thread B."
+  },
+  {
+    "id": "c-s1-concurrency-f",
+    "docs": "https://man7.org/linux/man-pages/man3/pthread_cond_wait.3p.html",
+    "claim": "Spurious wakeups from the pthread_cond_timedwait() or pthread_cond_wait() functions may occur."
+  },
+  {
+    "id": "c-s1-hardening-a",
+    "docs": "https://clang.llvm.org/docs/AddressSanitizer.html",
+    "claim": "simply compile and link your program with -fsanitize=address flag"
+  },
+  {
+    "id": "c-s1-hardening-b",
+    "docs": "https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html",
+    "claim": "execute a trap instruction (doesn’t require UBSan run-time support)"
+  },
+  {
+    "id": "c-s1-hardening-c",
+    "docs": "https://www.kernel.org/doc/html/latest/admin-guide/sysctl/kernel.html",
+    "claim": "Make the addresses of mmap base, stack and VDSO page randomized."
+  },
+  {
+    "id": "c-s1-hardening-d",
+    "docs": "https://clang.llvm.org/docs/ThreadSanitizer.html",
+    "claim": "ThreadSanitizer is a tool that detects data races."
+  },
+  {
+    "id": "c-s1-hardening-e",
+    "docs": "https://clang.llvm.org/docs/ControlFlowIntegrity.html",
+    "claim": "As currently implemented, all schemes except for kcfi rely on link-time optimization (LTO)."
+  },
+  {
+    "id": "c-s1-hardening-f",
+    "docs": "https://man7.org/linux/man-pages/man7/feature_test_macros.7.html",
+    "claim": "If _FORTIFY_SOURCE is set to 1, with compiler optimization level 1 (gcc -O1) and above, checks that shouldn't change the behavior of conforming programs are performed."
+  },
+  {
+    "id": "c-s1-low-level-craft-a",
+    "docs": "https://en.cppreference.com/w/c/program/longjmp",
+    "claim": "If the function that called setjmp has exited (whether by return or by a different longjmp higher up the stack), the behavior is undefined. In other words, only long jumps up the call stack are allowed."
+  },
+  {
+    "id": "c-s1-low-level-craft-b",
+    "docs": "https://people.freebsd.org/~lstewart/articles/cpumemory.pdf",
+    "claim": "In early caches these lines were 32 bytes long; nowadays the norm is 64 bytes."
+  },
+  {
+    "id": "c-s1-low-level-craft-d",
+    "docs": "https://en.cppreference.com/w/c/program/longjmp",
+    "claim": "volatile int count = 0; // modified local vars in setjmp scope must be volatile"
+  },
+  {
+    "id": "c-s1-low-level-craft-e",
+    "docs": "https://clang.llvm.org/docs/UsersManual.html",
+    "claim": "This option lets the compiler make aggressive, potentially-lossy assumptions about floating-point math."
+  },
+  {
+    "id": "c-s1-low-level-craft-f",
+    "docs": "https://en.cppreference.com/w/c/chrono/clock",
+    "claim": "Returns the approximate processor time used by the process since the beginning of an implementation-defined era related to the program’s execution."
   }
 ]
