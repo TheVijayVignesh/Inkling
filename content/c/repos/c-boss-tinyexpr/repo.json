@@ -1,0 +1,26 @@
+{
+  "id": "c-boss-tinyexpr",
+  "language": "c",
+  "sizeTier": "medium",
+  "symbols": [],
+  "build": {
+    "entries": [
+      "driver.c",
+      "tinyexpr.c"
+    ],
+    "std": "c17",
+    "defines": [
+      "TE_POW_FROM_RIGHT"
+    ]
+  },
+  "license": {
+    "spdx": "Zlib",
+    "holder": "Lewis Van Winkle",
+    "file": "LICENSE"
+  },
+  "origin": {
+    "url": "https://github.com/codeplea/tinyexpr",
+    "parent": "40fad97d8d29c8d9cee49ad4b57b042882480ecf",
+    "fix": "1e2ba481598e1937bd11318d395aecf810c32e31"
+  }
+}
