@@ -43,4 +43,9 @@ export const concepts = [
   { id: 'c-generic', chapter: 4, new: true, title: 'void *, memcpy and generic code', prerequisites: ['c-function-pointers'], buildsOn: ['c-dynamic-array', 'c-preprocessor'] },
   { id: 'c-stdio', chapter: 4, new: true, title: 'Streams, buffering and robust input', prerequisites: ['c-generic'], buildsOn: ['c-io-basics', 'c-errors'] },
   { id: 'c-tools', chapter: 4, new: true, title: 'Build, warnings and debugging tools', prerequisites: ['c-stdio'], buildsOn: ['c-memory-bugs', 'c-preprocessor'] },
+  { id: 'c-parsing', chapter: 5, new: true, title: 'Tokenizers, parsers, state machines and VMs', prerequisites: [], buildsOn: ['c-strings', 'c-enums-unions', 'c-function-pointers'] },
+  { id: 'c-abstract-machine', chapter: 5, new: true, title: 'The abstract machine, aliasing and sequencing', prerequisites: ['c-parsing'], buildsOn: ['c-ub', 'c-storage'] },
+  { id: 'c-allocators', chapter: 5, new: true, title: 'Arena, pool and allocator design', prerequisites: ['c-abstract-machine'], buildsOn: ['c-dynamic-array', 'c-storage'] },
+  { id: 'c-abi-ffi', chapter: 5, new: true, title: 'ABI, linking and FFI', prerequisites: ['c-allocators'], buildsOn: ['c-headers-tu', 'c-tools'] },
+  { id: 'c23', chapter: 5, new: true, title: 'C23 features', prerequisites: ['c-abi-ffi'], buildsOn: ['c-integers', 'c-ub'] },
 ];
