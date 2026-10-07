@@ -1,0 +1,13 @@
+{
+  "id": "cpp-s2-wordfreq",
+  "language": "cpp",
+  "sizeTier": "small",
+  "build": {
+    "entries": [
+      "main.cpp",
+      "words.cpp"
+    ],
+    "std": "c++23"
+  },
+  "symbols": []
+}

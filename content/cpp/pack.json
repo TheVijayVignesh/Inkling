@@ -10621,10 +10621,770 @@
         "It is used in the sample generator of this lesson."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "cpp-s2-argparse-q1",
+      "conceptIds": [
+        "cpp-vocab-types",
+        "cpp-string"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "The parser receives these arguments, in order: `-v`, `--level=3`, `in.txt`, `--`, `--output`, `-x`. What result does it produce?",
+      "codeRef": {
+        "repoId": "cpp-s2-argparse",
+        "file": "args.cpp"
+      },
+      "choices": [
+        "Level 3, verbose, and three inputs: `in.txt`, `--output` and `-x`.",
+        "Level 3, verbose, one input `in.txt`; `--output` then fails with a missing value.",
+        "It fails with an unknown flag error for `-x`.",
+        "Level 3, not verbose, one input `in.txt`."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Follow what `inputs_only` does to every argument after `--`."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s2-argparse-q2",
+      "conceptIds": [
+        "cpp-vocab-types"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "The only argument is `--level`, with nothing after it. What exact line does the report print for it?",
+      "codeRef": {
+        "repoId": "cpp-s2-argparse",
+        "file": "main.cpp"
+      },
+      "answerKey": {
+        "accept": [
+          "error: missing value: --level"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Use the same format as the last line of the sample output, with this flag."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s2-argparse-q3",
+      "conceptIds": [
+        "cpp-vocab-types",
+        "cpp-string"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "The tool accepts `--level=12x` and carries on with level 12, when it should refuse the number. Click the line that lets it through.",
+      "codeRef": {
+        "repoId": "cpp-s2-argparse",
+        "file": "args.hpp"
+      },
+      "answerKey": {
+        "file": "args.cpp",
+        "range": [
+          17,
+          17
+        ]
+      },
+      "hints": [
+        "Think about what `from_chars` reports through the pointer it returns."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s2-argparse-q4",
+      "conceptIds": [
+        "cpp-vocab-types",
+        "cpp-streams"
+      ],
+      "stage": 2,
+      "type": "ordered_trace",
+      "prompt": "List the functions the program reaches, in the order each first starts, from the entry point to the one that turns an error code into text. Include the entry point, the printing helper and the parser functions.",
+      "codeRef": {
+        "repoId": "cpp-s2-argparse",
+        "file": "args.hpp"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "main.cpp",
+            "name": "main"
+          },
+          {
+            "file": "main.cpp",
+            "name": "report"
+          },
+          {
+            "file": "args.cpp",
+            "name": "parse_args"
+          },
+          {
+            "file": "args.cpp",
+            "name": "split_option"
+          },
+          {
+            "file": "args.cpp",
+            "name": "parse_int"
+          },
+          {
+            "file": "args.cpp",
+            "name": "describe"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s2-argparse-q5",
+      "conceptIds": [
+        "cpp-lifetime",
+        "cpp-string"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "An `Option` returned by `split_option` holds `string_view`s. Which of these statements leaves the `Option` pointing at destroyed memory once the statement has finished?",
+      "codeRef": {
+        "repoId": "cpp-s2-argparse",
+        "file": "args.hpp"
+      },
+      "choices": [
+        "Option o = split_option(args[0]); where args is a vector that outlives o.",
+        "Option o = split_option(std::string(\"--level=3\"));",
+        "Option o = split_option(\"--level=3\");",
+        "Option o = split_option(std::string_view(args[1])); where args outlives o."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "A view borrows. Ask who owns the characters in each case, and when that owner ends."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s2-events-q1",
+      "conceptIds": [
+        "cpp-callables",
+        "cpp-algorithms"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "What exact text does the last line of the output show?",
+      "codeRef": {
+        "repoId": "cpp-s2-events",
+        "file": "main.cpp"
+      },
+      "answerKey": {
+        "accept": [
+          "after unsubscribe log 3 count 1"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "The third publish to greet happens after the counting handler was unsubscribed. Which handlers still run?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s2-events-q2",
+      "conceptIds": [
+        "cpp-callables",
+        "cpp-const"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "The counting handler is a `mutable` lambda, yet it is called through a `const Entry&`, and its counter reads 1 on the first publish and 2 on the second. Why?",
+      "codeRef": {
+        "repoId": "cpp-s2-events",
+        "file": "event_bus.cpp"
+      },
+      "choices": [
+        "The std::function owns a copy of the lambda, including its counter; calling the std::function (a const member) runs that stored object, so its state persists between publishes.",
+        "Every publish makes a fresh copy of the lambda, so the counter would restart at 1; the output shows it does not.",
+        "The const on Entry is ignored for lambdas, because lambdas are never const.",
+        "The counter is captured by reference to a local variable of the subscribe function."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Where is the lambda object stored after subscribe returns?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s2-events-q3",
+      "conceptIds": [
+        "cpp-algorithms",
+        "cpp-containers"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "The audit logger is the last handler that was registered. After it is unsubscribed, it still receives events. Click the line that ends the removal without finishing it.",
+      "codeRef": {
+        "repoId": "cpp-s2-events",
+        "file": "event_bus.hpp"
+      },
+      "answerKey": {
+        "file": "event_bus.cpp",
+        "range": [
+          13,
+          15
+        ]
+      },
+      "hints": [
+        "`remove_if` reorders the elements; it does not change how many the vector holds."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s2-events-q4",
+      "conceptIds": [
+        "cpp-callables",
+        "cpp-containers"
+      ],
+      "stage": 2,
+      "type": "ordered_trace",
+      "prompt": "List the functions that start, in the order each first starts: the entry point and the EventBus functions that register a handler, deliver an event, remove a handler and tally the handlers for a topic.",
+      "codeRef": {
+        "repoId": "cpp-s2-events",
+        "file": "event_bus.hpp"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "main.cpp",
+            "name": "main"
+          },
+          {
+            "file": "event_bus.cpp",
+            "name": "subscribe"
+          },
+          {
+            "file": "event_bus.cpp",
+            "name": "publish"
+          },
+          {
+            "file": "event_bus.cpp",
+            "name": "unsubscribe"
+          },
+          {
+            "file": "event_bus.cpp",
+            "name": "count"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s2-events-q5",
+      "conceptIds": [
+        "cpp-containers",
+        "cpp-lifetime",
+        "cpp-callables"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "A handler calls `bus.subscribe(...)` on the same bus while `publish` is looping over the entries. What is the problem?",
+      "codeRef": {
+        "repoId": "cpp-s2-events",
+        "file": "event_bus.cpp"
+      },
+      "choices": [
+        "The new entry may make the vector reallocate, which invalidates the references and iterators the loop is using; continuing the loop is undefined behaviour.",
+        "The program deadlocks, because publish already holds the bus.",
+        "The new handler is called immediately by the running loop, then once more by the next publish.",
+        "It does not compile, because publish is a const member function."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "What does `push_back` do to a vector that is at capacity?"
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "cpp-s2-inventory-q1",
+      "conceptIds": [
+        "cpp-const",
+        "cpp-classes"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "A function receives `const Inventory& view`. Which of these calls on `view` compile? Select all that apply.",
+      "codeRef": {
+        "repoId": "cpp-s2-inventory",
+        "file": "inventory.hpp"
+      },
+      "choices": [
+        "view.find(\"B-10\")",
+        "view.lookup(\"B-10\")",
+        "view.quantity(\"B-10\")",
+        "view.total_value_cents()",
+        "view.add({\"X-1\", \"gasket\", 1, 9})"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "A member function can be called on a const object only if its declaration ends in const."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s2-inventory-q2",
+      "conceptIds": [
+        "cpp-containers",
+        "cpp-references"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Three items are in the inventory. A caller asks for the stock of the SKU `Z-99`, which was never added, and then reads the number of SKUs. What does the inventory report?",
+      "codeRef": {
+        "repoId": "cpp-s2-inventory",
+        "file": "main.cpp"
+      },
+      "choices": [
+        "Three SKUs: asking about a missing SKU does not change the map.",
+        "Four SKUs: the stock query inserted an entry for `Z-99` with zero stock.",
+        "Three SKUs now, but a later `lookup(\"Z-99\")` returns a null pointer.",
+        "The program stops, because `Z-99` is not in the map."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Compare how `quantity` searches the map with how `find` and `lookup` do."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s2-inventory-q3",
+      "conceptIds": [
+        "cpp-containers",
+        "cpp-vocab-types"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "A report counts distinct SKUs after a stock check on a part the shop never sold, and the count comes out one too high. Click the line that causes it.",
+      "codeRef": {
+        "repoId": "cpp-s2-inventory",
+        "file": "inventory.hpp"
+      },
+      "answerKey": {
+        "file": "inventory.cpp",
+        "range": [
+          39,
+          39
+        ]
+      },
+      "hints": [
+        "One of the three ways of searching the map inserts on a miss."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s2-inventory-q4",
+      "conceptIds": [
+        "cpp-classes",
+        "cpp-containers"
+      ],
+      "stage": 2,
+      "type": "ordered_trace",
+      "prompt": "List the functions that run for the report, in the order each first starts, beginning with the program entry point. Include only the entry point and the Inventory member functions it calls.",
+      "codeRef": {
+        "repoId": "cpp-s2-inventory",
+        "file": "main.cpp"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "main.cpp",
+            "name": "main"
+          },
+          {
+            "file": "inventory.cpp",
+            "name": "add"
+          },
+          {
+            "file": "inventory.cpp",
+            "name": "remove"
+          },
+          {
+            "file": "inventory.cpp",
+            "name": "lookup"
+          },
+          {
+            "file": "inventory.cpp",
+            "name": "total_value_cents"
+          },
+          {
+            "file": "inventory.cpp",
+            "name": "low_stock"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s2-inventory-q5",
+      "conceptIds": [
+        "cpp-containers",
+        "cpp-const",
+        "cpp-references"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain what the stock-query function does to the map when it is given a SKU that was never added, why a SKU that exists is not affected, and how you would change the function so it cannot grow the map. Say what the declaration in the header would tell a caller about it.",
+      "codeRef": {
+        "repoId": "cpp-s2-inventory",
+        "file": "inventory.cpp"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "inserts",
+          "point": "On a missing key, `operator[]` default-constructs an Item and inserts it into the map, then returns a reference to it.",
+          "weight": 3
+        },
+        {
+          "id": "size",
+          "point": "So the map gains a phantom entry (empty name, zero stock, zero price) and the SKU count grows by one.",
+          "weight": 2
+        },
+        {
+          "id": "existing",
+          "point": "For an existing key `operator[]` returns a reference to the stored Item, so nothing is inserted and the result is correct.",
+          "weight": 2
+        },
+        {
+          "id": "fix",
+          "point": "Use `find` (or `lookup`) and return 0 when the SKU is absent; this does not modify the map.",
+          "weight": 2
+        },
+        {
+          "id": "const",
+          "point": "The function is not declared const because it can modify the map; a non-inserting version could be const and callable on a const Inventory.",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 4,
+      "task": "explain-function"
+    },
+    {
+      "id": "cpp-s2-ringbuf-q1",
+      "conceptIds": [
+        "cpp-class-templates",
+        "cpp-iterators"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "A `RingBuffer<int, 3>` receives pushes of 1, 2, 3, 4 and 5 in that order, then one pop of the oldest element, then a push of 7. Reading it with a range-for loop, which numbers appear? Write them separated by single spaces.",
+      "codeRef": {
+        "repoId": "cpp-s2-ringbuf",
+        "file": "ring.hpp"
+      },
+      "answerKey": {
+        "accept": [
+          "4 5 7"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Capacity 3 keeps only the three newest of 1 to 5 before the pop."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s2-ringbuf-q2",
+      "conceptIds": [
+        "cpp-class-templates",
+        "cpp-iterators"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Pushing 10, 20 and 30 into an empty buffer of capacity 5 and asking for the newest element gives 0 instead of 30. Click the line that causes it.",
+      "codeRef": {
+        "repoId": "cpp-s2-ringbuf",
+        "file": "main.cpp"
+      },
+      "answerKey": {
+        "file": "ring.hpp",
+        "range": [
+          67,
+          67
+        ]
+      },
+      "hints": [
+        "With three elements, which array slot is the newest, and which slot is the next one to be written?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s2-ringbuf-q3",
+      "conceptIds": [
+        "cpp-copy",
+        "cpp-class-templates"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "In `main`, the line that creates `snapshot` copies a buffer that holds a single `Tracked`. What copy count does the last line print?",
+      "codeRef": {
+        "repoId": "cpp-s2-ringbuf",
+        "file": "main.cpp"
+      },
+      "choices": [
+        "1",
+        "3",
+        "4",
+        "5"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Pushing a temporary into this buffer takes the `const T&` overload. Then count how many elements a copy of a `std::array` copies."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s2-ringbuf-q4",
+      "conceptIds": [
+        "cpp-iterators",
+        "cpp-lifetime"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "A `RingBuffer<int, 3>` holds 3, 4, 5 (oldest first). A caller takes `auto it = ring.begin();`, then pushes 6, then reads `*it`. What happens?",
+      "codeRef": {
+        "repoId": "cpp-s2-ringbuf",
+        "file": "ring.hpp"
+      },
+      "choices": [
+        "It reads 3: the iterator still points at the old slot.",
+        "It reads 4: the iterator stores a position counted from the oldest element, and the oldest element is now 4.",
+        "It reads 6: the iterator points at the newest slot.",
+        "The behaviour is undefined, because the push invalidated every iterator and the loop must stop."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Look at what `const_iterator` stores and what `at_logical` does with it."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s2-ringbuf-q5",
+      "conceptIds": [
+        "cpp-class-templates",
+        "cpp-iterators"
+      ],
+      "stage": 2,
+      "type": "ordered_trace",
+      "prompt": "List the functions that start while the program fills and reads the buffer of ints, in the order each first starts: the entry point and the RingBuffer functions that insert, return the oldest element, start the loop, finish the loop and remove the oldest element.",
+      "codeRef": {
+        "repoId": "cpp-s2-ringbuf",
+        "file": "main.cpp"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "main.cpp",
+            "name": "main"
+          },
+          {
+            "file": "ring.hpp",
+            "name": "push"
+          },
+          {
+            "file": "ring.hpp",
+            "name": "front"
+          },
+          {
+            "file": "ring.hpp",
+            "name": "begin"
+          },
+          {
+            "file": "ring.hpp",
+            "name": "end"
+          },
+          {
+            "file": "ring.hpp",
+            "name": "pop_front"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s2-wordfreq-q1",
+      "conceptIds": [
+        "cpp-algorithms",
+        "cpp-containers"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "The text is `b a c a b d` and n is 3. In what order does the function return the words?",
+      "codeRef": {
+        "repoId": "cpp-s2-wordfreq",
+        "file": "words.cpp"
+      },
+      "choices": [
+        "a, b, c",
+        "b, a, c",
+        "a, b, d",
+        "c, d, a"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "The map iterates in alphabetical order, and a stable sort keeps equal elements in their existing order."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s2-wordfreq-q2",
+      "conceptIds": [
+        "cpp-string",
+        "cpp-vector"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "How many words does the splitter find in the text `don't stop-me now`? Answer with a number.",
+      "codeRef": {
+        "repoId": "cpp-s2-wordfreq",
+        "file": "words.cpp"
+      },
+      "answerKey": {
+        "accept": [
+          "4"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Check which characters count as part of a word."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s2-wordfreq-q3",
+      "conceptIds": [
+        "cpp-vector",
+        "cpp-vocab-types"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Asking for the top ten words of a text with only two different words returns ten entries, eight of them empty with a count of zero. Click the line that causes it.",
+      "codeRef": {
+        "repoId": "cpp-s2-wordfreq",
+        "file": "words.hpp"
+      },
+      "answerKey": {
+        "file": "words.cpp",
+        "range": [
+          48,
+          48
+        ]
+      },
+      "hints": [
+        "What does resizing a vector to a larger size do to the new elements?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s2-wordfreq-q4",
+      "conceptIds": [
+        "cpp-string",
+        "cpp-algorithms"
+      ],
+      "stage": 2,
+      "type": "ordered_trace",
+      "prompt": "List the functions that start while the program prints its first lines, in the order each first starts: the entry point, then the splitter, its character test, the counting function and the case-folding helper.",
+      "codeRef": {
+        "repoId": "cpp-s2-wordfreq",
+        "file": "words.hpp"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "main.cpp",
+            "name": "main"
+          },
+          {
+            "file": "words.cpp",
+            "name": "split_words"
+          },
+          {
+            "file": "words.cpp",
+            "name": "is_word_char"
+          },
+          {
+            "file": "words.cpp",
+            "name": "top_words"
+          },
+          {
+            "file": "words.cpp",
+            "name": "lower"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s2-wordfreq-q5",
+      "conceptIds": [
+        "cpp-lifetime",
+        "cpp-string"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "A caller passes a temporary `std::string` to the counting function and keeps the returned vector after the temporary is destroyed. What is true about the words in the result?",
+      "codeRef": {
+        "repoId": "cpp-s2-wordfreq",
+        "file": "words.hpp"
+      },
+      "choices": [
+        "They are still valid: each Count owns its word, and the views into the text were only used before the function returned.",
+        "They are views into the destroyed string, so reading them is undefined behaviour.",
+        "They are invalid because the map that held them was destroyed when the function returned.",
+        "They are valid only if the text was a string literal."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Find where the text of a Count is created, and what `lower` returns."
+      ],
+      "difficulty": 4
     }
   ],
   "issues": [],
-  "repoIds": [],
+  "repoIds": [
+    "cpp-s2-argparse",
+    "cpp-s2-events",
+    "cpp-s2-inventory",
+    "cpp-s2-ringbuf",
+    "cpp-s2-wordfreq"
+  ],
   "chapters": [
     {
       "stage": 1,
@@ -10672,5 +11432,152 @@
       "title": "Building, tooling and the deep end",
       "blurb": "Multi-file projects, build systems and diagnostics, then the object model, memory and the modern features."
     }
-  ]
+  ],
+  "briefings": {
+    "cpp-s2-argparse": {
+      "about": "A command-line option parser. `parse_args` takes the arguments as strings and returns either an `Options` value or a `Failure`, using `std::expected` so nothing is thrown. It understands `-v`, `--verbose`, `--output` and `--level`, each value as `--name=value` or `--name value`, and `--` to mean \"everything after this is an input\". `main.cpp` parses five argument lists and prints each result.",
+      "files": [
+        {
+          "path": "args.hpp",
+          "role": "Options, Failure, Option and the parser declarations."
+        },
+        {
+          "path": "args.cpp",
+          "role": "describe, parse_int, split_option and parse_args."
+        },
+        {
+          "path": "main.cpp",
+          "role": "Parses five sample argument lists and prints the outcome."
+        }
+      ],
+      "lessons": [
+        "cpp-vocab-types",
+        "cpp-string",
+        "cpp-lifetime",
+        "cpp-streams"
+      ],
+      "lookFor": [
+        "How `--name=value` and `--name value` reach the same code, and which variable holds the value in each case.",
+        "What the `string_view` fields of `Option` point into, and who owns that memory.",
+        "What `parse_int` checks after `from_chars`, and what it does not check.",
+        "Each `return std::unexpected(...)` and which error it reports."
+      ]
+    },
+    "cpp-s2-events": {
+      "about": "A small publish/subscribe bus. `subscribe` stores a topic and a `std::function` handler in a vector and returns an id. `publish` calls every handler for a topic, in subscription order, and returns how many ran. `unsubscribe` removes a handler by id and `count` tallies the handlers for a topic. `main.cpp` registers three lambdas (one captures a vector by reference, one keeps its own counter, one prints), publishes, unsubscribes one and publishes again.",
+      "files": [
+        {
+          "path": "event_bus.hpp",
+          "role": "The EventBus class and its Handler type."
+        },
+        {
+          "path": "event_bus.cpp",
+          "role": "subscribe, unsubscribe, publish and count."
+        },
+        {
+          "path": "main.cpp",
+          "role": "Registers three lambda handlers and publishes events."
+        }
+      ],
+      "lessons": [
+        "cpp-callables",
+        "cpp-algorithms",
+        "cpp-containers",
+        "cpp-const",
+        "cpp-lifetime"
+      ],
+      "lookFor": [
+        "What each lambda in `main.cpp` captures, and by value or by reference.",
+        "Where each handler object lives after `subscribe` returns.",
+        "What `std::remove_if` guarantees about the vector, and which function finishes the job in the standard idiom.",
+        "Why `publish` can be a const member function while it calls handlers."
+      ]
+    },
+    "cpp-s2-inventory": {
+      "about": "A stock list for a small parts shop. `Inventory` keeps one `Item` per SKU in a `std::map`, so SKUs come out in sorted order. It can add stock (merging with an existing SKU), remove stock, look an item up in three ways, total the value and list low-stock SKUs. `main.cpp` builds a small inventory and prints a report.",
+      "files": [
+        {
+          "path": "inventory.hpp",
+          "role": "The Item struct and the Inventory class declaration."
+        },
+        {
+          "path": "inventory.cpp",
+          "role": "The member functions of Inventory."
+        },
+        {
+          "path": "main.cpp",
+          "role": "Builds an inventory and prints the report."
+        }
+      ],
+      "lessons": [
+        "cpp-classes",
+        "cpp-const",
+        "cpp-containers",
+        "cpp-vocab-types",
+        "cpp-references"
+      ],
+      "lookFor": [
+        "Which accessors hand back a copy, which hand back a pointer into the map, and which can be called on a const object.",
+        "Every place the map is searched, and whether it uses `find` or `operator[]`.",
+        "What `remove` does to the entry when the stock reaches exactly zero."
+      ]
+    },
+    "cpp-s2-ringbuf": {
+      "about": "A header-only ring buffer: a queue with a fixed capacity N that keeps its elements in a `std::array` and wraps around. `push` appends and, when the buffer is full, overwrites the oldest element. `pop_front` hands the oldest element out as a `std::optional`. A nested `const_iterator` walks the elements from oldest to newest. `main.cpp` also defines `Tracked`, a type that counts how often it is copied and moved.",
+      "files": [
+        {
+          "path": "ring.hpp",
+          "role": "The RingBuffer class template and its const_iterator."
+        },
+        {
+          "path": "main.cpp",
+          "role": "The Tracked counting type and a short demonstration."
+        }
+      ],
+      "lessons": [
+        "cpp-class-templates",
+        "cpp-iterators",
+        "cpp-copy",
+        "cpp-move",
+        "cpp-vocab-types"
+      ],
+      "lookFor": [
+        "How a logical position (0 is the oldest) becomes an index into the array.",
+        "What the iterator stores, and what that means after the buffer changes.",
+        "Which special member functions `RingBuffer` declares, and what the compiler therefore writes for it.",
+        "Which of `data_` slots a copy of the buffer touches."
+      ]
+    },
+    "cpp-s2-wordfreq": {
+      "about": "A word-frequency counter. `split_words` cuts a text into words (letters and apostrophes) and returns `std::string_view`s that point into the original text. `top_words` lower-cases each word into an owned `std::string`, counts them in a `std::map`, orders the counts with `std::stable_sort` and a lambda, and keeps the first n. `main.cpp` counts a fixed paragraph.",
+      "files": [
+        {
+          "path": "words.hpp",
+          "role": "The Count struct and the three function declarations."
+        },
+        {
+          "path": "words.cpp",
+          "role": "Splitting, lower-casing and counting."
+        },
+        {
+          "path": "main.cpp",
+          "role": "Counts a fixed paragraph and prints the top four."
+        }
+      ],
+      "lessons": [
+        "cpp-string",
+        "cpp-vector",
+        "cpp-containers",
+        "cpp-algorithms",
+        "cpp-callables",
+        "cpp-lifetime"
+      ],
+      "lookFor": [
+        "What every `string_view` returned by `split_words` points into, and what happens to them when `top_words` returns.",
+        "What order the map iterates in, and how that decides the order of equal counts after `stable_sort`.",
+        "What the lambda compares, and what happens for two entries with the same count.",
+        "How the result is cut down to n entries."
+      ]
+    }
+  }
 }

@@ -1,0 +1,13 @@
+{
+  "id": "cpp-s2-argparse",
+  "language": "cpp",
+  "sizeTier": "small",
+  "build": {
+    "entries": [
+      "main.cpp",
+      "args.cpp"
+    ],
+    "std": "c++23"
+  },
+  "symbols": []
+}

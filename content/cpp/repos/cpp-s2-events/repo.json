@@ -1,0 +1,13 @@
+{
+  "id": "cpp-s2-events",
+  "language": "cpp",
+  "sizeTier": "small",
+  "build": {
+    "entries": [
+      "main.cpp",
+      "event_bus.cpp"
+    ],
+    "std": "c++23"
+  },
+  "symbols": []
+}

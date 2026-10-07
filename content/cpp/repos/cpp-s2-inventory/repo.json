@@ -1,0 +1,13 @@
+{
+  "id": "cpp-s2-inventory",
+  "language": "cpp",
+  "sizeTier": "small",
+  "build": {
+    "entries": [
+      "main.cpp",
+      "inventory.cpp"
+    ],
+    "std": "c++23"
+  },
+  "symbols": []
+}

@@ -1,0 +1,12 @@
+{
+  "id": "cpp-s2-ringbuf",
+  "language": "cpp",
+  "sizeTier": "small",
+  "build": {
+    "entries": [
+      "main.cpp"
+    ],
+    "std": "c++23"
+  },
+  "symbols": []
+}
