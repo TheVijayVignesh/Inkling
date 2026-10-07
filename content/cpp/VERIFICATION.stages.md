@@ -36,10 +36,54 @@ Execution engine: @yowasp/clang@22.0.0-git20542-10 (clang, wasm32-wasip1) (wasm3
 | `cpp-s2-wordfreq-q3` | click_line | execution | symptom reproduced; fixing words.cpp:48 removes it |
 | `cpp-s2-wordfreq-q4` | ordered_trace | execution | steps follow the probed run (332 marks) |
 | `cpp-s2-wordfreq-q5` | mcq | execution | 1 check(s) pass |
+| `cpp-s3-exprcalc` | repo | execution | builds with main.cpp lexer.cpp parser.cpp ast.cpp and runs to exit 0 |
+| `cpp-s3-exprcalc-q1` | ordered_trace | execution | steps follow the probed run (151 marks) |
+| `cpp-s3-exprcalc-q2` | click_line | execution | symptom reproduced; fixing env.hpp:29 removes it |
+| `cpp-s3-exprcalc-q3` | mcq | execution | 1 check(s) pass |
+| `cpp-s3-exprcalc-q4` | multi_select | execution + reasoning | 2 check(s) pass |
+| `cpp-s3-exprcalc-q5` | free_text | rubric evidence | 5 points, each cited |
+| `cpp-s3-exprcalc-q6` | free_text | rubric evidence | 4 points, each cited |
+| `cpp-s3-ini` | repo | execution | builds with main.cpp ini.cpp report.cpp strutil.cpp and runs to exit 0 |
+| `cpp-s3-ini-q1` | ordered_trace | execution | steps follow the probed run (45 marks) |
+| `cpp-s3-ini-q2` | click_line | execution | symptom reproduced; fixing ini.cpp:68 removes it |
+| `cpp-s3-ini-q3` | mcq | execution | 1 check(s) pass |
+| `cpp-s3-ini-q4` | multi_select | execution + reasoning | 1 check(s) pass |
+| `cpp-s3-ini-q5` | free_text | rubric evidence | 5 points, each cited |
+| `cpp-s3-ini-q6` | free_text | rubric evidence | 4 points, each cited |
+| `cpp-s3-jsonlite` | repo | execution | builds with main.cpp json.cpp dump.cpp parser.cpp and runs to exit 0 |
+| `cpp-s3-jsonlite-q1` | ordered_trace | execution | steps follow the probed run (33 marks) |
+| `cpp-s3-jsonlite-q2` | click_line | execution | symptom reproduced; fixing dump.cpp:14 removes it |
+| `cpp-s3-jsonlite-q3` | mcq | execution | 1 check(s) pass |
+| `cpp-s3-jsonlite-q4` | mcq | execution + reasoning | 1 check(s) pass |
+| `cpp-s3-jsonlite-q5` | free_text | rubric evidence | 5 points, each cited |
+| `cpp-s3-jsonlite-q6` | free_text | rubric evidence | 5 points, each cited |
+| `cpp-s3-lrucache` | repo | execution | builds with main.cpp stats.cpp and runs to exit 0 |
+| `cpp-s3-lrucache-q1` | ordered_trace | execution | steps follow the probed run (18 marks) |
+| `cpp-s3-lrucache-q2` | click_line | execution | symptom reproduced; fixing lru_cache.hpp:76 removes it |
+| `cpp-s3-lrucache-q3` | multi_select | execution + reasoning | 1 check(s) pass |
+| `cpp-s3-lrucache-q4` | mcq | execution + reasoning | 1 check(s) pass |
+| `cpp-s3-lrucache-q5` | short_answer | execution | 1 check(s) pass |
+| `cpp-s3-lrucache-q6` | free_text | rubric evidence | 5 points, each cited |
+| `cpp-s3-smallvec` | repo | execution | builds with main.cpp and runs to exit 0 |
+| `cpp-s3-smallvec-q1` | ordered_trace | execution | steps follow the probed run (34 marks) |
+| `cpp-s3-smallvec-q2` | click_line | execution | symptom reproduced; fixing small_vector.hpp:128 removes it |
+| `cpp-s3-smallvec-q3` | mcq | execution + reasoning | 1 check(s) pass |
+| `cpp-s3-smallvec-q4` | mcq | execution | 1 check(s) pass |
+| `cpp-s3-smallvec-q5` | free_text | rubric evidence | 5 points, each cited |
+| `cpp-s3-smallvec-q6` | free_text | rubric evidence | 4 points, each cited |
 
 ## Rubric evidence (free text)
 
 - `cpp-s2-inventory-q5`: inserts: inventory.cpp:38-40 `items_[sku].quantity` on a std::map; see the q2 check (size 3 to 4). · size: q2 check output "0 4 1": quantity 0, size 4, lookup finds the phantom entry. · existing: items_[sku] with an existing key returns the stored Item (add inserts B-10 once). · fix: q3 fix check: using lookup keeps size 3. · const: inventory.hpp:23 declares `int quantity(const std::string& sku);` without const; q1 check shows it does not compile on a const reference.
+- `cpp-s3-exprcalc-q5`: guard: env.hpp:20-35 ScopedBinding: constructor lines 22-25 (previous_ = env_.lookup(name_)), destructor line 29; ast.cpp Let::eval creates the guard as a local variable. · cause: env.hpp:29 `env_.vars_[name_] = previous_.value_or(0.0);` operator[] inserts the key; q2 check output without the fix: the second x evaluates. · shadow: main.cpp sample 5 prints "= 3" (see the run output). · fix: The q2 fix check replaces line 29 with the if/else and gets "19 undefined variable x". · test: The q2 check output is "19 undefined variable x" with the fix.
+- `cpp-s3-exprcalc-q6`: build: CMakeLists.txt:8-13 add_library(exprcalc STATIC lexer.cpp parser.cpp ast.cpp), add_executable(calc main.cpp), target_link_libraries. · stages: main.cpp:9-29 calculate calls lex, parse and eval; parser.hpp:14 parse; ast.hpp factories. · errors: lexer.hpp:9-12 Error; ast.hpp:10 using Value = std::expected<double, Error>; main.cpp prints error.pos. · owners: ast.cpp unique_ptr members; ast.cpp Let::eval creates the guard; env.hpp:20-35.
+- `cpp-s3-ini-q5`: state: ini.cpp:61 `std::string current;`, assigned only in the Section case (ini.cpp:78). · invalid: ini.cpp:84-86 the Invalid case pushes an issue and nothing else; q3 check prints "30 none 1" (timeout found in server, nothing in client, one issue). · valid: ini.cpp:77-80 Section case: current = to_lower(name); doc.sections[current]. · fix: A skip flag set in the Invalid case for a "[" line and cleared in the Section case is the smallest state change. · test: q3 check shows the current behaviour; the fixed behaviour is the expected one by the description.
+- `cpp-s3-ini-q6`: build: CMakeLists.txt:7-12 add_library(ini STATIC ini.cpp report.cpp strutil.cpp), add_executable(ini_demo main.cpp), target_link_libraries. · layers: ini.cpp:3 includes strutil.hpp; report.hpp includes ini.hpp; main.cpp includes ini.hpp and report.hpp. · errors: ini.cpp:84-86 pushes an Issue and the loop continues; main.cpp output lists four issues with line numbers. · views: strutil.hpp:9 trim returns std::string_view; ini.hpp Line holds string_views; ini.cpp:82 and 85 convert to std::string.
+- `cpp-s3-jsonlite-q5`: cause: parser.cpp:57 `if (pos_ > text_.size())`; pos_ only advances over existing characters. · others: parser.cpp:194-219 parse_array returns fail("expected ',' or ']'") at the end of input; main.cpp shows error at 6/5/0/5 for broken inputs. · fix: parser.cpp:50-61: skip_space() runs just before the check, so `pos_ < text_.size()` is true exactly when a non-space character remains. · regress: fail() uses pos_, which after skip_space is 4 for `[1] x`. · neighbour: skip_space() at parser.cpp:55 consumes trailing whitespace, leaving pos_ equal to the size.
+- `cpp-s3-jsonlite-q6`: build: CMakeLists.txt:8-13 add_library(jsonlite json.cpp dump.cpp parser.cpp), add_executable(jsonlite_demo main.cpp), target_link_libraries. · value: json.hpp:55-58 and json.cpp:8-10 (Node holds the variant); json.cpp:17-25 constructors build const nodes. · parse: parser.cpp:261-264 Json::parse; parser.cpp:50-98 parse_document and parse_value. · errors: json.hpp:12-15 ParseError; json.hpp:52 std::expected return type; json.cpp:31-57 neutral accessors. · files: The briefing file list.
+- `cpp-s3-lrucache-q6`: insert: lru_cache.hpp:78-80 push_front, index_.emplace(key, order_.begin()), ++stats_.inserts. · over: lru_cache.hpp:81 while (order_.size() > capacity_ && evict_one()). · scan: lru_cache.hpp:115-126 evict_one scans from end() backwards, skips pins != 0; main.cpp output "pinned e d c" shows a evicted while c is pinned. · allpinned: lru_cache.hpp:125 return false; the while loop at line 81 stops on false. · get: lru_cache.hpp:60-69 find, splice, ++hits; misses at 62-64.
+- `cpp-s3-smallvec-q5`: cause: small_vector.hpp:40-46 operator=(const&) starts with clear(); a probe run printed "0" for the size after `v = v;`. · owner: clear() at small_vector.hpp:41 sets size_ to 0 and destroys the elements that other.begin() and other.end() would then span. · move: small_vector.hpp:48-55 wraps the body in `if (this != &other)`. · fix: A guard line before clear() fixes it; copy-and-swap is the alternative. · test: The probe run also printed 0 for the size of a vector assigned from an empty one, showing that different-object assignment goes through the same path.
+- `cpp-s3-smallvec-q6`: cmake: CMakeLists.txt:8-14 add_library(smallvec INTERFACE), target_include_directories, target_compile_features, add_executable, target_link_libraries. · storage: small_vector.hpp:173-176 data_, size_, capacity_, inline_; allocate at 109-111; grow_and_emplace doubles capacity. · lifetime: small_vector.hpp:62-70 and 139-155 construct_at; 80-83 clear destroys; 57-60 destructor; operators at 21-55. · helpers: tracked.hpp and check.hpp; main.cpp:1-5 includes them and prints their counters.
 
 ## Verified by reasoning (not executable)
 
@@ -47,3 +91,9 @@ Execution engine: @yowasp/clang@22.0.0-git20542-10 (clang, wasm32-wasip1) (wasm3
 - `cpp-s2-events-q2`: event_bus.cpp:8 moves the Handler into the vector; main.cpp captures n by value with init-capture (n = 0), so n is a member of the stored closure. std::function::operator() is const and invokes the stored target, which is not const ([func.wrap.func.inv]). The output "greeting #1" then "#2" shows state persisting.
 - `cpp-s2-events-q5`: event_bus.cpp:8 push_back on entries_ while the range-for in publish (lines 21-26) holds begin/end iterators and a reference `entry`. [vector.modifiers]: if the new size exceeds capacity, all iterators and references are invalidated. publish is const, but the handler calls subscribe on a non-const bus that main owns, so it compiles. Undefined behaviour is not run.
 - `cpp-s2-ringbuf-q3`: ring.hpp:45-54 push(const T&) copy-assigns into data_[tail] (1 copy). The implicitly generated copy constructor of RingBuffer copies std::array<Tracked, 3>, which copies all 3 slots, empty or not (3 copies). Total 4; the full program output is checked above.
+- `cpp-s3-exprcalc-q4`: Statement 1: ast.cpp holds unique_ptr members (NodePtr lhs_, rhs_, operand_, value_, body_). Statement 3: [expr.delete] and [class.dtor]: deleting a derived object through a pointer to a base with a virtual destructor is defined; ast.hpp:15 declares `virtual ~Node() = default;`. Statements 2 and 4 are false and shown by the two compile errors above (Number is in an unnamed namespace in ast.cpp; unique_ptr is move-only).
+- `cpp-s3-ini-q4`: Statement 3 is false: std::string("a=1") is a temporary destroyed at the end of the full expression ([class.temporary]); the views in `line` then dangle, and reading them is undefined behaviour, so it is not run. Statements 1, 2 and 4 are read from ini.cpp:29-57 (views from trim/substr of raw), ini.cpp:82 (std::string copies) and the string-literal reasons at ini.cpp:40, 44, 50, 54 (literals have static storage duration).
+- `cpp-s3-jsonlite-q4`: json.hpp holds only `std::shared_ptr<const Node> node_`; the implicit copy constructor copies the pointer and increments the count. main.cpp prints "shared 1" because copy.fields() and doc.fields() return the same object. Nothing can change through `copy` because the node is const and Json has no mutating member.
+- `cpp-s3-lrucache-q3`: Statement 2 is false: the entry is erased from the list, so p dangles and reading it is undefined behaviour (not run). Statement 4 is false: the map stores list iterators; the value lives in the list node ([list.ops] splice keeps pointers and references valid, [unord.req] rehash does not touch list nodes).
+- `cpp-s3-lrucache-q4`: lru_cache.hpp:24-26 declares the copy operations deleted with a comment; declaring them also suppresses the implicit move operations, which the trait line above shows (000).
+- `cpp-s3-smallvec-q3`: Docs-verified consequence, not run here: a std::vector built with exceptions enabled uses std::move_if_noexcept when it reallocates (cppreference, std::vector::push_back and std::move_if_noexcept), so it would copy SmallVector<Risky, 4>. The runner builds with -fno-exceptions, where libc++ moves, so the build does not show it.

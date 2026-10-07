@@ -1,0 +1,15 @@
+{
+  "id": "cpp-s3-jsonlite",
+  "language": "cpp",
+  "sizeTier": "medium",
+  "build": {
+    "entries": [
+      "main.cpp",
+      "json.cpp",
+      "dump.cpp",
+      "parser.cpp"
+    ],
+    "std": "c++23"
+  },
+  "symbols": []
+}

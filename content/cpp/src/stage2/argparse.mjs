@@ -32,12 +32,12 @@ export default {
       file: 'args.cpp',
       prompt: 'The parser receives these arguments, in order: `-v`, `--level=3`, `in.txt`, `--`, `--output`, `-x`. What result does it produce?',
       choices: [
-        'Level 3, verbose, and three inputs: `in.txt`, `--output` and `-x`.',
+        'Level 3, not verbose, one input `in.txt`.',
         'Level 3, verbose, one input `in.txt`; `--output` then fails with a missing value.',
         'It fails with an unknown flag error for `-x`.',
-        'Level 3, not verbose, one input `in.txt`.',
+        'Level 3, verbose, and three inputs: `in.txt`, `--output` and `-x`.',
       ],
-      answerKey: { correct: 0 },
+      answerKey: { correct: 3 },
       hints: ['Follow what `inputs_only` does to every argument after `--`.'],
       difficulty: 2,
       verify: {

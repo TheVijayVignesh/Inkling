@@ -10636,13 +10636,13 @@
         "file": "args.cpp"
       },
       "choices": [
-        "Level 3, verbose, and three inputs: `in.txt`, `--output` and `-x`.",
+        "Level 3, not verbose, one input `in.txt`.",
         "Level 3, verbose, one input `in.txt`; `--output` then fails with a missing value.",
         "It fails with an unknown flag error for `-x`.",
-        "Level 3, not verbose, one input `in.txt`."
+        "Level 3, verbose, and three inputs: `in.txt`, `--output` and `-x`."
       ],
       "answerKey": {
-        "correct": 0
+        "correct": 3
       },
       "hints": [
         "Follow what `inputs_only` does to every argument after `--`."
@@ -10899,13 +10899,13 @@
         "file": "event_bus.cpp"
       },
       "choices": [
-        "The new entry may make the vector reallocate, which invalidates the references and iterators the loop is using; continuing the loop is undefined behaviour.",
-        "The program deadlocks, because publish already holds the bus.",
         "The new handler is called immediately by the running loop, then once more by the next publish.",
+        "The program deadlocks, because publish already holds the bus.",
+        "The new entry may make the vector reallocate, which invalidates the references and iterators the loop is using; continuing the loop is undefined behaviour.",
         "It does not compile, because publish is a const member function."
       ],
       "answerKey": {
-        "correct": 0
+        "correct": 2
       },
       "hints": [
         "What does `push_back` do to a vector that is at capacity?"
@@ -11247,13 +11247,13 @@
         "file": "words.cpp"
       },
       "choices": [
-        "a, b, c",
         "b, a, c",
+        "c, d, a",
         "a, b, d",
-        "c, d, a"
+        "a, b, c"
       ],
       "answerKey": {
-        "correct": 0
+        "correct": 3
       },
       "hints": [
         "The map iterates in alphabetical order, and a stable sort keeps equal elements in their existing order."
@@ -11375,6 +11375,1130 @@
         "Find where the text of a Count is created, and what `lower` returns."
       ],
       "difficulty": 4
+    },
+    {
+      "id": "cpp-s3-exprcalc-q1",
+      "conceptIds": [
+        "cpp-vocab-types",
+        "cpp-classes"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "List the functions that start while the first sample (an addition with a multiplication) is turned into a tree, in the order each first starts: the entry point, the helper that handles one sample, the tokenizer, the public function that builds the tree, then the parser rules from the top rule down: the top rule, the additive rule, the multiplicative rule, the rule for a leading minus, the exponent rule and the rule that reads a number.",
+      "codeRef": {
+        "repoId": "cpp-s3-exprcalc",
+        "file": "parser.hpp"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "main.cpp",
+            "name": "main"
+          },
+          {
+            "file": "main.cpp",
+            "name": "calculate"
+          },
+          {
+            "file": "lexer.cpp",
+            "name": "lex"
+          },
+          {
+            "file": "parser.cpp",
+            "name": "parse"
+          },
+          {
+            "file": "parser.cpp",
+            "name": "expression"
+          },
+          {
+            "file": "parser.cpp",
+            "name": "sum"
+          },
+          {
+            "file": "parser.cpp",
+            "name": "term"
+          },
+          {
+            "file": "parser.cpp",
+            "name": "unary"
+          },
+          {
+            "file": "parser.cpp",
+            "name": "power"
+          },
+          {
+            "file": "parser.cpp",
+            "name": "atom"
+          }
+        ]
+      },
+      "hints": [
+        "Each rule first calls the next-tighter rule before it looks for its own operator."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s3-exprcalc-q2",
+      "conceptIds": [
+        "cpp-raii",
+        "cpp-classes"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "The text `(let x = 1 in x) + x` should fail, because x only exists inside the `let`. It evaluates to 1 instead: the name stays alive after its scope ends. Click the line that causes it.",
+      "codeRef": {
+        "repoId": "cpp-s3-exprcalc",
+        "file": "main.cpp"
+      },
+      "answerKey": {
+        "file": "env.hpp",
+        "range": [
+          29,
+          29
+        ]
+      },
+      "hints": [
+        "The constructor remembers what the name was before. What should the destructor do when it was not bound before?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s3-exprcalc-q3",
+      "conceptIds": [
+        "cpp-vocab-types"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "What does the program print after the arrow for the input `-2 ^ 2`?",
+      "codeRef": {
+        "repoId": "cpp-s3-exprcalc",
+        "file": "parser.cpp"
+      },
+      "choices": [
+        "(^ (neg 2) 2) = 4",
+        "(neg 2) = -2",
+        "(neg (^ 2 2)) = -4",
+        "error at 0: unexpected character '-'"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Which rule is called first for a leading minus, and what does it call for its operand?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s3-exprcalc-q4",
+      "conceptIds": [
+        "cpp-smart-pointers",
+        "cpp-virtual",
+        "cpp-headers-odr"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements about the tree are true? Select all that apply.",
+      "codeRef": {
+        "repoId": "cpp-s3-exprcalc",
+        "file": "ast.hpp"
+      },
+      "choices": [
+        "Each node owns its children through unique_ptr, so destroying the root destroys the whole tree.",
+        "The classes Number and Binary can be used directly by main.cpp.",
+        "Because Node has a virtual destructor, destroying a derived node through a NodePtr runs the derived destructor.",
+        "Copying a NodePtr copies the whole subtree."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [
+        "Check where the concrete classes are defined and which operations std::unique_ptr allows."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s3-exprcalc-q5",
+      "conceptIds": [
+        "cpp-raii",
+        "cpp-lifetime"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Explain the root cause of the bug where a name bound by `let` is still visible after the `let` ends. Use the words owner and lifetime for the guard object, say why shadowing, as in `let x = 1 in (let x = 2 in x) + x`, still gives the right answer, give the smallest fix, and describe a regression test with its expected result and a neighbouring case that must not change.",
+      "codeRef": {
+        "repoId": "cpp-s3-exprcalc",
+        "file": "env.hpp"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "guard",
+          "point": "ScopedBinding is a guard object whose lifetime is the body of the let: the constructor saves the previous state with lookup and binds the name; the destructor is the only place the name is released.",
+          "weight": 2
+        },
+        {
+          "id": "cause",
+          "point": "The destructor assigns `previous_.value_or(0.0)` to the map, so when there was no previous value the name is left bound to 0 instead of being removed.",
+          "weight": 3
+        },
+        {
+          "id": "shadow",
+          "point": "When the name already had a value, previous_ holds it and the destructor writes it back, so the shadowing case still gives the correct result (3).",
+          "weight": 2
+        },
+        {
+          "id": "fix",
+          "point": "In the destructor, restore *previous_ if it has a value, otherwise erase the name from the map.",
+          "weight": 2
+        },
+        {
+          "id": "test",
+          "point": "A test that evaluates `(let x = 1 in x) + x` and expects the error \"undefined variable x\" at position 19; the neighbour `let x = 1 in (let x = 2 in x) + x` must still evaluate to 3.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "explain-file"
+    },
+    {
+      "id": "cpp-s3-exprcalc-q6",
+      "conceptIds": [
+        "cpp-cmake",
+        "cpp-vocab-types",
+        "cpp-raii"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Summarise this project for a new teammate: how it is built, the stages an input goes through and which file holds each, how errors are reported, and who owns the tree and the variable scopes.",
+      "codeRef": {
+        "repoId": "cpp-s3-exprcalc",
+        "file": "parser.hpp"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "build",
+          "point": "CMakeLists.txt builds a static library `exprcalc` from lexer.cpp, parser.cpp and ast.cpp, and a `calc` executable from main.cpp that links it.",
+          "weight": 2
+        },
+        {
+          "id": "stages",
+          "point": "Text goes through lex (lexer.cpp), parse (parser.cpp, building nodes from ast.cpp) and eval on the root node, driven from main.cpp.",
+          "weight": 3
+        },
+        {
+          "id": "errors",
+          "point": "No exceptions: every stage returns std::expected with an Error holding a position and a message; main prints the position.",
+          "weight": 2
+        },
+        {
+          "id": "owners",
+          "point": "Nodes own their children through unique_ptr (the parser moves them into new nodes); Let uses an RAII ScopedBinding to give a name a scope.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 3,
+      "task": "codebase-summary"
+    },
+    {
+      "id": "cpp-s3-ini-q1",
+      "conceptIds": [
+        "cpp-string",
+        "cpp-containers"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "List the functions that start while the sample is read and reported, in the order each first starts: the entry point, the function that handles the whole text, the one that examines one line, the whitespace helper, the case helper, the summary formatter and the issue formatter.",
+      "codeRef": {
+        "repoId": "cpp-s3-ini",
+        "file": "ini.hpp"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "main.cpp",
+            "name": "main"
+          },
+          {
+            "file": "ini.cpp",
+            "name": "parse"
+          },
+          {
+            "file": "ini.cpp",
+            "name": "classify"
+          },
+          {
+            "file": "strutil.cpp",
+            "name": "trim"
+          },
+          {
+            "file": "strutil.cpp",
+            "name": "to_lower"
+          },
+          {
+            "file": "report.cpp",
+            "name": "summarize"
+          },
+          {
+            "file": "report.cpp",
+            "name": "format_issue"
+          }
+        ]
+      },
+      "hints": [
+        "The case helper first runs when a section header is stored."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s3-ini-q2",
+      "conceptIds": [
+        "cpp-string",
+        "cpp-vocab-types"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "A settings text that does not end with a newline loses the last character of its final line: `port=8080` is stored as `808`. Click the line that causes it.",
+      "codeRef": {
+        "repoId": "cpp-s3-ini",
+        "file": "ini.hpp"
+      },
+      "answerKey": {
+        "file": "ini.cpp",
+        "range": [
+          68,
+          68
+        ]
+      },
+      "hints": [
+        "When there is no newline, `find` returns `npos`. What should the end of the last line be then?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s3-ini-q3",
+      "conceptIds": [
+        "cpp-containers",
+        "cpp-vocab-types"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "In the sample, the header `[client` is missing its closing bracket, and the next line is `timeout = 30`. Where is `timeout` stored, and what does the lookup of section `client`, key `timeout` print?",
+      "codeRef": {
+        "repoId": "cpp-s3-ini",
+        "file": "main.cpp"
+      },
+      "choices": [
+        "In section client; the lookup prints 30.",
+        "In section server, because the broken header did not change the current section; the lookup prints none.",
+        "In the global section; the lookup prints none.",
+        "Nowhere, because an invalid line stops the parse; the lookup prints none."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Find which line kinds assign to `current`."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s3-ini-q4",
+      "conceptIds": [
+        "cpp-lifetime",
+        "cpp-string"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements about the string views in this library are true? Select all that apply.",
+      "codeRef": {
+        "repoId": "cpp-s3-ini",
+        "file": "ini.hpp"
+      },
+      "choices": [
+        "The `name` and `value` of a `Line` point into the text that was passed to `classify`.",
+        "A `Document` returned by `parse` stays valid after the input text is destroyed, because it stores `std::string` copies.",
+        "After `Line line = classify(std::string(\"a=1\"));` the views in `line` are still valid on the next statement.",
+        "The `value` of an Invalid line, the reason text, points at a string literal, so it survives even when the input text is gone."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "A temporary `std::string` ends at the end of the full expression that created it."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s3-ini-q5",
+      "conceptIds": [
+        "cpp-containers",
+        "cpp-lifetime",
+        "cpp-vocab-types"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "After a broken section header, the keys that follow it are stored in the wrong section and the header is reported as an issue. Explain the root cause in the parse function using its state, say why a correct header does not have this problem, describe the smallest fix in words, and describe a regression test with a neighbouring case whose result must not change.",
+      "codeRef": {
+        "repoId": "cpp-s3-ini",
+        "file": "ini.cpp"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "state",
+          "point": "parse keeps `current`, the name of the section that pairs are stored in; it is only assigned in the Section case.",
+          "weight": 3
+        },
+        {
+          "id": "invalid",
+          "point": "An Invalid line (the broken header) only records an Issue and leaves `current` unchanged, so the following pairs go into the previous section.",
+          "weight": 3
+        },
+        {
+          "id": "valid",
+          "point": "A correct header takes the Section case, which assigns `current` and creates the section, so its keys land in the right place.",
+          "weight": 1
+        },
+        {
+          "id": "fix",
+          "point": "On an invalid header, stop storing pairs until the next valid header (a skip flag or a state that discards pairs); the invalid line still reports its issue.",
+          "weight": 2
+        },
+        {
+          "id": "test",
+          "point": "A test: text `[a]\\nx=1\\n[b\\ny=2\\n` must have no `y` in section a and one issue at line 3; a neighbour `[a]\\nx=1\\n[b]\\ny=2\\n` must still store y in b.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "explain-file"
+    },
+    {
+      "id": "cpp-s3-ini-q6",
+      "conceptIds": [
+        "cpp-cmake",
+        "cpp-headers-odr",
+        "cpp-string"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Summarise this project for a new teammate: how it is built, how the files depend on each other, how bad input is handled, and which functions return views and which return owned strings.",
+      "codeRef": {
+        "repoId": "cpp-s3-ini",
+        "file": "ini.hpp"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "build",
+          "point": "CMakeLists.txt builds a static library `ini` from ini.cpp, report.cpp and strutil.cpp, and an `ini_demo` executable from main.cpp that links it.",
+          "weight": 2
+        },
+        {
+          "id": "layers",
+          "point": "strutil is the bottom layer; ini.cpp uses it; report.cpp formats Document and Issue from ini.hpp; main.cpp uses ini and report.",
+          "weight": 2
+        },
+        {
+          "id": "errors",
+          "point": "Bad lines do not stop the parse: each becomes an Issue with a 1-based line number and a reason, and parsing continues.",
+          "weight": 3
+        },
+        {
+          "id": "views",
+          "point": "trim and classify return views into their input; Document, the stored names and values, and Issue messages are owned std::string copies.",
+          "weight": 3
+        }
+      ],
+      "hints": [],
+      "difficulty": 3,
+      "task": "codebase-summary"
+    },
+    {
+      "id": "cpp-s3-jsonlite-q1",
+      "conceptIds": [
+        "cpp-vocab-types",
+        "cpp-containers"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "List the functions that start while the sample document is parsed and then printed, in the order each first starts: the entry point, the library function that takes the text, the parser function that handles the whole document, the ones that read an object, a string, an array, a number and a literal, and finally the serialiser.",
+      "codeRef": {
+        "repoId": "cpp-s3-jsonlite",
+        "file": "json.hpp"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "main.cpp",
+            "name": "main"
+          },
+          {
+            "file": "parser.cpp",
+            "name": "parse"
+          },
+          {
+            "file": "parser.cpp",
+            "name": "parse_document"
+          },
+          {
+            "file": "parser.cpp",
+            "name": "parse_object"
+          },
+          {
+            "file": "parser.cpp",
+            "name": "parse_string"
+          },
+          {
+            "file": "parser.cpp",
+            "name": "parse_array"
+          },
+          {
+            "file": "parser.cpp",
+            "name": "parse_number"
+          },
+          {
+            "file": "parser.cpp",
+            "name": "parse_literal"
+          },
+          {
+            "file": "dump.cpp",
+            "name": "dump"
+          }
+        ]
+      },
+      "hints": [
+        "The text is an object whose first key is a string, then a string value, then an array."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s3-jsonlite-q2",
+      "conceptIds": [
+        "cpp-string",
+        "cpp-streams"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "A string containing a backslash is parsed and printed again. The printed text has lost a backslash, so it is no longer the same JSON. Click the line that causes it.",
+      "codeRef": {
+        "repoId": "cpp-s3-jsonlite",
+        "file": "json.hpp"
+      },
+      "answerKey": {
+        "file": "dump.cpp",
+        "range": [
+          14,
+          14
+        ]
+      },
+      "hints": [
+        "What does the C++ literal `\"\\\\\"` contain, and what does JSON need for one backslash?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s3-jsonlite-q3",
+      "conceptIds": [
+        "cpp-vocab-types",
+        "cpp-string"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "The document `{\"a\": [1, 2,]}` is parsed. What does the result report?",
+      "codeRef": {
+        "repoId": "cpp-s3-jsonlite",
+        "file": "main.cpp"
+      },
+      "choices": [
+        "error at 12: unexpected character",
+        "error at 11: expected ',' or ']'",
+        "error at 13: unexpected end of input",
+        "No error: the trailing comma is accepted and the array holds 1 and 2."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "After a comma the array parser asks for another value. Count the offset of the character that value starts at."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s3-jsonlite-q4",
+      "conceptIds": [
+        "cpp-smart-pointers",
+        "cpp-vocab-types"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "What does `const Json copy = doc;` do when `doc` holds an array of a million numbers?",
+      "codeRef": {
+        "repoId": "cpp-s3-jsonlite",
+        "file": "json.cpp"
+      },
+      "choices": [
+        "It copies the million elements into a new array, so the two values are independent.",
+        "It moves the elements, so `doc` becomes null.",
+        "It copies a shared_ptr to the same const node, so no element is copied and both values show the same data.",
+        "It copies the shared_ptr, and a later change through `copy` is visible through `doc`."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Look at the only data member of `Json`, and at the word `const` in its type."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s3-jsonlite-q5",
+      "conceptIds": [
+        "cpp-vocab-types",
+        "cpp-lifetime"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "The text `[1] x` is parsed and the result is the array `[1]`, with no error, although `x` follows it. Explain the root cause in the function that handles the whole document, say why a broken array such as `[1,` is still rejected, give the smallest fix, and describe a regression test: its input, the expected result, and a neighbouring input whose result must not change.",
+      "codeRef": {
+        "repoId": "cpp-s3-jsonlite",
+        "file": "parser.cpp"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "cause",
+          "point": "The trailing-text check compares `pos_ > text_.size()`; `pos_` never exceeds the size, so the condition is never true and trailing characters are never reported.",
+          "weight": 3
+        },
+        {
+          "id": "others",
+          "point": "Errors inside the value are reported by the value-level parse functions as they run; the document check only concerns what follows a complete value, so `[1,` is still rejected.",
+          "weight": 1
+        },
+        {
+          "id": "fix",
+          "point": "Compare with `<` (or use `!at_end()`) so that any remaining character after skip_space returns the error.",
+          "weight": 2
+        },
+        {
+          "id": "regress",
+          "point": "A test that parses `[1] x` and expects an error at offset 4 (\"unexpected trailing characters\").",
+          "weight": 2
+        },
+        {
+          "id": "neighbour",
+          "point": "A neighbouring case that must stay accepted: `[1]` or `[1]  ` (trailing whitespace is skipped before the check).",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 4,
+      "task": "explain-file"
+    },
+    {
+      "id": "cpp-s3-jsonlite-q6",
+      "conceptIds": [
+        "cpp-cmake",
+        "cpp-vocab-types",
+        "cpp-smart-pointers"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Write a short summary of this library for a new teammate: how the project is built, what a `Json` value is and what copying it means, how text becomes a value and how a failure is reported, and which file to open for each job.",
+      "codeRef": {
+        "repoId": "cpp-s3-jsonlite",
+        "file": "json.hpp"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "build",
+          "point": "CMakeLists.txt builds a static `jsonlite` library from json.cpp, dump.cpp and parser.cpp, plus a `jsonlite_demo` executable from main.cpp that links it; C++23 with warnings on.",
+          "weight": 2
+        },
+        {
+          "id": "value",
+          "point": "Json is an immutable value: one shared_ptr to a const Node holding a std::variant; copies share the node.",
+          "weight": 3
+        },
+        {
+          "id": "parse",
+          "point": "Json::parse creates a Parser over a borrowed string_view and runs a recursive descent (document, value, array/object/string/number/literal).",
+          "weight": 2
+        },
+        {
+          "id": "errors",
+          "point": "Failures are values: std::expected<Json, ParseError> with an offset and message, not exceptions; accessors return neutral values on a type mismatch.",
+          "weight": 2
+        },
+        {
+          "id": "files",
+          "point": "A file map: json.hpp (API), json.cpp (node and accessors), dump.cpp (serialising), parser.hpp/.cpp (parsing), main.cpp (demo).",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 3,
+      "task": "codebase-summary"
+    },
+    {
+      "id": "cpp-s3-lrucache-q1",
+      "conceptIds": [
+        "cpp-class-templates",
+        "cpp-raii"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "List the functions that start in the scenario, in the order each first starts: the entry point, the function that stores a value, the one that looks one up, the one that removes the least recent unprotected entry, the one that lists keys in recency order, the one that protects an entry from eviction, the one that reports how many protections an entry has, and the statistics formatter.",
+      "codeRef": {
+        "repoId": "cpp-s3-lrucache",
+        "file": "main.cpp"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "main.cpp",
+            "name": "main"
+          },
+          {
+            "file": "lru_cache.hpp",
+            "name": "put"
+          },
+          {
+            "file": "lru_cache.hpp",
+            "name": "get"
+          },
+          {
+            "file": "lru_cache.hpp",
+            "name": "evict_one"
+          },
+          {
+            "file": "lru_cache.hpp",
+            "name": "keys_by_recency"
+          },
+          {
+            "file": "lru_cache.hpp",
+            "name": "pin"
+          },
+          {
+            "file": "lru_cache.hpp",
+            "name": "pin_count"
+          },
+          {
+            "file": "stats.cpp",
+            "name": "describe"
+          }
+        ]
+      },
+      "hints": [
+        "The first eviction happens when the fourth key is stored."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s3-lrucache-q2",
+      "conceptIds": [
+        "cpp-containers",
+        "cpp-iterators"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "A cache of capacity 2 holds a and b. The value of a is overwritten, then a third key is stored. The cache drops a, although a was just used, and keeps b. Click the line that causes it.",
+      "codeRef": {
+        "repoId": "cpp-s3-lrucache",
+        "file": "main.cpp"
+      },
+      "answerKey": {
+        "file": "lru_cache.hpp",
+        "range": [
+          75,
+          76
+        ]
+      },
+      "hints": [
+        "Compare what a lookup hit does to the list with what overwriting an existing key does."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s3-lrucache-q3",
+      "conceptIds": [
+        "cpp-lifetime",
+        "cpp-iterators",
+        "cpp-containers"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "A caller keeps `const int* p = cache.get(\"a\");` Which statements are true? Select all that apply.",
+      "codeRef": {
+        "repoId": "cpp-s3-lrucache",
+        "file": "lru_cache.hpp"
+      },
+      "choices": [
+        "p is still valid after further lookups of other keys, because a splice relinks list nodes without moving them.",
+        "p is still valid after a store of a new key that evicts the entry for \"a\".",
+        "p is still valid after more stores while a Pin on \"a\" exists, because a pinned entry is never evicted.",
+        "p points into the unordered_map, so it is invalidated when the map rehashes."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [
+        "Find the container that owns the value, then ask which operations destroy its node."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s3-lrucache-q4",
+      "conceptIds": [
+        "cpp-copy",
+        "cpp-iterators",
+        "cpp-class-templates"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "The copy constructor and copy assignment of `LruCache` are deleted. What is the reason?",
+      "codeRef": {
+        "repoId": "cpp-s3-lrucache",
+        "file": "lru_cache.hpp"
+      },
+      "choices": [
+        "Copying a std::list is not allowed.",
+        "Deleting the copy operations makes the class faster.",
+        "The class has a user-declared destructor.",
+        "A copy would duplicate the unordered_map, whose iterators would still refer to the original's list, so the copy would hold iterators into another object's nodes."
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "What does `index_` store as its mapped value?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s3-lrucache-q5",
+      "conceptIds": [
+        "cpp-move",
+        "cpp-raii"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "Code pins the key \"c\", then moves that Pin into a second Pin object and keeps the second one. What is the pin count of \"c\" while the second Pin lives, and what is it after the second Pin goes out of scope? Write the two numbers separated by a space.",
+      "codeRef": {
+        "repoId": "cpp-s3-lrucache",
+        "file": "lru_cache.hpp"
+      },
+      "answerKey": {
+        "accept": [
+          "1 0"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "What does the move constructor do to the source Pin?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s3-lrucache-q6",
+      "conceptIds": [
+        "cpp-containers",
+        "cpp-raii",
+        "cpp-iterators"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Follow what happens to the list, the map and the statistics when a new key is stored into a full cache whose least recently used entry is pinned. Say which entry is evicted, what happens if every entry is pinned, and how a later lookup changes the order.",
+      "codeRef": {
+        "repoId": "cpp-s3-lrucache",
+        "file": "main.cpp"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "insert",
+          "point": "put pushes the new entry to the front of the list and adds an index entry holding the list iterator of that entry; the insert counter grows.",
+          "weight": 2
+        },
+        {
+          "id": "over",
+          "point": "While the list is larger than the capacity, put calls evict_one.",
+          "weight": 1
+        },
+        {
+          "id": "scan",
+          "point": "evict_one walks the list from the back and removes the first entry whose pin count is zero, erasing it from the map by key and from the list; the eviction counter grows. With the least recent entry pinned, the next older unpinned entry is removed.",
+          "weight": 3
+        },
+        {
+          "id": "allpinned",
+          "point": "If every entry is pinned, evict_one returns false, the loop ends, and the cache temporarily holds more than its capacity.",
+          "weight": 2
+        },
+        {
+          "id": "get",
+          "point": "get finds the iterator in the map, splices that node to the front of the list (no copy, iterators stay valid) and counts a hit; a miss only counts a miss.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 4,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "main.cpp",
+          "name": "main"
+        },
+        {
+          "file": "lru_cache.hpp",
+          "name": "put"
+        },
+        {
+          "file": "lru_cache.hpp",
+          "name": "evict_one"
+        },
+        {
+          "file": "lru_cache.hpp",
+          "name": "get"
+        }
+      ]
+    },
+    {
+      "id": "cpp-s3-smallvec-q1",
+      "conceptIds": [
+        "cpp-class-templates",
+        "cpp-object-model"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "List the functions that start in the first part of the scenario, in the order each first starts: the entry point, the two levels that append an element, the function that grows when full, the raw allocator, the capacity-reserving function that the copy needs, the function that moves elements to a bigger block, and the function that steals or moves another vector's contents.",
+      "codeRef": {
+        "repoId": "cpp-s3-smallvec",
+        "file": "main.cpp"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "main.cpp",
+            "name": "main"
+          },
+          {
+            "file": "small_vector.hpp",
+            "name": "push_back"
+          },
+          {
+            "file": "small_vector.hpp",
+            "name": "emplace_back"
+          },
+          {
+            "file": "small_vector.hpp",
+            "name": "grow_and_emplace"
+          },
+          {
+            "file": "small_vector.hpp",
+            "name": "allocate"
+          },
+          {
+            "file": "small_vector.hpp",
+            "name": "reserve"
+          },
+          {
+            "file": "small_vector.hpp",
+            "name": "relocate"
+          },
+          {
+            "file": "small_vector.hpp",
+            "name": "take"
+          }
+        ]
+      },
+      "hints": [
+        "The fifth push does not fit in the four inline slots."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s3-smallvec-q2",
+      "conceptIds": [
+        "cpp-move",
+        "cpp-exception-safety"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "An element type has a move constructor that is not noexcept, and a copy constructor. When a vector of it is asked for more room with an explicit capacity, its elements are moved to the new block instead of copied, although the other growth path copies them. Click the line that causes it.",
+      "codeRef": {
+        "repoId": "cpp-s3-smallvec",
+        "file": "main.cpp"
+      },
+      "answerKey": {
+        "file": "small_vector.hpp",
+        "range": [
+          128,
+          128
+        ]
+      },
+      "hints": [
+        "One growth path wraps the element in a function that chooses between copying and moving."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s3-smallvec-q3",
+      "conceptIds": [
+        "cpp-move",
+        "cpp-class-templates",
+        "cpp-exception-safety"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "What does `std::is_nothrow_move_constructible_v<SmallVector<Risky, 4>>` evaluate to, and what decides it?",
+      "codeRef": {
+        "repoId": "cpp-s3-smallvec",
+        "file": "small_vector.hpp"
+      },
+      "choices": [
+        "true: the move constructor of a class template is always noexcept.",
+        "false: the move constructor is declared noexcept(std::is_nothrow_move_constructible_v<T>), and the move constructor of Risky can throw.",
+        "true: the constructor only steals pointers, which cannot throw.",
+        "false: SmallVector has no move constructor, only a copy constructor."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Read the exception specification on the move constructor and on take."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "cpp-s3-smallvec-q4",
+      "conceptIds": [
+        "cpp-lifetime",
+        "cpp-class-templates"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "A full vector is asked to append a reference to one of its own elements, as in `v.push_back(v[0])`. Why does the growing function construct the new element before it moves the old ones?",
+      "codeRef": {
+        "repoId": "cpp-s3-smallvec",
+        "file": "main.cpp"
+      },
+      "choices": [
+        "Constructing first is faster, because the new slot is cold.",
+        "It avoids calling the destructor of the moved-from elements.",
+        "The standard requires a vector to construct elements in reverse order.",
+        "The argument may refer to an element of the old block. The old block is destroyed and freed after the move, so the new element has to be built from it first."
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Where does `v[0]` live while the new block is being filled?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s3-smallvec-q5",
+      "conceptIds": [
+        "cpp-copy",
+        "cpp-lifetime"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "After `v = v;` a vector that held three elements is empty. Explain the root cause in the owner and lifetime terms of this class, say why `v = std::move(v);` does not have the same problem, give the smallest fix, and describe a regression test with a neighbouring case that must not change.",
+      "codeRef": {
+        "repoId": "cpp-s3-smallvec",
+        "file": "small_vector.hpp"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "cause",
+          "point": "Copy assignment calls clear() first; when other is the same object, its elements are destroyed and its size is zero, so the copy that follows copies nothing and the vector ends empty.",
+          "weight": 3
+        },
+        {
+          "id": "owner",
+          "point": "The source and the destination are the same owner of the same storage; the function destroys the source before reading it (an aliasing problem).",
+          "weight": 2
+        },
+        {
+          "id": "move",
+          "point": "The move assignment starts with `if (this != &other)`, so a self-move does nothing.",
+          "weight": 1
+        },
+        {
+          "id": "fix",
+          "point": "Return early when `this == &other` (or copy into a temporary and swap).",
+          "weight": 2
+        },
+        {
+          "id": "test",
+          "point": "Test: a vector with 1, 2, 3 assigned to itself keeps size 3 and the same values; neighbour: assigning a different vector still replaces the contents.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "explain-file"
+    },
+    {
+      "id": "cpp-s3-smallvec-q6",
+      "conceptIds": [
+        "cpp-cmake",
+        "cpp-class-templates",
+        "cpp-headers-odr"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Summarise this project for a new teammate: how it is built and what kind of CMake target the library is, how the storage of a SmallVector works, how elements are created and ended, and what the other two headers are for.",
+      "codeRef": {
+        "repoId": "cpp-s3-smallvec",
+        "file": "small_vector.hpp"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "cmake",
+          "point": "CMakeLists.txt declares an INTERFACE library (header-only: include directory and C++23 feature, no sources) and a smallvec_demo executable from main.cpp that links it.",
+          "weight": 2
+        },
+        {
+          "id": "storage",
+          "point": "Up to N elements live in an aligned byte array inside the object; beyond that the data pointer points to a heap block from operator new, and capacity doubles.",
+          "weight": 3
+        },
+        {
+          "id": "lifetime",
+          "point": "Elements are created with construct_at and ended with destroy/destroy_at; the destructor ends the elements and frees the block; copy, move and destructor are all user-defined (rule of five).",
+          "weight": 3
+        },
+        {
+          "id": "helpers",
+          "point": "tracked.hpp counts copies, moves and live objects, with a Safe and a Risky (throwing move) variant; check.hpp is a counting CHECK macro; main.cpp uses both.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 3,
+      "task": "codebase-summary"
     }
   ],
   "issues": [],
@@ -11383,7 +12507,12 @@
     "cpp-s2-events",
     "cpp-s2-inventory",
     "cpp-s2-ringbuf",
-    "cpp-s2-wordfreq"
+    "cpp-s2-wordfreq",
+    "cpp-s3-exprcalc",
+    "cpp-s3-ini",
+    "cpp-s3-jsonlite",
+    "cpp-s3-lrucache",
+    "cpp-s3-smallvec"
   ],
   "chapters": [
     {
@@ -11577,6 +12706,228 @@
         "What order the map iterates in, and how that decides the order of equal counts after `stable_sort`.",
         "What the lambda compares, and what happens for two entries with the same count.",
         "How the result is cut down to n entries."
+      ]
+    },
+    "cpp-s3-exprcalc": {
+      "about": "A small calculator. `lex` turns text into tokens (an `enum class TokenKind` plus text, number and position). `parse` is a recursive-descent parser with one function per grammar rule, from `let ... in ...` at the top down to numbers, names and parentheses; it builds a tree of `Node` objects owned through `std::unique_ptr`. Each node can `eval` itself against an `Environment` and `show` itself in prefix form. `let` binds a name with an RAII `ScopedBinding` that is meant to restore the previous state of the name when the `let` body ends. Every stage returns `std::expected` with an `Error` that carries the source position. `main.cpp` runs nine sample inputs.",
+      "files": [
+        {
+          "path": "lexer.hpp",
+          "role": "Error, TokenKind, Token and the lex declaration."
+        },
+        {
+          "path": "lexer.cpp",
+          "role": "The tokenizer."
+        },
+        {
+          "path": "env.hpp",
+          "role": "Environment and its RAII ScopedBinding."
+        },
+        {
+          "path": "ast.hpp",
+          "role": "The Node interface and the make_* factory declarations."
+        },
+        {
+          "path": "ast.cpp",
+          "role": "The concrete node classes, hidden in an unnamed namespace."
+        },
+        {
+          "path": "parser.hpp",
+          "role": "The grammar as a comment and the parse declaration."
+        },
+        {
+          "path": "parser.cpp",
+          "role": "The recursive-descent Parser class."
+        },
+        {
+          "path": "main.cpp",
+          "role": "Runs nine sample inputs through lex, parse and eval."
+        }
+      ],
+      "lessons": [
+        "cpp-raii",
+        "cpp-smart-pointers",
+        "cpp-virtual",
+        "cpp-vocab-types",
+        "cpp-classes",
+        "cpp-headers-odr",
+        "cpp-cmake"
+      ],
+      "lookFor": [
+        "Read `CMakeLists.txt` and `parser.hpp` first: the targets, and the grammar in the comment.",
+        "Which parser function calls which, and how precedence and associativity of `^` and unary minus come from that call order.",
+        "Who owns each node, and how ownership moves when a binary node is built.",
+        "What `ScopedBinding` records in its constructor and what its destructor is meant to do.",
+        "How an error from deep inside travels back to `main` without exceptions."
+      ]
+    },
+    "cpp-s3-ini": {
+      "about": "A parser for INI-style settings that keeps going after a bad line and reports each problem with its line number. `classify` looks at one line and says whether it is blank, a comment, a `[section]`, a `key = value` pair or invalid; its results are `string_view`s into the line. `parse` walks the text line by line, lower-cases names, stores pairs in a `map` of sections and collects `Issue`s. `report` formats the issues and a per-section summary, and `strutil` holds the string helpers. `main.cpp` parses a sample with four bad lines.",
+      "files": [
+        {
+          "path": "strutil.hpp",
+          "role": "Declarations of trim, to_lower and starts_with."
+        },
+        {
+          "path": "strutil.cpp",
+          "role": "The string helpers; trim returns a view."
+        },
+        {
+          "path": "ini.hpp",
+          "role": "Line, Issue and Document, plus classify and parse."
+        },
+        {
+          "path": "ini.cpp",
+          "role": "Line classification, Document lookups and the line-by-line parse."
+        },
+        {
+          "path": "report.hpp",
+          "role": "Declarations of format_issue and summarize."
+        },
+        {
+          "path": "report.cpp",
+          "role": "Formats issues and the per-section summary."
+        },
+        {
+          "path": "main.cpp",
+          "role": "Parses a sample with four bad lines and prints the results."
+        }
+      ],
+      "lessons": [
+        "cpp-string",
+        "cpp-containers",
+        "cpp-lifetime",
+        "cpp-vocab-types",
+        "cpp-headers-odr",
+        "cpp-cmake",
+        "cpp-streams"
+      ],
+      "lookFor": [
+        "Read `CMakeLists.txt` first: what is the library, what is the executable, and which source files does each take.",
+        "Which functions return views and which return owned strings, and what each view points into.",
+        "What state `parse` carries from one line to the next, and which line kinds change it.",
+        "How each kind of invalid line is reported, and what `parse` does after reporting it."
+      ]
+    },
+    "cpp-s3-jsonlite": {
+      "about": "A small JSON library. `Json` is an immutable value: it holds one `shared_ptr<const Node>` whose node is a `std::variant` of null, bool, number, string, array and object, so copies are cheap and share the node. Typed accessors return a neutral value on a type mismatch, and `operator[]` returns a shared null for a missing index or key. `Json::parse` runs a recursive-descent `Parser` over a borrowed `string_view` and returns `std::expected<Json, ParseError>`, where the error carries the offset of the problem. `dump` turns a value back into text. `main.cpp` parses a document, prints it, copies it and parses four broken inputs. `CMakeLists.txt` builds a library and a demo executable.",
+      "files": [
+        {
+          "path": "json.hpp",
+          "role": "The Json value type, ParseError and the public API."
+        },
+        {
+          "path": "json.cpp",
+          "role": "The shared node, constructors, accessors and equality."
+        },
+        {
+          "path": "dump.cpp",
+          "role": "Json::dump and string escaping."
+        },
+        {
+          "path": "parser.hpp",
+          "role": "The Parser class declaration."
+        },
+        {
+          "path": "parser.cpp",
+          "role": "The recursive-descent parser and Json::parse."
+        },
+        {
+          "path": "main.cpp",
+          "role": "A demonstration: parse, print, copy, and four parse errors."
+        }
+      ],
+      "lessons": [
+        "cpp-vocab-types",
+        "cpp-smart-pointers",
+        "cpp-containers",
+        "cpp-lifetime",
+        "cpp-conversions",
+        "cpp-string",
+        "cpp-cmake"
+      ],
+      "lookFor": [
+        "Start with `CMakeLists.txt` and `json.hpp`: which targets exist, and what the public API promises.",
+        "What a copy of `Json` copies, and why the node is `const`.",
+        "The chain of parser functions from `Json::parse` to the leaves, and which ones call each other.",
+        "How an error travels from a deep call back to `main`, and what `std::expected` replaces here.",
+        "Every place text is turned into characters (parse_string) and back (write_escaped)."
+      ]
+    },
+    "cpp-s3-lrucache": {
+      "about": "A least-recently-used cache. `LruCache<K, V>` keeps its entries in a `std::list`, most recently used first, and a `std::unordered_map` from key to list iterator for fast lookup. `get` moves a hit to the front with `splice`; `put` inserts at the front and evicts from the back while the cache is over capacity. A nested `Pin` object is an RAII guard: while it lives, its entry is skipped by eviction, and the cache may temporarily hold more than its capacity. `stats` counts hits, misses, inserts and evictions. `main.cpp` runs a short scenario. `CMakeLists.txt` compiles only `stats.cpp`, because the cache is a template.",
+      "files": [
+        {
+          "path": "lru_cache.hpp",
+          "role": "The LruCache template and its nested Pin guard."
+        },
+        {
+          "path": "stats.hpp",
+          "role": "The Stats counters and the describe declaration."
+        },
+        {
+          "path": "stats.cpp",
+          "role": "describe: formats the counters as text."
+        },
+        {
+          "path": "main.cpp",
+          "role": "A scenario: fill, hit, evict, pin, evict again, print statistics."
+        }
+      ],
+      "lessons": [
+        "cpp-class-templates",
+        "cpp-containers",
+        "cpp-iterators",
+        "cpp-raii",
+        "cpp-move",
+        "cpp-copy",
+        "cpp-cmake",
+        "cpp-lifetime"
+      ],
+      "lookFor": [
+        "Which container owns each entry, and what the other container stores about it.",
+        "Which operations on the list keep the iterators in the map valid.",
+        "What a Pin changes when it is created, moved and destroyed, and what a moved-from Pin does.",
+        "Why the copy operations of the cache are deleted.",
+        "What `CMakeLists.txt` compiles, and why the template has no source file."
+      ]
+    },
+    "cpp-s3-smallvec": {
+      "about": "A header-only small-buffer vector. `SmallVector<T, N>` keeps up to N elements inside the object, in an aligned byte array, and moves to a heap block when it grows past N. It manages the storage by hand: elements are created with `std::construct_at` and ended with `std::destroy`, and the class has its own copy and move operations and destructor. Growth moves the elements with `std::move_if_noexcept` and builds a new element before moving the old ones. `tracked.hpp` has an element type that counts copies and moves and whether its move is `noexcept`, and `check.hpp` is a tiny test macro. `main.cpp` runs a short scenario. `CMakeLists.txt` declares an `INTERFACE` library.",
+      "files": [
+        {
+          "path": "small_vector.hpp",
+          "role": "The SmallVector class template."
+        },
+        {
+          "path": "tracked.hpp",
+          "role": "Tracked<NoexceptMove>: counts copies, moves and live objects; Safe and Risky aliases."
+        },
+        {
+          "path": "check.hpp",
+          "role": "A CHECK macro that counts passes and failures."
+        },
+        {
+          "path": "main.cpp",
+          "role": "A scenario: spill to the heap, copy, move and count copies of Safe and Risky elements."
+        }
+      ],
+      "lessons": [
+        "cpp-class-templates",
+        "cpp-copy",
+        "cpp-move",
+        "cpp-exception-safety",
+        "cpp-iterators",
+        "cpp-object-model",
+        "cpp-cmake",
+        "cpp-headers-odr"
+      ],
+      "lookFor": [
+        "Where an element is created and where it ends, and which members own the raw storage.",
+        "Which special member functions the class defines, and what each does when the other vector is itself.",
+        "The two places that move elements to a new block, and whether they treat a throwing move the same way.",
+        "Why `grow_and_emplace` builds the new element first.",
+        "How `CMakeLists.txt` describes a library with no source files."
       ]
     }
   }

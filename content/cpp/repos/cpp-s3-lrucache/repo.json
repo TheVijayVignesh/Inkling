@@ -1,0 +1,13 @@
+{
+  "id": "cpp-s3-lrucache",
+  "language": "cpp",
+  "sizeTier": "medium",
+  "build": {
+    "entries": [
+      "main.cpp",
+      "stats.cpp"
+    ],
+    "std": "c++23"
+  },
+  "symbols": []
+}

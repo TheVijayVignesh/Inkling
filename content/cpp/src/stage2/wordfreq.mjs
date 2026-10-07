@@ -31,8 +31,8 @@ export default {
       concepts: ['cpp-algorithms', 'cpp-containers'],
       file: 'words.cpp',
       prompt: 'The text is `b a c a b d` and n is 3. In what order does the function return the words?',
-      choices: ['a, b, c', 'b, a, c', 'a, b, d', 'c, d, a'],
-      answerKey: { correct: 0 },
+      choices: ['b, a, c', 'c, d, a', 'a, b, d', 'a, b, c'],
+      answerKey: { correct: 3 },
       hints: ['The map iterates in alphabetical order, and a stable sort keeps equal elements in their existing order.'],
       difficulty: 2,
       verify: {

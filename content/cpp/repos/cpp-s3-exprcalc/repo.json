@@ -1,0 +1,15 @@
+{
+  "id": "cpp-s3-exprcalc",
+  "language": "cpp",
+  "sizeTier": "medium",
+  "build": {
+    "entries": [
+      "main.cpp",
+      "lexer.cpp",
+      "parser.cpp",
+      "ast.cpp"
+    ],
+    "std": "c++23"
+  },
+  "symbols": []
+}

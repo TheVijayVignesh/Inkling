@@ -1,0 +1,15 @@
+{
+  "id": "cpp-s3-ini",
+  "language": "cpp",
+  "sizeTier": "medium",
+  "build": {
+    "entries": [
+      "main.cpp",
+      "ini.cpp",
+      "report.cpp",
+      "strutil.cpp"
+    ],
+    "std": "c++23"
+  },
+  "symbols": []
+}
