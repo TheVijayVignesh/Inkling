@@ -10903,10 +10903,816 @@
         "The page says the value can advance faster or slower than the wall clock."
       ],
       "difficulty": 4
+    },
+    {
+      "id": "c-s2-intvec-q1",
+      "conceptIds": [
+        "c-dynamic-array",
+        "c-integers"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "What number follows `cap=` on the line of output that begins `squares:`?",
+      "codeRef": {
+        "repoId": "c-s2-intvec",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "accept": [
+          "8"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Capacity starts at 0, becomes 2 on the first push, and doubles whenever the vector is full."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s2-intvec-q2",
+      "conceptIds": [
+        "c-malloc",
+        "c-errors",
+        "c-memory-bugs"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "When the allocator cannot make the block bigger, a push fails and the numbers already stored can no longer be reached. Click the line that throws them away.",
+      "codeRef": {
+        "repoId": "c-s2-intvec",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "file": "intvec.c",
+        "range": [
+          19,
+          19
+        ]
+      },
+      "hints": [
+        "What does the assignment overwrite if `realloc` returns a null pointer?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s2-intvec-q3",
+      "conceptIds": [
+        "c-dynamic-array",
+        "c-memory-bugs"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "A caller saves `int *first = &v.data[0];` and then pushes ten more values. Why must it not read `*first` afterwards?",
+      "codeRef": {
+        "repoId": "c-s2-intvec",
+        "file": "intvec.c"
+      },
+      "choices": [
+        "Each push that fills the vector calls `realloc`, which may move the block and free the old one, so `first` can point at freed memory.",
+        "Pushing sets every earlier element to zero, so `*first` always reads 0.",
+        "A pointer into `data` stops being valid as soon as the length changes, even without a call to `realloc`.",
+        "The pointer is only valid while `cap` is below 8, because `grow` stops copying after that."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Count how many times the block is replaced by eleven pushes."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s2-intvec-q4",
+      "conceptIds": [
+        "c-dynamic-array",
+        "c-ownership"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which calls can leave a pointer taken earlier with `&v.data[i]` dangling? Select all that apply.",
+      "codeRef": {
+        "repoId": "c-s2-intvec",
+        "file": "intvec.c"
+      },
+      "choices": [
+        "A push when the vector is full.",
+        "An insert when the vector is full.",
+        "A remove.",
+        "An indexed read.",
+        "The release function."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          4
+        ]
+      },
+      "hints": [
+        "Only calls that can replace or free the block matter, not calls that move values inside it."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s2-intvec-q5",
+      "conceptIds": [
+        "c-dynamic-array",
+        "c-malloc",
+        "c-errors"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain how `intvec.c` stores and moves values: how the capacity grows, how insert and remove keep the values contiguous, what the reads and the release do, and what goes wrong when growth fails.",
+      "codeRef": {
+        "repoId": "c-s2-intvec",
+        "file": "intvec.c"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "grow",
+          "point": "Explains grow doubles the capacity (2 first) with realloc of capacity times sizeof(int), updating cap only on success, and push or insert call it only when len equals cap.",
+          "weight": 2
+        },
+        {
+          "id": "insert",
+          "point": "Explains insert checks index <= len, grows if full, memmoves the (len - index) values one place up, stores the new value and increments len.",
+          "weight": 2
+        },
+        {
+          "id": "remove",
+          "point": "Explains remove checks index < len, memmoves the (len - index - 1) values after it one place down, and decrements len, without shrinking the block.",
+          "weight": 2
+        },
+        {
+          "id": "safe",
+          "point": "Explains iv_get returns 0 for an index at or past len instead of reading, and iv_free frees the block and resets the struct so a second free is harmless.",
+          "weight": 1
+        },
+        {
+          "id": "fail",
+          "point": "Explains v->data is assigned the realloc result directly, so a null result overwrites the only pointer to the old block: the stored values are lost and the old block leaks.",
+          "weight": 3
+        }
+      ],
+      "hints": [],
+      "difficulty": 4,
+      "task": "explain-file"
+    },
+    {
+      "id": "c-s2-inventory-q1",
+      "conceptIds": [
+        "c-integers",
+        "c-function-pointers"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "Run `main.c` in your head. Under the heading `by stock`, which item name is printed on the last row?",
+      "codeRef": {
+        "repoId": "c-s2-inventory",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "accept": [
+          "bolt"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Work out what each comparator call returns for the first two stock values that `qsort` compares.",
+        "Subtracting one `unsigned` from a larger one wraps around instead of going negative."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s2-inventory-q2",
+      "conceptIds": [
+        "c-function-pointers",
+        "c-structs"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Two items in a list have exactly the same name. What does the name comparator return for them, and what does `qsort` promise about their order afterwards?",
+      "codeRef": {
+        "repoId": "c-s2-inventory",
+        "file": "main.c"
+      },
+      "choices": [
+        "Zero, and `qsort` keeps them in their original order.",
+        "Zero, and `qsort` may leave them in either order.",
+        "A positive number, so the second item moves first.",
+        "A negative number, so the first item stays first."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The comparator hands its result straight from the standard library string comparison."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s2-inventory-q3",
+      "conceptIds": [
+        "c-structs",
+        "c-strings"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which statements about copying `Item` and `Inventory` values in this repo are true? Select all that apply.",
+      "codeRef": {
+        "repoId": "c-s2-inventory",
+        "file": "inventory.c"
+      },
+      "choices": [
+        "After `Item copy = inv->items[0];`, changing `copy.stock` also changes the stock inside the inventory.",
+        "The `name` array inside an `Item` is copied byte for byte when the whole struct is assigned.",
+        "Changing `copy.name[0]` on a copy leaves the name stored in the inventory unchanged.",
+        "The value `inv_cheapest` returns is a copy, so editing it never changes the inventory.",
+        "Assigning one `Inventory` to another copies every item slot, including slots past `count`."
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "Ask whether the `name` member is a pointer or an array."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s2-inventory-q4",
+      "conceptIds": [
+        "c-integers",
+        "c-function-pointers"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "The `by stock` listing puts an item with a huge stock first instead of last. Click the line, in the C file that holds the comparators, that makes the order wrong.",
+      "codeRef": {
+        "repoId": "c-s2-inventory",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "file": "inventory.c",
+        "range": [
+          32,
+          32
+        ]
+      },
+      "hints": [
+        "The cast hides where the wrap-around already happened."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s2-inventory-q5",
+      "conceptIds": [
+        "c-structs",
+        "c-function-pointers",
+        "c-integers"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain how `inventory.c` stores items and sorts them: how an item is added and its name stored, how a comparator is chosen and used by the sort, and why one of the two orders in the sample output is wrong. Name the mechanism, not just the symptom.",
+      "codeRef": {
+        "repoId": "c-s2-inventory",
+        "file": "inventory.c"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "add",
+          "point": "Explains inv_add refuses a seventh item (returns -1) and copies the name with snprintf into the fixed 12-byte array, truncating long names and always terminating.",
+          "weight": 2
+        },
+        {
+          "id": "callback",
+          "point": "Explains inv_sort passes a comparator function pointer to qsort, and the comparators receive const void * that they cast back to const Item *.",
+          "weight": 2
+        },
+        {
+          "id": "name",
+          "point": "Explains inv_cmp_name returns the strcmp result (zero for equal names, so the order of equal items is unspecified).",
+          "weight": 1
+        },
+        {
+          "id": "wrap",
+          "point": "Explains inv_cmp_stock subtracts two unsigned values, which wraps around instead of going negative, so a large stock is treated as smaller than a small one.",
+          "weight": 3
+        },
+        {
+          "id": "copy",
+          "point": "Mentions inv_cheapest returns an Item by value, so the caller gets a copy.",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 4,
+      "task": "explain-file"
+    },
+    {
+      "id": "c-s2-kvparse-q1",
+      "conceptIds": [
+        "c-parsing",
+        "c-strings"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "Type, exactly as printed, the first line of output of `main.c`.",
+      "codeRef": {
+        "repoId": "c-s2-kvparse",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "accept": [
+          "net.port =8080"
+        ],
+        "match": "exact"
+      },
+      "hints": [
+        "Look at which characters end up in the key before the equals sign was overwritten."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s2-kvparse-q2",
+      "conceptIds": [
+        "c-parsing",
+        "c-errors"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "The text is `[a]` on line 1 and `retries = 12abc` on line 2. After `strtol` converts the value text, where does its end pointer point, and what does `kv_parse` do?",
+      "codeRef": {
+        "repoId": "c-s2-kvparse",
+        "file": "kv.c"
+      },
+      "choices": [
+        "At the `a`; the line is rejected and the function returns -1 with line 2 reported.",
+        "At the terminating NUL; the value 12 is stored.",
+        "At the `a`; 12 is stored and the rest of the line is ignored.",
+        "At the start of the text; the value 0 is stored."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "The parser requires the end pointer to land on the terminating NUL."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s2-kvparse-q3",
+      "conceptIds": [
+        "c-parsing",
+        "c-errors"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which of these single lines does `kv_parse` reject, returning -1? Select all that apply.",
+      "codeRef": {
+        "repoId": "c-s2-kvparse",
+        "file": "kv.c"
+      },
+      "choices": [
+        "A line holding only `=5`.",
+        "A section header with an empty name, `[]`.",
+        "A line with a key and an equals sign but nothing after it, `name =`.",
+        "A comment line, `; comment = 4`.",
+        "A value written as `0x10`, in `k=0x10`.",
+        "Spaces on both sides of everything, `  key  =  7  `."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "Parse each line by hand: classify it, then ask what `strtol` with base 10 does."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s2-kvparse-q4",
+      "conceptIds": [
+        "c-parsing",
+        "c-strings"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Looking up `net` and `port` fails although the sample text has that setting. Click the line in the parser that stores the wrong text.",
+      "codeRef": {
+        "repoId": "c-s2-kvparse",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "file": "kv.c",
+        "range": [
+          76,
+          76
+        ]
+      },
+      "hints": [
+        "Compare how the section name, the key and the value are cleaned before they are stored."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s2-kvparse-q5",
+      "conceptIds": [
+        "c-parsing",
+        "c-errors",
+        "c-strings"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain how `kv.c` turns text into entries: how it splits and cleans a line, how it tells a header from a setting, how a number is checked, what happens on a bad line, and why the lookups in `main.c` print `missing`.",
+      "codeRef": {
+        "repoId": "c-s2-kvparse",
+        "file": "kv.c"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "lines",
+          "point": "Explains the text is walked one line at a time using strcspn for the line length, each line is copied into a bounded buffer and counted, then its ends are trimmed.",
+          "weight": 2
+        },
+        {
+          "id": "classify",
+          "point": "Explains blank lines and lines starting with ; or # are skipped, a line starting with [ is a header whose name (up to the ]) becomes the current section until the next header, and anything else needs an = with a non-empty key.",
+          "weight": 2
+        },
+        {
+          "id": "number",
+          "point": "Explains parse_number uses strtol with errno cleared and rejects a value if nothing converted, if the end pointer is not at the terminating NUL, or if errno is ERANGE.",
+          "weight": 2
+        },
+        {
+          "id": "error",
+          "point": "Explains every rejection jumps to the bad label, which stores the 1-based line number through bad_line and returns -1 (entries stored earlier stay in the array).",
+          "weight": 2
+        },
+        {
+          "id": "bug",
+          "point": "Explains the key keeps its trailing spaces because only the whole line was trimmed at its end, so \"port \" is stored and kv_get compares \"port\" with it and finds nothing.",
+          "weight": 3
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "explain-file"
+    },
+    {
+      "id": "c-s2-ringbuf-q1",
+      "conceptIds": [
+        "c-arrays",
+        "c-integers"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "Read `main.c` and the push logic. What number does the last line, beginning `oldest=`, print?",
+      "codeRef": {
+        "repoId": "c-s2-ringbuf",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "accept": [
+          "130"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Count how many values are stored when the final push runs, and which slot it uses."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s2-ringbuf-q2",
+      "conceptIds": [
+        "c-bits",
+        "c-preprocessor"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Why does the header demand that the capacity be a power of two?",
+      "codeRef": {
+        "repoId": "c-s2-ringbuf",
+        "file": "ring.h"
+      },
+      "choices": [
+        "Because `x & (CAP - 1)` gives the same result as `x % CAP` only when `CAP` is a power of two.",
+        "Because the array of a struct must have a power-of-two length to be laid out in memory.",
+        "Because `size_t` counters can only be compared with powers of two.",
+        "Because `_Static_assert` rejects every capacity that is not a power of two, whatever the code does."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Write 13 & 5 and 13 % 6 in binary or decimal and compare them."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s2-ringbuf-q3",
+      "conceptIds": [
+        "c-integers",
+        "c-bits"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which statements about `head` and `tail` in this design are true? Select all that apply.",
+      "codeRef": {
+        "repoId": "c-s2-ringbuf",
+        "file": "ring.c"
+      },
+      "choices": [
+        "They only ever increase; the slot in use is found by masking them.",
+        "The number of stored values is `head - tail`, and `tail` never passes `head`.",
+        "Both counters are set back to zero each time the buffer wraps round.",
+        "The length is still correct if `head` has wrapped past the largest `size_t` and `tail` has not.",
+        "The slot written by a push is `tail & MASK`."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Unsigned subtraction is defined modulo 2 to the power of the type width."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s2-ringbuf-q4",
+      "conceptIds": [
+        "c-arrays",
+        "c-integers"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "The length printed by `main.c` is larger than the number of slots, and the oldest value has been overwritten. Click the line in the queue implementation that lets one push too many through.",
+      "codeRef": {
+        "repoId": "c-s2-ringbuf",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "file": "ring.c",
+        "range": [
+          15,
+          15
+        ]
+      },
+      "hints": [
+        "Count how many values are stored when the check runs and compare with the array size."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s2-ringbuf-q5",
+      "conceptIds": [
+        "c-functions",
+        "c-structs"
+      ],
+      "stage": 2,
+      "type": "ordered_trace",
+      "prompt": "Start at the entry point and list every function this repo defines that runs, once each, in the order each first starts running.",
+      "codeRef": {
+        "repoId": "c-s2-ringbuf",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "main.c",
+            "name": "main"
+          },
+          {
+            "file": "ring.c",
+            "name": "ring_init"
+          },
+          {
+            "file": "ring.c",
+            "name": "ring_push"
+          },
+          {
+            "file": "ring.c",
+            "name": "ring_len"
+          },
+          {
+            "file": "ring.c",
+            "name": "ring_pop"
+          },
+          {
+            "file": "ring.c",
+            "name": "ring_at"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s2-strutil-q1",
+      "conceptIds": [
+        "c-malloc",
+        "c-strings"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "In `main.c`, how many bytes does the repeat helper ask `malloc` for when it is called with the text `=-` and a count of 4?",
+      "codeRef": {
+        "repoId": "c-s2-strutil",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "accept": [
+          "8"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Read the allocation line in the helper, not the text it later builds."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s2-strutil-q2",
+      "conceptIds": [
+        "c-malloc",
+        "c-memory-bugs"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "A memory checker reports a one-byte heap overflow from the final store of the repeat helper. Click the line whose arithmetic is responsible.",
+      "codeRef": {
+        "repoId": "c-s2-strutil",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "file": "strutil.c",
+        "range": [
+          35,
+          35
+        ]
+      },
+      "hints": [
+        "What does a C string need beyond its visible characters?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s2-strutil-q3",
+      "conceptIds": [
+        "c-ownership",
+        "c-malloc"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "Which of these results must the caller eventually pass to `free` (directly or through the list-freeing helper)? Select all that apply.",
+      "codeRef": {
+        "repoId": "c-s2-strutil",
+        "file": "strutil.h"
+      },
+      "choices": [
+        "The string returned by the trim helper.",
+        "The string returned by the repeat helper.",
+        "The string returned by the join helper.",
+        "The array and every piece returned by the split helper.",
+        "The pointer returned by the skip-space helper.",
+        "The `parts` array passed in to the join helper."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "One of these results points into memory the caller already holds."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s2-strutil-q4",
+      "conceptIds": [
+        "c-functions",
+        "c-ownership"
+      ],
+      "stage": 2,
+      "type": "ordered_trace",
+      "prompt": "Start at the entry point and list every function this repo defines that runs, once each, in the order each first starts running. Private helpers count.",
+      "codeRef": {
+        "repoId": "c-s2-strutil",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "main.c",
+            "name": "main"
+          },
+          {
+            "file": "strutil.c",
+            "name": "str_trim"
+          },
+          {
+            "file": "strutil.c",
+            "name": "str_skip_space"
+          },
+          {
+            "file": "strutil.c",
+            "name": "copy_n"
+          },
+          {
+            "file": "strutil.c",
+            "name": "str_split"
+          },
+          {
+            "file": "strutil.c",
+            "name": "str_join"
+          },
+          {
+            "file": "strutil.c",
+            "name": "str_repeat"
+          },
+          {
+            "file": "strutil.c",
+            "name": "str_free_list"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s2-strutil-q5",
+      "conceptIds": [
+        "c-ownership",
+        "c-strings",
+        "c-memory-bugs"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain how `strutil.c` builds its results and who owns them: how trim, split and join size and fill their memory, how the lookup differs from the others, and where one of the helpers writes past what it allocated.",
+      "codeRef": {
+        "repoId": "c-s2-strutil",
+        "file": "strutil.c"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "trim",
+          "point": "Explains trim skips leading spaces with the skip-space helper (a pointer into the input, no copy), measures the trailing spaces, and returns an owned copy made by the private copy routine.",
+          "weight": 2
+        },
+        {
+          "id": "split",
+          "point": "Explains split counts separators to size the pointer array, copies each piece to its own allocation, reports the count through the out parameter, and is released with the list helper (each piece, then the array).",
+          "weight": 2
+        },
+        {
+          "id": "join",
+          "point": "Explains join first adds up the piece lengths and the separators between them, allocates that plus one for the terminator, then copies pieces and separators and ends with a NUL.",
+          "weight": 2
+        },
+        {
+          "id": "repeat",
+          "point": "Explains repeat allocates length times count with no byte for the terminator and then stores the NUL at index length times count, one byte past the allocation.",
+          "weight": 3
+        },
+        {
+          "id": "owner",
+          "point": "States that every function except the skip-space lookup returns memory the caller owns and must free.",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 4,
+      "task": "explain-file"
     }
   ],
   "issues": [],
-  "repoIds": [],
+  "repoIds": [
+    "c-s2-intvec",
+    "c-s2-inventory",
+    "c-s2-kvparse",
+    "c-s2-ringbuf",
+    "c-s2-strutil"
+  ],
   "chapters": [
     {
       "stage": 1,
@@ -10950,5 +11756,152 @@
       "title": "Beyond the browser",
       "blurb": "Optional, read-only: threads, atomics and signals, sanitizers and exploitation, and low-level craft the runner cannot execute."
     }
-  ]
+  ],
+  "briefings": {
+    "c-s2-intvec": {
+      "about": "A growable array of `int` values. `IntVec` keeps a heap block, a length and a capacity; pushing into a full vector doubles the block with `realloc`. Insert and remove shift the values after the position. `main.c` pushes five squares, inserts and removes values, frees the vector and prints its state after each step.",
+      "files": [
+        {
+          "path": "intvec.h",
+          "role": "The IntVec type and the six operations."
+        },
+        {
+          "path": "intvec.c",
+          "role": "Growth, push, insert, remove, indexed read and release."
+        },
+        {
+          "path": "main.c",
+          "role": "Exercises the vector and prints length, capacity and contents."
+        }
+      ],
+      "lessons": [
+        "c-dynamic-array",
+        "c-malloc",
+        "c-errors",
+        "c-memory-bugs",
+        "c-ownership"
+      ],
+      "lookFor": [
+        "Trace the capacity through five pushes and write down every point where the block may be replaced.",
+        "For the growth step, list which pointers exist before and after `realloc` returns, and what is lost if it reports failure.",
+        "Compare how insert and remove use `memmove`: the source, the destination and the count of bytes in each."
+      ]
+    },
+    "c-s2-inventory": {
+      "about": "A small stock list for a workshop. An `Inventory` holds up to six `Item` records (name, kind, stock count, price in cents). `main.c` adds four items, sorts the list with `qsort` first by name and then by stock, prints both orders, and copies the cheapest item out by value.",
+      "files": [
+        {
+          "path": "inventory.h",
+          "role": "The Item and Inventory types, the Kind enum, the comparator type and every declaration."
+        },
+        {
+          "path": "inventory.c",
+          "role": "Adding items, the two comparators, sorting, the cheapest lookup and the kind labels."
+        },
+        {
+          "path": "main.c",
+          "role": "Builds a sample list, sorts it twice and prints the result."
+        }
+      ],
+      "lessons": [
+        "c-structs",
+        "c-enums-unions",
+        "c-function-pointers",
+        "c-integers",
+        "c-headers-tu"
+      ],
+      "lookFor": [
+        "Read both comparators next to the contract `qsort` expects: what the returned number must mean for less, equal and greater.",
+        "In each comparator, write down the type of every value in the expression that is returned, and what that type does with a result below zero.",
+        "Find every place an `Item` or `Inventory` is assigned or returned by value, and note what a copy of the `name` member contains."
+      ]
+    },
+    "c-s2-kvparse": {
+      "about": "A reader for INI-style settings: `[section]` headers, `key = number` lines, and comments that start with `;` or `#`. `kv_parse` fills an array of entries and reports the first bad line; `kv_get` looks an entry up by section and key. `main.c` parses a built-in sample, prints every entry and looks two of them up.",
+      "files": [
+        {
+          "path": "kv.h",
+          "role": "The KvEntry record, the name length limit and the two public functions with their contract."
+        },
+        {
+          "path": "kv.c",
+          "role": "Line splitting, trimming, number parsing, section tracking, the parser and the lookup."
+        },
+        {
+          "path": "main.c",
+          "role": "Parses a sample configuration, prints the entries and checks two lookups."
+        }
+      ],
+      "lessons": [
+        "c-parsing",
+        "c-strings",
+        "c-errors",
+        "c-io-basics",
+        "c-integers"
+      ],
+      "lookFor": [
+        "Follow one line of text from the input through each trimming step to the moment its key and value are stored.",
+        "List the conditions that jump to the error label, and say what each one is protecting against.",
+        "Compare what is printed for each entry with what the lookup is given, character by character."
+      ]
+    },
+    "c-s2-ringbuf": {
+      "about": "A fixed-size queue of `int` values that reuses its eight slots. `head` counts every push and `tail` every pop, and a mask turns those counters into slot numbers. `main.c` pushes and pops in bursts, then prints the length and the oldest value.",
+      "files": [
+        {
+          "path": "ring.h",
+          "role": "The Ring type, the capacity macro with its compile-time check, and the function declarations."
+        },
+        {
+          "path": "ring.c",
+          "role": "Init, length, push, pop and indexed read, all built on the two counters and the mask."
+        },
+        {
+          "path": "main.c",
+          "role": "Drives the queue with pushes and pops and prints the final state."
+        }
+      ],
+      "lessons": [
+        "c-bits",
+        "c-integers",
+        "c-arrays",
+        "c-preprocessor",
+        "c-structs"
+      ],
+      "lookFor": [
+        "Follow one value from `ring_push` to the slot it lands in, and write down what the mask does to `head`.",
+        "Compare the condition each function uses to refuse work with the number of slots the array really has.",
+        "Note the type of `head`, `tail` and the length, and what subtraction does when the first counter is smaller."
+      ]
+    },
+    "c-s2-strutil": {
+      "about": "Five string helpers whose results live on the heap: trim, split on a separator, join with a separator, repeat, and a lookup that skips leading spaces. `main.c` trims a messy line, splits it at commas, trims each piece, joins the pieces and builds a rule line, then frees what it owns.",
+      "files": [
+        {
+          "path": "strutil.h",
+          "role": "Declarations, with a comment marking which functions hand back memory."
+        },
+        {
+          "path": "strutil.c",
+          "role": "The helpers, including a private copy routine they share."
+        },
+        {
+          "path": "main.c",
+          "role": "Calls each helper once and frees the results."
+        }
+      ],
+      "lessons": [
+        "c-strings",
+        "c-malloc",
+        "c-ownership",
+        "c-memory-bugs",
+        "c-pointer-arith"
+      ],
+      "lookFor": [
+        "For every function, decide who owns the memory that comes back: the caller, the callee, or the input string itself.",
+        "For each allocation, write the number of bytes asked for next to the number of bytes the code then writes.",
+        "Follow the shared private routine: who calls it, and what each caller does with the pointer it returns."
+      ]
+    }
+  }
 }

@@ -1,0 +1,13 @@
+{
+  "id": "c-s2-intvec",
+  "language": "c",
+  "sizeTier": "small",
+  "build": {
+    "entries": [
+      "main.c",
+      "intvec.c"
+    ],
+    "std": "c17"
+  },
+  "symbols": []
+}

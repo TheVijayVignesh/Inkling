@@ -1,0 +1,13 @@
+{
+  "id": "c-s2-strutil",
+  "language": "c",
+  "sizeTier": "small",
+  "build": {
+    "entries": [
+      "main.c",
+      "strutil.c"
+    ],
+    "std": "c17"
+  },
+  "symbols": []
+}

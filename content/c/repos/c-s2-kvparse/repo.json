@@ -1,0 +1,13 @@
+{
+  "id": "c-s2-kvparse",
+  "language": "c",
+  "sizeTier": "small",
+  "build": {
+    "entries": [
+      "main.c",
+      "kv.c"
+    ],
+    "std": "c17"
+  },
+  "symbols": []
+}

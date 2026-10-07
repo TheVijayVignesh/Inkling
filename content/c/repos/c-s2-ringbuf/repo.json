@@ -1,0 +1,13 @@
+{
+  "id": "c-s2-ringbuf",
+  "language": "c",
+  "sizeTier": "small",
+  "build": {
+    "entries": [
+      "main.c",
+      "ring.c"
+    ],
+    "std": "c17"
+  },
+  "symbols": []
+}
