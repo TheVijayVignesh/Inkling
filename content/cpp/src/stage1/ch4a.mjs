@@ -67,11 +67,11 @@ int main() {
   std::cout << m.contains(1) << m.contains(2) << m.size() << '\n';
 }`, output: '101' }] }),
       mcq('f', 3, 'A program keeps `int& r = um[1];` for an `std::unordered_map<int, int> um`, then inserts a thousand more keys, which rehashes the table several times. Which statement is correct?', [
-        'Both `r` and every iterator into `um` stay valid',
         '`r` stays valid, but iterators into `um` may have been invalidated',
+        'Both `r` and every iterator into `um` stay valid',
         '`r` is dangling, but iterators into `um` stay valid',
         'Both `r` and the iterators are invalidated, because the table moved',
-      ], 1, ['The elements live in separate nodes; the bucket array is what moves.'],
+      ], 0, ['The elements live in separate nodes; the bucket array is what moves.'],
         { checks: [{ code: cpp`
 #include <iostream>
 #include <unordered_map>
@@ -145,10 +145,10 @@ int main() {
 }`, ['Only one loop variable is an alias.']),
       mcq('c', 2, 'Which statement about iterator categories is true?', [
         '`std::sort(l.begin(), l.end())` works for a `std::list` because every iterator can move',
-        '`std::sort` needs random-access iterators, so it cannot sort a `std::list` directly',
-        'A `std::vector` has only forward iterators, because it stores elements in a row',
         'Output iterators such as `back_inserter` can be moved backwards with `--`',
-      ], 1, ['Sorting jumps to arbitrary positions.'],
+        'A `std::vector` has only forward iterators, because it stores elements in a row',
+        '`std::sort` needs random-access iterators, so it cannot sort a `std::list` directly',
+      ], 3, ['Sorting jumps to arbitrary positions.'],
         { checks: [{ code: cpp`
 #include <list>
 int main() {

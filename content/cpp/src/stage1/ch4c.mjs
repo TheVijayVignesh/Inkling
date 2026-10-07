@@ -46,11 +46,11 @@ int main() {
   std::cout << std::get<1>(t) << std::get<2>(t) << std::tuple_size_v<decltype(t)> << '\n';
 }`, ['`std::get<1>` is the second element; `tuple_size_v` counts them.']),
       mcq('c', 2, 'A parser returns either an `int` or an error message, and always one of the two. Which type states that most directly?', [
-        '`std::optional<int>`',
         '`std::variant<int, std::string>`',
+        '`std::optional<int>`',
         '`std::any`',
         '`std::pair<int, std::string>`',
-      ], 1, ['`optional` cannot carry a message; `pair` always holds both values.'],
+      ], 0, ['`optional` cannot carry a message; `pair` always holds both values.'],
         reason('The lesson and Tour ch. 15: variant models one of several alternatives; optional has no room for a message, any loses the type, pair holds both values at once. (C++23 std::expected is the dedicated result type and is covered in the error-handling lesson.)')),
       po('d', 3, 'A variant changes its alternative. What does this program print?', cpp`
 #include <iostream>
@@ -139,10 +139,10 @@ int main() {
 }`, ['Finding the first match tests every element up to and including it.']),
       mcq('c', 2, 'Which statement about `std::views::transform` is true?', [
         'It copies the source into a new container before the loop starts',
-        'It is lazy and does not own the elements: it computes each value when the loop asks for it',
         'It sorts the elements as it goes',
+        'It is lazy and does not own the elements: it computes each value when the loop asks for it',
         'It keeps working after its source container is destroyed',
-      ], 1, ['A view is a description of a sequence, not a container.'],
+      ], 2, ['A view is a description of a sequence, not a container.'],
         { checks: [{ code: cpp`
 #include <iostream>
 #include <ranges>
