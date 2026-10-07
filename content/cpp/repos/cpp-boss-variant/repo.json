@@ -1,0 +1,28 @@
+{
+  "id": "cpp-boss-variant",
+  "language": "cpp",
+  "sizeTier": "medium",
+  "symbols": [],
+  "build": {
+    "entries": [
+      "driver.cpp"
+    ],
+    "std": "c++17"
+  },
+  "license": {
+    "spdx": "BSD-3-Clause",
+    "holder": "MapBox",
+    "file": "LICENSE",
+    "also": [
+      {
+        "file": "LICENSE_1_0.txt",
+        "spdx": "BSL-1.0"
+      }
+    ]
+  },
+  "origin": {
+    "url": "https://github.com/mapbox/variant",
+    "parent": "cb02ad487e069e050e5db11b1e5e9ccbe269e2fa",
+    "fix": "4da455725290df0ca89db93a7ba367a30fd9bb3c"
+  }
+}

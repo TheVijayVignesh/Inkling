@@ -1,0 +1,22 @@
+{
+  "id": "cpp-boss-inipp",
+  "language": "cpp",
+  "sizeTier": "medium",
+  "symbols": [],
+  "build": {
+    "entries": [
+      "driver.cpp"
+    ],
+    "std": "c++17"
+  },
+  "license": {
+    "spdx": "MIT",
+    "holder": "Matthias C. M. Troffaes",
+    "file": "LICENSE.txt"
+  },
+  "origin": {
+    "url": "https://github.com/mcmtroffaes/inipp",
+    "parent": "91577b5ae03717138a80acc56c105d0dc23ba04f",
+    "fix": "c6331ed74cca76d5b9a02a54758d02ad5017fcaf"
+  }
+}
