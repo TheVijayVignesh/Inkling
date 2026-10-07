@@ -16,22 +16,21 @@ const T0 = Date.UTC(2026, 9, 1, 9);
 const att = (q: Question, i: number): AttemptInput => ({ id: i + 1, questionId: q.id, score: 1, hintsUsed: 0, ts: T0 + i * 60_000 });
 
 // [concepts, lessons, bosses, repos], questions per stage 1-3 (Stage 1: the minimum, 4 per concept), Stage 3 repos.
-// The C and C++ rows join at E12, once their packs are published (a pack that is published but has no row is checked for the
-// generic rules only: validation, references, grading, stage order; counts are pinned only for rows). A track is checked when
-// public/content/<track>/pack.json exists, listed in the app or not.
+// A pack that is published but has no row would be checked for the generic rules only (validation, references, grading,
+// stage order); counts are pinned only for rows. A track is checked when public/content/<track>/pack.json exists.
 const SHAPE: Partial<Record<Language, { counts: number[]; stages: number[]; s3: string[] }>> = {
   js: { counts: [39, 39, 3, 13], stages: [140, 25, 30], s3: ['js-s3-dispatch', 'js-s3-monthly', 'js-s3-packets', 'js-s3-shift', 'js-s3-workshop'] },
   svelte: { counts: [33, 33, 3, 12], stages: [128, 31, 24], s3: ['svelte-s3-intake', 'svelte-s3-schedule', 'svelte-s3-studio', 'svelte-s3-workspace'] },
   sql: { counts: [31, 31, 3, 12], stages: [120, 25, 24], s3: ['sql-s3-enrollment', 'sql-s3-events', 'sql-s3-stock', 'sql-s3-subscriptions'] },
+  c: { counts: [40, 40, 3, 13], stages: [278, 25, 30], s3: ['c-s3-arenalog', 'c-s3-argparse', 'c-s3-hashmap', 'c-s3-jsonlite', 'c-s3-minivm'] },
+  cpp: { counts: [39, 39, 3, 13], stages: [263, 25, 30], s3: ['cpp-s3-exprcalc', 'cpp-s3-ini', 'cpp-s3-jsonlite', 'cpp-s3-lrucache', 'cpp-s3-smallvec'] },
 };
 
-/** Tracks whose bosses have no artwork yet: the app falls back to generic art (the 6 C and C++ bosses are a separate art workstream). */
-const NO_ART_YET = new Set<Language>(['c', 'cpp']);
 const PUBLISHED = LANGUAGES.filter((l) => existsSync(`public/content/${l}/pack.json`));
 
-it('js, svelte and sql are always published; c and cpp only once their packs are', () => {
-  expect(PUBLISHED.filter((l) => !isNative(l))).toEqual(['js', 'svelte', 'sql']);
-  expect(PUBLISHED.filter(isNative).every((l) => existsSync(`content/${l}/pack.json`))).toBe(true);
+it('all five tracks are published, each from its staging pack', () => {
+  expect(PUBLISHED).toEqual(['js', 'svelte', 'sql', 'c', 'cpp']);
+  expect(PUBLISHED.every((l) => existsSync(`content/${l}/pack.json`))).toBe(true);
 });
 
 describe.each(PUBLISHED)('published %s curriculum', (track) => {
@@ -131,7 +130,7 @@ describe.each(PUBLISHED)('published %s curriculum', (track) => {
     }
     for (const i of pack.issues) {
       for (const g of [...i.goldFunctions, ...i.goldTrace.filter((s) => s.name)]) expect(sym(i.repoId, g.file, g.name!), `${i.id} ${g.name}`).toBe(true);
-      if (!NO_ART_YET.has(track)) expect(BOSS_ART[i.art!], `${i.id} art`).toBeDefined();
+      expect(BOSS_ART[i.art!], `${i.id} art`).toBeDefined();
     }
   });
 

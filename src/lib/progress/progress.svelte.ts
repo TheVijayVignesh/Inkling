@@ -56,7 +56,7 @@ class ProgressState {
       if (!Object.keys(this.packs).length) {
         const loader = createContentLoader();
         // A track whose pack is missing is simply unavailable (the engine tests serve only a JavaScript pack).
-        // Only listed tracks load: C and C++ stay out of home, skill map, daily and XP until E12 flips `listed`.
+        // Only listed tracks load (home, skill map, daily and XP); a track that is not `listed` stays out of all of them.
         const settled = await Promise.allSettled(LISTED_LANGUAGES.map((l) => loader.loadPack(l)));
         if (settled[0].status === 'rejected') throw settled[0].reason;
         const packs: Partial<Record<Language, ContentPack>> = {};

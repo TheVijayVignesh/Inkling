@@ -1,6 +1,6 @@
 <script lang="ts">
   // Track switcher for the home page's top bar (M10): one tab per track with its level. A track whose pack is missing
-  // (the engine-test build ships only JavaScript) shows as locked. A track that is not `listed` yet (C, C++) has no tab.
+  // (the engine-test build ships only JavaScript) shows as locked. A track that is not `listed` has no tab.
   import { progress } from '../progress/progress.svelte';
   import { track, TRACK_LABELS, TRACK_BLURBS } from '../track.svelte';
   import { LISTED_LANGUAGES } from '../types';

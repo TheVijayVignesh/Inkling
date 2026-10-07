@@ -35,10 +35,10 @@ describe('TRACK_META', () => {
     expect(LANGUAGES.filter((l) => TRACK_META[l].kind !== 'native').every((l) => TRACK_META[l].std === undefined)).toBe(true);
   });
 
-  it('C and C++ stay unlisted until E12; the three existing tracks are listed', () => {
-    expect(LANGUAGES.filter(isListed)).toEqual(['js', 'svelte', 'sql']);
-    expect(LISTED_LANGUAGES).toEqual(['js', 'svelte', 'sql']);
-    expect(isListed('c') || isListed('cpp')).toBe(false);
+  it('all five tracks are listed, in display order', () => {
+    expect(LANGUAGES.filter(isListed)).toEqual(['js', 'svelte', 'sql', 'c', 'cpp']);
+    expect(LISTED_LANGUAGES).toEqual(['js', 'svelte', 'sql', 'c', 'cpp']);
+    expect(isListed('c') && isListed('cpp')).toBe(true);
   });
 
   it('isLanguage and isCurriculumId follow LANGUAGES', () => {

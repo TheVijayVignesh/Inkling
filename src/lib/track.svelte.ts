@@ -23,7 +23,7 @@ export function trackOf(id: string | undefined | null): Language {
 function load(): Language {
   try {
     const v = localStorage.getItem(KEY);
-    return isLanguage(v) && isListed(v) ? v : 'js'; // an unlisted track (C, C++ before E12) is never restored
+    return isLanguage(v) && isListed(v) ? v : 'js'; // an unlisted track is never restored
   } catch {
     return 'js';
   }

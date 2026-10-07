@@ -5,6 +5,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validatePack } from '../../src/lib/content/validate';
+import { isListed, isNative } from '../../src/lib/types';
+import { buildContentIndex } from '../../scripts/content-index.mjs';
 import { briefingProblems } from './briefing.mjs';
 import { CHECK_KEYS, MAX_CHECKS, MIN_CHECKS } from './checkcap.mjs';
 
@@ -17,8 +19,8 @@ const AUDITED: Record<Track, { stage1: boolean; stage2: boolean; stage3: boolean
   js: { stage1: true, stage2: true, stage3: true, bosses: true },
   svelte: { stage1: true, stage2: true, stage3: true, bosses: true },
   sql: { stage1: true, stage2: true, stage3: true, bosses: true },
-  c: { stage1: false, stage2: false, stage3: false, bosses: false },
-  cpp: { stage1: false, stage2: false, stage3: false, bosses: false },
+  c: { stage1: true, stage2: true, stage3: true, bosses: true },
+  cpp: { stage1: true, stage2: true, stage3: true, bosses: true },
 };
 
 const NAV = new Set(['click_line', 'click_function', 'ordered_trace']);
@@ -52,7 +54,22 @@ type Sym = { file: string; name: string; kind: string; range: [number, number]; 
 
 const packOf = (t: Track): Pack => JSON.parse(readFileSync(join(ROOT, t, 'pack.json'), 'utf8'));
 const repoDir = (t: Track, id: string) => join(ROOT, t, 'repos', id);
-const repoOf = (t: Track, id: string): { symbols: Sym[] } => JSON.parse(readFileSync(join(repoDir(t, id), 'repo.json'), 'utf8'));
+// C and C++ repos keep only hand-listed symbols in repo.json: the rest comes from the indexer at publish time, so the audit
+// resolves references against the same merged index (generated symbols + hand-listed ones, which win).
+const repoCache = new Map<string, { symbols: Sym[] }>();
+const repoOf = (t: Track, id: string): { symbols: Sym[] } => {
+  const key = `${t}/${id}`;
+  const hit = repoCache.get(key);
+  if (hit) return hit;
+  const meta = JSON.parse(readFileSync(join(repoDir(t, id), 'repo.json'), 'utf8')) as { symbols?: Sym[] };
+  const out = { symbols: meta.symbols ?? [] };
+  if (isNative(t)) {
+    const index = buildContentIndex(repoFiles(t, id), meta.symbols ?? []);
+    out.symbols = Object.entries(index.files).flatMap(([file, f]: [string, any]) => f.symbols.map((s: any) => ({ file, ...s })));
+  }
+  repoCache.set(key, out);
+  return out;
+};
 const fileText = (t: Track, id: string, file: string) => {
   const p = join(repoDir(t, id), 'files', file);
   return existsSync(p) ? readFileSync(p, 'utf8') : undefined;
@@ -114,6 +131,16 @@ describe.each(TRACKS)('%s pack', (t) => {
         const predict = l.questionIds.map((id: string) => byId.get(id)!).find((q: Q) => q.type === 'predict_output' && !/```/.test(q.prompt));
         if (l.conceptId === 'js-modules') expect(predict, l.id).toBeUndefined();
         else expect(predict, l.id).toBeDefined();
+      }
+    });
+
+    // C and C++ lessons run real programs (predict_output is optional per concept, since some topics are prose or docs-verified),
+    // but every predict_output carries a program: either fenced code in the prompt or the lesson snippet.
+    it('keeps every C and C++ predict_output on a program (its fenced code, or the lesson snippet)', () => {
+      if (!isNative(t)) return;
+      for (const q of s1.filter((x) => x.type === 'predict_output')) {
+        const lesson = pack.lessons.find((l) => l.conceptId === q.conceptIds[0]);
+        expect(/```/.test(q.prompt) || !!lesson?.snippet, q.id).toBe(true);
       }
     });
 
@@ -284,5 +311,44 @@ describe.each(TRACKS)('%s pack', (t) => {
         for (const f of i.goldFiles) expect(told.includes(f.split('/').pop()!.toLowerCase()), `${i.id} names ${f}`).toBe(false);
       }
     });
+  });
+});
+
+// The listing gate. A track may be `listed` only when no check is left unverified: every check is run-verified (execution on the
+// wasm toolchain), reasoning-verified (an UB or platform note beside an executed part) or docs-verified (`verify: {docs, claim}`
+// with a link and the documented sentence; nothing the runner cannot execute is silently trusted). content/<t>/UNVERIFIED.json
+// stays as the transparency list of the docs-verified items, so a listed track's file must be complete and well-formed.
+describe.each(TRACKS.filter((t) => isNative(t)))('%s listing gate', (t) => {
+  const pack = packOf(t);
+  const unverifiedPath = join(ROOT, t, 'UNVERIFIED.json');
+  const entries: { id: string; docs: string; claim: string }[] = existsSync(unverifiedPath) ? JSON.parse(readFileSync(unverifiedPath, 'utf8')) : [];
+  const rows = readFileSync(join(ROOT, t, 'VERIFICATION.stage1.md'), 'utf8')
+    .split('\n')
+    .filter((l) => l.startsWith('| `'))
+    .map((l) => l.split('|').map((x) => x.trim()))
+    .map(([, id, type, method]) => ({ id: id.replace(/`/g, ''), type, method }));
+
+  it('verifies every Stage 1 check by execution, reasoning or docs (nothing unverified)', () => {
+    const ids = new Set(rows.map((r) => r.id));
+    for (const q of pack.questions.filter((x) => x.stage === 1)) expect(ids.has(q.id), `${q.id} has no verification row`).toBe(true);
+    for (const r of rows) expect(r.method, r.id).toMatch(/^(execution \(wasm32\)( \+ reasoning)?|reasoning|docs-verified \(not run\))$/);
+  });
+
+  it('lists every docs-verified check in UNVERIFIED.json with an https link and the documented claim', () => {
+    const docsRows = rows.filter((r) => r.method.startsWith('docs-verified')).map((r) => r.id);
+    const listed = new Set(entries.map((e) => e.id));
+    expect(listed.size, 'unique ids').toBe(entries.length);
+    for (const id of docsRows) expect(listed.has(id), `${id} is docs-verified but not in UNVERIFIED.json`).toBe(true);
+    const questionIds = new Set(pack.questions.map((q) => q.id));
+    for (const e of entries) {
+      expect(e.docs, e.id).toMatch(/^https:\/\//);
+      expect(e.claim.trim().length, e.id).toBeGreaterThanOrEqual(10);
+      // An entry names a check (a question of the pack) or a lesson step ("<concept> steps[<n>] <kind>").
+      if (!questionIds.has(e.id)) expect(e.id, e.id).toMatch(new RegExp(`^${t}-[a-z0-9-]+ (steps|primer)\\[\\d+\\]`));
+    }
+  });
+
+  it('is only listed when the gate above holds (an unlisted track may carry unverified work)', () => {
+    if (isListed(t)) expect(entries.every((e) => !!e.docs && !!e.claim)).toBe(true);
   });
 });

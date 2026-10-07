@@ -78,7 +78,6 @@ int main(void) {
       'macro MAX@4-5',
       'macro VERSION@6',
       'struct Node@7',
-      'typedef Node@7',
       'variable value@7<Node',
       'variable next@7<Node',
       'typedef List@8',
@@ -272,6 +271,16 @@ describe('buildContentIndex', () => {
     expect(index.defs.add).toEqual([{ file: 'main.c', range: [2, 2] }]);
     expect(index.defs.N).toEqual([{ file: 'util.h', range: [1, 1] }]);
     expect(index.defs.f).toBeDefined();
+  });
+
+  it('a `typedef struct Tag { … } Tag;` is one symbol (the Outline keys symbols by name and line)', () => {
+    const index = buildContentIndex({ 'a.h': 'typedef struct Entry {\n  int k;\n} Entry;\ntypedef struct Entry Alias;\n' });
+    const names = index.files['a.h'].symbols.filter((s) => s.kind !== 'variable').map((s) => `${s.kind} ${s.name}@${s.range[0]}`);
+    expect(names).toEqual(['struct Entry@1', 'typedef Alias@4']);
+    for (const f of Object.values(index.files)) {
+      const keys = f.symbols.map((s) => `${s.name}${s.range[0]}`);
+      expect(new Set(keys).size).toBe(keys.length);
+    }
   });
 
   it('hand-listed symbols win over generated ones with the same name and overlapping lines', () => {

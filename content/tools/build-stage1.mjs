@@ -504,6 +504,13 @@ async function stepCodeRuns(at, st) {
     // Every native example runs: warning-free, exit 0, unless the step says otherwise (verify: { output, exit, stdin … }) or is
     // meant not to compile (expectCompileError: { line, contains? }).
     progress(`${at}`);
+    if (st.verify?.engine === 'docs') {
+      // A docs-verified step example (not run): needs a link and a claim, and is listed in UNVERIFIED.json with the checks.
+      const d = docsCheck(st.verify);
+      for (const x of d.problems) problem(at, `docs: ${x}`);
+      unverified.push({ id: at, docs: st.verify.docs, claim: st.verify.claim });
+      return;
+    }
     const spec = st.expectCompileError ? { error: st.expectCompileError } : st.verify ?? { exit: 0 };
     const r = await check(track, withCode(track, spec, st.code));
     countRun(r);

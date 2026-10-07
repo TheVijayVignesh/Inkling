@@ -16,10 +16,10 @@ const cpp = validatePack(read('tests/fixtures/content/cpp/pack.json')) as Conten
 const tally = validateRepo(read('tests/fixtures/content/c/repos/c-s2-tally.json'), 'c-s2-tally') as Repo;
 
 describe('c and cpp fixture packs', () => {
-  it('validate, belong to their tracks, and stay unlisted (so the fixture Home shows no c or cpp tab)', () => {
+  it('validate, belong to their tracks, and are native tracks', () => {
     expect([c.language, cpp.language]).toEqual(['c', 'cpp']);
     for (const [pack, t] of [[c, 'c'], [cpp, 'cpp']] as const) {
-      expect(isNative(t) && !isListed(t)).toBe(true);
+      expect(isNative(t) && isListed(t)).toBe(true);
       for (const id of [...pack.questions.map((q) => q.id), ...pack.lessons.map((l) => l.id), ...pack.concepts.map((x) => x.id), ...pack.repoIds]) expect(trackOf(id), id).toBe(t);
     }
   });

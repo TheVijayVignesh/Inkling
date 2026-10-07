@@ -383,6 +383,8 @@ export function indexNativeFile(file, text, ctx = {}) {
       if (tag.name) add(tag.name, kind, stmtStart, close, { exported: isHeader, parent: memberOf(scope), at: stmtStart + h.lastIndexOf(tag.name) });
       for (const n of names) {
         const at = close + 1 + n.at;
+        // `typedef struct Entry { … } Entry;` is one declaration: the tag symbol covers it (the Outline keys symbols by name and line).
+        if (tag.typedef && n.name === tag.name) continue;
         if (tag.typedef) add(n.name, 'typedef', stmtStart, semi, { exported: isHeader, at, parent: memberOf(scope) });
         else add(n.name, 'variable', stmtStart, semi, { exported: !/\bstatic\b/.test(h), at, parent: memberOf(scope) });
       }

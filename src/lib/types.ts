@@ -20,16 +20,16 @@ export interface TrackMeta {
   codeCap: number;
   /** Default language standard passed to the compiler (native tracks only). */
   std?: string;
-  /** Shown on the home page, track tabs, skill map and daily. A track with content in progress stays false until E12. */
+  /** Shown on the home page, track tabs, skill map and daily. A track whose content is still in progress stays false. */
   listed: boolean;
 }
 export const TRACK_META: Record<Language, TrackMeta> = {
   js: { name: 'JavaScript', kind: 'js', fence: 'js', ext: '.js', exts: ['.js', '.mjs', '.cjs', '.ts'], entry: 'index.js', codeCap: 14, listed: true },
   svelte: { name: 'Svelte', kind: 'svelte', fence: 'svelte', ext: '.svelte', exts: ['.svelte', '.js', '.ts'], entry: 'App.svelte', codeCap: 14, listed: true },
   sql: { name: 'SQL', kind: 'sql', fence: 'sql', ext: '.sql', exts: ['.sql'], entry: 'schema.sql', codeCap: 14, listed: true },
-  c: { name: 'C', kind: 'native', fence: 'c', ext: '.c', exts: ['.c', '.h'], entry: 'main.c', codeCap: 20, std: 'c17', listed: false },
+  c: { name: 'C', kind: 'native', fence: 'c', ext: '.c', exts: ['.c', '.h'], entry: 'main.c', codeCap: 20, std: 'c17', listed: true },
   cpp: {
-    name: 'C++', kind: 'native', fence: 'cpp', ext: '.cpp', exts: ['.cpp', '.cc', '.cxx', '.hpp', '.hh', '.ipp'], entry: 'main.cpp', codeCap: 20, std: 'c++23', listed: false,
+    name: 'C++', kind: 'native', fence: 'cpp', ext: '.cpp', exts: ['.cpp', '.cc', '.cxx', '.hpp', '.hh', '.ipp'], entry: 'main.cpp', codeCap: 20, std: 'c++23', listed: true,
   },
 };
 export const isLanguage = (v: unknown): v is Language => typeof v === 'string' && (LANGUAGES as readonly string[]).includes(v);
