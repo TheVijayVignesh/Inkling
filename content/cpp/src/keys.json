@@ -241,6 +241,16 @@
       "std": "c++23",
       "output": "8\n"
     },
+    "cpp-s1-headers-odr-a": {
+      "code": "dbb73180da51",
+      "std": "c++23",
+      "output": "101 102 101 101 103\n"
+    },
+    "cpp-s1-headers-odr-b": {
+      "code": "332a9936ceb9",
+      "std": "c++23",
+      "output": "b a static global "
+    },
     "cpp-s1-inheritance-a": {
       "code": "c365bf763996",
       "std": "c++23",
@@ -276,6 +286,21 @@
       "std": "c++23",
       "output": "105 5 1\n"
     },
+    "cpp-s1-memory-optimizer-a": {
+      "code": "b4f9e1538b7f",
+      "std": "c++23",
+      "output": "8 6\n"
+    },
+    "cpp-s1-memory-optimizer-b": {
+      "code": "1231536ccae5",
+      "std": "c++23",
+      "output": "16 16 32\n"
+    },
+    "cpp-s1-memory-optimizer-d": {
+      "code": "152533b1db39",
+      "std": "c++23",
+      "output": "4 3 8 12 8\n"
+    },
     "cpp-s1-meta-a": {
       "code": "6f130bc8e8e3",
       "std": "c++23",
@@ -290,6 +315,16 @@
       "code": "009885f582e4",
       "std": "c++23",
       "output": "10 3\n"
+    },
+    "cpp-s1-modern-a": {
+      "code": "c57fab456b4b",
+      "std": "c++23",
+      "output": "1 4 9 "
+    },
+    "cpp-s1-modern-b": {
+      "code": "b104f63dc499",
+      "std": "c++23",
+      "output": "1 odd -1\n"
     },
     "cpp-s1-move-a": {
       "code": "ecd5e62b7bf3",
@@ -310,6 +345,21 @@
       "code": "931a577c5536",
       "std": "c++23",
       "output": "copy move \n"
+    },
+    "cpp-s1-object-model-a": {
+      "code": "4d756ce9de6c",
+      "std": "c++23",
+      "output": "C R R R \n"
+    },
+    "cpp-s1-object-model-b": {
+      "code": "6c0455d556a0",
+      "std": "c++23",
+      "output": "LRRR\n"
+    },
+    "cpp-s1-object-model-d": {
+      "code": "19f5886b3d67",
+      "std": "c++23",
+      "output": "c c c | d d d "
     },
     "cpp-s1-overloading-a": {
       "code": "491d19b982aa",

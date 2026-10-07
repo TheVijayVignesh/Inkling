@@ -13,5 +13,60 @@
     "id": "cpp-s1-exception-safety-e",
     "docs": "https://en.cppreference.com/w/cpp/error/terminate",
     "claim": "std::terminate is called when a noexcept specification is violated."
+  },
+  {
+    "id": "cpp-s1-cmake-a",
+    "docs": "https://cmake.org/cmake/help/latest/manual/cmake-buildsystem.7.html",
+    "claim": "INTERFACE populates only properties for using a target; PRIVATE populates only properties for building a target; PUBLIC populates both."
+  },
+  {
+    "id": "cpp-s1-cmake-b",
+    "docs": "https://cmake.org/cmake/help/latest/command/add_library.html",
+    "claim": "An INTERFACE library may specify usage requirements for dependents but does not compile sources and does not produce a library artifact on disk."
+  },
+  {
+    "id": "cpp-s1-cmake-c",
+    "docs": "https://github.com/Kitware/CMake/blob/master/Modules/Compiler/GNU.cmake",
+    "claim": "The GNU compiler module (reused for Clang) adds -g to the Debug flags and -O3 -DNDEBUG to the Release flags; CMAKE_BUILD_TYPE sets the build type for single-configuration generators such as Makefile and Ninja."
+  },
+  {
+    "id": "cpp-s1-cmake-d",
+    "docs": "https://cmake.org/cmake/help/latest/variable/CMAKE_EXPORT_COMPILE_COMMANDS.html",
+    "claim": "CMAKE_EXPORT_COMPILE_COMMANDS enables output of compile commands during generation, producing compile_commands.json, and is implemented only by Makefile and Ninja generators."
+  },
+  {
+    "id": "cpp-s1-cmake-e",
+    "docs": "https://cmake.org/cmake/help/latest/command/enable_testing.html",
+    "claim": "enable_testing enables testing for the current directory and below, and should be called in the top-level source directory because ctest expects to find a test file in the top-level build directory."
+  },
+  {
+    "id": "cpp-s1-tooling-a",
+    "docs": "https://clang.llvm.org/docs/AddressSanitizer.html",
+    "claim": "AddressSanitizer is a fast memory error detector that finds buffer overflows on the heap, stack and globals, use-after-free, use-after-return, double-free and invalid free."
+  },
+  {
+    "id": "cpp-s1-concurrency-a",
+    "docs": "https://en.cppreference.com/w/cpp/language/multithread",
+    "claim": "Two conflicting evaluations have a data race unless both are on the same thread, both are atomic operations, or one happens-before the other; if a data race occurs, the behavior of the program is undefined."
+  },
+  {
+    "id": "cpp-s1-concurrency-b",
+    "docs": "https://en.cppreference.com/w/cpp/thread/condition_variable/wait",
+    "claim": "wait may unblock spuriously; the predicate overload is equivalent to while (!pred()) wait(lock) and may be used to ignore spurious awakenings while waiting for a specific condition to become true."
+  },
+  {
+    "id": "cpp-s1-concurrency-d",
+    "docs": "https://en.cppreference.com/w/cpp/atomic/memory_order",
+    "claim": "memory_order_relaxed: there are no synchronization or ordering constraints imposed on other reads or writes, only this operation's atomicity is guaranteed; the default behavior of all atomic operations is sequentially consistent ordering."
+  },
+  {
+    "id": "cpp-s1-concurrency-e",
+    "docs": "https://en.cppreference.com/w/cpp/thread/scoped_lock",
+    "claim": "If several mutexes are given, the deadlock avoidance algorithm is used as if by std::lock; when control leaves the scope in which the scoped_lock was created, the mutexes are released."
+  },
+  {
+    "id": "cpp-s1-modern-d",
+    "docs": "https://en.cppreference.com/w/cpp/language/modules",
+    "claim": "All declarations and definitions exported in the module interface units of the given named module will be available in the translation unit using the import declaration; unlike #include, preprocessing macros already defined at the point of the import declaration will not affect the processing of the header."
   }
 ]

@@ -32,6 +32,11 @@ export const chapters = [
     title: 'Templates and compile-time',
     blurb: 'Generic code the compiler checks and writes for you: templates, deduction, concepts and constexpr.',
   },
+  {
+    n: 6,
+    title: 'Building, tooling and the deep end',
+    blurb: 'Multi-file projects, build systems and diagnostics, then the object model, memory and the modern features.',
+  },
 ];
 
 export const concepts = [
@@ -72,4 +77,12 @@ export const concepts = [
   { id: 'cpp-meta', chapter: 5, new: true, title: 'Variadic templates, traits and SFINAE (reading)', prerequisites: ['cpp-deduction'] },
   { id: 'cpp-concepts', chapter: 5, new: true, title: 'Concepts and constraints', prerequisites: ['cpp-meta'], buildsOn: ['cpp-fn-templates'] },
   { id: 'cpp-constexpr', chapter: 5, new: true, title: 'constexpr, consteval and compile-time evaluation', prerequisites: ['cpp-concepts'] },
+
+  { id: 'cpp-headers-odr', chapter: 6, new: true, title: 'Headers, translation units and the one-definition rule', prerequisites: ['cpp-constexpr'], buildsOn: ['cpp-compile-model'] },
+  { id: 'cpp-cmake', chapter: 6, new: true, title: 'CMake at reading level', prerequisites: ['cpp-headers-odr'] },
+  { id: 'cpp-tooling', chapter: 6, new: true, title: 'Warnings, errors, sanitizers and tests', prerequisites: ['cpp-cmake'] },
+  { id: 'cpp-object-model', chapter: 6, new: true, title: 'Value categories, elision and object lifetime', prerequisites: ['cpp-tooling'], buildsOn: ['cpp-move', 'cpp-deduction'] },
+  { id: 'cpp-memory-optimizer', chapter: 6, new: true, title: 'Layout, aliasing, allocators and the optimiser', prerequisites: ['cpp-object-model'] },
+  { id: 'cpp-concurrency', chapter: 6, new: true, title: 'Threads, mutexes and atomics (reading)', prerequisites: ['cpp-memory-optimizer'], buildsOn: ['cpp-raii'] },
+  { id: 'cpp-modern', chapter: 6, new: true, title: 'Coroutines, modules and C++23 in one tour', prerequisites: ['cpp-concurrency'], buildsOn: ['cpp-concepts', 'cpp-vocab-types'] },
 ];

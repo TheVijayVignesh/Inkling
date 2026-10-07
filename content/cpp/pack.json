@@ -350,6 +350,90 @@
       ],
       "stage": 1,
       "chapter": 5
+    },
+    {
+      "id": "cpp-headers-odr",
+      "language": "cpp",
+      "title": "Headers, translation units and the one-definition rule",
+      "prerequisites": [
+        "cpp-constexpr"
+      ],
+      "stage": 1,
+      "chapter": 6,
+      "buildsOn": [
+        "cpp-compile-model"
+      ]
+    },
+    {
+      "id": "cpp-cmake",
+      "language": "cpp",
+      "title": "CMake at reading level",
+      "prerequisites": [
+        "cpp-headers-odr"
+      ],
+      "stage": 1,
+      "chapter": 6
+    },
+    {
+      "id": "cpp-tooling",
+      "language": "cpp",
+      "title": "Warnings, errors, sanitizers and tests",
+      "prerequisites": [
+        "cpp-cmake"
+      ],
+      "stage": 1,
+      "chapter": 6
+    },
+    {
+      "id": "cpp-object-model",
+      "language": "cpp",
+      "title": "Value categories, elision and object lifetime",
+      "prerequisites": [
+        "cpp-tooling"
+      ],
+      "stage": 1,
+      "chapter": 6,
+      "buildsOn": [
+        "cpp-move",
+        "cpp-deduction"
+      ]
+    },
+    {
+      "id": "cpp-memory-optimizer",
+      "language": "cpp",
+      "title": "Layout, aliasing, allocators and the optimiser",
+      "prerequisites": [
+        "cpp-object-model"
+      ],
+      "stage": 1,
+      "chapter": 6
+    },
+    {
+      "id": "cpp-concurrency",
+      "language": "cpp",
+      "title": "Threads, mutexes and atomics (reading)",
+      "prerequisites": [
+        "cpp-memory-optimizer"
+      ],
+      "stage": 1,
+      "chapter": 6,
+      "buildsOn": [
+        "cpp-raii"
+      ]
+    },
+    {
+      "id": "cpp-modern",
+      "language": "cpp",
+      "title": "Coroutines, modules and C++23 in one tour",
+      "prerequisites": [
+        "cpp-concurrency"
+      ],
+      "stage": 1,
+      "chapter": 6,
+      "buildsOn": [
+        "cpp-concepts",
+        "cpp-vocab-types"
+      ]
     }
   ],
   "lessons": [
@@ -4052,7 +4136,7 @@
         {
           "kind": "explain",
           "title": "ADL and the swap idiom",
-          "text": "When you call a function without a namespace, the compiler also searches the namespaces of the argument types: argument-dependent lookup (ADL). That is how `std::cout << p` finds an `operator<<` placed next to `p`'s type. Generic code relies on it for swapping: `using std::swap; swap(a, b);` picks a `swap` written for the type if one exists in its namespace, and falls back to `std::swap`. The qualified call `std::swap(a, b)` switches ADL off.",
+          "text": "An unqualified call also searches the namespaces of the argument types: argument-dependent lookup (ADL). That is how `std::cout << p` finds an `operator<<` next to `p`'s type, and why generic code writes `using std::swap; swap(a, b);`: a `swap` in the type's namespace wins, `std::swap` is the fallback. Qualified `std::swap(a, b)` switches ADL off. In a template, ordinary lookup of a dependent call sees only names visible at the template's definition (two-phase lookup); ADL also looks at the point of use.",
           "code": "#include <iostream>\n#include <utility>\nnamespace geo {\nstruct V { int x; };\nvoid swap(V& a, V& b) { std::cout << \"geo::swap \"; std::swap(a.x, b.x); }\n}\ntemplate <class T> void my_swap(T& a, T& b) { using std::swap; swap(a, b); }\nint main() {\n  geo::V a{1}, b{2};\n  my_swap(a, b);\n  int i = 1, j = 2;\n  my_swap(i, j);\n  std::cout << a.x << i << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -4801,6 +4885,925 @@
         {
           "title": "C++ Core Guidelines: Per.11: move computation from run time to compile time",
           "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#per11-move-computation-from-run-time-to-compile-time"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-headers-odr",
+      "conceptId": "cpp-headers-odr",
+      "mentalModel": "Each .cpp is a translation unit compiled alone and joined by the linker; a header declares, one .cpp defines. The one-definition rule: a non-inline function or variable has one definition in the program, while inline functions and variables, classes and templates may repeat if identical. static or an unnamed namespace gives internal linkage, pimpl hides data, extern \"C\" gives C linkage. Function-local statics start on first use and die in reverse order; cross-file global order is unspecified.",
+      "snippet": "#include <iostream>\nint a() { static int n = 10; return n++; }\nint b() { static int n = 20; return n++; }\nint main() {\n  std::cout << a() << ' ' << b() << ' ' << a() << ' ' << b() << '\\n';\n}",
+      "gotcha": "A non-inline function or variable defined in a header compiles in every file and fails at link time (or misbehaves silently when the copies differ). Declare in the header and define in one .cpp, or write inline.",
+      "questionIds": [
+        "cpp-s1-headers-odr-a",
+        "cpp-s1-headers-odr-b",
+        "cpp-s1-headers-odr-c",
+        "cpp-s1-headers-odr-d",
+        "cpp-s1-headers-odr-e",
+        "cpp-s1-headers-odr-f"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "10 20 11 21\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\nint a() { static int n = 10; return n++; }\nint b() { static int n = 20; return n++; }\nint main() {\n  std::cout << a() << ' ' << b() << ' ' << a() << ' ' << b() << '\\n';\n}",
+          "choices": [
+            "10 20 10 20",
+            "10 20 11 21",
+            "10 20 11 20"
+          ],
+          "correct": 1,
+          "reveal": "A function-local `static` is created and initialised once, the first time control reaches it, and keeps its value between calls. `a` and `b` each have their own `n`, so the sequence is 10 20 11 21."
+        },
+        {
+          "kind": "explain",
+          "title": "Declaration, definition and what a header holds",
+          "text": "Each `.cpp` file is compiled alone (a translation unit) and the linker joins the results. A header holds declarations (`const char* greet();`): promises that some file defines the function. Exactly one `.cpp` holds the definition. `#pragma once` (or an include guard) stops a header being pasted twice into one unit, which would define a class twice. Include what you use, and forward-declare (`class Widget;`) when a header only needs a pointer or reference.",
+          "code": "// greet.h\n#pragma once\nconst char* greet();\n// greet.cpp\n#include \"greet.h\"\nconst char* greet() { return \"hello\"; }\n// main.cpp\n#include \"greet.h\"\n#include <iostream>\nint main() { std::cout << greet() << '\\n'; }",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "hello\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The one-definition rule, and inline",
+          "text": "A program may define each non-inline function and variable once. `twice` below is defined in a header that two `.cpp` files include, so both object files contain it and the linker reports a duplicate symbol. The standard calls this an ODR violation and does not require a diagnostic. Fixes: declare in the header and define in one `.cpp`, or write `inline`, which allows identical definitions in every unit that uses it. Classes, templates, `constexpr` functions and C++17 `inline` variables may also repeat.",
+          "code": "// twice.h\nint twice(int x) { return 2 * x; }\n// a.cpp\n#include \"twice.h\"\nint fa() { return twice(1); }\n// main.cpp\n#include \"twice.h\"\nint fa();\nint main() { return twice(2) + fa(); }",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 0,
+                "col": 0,
+                "severity": "error",
+                "message": "duplicate symbol: twice(int)"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Internal linkage: static and anonymous namespaces",
+          "text": "A name with internal linkage belongs to one translation unit, so two files may each have their own `id` without clashing. Write `static` before a function or variable, or put it in an unnamed namespace, which also works for types. Both files below define `id` with different bodies; each call goes to its own unit's `id`, so the answers are 1 and 2. In a header, write `inline constexpr int limit = 100;` for a constant that every file shares.",
+          "code": "// a.cpp\nnamespace { int id() { return 1; } }\nint fa() { return id(); }\n// b.cpp\nstatic int id() { return 2; }\nint fb() { return id(); }\n// main.cpp\n#include <iostream>\nint fa();\nint fb();\nint main() { std::cout << fa() << fb() << '\\n'; }",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "12\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Cutting dependencies: the pimpl idiom",
+          "text": "A private member that mentions another library forces every includer to include it too. The pimpl idiom hides the data in a struct declared in the header and defined in the `.cpp`; the class holds a `unique_ptr` to it. Define the destructor in the `.cpp` too: `unique_ptr` needs the complete type where it deletes. Callers recompile only when `widget.h` changes, not when the hidden part does. The cost is one allocation and one indirection.",
+          "code": "// widget.h\n#include <memory>\nclass Widget {\n public:\n  Widget();\n  ~Widget();\n  int value() const;\n private:\n  struct Impl;\n  std::unique_ptr<Impl> p_;\n};\n// widget.cpp\n#include \"widget.h\"\nstruct Widget::Impl { int v = 7; };\nWidget::Widget() : p_(new Impl) {}\nWidget::~Widget() = default;\nint Widget::value() const { return p_->v; }\n// main.cpp: Widget w; std::cout << w.value();",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "7\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "extern \"C\", mangling and calling C",
+          "text": "To allow overloads, a C++ compiler encodes the parameter types into each symbol name (name mangling). `extern \"C\"` gives a function C language linkage: the plain C name and calling convention, so C code can call it and C++ can pass it as a callback. C++ is not a superset of C: `malloc` returns `void*`, which C++ will not convert implicitly, so write `static_cast<char*>(std::malloc(n))`. Libraries must also agree on the standard library: libc++ puts its names in a versioned inline namespace (`std::__2` in this runner, visible in the mangled name of `std::string`), so a library built against another standard library has different types.",
+          "code": "#include <cstdlib>\n#include <cstring>\n#include <iostream>\n#include <string>\nextern \"C\" int cmp_int(const void* a, const void* b) {\n  return *static_cast<const int*>(a) - *static_cast<const int*>(b);\n}\nint main() {\n  int v[] = {3, 1, 2};\n  std::qsort(v, 3, sizeof v[0], cmp_int);\n  char* p = static_cast<char*>(std::malloc(4));\n  std::strcpy(p, \"ab\");\n  std::string s = \"xyz\";\n  std::cout << v[0] << v[1] << v[2] << ' ' << std::strlen(p) << std::strlen(s.c_str()) << '\\n';\n  std::free(p);\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "123 23\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Static initialisation and destruction order",
+          "text": "Global objects in one file are created in order, but across files the order is unspecified: a global in `a.cpp` may use one from `b.cpp` before it exists (the static initialisation order fiasco). The fix is a function-local static, created on first use (thread-safe since C++11). Statics are destroyed in reverse order of their construction, at program exit. Globals also make tests harder, because state survives from one test to the next.",
+          "code": "#include <iostream>\nstruct Log {\n  Log() { std::cout << \"Log+ \"; }\n  ~Log() { std::cout << \"Log- \"; }\n};\nLog& log() {\n  static Log l;\n  return l;\n}\nint main() {\n  std::cout << \"start \";\n  log();\n  log();\n  std::cout << \"end \";\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "start Log+ end Log- "
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the counters: the first `a()` creates `a`'s static `n` at 10 and leaves it at 11; `b` has its own. The output is 10 20 11 21, and neither static is created again.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "10 20 11 21\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A function defined in a header without `inline`, and a variable defined in a header without `inline`, compile fine in each file and fail at link time, or silently misbehave when the two definitions differ. Put definitions in a `.cpp`, or mark them `inline`. Coming from C: the C rules are the same, and `static` still means internal linkage at file scope; the C++ addition is the anonymous namespace. In older code you will see `static` constants and include guards (`#ifndef FOO_H`) where `inline constexpr` and `#pragma once` do the job."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A header declares, one `.cpp` defines; `#pragma once` and forward declarations keep includes small.",
+            "The ODR: one definition of each non-inline function or variable; `inline`, classes and templates may repeat if identical.",
+            "`static` or an unnamed namespace gives internal linkage; pimpl hides data; `extern \"C\"` gives C linkage.",
+            "Function-local statics start on first use and die in reverse order; cross-file global order is unspecified."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Definitions and the one-definition rule",
+          "url": "https://en.cppreference.com/w/cpp/language/definition"
+        },
+        {
+          "title": "cppreference: inline specifier",
+          "url": "https://en.cppreference.com/w/cpp/language/inline"
+        },
+        {
+          "title": "cppreference: Storage duration (function-local statics)",
+          "url": "https://en.cppreference.com/w/cpp/language/storage_duration"
+        },
+        {
+          "title": "cppreference: Language linkage (extern \"C\")",
+          "url": "https://en.cppreference.com/w/cpp/language/language_linkage"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-cmake",
+      "conceptId": "cpp-cmake",
+      "mentalModel": "A CMakeLists.txt declares targets (add_executable, add_library) and attaches properties with target_* commands and a scope word: PRIVATE for building the target, INTERFACE for its users, PUBLIC for both. Header-only code is an INTERFACE library. enable_testing() and add_test register tests for ctest. CMAKE_BUILD_TYPE picks flags (Release adds -DNDEBUG, which disables assert), and compile_commands.json feeds editors and clang-tidy. Reading-level: the runner has no CMake.",
+      "snippet": "#include <iostream>\nint main() { std::cout << \"app\\n\"; }",
+      "gotcha": "Modern CMake attaches everything to a target with target_* and a scope word; global commands like include_directories leak into every target. The runner cannot run CMake, so these claims come from the CMake documentation.",
+      "questionIds": [
+        "cpp-s1-cmake-a",
+        "cpp-s1-cmake-b",
+        "cpp-s1-cmake-c",
+        "cpp-s1-cmake-d",
+        "cpp-s1-cmake-e"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "app\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "The library target `greet` declares `target_include_directories(greet PUBLIC include)`. The executable `app` also needs that include directory. What does `app` have to say?",
+          "choices": [
+            "`target_link_libraries(app PRIVATE greet)`: linking brings the PUBLIC include directory along",
+            "Nothing: every target sees every include directory",
+            "`include_directories(include)` copied into `app`'s file",
+            "`add_dependencies(app greet)`: it only orders the build and changes no include path"
+          ],
+          "correct": 0,
+          "reveal": "Linking to a target also applies its usage requirements. `PUBLIC` on `greet` means the include directory is used to build `greet` and is passed to everything that links it."
+        },
+        {
+          "kind": "explain",
+          "title": "A project is a set of targets",
+          "text": "A `CMakeLists.txt` describes targets, not compiler commands. `add_executable(app main.cpp)` makes a program, `target_compile_features(app PRIVATE cxx_std_20)` asks for C++20, and `project(demo CXX)` names the project. You build out of source: `cmake -S . -B build`, then `cmake --build build`. CMake generates the real build files (Makefiles or Ninja) in `build`, so the source tree stays clean and you can keep several builds. The sample's C++ file is compiled by the runner as written.",
+          "code": "cmake_minimum_required(VERSION 3.20)\nproject(demo CXX)\nadd_executable(app main.cpp)\ntarget_compile_features(app PRIVATE cxx_std_20)",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "app\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Libraries and visibility",
+          "text": "`add_library(greet greet.cpp)` makes a library. Each `target_*` command takes a scope word. `PRIVATE`: only for building this target. `PUBLIC`: for building it and for everything that links it. `INTERFACE`: only for those that link it. So `target_link_libraries(app PRIVATE greet)` links `greet` into `app` and, because the include directory is `PUBLIC`, lets `main.cpp` find `greet.h`. Use `PRIVATE` unless a header you ship needs the dependency.",
+          "code": "add_library(greet greet.cpp)\ntarget_include_directories(greet PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})\ntarget_compile_definitions(greet PRIVATE GREET_BUILD)\nadd_executable(app main.cpp)\ntarget_link_libraries(app PRIVATE greet)",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "hello\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Header-only libraries, options and tests",
+          "text": "A header-only library compiles nothing, so it is an `INTERFACE` library: `add_library(vec INTERFACE)` with usage requirements only. `option(BUILD_TESTS \"Build tests\" ON)` adds a switch you set with `-DBUILD_TESTS=OFF`. `enable_testing()` in the top-level file and `add_test(NAME ... COMMAND ...)` register tests that `ctest` runs; the test program links the library like any user. `add_subdirectory(dir)` pulls in another folder's `CMakeLists.txt`.",
+          "code": "add_library(vec INTERFACE)\ntarget_include_directories(vec INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})\noption(BUILD_TESTS \"Build tests\" ON)\nif(BUILD_TESTS)\n  enable_testing()\n  add_executable(vec_test test.cpp)\n  target_link_libraries(vec_test PRIVATE vec)\n  add_test(NAME vec_test COMMAND vec_test)\nendif()",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "ok\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Build types, compile_commands.json and finding libraries",
+          "text": "`-DCMAKE_BUILD_TYPE=Debug` or `Release` picks the flag set. For GCC and Clang, Debug adds `-g`; Release adds `-O3 -DNDEBUG`; RelWithDebInfo adds `-O2 -g -DNDEBUG`. `NDEBUG` switches `assert` off, so a Release build checks less. `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` writes `compile_commands.json`, the list of compiler commands that editors and clang-tidy read. `find_package` locates installed libraries; `FetchContent` downloads one at configure time; Ninja is a faster build tool than Make."
+        },
+        {
+          "kind": "explain",
+          "title": "Why builds are slow, and what helps",
+          "text": "Every `.cpp` that includes a header compiles it again, and every template is instantiated per unit, so heavy headers multiply build time. Remedies: forward declarations and pimpl to include less, `extern template` to stop re-instantiating a template you instantiate once, precompiled headers, unity builds (several `.cpp` in one unit), `-ftime-trace` to see where Clang spends time, and keeping header-only code small. LTO (link-time optimisation) still obeys the ODR: two different definitions of one inline function stay a bug."
+        },
+        {
+          "kind": "watch",
+          "text": "Watch what links to what: `app` links `greet` privately, so nothing links `app`; `greet`'s public include directory still reaches `app`'s compile. The C++ side builds `greet.cpp` and `main.cpp` together and the output is hello.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "app\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Old CMake sets global flags with `include_directories` and `link_libraries`, which leak into every target; modern CMake attaches everything to a target with `target_*` and a scope word. Never edit generated files in `build`. Do not put `-std=` in `CMAKE_CXX_FLAGS`; ask with `target_compile_features`. This lesson is reading-level: the runner has no CMake, so the claims come from the CMake documentation linked below."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A `CMakeLists.txt` declares targets (`add_executable`, `add_library`) and attaches properties with `target_*`.",
+            "`PRIVATE` is for building the target, `INTERFACE` for its users, `PUBLIC` for both; header-only code is an `INTERFACE` library.",
+            "`enable_testing()` and `add_test` register tests for `ctest`; `option()` makes switches.",
+            "Build types set flags (Release adds `-DNDEBUG`, which disables `assert`); `compile_commands.json` feeds editors and clang-tidy."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "CMake: target_link_libraries",
+          "url": "https://cmake.org/cmake/help/latest/command/target_link_libraries.html"
+        },
+        {
+          "title": "CMake: add_library (INTERFACE libraries)",
+          "url": "https://cmake.org/cmake/help/latest/command/add_library.html"
+        },
+        {
+          "title": "CMake: CMAKE_BUILD_TYPE",
+          "url": "https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html"
+        },
+        {
+          "title": "CMake: CMAKE_EXPORT_COMPILE_COMMANDS",
+          "url": "https://cmake.org/cmake/help/latest/variable/CMAKE_EXPORT_COMPILE_COMMANDS.html"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-tooling",
+      "conceptId": "cpp-tooling",
+      "mentalModel": "Read warnings and errors from the first line and fix the cause. static_assert is checked at compile time, assert at run time (and it vanishes with NDEBUG); a test names a behaviour and checks it. AddressSanitizer finds memory errors, UBSan undefined behaviour and ThreadSanitizer data races; build with -g for readable reports. clang-tidy, clang-format and a short review checklist catch what warnings miss. Sanitizers and debuggers are reading-level here.",
+      "snippet": "#include <cassert>\n#include <iostream>\nint clamp(int x, int lo, int hi) { return x < lo ? lo : x > hi ? hi : x; }\nint main() {\n  assert(clamp(5, 0, 3) == 3);\n  assert(clamp(-1, 0, 3) == 0);\n  std::cout << \"all passed\\n\";\n}",
+      "gotcha": "A clean build is not a correct program, and a sanitizer only catches what a test exercises. Never put a side effect inside assert: NDEBUG removes it.",
+      "questionIds": [
+        "cpp-s1-tooling-a",
+        "cpp-s1-tooling-b",
+        "cpp-s1-tooling-c",
+        "cpp-s1-tooling-d",
+        "cpp-s1-tooling-e",
+        "cpp-s1-tooling-f"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "all passed\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <cassert>\n#include <iostream>\nint clamp(int x, int lo, int hi) { return x < lo ? lo : x > hi ? hi : x; }\nint main() {\n  assert(clamp(5, 0, 3) == 3);\n  assert(clamp(-1, 0, 3) == 0);\n  std::cout << \"all passed\\n\";\n}",
+          "choices": [
+            "all passed",
+            "Nothing: `assert` stops the program",
+            "It does not compile"
+          ],
+          "correct": 0,
+          "reveal": "Both conditions are true, so neither `assert` does anything and the program reaches the print. A false `assert` would print a diagnostic and abort."
+        },
+        {
+          "kind": "explain",
+          "title": "Warnings are the cheapest tool",
+          "text": "The runner compiles with `-Wall -Wextra -Wpedantic -Wshadow`. Read each warning: the file, line, the message and the flag in brackets at its end. Typical ones: unused variable, a local that hides another (`-Wshadow`), a comparison between signed and unsigned, a missing `return`. Fix the cause instead of silencing it. Other flags worth knowing: `-Wconversion` (narrowing), `-Wold-style-cast`, `-Wnon-virtual-dtor`, `-Woverloaded-virtual`. `-Werror` makes warnings errors: good in CI, annoying while you write.",
+          "code": "#include <iostream>\nint main() {\n  int n = 1;\n  {\n    int n = 2;\n    std::cout << n;\n  }\n  std::cout << n << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "21\n",
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 9,
+                "severity": "warning",
+                "message": "declaration shadows a local variable"
+              },
+              {
+                "line": 3,
+                "col": 7,
+                "severity": "note",
+                "message": "previous declaration is here"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Reading a compiler error",
+          "text": "Start at the first error, not the last: later ones are often fallout. The message gives `file:line:column: error: text`. Learn the common texts. \"no matching function for call\": nothing fits the arguments; read the \"candidate\" notes. \"cannot bind non-const lvalue reference\": a temporary went to `T&`. \"discards qualifiers\" or \"is not marked const\": a non-`const` member was called on a `const` object (line 8 below). \"use of deleted function\", \"incomplete type\", \"undefined symbol\" (a linker error: declared, never defined).",
+          "code": "struct Counter {\n  int n = 0;\n  void inc() { ++n; }\n  int get() const { return n; }\n};\nint main() {\n  const Counter c;\n  c.inc();\n  return c.get();\n}",
+          "run": {
+            "std": "c++23",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 8,
+                "col": 3,
+                "severity": "error",
+                "message": "'this' argument to member function 'inc' has type 'const Counter', but function is not marked const"
+              },
+              {
+                "line": 3,
+                "col": 8,
+                "severity": "note",
+                "message": "'inc' declared here"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "assert, static_assert and tests as a specification",
+          "text": "`static_assert(cond, \"msg\")` is checked by the compiler; `assert(cond)` is checked when the program runs and disappears when `NDEBUG` is defined (Release builds). Neither replaces error handling for bad input. A test is a specification that runs: its name states a behaviour (`TEST(Clamp, ReturnsHighBound)` in GoogleTest, `TEST_CASE` with `REQUIRE` in Catch2) and the body checks it. Table-driven tests loop over cases; add a test that fails before a bug fix and passes after it.",
+          "code": "#include <iostream>\nstruct Case { int x, lo, hi, want; };\nint clamp(int x, int lo, int hi) { return x < lo ? lo : x > hi ? hi : x; }\nint main() {\n  static_assert(sizeof(int) >= 2);\n  const Case cases[] = {{5, 0, 3, 3}, {-1, 0, 3, 0}, {2, 0, 3, 2}};\n  int bad = 0;\n  for (const Case& c : cases)\n    if (clamp(c.x, c.lo, c.hi) != c.want) ++bad;\n  std::cout << (bad == 0 ? \"ok\" : \"FAIL\") << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "ok\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Sanitizers, debuggers and static analysis",
+          "text": "Sanitizers instrument a build to catch bugs at run time. `-fsanitize=address` finds heap, stack and global overflows, use after free and double free, at about twice the run time. `-fsanitize=undefined` catches signed overflow, null and misaligned access, and out-of-range shifts. `-fsanitize=thread` finds data races, at 5 to 15 times the time. Build with `-g` and `-fno-omit-frame-pointer` for readable stack traces. A debugger (gdb or lldb) gives breakpoints, backtraces and watchpoints. The runner has none of these: this part is reading-level."
+        },
+        {
+          "kind": "explain",
+          "title": "clang-tidy, clang-format and a review checklist",
+          "text": "`clang-tidy` is a static analyser with check groups (`bugprone-*`, `modernize-*`, `performance-*`, `cppcoreguidelines-*`) read from a `.clang-tidy` file; `// NOLINT` silences one line and needs a reason. `clang-format` fixes layout so reviews are about meaning. A review checklist: no naked `new`, `const` by default, `override` on overrides, no `using namespace` in headers, `enum class`, RAII for every resource, no C casts, `std::array` or `span` over C arrays, `[[nodiscard]]` on results that matter.",
+          "code": "#include <iostream>\nusing namespace std;\nstruct Base {\n  virtual ~Base() = default;\n  virtual void f() { cout << \"base \"; }\n};\nstruct Derived : Base { void f() override { cout << \"derived \"; } };\nint main() {\n  Base* b = new Derived;\n  b->f();\n  delete b;\n  cout << (double)3 / 2 << endl;\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "derived 1.5\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the test: both conditions hold, so neither `assert` fires and the program reaches the print. With `NDEBUG` defined the asserts would not even be compiled. It prints `all passed`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "all passed\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A clean build is not a correct program: warnings catch suspicious code, not wrong logic, and sanitizers only catch what a test exercises. `assert` with a side effect, `assert(i++ < n)`, changes the program when `NDEBUG` removes it. In older code you will see `-Wall` alone as \"all warnings\" (it is not), hand-rolled `#ifdef DEBUG` checks, `printf` debugging, and tests run by eye. The review sample above is correct C++ that a checklist would still mark."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Read warnings and errors from the first line; fix the cause, and know the usual texts (no matching function, discards qualifiers, undefined symbol).",
+            "`static_assert` is compile time, `assert` is run time and vanishes with `NDEBUG`; a test names a behaviour and checks it.",
+            "ASan finds memory errors, UBSan undefined behaviour, TSan data races; build with `-g` for readable reports.",
+            "clang-tidy, clang-format and a short review checklist catch the habits warnings miss."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "Clang: AddressSanitizer",
+          "url": "https://clang.llvm.org/docs/AddressSanitizer.html"
+        },
+        {
+          "title": "Clang: ThreadSanitizer",
+          "url": "https://clang.llvm.org/docs/ThreadSanitizer.html"
+        },
+        {
+          "title": "Clang: UndefinedBehaviorSanitizer",
+          "url": "https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html"
+        },
+        {
+          "title": "cppreference: assert (and NDEBUG)",
+          "url": "https://en.cppreference.com/w/cpp/error/assert"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-object-model",
+      "conceptId": "cpp-object-model",
+      "mentalModel": "Value categories: lvalue (named, has identity), prvalue (pure value), xvalue (std::move(x)); a named T&& is an lvalue, and decltype(expr) gives T, T& or T&& for the three. Reference collapsing and std::forward<T>(x) pass arguments on unchanged. C++17 guaranteed elision builds a prvalue in place; NRVO is permitted, not required; return std::move(x) blocks it. A move steals and resets, should be noexcept, and leaves the source valid but unspecified. Placement new builds in your storage and needs destroy_at.",
+      "snippet": "#include <iostream>\n#include <utility>\nvoid f(int&) { std::cout << \"L \"; }\nvoid f(const int&) { std::cout << \"C \"; }\nvoid f(int&&) { std::cout << \"R \"; }\nint main() {\n  int a = 1;\n  const int b = 2;\n  int&& r = 4;\n  f(a);\n  f(b);\n  f(3);\n  f(std::move(a));\n  f(r);\n  std::cout << '\\n';\n}",
+      "gotcha": "std::move moves nothing, it only casts. return std::move(x) blocks elision, and a named T&& parameter is an lvalue until you forward or move it.",
+      "questionIds": [
+        "cpp-s1-object-model-a",
+        "cpp-s1-object-model-b",
+        "cpp-s1-object-model-c",
+        "cpp-s1-object-model-d",
+        "cpp-s1-object-model-e",
+        "cpp-s1-object-model-f",
+        "cpp-s1-object-model-g"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "L C R R L \n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <iostream>\n#include <utility>\nvoid f(int&) { std::cout << \"L \"; }\nvoid f(const int&) { std::cout << \"C \"; }\nvoid f(int&&) { std::cout << \"R \"; }\nint main() {\n  int a = 1;\n  const int b = 2;\n  int&& r = 4;\n  f(a);\n  f(b);\n  f(3);\n  f(std::move(a));\n  f(r);\n  std::cout << '\\n';\n}",
+          "choices": [
+            "L C R R L",
+            "L C R R R",
+            "L L R R R"
+          ],
+          "correct": 0,
+          "reveal": "The variable `a` is an lvalue (`L`); `b` is a `const` lvalue (`C`); `3` and `std::move(a)` are rvalues (`R`). The last one is the trap: `r` has type `int&&`, but a name is an lvalue, so `f(r)` picks `L`."
+        },
+        {
+          "kind": "explain",
+          "title": "Value categories",
+          "text": "Every expression has a type and a value category. An lvalue has an identity and cannot be moved from implicitly: a name, `*p`, `a[i]`, `++x`. A prvalue is a pure value: a literal, `a + b`, a call returning by value. An xvalue is an expiring object: `std::move(x)`. Glvalue means lvalue or xvalue; rvalue means prvalue or xvalue. `decltype(expr)` reports `T` for a prvalue, `T&` for an lvalue and `T&&` for an xvalue. A named rvalue reference is itself an lvalue.",
+          "code": "#include <iostream>\n#include <type_traits>\n#include <utility>\nint main() {\n  int x = 0;\n  int&& r = 1;\n  std::cout << std::is_same_v<decltype(x + 1), int>;\n  std::cout << std::is_same_v<decltype((x)), int&>;\n  std::cout << std::is_same_v<decltype(std::move(x)), int&&>;\n  std::cout << std::is_same_v<decltype((r)), int&> << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1111\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Reference collapsing and perfect forwarding",
+          "text": "In a template, `T&&` with a deduced `T` is a forwarding reference. When `T` is itself a reference, the references collapse: `T& &&` becomes `T&`, and only `&& &&` stays `&&`. A pack of forwarding references passes any arguments on unchanged: `std::forward<A>(a)...`. This is how `make_unique` and `emplace_back` work. Trap: a constructor `template <class T> Widget(T&&)` beats the copy constructor for a non-`const` lvalue, so it \"hijacks\" copies unless you constrain it. C++23 adds `std::forward_like`.",
+          "code": "#include <iostream>\n#include <memory>\n#include <string>\n#include <utility>\nstruct P {\n  std::string s;\n  int n;\n  P(std::string x, int y) : s(std::move(x)), n(y) {}\n};\ntemplate <class T, class... A>\nstd::unique_ptr<T> make(A&&... a) { return std::unique_ptr<T>(new T(std::forward<A>(a)...)); }\nint main() {\n  std::string name = \"ann\";\n  auto p = make<P>(name, 3);\n  auto q = make<P>(\"bo\", 4);\n  std::cout << p->s << p->n << ' ' << q->s << q->n << ' ' << name << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "ann3 bo4 ann\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Copy elision and what return does",
+          "text": "Since C++17 initialising an object from a prvalue constructs it directly in its final place: no copy or move is needed or even allowed to run, so a type that cannot be copied or moved can still be returned by value. Returning a named local (NRVO) may be elided but need not be, so a trace of it depends on the compiler. `return std::move(local);` is worse: it is no longer a plain name, so elision is blocked and a move is forced (Clang warns: `-Wpessimizing-move`). Just write `return local;`.",
+          "code": "#include <iostream>\nstruct T {\n  T(int) { std::cout << \"c \"; }\n  T(const T&) { std::cout << \"cp \"; }\n  T(T&&) { std::cout << \"mv \"; }\n  ~T() { std::cout << \"d \"; }\n};\nT make() { return T(1); }\nint main() {\n  T a = make();\n  T b = T(T(2));\n  std::cout << \"| \";\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "c c | d d "
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Inside a move",
+          "text": "A move constructor steals the resources and resets the source: copy the pointer, set the old one to null. The moved-from object stays valid but unspecified, so only destroy it or assign to it. Moves should be `noexcept`, because containers rely on that to relocate elements. A conditional specification, `noexcept(cond)`, follows the members' traits. Self-move assignment must leave the object valid. A move is not cheaper for `std::array`, plain structs, or short strings that live inside the object (small string optimisation).",
+          "code": "#include <iostream>\n#include <string>\n#include <type_traits>\n#include <utility>\ntemplate <class T>\nvoid swap2(T& a, T& b) noexcept(std::is_nothrow_move_constructible_v<T> && std::is_nothrow_move_assignable_v<T>) {\n  T t = std::move(a); a = std::move(b); b = std::move(t);\n}\nstruct Risky { Risky() = default; Risky(Risky&&) noexcept(false) {} };\nint main() {\n  int i = 1, j = 2;\n  std::string s = \"a\", t = \"b\";\n  Risky r1, r2;\n  swap2(i, j); swap2(s, t);\n  std::cout << noexcept(swap2(i, j)) << noexcept(swap2(s, t)) << noexcept(swap2(r1, r2)) << ' ' << i << s << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "110 2b\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Object lifetime and placement new",
+          "text": "An object's lifetime begins when its initialisation completes and ends when its destructor starts. Static, thread, automatic and dynamic are the four storage durations. `malloc` gives storage but creates no object (for most types); `new` does both. Placement new builds an object in storage you provide, and you must call the destructor yourself (`std::destroy_at`). C++20 `std::construct_at` is the checked spelling. `std::launder` returns a usable pointer when you reuse storage of an object that has `const` or reference members. `new[]` needs `delete[]`.",
+          "code": "#include <iostream>\n#include <memory>\n#include <new>\n#include <string>\nint main() {\n  alignas(std::string) unsigned char buf[sizeof(std::string)];\n  std::string* p = ::new (buf) std::string(\"hello\");\n  std::cout << *p << p->size() << '\\n';\n  std::destroy_at(p);\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "hello5\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the overloads: `a` binds the plain lvalue overload, `b` the `const` one, `3` and `std::move(a)` the rvalue one, and the named reference `r` the lvalue overload again. It prints `L C R R L`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "L C R R L \n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`std::move` moves nothing: it is a cast to an rvalue reference. `return std::move(x);` blocks elision. A named `T&&` parameter is an lvalue, so forward it with `std::forward` or move it explicitly. Using a moved-from object other than to assign or destroy it is a logic bug even though the call is legal. In older code you will see `auto_ptr` (copying moved), returning large objects through out-parameters, and `std::swap` tricks that moves replaced."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Value categories: lvalue (named), prvalue (pure value), xvalue (`std::move(x)`); a named `T&&` is an lvalue.",
+            "Reference collapsing and `std::forward<T>(x)` pass arguments on unchanged; unconstrained `T&&` constructors hijack copies.",
+            "Guaranteed elision builds prvalues in place; NRVO is permitted, not required; `return std::move(x)` blocks it.",
+            "A move steals and resets; keep it `noexcept`. Placement new builds in your storage and needs an explicit `destroy_at`."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Value categories",
+          "url": "https://en.cppreference.com/w/cpp/language/value_category"
+        },
+        {
+          "title": "cppreference: Copy elision",
+          "url": "https://en.cppreference.com/w/cpp/language/copy_elision"
+        },
+        {
+          "title": "cppreference: std::forward (and reference collapsing)",
+          "url": "https://en.cppreference.com/w/cpp/utility/forward"
+        },
+        {
+          "title": "cppreference: std::construct_at",
+          "url": "https://en.cppreference.com/w/cpp/memory/construct_at"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-memory-optimizer",
+      "conceptId": "cpp-memory-optimizer",
+      "mentalModel": "Alignment and padding set sizeof; list large members first and use <cstdint> where the size must be exact. Read bytes with char, memcpy or std::bit_cast, not through an unrelated pointer; <bit> has popcount, countl_zero and endian. The as-if rule keeps observable behaviour; undefined behaviour lets the optimiser assume it never happens; volatile is not synchronisation. pmr arenas avoid heap calls; measure with steady_clock, use the result, and fix copies before anything exotic.",
+      "snippet": "#include <iostream>\nstruct A { char a; int b; char c; };\nstruct B { int b; char a; char c; };\nint main() {\n  std::cout << sizeof(A) << ' ' << sizeof(B) << '\\n';\n}",
+      "gotcha": "Padding bytes hold unspecified values: never compare or hash a struct with memcmp. A benchmark whose result is unused, or built at -O0, measures nothing real. volatile is not atomic.",
+      "questionIds": [
+        "cpp-s1-memory-optimizer-a",
+        "cpp-s1-memory-optimizer-b",
+        "cpp-s1-memory-optimizer-c",
+        "cpp-s1-memory-optimizer-d",
+        "cpp-s1-memory-optimizer-e",
+        "cpp-s1-memory-optimizer-f",
+        "cpp-s1-memory-optimizer-g"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "12 8\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print? (Sizes are for this runner, 32-bit WebAssembly; common 64-bit platforms agree here.)",
+          "code": "#include <iostream>\nstruct A { char a; int b; char c; };\nstruct B { int b; char a; char c; };\nint main() {\n  std::cout << sizeof(A) << ' ' << sizeof(B) << '\\n';\n}",
+          "choices": [
+            "6 6",
+            "12 8",
+            "12 12"
+          ],
+          "correct": 1,
+          "reveal": "Each member sits at an address that is a multiple of its alignment (4 for `int`). In `A`, 3 padding bytes follow `a` and 3 follow `c`, giving 12. In `B` the two chars share the space after `b`, then 2 bytes pad the end to a multiple of 4, giving 8."
+        },
+        {
+          "kind": "explain",
+          "title": "Size, alignment and padding",
+          "text": "`sizeof` is the object's size and `alignof` the address multiple it needs. The compiler inserts padding so each member is aligned and the whole struct's size is a multiple of its alignment; listing large members first wastes less. `alignas(16)` raises the alignment. An empty base or member still takes a byte, unless it is a base class (empty base optimisation) or marked `[[no_unique_address]]` (C++20). On this runner `long` is 4 bytes; on 64-bit Linux it is 8 and on Windows 4, so use `<cstdint>` types when the size matters.",
+          "code": "#include <iostream>\nstruct Empty {};\nstruct Plain { Empty e; int x; };\nstruct Packed { [[no_unique_address]] Empty e; int x; };\nstruct alignas(16) Wide { char c; };\nint main() {\n  std::cout << alignof(int) << ' ' << sizeof(Empty) << ' ' << sizeof(Plain) << ' ';\n  std::cout << sizeof(Packed) << ' ' << sizeof(Wide) << ' ' << alignof(Wide) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "4 1 8 4 16 16\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Aliasing, type punning and <bit>",
+          "text": "Strict aliasing: reading an object through a pointer of an unrelated type is undefined behaviour, so the compiler may assume two pointers of different types never overlap. `*reinterpret_cast<std::uint32_t*>(&f)` is such a read. The legal ways to look at bytes are `char`, `unsigned char` or `std::byte` access, `std::memcpy`, and C++20 `std::bit_cast`. `<bit>` (C++20) also gives `popcount`, `countl_zero`, `has_single_bit` and `std::endian` for byte order.",
+          "code": "#include <bit>\n#include <cstdint>\n#include <iostream>\nint main() {\n  std::cout << std::hex << std::bit_cast<std::uint32_t>(1.0f) << std::dec << ' ';\n  std::cout << std::popcount(0xF0u) << ' ' << std::countl_zero(1u) << ' ';\n  std::cout << std::has_single_bit(64u) << ' ' << (std::endian::native == std::endian::little) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "3f800000 4 31 1 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "What the optimiser assumes",
+          "text": "The as-if rule lets the compiler change a program in any way that keeps its observable behaviour: output and `volatile` accesses. So `-O2` must print what `-O0` prints, only faster; the sample below is built with `-O2`. Undefined behaviour widens this licence: the compiler may assume it never happens, so `x + 1 > x` for `int` may become `true`, and a null check after a dereference may be dropped. `volatile` means every access counts, so it is not removed, but it is not thread synchronisation. C++23 `std::unreachable()` promises the compiler a point is never reached.",
+          "code": "#include <iostream>\nint main() {\n  unsigned long long sum = 0;\n  for (unsigned i = 1; i <= 100000; ++i) sum += i;\n  volatile int v = 7;\n  v = v + 1;\n  std::cout << sum << ' ' << v << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "5000050000 8\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Allocators and PMR arenas",
+          "text": "Containers get memory from an allocator; the default calls `operator new`. A class or a program can replace `operator new` (below it counts calls). `std::pmr` (C++17) containers take memory from a runtime-chosen resource: a `monotonic_buffer_resource` over a local buffer hands out memory by moving a pointer forward and frees everything at once when it dies, so building many small objects needs no heap calls. `std::pmr::vector<int>` is a `vector` that uses it.",
+          "code": "#include <cstdlib>\n#include <iostream>\n#include <memory_resource>\n#include <new>\n#include <vector>\nstatic int calls = 0;\nvoid* operator new(std::size_t n) { ++calls; return std::malloc(n); }\nvoid operator delete(void* p) noexcept { std::free(p); }\nvoid operator delete(void* p, std::size_t) noexcept { std::free(p); }\nint main() {\n  std::vector<int> a;\n  a.reserve(100);\n  std::cout << calls << ' ';\n  char buf[1024];\n  std::pmr::monotonic_buffer_resource pool(buf, sizeof buf);\n  std::pmr::vector<int> b(&pool);\n  b.reserve(100);\n  std::cout << calls << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Performance sanity and benchmarking",
+          "text": "Measure before changing code, and measure properly: build with optimisation, repeat the run, warm up first, use `steady_clock` for elapsed time (`system_clock` can jump), and use the result so the optimiser cannot delete the work. Cheap wins come first: pass big objects by `const&`, `reserve` before filling, `emplace_back`, `std::move` where you are done, contiguous containers. Small strings live inside the object (SSO), and `std::function` may store a small callable inside itself too, a small buffer optimisation that depends on the implementation (only function pointers and `reference_wrapper` are guaranteed). Do not trade clarity for a guess.",
+          "code": "#include <chrono>\n#include <iostream>\nint main() {\n  using namespace std::chrono;\n  auto t0 = steady_clock::now();\n  long long s = 0;\n  for (int i = 0; i < 1000; ++i) s += i;\n  auto dt = steady_clock::now() - t0;\n  std::cout << s << ' ' << (dt >= nanoseconds(0)) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "499500 1\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the sizes: in `A` the `int` forces 3 bytes of padding after the first `char` and 3 after the last, so the struct is 12 bytes; reordering to `B` needs only 2 bytes of padding. It prints `12 8`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "12 8\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Padding bytes hold unspecified values: never compare or hash a struct with `memcmp`, and never print them. A micro-benchmark without a used result, or built at `-O0`, measures nothing real. `volatile` is not atomic. In older code you will see `#pragma pack`, hand-made arenas, `memcpy` for punning and `register` hints; `bit_cast`, `std::pmr` and the optimiser replace them."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Alignment and padding set `sizeof`; list large members first, and use `<cstdint>` where the size must be exact.",
+            "Read bytes with `char`, `memcpy` or `std::bit_cast`, not through an unrelated pointer; `<bit>` has `popcount` and friends.",
+            "The as-if rule keeps observable behaviour; undefined behaviour lets the optimiser assume it never happens; `volatile` is not synchronisation.",
+            "`pmr` arenas avoid heap calls; measure with `steady_clock`, use the result, and fix copies before anything exotic."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Objects (alignment, padding, layout)",
+          "url": "https://en.cppreference.com/w/cpp/language/object"
+        },
+        {
+          "title": "cppreference: std::bit_cast",
+          "url": "https://en.cppreference.com/w/cpp/numeric/bit_cast"
+        },
+        {
+          "title": "cppreference: Undefined behavior (optimisations)",
+          "url": "https://en.cppreference.com/w/cpp/language/ub"
+        },
+        {
+          "title": "cppreference: std::pmr::monotonic_buffer_resource",
+          "url": "https://en.cppreference.com/w/cpp/memory/monotonic_buffer_resource"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-concurrency",
+      "conceptId": "cpp-concurrency",
+      "mentalModel": "A data race (conflicting unsynchronised accesses, one a write) is undefined behaviour; use a mutex or an atomic. Hold locks with RAII guards (lock_guard, scoped_lock), keep them short, and lock several mutexes together to avoid deadlock. condition_variable::wait takes a lock and a predicate because wakeups can be spurious. seq_cst is the default order; release/acquire publishes data; relaxed gives atomicity only. Reading-level: the runner has no threads, but single-threaded atomics and a user-written lock guard run.",
+      "snippet": "#include <atomic>\n#include <iostream>\nint main() {\n  std::atomic<int> x{5};\n  int expected = 5;\n  bool ok = x.compare_exchange_strong(expected, 9);\n  int wrong = 7;\n  bool ok2 = x.compare_exchange_strong(wrong, 1);\n  std::cout << ok << x << ok2 << wrong << '\\n';\n}",
+      "gotcha": "A program can pass every test and still contain a data race, because the fault depends on timing. The runner cannot run threads: use ThreadSanitizer in your own builds.",
+      "questionIds": [
+        "cpp-s1-concurrency-a",
+        "cpp-s1-concurrency-b",
+        "cpp-s1-concurrency-c",
+        "cpp-s1-concurrency-d",
+        "cpp-s1-concurrency-e"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "1909\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this single-threaded program print?",
+          "code": "#include <atomic>\n#include <iostream>\nint main() {\n  std::atomic<int> x{5};\n  int expected = 5;\n  bool ok = x.compare_exchange_strong(expected, 9);\n  int wrong = 7;\n  bool ok2 = x.compare_exchange_strong(wrong, 1);\n  std::cout << ok << x << ok2 << wrong << '\\n';\n}",
+          "choices": [
+            "1901",
+            "1909",
+            "1907"
+          ],
+          "correct": 1,
+          "reveal": "`compare_exchange_strong(expected, desired)` stores `desired` only if the value equals `expected`. The first call succeeds (5 becomes 9). The second fails because `x` is 9, not 7, so `x` is unchanged and `wrong` is overwritten with the current value, 9."
+        },
+        {
+          "kind": "explain",
+          "title": "A data race is undefined behaviour",
+          "text": "Two accesses to the same memory location conflict if at least one writes. If they are on different threads and neither is atomic nor ordered before the other (by a mutex, `join`, an atomic with the right order), the program has a data race, and the whole program's behaviour is undefined, not just the counter's value. The example is not run here, because the runner has no threads. Fix it with a `std::mutex` or by making `counter` a `std::atomic<int>`.",
+          "code": "#include <thread>\nint counter = 0;\nint main() {\n  std::thread a([] { for (int i = 0; i < 1000; ++i) ++counter; });\n  std::thread b([] { for (int i = 0; i < 1000; ++i) ++counter; });\n  a.join();\n  b.join();   // data race on counter: undefined behaviour\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "RAII for locks",
+          "text": "A lock that is released by hand is released too late when an early `return` or exception skips the line. The guard class below locks in its constructor and unlocks in its destructor; `std::lock_guard` and `std::scoped_lock` are the standard versions. It runs here because one thread can lock an uncontended mutex. Always name the guard: `std::scoped_lock(m);` without a name is a temporary that unlocks at once.",
+          "code": "#include <iostream>\n#include <mutex>\nstruct Guard {\n  explicit Guard(std::mutex& m) : m_(m) { m_.lock(); std::cout << \"lock \"; }\n  ~Guard() { m_.unlock(); std::cout << \"unlock \"; }\n  std::mutex& m_;\n};\nint main() {\n  std::mutex m;\n  { Guard g(m); std::cout << \"work \"; }\n  { std::lock_guard<std::mutex> g(m); std::cout << \"again \"; }\n  bool free = m.try_lock();\n  m.unlock();\n  std::cout << free << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "lock work unlock again 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Threads, jthread and futures",
+          "text": "`std::thread` starts a thread running a callable; it must be `join`ed (or detached) before it is destroyed, otherwise `std::terminate` is called. C++20 `std::jthread` joins in its destructor and supports cooperative stopping with `std::stop_token`. `std::async` runs a function and returns a `std::future` whose `get()` waits for the result. Arguments are copied into the thread unless wrapped in `std::ref`. Not run here: the runner has no `<thread>` support at run time.",
+          "code": "#include <future>\n#include <iostream>\n#include <thread>\nint square(int x) { return x * x; }\nint main() {\n  std::jthread t([] { std::cout << \"in thread\\n\"; });\n  std::future<int> f = std::async(std::launch::async, square, 6);\n  std::cout << f.get() << '\\n';\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "condition_variable, scoped_lock and deadlock",
+          "text": "A `condition_variable` lets a thread sleep until another says a condition holds. `wait` must be given a `unique_lock` on the mutex and a predicate: waiting can end spuriously, and the predicate form re-checks the condition in a loop. Two threads that lock the same two mutexes in opposite orders can deadlock; `std::scoped_lock lk(a, b);` locks several mutexes with a deadlock-avoidance algorithm. Keep locks short: never call unknown code while holding one. Not run here.",
+          "code": "#include <condition_variable>\n#include <mutex>\nstd::mutex m;\nstd::condition_variable cv;\nbool ready = false;\nvoid waiter() {\n  std::unique_lock<std::mutex> lk(m);\n  cv.wait(lk, [] { return ready; });\n}\nvoid signaler() {\n  { std::lock_guard<std::mutex> lk(m); ready = true; }\n  cv.notify_one();\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Atomics you can run",
+          "text": "`std::atomic<T>` makes single operations indivisible: `load`, `store`, `exchange`, `fetch_add`, and `compare_exchange` (compare with an expected value and swap if equal). A retry loop on `compare_exchange_weak` is the building block of lock-free code; on failure it refreshes `expected`. Every operation takes an optional memory order and defaults to `seq_cst`. The sample runs on one thread, so it shows the operations, not the concurrency.",
+          "code": "#include <atomic>\n#include <iostream>\nint main() {\n  std::atomic<int> n{0};\n  int expected = n.load();\n  while (!n.compare_exchange_weak(expected, expected + 5)) {}\n  n.fetch_add(2, std::memory_order_relaxed);\n  n.store(n.load(std::memory_order_acquire) * 2, std::memory_order_release);\n  std::cout << n << ' ' << n.exchange(1) << ' ' << n << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "14 14 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The memory model in one page",
+          "text": "A write on one thread is guaranteed visible to another only through a happens-before relationship. `seq_cst` (the default) adds a single global order. `release` on a store paired with `acquire` on a load that reads it makes everything before the store visible after the load: publish data, then set a flag. `relaxed` gives atomicity only. A plain `bool` flag is a data race; so is double-checked locking without acquire/release. Other traps: ABA in lock-free stacks, false sharing of cache lines, and `volatile`, which is not a synchronisation tool."
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the compare-exchange: the first call finds 5, as expected, and stores 9. The second expects 7 but sees 9, so it stores nothing and copies 9 into `wrong`. It prints `1909`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1909\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A program can pass every test and still have a data race: the fault depends on timing. The runner cannot run threads, so use ThreadSanitizer in your own builds. Coming from Java or Python: there is no global lock, and `volatile` does not help. In older code you will see `pthread_mutex_t`, `volatile` flags and `boost::thread`; `std::mutex`, `std::atomic` and `std::jthread` replace them."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A data race (conflicting unsynchronised accesses, one a write) is undefined behaviour; use a mutex or an atomic.",
+            "Hold locks with RAII guards (`lock_guard`, `scoped_lock`), keep them short, and lock several mutexes together.",
+            "`condition_variable::wait` takes a lock and a predicate because wakeups can be spurious.",
+            "`seq_cst` is the default; acquire/release publishes data; relaxed gives atomicity only."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Multi-threaded executions and data races",
+          "url": "https://en.cppreference.com/w/cpp/language/multithread"
+        },
+        {
+          "title": "cppreference: std::memory_order",
+          "url": "https://en.cppreference.com/w/cpp/atomic/memory_order"
+        },
+        {
+          "title": "cppreference: std::condition_variable::wait",
+          "url": "https://en.cppreference.com/w/cpp/thread/condition_variable/wait"
+        },
+        {
+          "title": "cppreference: std::scoped_lock",
+          "url": "https://en.cppreference.com/w/cpp/thread/scoped_lock"
+        }
+      ]
+    },
+    {
+      "id": "cpp-lesson-modern",
+      "conceptId": "cpp-modern",
+      "mentalModel": "A coroutine suspends and resumes around a promise type you write, needs its handle destroyed, and should take parameters by value. Modules export declarations as a compiled interface that is imported, not pasted, and build systems must order them. C++23 adds deducing this, static operator(), multidimensional operator[], auto(x), std::expected with and_then/transform/or_else, and print; this libc++ has no std::generator. Ask the compiler with __cplusplus, __has_include and feature-test macros instead of guessing.",
+      "snippet": "#include <coroutine>\n#include <iostream>\nstruct Gen {\n  struct promise_type {\n    int cur;\n    Gen get_return_object() { return Gen{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    std::suspend_always yield_value(int v) { cur = v; return {}; }\n    void return_void() {}\n    void unhandled_exception() {}\n  };\n  std::coroutine_handle<promise_type> h;\n  ~Gen() { h.destroy(); }\n  bool next() { h.resume(); return !h.done(); }\n};\nGen count(int n) { for (int i = 1; i <= n; ++i) co_yield i; }\nint main() { Gen g = count(3); while (g.next()) std::cout << g.h.promise().cur << ' '; }",
+      "gotcha": "A coroutine handle used after destroy, or a reference parameter whose object dies before the coroutine resumes, is undefined behaviour. Modules need build-system support, so check the toolchain first.",
+      "questionIds": [
+        "cpp-s1-modern-a",
+        "cpp-s1-modern-b",
+        "cpp-s1-modern-c",
+        "cpp-s1-modern-d",
+        "cpp-s1-modern-e"
+      ],
+      "run": {
+        "std": "c++23",
+        "exit": 0,
+        "stdout": "1 2 3 "
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this program print?",
+          "code": "#include <coroutine>\n#include <iostream>\nstruct Gen {\n  struct promise_type {\n    int cur;\n    Gen get_return_object() { return Gen{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    std::suspend_always yield_value(int v) { cur = v; return {}; }\n    void return_void() {}\n    void unhandled_exception() {}\n  };\n  std::coroutine_handle<promise_type> h;\n  ~Gen() { h.destroy(); }\n  bool next() { h.resume(); return !h.done(); }\n};\nGen count(int n) { for (int i = 1; i <= n; ++i) co_yield i; }\nint main() { Gen g = count(3); while (g.next()) std::cout << g.h.promise().cur << ' '; }",
+          "choices": [
+            "1 2 3",
+            "0 1 2",
+            "Nothing: the coroutine never starts"
+          ],
+          "correct": 0,
+          "reveal": "The function `count` is a coroutine: each `co_yield i` suspends it and gives `i` to the caller. `next()` resumes it and reports whether it has finished; the loop reads each yielded value."
+        },
+        {
+          "kind": "explain",
+          "title": "Coroutines: suspend and resume",
+          "text": "A function that uses `co_await`, `co_yield` or `co_return` is a coroutine (C++20). It can suspend, hand control back, and be resumed later, with its locals kept in a heap-allocated frame. The compiler builds it around a `promise_type` you write: `get_return_object`, `initial_suspend`, `final_suspend`, and `return_void` or `return_value`. `co_await x` calls the awaiter's `await_ready`, `await_suspend`, `await_resume`. Below `initial_suspend` is `suspend_never`, so the body runs to the first `co_await`.",
+          "code": "#include <coroutine>\n#include <iostream>\nstruct Co {\n  struct promise_type {\n    Co get_return_object() { return Co{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_never initial_suspend() { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    void return_void() {}\n    void unhandled_exception() {}\n  };\n  std::coroutine_handle<promise_type> h;\n  ~Co() { h.destroy(); }\n};\nCo steps() { std::cout << \"a \"; co_await std::suspend_always{}; std::cout << \"b \"; co_await std::suspend_always{}; std::cout << \"c \"; }\nint main() { Co c = steps(); std::cout << \"| \"; c.h.resume(); std::cout << \"| \"; c.h.resume(); }",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "a | b | c "
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Coroutine lifetime, and std::generator",
+          "text": "A coroutine parameter taken by reference stays a reference: if the caller's object dies before the coroutine resumes, the coroutine reads a dangling reference, so take parameters by value. The frame is freed when you call `destroy` on the handle (above, the wrapper's destructor). The standard library gives you `<coroutine>` but no task or scheduler type. C++23 adds `std::generator`, which would replace the hand-written `Gen`; the runner's libc++ does not ship it, which the last part of this lesson tests with `__has_include`."
+        },
+        {
+          "kind": "explain",
+          "title": "Modules (reading)",
+          "text": "A module (C++20) replaces a header with a compiled interface. `export module greet;` starts one, `export` marks what importers may see, and `import greet;` brings it in. Unlike `#include`, nothing is pasted: macros from the importer do not change the module and its private names stay hidden, and `import std;` (C++23) imports the whole standard library. The compiler first builds the module interface into a binary file, so a build system must compile providers before importers; CMake scans sources for this. Not run here.",
+          "code": "// greet.cppm\nexport module greet;\nexport int twice(int x) { return 2 * x; }\n\n// main.cpp\nimport greet;\nint main() { return twice(21); }"
+        },
+        {
+          "kind": "explain",
+          "title": "C++23 language features (clang 18)",
+          "text": "The sample uses five C++23 features the runner's clang supports: `static operator()` (clang 16), a multidimensional subscript `g[1, 1]` (clang 15), `auto(x)` which copies a value (clang 15), `std::to_underlying` for an enum (libc++ 13) and an explicit object parameter, \"deducing this\" (clang 18), where `this const Shape& self` names the object and replaces the hidden `this` pointer. `if consteval` (clang 14) was in the constexpr lesson. Each feature has a feature-test macro such as `__cpp_explicit_this_parameter`.",
+          "code": "#include <iostream>\n#include <utility>\nstruct Adder { static int operator()(int a, int b) { return a + b; } };\nstruct Grid {\n  int d[4];\n  int& operator[](int r, int c) { return d[r * 2 + c]; }\n};\nenum class Color : unsigned char { Red = 3 };\nstruct Shape {\n  int w;\n  int area(this const Shape& self) { return self.w * self.w; }\n};\nint main() {\n  Grid g{};\n  g[1, 1] = 7;\n  std::cout << Adder::operator()(1, 2) << g.d[3] << int(std::to_underlying(Color::Red)) << Shape{4}.area() << auto(5) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "373165\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "expected and the monadic operations",
+          "text": "`std::expected<T, E>` (C++23, libc++ 16) holds a value or an error. Its chain operations run a step only when there is a value: `and_then(f)` calls `f`, which itself returns an `expected`; `transform(f)` wraps a plain result. An error skips every step and arrives unchanged at the end, where `or_else` can handle it or `value_or` can replace it. `std::optional` has the same operations in C++23. `std::error_code` pairs a number with a category, for APIs that cannot use exceptions, and compares with `std::errc` values.",
+          "code": "#include <expected>\n#include <iostream>\n#include <string>\n#include <system_error>\nstd::expected<int, std::string> half(int v) {\n  if (v % 2) return std::unexpected(\"odd\");\n  return v / 2;\n}\nint main() {\n  auto a = half(8).and_then(half).transform([](int v) { return v * 10; });\n  auto b = half(6).and_then(half).or_else([](std::string e) -> std::expected<int, std::string> { return std::unexpected(e + \"!\"); });\n  std::error_code ec = std::make_error_code(std::errc::invalid_argument);\n  std::cout << a.value() << ' ' << b.error() << ' ' << half(7).value_or(-1) << ' ' << (ec == std::errc::invalid_argument) << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "20 odd! -1 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Feature-test macros and what the runner has",
+          "text": "Do not guess which feature a compiler has: ask. `__cplusplus` names the standard (202302 for C++23). `__has_include(<generator>)` tests for a header. `<version>` defines library macros such as `__cpp_lib_expected`, and the compiler defines language ones such as `__cpp_explicit_this_parameter`. libc++ completed `expected` in version 16, then `ranges::to` 17, `mdspan` 18, `flat_map` 20, `views::zip` 22 and `enumerate` 23, and C++23 printing arrived in 18; its status page lists no version for `generator` or `stacktrace`.",
+          "code": "#if __has_include(<generator>)\n#define HAVE_GEN 1\n#else\n#define HAVE_GEN 0\n#endif\n#include <iostream>\n#include <version>\nint main() {\n  std::cout << HAVE_GEN << ' ' << __cplusplus << ' ' << __cpp_lib_expected << ' ';\n  std::cout << __cpp_explicit_this_parameter << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "0 202302 202211 202110\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the generator: `count(3)` does not run when called; it runs a step each time `next()` resumes it, handing out 1, then 2, then 3, and the last resume finishes it. It prints `1 2 3`.",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "1 2 3 "
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Coroutines have sharp edges: a handle used after `destroy` and a reference parameter that dies first are the usual bugs. Modules need build-system support and toolchain support varies, so check before you rely on `import std;`. C++26 (static reflection, contracts, `std::execution`) is not taught. In older code you will see callback chains and hand-written state machines where a coroutine now reads like straight code."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A coroutine suspends and resumes around a promise type you write; it needs a handle to destroy and by-value parameters.",
+            "Modules export declarations as a compiled interface and are imported, not pasted; build systems must order them.",
+            "C++23 adds deducing this, `static operator()`, multidimensional `operator[]`, `auto(x)`, `std::expected` and `print`; libc++ has no `generator` here.",
+            "Ask the compiler with `__cplusplus`, `__has_include` and feature-test macros instead of guessing."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "cppreference: Coroutines (C++20)",
+          "url": "https://en.cppreference.com/w/cpp/language/coroutines"
+        },
+        {
+          "title": "cppreference: Modules (C++20)",
+          "url": "https://en.cppreference.com/w/cpp/language/modules"
+        },
+        {
+          "title": "libc++: C++23 implementation status",
+          "url": "https://libcxx.llvm.org/Status/Cxx23.html"
+        },
+        {
+          "title": "cppreference: C++23 compiler support",
+          "url": "https://en.cppreference.com/w/cpp/compiler_support/23"
         }
       ]
     }
@@ -8809,6 +9812,815 @@
         "It is spelled like `const` plus `init`."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-headers-odr-a",
+      "conceptIds": [
+        "cpp-headers-odr"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A function-local `static` and an ordinary local are compared. What does this program print?\n```cpp\n#include <iostream>\nint next() { static int id = 100; return ++id; }\nint plain() { int id = 100; return ++id; }\nint main() {\n  std::cout << next() << ' ' << next() << ' ' << plain() << ' ' << plain() << ' ' << next() << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Only one of the two functions remembers its variable between calls."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-headers-odr-b",
+      "conceptIds": [
+        "cpp-headers-odr"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Objects with different storage durations are destroyed when `main` ends. What does this program print?\n```cpp\n#include <iostream>\nstruct T {\n  const char* n;\n  ~T() { std::cout << n << ' '; }\n};\nT g{\"global\"};\nint main() {\n  T a{\"a\"};\n  static T s{\"static\"};\n  T b{\"b\"};\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Locals go first, in reverse order; statics and globals are destroyed in the reverse order of their construction."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-headers-odr-c",
+      "conceptIds": [
+        "cpp-headers-odr"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Two `.cpp` files include `util.h`, which contains `int twice(int x) { return 2 * x; }`. Both files are compiled and linked into one program. What happens?",
+      "choices": [
+        "It links: the linker keeps one copy of `twice`",
+        "It links, but `twice` may return different results in each file",
+        "Compile error in the second file, because `twice` is already defined",
+        "Link error: `twice` is defined twice, which breaks the one-definition rule"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Each file is compiled on its own; the clash appears when the object files meet."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-headers-odr-d",
+      "conceptIds": [
+        "cpp-headers-odr"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A header is included by several `.cpp` files, and nothing in it is marked `inline`. Which content still links?",
+      "choices": [
+        "`int counter = 0;`",
+        "`void log() {}`",
+        "`const char* name() { return \"x\"; }`",
+        "`struct Point { int x; };`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Only some kinds of definition may appear in more than one translation unit."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-headers-odr-e",
+      "conceptIds": [
+        "cpp-headers-odr"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Does this code compile as C++?\n```cpp\n#include <cstdlib>\nint main() {\n  char* p = std::malloc(8);\n  std::free(p);\n}\n```",
+      "choices": [
+        "Yes: `void*` converts to any pointer type, as in C",
+        "Yes, with a warning about the missing cast",
+        "No: C++ will not convert `void*` implicitly; write `static_cast<char*>(std::malloc(8))`",
+        "No: `malloc` does not exist in C++"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Compare the C rule for `void*`."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-headers-odr-f",
+      "conceptIds": [
+        "cpp-headers-odr"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The registry must be shared, so the program should print `2`. It prints `0`. Which line is wrong?\n```cpp\n#include <iostream>\nstruct Registry { int n = 0; };\nRegistry get() {\n  static Registry r;\n  return r;\n}\nint main() {\n  get().n++;\n  get().n++;\n  std::cout << get().n << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "A function-local static is shared, but the function hands out a copy."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-cmake-a",
+      "conceptIds": [
+        "cpp-cmake"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does the scope word `INTERFACE` mean in `target_include_directories(vec INTERFACE include)`?",
+      "choices": [
+        "Only `vec` itself uses the directory",
+        "Both `vec` and the targets that link it use the directory",
+        "Only the targets that link `vec` get the directory; `vec` does not use it",
+        "CMake ignores the directory unless the target has sources"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "A header-only library has no sources of its own to compile."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-cmake-b",
+      "conceptIds": [
+        "cpp-cmake"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A library consists only of headers. Which `add_library` form describes it best?",
+      "choices": [
+        "`add_library(vec INTERFACE)`",
+        "`add_library(vec STATIC)`",
+        "`add_library(vec SHARED)`",
+        "`add_executable(vec)`"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "It compiles nothing and produces no file; it only passes usage requirements on."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-cmake-c",
+      "conceptIds": [
+        "cpp-cmake"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Select all true statements about CMake build types with GCC or Clang.",
+      "choices": [
+        "Release adds `-DNDEBUG`, so `assert` is compiled out",
+        "Release keeps `assert` active, because `assert` is part of the language",
+        "Debug adds `-g` so a debugger can show source lines",
+        "`CMAKE_BUILD_TYPE` is how you choose the type for a Makefile or Ninja build",
+        "Release uses `-O0` so the code stays easy to debug"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "One of the false ones confuses Release with Debug."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-cmake-d",
+      "conceptIds": [
+        "cpp-cmake"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which CMake variable, set to `ON`, makes CMake write `compile_commands.json`? (Give the full variable name.)",
+      "answerKey": {
+        "accept": [
+          "CMAKE_EXPORT_COMPILE_COMMANDS",
+          "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+          "CMAKE_EXPORT_COMPILE_COMMANDS=ON"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It starts with CMAKE_EXPORT."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-cmake-e",
+      "conceptIds": [
+        "cpp-cmake"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Where should `enable_testing()` be called so that `ctest` finds the tests?",
+      "choices": [
+        "Inside every `add_executable` call",
+        "In the top-level `CMakeLists.txt` (the top-level source directory)",
+        "Only in the test program's `main.cpp`",
+        "In a function, to limit its scope"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "`ctest` looks for a test file in the top-level build directory."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-tooling-a",
+      "conceptIds": [
+        "cpp-tooling"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A test sometimes writes past the end of a heap array. Which tool reports the exact line and the allocation it came from?",
+      "choices": [
+        "ThreadSanitizer (`-fsanitize=thread`)",
+        "clang-format",
+        "AddressSanitizer (`-fsanitize=address`)",
+        "The `-Wshadow` warning"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "It detects overflows on the heap, the stack and globals, and use after free."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-tooling-b",
+      "conceptIds": [
+        "cpp-tooling"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The build defines `NDEBUG` (a Release build). What does `assert(x > 0)` do when `x` is `-1`?",
+      "choices": [
+        "Prints a message and aborts",
+        "Nothing: the check is compiled out",
+        "Throws an exception",
+        "The program fails to compile"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "`NDEBUG` is the switch that turns `assert` off."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-tooling-c",
+      "conceptIds": [
+        "cpp-tooling"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Will this compile?\n```cpp\nstruct Meter {\n  int cm = 0;\n  void add(int n) { cm += n; }\n};\nint main() {\n  const Meter m;\n  m.add(5);\n}\n```",
+      "choices": [
+        "Yes: `add` changes only a member",
+        "Yes, with a warning",
+        "No: `add` is not marked `const`, so it cannot be called on a `const Meter`",
+        "No: `const Meter m;` needs an initialiser list"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Read the receiving object and the member function qualifiers."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-tooling-d",
+      "conceptIds": [
+        "cpp-tooling"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "`main.cpp` calls `area(2, 3)`, declared in `shape.h`, but no `.cpp` in the build defines it. The build stops with \"undefined symbol: area(int, int)\". What is this, and what fixes it?",
+      "choices": [
+        "A compile error: include a different header",
+        "A linker error: the definition is missing from the link, so add the `.cpp` that defines `area`",
+        "A warning only: the program still runs",
+        "An ODR error: remove one of the two definitions"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Compiling succeeded; the failure comes when the object files are joined."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-tooling-e",
+      "conceptIds": [
+        "cpp-tooling"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which Clang/GCC warning flag reports a local variable that hides another variable of the same name? (Give the flag.)",
+      "answerKey": {
+        "accept": [
+          "-Wshadow",
+          "Wshadow",
+          "-wshadow"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It is one of the flags the runner already uses."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-tooling-f",
+      "conceptIds": [
+        "cpp-tooling"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The test table should pass, so the program should print `ok`. It prints `FAIL`. Which line holds the bug?\n```cpp\n#include <iostream>\nstruct Case { int x, lo, hi, want; };\nint clamp(int x, int lo, int hi) { return x < lo ? lo : x > hi ? lo : x; }\nint main() {\n  const Case cases[] = {{5, 0, 3, 3}, {-1, 0, 3, 0}, {2, 0, 3, 2}};\n  int bad = 0;\n  for (const Case& c : cases)\n    if (clamp(c.x, c.lo, c.hi) != c.want) ++bad;\n  std::cout << (bad == 0 ? \"ok\" : \"FAIL\") << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "The first case expects the upper bound, 3."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-object-model-a",
+      "conceptIds": [
+        "cpp-object-model"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Strings are passed to two overloads. What does this program print?\n```cpp\n#include <iostream>\n#include <string>\n#include <utility>\nvoid s(const std::string&) { std::cout << \"C \"; }\nvoid s(std::string&&) { std::cout << \"R \"; }\nint main() {\n  std::string a = \"x\";\n  s(a);\n  s(a + \"y\");\n  s(std::move(a));\n  s(\"lit\");\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A concatenation and a literal both produce temporaries."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-object-model-b",
+      "conceptIds": [
+        "cpp-object-model"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A named rvalue reference is passed on in different ways. What does this program print?\n```cpp\n#include <iostream>\n#include <utility>\nvoid g(int&) { std::cout << \"L\"; }\nvoid g(int&&) { std::cout << \"R\"; }\nint main() {\n  int&& r = 5;\n  g(r);\n  g(std::move(r));\n  g(static_cast<int&&>(r));\n  g(r + 1);\n  std::cout << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The name `r` is an lvalue, whatever its declared type."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-object-model-c",
+      "conceptIds": [
+        "cpp-object-model"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which of these expressions is an xvalue?",
+      "choices": [
+        "`x`, a variable name",
+        "`x + 1`",
+        "`42`",
+        "`std::move(x)`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "An xvalue is an expiring object; one of these is a cast that produces one."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-object-model-d",
+      "conceptIds": [
+        "cpp-object-model"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Construction traces under C++17 guaranteed elision. What does this program print?\n```cpp\n#include <iostream>\nstruct T {\n  T(int) { std::cout << \"c \"; }\n  T(const T&) { std::cout << \"cp \"; }\n  T(T&&) { std::cout << \"mv \"; }\n  ~T() { std::cout << \"d \"; }\n};\nT make() { return T(7); }\nint main() {\n  T x = make();\n  T y = make();\n  T z = T(8);\n  std::cout << \"| \";\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Every initialisation from a prvalue constructs the object in place."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-object-model-e",
+      "conceptIds": [
+        "cpp-object-model"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A function builds a local `T x` and ends with `return std::move(x);`. What does that do compared with `return x;`?",
+      "choices": [
+        "Nothing: both are the same",
+        "It makes the function faster, because it avoids a copy",
+        "It blocks elision of the local and forces a move constructor call",
+        "It copies instead of moving"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Elision of a returned local requires the plain name."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-object-model-f",
+      "conceptIds": [
+        "cpp-object-model"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Does this code compile in C++17 or later?\n```cpp\nstruct N {\n  N() = default;\n  N(const N&) = delete;\n  N(N&&) = delete;\n};\nN make() { return N(); }\nint main() { N n = make(); }\n```",
+      "choices": [
+        "Yes: initialising from a prvalue needs no copy or move constructor",
+        "No: returning by value needs an accessible copy or move constructor",
+        "No: `N() = default` is not allowed together with deleted constructors",
+        "Yes, but only with optimisation turned on"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Guaranteed elision does not call a constructor that can be deleted."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-object-model-g",
+      "conceptIds": [
+        "cpp-object-model"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which C++20 function constructs an object at a given address and is the checked replacement for placement `new`? (Give its name with the `std::` prefix.)",
+      "answerKey": {
+        "accept": [
+          "std::construct_at",
+          "construct_at",
+          "std::construct_at()",
+          "construct_at()"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Its counterpart for ending the lifetime is `std::destroy_at`."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-memory-optimizer-a",
+      "conceptIds": [
+        "cpp-memory-optimizer"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Members are listed in different orders. What does this program print?\n```cpp\n#include <iostream>\nstruct S1 { short a; char b; int c; };\nstruct S2 { char a; short b; char c; };\nint main() {\n  std::cout << sizeof(S1) << ' ' << sizeof(S2) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`short` needs a multiple of 2, `int` a multiple of 4; the size is a multiple of the largest alignment."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-memory-optimizer-b",
+      "conceptIds": [
+        "cpp-memory-optimizer"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Alignment is raised with `alignas`. What does this program print?\n```cpp\n#include <iostream>\nstruct alignas(16) Slot { char c; };\nstruct Pair { Slot s; char d; };\nint main() {\n  std::cout << sizeof(Slot) << ' ' << alignof(Slot) << ' ' << sizeof(Pair) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A member that needs 16-byte alignment makes the whole struct 16-byte aligned."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-memory-optimizer-c",
+      "conceptIds": [
+        "cpp-memory-optimizer"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which line reads the bits of a `float f` as a `std::uint32_t` without undefined behaviour?",
+      "choices": [
+        "`std::uint32_t u = *reinterpret_cast<std::uint32_t*>(&f);`",
+        "`std::uint32_t u = std::bit_cast<std::uint32_t>(f);`",
+        "`std::uint32_t u = static_cast<std::uint32_t>(f);`",
+        "`std::uint32_t u = (std::uint32_t&)f;`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Two of them read through an unrelated pointer type; one converts the value instead of the bits."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-memory-optimizer-d",
+      "conceptIds": [
+        "cpp-memory-optimizer"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Bit utilities from `<bit>`. What does this program print?\n```cpp\n#include <bit>\n#include <iostream>\nint main() {\n  std::cout << std::popcount(0b101101u) << ' ' << std::countr_zero(40u) << ' ';\n  std::cout << std::bit_width(255u) << ' ' << std::rotl(3u, 2) << ' ' << std::bit_ceil(5u) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "45 has four one-bits; 40 is 101000 in binary; `bit_width` is the number of bits needed."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-memory-optimizer-e",
+      "conceptIds": [
+        "cpp-memory-optimizer"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Why may an optimising compiler turn `x + 1 > x` into `true` for an `int x`?",
+      "choices": [
+        "Because `int` is always wide enough to hold any sum",
+        "Because signed overflow is undefined behaviour, so the compiler may assume it never happens",
+        "Because the as-if rule forbids comparisons from running",
+        "Because `-O2` makes integers wrap around"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "A program that overflows a signed integer has no defined meaning."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-memory-optimizer-f",
+      "conceptIds": [
+        "cpp-memory-optimizer"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which `std::pmr` resource hands out memory from a buffer by moving a pointer forward and frees everything only when the resource dies? (Give the class name.)",
+      "answerKey": {
+        "accept": [
+          "monotonic_buffer_resource",
+          "std::pmr::monotonic_buffer_resource",
+          "pmr::monotonic_buffer_resource"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The name says memory only ever grows."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-memory-optimizer-g",
+      "conceptIds": [
+        "cpp-memory-optimizer"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The function only reads the vector, so no `Big` should be copied: the program should print `0`. It prints `3`. Which line is wrong?\n```cpp\n#include <iostream>\n#include <vector>\nstruct Big {\n  int id = 0;\n  Big() = default;\n  Big(const Big& o) : id(o.id) { ++copies; }\n  static inline int copies = 0;\n};\nint total(std::vector<Big> v) { return int(v.size()); }\nint main() {\n  std::vector<Big> v(3);\n  Big::copies = 0;\n  total(v);\n  std::cout << Big::copies << '\\n';\n}\n```",
+      "answerKey": {
+        "lines": [
+          9
+        ]
+      },
+      "hints": [
+        "Passing by value copies the whole vector."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-concurrency-a",
+      "conceptIds": [
+        "cpp-concurrency"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which situation is a data race?",
+      "choices": [
+        "Two threads read the same `int` and neither writes it",
+        "Two threads increment the same `std::atomic<int>`",
+        "One thread writes a plain `int` while another reads it, with no mutex or other ordering between them",
+        "One thread writes an `int` and then `join`s before the main thread reads it"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "A race needs conflicting accesses, at least one a write, and no happens-before relation."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-concurrency-b",
+      "conceptIds": [
+        "cpp-concurrency"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Why does `condition_variable::wait` take a predicate (`cv.wait(lk, [] { return ready; })`)?",
+      "choices": [
+        "Because waiting can end without a notification, so the condition must be re-checked in a loop",
+        "Because `notify_one` can only be called once",
+        "Because the mutex would not unlock otherwise",
+        "Because the predicate runs on another thread"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "The page for `wait` names the reason in one phrase."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-concurrency-c",
+      "conceptIds": [
+        "cpp-concurrency"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "After a failed `x.compare_exchange_strong(expected, desired)`, what holds?",
+      "choices": [
+        "`x` is set to `desired` anyway",
+        "`expected` now holds the value `x` actually had, and `x` is unchanged",
+        "The program is terminated",
+        "`expected` is unchanged, and the call is simply retried by the library"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The guess step of this lesson ran such a call."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-concurrency-d",
+      "conceptIds": [
+        "cpp-concurrency"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which statement about C++ memory orders is correct?",
+      "choices": [
+        "`memory_order_relaxed` guarantees atomicity but no ordering of other reads and writes",
+        "`memory_order_seq_cst` is the weakest order and must be requested explicitly",
+        "`memory_order_release` applies to loads, and `acquire` to stores",
+        "`volatile` gives the same guarantees as `memory_order_acquire`"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "`seq_cst` is the default, and it is the strongest."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-concurrency-e",
+      "conceptIds": [
+        "cpp-concurrency"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which C++17 class template locks several mutexes at once with a deadlock-avoidance algorithm and releases them at the end of the scope? (Give the name with `std::`.)",
+      "answerKey": {
+        "accept": [
+          "std::scoped_lock",
+          "scoped_lock"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It replaces calling `std::lock` and wrapping each mutex in a `lock_guard`."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-modern-a",
+      "conceptIds": [
+        "cpp-modern"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A different coroutine uses the same wrapper idea. What does this program print?\n```cpp\n#include <coroutine>\n#include <iostream>\nstruct Gen {\n  struct promise_type {\n    int cur;\n    Gen get_return_object() { return Gen{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n    std::suspend_always initial_suspend() { return {}; }\n    std::suspend_always final_suspend() noexcept { return {}; }\n    std::suspend_always yield_value(int v) { cur = v; return {}; }\n    void return_void() {}\n    void unhandled_exception() {}\n  };\n  std::coroutine_handle<promise_type> h;\n  ~Gen() { h.destroy(); }\n};\nGen squares(int n) { for (int i = 1; i <= n; ++i) co_yield i * i; }\nint main() { Gen g = squares(3); while (!g.h.done()) { g.h.resume(); if (!g.h.done()) std::cout << g.h.promise().cur << ' '; } }\n```",
+      "answerKey": null,
+      "hints": [
+        "After the last `co_yield`, one more resume finishes the coroutine without yielding."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "cpp-s1-modern-b",
+      "conceptIds": [
+        "cpp-modern"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Errors travel through a chain of steps. What does this program print?\n```cpp\n#include <expected>\n#include <iostream>\n#include <string>\nstd::expected<int, std::string> half(int v) {\n  if (v % 2) return std::unexpected(\"odd\");\n  return v / 2;\n}\nint main() {\n  auto a = half(8).and_then(half).and_then(half);\n  auto b = half(6).and_then(half);\n  std::cout << a.value() << ' ' << b.error() << ' ' << half(5).value_or(-1) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`and_then` runs the next step only while there is a value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-modern-c",
+      "conceptIds": [
+        "cpp-modern"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "How can a source file find out at compile time whether the standard library offers `<generator>`?",
+      "choices": [
+        "`#ifdef GENERATOR`",
+        "`#if __has_include(<generator>)`",
+        "`try { #include <generator> }`",
+        "`if constexpr (std::generator_available)`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "It is a preprocessor operator in the standard since C++17."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "cpp-s1-modern-d",
+      "conceptIds": [
+        "cpp-modern"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What is the main difference between `import greet;` and `#include \"greet.h\"`?",
+      "choices": [
+        "Nothing: `import` is spelled differently but pastes the same text",
+        "The module's exported declarations are imported from a compiled interface instead of being pasted into the file, and macros defined before the import do not affect it",
+        "`import` can only bring in standard library headers",
+        "A module can be imported only once per program, across all files"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Think about what the preprocessor does with an `#include`."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-modern-e",
+      "conceptIds": [
+        "cpp-modern"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which coroutine keyword suspends the coroutine and hands a value to the caller? (Give the keyword.)",
+      "answerKey": {
+        "accept": [
+          "co_yield",
+          "co_yield expr",
+          "`co_yield`"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It is used in the sample generator of this lesson."
+      ],
+      "difficulty": 3
     }
   ],
   "issues": [],
@@ -8853,6 +10665,12 @@
       "n": 5,
       "title": "Templates and compile-time",
       "blurb": "Generic code the compiler checks and writes for you: templates, deduction, concepts and constexpr."
+    },
+    {
+      "stage": 1,
+      "n": 6,
+      "title": "Building, tooling and the deep end",
+      "blurb": "Multi-file projects, build systems and diagnostics, then the object model, memory and the modern features."
     }
   ]
 }

@@ -112,7 +112,7 @@ int main() {
     ),
     explain(
       'ADL and the swap idiom',
-      "When you call a function without a namespace, the compiler also searches the namespaces of the argument types: argument-dependent lookup (ADL). That is how `std::cout << p` finds an `operator<<` placed next to `p`'s type. Generic code relies on it for swapping: `using std::swap; swap(a, b);` picks a `swap` written for the type if one exists in its namespace, and falls back to `std::swap`. The qualified call `std::swap(a, b)` switches ADL off.",
+      "An unqualified call also searches the namespaces of the argument types: argument-dependent lookup (ADL). That is how `std::cout << p` finds an `operator<<` next to `p`'s type, and why generic code writes `using std::swap; swap(a, b);`: a `swap` in the type's namespace wins, `std::swap` is the fallback. Qualified `std::swap(a, b)` switches ADL off. In a template, ordinary lookup of a dependent call sees only names visible at the template's definition (two-phase lookup); ADL also looks at the point of use.",
       cpp`
 #include <iostream>
 #include <utility>
