@@ -4,7 +4,7 @@
 export const prog = (includes, body, pre = '') =>
   `#include <stdio.h>\n${includes.map((i) => `#include ${i}\n`).join('')}${pre ? `\n${pre}\n` : ''}\nint main(void) {\n${body}\n  return 0;\n}\n`;
 /** A check spec that replaces the repo's main.c by a driver and expects `output` (plus any other spec fields). */
-export const drv = (includes, body, output, extra = {}, pre = '') => ({ files: { 'main.c': prog(includes, body, pre) }, output, ...extra });
+export const drv = (includes, body, output, extra = {}, pre = '') => ({ ...extra, files: { 'main.c': prog(includes, body, pre), ...(extra.files ?? {}) }, output });
 /** A trace probe: after the text `from` (a function's opening line, ending in `{`), print `@@trace name`. */
 export const probe = (file, from, name) => ({ file, from, to: `${from}\n    puts("@@trace ${name}");` });
 /** A trace probe that adds `#include <stdio.h>` before the text `from` (a line that occurs once). */

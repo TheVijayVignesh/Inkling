@@ -1,0 +1,15 @@
+{
+  "id": "c-s3-arenalog",
+  "language": "c",
+  "sizeTier": "medium",
+  "build": {
+    "entries": [
+      "main.c",
+      "mem.c",
+      "log.c",
+      "report.c"
+    ],
+    "std": "c17"
+  },
+  "symbols": []
+}

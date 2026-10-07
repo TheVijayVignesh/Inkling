@@ -22,7 +22,7 @@ export default {
     lessons: ['c-bits', 'c-integers', 'c-arrays', 'c-preprocessor', 'c-structs'],
     lookFor: [
       'Follow one value from `ring_push` to the slot it lands in, and write down what the mask does to `head`.',
-      'Compare the condition each function uses to refuse work with the number of slots the array really has.',
+      'Read each condition that makes a function refuse to push, pop or read, and the numbers it compares.',
       'Note the type of `head`, `tail` and the length, and what subtraction does when the first counter is smaller.',
     ],
   },

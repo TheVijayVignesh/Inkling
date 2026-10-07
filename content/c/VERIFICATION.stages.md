@@ -36,6 +36,41 @@ Execution engine: @yowasp/clang@22.0.0-git20542-10 (clang, wasm32-wasip1) (wasm3
 | `c-s2-strutil-q3` | multi_select | execution + reasoning | 1 check(s) pass |
 | `c-s2-strutil-q4` | ordered_trace | execution | steps follow the probed run (24 marks) |
 | `c-s2-strutil-q5` | free_text | rubric evidence | 5 points, each cited |
+| `c-s3-arenalog` | repo | execution | builds with main.c mem.c log.c report.c and runs to exit 0 |
+| `c-s3-arenalog-q1` | ordered_trace | execution | steps follow the probed run (33 marks) |
+| `c-s3-arenalog-q2` | click_line | execution | symptom reproduced; fixing report.c:32 removes it |
+| `c-s3-arenalog-q3` | mcq | execution + reasoning | 1 check(s) pass |
+| `c-s3-arenalog-q4` | short_answer | execution | 1 check(s) pass |
+| `c-s3-arenalog-q5` | mcq | execution + reasoning | 1 check(s) pass |
+| `c-s3-arenalog-q6` | free_text | rubric evidence | 5 points, each cited |
+| `c-s3-argparse` | repo | execution | builds with main.c args.c usage.c config.c and runs to exit 0 |
+| `c-s3-argparse-q1` | ordered_trace | execution | steps follow the probed run (45 marks) |
+| `c-s3-argparse-q2` | click_line | execution | symptom reproduced; fixing args.c:19 removes it |
+| `c-s3-argparse-q3` | multi_select | execution + reasoning | 2 check(s) pass |
+| `c-s3-argparse-q4` | mcq | execution | 1 check(s) pass |
+| `c-s3-argparse-q5` | short_answer | execution | 1 check(s) pass |
+| `c-s3-argparse-q6` | free_text | rubric evidence | 5 points, each cited |
+| `c-s3-hashmap` | repo | execution | builds with main.c map.c util.c and runs to exit 0 |
+| `c-s3-hashmap-q1` | ordered_trace | execution | steps follow the probed run (132 marks) |
+| `c-s3-hashmap-q2` | click_line | execution | symptom reproduced; fixing map.c:77 removes it |
+| `c-s3-hashmap-q3` | mcq | execution | 1 check(s) pass |
+| `c-s3-hashmap-q4` | multi_select | execution + reasoning | 2 check(s) pass |
+| `c-s3-hashmap-q5` | mcq | reasoning | see reasoning |
+| `c-s3-hashmap-q6` | free_text | rubric evidence | 5 points, each cited |
+| `c-s3-jsonlite` | repo | execution | builds with main.c cursor.c parse.c value.c dump.c and runs to exit 0 |
+| `c-s3-jsonlite-q1` | ordered_trace | execution | steps follow the probed run (62 marks) |
+| `c-s3-jsonlite-q2` | click_line | execution | symptom reproduced; fixing parse.c:121 removes it |
+| `c-s3-jsonlite-q3` | short_answer | execution | 1 check(s) pass |
+| `c-s3-jsonlite-q4` | mcq | execution + reasoning | 3 check(s) pass |
+| `c-s3-jsonlite-q5` | multi_select | execution + reasoning | 1 check(s) pass |
+| `c-s3-jsonlite-q6` | free_text | rubric evidence | 5 points, each cited |
+| `c-s3-minivm` | repo | execution | builds with main.c vm.c ops.c asm.c and runs to exit 0 |
+| `c-s3-minivm-q1` | ordered_trace | execution | steps follow the probed run (94 marks) |
+| `c-s3-minivm-q2` | click_line | execution | symptom reproduced; fixing asm.c:107 removes it |
+| `c-s3-minivm-q3` | mcq | execution + reasoning | 1 check(s) pass |
+| `c-s3-minivm-q4` | short_answer | execution | 1 check(s) pass |
+| `c-s3-minivm-q5` | mcq | execution | 8 check(s) pass |
+| `c-s3-minivm-q6` | free_text | rubric evidence | 5 points, each cited |
 
 ## Rubric evidence (free text)
 
@@ -43,6 +78,11 @@ Execution engine: @yowasp/clang@22.0.0-git20542-10 (clang, wasm32-wasip1) (wasm3
 - `c-s2-inventory-q5`: add: inventory.c:11-21, inventory.h:9-17 (capacity 6, name[12], snprintf) · callback: inventory.c:23-37 (qsort with cmp, void * cast back) · name: inventory.c:23-27 (strcmp) · wrap: inventory.c:32 (unsigned subtraction cast to int), main.c output "by stock" · copy: inventory.c:39-47 (Item returned by value)
 - `c-s2-kvparse-q5`: lines: kv.c:37-58 (strcspn, memcpy, lineno++, trim_end(trim_start)) · classify: kv.c:56-72 · number: kv.c:26-35 · error: kv.c:63, 72, 81-83 · bug: kv.c:73-76 and main.c output "net.port =8080"
 - `c-s2-strutil-q5`: trim: strutil.c:7-31 (skip-space, copy_n, str_trim) · split: strutil.c:70-94, 96-101 · join: strutil.c:46-68 · repeat: strutil.c:33-44 (malloc len*times; out[len*times] = 0) · owner: strutil.h:7-13, main.c frees
+- `c-s3-arenalog-q6`: macro: log.h:9-13 (LOG_LEVEL default), log.h:29-35 (LOG macro), main.c:19-31 · valist: log.c:15-33 (va_start, va_copy, two vsnprintf, va_end) · store: log.c:25-31, mem.c:45-52 · full: log.c:23-24, 35-44 · flush: log.c:35-44, main.c:36-37
+- `c-s3-argparse-q6`: forms: args.c:55-95 · value: args.c:79-89 · apply: args.c:31-53, config.c:16-23 · stop: args.c:55-65, 99-101; usage.c:16-18; main.c output tool1/tool5 · prefix: args.c:19 and the tool3 output "ok, exit 0, verbose=1"
+- `c-s3-hashmap-q6`: scan: main.c:19-38 (next_word), main.c:45-50 · store: map.c:35-41, 93-109 (slot_for, xstrdup of the key) · grow: map.c:72-91, 106-108 (rehash called when count * 4 > nbuckets * 3) · loss: map.c:77 (i + 1 < m->nbuckets); output "distinct=9" with seven rows · print: map.c:141-147 (map_each), main.c:54-55
+- `c-s3-jsonlite-q6`: descent: parse.c:194-228 (parse_value), 230-246 (json_parse) · record: parse.c:12-18 (fail), 230-246 (json_parse copies it to err) · unwind: parse.c:140-191 (parse_object, bad: label) · leak: parse.c:108-137 (line 121 returns without freeing arr) and main.c output "live nodes: 3" · owner: value.c:12-35, 58-87, internal.h:6-12
+- `c-s3-minivm-q6`: passes: asm.c:47-120 (scan with emit_code 0 then 1), asm.c:112-120 · layout: asm.c:94-105, vm.h:7-9 comment, ops.c:124-134 · bug: asm.c:107 (addr++), label recorded at asm.c:76-84 · dispatch: vm.c:26-41, ops.c:82-103 · underflow: main.c output "stack underflow after 9 steps"; vm.h:19 OP_SUB = 3
 
 ## Verified by reasoning (not executable)
 
@@ -50,3 +90,11 @@ Execution engine: @yowasp/clang@22.0.0-git20542-10 (clang, wasm32-wasip1) (wasm3
 - `c-s2-inventory-q2`: C17 7.22.5.2p4 (qsort): "If two elements compare as equal, their order in the resulting sorted array is unspecified." The check proves the comparator returns 0 for equal names.
 - `c-s2-kvparse-q2`: strtol (C17 7.22.1.4p8) stores in *endptr a pointer to the final string, the first character not converted: "abc" begins at the a; parse_number (kv.c:26-35) rejects *end != 0.
 - `c-s2-strutil-q3`: strutil.h comments mark trim, repeat, join and split as "new" (malloc in copy_n, str_repeat, str_join, str_split); str_skip_space returns s plus an offset; join only reads its parts array, which main frees with str_free_list (the caller owns what it passed in).
+- `c-s3-arenalog-q3`: With (x + align) & ~(align - 1): align_up(0,1) = 1, so alloc(16,1) in a 16-byte arena starts at 1 and 16 > 16 - 1 fails; test_arena_alignment still passes (offsets 1 -> used 2, then align_up(2,8) = 8, used 16).
+- `c-s3-arenalog-q5`: Makefile: "failtest: CFLAGS += -DALLOC_FAIL_AT=4" applies to failtest and its prerequisites (clean, arenatest and their objects); the recipe runs ./arenatest. test.c compiles test_open_failure_releases_everything only when ALLOC_FAIL_AT is defined; main() then runs only test_open_failure_releases_everything; the third allocation (rows) fails and, with the leak in report_open, its assert on tracked_live() fails (GNU make manual, "Target-specific Variable Values").
+- `c-s3-argparse-q3`: test.c: test_flags_and_values uses -n7, --output x.out; test_missing_value uses --count last; test_double_dash_ends_options uses "--" then -v. No test passes --name=value (the equals form appears only in main.c), and the check shows -v after a file name is not parsed (first_positional stops at 1).
+- `c-s3-hashmap-q4`: map.c:93-109 (map_put stores xstrdup(key)); map.c:120-131 (map_del frees e->key then e); map.c:55-70 (map_free reads m->buckets[i] chains, then frees m->buckets, then m); map.h:20-21 documents the key as valid only during the call; map_get returns a value through an int pointer, no string.
+- `c-s3-hashmap-q5`: Makefile lines "map.o: map.h util.h" and "util.o: util.h" add util.h as a prerequisite of map.o and util.o only; main.o depends on map.h (and its own main.c) and is up to date, so make recompiles util.o and map.o (GNU make manual, "Rules" and "Using Implicit Rules": an out-of-date prerequisite triggers the pattern rule %.o: %.c), then relinks wordcount because two of its prerequisites are newer. `#include "util.h"` appears in map.c and util.c only (grep).
+- `c-s3-jsonlite-q4`: Run results: freeing the array with json_free leaves live=0; json_free(item) frees NULL (a no-op) and leaves 3 nodes; free(arr) releases the node but not items/array (the live counter stays 3, and the items array leaks). The fourth option keeps parsing after an error and returns a tree for invalid input (the error would be lost).
+- `c-s3-jsonlite-q5`: internal.h:6-7 documents ownership transfer only on return 0; parse.c:124-128 frees item and arr when jv_push fails; value.c json_free ends with a NULL test; parse.c parse_object `bad:` calls free(key) and json_free(val) which may be NULL; json_live increments in jv_new and decrements per node freed (nodes, not bytes); the string copy is made by parse_string (malloc), shown by the check.
+- `c-s3-minivm-q3`: test.c:36-39: "again: push 1\njmp again" has the label at address 0; the buggy count (one per instruction) and the correct count both give 0 before the first instruction. The failing test is test_loop_counts_down, whose label follows a push (operand cell). The status is asserted (== VM_STACK_OVERFLOW) and jmp has an operand, so options 3 and 4 are false.

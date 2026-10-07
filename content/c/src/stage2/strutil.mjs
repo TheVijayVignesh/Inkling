@@ -18,7 +18,7 @@ export default {
     lessons: ['c-strings', 'c-malloc', 'c-ownership', 'c-memory-bugs', 'c-pointer-arith'],
     lookFor: [
       'For every function, decide who owns the memory that comes back: the caller, the callee, or the input string itself.',
-      'For each allocation, write the number of bytes asked for next to the number of bytes the code then writes.',
+      'For each allocation, note how its size is computed and what is stored into the block afterwards.',
       'Follow the shared private routine: who calls it, and what each caller does with the pointer it returns.',
     ],
   },

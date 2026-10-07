@@ -1,0 +1,15 @@
+{
+  "id": "c-s3-argparse",
+  "language": "c",
+  "sizeTier": "medium",
+  "build": {
+    "entries": [
+      "main.c",
+      "args.c",
+      "usage.c",
+      "config.c"
+    ],
+    "std": "c17"
+  },
+  "symbols": []
+}

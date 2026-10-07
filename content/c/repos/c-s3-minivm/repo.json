@@ -1,0 +1,15 @@
+{
+  "id": "c-s3-minivm",
+  "language": "c",
+  "sizeTier": "medium",
+  "build": {
+    "entries": [
+      "main.c",
+      "vm.c",
+      "ops.c",
+      "asm.c"
+    ],
+    "std": "c17"
+  },
+  "symbols": []
+}

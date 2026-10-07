@@ -1,0 +1,16 @@
+{
+  "id": "c-s3-jsonlite",
+  "language": "c",
+  "sizeTier": "medium",
+  "build": {
+    "entries": [
+      "main.c",
+      "cursor.c",
+      "parse.c",
+      "value.c",
+      "dump.c"
+    ],
+    "std": "c17"
+  },
+  "symbols": []
+}

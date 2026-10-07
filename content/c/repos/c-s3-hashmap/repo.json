@@ -1,0 +1,14 @@
+{
+  "id": "c-s3-hashmap",
+  "language": "c",
+  "sizeTier": "medium",
+  "build": {
+    "entries": [
+      "main.c",
+      "map.c",
+      "util.c"
+    ],
+    "std": "c17"
+  },
+  "symbols": []
+}

@@ -11703,6 +11703,1213 @@
       "hints": [],
       "difficulty": 4,
       "task": "explain-file"
+    },
+    {
+      "id": "c-s3-arenalog-q1",
+      "conceptIds": [
+        "c-allocators",
+        "c-functions",
+        "c-headers-tu"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "List the functions defined in `mem.c` that run for the default program, once each, in the order each first starts.",
+      "codeRef": {
+        "repoId": "c-s3-arenalog",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "mem.c",
+            "name": "arena_init"
+          },
+          {
+            "file": "mem.c",
+            "name": "tracked_malloc"
+          },
+          {
+            "file": "mem.c",
+            "name": "arena_strdup"
+          },
+          {
+            "file": "mem.c",
+            "name": "arena_alloc"
+          },
+          {
+            "file": "mem.c",
+            "name": "align_up"
+          },
+          {
+            "file": "mem.c",
+            "name": "arena_used"
+          },
+          {
+            "file": "mem.c",
+            "name": "arena_free"
+          },
+          {
+            "file": "mem.c",
+            "name": "tracked_free"
+          },
+          {
+            "file": "mem.c",
+            "name": "tracked_live"
+          }
+        ]
+      },
+      "hints": [
+        "The logger's own arena is set up before the report is opened."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s3-arenalog-q2",
+      "conceptIds": [
+        "c-errors",
+        "c-memory-bugs",
+        "c-allocators"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "Build the program with `-DALLOC_FAIL_AT=4`, so that its fourth allocation fails. The report cannot open, and the last line says `live allocations: 1`. Click the line, in the file that opens the report, that leaves the allocation behind.",
+      "codeRef": {
+        "repoId": "c-s3-arenalog",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "file": "report.c",
+        "range": [
+          32,
+          32
+        ]
+      },
+      "hints": [
+        "Number the allocations in the order they happen and see which are released by the labels below."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s3-arenalog-q3",
+      "conceptIds": [
+        "c-allocators",
+        "c-bits",
+        "c-tools"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "Apply `proposed.patch` to `mem.c`, build `test.c` against it and run the tests. What happens?",
+      "codeRef": {
+        "repoId": "c-s3-arenalog",
+        "file": "proposed.patch"
+      },
+      "choices": [
+        "Every test still passes; the patch only changes how much slack the arena leaves.",
+        "The first test fails, because an 8-byte block now lands at offset 16.",
+        "The first test passes, then the full-arena test fails, because even an empty arena cannot hand out a block as large as itself.",
+        "The build fails, because `align_up` is declared `static`."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Evaluate the new expression for an offset that is already aligned, including an alignment of 1."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s3-arenalog-q4",
+      "conceptIds": [
+        "c-allocators",
+        "c-integers"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "The table line printed by `main.c` ends with `arena N of 128 bytes`. What is N? Work it out from the row labels and the arena code.",
+      "codeRef": {
+        "repoId": "c-s3-arenalog",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "accept": [
+          "17"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Labels are copied with their terminating NUL, one byte alignment."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s3-arenalog-q5",
+      "conceptIds": [
+        "c-tools",
+        "c-preprocessor",
+        "c-errors"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "You run `make failtest`. Read the Makefile and `test.c`: what happens?",
+      "codeRef": {
+        "repoId": "c-s3-arenalog",
+        "file": "Makefile"
+      },
+      "choices": [
+        "Every test prints ok and the test program exits normally.",
+        "The only test that is built runs and stops the program with a failed assertion, so no ok line is printed.",
+        "The build fails, because `ALLOC_FAIL_AT` is not defined in any source file.",
+        "Only `arenalog` is rebuilt, in debug mode, and no test runs."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The target-specific variable is added to CFLAGS for this target and its prerequisites."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s3-arenalog-q6",
+      "conceptIds": [
+        "c-preprocessor",
+        "c-allocators",
+        "c-parsing"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Follow `LOG(&lg, LOG_INFO, \"added %s\", labels[i])` from `main.c` to the line printed by `log_flush`: what the macro expands to and when it does nothing, how the message is measured and written with a variable argument list, where the text lives, and what happens to a message when the logger is full.",
+      "codeRef": {
+        "repoId": "c-s3-arenalog",
+        "file": "log.c"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "macro",
+          "point": "Explains LOG expands to a do { } while (0) block that compares the level with LOG_LEVEL (info by default, changeable with -D) and calls log_msg only when the level is high enough, so a debug message is not even formatted.",
+          "weight": 2
+        },
+        {
+          "id": "valist",
+          "point": "Explains log_msg uses va_start and va_copy so the format can be walked twice: vsnprintf with a null buffer measures the message, and a second vsnprintf on the copy writes it; both lists are ended with va_end.",
+          "weight": 3
+        },
+        {
+          "id": "store",
+          "point": "Explains the line is stored in the logger arena: arena_alloc gives prefix plus message plus one byte, the level prefix and a space are written first, and the pointer is kept in lines[].",
+          "weight": 2
+        },
+        {
+          "id": "full",
+          "point": "Explains when LOG_KEEP lines are already kept (or the arena has no room) the message is counted in dropped instead of stored, and log_flush reports the number.",
+          "weight": 2
+        },
+        {
+          "id": "flush",
+          "point": "Explains log_flush prints each kept line with puts, then resets the count and dropped counter, while the arena memory stays in use until arena_free.",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "log.c",
+          "name": "log_msg"
+        },
+        {
+          "file": "log.c",
+          "name": "log_flush"
+        },
+        {
+          "file": "mem.c",
+          "name": "arena_alloc"
+        }
+      ]
+    },
+    {
+      "id": "c-s3-argparse-q1",
+      "conceptIds": [
+        "c-function-pointers",
+        "c-functions",
+        "c-headers-tu"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "List the functions defined in `args.c`, `usage.c` and `config.c` that run for the default program, once each, in the order each first starts.",
+      "codeRef": {
+        "repoId": "c-s3-argparse",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "config.c",
+            "name": "config_init"
+          },
+          {
+            "file": "args.c",
+            "name": "args_parse"
+          },
+          {
+            "file": "args.c",
+            "name": "find_short"
+          },
+          {
+            "file": "args.c",
+            "name": "apply"
+          },
+          {
+            "file": "args.c",
+            "name": "find_long"
+          },
+          {
+            "file": "config.c",
+            "name": "config_add_define"
+          },
+          {
+            "file": "args.c",
+            "name": "stop"
+          },
+          {
+            "file": "usage.c",
+            "name": "args_exit_code"
+          },
+          {
+            "file": "config.c",
+            "name": "config_print"
+          },
+          {
+            "file": "usage.c",
+            "name": "args_status_text"
+          },
+          {
+            "file": "usage.c",
+            "name": "args_usage"
+          }
+        ]
+      },
+      "hints": [
+        "Follow the first command line completely before the second one starts."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s3-argparse-q2",
+      "conceptIds": [
+        "c-strings",
+        "c-parsing",
+        "c-errors"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "The third command line, `--ver x.txt`, is accepted as if it said `--verbose`, but the header says long names must match exactly. Click the line in the parser that lets the short name through.",
+      "codeRef": {
+        "repoId": "c-s3-argparse",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "file": "args.c",
+        "range": [
+          19,
+          19
+        ]
+      },
+      "hints": [
+        "What does a bounded string comparison say when the second string is shorter than the first?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s3-argparse-q3",
+      "conceptIds": [
+        "c-tools",
+        "c-parsing"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Read `test.c` as a specification. Which behaviours does it pin down (a change that broke one of them would make a test fail)? Select all that apply.",
+      "codeRef": {
+        "repoId": "c-s3-argparse",
+        "file": "test.c"
+      },
+      "choices": [
+        "A short option may carry its value attached to it, as in `-n7`.",
+        "A lone `--` ends option parsing, and what follows is not read as options.",
+        "An option that needs a value, given last on the line, is reported as missing a value.",
+        "A long option may carry its value after an equals sign, as in `--output=x`.",
+        "A `-v` that appears after a file name is still read as the verbose flag."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Match each choice to a test function name, then to the argv array it uses."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s3-argparse-q4",
+      "conceptIds": [
+        "c-preprocessor",
+        "c-structs"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "What does the table entry `OPT_INT_('n', \"count\", cfg.count, \"how many times\")` become after the preprocessor has run?",
+      "codeRef": {
+        "repoId": "c-s3-argparse",
+        "file": "args.h"
+      },
+      "choices": [
+        "A call to a function named OPT_INT_ that returns an Option.",
+        "An Option with kind OPT_FLAG, because the short name is a single letter.",
+        "An initialiser for an Option with kind OPT_INT, the address of `cfg.count` as target and a null hook.",
+        "An Option that holds a copy of the current value of `cfg.count`."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Substitute the four arguments into the macro body, in the order of the Option fields."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s3-argparse-q5",
+      "conceptIds": [
+        "c-errors",
+        "c-parsing"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "For the fourth command line, `tool4 -n`, which words does the program print for the status (the text before the argument in brackets)?",
+      "codeRef": {
+        "repoId": "c-s3-argparse",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "accept": [
+          "missing value"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Check what the loop does when `-n` needs a value and no argument follows."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s3-argparse-q6",
+      "conceptIds": [
+        "c-function-pointers",
+        "c-parsing",
+        "c-strings"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Follow the first command line of `main.c` through `args_parse` into the `Config` that is printed: how each kind of argument is recognised, where its value comes from, how it reaches the target variable (including the define hook), where parsing stops, and why the third command line is wrongly accepted.",
+      "codeRef": {
+        "repoId": "c-s3-argparse",
+        "file": "args.c"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "forms",
+          "point": "Explains args_parse skips argv[0] and classifies each argument: -- ends options, anything not starting with - (or a lone -) ends them, a leading -- is a long option with an optional =value, otherwise a short option with an optional attached value.",
+          "weight": 2
+        },
+        {
+          "id": "value",
+          "point": "Explains a kind other than flag takes its value from the attached text or, if none, from the next argument (index advanced), with a check that a next argument exists (i + 1 against argc).",
+          "weight": 2
+        },
+        {
+          "id": "apply",
+          "point": "Explains apply switches on the option kind: a flag stores 1 through the int pointer, an int is parsed with strtol and range checked, a string stores the pointer, and a call kind runs the hook with the table entry user data (the Config).",
+          "weight": 2
+        },
+        {
+          "id": "stop",
+          "point": "Explains parsing stops at the first non-option argument or after --, and first_positional is the index where the remaining file names start; the status and offending argument come back in ArgsResult and usage.c maps the status to the exit code (0 or 2).",
+          "weight": 1
+        },
+        {
+          "id": "prefix",
+          "point": "Explains find_long compares only len characters with strncmp, so a shorter name such as ver matches the start of verbose; there is no check that the table name has the same length.",
+          "weight": 3
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "args.c",
+          "name": "args_parse"
+        },
+        {
+          "file": "args.c",
+          "name": "find_short"
+        },
+        {
+          "file": "args.c",
+          "name": "find_long"
+        },
+        {
+          "file": "args.c",
+          "name": "apply"
+        },
+        {
+          "file": "config.c",
+          "name": "config_add_define"
+        }
+      ]
+    },
+    {
+      "id": "c-s3-hashmap-q1",
+      "conceptIds": [
+        "c-hash-tables",
+        "c-headers-tu",
+        "c-function-pointers"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Start at the entry point and list the functions defined in the file that holds the entry point and in `map.c` that run for the default program, once each, in the order each first starts. Functions of `util.c` do not count.",
+      "codeRef": {
+        "repoId": "c-s3-hashmap",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "main.c",
+            "name": "main"
+          },
+          {
+            "file": "map.c",
+            "name": "map_new"
+          },
+          {
+            "file": "main.c",
+            "name": "next_word"
+          },
+          {
+            "file": "map.c",
+            "name": "map_get"
+          },
+          {
+            "file": "map.c",
+            "name": "slot_for"
+          },
+          {
+            "file": "map.c",
+            "name": "hash_key"
+          },
+          {
+            "file": "map.c",
+            "name": "map_put"
+          },
+          {
+            "file": "map.c",
+            "name": "rehash"
+          },
+          {
+            "file": "map.c",
+            "name": "map_count"
+          },
+          {
+            "file": "map.c",
+            "name": "map_buckets"
+          },
+          {
+            "file": "map.c",
+            "name": "map_each"
+          },
+          {
+            "file": "main.c",
+            "name": "show"
+          },
+          {
+            "file": "map.c",
+            "name": "map_free"
+          }
+        ]
+      },
+      "hints": [
+        "Remember that a function can start before the function that calls it finishes."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s3-hashmap-q2",
+      "conceptIds": [
+        "c-hash-tables",
+        "c-linked-structures",
+        "c-memory-bugs"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "The program prints `distinct=9` but lists only seven words, and the printed counts add up to 13 although the text has 15 words. Click the line in the map implementation that makes words disappear.",
+      "codeRef": {
+        "repoId": "c-s3-hashmap",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "file": "map.c",
+        "range": [
+          77,
+          77
+        ]
+      },
+      "hints": [
+        "The count still includes the missing words, so the table lost them while resizing.",
+        "Compare the number of buckets in the old table with the number the loop visits."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s3-hashmap-q3",
+      "conceptIds": [
+        "c-tools",
+        "c-hash-tables"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "Build `test.c` with `map.c` and `util.c` and run it. Which test is the first to fail with the current `map.c`?",
+      "codeRef": {
+        "repoId": "c-s3-hashmap",
+        "file": "test.c"
+      },
+      "choices": [
+        "The test that checks a replaced value keeps the count at one.",
+        "The test that changes its key buffer after inserting.",
+        "The test that deletes the same key twice.",
+        "The test that inserts 40 keys and reads them all back."
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "The program prints a line for each test it passes, in order."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s3-hashmap-q4",
+      "conceptIds": [
+        "c-ownership",
+        "c-headers-tu"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements about ownership and the header split are true for this map? Select all that apply.",
+      "codeRef": {
+        "repoId": "c-s3-hashmap",
+        "file": "map.h"
+      },
+      "choices": [
+        "After `map_put(m, buf, 1)` the caller may overwrite `buf`; the map keeps its own copy of the key.",
+        "The key pointer given to a visitor may safely be stored by it and used after `map_each` returns, whatever else happens to the map.",
+        "`map_del` releases both the entry and the key copy it holds.",
+        "`map_free` must walk the chains before it frees the bucket array, or it loses the way to the entries.",
+        "The caller of `map_get` owns a string it must free.",
+        "`main.c` can read `m->count` directly because it includes `map.h`."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Ask for each statement which file can see the layout of Map and who calls malloc for what."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s3-hashmap-q5",
+      "conceptIds": [
+        "c-tools",
+        "c-headers-tu"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "You change only `util.h` and run `make wordcount`. What does make do?",
+      "codeRef": {
+        "repoId": "c-s3-hashmap",
+        "file": "Makefile"
+      },
+      "choices": [
+        "It compiles `util.o` and `map.o` again, then links the program again.",
+        "It compiles every object again, because a header changed.",
+        "It compiles only `util.o`, then links.",
+        "It does nothing, because no `.c` file changed."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Read the lines that name an object, a colon and the headers."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s3-hashmap-q6",
+      "conceptIds": [
+        "c-hash-tables",
+        "c-ownership",
+        "c-linked-structures"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Follow a word from the sentence in `main.c` to the table the program prints: how it is cut out of the text, how it is stored, what happens to the table when it fills up, and why `distinct=9` is printed while only seven words appear in the listing.",
+      "codeRef": {
+        "repoId": "c-s3-hashmap",
+        "file": "main.c"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "scan",
+          "point": "Explains next_word copies the next lower-case word into a buffer that is reused, and main looks the old count up with map_get and stores count + 1 with map_put.",
+          "weight": 2
+        },
+        {
+          "id": "store",
+          "point": "Explains map_put finds the chain link with slot_for (hash of the key modulo the bucket count, then a walk comparing strings) and, for a new key, stores a strdup copy so reusing the buffer is safe.",
+          "weight": 2
+        },
+        {
+          "id": "grow",
+          "point": "Explains that when count times 4 passes bucket count times 3 the table doubles through rehash, which moves each entry to the bucket its hash selects in the larger table.",
+          "weight": 2
+        },
+        {
+          "id": "loss",
+          "point": "Explains the rehash loop stops before the last old bucket, so entries there are never moved: they become unreachable (and leak) although count still counts them.",
+          "weight": 3
+        },
+        {
+          "id": "print",
+          "point": "Explains map_each walks only the reachable chains, so the lost words are not listed and the printed counts add up to fewer words than were read.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "main.c",
+          "name": "next_word"
+        },
+        {
+          "file": "map.c",
+          "name": "map_put"
+        },
+        {
+          "file": "map.c",
+          "name": "slot_for"
+        },
+        {
+          "file": "map.c",
+          "name": "rehash"
+        },
+        {
+          "file": "map.c",
+          "name": "map_each"
+        }
+      ]
+    },
+    {
+      "id": "c-s3-jsonlite-q1",
+      "conceptIds": [
+        "c-parsing",
+        "c-functions",
+        "c-headers-tu"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "List the functions defined in `parse.c` that run for the default program, once each, in the order each first starts.",
+      "codeRef": {
+        "repoId": "c-s3-jsonlite",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "parse.c",
+            "name": "json_parse"
+          },
+          {
+            "file": "parse.c",
+            "name": "parse_value"
+          },
+          {
+            "file": "parse.c",
+            "name": "parse_object"
+          },
+          {
+            "file": "parse.c",
+            "name": "parse_string"
+          },
+          {
+            "file": "parse.c",
+            "name": "parse_array"
+          },
+          {
+            "file": "parse.c",
+            "name": "parse_number"
+          },
+          {
+            "file": "parse.c",
+            "name": "parse_literal"
+          },
+          {
+            "file": "parse.c",
+            "name": "fail"
+          }
+        ]
+      },
+      "hints": [
+        "The first document starts with a brace; follow it from its first key to its last value."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s3-jsonlite-q2",
+      "conceptIds": [
+        "c-memory-bugs",
+        "c-ownership",
+        "c-errors"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "After the third document fails to parse, the program reports 3 live nodes, and the number never returns to zero although every successful tree was freed. Click the line in the parser that is responsible.",
+      "codeRef": {
+        "repoId": "c-s3-jsonlite",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "file": "parse.c",
+        "range": [
+          121,
+          121
+        ]
+      },
+      "hints": [
+        "Count what the array has already built when an element fails to parse.",
+        "Compare this exit with the other exits of the same function."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s3-jsonlite-q3",
+      "conceptIds": [
+        "c-parsing",
+        "c-errors"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "The fourth document, `{\"a\": [10, 20, oops]}`, is rejected. What byte offset does the program print after `error at`? Count from 0 at the opening brace.",
+      "codeRef": {
+        "repoId": "c-s3-jsonlite",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "accept": [
+          "15"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "The error is recorded where the cursor stands when the bad word is first looked at."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s3-jsonlite-q4",
+      "conceptIds": [
+        "c-errors",
+        "c-ownership",
+        "c-memory-bugs"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "Which change is the smallest correct fix for the leak after a failed array element?",
+      "codeRef": {
+        "repoId": "c-s3-jsonlite",
+        "file": "parse.c"
+      },
+      "choices": [
+        "Call `json_free(item)` before returning from the failed-element branch.",
+        "Call `json_free` on the array node being built before returning from the failed-element branch.",
+        "Call `free` on the array node being built, and leave its items alone.",
+        "Remove the early return, so the loop goes on and the array is returned with the items it has."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "In that branch, one pointer is NULL and the other owns a partly filled tree."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s3-jsonlite-q5",
+      "conceptIds": [
+        "c-ownership",
+        "c-enums-unions",
+        "c-malloc"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements about ownership in this library are true? Select all that apply.",
+      "codeRef": {
+        "repoId": "c-s3-jsonlite",
+        "file": "internal.h"
+      },
+      "choices": [
+        "After `jv_push` returns 0, the array owns the item, and `json_free` on the array frees it.",
+        "When `jv_push` fails, the caller still owns the item and must free it.",
+        "A J_STR node points into the input text, so the input must outlive the tree.",
+        "`json_free(NULL)` is allowed, which is why the error exit of `parse_object` can free `key` and `val` without testing them.",
+        "`json_live` counts the bytes in use by the tree.",
+        "After a successful `json_parse`, the caller owns the root and must call `json_free` on it once."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3,
+          5
+        ]
+      },
+      "hints": [
+        "Read the comment above the builders and the code of the free function."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s3-jsonlite-q6",
+      "conceptIds": [
+        "c-parsing",
+        "c-ownership",
+        "c-errors"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Follow the text `{\"a\": [10, 20, oops]}` from the call to `json_parse` until the caller gets NULL: how the parser descends, how the error is recorded and reported, and what is released on the way and what is not.",
+      "codeRef": {
+        "repoId": "c-s3-jsonlite",
+        "file": "parse.c"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "descent",
+          "point": "Explains json_parse creates a Cursor and calls parse_value, which looks at the next character to choose object, array, string, literal or number, and nested values call parse_value again with a larger depth (limit 16).",
+          "weight": 2
+        },
+        {
+          "id": "record",
+          "point": "Explains fail stores only the first message and the offset (the cursor position minus the start) in the Cursor and returns NULL, and json_parse copies them into the caller JError.",
+          "weight": 2
+        },
+        {
+          "id": "unwind",
+          "point": "Explains NULL travels back up through each caller, and parse_object reaches its bad label, which frees the pending key, the pending value and the object itself with json_free.",
+          "weight": 2
+        },
+        {
+          "id": "leak",
+          "point": "Explains parse_array returns NULL on a failed element without freeing the array it was building, so that array and the two numbers already parsed stay allocated (three live nodes).",
+          "weight": 3
+        },
+        {
+          "id": "owner",
+          "point": "Explains nodes are counted by jv_new and json_free, jv_push and jv_set take ownership only on success, and json_free frees children recursively.",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "parse.c",
+          "name": "json_parse"
+        },
+        {
+          "file": "parse.c",
+          "name": "parse_value"
+        },
+        {
+          "file": "parse.c",
+          "name": "parse_object"
+        },
+        {
+          "file": "parse.c",
+          "name": "parse_array"
+        },
+        {
+          "file": "parse.c",
+          "name": "fail"
+        },
+        {
+          "file": "value.c",
+          "name": "json_free"
+        }
+      ]
+    },
+    {
+      "id": "c-s3-minivm-q1",
+      "conceptIds": [
+        "c-function-pointers",
+        "c-functions",
+        "c-headers-tu"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "Consider only the first sample program. List the functions defined in `ops.c` that run for it, once each, in the order each first starts. Assembling counts as well as running.",
+      "codeRef": {
+        "repoId": "c-s3-minivm",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "ops.c",
+            "name": "op_name"
+          },
+          {
+            "file": "ops.c",
+            "name": "op_has_operand"
+          },
+          {
+            "file": "ops.c",
+            "name": "op_push"
+          },
+          {
+            "file": "ops.c",
+            "name": "fetch"
+          },
+          {
+            "file": "ops.c",
+            "name": "op_add"
+          },
+          {
+            "file": "ops.c",
+            "name": "binary"
+          },
+          {
+            "file": "ops.c",
+            "name": "wrap_add"
+          },
+          {
+            "file": "ops.c",
+            "name": "op_mul"
+          },
+          {
+            "file": "ops.c",
+            "name": "wrap_mul"
+          },
+          {
+            "file": "ops.c",
+            "name": "op_print"
+          },
+          {
+            "file": "ops.c",
+            "name": "op_halt"
+          }
+        ]
+      },
+      "hints": [
+        "Some handlers are only called through a function pointer: find who passes them."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s3-minivm-q2",
+      "conceptIds": [
+        "c-integers",
+        "c-parsing",
+        "c-memory-model"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "The countdown program (the second one) should print 3, 2 and 1 and halt, but it prints only 3 and ends with `stack underflow`. Click the line in the assembler that is responsible.",
+      "codeRef": {
+        "repoId": "c-s3-minivm",
+        "file": "main.c"
+      },
+      "answerKey": {
+        "file": "asm.c",
+        "range": [
+          107,
+          107
+        ]
+      },
+      "hints": [
+        "Work out the code cell a label such as `loop` should name, and the one the assembler recorded."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "c-s3-minivm-q3",
+      "conceptIds": [
+        "c-tools",
+        "c-parsing"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "With the current `asm.c`, `test_overflow` still passes, although its program has a jump. Build `test.c` and run it, then decide why.",
+      "codeRef": {
+        "repoId": "c-s3-minivm",
+        "file": "test.c"
+      },
+      "choices": [
+        "Its only label sits on the first instruction, so the address is 0 whether or not operand cells are counted.",
+        "Stack overflow is detected before the jump is taken, so the jump target is never used.",
+        "The test ignores the status that the run returns.",
+        "The jump instruction has no operand in that program."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Look at where the label stands in the test program, not at what the program does later."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s3-minivm-q4",
+      "conceptIds": [
+        "c-enums-unions",
+        "c-function-pointers",
+        "c-errors"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "A program holds the single cell 11 and nothing else. What status name does the run loop return for it?",
+      "codeRef": {
+        "repoId": "c-s3-minivm",
+        "file": "vm.c"
+      },
+      "answerKey": {
+        "accept": [
+          "bad opcode"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Count the opcodes in the enum: what value does OP_COUNT have?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "c-s3-minivm-q5",
+      "conceptIds": [
+        "c-parsing",
+        "c-tools"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "You want a new test that fails before the assembler bug is fixed and passes after, without failing for any other reason. Which one do you add?",
+      "codeRef": {
+        "repoId": "c-s3-minivm",
+        "file": "test.c"
+      },
+      "choices": [
+        "Assemble `jmp end` and then `end: halt`, and check that the operand of the jump is 2.",
+        "Assemble `halt` alone and check that the program has one cell.",
+        "Assemble `push 1` and check that the program has two cells.",
+        "Assemble `top: halt` and check that the first cell is the halt opcode."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "A good regression test needs a label that comes after an instruction with an operand."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "c-s3-minivm-q6",
+      "conceptIds": [
+        "c-parsing",
+        "c-function-pointers",
+        "c-integers"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Follow the countdown program from the call to `assemble` until the run stops: how the text becomes cells, how labels get their addresses, how the run loop reaches a handler and how a jump finds its target, and why the run ends in an underflow.",
+      "codeRef": {
+        "repoId": "c-s3-minivm",
+        "file": "asm.c"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "passes",
+          "point": "Explains assemble runs scan twice: the first pass only records label names with an address, the second pass emits opcode and operand cells, resolving jump operands from the labels.",
+          "weight": 2
+        },
+        {
+          "id": "layout",
+          "point": "Explains an instruction takes one cell, plus an operand cell for push, jmp and jz, so addresses are cell indexes, not instruction numbers.",
+          "weight": 2
+        },
+        {
+          "id": "bug",
+          "point": "Explains the address counter grows by one for every instruction in the label pass, so after `push 3` the label `loop` is recorded as 1 while the next instruction really starts at cell 2.",
+          "weight": 3
+        },
+        {
+          "id": "dispatch",
+          "point": "Explains vm_run fetches a cell, checks it is within 0 to OP_COUNT, calls the handler found in OP_TABLE, and handlers such as jmp read their operand and set the program counter through jump_to (which checks it is inside the program).",
+          "weight": 2
+        },
+        {
+          "id": "underflow",
+          "point": "Explains `jmp loop` lands on cell 1, which holds the operand 3, and executes it as an opcode (sub), which pops from a stack that does not have two values, giving stack underflow.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "asm.c",
+          "name": "assemble"
+        },
+        {
+          "file": "asm.c",
+          "name": "scan"
+        },
+        {
+          "file": "vm.c",
+          "name": "vm_run"
+        },
+        {
+          "file": "ops.c",
+          "name": "op_jmp"
+        },
+        {
+          "file": "ops.c",
+          "name": "jump_to"
+        }
+      ]
     }
   ],
   "issues": [],
@@ -11711,7 +12918,12 @@
     "c-s2-inventory",
     "c-s2-kvparse",
     "c-s2-ringbuf",
-    "c-s2-strutil"
+    "c-s2-strutil",
+    "c-s3-arenalog",
+    "c-s3-argparse",
+    "c-s3-hashmap",
+    "c-s3-jsonlite",
+    "c-s3-minivm"
   ],
   "chapters": [
     {
@@ -11783,7 +12995,7 @@
       ],
       "lookFor": [
         "Trace the capacity through five pushes and write down every point where the block may be replaced.",
-        "For the growth step, list which pointers exist before and after `realloc` returns, and what is lost if it reports failure.",
+        "For the growth step, list the pointers that exist before and after `realloc` returns, and every way it can return.",
         "Compare how insert and remove use `memmove`: the source, the destination and the count of bytes in each."
       ]
     },
@@ -11812,7 +13024,7 @@
       ],
       "lookFor": [
         "Read both comparators next to the contract `qsort` expects: what the returned number must mean for less, equal and greater.",
-        "In each comparator, write down the type of every value in the expression that is returned, and what that type does with a result below zero.",
+        "In each comparator, note the types of the values that are combined and converted before the number is returned.",
         "Find every place an `Item` or `Inventory` is assigned or returned by value, and note what a copy of the `name` member contains."
       ]
     },
@@ -11842,7 +13054,7 @@
       "lookFor": [
         "Follow one line of text from the input through each trimming step to the moment its key and value are stored.",
         "List the conditions that jump to the error label, and say what each one is protecting against.",
-        "Compare what is printed for each entry with what the lookup is given, character by character."
+        "Follow the key text from an input line to the stored entry, and then to the strings that `main.c` hands to the lookup."
       ]
     },
     "c-s2-ringbuf": {
@@ -11870,7 +13082,7 @@
       ],
       "lookFor": [
         "Follow one value from `ring_push` to the slot it lands in, and write down what the mask does to `head`.",
-        "Compare the condition each function uses to refuse work with the number of slots the array really has.",
+        "Read each condition that makes a function refuse to push, pop or read, and the numbers it compares.",
         "Note the type of `head`, `tail` and the length, and what subtraction does when the first counter is smaller."
       ]
     },
@@ -11899,8 +13111,278 @@
       ],
       "lookFor": [
         "For every function, decide who owns the memory that comes back: the caller, the callee, or the input string itself.",
-        "For each allocation, write the number of bytes asked for next to the number of bytes the code then writes.",
+        "For each allocation, note how its size is computed and what is stored into the block afterwards.",
         "Follow the shared private routine: who calls it, and what each caller does with the pointer it returns."
+      ]
+    },
+    "c-s3-arenalog": {
+      "about": "A small reporting program built on its own memory layer. `mem.c` has a counting heap wrapper (it can be told to fail the Nth allocation) and a bump-pointer arena. `log.c` is a variadic logger that formats into the arena, with a `LOG` macro that drops low-priority messages. `report.c` builds a table with a `goto` cleanup ladder. The Makefile has debug and failure-test modes selected with `-D` flags, and `proposed.patch` is a colleague's change to `mem.c`.",
+      "files": [
+        {
+          "path": "mem.h",
+          "role": "The tracked heap, the Arena type and its operations, with the alignment rule in a comment."
+        },
+        {
+          "path": "mem.c",
+          "role": "The live-block counter, the optional failure injection, and the arena operations."
+        },
+        {
+          "path": "log.h",
+          "role": "Log levels, the LOG_LEVEL switch, the Logger type and the LOG macro."
+        },
+        {
+          "path": "log.c",
+          "role": "Variadic formatting into the arena, and the flush that prints the kept lines."
+        },
+        {
+          "path": "report.h",
+          "role": "The Report and Row types and the four operations."
+        },
+        {
+          "path": "report.c",
+          "role": "Opening a report with a cleanup ladder, adding rows, printing and closing."
+        },
+        {
+          "path": "main.c",
+          "role": "Opens a three-row report, adds four rows, prints, logs and checks for leaks."
+        },
+        {
+          "path": "test.c",
+          "role": "Unit tests of the arena, the logger and the report, with their own main."
+        },
+        {
+          "path": "Makefile",
+          "role": "Builds the program and the tests, plus the debug and failtest modes."
+        },
+        {
+          "path": "proposed.patch",
+          "role": "A proposed change to mem.c, as a unified diff with a commit message."
+        }
+      ],
+      "lessons": [
+        "c-allocators",
+        "c-errors",
+        "c-preprocessor",
+        "c-tools",
+        "c-memory-bugs",
+        "c-ownership",
+        "c-integers"
+      ],
+      "lookFor": [
+        "Read `proposed.patch` hunk by hunk: what the old line computes, what the new line computes, and for which inputs they differ.",
+        "In `report_open`, number the allocations in order and, for each `goto`, list what is allocated at that moment and what the label below releases.",
+        "Read the target-specific variables in the Makefile and say which targets they affect, and what `clean` does before them.",
+        "In `log_msg`, follow the `va_list` copies: where each one is started, used and ended."
+      ]
+    },
+    "c-s3-argparse": {
+      "about": "A declarative command line parser. A program lists its options in a table (short name, long name, kind, target variable, optional hook) built with small macros, and `args_parse` walks `argv` filling the targets. `main.c` runs five simulated command lines through it and prints the result and the exit code for each; `test.c` holds the unit tests.",
+      "files": [
+        {
+          "path": "args.h",
+          "role": "The Option table type, the table-building macros, the status codes and the parser interface."
+        },
+        {
+          "path": "args.c",
+          "role": "Option lookup, applying a value by kind, and the main loop over argv."
+        },
+        {
+          "path": "usage.c",
+          "role": "The usage text, the status-to-exit-code mapping and the status names."
+        },
+        {
+          "path": "config.h",
+          "role": "The Config struct that the sample program fills."
+        },
+        {
+          "path": "config.c",
+          "role": "Defaults, the define hook and the printer for Config."
+        },
+        {
+          "path": "main.c",
+          "role": "Builds a table for a Config and runs five simulated command lines."
+        },
+        {
+          "path": "test.c",
+          "role": "Unit tests of the parser with their own main."
+        },
+        {
+          "path": "Makefile",
+          "role": "Builds the tool and the tests; objects depend on args.h or config.h."
+        }
+      ],
+      "lessons": [
+        "c-function-pointers",
+        "c-preprocessor",
+        "c-errors",
+        "c-strings",
+        "c-parsing",
+        "c-tools"
+      ],
+      "lookFor": [
+        "Expand one of the table macros by hand and compare the result with the fields of the Option struct, in order.",
+        "In the option loop, track the index `i` through a short option with a separate value, an attached value and a long option with `=`.",
+        "Read how a long option name is compared with the table, and compare the comparison with the comment on the field in `args.h`.",
+        "Find the one place a hook is called, and where its user data comes from."
+      ]
+    },
+    "c-s3-hashmap": {
+      "about": "A string-keyed hash map with chained buckets, used by a word counter. `map.h` shows only an opaque `Map` and its operations; `map.c` holds the real layout, the hash, growth and removal. `util.c` has allocation helpers. `main.c` counts the words of a sentence and prints each count; `test.c` holds the unit tests and the `Makefile` builds the program and the tests.",
+      "files": [
+        {
+          "path": "map.h",
+          "role": "The public interface: an opaque Map, a visitor callback type and the operations with their contracts."
+        },
+        {
+          "path": "map.c",
+          "role": "The private Entry and Map structs, hashing, the chain lookup, insert, delete, growth and release."
+        },
+        {
+          "path": "util.h",
+          "role": "Declarations of the two allocation helpers."
+        },
+        {
+          "path": "util.c",
+          "role": "malloc and string copy wrappers that stop the program when memory runs out."
+        },
+        {
+          "path": "main.c",
+          "role": "Splits a sentence into words, counts them with the map and prints the table."
+        },
+        {
+          "path": "test.c",
+          "role": "Unit tests of the map, with their own main."
+        },
+        {
+          "path": "Makefile",
+          "role": "Builds the word counter and the test program, and says which objects depend on which headers."
+        }
+      ],
+      "lessons": [
+        "c-hash-tables",
+        "c-ownership",
+        "c-headers-tu",
+        "c-function-pointers",
+        "c-tools",
+        "c-linked-structures"
+      ],
+      "lookFor": [
+        "Start at `main.c` and follow one word through `next_word`, `map_get` and `map_put` into `map.c`; note where each function is declared and where it is defined.",
+        "In `slot_for`, work out what the pointer-to-pointer returned is, and how `map_put` and `map_del` use it.",
+        "Read the growth step: which buckets does it walk, and where does each entry it moves end up?",
+        "Find every place a key string is allocated, copied or freed, and who is responsible each time.",
+        "Read the Makefile prerequisites next to the `#include` lines of each source file."
+      ]
+    },
+    "c-s3-jsonlite": {
+      "about": "A small JSON reader. `json_parse` turns text into a tree of tagged-union nodes (null, bool, number, string, array, object) with a recursive-descent parser over a cursor; `json_free` releases a tree, `json_get` looks a key up and `json_dump` prints it. `json_live` counts nodes still allocated. `main.c` parses five documents, three of them invalid, and `test.c` is the test suite.",
+      "files": [
+        {
+          "path": "json.h",
+          "role": "The public API: the JValue tagged union, JError and the five operations."
+        },
+        {
+          "path": "cursor.h",
+          "role": "The Cursor type and its helper declarations."
+        },
+        {
+          "path": "cursor.c",
+          "role": "Peek, advance, skip whitespace and eat a character or word."
+        },
+        {
+          "path": "internal.h",
+          "role": "Node builders shared by the parser and the value code, with their ownership rules."
+        },
+        {
+          "path": "value.c",
+          "role": "Node creation, the live counter, push and set, recursive free and lookup."
+        },
+        {
+          "path": "parse.c",
+          "role": "The recursive-descent parser: one function per grammar rule, plus error recording."
+        },
+        {
+          "path": "dump.c",
+          "role": "Prints a tree as compact JSON."
+        },
+        {
+          "path": "main.c",
+          "role": "Parses five documents and prints the tree or the error, and the live node count."
+        },
+        {
+          "path": "test.c",
+          "role": "Unit tests with their own main."
+        },
+        {
+          "path": "Makefile",
+          "role": "Builds the demo and the tests from the library objects."
+        }
+      ],
+      "lessons": [
+        "c-parsing",
+        "c-enums-unions",
+        "c-ownership",
+        "c-errors",
+        "c-memory-bugs",
+        "c-malloc"
+      ],
+      "lookFor": [
+        "In `parse.c`, list the grammar rule each function handles, and which of them call `parse_value` again.",
+        "For every `return` that leaves a function early with NULL, write down which allocations are alive at that moment and who releases them.",
+        "Compare how `parse_object` and `parse_array` leave through their error exits.",
+        "Read the comment in `internal.h` about ownership, then check each call to `jv_push` and `jv_set` against it.",
+        "Look at what `fail` keeps from the second error and later ones."
+      ]
+    },
+    "c-s3-minivm": {
+      "about": "A tiny stack machine with an assembler. Programs are arrays of `int` cells: an opcode, then one operand cell for `push`, `jmp` and `jz`. `asm.c` turns text with labels into cells in two passes; `vm.c` runs them by looking each opcode up in a table of function pointers defined in `ops.c`. `main.c` assembles and runs four small programs and reports how each one ended.",
+      "files": [
+        {
+          "path": "vm.h",
+          "role": "The opcodes, the status codes, the Vm struct and the declarations shared by the other files."
+        },
+        {
+          "path": "vm.c",
+          "role": "Stack push and pop, the run loop and the status names."
+        },
+        {
+          "path": "ops.c",
+          "role": "One handler per opcode, the dispatch table, and the name and operand-count tables."
+        },
+        {
+          "path": "asm.h",
+          "role": "The assembler interface and its source format."
+        },
+        {
+          "path": "asm.c",
+          "role": "Two passes over the text: label addresses first, then the cells."
+        },
+        {
+          "path": "main.c",
+          "role": "Four sample programs and a loop that assembles, runs and reports each."
+        },
+        {
+          "path": "test.c",
+          "role": "Unit tests with their own main."
+        },
+        {
+          "path": "Makefile",
+          "role": "Builds the demo and the test program; every object depends on vm.h."
+        }
+      ],
+      "lessons": [
+        "c-function-pointers",
+        "c-enums-unions",
+        "c-parsing",
+        "c-integers",
+        "c-errors",
+        "c-tools"
+      ],
+      "lookFor": [
+        "Follow one opcode from the cell in `vm.code` to the handler that runs it, and note what the run loop checks before it indexes the table.",
+        "In `asm.c`, write down what the two calls to `scan` each do, and what the variable that counts addresses measures.",
+        "Check each handler that reads an operand: which cell does it read, and where does the program counter stand afterwards?",
+        "Compare the sizes used for the stack (`size_t`) with the comparisons that guard it."
       ]
     }
   }

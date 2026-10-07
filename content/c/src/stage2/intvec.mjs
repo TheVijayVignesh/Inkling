@@ -23,7 +23,7 @@ export default {
     lessons: ['c-dynamic-array', 'c-malloc', 'c-errors', 'c-memory-bugs', 'c-ownership'],
     lookFor: [
       'Trace the capacity through five pushes and write down every point where the block may be replaced.',
-      'For the growth step, list which pointers exist before and after `realloc` returns, and what is lost if it reports failure.',
+      'For the growth step, list the pointers that exist before and after `realloc` returns, and every way it can return.',
       'Compare how insert and remove use `memmove`: the source, the destination and the count of bytes in each.',
     ],
   },
