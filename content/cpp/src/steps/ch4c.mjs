@@ -95,7 +95,7 @@ int main() {
     ),
     explain(
       'visit, the overloaded helper and monostate',
-      "`std::visit(visitor, v)` calls the visitor with whatever the variant holds, and the compiler requires a case for every alternative. The usual visitor is a set of lambdas glued by the `overloaded` helper below (copy this helper; Chapter 5 explains its syntax; the second line, a deduction guide, is only needed before C++20). `std::monostate` is a do-nothing type: use it as the first alternative to mean empty. JSON libraries define their value type as a variant like this.",
+      "`std::visit(visitor, v)` calls the visitor with whatever the variant holds, and the compiler requires a case for every alternative. The usual visitor is a set of lambdas glued by the `overloaded` helper below (copy this helper; Chapter 5 explains its syntax). Every lambda must return the same type. `std::monostate` is a do-nothing type: use it as the first alternative to mean empty. JSON libraries define their value type as a variant like this.",
       cpp`
 #include <iostream>
 #include <string>

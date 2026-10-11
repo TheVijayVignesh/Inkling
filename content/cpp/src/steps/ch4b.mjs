@@ -254,7 +254,7 @@ int main() {
     ),
     explain(
       'Numbers, time and randomness',
-      "`<numeric>` has `iota` (fill with 10, 11, 12...), `gcd` and `lcm`. `<chrono>` has typed durations: `1500ms` is a `milliseconds` value, `duration_cast<seconds>` converts (truncating), `.count()` reads the number; use `steady_clock` to time things and `system_clock` for wall time. `<random>` separates an engine (`std::mt19937`, deterministic from its seed) from a distribution; the distribution's output differs between libraries, so avoid `rand()` and never test exact random numbers.",
+      "`<numeric>` has `iota` (fill with 10, 11, 12...), `gcd` and `lcm` (greatest common divisor, least common multiple). `<chrono>` has typed durations: `1500ms` is a `milliseconds` value, `duration_cast<seconds>` converts (truncating), `.count()` reads the number; use `steady_clock` to time things and `system_clock` for wall time. `<random>` separates an engine (`std::mt19937`, deterministic from its seed) from a distribution; the distribution's output differs between libraries, so avoid `rand()` and never test exact random numbers.",
       cpp`
 #include <chrono>
 #include <iostream>

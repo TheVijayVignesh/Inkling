@@ -2975,7 +2975,7 @@
         {
           "kind": "explain",
           "title": "Exceptions: what they are (not run here)",
-          "text": "An exception moves an error up the call stack. `throw std::runtime_error(\"bad\");` throws an object, by value; control leaves each function in turn, running the destructors of its locals (stack unwinding), until a `try` block has a matching `catch`. Handlers are tried in order and the first match wins, so list derived types first; catch by `const&`. `catch (...)` matches anything, a bare `throw;` rethrows, and no match means `std::terminate`. `std::exception` has `what()`; derive your own: `struct ParseError : std::runtime_error { using std::runtime_error::runtime_error; };`. Exceptions are off here, so lines 3 and 4 fail to compile.",
+          "text": "An exception moves an error up the call stack. `throw std::runtime_error(\"bad\");` throws an object, by value; control leaves each function in turn, running the destructors of its locals (stack unwinding), until a `try` block has a matching `catch`. Handlers are tried in order and the first match wins, so list derived types first; catch by `const&`. `catch (...)` matches anything, a bare `throw;` rethrows the same exception object, not a copy, and no match means `std::terminate`. `std::exception` has `what()`; derive your own: `struct ParseError : std::runtime_error { using std::runtime_error::runtime_error; };`. Exceptions are off here, so lines 3 and 4 fail to compile.",
           "code": "#include <stdexcept>\nint main() {\n  try {\n    throw std::runtime_error(\"bad input\");\n  } catch (const std::exception& e) {\n    return 1;\n  }\n}",
           "run": {
             "std": "c++23",
@@ -3736,7 +3736,7 @@
         {
           "kind": "explain",
           "title": "Numbers, time and randomness",
-          "text": "`<numeric>` has `iota` (fill with 10, 11, 12...), `gcd` and `lcm`. `<chrono>` has typed durations: `1500ms` is a `milliseconds` value, `duration_cast<seconds>` converts (truncating), `.count()` reads the number; use `steady_clock` to time things and `system_clock` for wall time. `<random>` separates an engine (`std::mt19937`, deterministic from its seed) from a distribution; the distribution's output differs between libraries, so avoid `rand()` and never test exact random numbers.",
+          "text": "`<numeric>` has `iota` (fill with 10, 11, 12...), `gcd` and `lcm` (greatest common divisor, least common multiple). `<chrono>` has typed durations: `1500ms` is a `milliseconds` value, `duration_cast<seconds>` converts (truncating), `.count()` reads the number; use `steady_clock` to time things and `system_clock` for wall time. `<random>` separates an engine (`std::mt19937`, deterministic from its seed) from a distribution; the distribution's output differs between libraries, so avoid `rand()` and never test exact random numbers.",
           "code": "#include <chrono>\n#include <iostream>\n#include <numeric>\n#include <vector>\nint main() {\n  using namespace std::chrono_literals;\n  std::vector<int> v(5);\n  std::iota(v.begin(), v.end(), 10);\n  auto t = 1500ms;\n  std::cout << v[4] << ' ' << std::gcd(12, 18) << ' ';\n  std::cout << std::chrono::duration_cast<std::chrono::seconds>(t).count() << ' ' << (t + 2s).count() << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -3855,7 +3855,7 @@
         {
           "kind": "explain",
           "title": "visit, the overloaded helper and monostate",
-          "text": "`std::visit(visitor, v)` calls the visitor with whatever the variant holds, and the compiler requires a case for every alternative. The usual visitor is a set of lambdas glued by the `overloaded` helper below (copy this helper; Chapter 5 explains its syntax; the second line, a deduction guide, is only needed before C++20). `std::monostate` is a do-nothing type: use it as the first alternative to mean empty. JSON libraries define their value type as a variant like this.",
+          "text": "`std::visit(visitor, v)` calls the visitor with whatever the variant holds, and the compiler requires a case for every alternative. The usual visitor is a set of lambdas glued by the `overloaded` helper below (copy this helper; Chapter 5 explains its syntax). Every lambda must return the same type. `std::monostate` is a do-nothing type: use it as the first alternative to mean empty. JSON libraries define their value type as a variant like this.",
           "code": "#include <iostream>\n#include <string>\n#include <variant>\ntemplate <class... Ts> struct overloaded : Ts... { using Ts::operator()...; };\ntemplate <class... Ts> overloaded(Ts...) -> overloaded<Ts...>;\nusing Value = std::variant<std::monostate, int, std::string>;\nstd::string show(const Value& v) {\n  return std::visit(overloaded{\n    [](std::monostate) { return std::string(\"null\"); },\n    [](int i) { return std::to_string(i); },\n    [](const std::string& s) { return \"'\" + s + \"'\"; }}, v);\n}\nint main() {\n  Value a, b = 42, c = std::string(\"x\");\n  std::cout << show(a) << ' ' << show(b) << ' ' << show(c) << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -5002,7 +5002,7 @@
         {
           "kind": "explain",
           "title": "extern \"C\", mangling and calling C",
-          "text": "To allow overloads, a C++ compiler encodes the parameter types into each symbol name (name mangling). `extern \"C\"` gives a function C language linkage: the plain C name and calling convention, so C code can call it and C++ can pass it as a callback. C++ is not a superset of C: `malloc` returns `void*`, which C++ will not convert implicitly, so write `static_cast<char*>(std::malloc(n))`. Libraries must also agree on the standard library: libc++ puts its names in a versioned inline namespace (`std::__2` in this runner, visible in the mangled name of `std::string`), so a library built against another standard library has different types.",
+          "text": "To allow overloads, a C++ compiler encodes the parameter types into each symbol name (name mangling). `extern \"C\"` gives a function C language linkage, so `extern \"C\"` functions cannot be overloaded: the plain C name and calling convention, so C code can call it and C++ can pass it as a callback. C++ is not a superset of C: `malloc` returns `void*`, which C++ will not convert implicitly, so write `static_cast<char*>(std::malloc(n))`. Libraries must also agree on the standard library: libc++ puts its names in a versioned inline namespace (`std::__2` in this runner, visible in the mangled name of `std::string`), so a library built against another standard library has different types.",
           "code": "#include <cstdlib>\n#include <cstring>\n#include <iostream>\n#include <string>\nextern \"C\" int cmp_int(const void* a, const void* b) {\n  return *static_cast<const int*>(a) - *static_cast<const int*>(b);\n}\nint main() {\n  int v[] = {3, 1, 2};\n  std::qsort(v, 3, sizeof v[0], cmp_int);\n  char* p = static_cast<char*>(std::malloc(4));\n  std::strcpy(p, \"ab\");\n  std::string s = \"xyz\";\n  std::cout << v[0] << v[1] << v[2] << ' ' << std::strlen(p) << std::strlen(s.c_str()) << '\\n';\n  std::free(p);\n}",
           "run": {
             "std": "c++23",
@@ -11317,7 +11317,7 @@
       ],
       "stage": 2,
       "type": "click_line",
-      "prompt": "A report counts distinct SKUs after a stock check on a part the shop never sold, and the count comes out one too high. Click the line that causes it.",
+      "prompt": "A report counts distinct SKUs after a stock check on a part the shop never sold, and the count comes out one too high. Click the line, in `inventory.cpp`, that causes it.",
       "codeRef": {
         "repoId": "cpp-s2-inventory",
         "file": "inventory.hpp"
@@ -12941,7 +12941,7 @@
       "title": "The Proxy Nobody Chose",
       "art": "cloakroom-attendant",
       "text": "A service checks every config document against a shape before it uses it. The shape for the proxy setting says that `proxy` must be present and `null`, which means \"no proxy, on purpose\". A document with `\"proxy\": null` is accepted and one with `\"proxy\": 8080` is rejected, as expected. But a document that leaves the `proxy` key out altogether is also reported as valid, so the service starts without anyone having made the choice. A shape that asks for a string behaves correctly: leaving that key out is invalid.",
-      "tracePrompt": "Start at the program's entry point and end at the lookup that fetches one member of an object by its key. Name each function once, in the order the path first enters it. Leave out the header's inline overload of `parse`, the token reader and the literal helper, string, number and whitespace handling inside the parser, and the error message building.",
+      "tracePrompt": "Start at the program's entry point and end at the lookup that fetches one member of an object by its key. Name each function once, in the order the path first enters it. Leave out the header's inline overload of `parse`, the token reader and the literal helper, the one-line accessors such as `is_object` and `type`, string, number and whitespace handling inside the parser, and the error message building.",
       "hints": [
         "Compare the shape that expects a null member with the shape that expects a string. Only one of them accepts a missing key.",
         "The check asks the object for each member and compares only the kind of the answer. Think about what that lookup hands back when the key is not in the object.",

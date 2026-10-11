@@ -40,7 +40,7 @@ int main() {
     ),
     explainErr(
       'Exceptions: what they are (not run here)',
-      "An exception moves an error up the call stack. `throw std::runtime_error(\"bad\");` throws an object, by value; control leaves each function in turn, running the destructors of its locals (stack unwinding), until a `try` block has a matching `catch`. Handlers are tried in order and the first match wins, so list derived types first; catch by `const&`. `catch (...)` matches anything, a bare `throw;` rethrows, and no match means `std::terminate`. `std::exception` has `what()`; derive your own: `struct ParseError : std::runtime_error { using std::runtime_error::runtime_error; };`. Exceptions are off here, so lines 3 and 4 fail to compile.",
+      "An exception moves an error up the call stack. `throw std::runtime_error(\"bad\");` throws an object, by value; control leaves each function in turn, running the destructors of its locals (stack unwinding), until a `try` block has a matching `catch`. Handlers are tried in order and the first match wins, so list derived types first; catch by `const&`. `catch (...)` matches anything, a bare `throw;` rethrows the same exception object, not a copy, and no match means `std::terminate`. `std::exception` has `what()`; derive your own: `struct ParseError : std::runtime_error { using std::runtime_error::runtime_error; };`. Exceptions are off here, so lines 3 and 4 fail to compile.",
       cpp`
 #include <stdexcept>
 int main() {

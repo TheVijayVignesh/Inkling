@@ -97,7 +97,7 @@ int main() {
     ),
     explain(
       'extern "C", mangling and calling C',
-      "To allow overloads, a C++ compiler encodes the parameter types into each symbol name (name mangling). `extern \"C\"` gives a function C language linkage: the plain C name and calling convention, so C code can call it and C++ can pass it as a callback. C++ is not a superset of C: `malloc` returns `void*`, which C++ will not convert implicitly, so write `static_cast<char*>(std::malloc(n))`. Libraries must also agree on the standard library: libc++ puts its names in a versioned inline namespace (`std::__2` in this runner, visible in the mangled name of `std::string`), so a library built against another standard library has different types.",
+      "To allow overloads, a C++ compiler encodes the parameter types into each symbol name (name mangling). `extern \"C\"` gives a function C language linkage, so `extern \"C\"` functions cannot be overloaded: the plain C name and calling convention, so C code can call it and C++ can pass it as a callback. C++ is not a superset of C: `malloc` returns `void*`, which C++ will not convert implicitly, so write `static_cast<char*>(std::malloc(n))`. Libraries must also agree on the standard library: libc++ puts its names in a versioned inline namespace (`std::__2` in this runner, visible in the mangled name of `std::string`), so a library built against another standard library has different types.",
       cpp`
 #include <cstdlib>
 #include <cstring>

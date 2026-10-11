@@ -70,7 +70,7 @@ export default {
       type: 'click_line',
       concepts: ['cpp-containers', 'cpp-vocab-types', 'cpp-const'],
       file: 'inventory.hpp',
-      prompt: 'A report counts distinct SKUs after a stock check on a part the shop never sold, and the count comes out one too high. Click the line that causes it.',
+      prompt: 'A report counts distinct SKUs after a stock check on a part the shop never sold, and the count comes out one too high. Click the line, in `inventory.cpp`, that causes it.',
       answerKey: { file: 'inventory.cpp', range: [39, 39] },
       hints: ['One of the three ways of searching the map inserts on a miss.'],
       difficulty: 3,
