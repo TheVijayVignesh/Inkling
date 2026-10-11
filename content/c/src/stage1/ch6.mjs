@@ -49,7 +49,7 @@ int main(void) {
       ),
       explain(
         'Mutex, condition variable, atomic',
-        'A mutex lets one thread at a time run a critical section, so a group of variables changes together; unlocking happens-before the next lock. A condition variable lets a thread sleep until another thread changes the state a mutex protects, and the wait must sit in a loop that re-tests the condition, because a wait may return spuriously. An atomic makes one variable indivisible without a lock. The ISO library is <threads.h> (optional: __STDC_NO_THREADS__ means it is absent); POSIX offers pthreads. Single-threaded, an atomic counter behaves like an int, and the program prints `9 1`.',
+        'A mutex lets one thread at a time run a critical section, so a group of variables changes together; unlocking happens-before the next lock. A condition variable lets a thread sleep until another thread changes the state a mutex protects, and the wait must sit in a loop that re-tests the condition, because a wait may return spuriously. An atomic makes one variable indivisible without a lock. Two threads that lock two mutexes in opposite orders can deadlock: always lock in one order. The ISO library is <threads.h> (optional: __STDC_NO_THREADS__ means it is absent); POSIX offers pthreads. Single-threaded, an atomic counter behaves like an int, and the program prints `9 1`.',
         R`
 #include <stdatomic.h>
 #include <stdio.h>
@@ -98,7 +98,7 @@ int main(void) {
         'The C standard knows streams, memory and strings; it does not know processes. fork, exec, read, write, pipe, getopt and sigaction are POSIX, and __attribute__ is a compiler extension. A process starts with argc and argv, an environment (getenv, or environ in POSIX), and ends with an exit status: only the low 8 bits (0 to 255) reach the parent, and EXIT_SUCCESS and EXIT_FAILURE are the portable names. Shells connect the standard streams of programs with pipes, so a C filter that reads stdin and writes stdout composes. Library functions with hidden state (strtok, rand) are unsafe across threads; errno is thread-local.',
       ),
       watch('Run it. atomic_fetch_add adds 2 three times, so it prints 6. On one thread an atomic looks like an int; its value shows with two threads, where the same loop on a plain int would be a data race and the program undefined.'),
-      gotcha('A data race is undefined behaviour even when it seems to work: the compiler may keep a shared variable in a register, reorder accesses, or split a write. Neither volatile nor "it is only an int" makes it safe. Threads and signals cannot run in this runner, so test them on a real system, ideally under ThreadSanitizer. If you know Java: there is no synchronized keyword and no memory model guarantee for plain variables; you choose the primitive.'),
+      gotcha('A data race is undefined behaviour even when it seems to work: the compiler may keep a shared variable in a register, reorder accesses, or split a write. Neither volatile nor "it is only an int" makes it safe. Threads and signals cannot run in this runner, so test them on a real system, ideally under ThreadSanitizer. If you know Java: there is no synchronized keyword; Java gives racy code defined but weak behaviour, C makes it undefined, and you choose the primitive.'),
       recap(
         'A data race (conflicting accesses, no atomics, no happens-before) is undefined; volatile is not synchronisation.',
         'Mutexes protect groups of variables, condition variables wait in a loop, atomics make single variables indivisible; release/acquire publishes data, seq_cst is the default.',
@@ -130,6 +130,9 @@ int main(void) {
     sa('f', 4, 'A thread waits on a condition variable inside a loop that re-tests its condition. What one word describes the kind of wakeup this protects against?', ['spurious', 'spurious wakeup', 'spurious wakeups', 'spurious wake-up'], 'text', ['The wait may return even though no thread signalled.'], {
       docs: COND_WAIT,
       claim: 'Spurious wakeups from the pthread_cond_timedwait() or pthread_cond_wait() functions may occur.',
+    }),
+    mcq('g', 4, 'Thread 1 locks mutex A and then B; thread 2 locks B and then A. What can happen, and what prevents it?', ['A deadlock, where each waits for the mutex the other holds; prevent it by locking in one agreed order', 'A data race on the mutexes; prevent it by making them volatile', 'Nothing: a mutex can always be locked twice', 'The compiler reorders the locks, so there is no problem'], 0, ['Each thread holds one mutex and waits for the other.'], {
+      reasoning: 'Classic lock-order deadlock: each thread holds one mutex and blocks on the one the other holds; locking mutexes in a single global order removes the cycle (lesson: mutex, condition variable, atomic).',
     }),
   ],
 });
@@ -168,6 +171,8 @@ int main(void) {
       ref('AddressSanitizer algorithm: shadow memory, red zones, quarantine', ASAN_ALGO),
       ref('Clang: UndefinedBehaviorSanitizer', UBSAN),
       ref('Clang: control-flow integrity', CFI),
+      ref('Linux man-pages: feature_test_macros (_FORTIFY_SOURCE levels)', FEATURE_TEST),
+      ref('Clang: AddressSanitizer (typical slowdown, -O1)', 'https://clang.llvm.org/docs/AddressSanitizer.html'),
       ref('SEI CERT MEM07-C: ensure that the arguments to calloc() do not wrap', 'https://wiki.sei.cmu.edu/confluence/display/c/MEM07-C.+Ensure+that+the+arguments+to+calloc%28%29%2C+when+multiplied%2C+do+not+wrap'),
     ],
     steps: [
@@ -180,11 +185,11 @@ int main(void) {
       ),
       explain(
         'How AddressSanitizer works',
-        'ASan builds the program so that every load and store first checks a shadow map. The shadow maps 8 bytes of application memory to 1 byte that says which of them are addressable. malloc places red zones (poisoned padding) around each block, so a small overflow lands in poison, and free puts the block in quarantine, poisoned and not reused for a while, so a use after free hits poison too. The report shows the access, and the allocation and free stacks. It costs about twice the time and some memory. Build with -fsanitize=address -g -O1.',
+        'ASan builds the program so that every load and store first checks a shadow map. The shadow maps 8 bytes of application memory to 1 byte that says which of them are addressable. malloc places red zones (poisoned padding) around each block, so a small overflow lands in poison, and free puts the block in quarantine, poisoned and not reused for a while, so a use after free hits poison too. The report shows the access, and the allocation and free stacks. The typical slowdown is about 2x, plus some memory. Build with -fsanitize=address -g -O1.',
       ),
       explain(
         'Other sanitizers, and fuzzing',
-        'UndefinedBehaviorSanitizer (-fsanitize=undefined) checks signed overflow, bad shifts, null pointers and misaligned access; -fsanitize-trap makes a failed check execute a trap instruction and needs no runtime library, which suits production. MemorySanitizer (-fsanitize=memory) finds reads of uninitialised memory, ThreadSanitizer (-fsanitize=thread) finds data races. A fuzzer such as libFuzzer calls your function LLVMFuzzerTestOneInput(data, size) with mutated inputs, guided by coverage, normally together with ASan and UBSan, and finds parser crashes. Static analysers (clang-tidy, scan-build) read the source without running it.',
+        'UndefinedBehaviorSanitizer (-fsanitize=undefined) checks signed overflow, bad shifts, null pointers and misaligned access; -fsanitize-trap=undefined makes a failed check execute a trap instruction and needs no runtime library, which suits production. MemorySanitizer (-fsanitize=memory) finds reads of uninitialised memory, ThreadSanitizer (-fsanitize=thread) finds data races. A fuzzer such as libFuzzer calls your function LLVMFuzzerTestOneInput(data, size) with mutated inputs, guided by coverage, normally together with ASan and UBSan, and finds parser crashes. Static analysers (clang-tidy, scan-build) read the source without running it.',
       ),
       explain(
         'Classes of exploitable bugs',
@@ -210,11 +215,11 @@ int main(void) {
       ),
       explain(
         'Mitigations, and what each does not stop',
-        'A stack protector (canary) checks a guard value on return: it misses overflows that skip it. ASLR randomises where the stack, libraries and (at level 2) the heap are placed, so addresses are not fixed; an information leak reveals them. Non-executable stacks and heaps stop injected code from running, not the reuse of code already in the program. Control-flow integrity (CFI) checks indirect calls; Clang\'s schemes, except the kernel variant kcfi, need link-time optimisation (LTO). _FORTIFY_SOURCE adds lightweight checks to functions such as memcpy, only with optimisation on, and not every overflow is found. Hardened allocators make heap corruption harder. None of them removes the bug.',
+        'A stack protector (canary) checks a guard value on return: it misses overflows that skip it. ASLR randomises where the stack, libraries and (at level 2) the heap are placed, so addresses are not fixed; an information leak reveals them. Non-executable stacks and heaps stop injected code from running, not the reuse of code already in the program. Control-flow integrity (CFI) checks indirect calls; Clang\'s schemes, except the kernel variant kcfi, need link-time optimisation (LTO). _FORTIFY_SOURCE adds lightweight checks to functions such as memcpy, only at -O1 or higher, and not every overflow is found. Hardened allocators make heap corruption harder. None of them removes the bug.',
       ),
       explain(
         'Secrets and the optimiser',
-        'Code that clears a password buffer with memset right before it goes out of scope is a dead store: the optimiser may remove it because the buffer is never read again. To force the write, go through a volatile pointer (as below), or use memset_explicit (C23) or explicit_bzero where they exist: this runner has neither. Constant-time code also avoids memcmp and branches on secret data, because their timing leaks the data. The program prints `0`.',
+        'Code that clears a password buffer with memset right before it goes out of scope is a dead store: the optimiser may remove it because the buffer is never read again. To force the write, go through a volatile pointer (as below), or use memset_explicit (C23) or explicit_bzero where they exist: this runner declares neither by default. Constant-time code also avoids memcmp and branches on secret data, because their timing leaks the data. The program prints `0`.',
         R`
 #include <stdio.h>
 
@@ -245,7 +250,7 @@ int main(void) {
       docs: ASAN,
       claim: 'simply compile and link your program with -fsanitize=address flag',
     }),
-    mcq('b', 2, 'What does adding -fsanitize-trap to an UndefinedBehaviorSanitizer build change?', ['A failed check executes a trap instruction and needs no sanitizer runtime library', 'A failed check prints a stack trace and carries on', 'The checks are skipped in release builds', 'It adds MemorySanitizer to the build'], 0, ['The option is named for the machine instruction it uses.'], {
+    mcq('b', 2, 'What does adding -fsanitize-trap=undefined to an UndefinedBehaviorSanitizer build change?', ['A failed check executes a trap instruction and needs no sanitizer runtime library', 'A failed check prints a stack trace and carries on', 'The checks are skipped in release builds', 'It adds MemorySanitizer to the build'], 0, ['The option is named for the machine instruction it uses.'], {
       docs: UBSAN,
       claim: 'execute a trap instruction (doesn’t require UBSan run-time support)',
     }),
@@ -428,5 +433,22 @@ int main(void) {
       docs: CLOCK,
       claim: 'Returns the approximate processor time used by the process since the beginning of an implementation-defined era related to the program’s execution.',
     }),
+    po('g', 4, 'strlen sits in a loop condition, and a counter records how often it runs. What does this program print?', R`
+#include <stdio.h>
+#include <string.h>
+
+static int calls;
+static size_t len(const char *s) {
+  calls++;
+  return strlen(s);
+}
+
+int main(void) {
+  const char *t = "level";
+  int hits = 0;
+  for (size_t i = 0; i < len(t); i++) hits++;
+  printf("%d %d\n", hits, calls);
+  return 0;
+}`, ['The condition runs once more than the body does.']),
   ],
 });

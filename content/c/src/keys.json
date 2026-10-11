@@ -91,6 +91,11 @@
       "std": "c17",
       "output": "23\n"
     },
+    "c-s1-control-h": {
+      "code": "cfe3dcef5bc9",
+      "std": "c17",
+      "output": "found 1\n"
+    },
     "c-s1-dynamic-array-a": {
       "code": "2b4ad6ae6aeb",
       "std": "c17",
@@ -111,6 +116,11 @@
       "std": "c17",
       "output": "9\n"
     },
+    "c-s1-enums-unions-g": {
+      "code": "e63541b03e03",
+      "std": "c17",
+      "output": "5.5\n"
+    },
     "c-s1-errors-a": {
       "code": "b1ce0a0ff113",
       "std": "c17",
@@ -120,6 +130,11 @@
       "code": "7b59e1aea6c7",
       "std": "c17",
       "output": "12 abc\n0 1\n"
+    },
+    "c-s1-errors-h": {
+      "code": "e7c65a95311e",
+      "std": "c17",
+      "output": "122\n"
     },
     "c-s1-floats-a": {
       "code": "0ab54c6071e7",
@@ -135,6 +150,11 @@
       "code": "2643fdc187e0",
       "std": "c17",
       "output": "0 1 0 0\n"
+    },
+    "c-s1-floats-g": {
+      "code": "5f3e7ea294dd",
+      "std": "c17",
+      "output": "1.5e+06 0.5 1.230000e-03 -7\n"
     },
     "c-s1-function-pointers-a": {
       "code": "3aedeb547848",
@@ -166,6 +186,11 @@
       "std": "c17",
       "output": "14\n"
     },
+    "c-s1-functions-h": {
+      "code": "7f547b65fc5a",
+      "std": "c17",
+      "output": "25\n"
+    },
     "c-s1-generic-a": {
       "code": "00b18477181f",
       "std": "c17",
@@ -185,6 +210,11 @@
       "code": "93d4b8da89c4",
       "std": "c17",
       "output": "3 1 0 0 "
+    },
+    "c-s1-hash-tables-h": {
+      "code": "c3cf984290b6",
+      "std": "c17",
+      "output": "3 0 1 4 2\n"
     },
     "c-s1-headers-tu-b": {
       "code": "c495ef53f8c9",
@@ -235,6 +265,11 @@
       "code": "a552d651f32c",
       "std": "c17",
       "output": "3\n5\n"
+    },
+    "c-s1-low-level-craft-g": {
+      "code": "62ff6e37c9b1",
+      "std": "c17",
+      "output": "5 6\n"
     },
     "c-s1-malloc-a": {
       "code": "a1a2a85ffa07",
@@ -341,6 +376,11 @@
       "std": "c17",
       "output": "1 9\n"
     },
+    "c-s1-pointers-h": {
+      "code": "cd40000027c6",
+      "std": "c17",
+      "output": "1 42 42\n"
+    },
     "c-s1-preprocessor-a": {
       "code": "76bd203c78da",
       "std": "c17",
@@ -410,6 +450,11 @@
       "code": "14f13fb6e188",
       "std": "c17",
       "output": "1 9\n"
+    },
+    "c-s1-structs-h": {
+      "code": "355a8c011741",
+      "std": "c17",
+      "output": "11\n"
     },
     "c-s1-tools-c": {
       "code": "0f11b4dcc168",

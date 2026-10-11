@@ -457,7 +457,7 @@ int main(void) {
       ),
       explain(
         'Sequence points and evaluation order',
-        'A sequence point separates earlier side effects from later ones. They fall after the left operand of &&, || and the comma operator, after the first operand of ?:, at the end of a full expression, and before a function is called. Between two of them, changing an object twice or reading it while changing it is undefined: i = i++ + 1, a[i] = i++ and f(i++, i++) are all undefined. The order in which arguments are evaluated is unspecified. Rewrite as separate statements. The program prints `1 2`.',
+        'A sequence point separates earlier side effects from later ones. They fall after the left operand of &&, || and the comma operator, after the first operand of ?:, at the end of a full expression, and before a function is called. Between two of them, side effects on one object are unsequenced relative to each other, so changing it twice or reading it while changing it is undefined: i = i++ + 1, a[i] = i++ and f(i++, i++) are all undefined. The order in which arguments are evaluated is unspecified. Rewrite as separate statements. The program prints `1 2`.',
         R`
 #include <stdio.h>
 
@@ -795,6 +795,9 @@ int main(void) {
     sa('g', 4, 'A table of objects hands out handles made of an index and one more number, which changes every time a slot is reused so that an old handle can be detected. What is that number called?', ['generation', 'the generation', 'generation number', 'generation counter'], 'text', ['The lesson names it when it describes handles.'], {
       reasoning: 'The generation counter pattern: a handle is (index, generation); freeing bumps the slot generation, so a stale handle no longer matches (lesson on ownership models; Rust slotmap and game-engine handle tables use the same scheme).',
     }),
+    mcq('h', 4, 'Two reference-counted objects each hold a reference to the other, and the program then drops its own reference to both. What happens?', ['Both counts fall to 0 and both are freed', 'Each count stays at 1, so neither is freed: a leak caused by the cycle', 'The first object is freed and the second becomes a dangling pointer', 'The counts become negative'], 1, ['Each object is still referenced by the other one.'], {
+      reasoning: 'A reference count reaches 0 only when every holder has released; two objects that hold each other keep one reference each, so neither count reaches 0 (the cycle problem of reference counting, named in the lesson on ownership models).',
+    }),
   ],
 });
 
@@ -900,7 +903,7 @@ int main(void) {
     mcq('a', 1, 'Which of these belongs to a library\'s ABI, and not only to its API?', ['The size and field offsets of a public struct', 'The name of the header file', 'The comments in the header', 'The name of the author'], 0, ['It is something the compiled code of both sides must agree on.'], {
       reasoning: 'An ABI covers what compiled code must agree on: type sizes, struct layout, argument passing (WebAssembly Basic C ABI: aggregates are placed at the lowest suitable offset; a single-scalar struct is passed directly, any other struct indirectly). Names, comments and files matter to source code only.',
     }),
-    mcq('b', 2, 'This one-file program defines a plain inline function and calls it. It is built without optimisation. What happens?\n```c\n#include <stdio.h>\n\ninline int twice(int x) { return 2 * x; }\n\nint main(void) {\n  printf("%d\\n", twice(21));\n  return 0;\n}\n```', ['It prints 42, because inline functions are always inlined', 'It fails to compile: inline needs static', 'It prints 42 only when the file is compiled as C++', 'It fails to link: nothing provides an external definition of twice'], 3, ['Without optimisation the call stays a call, and the linker must find a definition.'], {
+    mcq('b', 2, 'This one-file program defines a plain inline function and calls it. It is built without optimisation. What happens?\n```c\n#include <stdio.h>\n\ninline int twice(int x) { return 2 * x; }\n\nint main(void) {\n  printf("%d\\n", twice(21));\n  return 0;\n}\n```', ['It prints 42, because inline functions are always inlined', 'It fails to compile: inline needs static', 'It links, but the program crashes when it calls twice', 'It fails to link: nothing provides an external definition of twice'], 3, ['Without optimisation the call stays a call, and the linker must find a definition.'], {
       checks: [{ code: R`
 #include <stdio.h>
 
@@ -935,6 +938,10 @@ int main(void) {
     sa('g', 4, 'Even when a program is built freestanding, with no C library, the compiler may generate calls to a handful of functions that the program must provide. Name the one it uses to copy a large struct.', ['memcpy'], 'text', ['The list is memmove, memset, memcmp and one more.'], {
       docs: GCC_STANDARDS,
       claim: 'GCC requires the freestanding environment provide memcpy, memmove, memset and memcmp.',
+    }),
+    mcq('h', 4, 'A function takes `struct A { int x; }` and another takes `struct B { int x, y; }`, both by value, in the WebAssembly Basic C ABI. How are they passed?', ['Both directly, like an int', 'A like an int; B indirectly, as a pointer to a copy the caller makes', 'Both indirectly', 'A indirectly; B directly as two ints'], 1, ['The ABI table has a row for a struct that holds a single scalar.'], {
+      docs: BASIC_CABI,
+      claim: 'In the WebAssembly Basic C ABI, a singleton struct or union (one that recursively contains just a single scalar) is passed directly, and any other struct or union is passed indirectly.',
     }),
   ],
 });
@@ -1004,7 +1011,7 @@ int main(void) {
       ),
       explain(
         'constexpr, typeof, auto and literals',
-        'A constexpr object is a true constant: its initialiser is checked at compile time and the name can be used where C needs a constant expression, such as an array size (a const int cannot, in C). typeof(expr) names the type of an expression, auto copies it from an initialiser. 0b1010 is a binary literal and the apostrophe in 1\'000\'000 is a digit separator. The program prints `4 8 1000000 10`.',
+        'A constexpr object is a true constant: its initialiser is checked at compile time and the name can be used where C needs a constant expression, such as an array size (a const int is not a constant expression in C). typeof(expr) names the type of an expression, auto copies it from an initialiser. 0b1010 is a binary literal and the apostrophe in 1\'000\'000 is a digit separator. The program prints `4 8 1000000 10`.',
         R`
 // std=c23
 #include <stdio.h>

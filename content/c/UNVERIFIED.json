@@ -30,6 +30,11 @@
     "claim": "The automatic variable ‘$<’ is just the first prerequisite"
   },
   {
+    "id": "c-s1-tools-h",
+    "docs": "https://www.gnu.org/software/make/manual/html_node/Target_002dspecific.html",
+    "claim": "A target-specific variable value is in effect for all prerequisites of the target, and all their prerequisites, and += appends to the existing value."
+  },
+  {
     "id": "c-s1-allocators-e",
     "docs": "https://man7.org/linux/man-pages/man3/malloc.3.html",
     "claim": "the glibc malloc() implementation allocates the memory as a private anonymous mapping using mmap(2)."
@@ -43,6 +48,11 @@
     "id": "c-s1-abi-ffi-g",
     "docs": "https://gcc.gnu.org/onlinedocs/gcc/Standards.html",
     "claim": "GCC requires the freestanding environment provide memcpy, memmove, memset and memcmp."
+  },
+  {
+    "id": "c-s1-abi-ffi-h",
+    "docs": "https://github.com/WebAssembly/tool-conventions/blob/main/BasicCABI.md",
+    "claim": "In the WebAssembly Basic C ABI, a singleton struct or union (one that recursively contains just a single scalar) is passed directly, and any other struct or union is passed indirectly."
   },
   {
     "id": "c-s1-c23-f",

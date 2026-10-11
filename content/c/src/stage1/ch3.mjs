@@ -85,7 +85,7 @@ int main(void) {
       ),
       explain(
         'The usual arithmetic conversions',
-        'When two operands of different types meet, they are converted to a common type: any floating type wins; otherwise both are promoted, and if one is unsigned and has at least the rank of the other, the signed one becomes unsigned. So -1 < 1u converts -1 to a huge unsigned number, and the answer is 0 (false). The same trap is strlen(s) - strlen(t): unsigned, so never negative. clang warns with -Wsign-compare, as it does here. The program prints `0 1`, then `4294967295`.',
+        'When two operands of different types meet, they are converted to a common type: any floating type wins; otherwise both are promoted, and if one is unsigned and has at least the rank of the other, the signed one becomes unsigned. So -1 < 1u converts -1 to a huge unsigned number, and the answer is 0 (false). The same trap is strlen(s) - strlen(t): unsigned, so never negative. And `for (size_t i = n - 1; i >= 0; i--)` never ends, because i is never below 0; count down with `for (size_t i = n; i-- > 0; )`. clang warns with -Wsign-compare, as it does here. The program prints `0 1`, then `4294967295`.',
         R`
 #include <stdio.h>
 
@@ -136,7 +136,7 @@ int main(void) {
         '5 0',
       ),
       watch('Run it. small starts at 250, and small + 10 is computed as an int, 260, then stored back into one byte, which keeps 260 modulo 256, 4. The unsigned big goes from 0 to the largest value, and no error is reported for either.'),
-      gotcha('Do not assume sizes: long is 4 bytes on this runner and Windows, 8 on 64-bit Linux and macOS. Use int32_t, int64_t and size_t when the width matters. If you know Java: its int is always 32 bits and there are no unsigned types; here both facts are untrue.'),
+      gotcha('Do not assume sizes: long is 4 bytes on this runner and Windows, 8 on 64-bit Linux and macOS. Use int32_t, int64_t and size_t when the width matters. If you know Java: its int is always 32 bits and it has no unsigned int or long; here both facts are untrue.'),
       recap(
         'Types narrower than int are promoted to int before arithmetic. Mixed signed and unsigned operands become unsigned, so -1 < 1u is false.',
         'Conversion to an unsigned type wraps (defined); an out-of-range conversion to signed is implementation-defined; signed overflow is undefined. Test a > INT_MAX - b before adding, and n <= SIZE_MAX / size before multiplying.',
@@ -179,16 +179,30 @@ int main(void) {
   printf("%d %d %d\n", a, b, c);
   return 0;
 }`, ['Truncation drops the fraction toward zero; unsigned conversion wraps modulo 256.']),
-    mcq('d', 3, 'What does `-1 < 1u` evaluate to in C?', ['1, because -1 is less than 1', 'It does not compile', 'It is undefined behaviour', '0, because -1 is converted to a huge unsigned value first'], 3, ['One operand is unsigned int and the other is int.'], {
-      checks: [{ code: R`
+    mcq('d', 3, 'This loop should print the items of a 3-element array from the last to the first, but it never ends. Why?\n```c\nfor (size_t i = n - 1; i >= 0; i--) {\n  printf("%d ", a[i]);\n}\n```', ['i is unsigned, so i >= 0 is always true: after 0 it wraps to the largest size_t', 'n - 1 is negative, so the loop never starts', 'printf resets the counter', 'size_t cannot be decremented'], 0, ['What is the smallest value an unsigned type can hold, and what does i-- do at that value?'], {
+      checks: [
+        { code: R`
 #include <stdio.h>
 
 int main(void) {
-  printf("%d\n", -1 < 1u);
+  size_t i = 0;
+  i--;
+  printf("%d %d\n", i >= 0, i == (size_t)-1);
   return 0;
-}`, allowWarnings: true, output: '0' }],
+}`, allowWarnings: true, output: '1 1' },
+        { code: R`
+#include <stdio.h>
+
+int main(void) {
+  int a[3] = {5, 6, 7};
+  size_t n = 3;
+  for (size_t i = n; i-- > 0; ) printf("%d ", a[i]);
+  printf("\n");
+  return 0;
+}`, output: '7 6 5 ' },
+      ],
     }),
-    mcq('e', 3, 'Which statement about the sizes of integer types holds in all three common data models, ILP32, LP64 and LLP64?', ['long is 8 bytes', 'Pointers are 8 bytes', 'int is 4 bytes', 'long long is 4 bytes'], 2, ['Compare the three rows of the data-model table for the one column that never changes.'], {
+    mcq('e', 3, 'Which statement about the sizes of integer types holds in all three common data models, ILP32, LP64 and LLP64?', ['long is 8 bytes', 'Pointers are 8 bytes', 'int is 4 bytes', 'long long is 4 bytes'], 2, ['int is 4 bytes in ILP32, LP64 and LLP64; see the part on data models.'], {
       reasoning: 'cppreference arithmetic types, data models table: ILP32 is 4/4/4, LP64 is 4/8/8, LLP64 is 4/4/8 for int/long/pointer, and long long is 8 bytes in all three. Only the int size is the same in each.',
     }),
     fix('f', 3, 'The program should say that "tea" is not longer than "coffee", but it says it is longer. Which line has the bug? Repair it.', R`
@@ -325,7 +339,7 @@ int main(void) {
         '3.500000 3.14 0.0001 1.234568e+04\n-2 4 8',
       ),
       watch('Run it. The first number is 0 because the sum is not bit-for-bit 0.3; the second is 1 because the difference is far below the tolerance. Change 1e-9 to 1e-20 and see the answer flip.'),
-      gotcha('Do not use floating-point for money or counters you compare for equality. If you know Python, its float is the same IEEE double, but 7 / 2 there is 3.5; in C, 7 / 2 is 3 and you must write 7 / 2.0 or cast one operand.'),
+      gotcha('Do not use floating-point for money or counters you compare for equality. If you know Python, its float is the same IEEE double.'),
       recap(
         'Doubles are binary fractions with about 15 significant digits: 0.1 is not exact, so 0.1 + 0.2 != 0.3. Compare with fabs(a - b) < eps.',
         'Float division by zero gives inf or NaN; NaN is unequal to itself; use isnan and isinf. Integer division by zero is undefined.',
@@ -391,6 +405,13 @@ int main(void) {
   return 0;
 }`, output: '1' }],
     }),
+    po('g', 4, 'Three printf conversions and a cast to int. What does this program print?', R`
+#include <stdio.h>
+
+int main(void) {
+  printf("%g %g %e %d\n", 1500000.0, 0.5, 0.00123, (int)-7.9);
+  return 0;
+}`, ['%g picks the shorter form, switching to an exponent for large values; (int) drops the fraction toward zero.']),
   ],
 });
 
@@ -566,6 +587,17 @@ int main(void) {
     mcq('g', 4, 'Why does this course never ask "what does this program print?" for code with signed integer overflow?', ['Because the output is always zero', 'Because the compiler refuses to run it', 'Because it prints different digits on each run', 'Because the standard allows any behaviour, so there is no single correct answer'], 3, ['A question about output needs the language to promise an output.'], {
       reasoning: 'Signed overflow is undefined behaviour (cppreference operator_arithmetic); with no requirements, every output (or none) is conforming, so a predict-the-output question has no right answer.',
     }),
+    mcq('h', 4, 'Which of these expressions, on a 32-bit int, is undefined behaviour?', ['UINT_MAX + 1', 'INT_MAX + 1', '(char)200', '-8 >> 1'], 1, ['Three of them have a defined or documented result; one overflows a signed type.'], {
+      checks: [{ code: R`
+#include <limits.h>
+#include <stdio.h>
+
+int main(void) {
+  printf("%u %d %d\n", UINT_MAX + 1, (char)200, -8 >> 1);
+  return 0;
+}`, allowWarnings: true, output: '0 -56 -4' }],
+      reasoning: 'C17 6.5p5: signed integer overflow is undefined; unsigned arithmetic wraps (6.2.5p9); converting to a signed type that cannot hold the value is implementation-defined (6.3.1.3p3), as is right-shifting a negative value (6.5.7p5). The check runs the three defined or implementation-defined ones.',
+    }),
   ],
 });
 
@@ -623,7 +655,7 @@ int main(void) {
       ),
       explain(
         'Masks: set, clear, toggle, test',
-        'To work on one bit, build a mask: bit n is 1u << n. Set it with flags |= mask; clear it with flags &= ~mask; toggle it with flags ^= mask; test it with (flags & mask) != 0. A flag set is a group of such bits in one integer, as in the flag enums from earlier. Start with 0x0A (binary 1010). Setting bit 2 gives 1110, clearing bit 1 gives 1100, toggling bit 0 gives 1101, which is 0xD. The program prints `d 1`: bit 3 is still set.',
+        'To work on one bit, build a mask: bit n is 1u << n. Set it with flags |= mask; clear it with flags &= ~mask; toggle it with flags ^= mask; test it with (flags & mask) != 0 (== and != bind tighter than & ^ |, so keep the brackets). A flag set is a group of such bits in one integer, as in the flag enums from earlier. Start with 0x0A (binary 1010). Setting bit 2 gives 1110, clearing bit 1 gives 1100, toggling bit 0 gives 1101, which is 0xD. The program prints `d 1`: bit 3 is still set.',
         R`
 #include <stdio.h>
 
@@ -658,7 +690,7 @@ int main(void) {
       ),
       explain(
         'Idioms: counting bits and powers of two',
-        'x & (x - 1) clears the lowest set bit of x, so a loop that repeats it until x is zero counts the set bits (popcount). It also tests for a power of two: such a number has one set bit, so x != 0 && (x & (x - 1)) == 0. Clang and gcc offer __builtin_popcount, __builtin_clz and __builtin_ctz as extensions; C23 adds <stdbit.h>, which this runner does not have. The program prints `5 1 0 1`: 0xB5 has five bits set, 64 is a power of two and 96 is not.',
+        'x & (x - 1) clears the lowest set bit of x, and x & -x (negating an unsigned value wraps) keeps only that bit, so a loop that repeats it until x is zero counts the set bits (popcount). It also tests for a power of two: such a number has one set bit, so x != 0 && (x & (x - 1)) == 0. Clang and gcc offer __builtin_popcount, __builtin_clz and __builtin_ctz as extensions; C23 adds <stdbit.h>, which this runner does not have. The program prints `5 1 0 1`: 0xB5 has five bits set, 64 is a power of two and 96 is not.',
         R`
 #include <stdint.h>
 #include <stdio.h>
@@ -875,7 +907,7 @@ int main(void) {
       ),
       explain(
         'Storage duration and linkage',
-        'Storage duration is how long an object lives: automatic (locals and parameters, on the stack), static (the whole program: file-scope objects and static locals), allocated (malloc to free). Linkage is who can see a file-scope name: static gives internal linkage (private to this file); no static gives external linkage (other files may declare it with extern); locals have none. The stack is small (512 KiB here), so a large array belongs in static storage or malloc. A variable-length array, int vla[n], is automatic with a size set at run time; since C11 it is optional. The program prints `1 7 1000000 12`.',
+        'Storage duration is how long an object lives: automatic (locals and parameters, on the stack), static (the whole program: file-scope objects and static locals), allocated (malloc to free). Linkage is who can see a file-scope name: static gives internal linkage (private to this file); no static gives external linkage (other files declare it with extern, as in `extern int shared;`); locals have none. The stack is small (512 KiB here), so a large array belongs in static storage or malloc. A variable-length array, int vla[n], is automatic with a size set at run time; since C11 it is optional. The program prints `1 7 1000000 12`.',
         R`
 #include <stdio.h>
 
@@ -896,7 +928,7 @@ int main(void) {
       ),
       explain(
         'Initialisation rules and layout',
-        'Static objects start as zero. Automatic ones are indeterminate until assigned. An initialiser that lists fewer values zero-fills the rest; designated initialisers like [3] = 9 name a slot; (const int[]){7, 8, 9} is a compound literal, an unnamed array. A flexible array member, the last member written `int d[]`, takes its size from malloc(sizeof *v + n * sizeof v->d[0]). Structs have padding between members, so a == b does not compile and memcmp may see padding bytes: compare field by field. The program prints `0 0 9 0 8`.',
+        'Static objects start as zero. Automatic ones are indeterminate until assigned. An initialiser that lists fewer values zero-fills the rest; designated initialisers like [3] = 9 name a slot; (const int[]){7, 8, 9} is a compound literal, an unnamed array. `offsetof(struct s, m)` from <stddef.h> gives a member’s byte offset. A flexible array member, the last member written `int d[]`, takes its size from malloc(sizeof *v + n * sizeof v->d[0]). Structs have padding between members, so a == b does not compile and memcmp may see padding bytes: compare field by field. The program prints `0 0 9 0 8`.',
         R`
 #include <stdio.h>
 #include <stdlib.h>
@@ -970,7 +1002,7 @@ int main(void) {
   else printf("different\n");
   return 0;
 }`, [5], { line: 5, text: '  if (a.x == b.x && a.y == b.y) printf("same\\n");' }, 'same', ['== does not accept whole structs; compare their members.']),
-    sa('f', 4, 'A function needs a 2-million-byte buffer and the stack is only 512 KiB. Name one way to keep it off the stack: a storage class keyword or an allocation function.', ['static', 'malloc', 'calloc', 'Static', 'Malloc', 'a static array', 'a static variable'], 'text', ['The buffer needs a storage duration other than automatic.'], {
+    sa('f', 4, 'A function needs a 2-million-byte buffer and the stack is only 512 KiB. Name one way to keep it off the stack: a storage class keyword or an allocation function.', ['static', 'malloc', 'calloc', 'realloc', 'global', 'heap', 'file scope', 'a global', 'a global variable', 'the heap', 'Static', 'Malloc', 'a static array', 'a static variable'], 'text', ['The buffer needs a storage duration other than automatic.'], {
       checks: [{ code: R`
 #include <stdio.h>
 

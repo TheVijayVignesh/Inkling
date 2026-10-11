@@ -240,6 +240,9 @@ int cube(int n) { return n * n * n; }`, [2, 4], { line: 2, text: 'int cube(int n
     mcq('g', 4, 'sq.h contains static inline int sq(int x) { return x * x; } and is included by both a.c and b.c, which call sq. What happens when the program is built?', ['It fails to link: sq is defined twice', 'It fails to compile: inline functions cannot be put in headers', 'It links only with -O2, when the calls are inlined', 'It builds: each file gets its own private copy of sq'], 3, ['What does static do to the linkage of a function?'], {
       checks: [{ files: { 'sq.h': 'static inline int sq(int x) { return x * x; }\n', 'a.c': '#include <stdio.h>\n#include "sq.h"\nint other(void);\nint main(void) { printf("%d %d\\n", sq(3), other()); return 0; }\n', 'b.c': '#include "sq.h"\nint other(void) { return sq(4); }\n' }, entries: ['a.c', 'b.c'], output: '9 16' }],
     }),
+    mcq('h', 4, 'a.h declares a function that takes a pointer to struct B, and b.h declares a function that takes a pointer to struct A. Which layout avoids two headers that include each other?', ['Each header includes the other, behind include guards', 'Each header holds a forward declaration (struct B; and struct A;), which is enough for a pointer', 'Each header repeats the full definition of the other struct', 'Both functions move into main.c'], 1, ['A pointer to a struct needs only to know that the type exists.'], {
+      reasoning: 'C17 6.7.2.3: a declaration struct B; introduces an incomplete type, and a pointer to an incomplete type may be declared and passed; the lesson on header hygiene names the forward declaration as the way to avoid headers that include each other.',
+    }),
   ],
 });
 
@@ -375,7 +378,7 @@ int main(void) {
         'field_1 * 2 = 14\nline 10: value 7',
       ),
       watch('Run it. SIDE becomes 4 and AREA(SIDE, SIDE + 1) becomes ((4) * (4 + 1)), so it prints 20. Delete the parentheses around w and h in the body of AREA and it prints 17, because 4 * 4 + 1 is what is left.'),
-      gotcha('A macro is not a function: it has no types or scope, and its argument text may be evaluated more than once, or not at all. Parenthesise every parameter and the whole body, keep ++ and function calls out of arguments, and prefer enum constants and static inline functions. A macro argument is expanded before it is pasted, except next to # or ##: with #define STR(x) #x, STR(N) is "N" even if N is 3; the fix is one more layer, #define XSTR(x) STR(x). To see what the preprocessor produced, run clang -E main.c; #error "text" stops a build on purpose.'),
+      gotcha('A macro is not a function: it has no types or scope, and its argument text may be evaluated more than once, or not at all. Parenthesise every parameter and the whole body, keep ++ and function calls out of arguments, and prefer enum constants and static inline functions. A macro argument is expanded before it is pasted, except next to # or ##: with #define STR(x) #x, STR(N) is "N" even if N is 3; the fix is one more layer, #define XSTR(x) STR(x). To see what the preprocessor produced, run clang -E main.c; #error "text" stops a build on purpose, and _Static_assert(cond, "msg") checks a constant condition at compile time: a false one is a compile error.'),
       recap(
         'A macro is text pasted before compilation: parenthesise parameters and the whole body, and remember an argument with a side effect can run twice.',
         'Use do { } while (0) for multi-statement macros; use #if, #ifdef and -D to pick code at build time; an undefined name in #if counts as 0.',
@@ -544,7 +547,7 @@ int main(void) {
       ),
       explain(
         'Comparators for qsort and bsearch',
-        'qsort(base, count, size, cmp) sorts any array, and bsearch(&key, base, count, size, cmp) looks one up in an array already sorted by the same comparator. The comparator receives two const void * pointing at elements, casts them, and returns negative, zero or positive. Write (x > y) - (x < y); x - y overflows for large values. qsort is not stable: equal elements may swap. The program prints `1 9 1`.',
+        'qsort(base, count, size, cmp) sorts any array, and bsearch(&key, base, count, size, cmp) looks one up in an array already sorted by the same comparator. The comparator receives two const void * pointing at elements, casts them, and returns negative, zero or positive. For an array of const char *, each element is itself a string pointer, so cast to const char *const * and dereference: strcmp(*(const char *const *)a, *(const char *const *)b). Write (x > y) - (x < y); x - y overflows for large values. qsort is not stable: equal elements may swap. The program prints `1 9 1`.',
         R`
 #include <stdio.h>
 #include <stdlib.h>
@@ -911,7 +914,7 @@ int main(void) {
     ],
   },
   questions: [
-    po('a', 1, 'An element is removed from an array by shifting the tail down with memmove. What does this program print?', R`
+    po('a', 1, 'A gap is opened at index 1 by shifting the head up with memmove. What does this program print?', R`
 #include <stdio.h>
 #include <string.h>
 
@@ -1167,6 +1170,9 @@ int main(void) {
     mcq('g', 4, 'Which of these is a reason to avoid strtok in library code?', ['It cannot split on commas', 'It always allocates memory that the caller must free', 'It needs the maths library to link', 'It keeps a hidden position between calls and writes NUL bytes into its input'], 3, ['What does the program in the last explain part show happening to strlen(s)?'], {
       reasoning: 'cppreference strtok: the function keeps internal state between calls, modifies the string it is given, and is not thread-safe or re-entrant. It allocates nothing and splits on any delimiter characters.',
     }),
+    sa('h', 4, 'A loop `while ((c = getchar()) != EOF)` has ended. Which standard function tells you that it ended because the input was used up, rather than because of a read error? Give the function name.', ['feof', 'feof(stdin)'], 'text', ['The other one, ferror, reports a failure.'], {
+      reasoning: 'cppreference feof/ferror: feof(stream) is non-zero when the end of the stream was reached, ferror(stream) when a read or write error happened; the stdio lesson shows both after the getchar loop.',
+    }),
   ],
 });
 
@@ -1224,6 +1230,10 @@ int main(void) {
         'A rule is target: prerequisites, followed by recipe lines that start with a tab. make runs a recipe only if the target is missing or older than a prerequisite, so after you edit util.c only util.o is rebuilt, then the program is linked again. Variables such as CC, CFLAGS and LDFLAGS hold the compiler and flags. A pattern rule %.o: %.c builds any object from its source, using $@ (the target), $< (the first prerequisite) and $^ (all prerequisites); .PHONY: clean marks a target that is not a file. -MMD makes the compiler list each file\'s headers so that editing a header rebuilds its objects. CMake generates such files, and pkg-config prints the -I and -l flags for a library.',
       ),
       explain(
+        'Prerequisites, target variables and order',
+        'Three more facts about make. A rule with no recipe only adds prerequisites to a pattern rule, so `map.o: map.h util.h` makes map.o rebuild when either header changes. `target: VAR += x` sets a variable for that target and everything it builds, so `debug: CFLAGS += -g` adds -g for make debug only. Prerequisites are made left to right, so in `check: clean tests` the target clean runs before tests. With no argument, make builds the first target in the file, which is why it is usually called all.',
+      ),
+      explain(
         'Warnings are a debugging tool',
         'A warning marks code that is legal but probably wrong. This course builds with -Wall -Wextra -Wpedantic -Wshadow; for more, add -Wformat=2, -Wconversion, -Wsign-conversion, -Wstrict-prototypes and -Wswitch-enum. Fix the cause, do not hide it with a cast. Below, clang warns that the inner found shadows the outer one: it sets a different variable, so the outer one stays 0. The program prints `0`. -Werror turns warnings into errors: use it in CI, not on your users\' machines.',
         R`
@@ -1249,7 +1259,7 @@ int main(void) {
       ),
       explain(
         'Standards, optimisation and tests',
-        '-std=c17 selects the ISO standard; -std=gnu17 adds GNU extensions (usually the default); -pedantic warns about anything outside the standard. __STDC_VERSION__ is 201710L for C17 and 202311L for C23, so code can test it. -O0 -g suits debugging, -O2 release builds, and optimisation changes programs that rely on undefined behaviour. To test C, call the function with assert or a table of cases, including the edges: 0, 1, the capacity, one more, NULL and the empty string. The program prints `0 failed`.',
+        '-std=c17 selects the ISO standard; -std=gnu17 adds GNU extensions (usually the default); -pedantic warns about anything outside the standard. __STDC_VERSION__ is 201710L for C17 and 202311L for C23, so code can test it; `__STDC__` is 1 in a conforming compiler. -O0 -g suits debugging, -O2 release builds, and optimisation changes programs that rely on undefined behaviour. To test C, call the function with assert or a table of cases, including the edges: 0, 1, the capacity, one more, NULL and the empty string. The program prints `0 failed`.',
         R`
 #include <stdio.h>
 
@@ -1320,6 +1330,10 @@ int main(void) {
     sa('g', 4, 'In a Makefile recipe, which automatic variable stands for the first prerequisite of the rule? Write it exactly.', ['$<'], 'text', ['The variable for the target is $@; this one points the other way.'], {
       docs: MAKE_MANUAL,
       claim: 'The automatic variable ‘$<’ is just the first prerequisite',
+    }),
+    mcq('h', 4, 'A Makefile sets `CFLAGS = -O2` and contains the line `debug: CFLAGS += -g`. You run `make debug`. Which flags do the recipes of debug and of its prerequisites see?', ['-O2 -g', '-g only', '-O2 only', 'make reports an error: a variable cannot be set on a target'], 0, ['The += adds to the value for that target and for what it builds.'], {
+      docs: 'https://www.gnu.org/software/make/manual/html_node/Target_002dspecific.html',
+      claim: 'A target-specific variable value is in effect for all prerequisites of the target, and all their prerequisites, and += appends to the existing value.',
     }),
   ],
 });

@@ -103,6 +103,7 @@ export default [
           reasoning: '`p = q;` makes p point at b (the pointers become equal, nothing is copied); `p = *q;` assigns an int to a pointer (a constraint violation); `&p = &q;` is not valid because &p is not an lvalue.',
         },
       ),
+      po('h', 4, 'A pointer to a pointer is used to repoint p. What does this program print?', P('int a = 1, b = 2;', 'int *p = &a;', 'int **pp = &p;', '*pp = &b;', '**pp = **pp + 40;', 'printf("%d %d %d\\n", a, b, *p);'), ['*pp is p itself, so the third line makes p point at b.']),
     ],
   },
 
@@ -189,6 +190,12 @@ export default [
         checks: [
           { code: P("char c = 'a', d = 'b';", 'const char *const p = &c;', 'p = &d;'), error: { line: 6, contains: 'assign' } },
           { code: P("char c = 'a';", 'const char *const p = &c;', "*p = 'x';"), error: { line: 6, contains: 'assign' } },
+        ],
+      }),
+      mcq('g', 4, 'In `int main(int argc, char **argv)`, what is the type of the expression `argv[1]`?', ['char', 'char *', 'char **', 'char *[]'], 1, ['argv points at char pointers; indexing it gives one of them.'], {
+        checks: [
+          { code: L('#include <stdio.h>', '', 'int main(int argc, char **argv) {', '  char *s = argv[0];', '  printf("%d\\n", argc >= 1 && s != NULL);', '  return 0;', '}'), output: '1' },
+          { code: L('#include <stdio.h>', '', 'int main(int argc, char **argv) {', '  char **t = argv[0];', '  (void)argc;', '  (void)t;', '  return 0;', '}'), error: { line: 4, contains: 'incompatible' } },
         ],
       }),
     ],
@@ -296,6 +303,7 @@ export default [
         ['Think about the bytes that belong to no member.'],
         { reasoning: 'C17 6.2.6.1p6: when a value is stored in an object of structure type, the bytes of any padding take unspecified values; so equal member values do not imply equal bytes. C has no == for structs (6.5.9 requires arithmetic or pointer operands).' },
       ),
+      po('h', 4, 'An array of structs is filtered by one member. What does this program print?', L('#include <stdio.h>', '', 'struct item {', '  const char *name;', '  int qty;', '};', '', 'int main(void) {', '  struct item inv[3] = {{"nut", 4}, {"bolt", 7}, {"gear", 2}};', '  int total = 0;', '  for (int i = 0; i < 3; i++) {', '    if (inv[i].qty > 3) total += inv[i].qty;', '  }', '  printf("%d\\n", total);', '  return 0;', '}'), ['Only the items with a quantity above 3 are added.']),
     ],
   },
 
@@ -332,6 +340,11 @@ export default [
         ['The union itself stores no record of what was written.'],
         { reasoning: 'cppreference union: a union holds only one member at a time and records nothing about which; the tagged-union pattern (an enum tag beside the union) is demonstrated by the lesson example, which prints `int 7` and `double 2.5`.' },
       ),
+      po('g', 4, 'Each value carries a tag that says which union member is valid. What does this program print?', L('#include <stdio.h>', '', 'enum kind { K_INT, K_DBL };', 'struct value {', '  enum kind kind;', '  union {', '    int i;', '    double d;', '  } u;', '};', '', 'int main(void) {', '  struct value v[2] = {{K_DBL, {.d = 1.5}}, {K_INT, {.i = 4}}};', '  double total = 0;', '  for (int i = 0; i < 2; i++) total += v[i].kind == K_INT ? v[i].u.i : v[i].u.d;', '  printf("%.1f\\n", total);', '  return 0;', '}'), ['The tag decides which member each element reads.']),
+      mcq('h', 4, 'A switch over an enum has a case for every constant except one, and no default. Which clang warning flags it?', ['-Wswitch', '-Wformat', '-Wunused-variable', '-Wreturn-type'], 0, ['The lesson names the warning that appears when a constant has no case.'], {
+        checks: [{ code: L('#include <stdio.h>', '', 'enum mood { CALM, COOL, WARM };', '', 'int main(void) {', '  enum mood m = COOL;', '  switch (m) {', '    case CALM: printf("calm\\n"); break;', '    case COOL: printf("cool\\n"); break;', '  }', '  return 0;', '}'), allowWarnings: true, output: 'cool' }],
+        reasoning: 'clang -Wswitch (enabled by -Wall) warns when a switch over an enumerated value has no case for one of its constants and no default; the lesson names it. The check compiles the example and runs it with the warning allowed.',
+      }),
     ],
   },
 ];

@@ -59,7 +59,7 @@ int main(void) {
       ),
       explain(
         'Asking for memory with malloc',
-        'Local variables vanish when their function returns. For memory that must outlive the function, ask the library: malloc(n) reserves n bytes and returns a pointer to them, or NULL if it cannot. Its lifetime, called allocated storage, lasts until you call free on that pointer. Write the size as n * sizeof *p: sizeof *p is the size of whatever p points at, so changing p’s type keeps the request right. Always test for NULL. The function below returns heap memory to its caller, which then owns it; the program prints `4 9`. If you know Python or Java: nothing frees this for you, there is no garbage collector.',
+        'Local variables vanish when their function returns. For memory that must outlive the function, ask the library: malloc(n) reserves n bytes and returns a `void *` to them (C converts it to any object pointer without a cast), or NULL if it cannot. Its lifetime, called allocated storage, lasts until you call free on that pointer. Write the size as n * sizeof *p: sizeof *p is the size of whatever p points at, so changing p’s type keeps the request right. Always test for NULL. The function below returns heap memory to its caller, which then owns it; the program prints `4 9`. If you know Python or Java: nothing frees this for you, there is no garbage collector.',
         R`
 #include <stdio.h>
 #include <stdlib.h>
@@ -127,7 +127,7 @@ int main(void) {
       ),
       explain(
         'Sizes that wrap, and size zero',
-        'Sizes are size_t, an unsigned type, and unsigned arithmetic wraps around. If n is huge, n * 4 wraps to a small number and malloc succeeds with a block far too small for n elements. calloc gets n and the size separately, so a decent library notices that the product does not fit and returns NULL; alternatively test n > SIZE_MAX / size yourself. The program prints that the product wraps to 4, then that calloc says NULL. malloc(0) may return NULL or a unique pointer you must not dereference but should still free, and realloc(p, 0) is not portable (undefined since C23), so avoid both.',
+        'Sizes are size_t, an unsigned type, and unsigned arithmetic wraps around. If n is huge, n * 4 wraps to a small number and malloc succeeds with a block far too small for n elements. calloc gets n and the size separately, so a decent library notices that the product does not fit and returns NULL; alternatively test n > SIZE_MAX / size (SIZE_MAX is the largest size_t) yourself. The program prints that the product wraps to 4, then that calloc says NULL. malloc(0) may return NULL or a unique pointer you must not dereference but should still free, and realloc(p, 0) is not portable (undefined since C23), so avoid both.',
         R`
 #include <stdint.h>
 #include <stdio.h>
@@ -146,7 +146,7 @@ int main(void) {
       ),
       explain(
         'Failure, and alignment on request',
-        'malloc fails when memory runs out (this runner caps memory at 64 MiB). A function that allocates should not ignore that: free what it already holds and report failure to its caller, by returning NULL or an error code. Memory from malloc is aligned for any ordinary type. For stricter alignment, such as a 64-byte cache line, call aligned_alloc(alignment, size); the size must be a multiple of the alignment, and a request that breaks the rule fails with NULL. The program prints `aligned`.',
+        'malloc fails when memory runs out (this runner caps memory at 64 MiB). A function that allocates should not ignore that: free what it already holds and report failure to its caller, by returning NULL or an error code. Memory from malloc is aligned for any ordinary type. For stricter alignment, such as a 64-byte cache line, call aligned_alloc(alignment, size); the size must be a multiple of the alignment, and the standard lets a request that breaks the rule fail with NULL; this runner’s library accepts it, so never rely on either. The program prints `aligned`.',
         R`
 #include <stdint.h>
 #include <stdio.h>
@@ -345,7 +345,7 @@ int main(void) {
       ),
       explain(
         'The owner frees',
-        'The owner of a heap block is the code responsible for freeing it. C does not track owners; it is a convention you keep in comments and function names. Java, Python and JavaScript have a garbage collector, C++ and Rust free at the end of a scope, Go has defer. In C you write the free yourself. A function that hands back new memory transfers ownership to its caller, so say so above it. Here join returns a new string and its comment says the caller owns it; main frees it. The program prints `owner`.',
+        'The owner of a heap block is the code responsible for freeing it. C does not track owners; it is a convention you keep in comments and function names. Java, Python and JavaScript have a garbage collector, C++ and Rust free at the end of a scope. In C you write the free yourself. A function that hands back new memory transfers ownership to its caller, so say so above it. Here join returns a new string and its comment says the caller owns it; main frees it. The program prints `owner`.',
         R`
 #include <stdio.h>
 #include <stdlib.h>
@@ -667,7 +667,7 @@ int main(void) {
       ),
       explain(
         'A string builder',
-        'A string builder is the same idea for char: buf, len (without the terminator) and cap. Appending text s needs len + strlen(s) + 1 bytes, the extra one for the terminating zero. Grow to twice what is needed, copy the text with its terminator, and add strlen(s) to len. The caller can print buf at any moment because it is always a valid string. Here exit stands in for real error handling. The program prints `abcdef 6`.',
+        'A string builder is the same idea for char: buf, len (without the terminator) and cap. Appending text s needs len + strlen(s) + 1 bytes, the extra one for the terminating zero. Grow to twice what is needed, copy the text with its terminator, and add strlen(s) to len. The caller can print buf at any moment because it is always a valid string. Here exit stands in for real error handling, and since it exits, losing the old pointer on failure does not matter. The program prints `abcdef 6`.',
         R`
 #include <stdio.h>
 #include <stdlib.h>
@@ -716,7 +716,7 @@ int main(void) {
 }`,
         '7',
       ),
-      watch('Run it. Three pushes into a vector that starts at capacity 2 means one growth: the capacity goes 2 to 4, and the length is 3. Check that len never exceeds cap.'),
+      watch('Run it. The snippet assigns realloc’s result straight to v.items, which is acceptable only because it returns on failure. Three pushes into a vector that starts at capacity 2 means one growth: the capacity goes 2 to 4, and the length is 3. Check that len never exceeds cap.'),
       gotcha('Do not keep pointers into the items across a push. Also, doubling needs cap * 2 not to overflow; for huge arrays check it first.'),
       recap(
         'A growable array is items, len and cap with len <= cap. Push grows by doubling through a temporary pointer, which averages to constant time per push.',
@@ -775,7 +775,7 @@ int main(void) {
   return 0;
 }`, output: '10 999' }],
     }),
-    fix('d', 3, 'The item at index 1 is removed, so the program should print `3`, but it prints `4`. Which line has the bug? Repair it.', R`
+    fix('d', 3, 'The item at index 1 is removed, so the program should print `3`, but it prints `4`. Which line is missing a following statement? Repair it.', R`
 #include <stdio.h>
 #include <string.h>
 
@@ -785,7 +785,7 @@ int main(void) {
   memmove(&a[i], &a[i + 1], (len - i - 1) * sizeof a[0]);
   printf("%zu\n", len);
   return 0;
-}`, [7], { line: 7, text: '  memmove(&a[i], &a[i + 1], (len - i - 1) * sizeof a[0]);\n  len--;' }, '3', ['Moving the items does not change the count by itself.']),
+}`, [7, 8], { line: 7, text: '  memmove(&a[i], &a[i + 1], (len - i - 1) * sizeof a[0]);\n  len--;' }, '3', ['Moving the items does not change the count by itself.']),
     fix('e', 4, 'The item at index 1 is removed. The program should print `1 3 4 5`, but it prints `1 3 3 4`. Which line has the bug? Repair it.', R`
 #include <stdio.h>
 #include <string.h>
@@ -810,6 +810,9 @@ int main(void) {
   printf("%zu\n", cap);
   return 0;
 }`, output: '16' }],
+    }),
+    mcq('g', 4, 'Here a pointer is taken before a push. What is wrong with the last line?\n```c\nint *last = &v.items[v.len - 1];\npush(&v, 9);\nprintf("%d\\n", *last);\n```', ['Nothing: last still names the old final item', 'push may have moved the block with realloc, so last may dangle; keep an index instead', 'last is set to NULL by push', 'push always frees the old items'], 1, ['What can realloc do to the block?'], {
+      reasoning: 'C17 7.22.3.5: realloc may move the block, and the old pointer then becomes indeterminate; a pointer into the items is therefore invalid after a push that grows (lesson part: pointers go stale, indexes do not).',
     }),
   ],
 });
@@ -1264,7 +1267,7 @@ ${HASH}
 int main(void) {
   printf("%u %u\n", (unsigned)(hash("ab") % 16), (unsigned)(hash("ok") % 16));
   return 0;
-}`, ['Work the loop for each key, then take the remainder.']),
+}`, ['Start from 5381 and use h = h * 33 + byte; 5381 * 33 is 177573.']),
     po('b', 2, 'Four keys go into four buckets by their first letter. What does this program print?', R`
 #include <stdio.h>
 struct e { const char *k; struct e *next; };
@@ -1329,6 +1332,21 @@ int main(void) {
     mcq('g', 4, 'A table compares keys ignoring case, so "Bee" equals "bee", but its hash function uses the raw bytes. What goes wrong?', ['Nothing, collisions are allowed', 'A lookup for "Bee" can look in a different bucket than the one holding "bee" and miss it', 'The table runs out of memory', 'strcmp stops working'], 1, ['Equal keys must hash equal. Which bucket does each spelling pick?'], {
       reasoning: 'The table finds an entry by first computing the bucket from the hash; keys that compare equal but hash differently are looked up in different buckets, so equality never gets the chance to match. Equal keys must give equal hashes (lesson, last explain).',
     }),
+    po('h', 4, 'Open addressing with wrap-around: five keys go into five slots by their first letter. What does this program print?', R`
+#include <stdio.h>
+
+const char *slot[5];
+int put(const char *k) {
+  unsigned i = (unsigned)(k[0] - 'a') % 5;
+  while (slot[i] != NULL) i = (i + 1) % 5;
+  slot[i] = k;
+  return (int)i;
+}
+int main(void) {
+  int a = put("date"), b = put("fig"), c = put("kiwi"), d = put("yam"), e = put("oak");
+  printf("%d %d %d %d %d\n", a, b, c, d, e);
+  return 0;
+}`, ['Letters count from a = 0; a taken slot sends the key to the next one, wrapping after slot 4.']),
   ],
 });
 
@@ -1398,7 +1416,7 @@ int main(void) {
       ),
       explain(
         'Lifetime bugs: after free, twice, never allocated',
-        'Use after free: reading or writing a block after free. Double free: freeing a block that was already freed. Invalid free: passing free a pointer that malloc did not return, such as the address of a local or p + 1. All three are undefined behaviour. The functions below are never called (main prints `not called`); calling any of them is the bug. Setting a pointer to NULL after free turns a second free into a harmless free(NULL), but not every alias of the block. If you know Python or Java: nothing stops you here; the block is gone and the pointer remains.',
+        'Use after free: reading or writing a block after free. Double free: freeing a block that was already freed. Invalid free: passing free a pointer that malloc did not return, such as the address of a local or p + 1. All three are undefined behaviour. The functions below are never called (main prints `not called`); calling any of them is the bug (puts prints a line). Setting a pointer to NULL after free turns a second free into a harmless free(NULL), but not every alias of the block. If you know Python or Java: nothing stops you here; the block is gone and the pointer remains.',
         R`
 #include <stdio.h>
 #include <stdlib.h>
@@ -1634,7 +1652,7 @@ int main(void) {
       ),
       explain(
         'errno, ERANGE and strtol',
-        'Library functions that fail often also store a code in errno (from errno.h). Rules: set errno = 0 just before the call, because a successful call may leave an old value; look at errno only after the call reports failure; read it before anything else can change it. strtol is the model: it returns LONG_MAX with errno ERANGE when the number does not fit, and sets end to the first unread character, so "42x" parses to 42 with end at "x". perror and strerror turn errno into a message, but the text differs between systems. The program prints `1 1` and then `42 0 x`.',
+        'Library functions that fail often also store a code in errno (from errno.h). Rules: set errno = 0 just before the call, because a successful call may leave an old value; look at errno only after the call reports failure; read it before anything else can change it. strtol is the model: it returns LONG_MAX with errno ERANGE when the number does not fit, and sets end to the first unread character, so "42x" parses to 42 with end at "x". perror("open") writes the label open, a colon and the message for errno to stderr; strerror returns that message. The text differs between systems. The program prints `1 1` and then `42 0 x`.',
         R`
 #include <errno.h>
 #include <limits.h>
@@ -1671,7 +1689,7 @@ int main(void) {
       ),
       explain(
         'One cleanup label: the goto ladder',
-        'A function that acquires several resources and can fail at each step needs to release exactly what it holds. Start every pointer at NULL, jump to one label at the end on any failure, and release in reverse order of acquisition: free(NULL) is harmless, so unacquired ones need no test. The same label serves the success path. Here fail_at makes step 1 or step 2 fail on purpose. The program prints `0 -1 -1`; run(1) and run(2) still free what they allocated.',
+        'A function that acquires several resources and can fail at each step needs to release exactly what it holds. Start every pointer at NULL, jump to one label at the end on any failure, and release in reverse order of acquisition: free(NULL) is harmless, so unacquired ones need no test. Or use one label per resource, falling through in reverse: jump to the label that releases what you hold. The same label serves the success path. Here fail_at makes step 1 or step 2 fail on purpose. The program prints `0 -1 -1`; run(1) and run(2) still free what they allocated.',
         R`
 #include <stdio.h>
 #include <stdlib.h>
@@ -1804,5 +1822,22 @@ int main(void) {
     mcq('g', 4, 'A function acquires a, then b, then c, and may fail at any step. At its single cleanup label, in which order should it release them?', ['a, b, c: the order they were acquired', 'Any order, because free accepts anything', 'b, a, c, so the middle one goes first', 'c, b, a: the reverse of acquisition'], 3, ['A later resource may depend on an earlier one still being there.'], {
       reasoning: 'Releasing in the reverse order of acquisition is the standard convention: a resource acquired later may use or sit inside an earlier one, so it must be released first. Pointers initialised to NULL make the unacquired ones harmless, since free(NULL) does nothing (cppreference free).',
     }),
+    po('h', 4, 'A function reports its result as an enum status. What does this program print?', R`
+#include <stdio.h>
+
+enum status { OK, EMPTY, TOO_BIG };
+
+enum status check(int n) {
+  if (n == 0) return EMPTY;
+  if (n > 100) return TOO_BIG;
+  return OK;
+}
+
+int main(void) {
+  int code = 0;
+  for (int n = 0; n <= 300; n += 150) code = code * 10 + check(n);
+  printf("%d\n", code);
+  return 0;
+}`, ['OK is 0, EMPTY is 1, TOO_BIG is 2; the loop calls check with 0, 150 and 300.']),
   ],
 });
