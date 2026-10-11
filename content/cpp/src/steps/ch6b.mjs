@@ -184,7 +184,7 @@ int main() {
     ),
     explain(
       'Aliasing, type punning and <bit>',
-      "Strict aliasing: reading an object through a pointer of an unrelated type is undefined behaviour, so the compiler may assume two pointers of different types never overlap. `*reinterpret_cast<std::uint32_t*>(&f)` is such a read. The legal ways to look at bytes are `char`, `unsigned char` or `std::byte` access, `std::memcpy`, and C++20 `std::bit_cast`. `<bit>` (C++20) also gives `popcount`, `countl_zero`, `has_single_bit` and `std::endian` for byte order.",
+      "Strict aliasing: reading an object through a pointer of an unrelated type is undefined behaviour, so the compiler may assume two pointers of different types never overlap. `*reinterpret_cast<std::uint32_t*>(&f)` is such a read. The legal ways to look at bytes are `char`, `unsigned char` or `std::byte` access, `std::memcpy`, and C++20 `std::bit_cast`. `<bit>` (C++20) also gives `popcount`, `countl_zero`, `countr_zero`, `bit_width`, `bit_ceil` (next power of two), `rotl`/`rotr`, `has_single_bit` and `std::endian` for byte order.",
       cpp`
 #include <bit>
 #include <cstdint>
@@ -198,7 +198,7 @@ int main() {
     ),
     explain(
       'What the optimiser assumes',
-      "The as-if rule lets the compiler change a program in any way that keeps its observable behaviour: output and `volatile` accesses. So `-O2` must print what `-O0` prints, only faster; the sample below is built with `-O2`. Undefined behaviour widens this licence: the compiler may assume it never happens, so `x + 1 > x` for `int` may become `true`, and a null check after a dereference may be dropped. `volatile` means every access counts, so it is not removed, but it is not thread synchronisation. C++23 `std::unreachable()` promises the compiler a point is never reached.",
+      "The as-if rule lets the compiler change a program in any way that keeps its observable behaviour: output and `volatile` accesses. So `-O2` must print what `-O0` prints, only faster; the recorded run of the sample below used `-O2`. Undefined behaviour widens this licence: the compiler may assume it never happens, so `x + 1 > x` for `int` may become `true`, and a null check after a dereference may be dropped. `volatile` means every access counts, so it is not removed, but it is not thread synchronisation. C++23 `std::unreachable()` promises the compiler a point is never reached.",
       cpp`
 #include <iostream>
 int main() {

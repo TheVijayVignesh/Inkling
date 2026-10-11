@@ -95,7 +95,7 @@ int main() {
     ),
     explain(
       'visit, the overloaded helper and monostate',
-      "`std::visit(visitor, v)` calls the visitor with whatever the variant holds, and the compiler requires a case for every alternative. The usual visitor is a set of lambdas glued by the `overloaded` helper below (the second line, a deduction guide, is only needed before C++20). `std::monostate` is a do-nothing type: use it as the first alternative to mean empty. JSON libraries define their value type as a variant like this.",
+      "`std::visit(visitor, v)` calls the visitor with whatever the variant holds, and the compiler requires a case for every alternative. The usual visitor is a set of lambdas glued by the `overloaded` helper below (copy this helper; Chapter 5 explains its syntax; the second line, a deduction guide, is only needed before C++20). `std::monostate` is a do-nothing type: use it as the first alternative to mean empty. JSON libraries define their value type as a variant like this.",
       cpp`
 #include <iostream>
 #include <string>
@@ -135,8 +135,9 @@ int main() {
     ),
     explain(
       'Formatting values: std::format and std::print',
-      "`std::format(\"{} {}\", a, b)` (C++20, `<format>`) builds a `std::string`: each `{}` takes the next argument, `{0}` picks by position, and after a colon come the format specs: `>6` right-aligns in 6 columns, `<6` left, `^6` centres, `.2f` is two decimals, `#x` hex, `08` zero-pads. A `bool` shows as the word true or false. C++23 adds the functions std::print and std::println (header `<print>`), which write straight to stdout. A wrong literal format string is a compile error, unlike `printf`.",
+      "`std::format(\"{} {}\", a, b)` (C++20, `<format>`) builds a `std::string`: each `{}` takes the next argument, `{0}` picks by position, and after a colon come the format specs: `>6` right-aligns in 6 columns, `<6` left, `^6` centres, `.2f` is two decimals, `#x` hex, `08` zero-pads. A `bool` shows as the word true or false. C++23 adds the functions std::print and std::println (header `<print>`), which write straight to stdout. To parse a number without exceptions, `std::from_chars(first, last, n)` (`<charconv>`) returns `{ptr, ec}`: success is `ec == std::errc{}`, and `ptr` shows where parsing stopped.",
       cpp`
+#include <charconv>
 #include <format>
 #include <iostream>
 #include <print>
@@ -147,8 +148,12 @@ int main() {
   std::print("{:>6}|{:<6}|{:^6}|\n", "r", "l", "c");
   std::println("{0} {1} {0}", 'a', true);
   std::cout << std::format("{:#x} {:08.3f} {:+}", 255, 3.14159, 5) << '\n';
+  int n = 0;
+  const char* t = "42x";
+  auto r = std::from_chars(t, t + 3, n);
+  std::cout << n << ' ' << (r.ec == std::errc{}) << ' ' << *r.ptr << '\n';
 }`,
-      { output: 'cart has 3 items, total 7.50\n     r|l     |  c   |\na true a\n0xff 0003.142 +5' },
+      { output: 'cart has 3 items, total 7.50\n     r|l     |  c   |\na true a\n0xff 0003.142 +5\n42 1 x' },
     ),
     watch('Watch the optional program: `half(8)` holds 4, while `half(7)` is empty, so `value_or(-1)` supplies -1 and `has_value()` is false. It prints `4 -1 0`.'),
     gotcha("`*opt` on an empty optional and `std::get<T>` on the wrong alternative are errors the compiler cannot see: check first, or use `value_or` and `get_if`. A `variant` that you `visit` must handle every alternative. In older code you will see `boost::optional` and `boost::variant`, a `bool` return plus an out-parameter, a `-1` sentinel, and `union` with a tag field by hand."),

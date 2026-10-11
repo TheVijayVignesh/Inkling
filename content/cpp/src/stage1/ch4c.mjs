@@ -96,7 +96,7 @@ int main() {
   auto r = std::visit(overloaded{[](int i) { return i * 2; },
                                  [](const std::string& s) { return s; }}, v);
   std::cout << r << '\n';
-}`, [8], ['All branches of a `visit` must return the same type.'], { line: 8, text: '                                 [](const std::string& s) { return int(s.size()); }}, v);' }, '6'),
+}`, [7, 8], ['All branches of a `visit` must return the same type.'], { line: 8, text: '                                 [](const std::string& s) { return int(s.size()); }}, v);' }, '6'),
     ],
   },
 

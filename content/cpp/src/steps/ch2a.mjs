@@ -184,7 +184,7 @@ int main() {
     ),
     explain(
       'Moving: steal instead of copy',
-      "Copying a big owner is expensive. A move constructor `T(T&&)` takes the contents of an object that is about to be thrown away: it copies the pointer and leaves the source empty. `T&&` is an rvalue reference, which binds to temporaries and to objects marked with `std::move`. The source stays a valid object whose destructor still runs, so a move must leave it destructible: `std::exchange(x, y)` sets `x` to `y` and returns the old `x`, which makes this a one-liner.",
+      "Copying a big owner is expensive. A move constructor `T(T&&)` takes the contents of an object that is about to be thrown away: it copies the pointer and leaves the source empty. `T&&` is an rvalue reference, which binds to temporaries and to objects marked with `std::move`. The source stays a valid object whose destructor still runs, so a move must leave it destructible: `std::exchange(x, y)` sets `x` to `y` and returns the old `x`, which makes this a one-liner. Move assignment must first free what the target owns; `this != &o` guards `x = std::move(x)`.",
       cpp`
 #include <iostream>
 #include <utility>
@@ -192,6 +192,10 @@ class Cell {
  public:
   explicit Cell(int v) : p_(new int(v)) {}
   Cell(Cell&& o) noexcept : p_(std::exchange(o.p_, nullptr)) {}
+  Cell& operator=(Cell&& o) noexcept {
+    if (this != &o) { delete p_; p_ = std::exchange(o.p_, nullptr); }
+    return *this;
+  }
   ~Cell() { delete p_; }
   bool empty() const { return p_ == nullptr; }
  private:
@@ -227,7 +231,7 @@ int main() {
     ),
     explain(
       'Move assignment and noexcept',
-      "Move assignment `T& operator=(T&&)` does the same for an existing object. Mark both move operations `noexcept`, a promise that they do not throw (Chapter 3 covers it fully). The standard library checks that promise: when a `std::vector` grows it relocates its elements, and in a normal build it moves them only if the move is `noexcept`, otherwise it copies so a failure cannot lose data. This runner has exceptions off, so libc++ moves both types below; the trait `is_nothrow_move_constructible_v` is what the library asks.",
+      "Move assignment `T& operator=(T&&)` does the same for an existing object. Mark both move operations `noexcept`, a promise that they do not throw (Chapter 3 covers it fully). The standard library checks that promise: when a `std::vector` grows it relocates its elements, and in a normal build it moves them only if the move is `noexcept`, otherwise it copies so a failure cannot lose data. This runner has exceptions off, so libc++ moves both types below (a normal build would show `b-copy` instead of `b-move`); the trait `is_nothrow_move_constructible_v` is what the library asks.",
       cpp`
 #include <iostream>
 #include <type_traits>
@@ -276,7 +280,7 @@ int main() {
     ),
     explain(
       'Returning, eliding and sink parameters',
-      "Return a local by name (`return t;`) and the compiler already treats it as movable; `return std::move(t);` is worse, because it blocks the optimisation that builds the result in place (clang warns). Since C++17, returning a temporary, `return T();`, is guaranteed to copy and move nothing. A sink parameter takes its argument by value because the function keeps it: callers pass a copy, a move or a temporary, and the function moves from it once, on its last use.",
+      "Return a local by name (`return t;`) and the compiler already treats it as movable; `return std::move(t);` is worse, because it blocks the optimisation that builds the result in place (clang warns). Since C++17, any temporary that initialises an object, as in `return T();`, `T e = T();` or `keep(v, fresh())`, is built in place with no copy or move. A sink parameter takes its argument by value because the function keeps it: callers pass a copy, a move or a temporary, and the function moves from it once, on its last use.",
       cpp`
 #include <iostream>
 #include <utility>

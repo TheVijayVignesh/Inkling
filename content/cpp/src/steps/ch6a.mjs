@@ -211,7 +211,7 @@ endif()`,
       undefined,
       undefined,
     ),
-    watch('Watch what links to what: `app` links `greet` privately, so nothing links `app`; `greet`\'s public include directory still reaches `app`\'s compile. The C++ side builds `greet.cpp` and `main.cpp` together and the output is hello.'),
+    watch('Watch what links to what: `app` links `greet` privately, so nothing links `app`; `greet`\'s public include directory still reaches `app`\'s compile. The sample below is one C++ file and prints `app`; the CMake file only decides how such files are built.'),
     gotcha("Old CMake sets global flags with `include_directories` and `link_libraries`, which leak into every target; modern CMake attaches everything to a target with `target_*` and a scope word. Never edit generated files in `build`. Do not put `-std=` in `CMAKE_CXX_FLAGS`; ask with `target_compile_features`. This lesson is reading-level: the runner has no CMake, so the claims come from the CMake documentation linked below."),
     recap(
       'A `CMakeLists.txt` declares targets (`add_executable`, `add_library`) and attaches properties with `target_*`.',
@@ -256,7 +256,7 @@ int main() {
     ),
     explainErr(
       'Reading a compiler error',
-      "Start at the first error, not the last: later ones are often fallout. The message gives `file:line:column: error: text`. Learn the common texts. \"no matching function for call\": nothing fits the arguments; read the \"candidate\" notes. \"cannot bind non-const lvalue reference\": a temporary went to `T&`. \"discards qualifiers\" or \"is not marked const\": a non-`const` member was called on a `const` object (line 8 below). \"use of deleted function\", \"incomplete type\", \"undefined symbol\" (a linker error: declared, never defined).",
+      "Start at the first error, not the last: later ones are often fallout. The message gives `file:line:column: error: text`. Learn the common texts. \"no matching function for call\": nothing fits the arguments; read the \"candidate\" notes. \"cannot bind non-const lvalue reference\": a temporary went to `T&`. \"discards qualifiers\" or \"is not marked const\": a non-`const` member was called on a `const` object (line 8 below). \"use of deleted function\", \"incomplete type\", \"undefined symbol\" (GNU ld says \"undefined reference to\"; a linker error: declared, never defined).",
       cpp`
 struct Counter {
   int n = 0;

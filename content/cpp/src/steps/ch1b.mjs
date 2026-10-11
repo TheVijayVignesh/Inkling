@@ -38,7 +38,7 @@ int main() {
     ),
     explain(
       'Same name, different parameters',
-      "Functions may share a name if their parameter lists differ. The compiler chooses at compile time by ranking how each argument matches: an exact match is best, then a promotion (`char` or `short` to `int`, `float` to `double`), then any other conversion (`int` to `double`, `int` to `long`). The best overall match wins; the return type plays no part. A non-template function also beats a template that matches equally well (templates come in Chapter 5).",
+      "Functions may share a name if their parameter lists differ. The compiler chooses at compile time by ranking how each argument matches: an exact match is best, then a promotion (`bool`, `char` or `short` to `int`, `float` to `double`), then any other conversion (`int` to `double`, `int` to `long`). The best overall match wins; the return type plays no part. A non-template function also beats a template that matches equally well (templates come in Chapter 5).",
       cpp`
 #include <iostream>
 void put(int) { std::cout << "int "; }
@@ -207,7 +207,7 @@ int main() {
     ),
     explain(
       'Signed and unsigned',
-      "When a signed and an unsigned `int` meet, the signed one is converted to unsigned: `-1` becomes the largest value, and `-1 + 1u` wraps to 0. Unsigned arithmetic is defined to wrap around (modulo 2 to the power of the width), so an `unsigned char` holding 250 plus 10 becomes 4. Signed overflow is undefined behaviour, a difference worth remembering. Integer division truncates toward zero, and `%` takes its sign from the left operand: `-7 / 2` is -3 and `-7 % 2` is -1. The `-Wconversion` flag warns about silent narrowing; this runner does not enable it.",
+      "When a signed and an unsigned `int` (or two integer types of the same size) meet, the signed one is converted to unsigned; a wider signed type such as `long long` wins instead: `-1` becomes the largest value, and `-1 + 1u` wraps to 0. Unsigned arithmetic is defined to wrap around (modulo 2 to the power of the width), so an `unsigned char` holding 250 plus 10 becomes 4. Signed overflow is undefined behaviour, a difference worth remembering. Integer division truncates toward zero, and `%` takes its sign from the left operand: `-7 / 2` is -3 and `-7 % 2` is -1. The `-Wconversion` flag warns about silent narrowing; this runner does not enable it.",
       cpp`
 #include <iostream>
 int main() {

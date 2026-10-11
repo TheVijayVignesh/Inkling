@@ -237,22 +237,27 @@ int main() {
   Fixed f2 = std::move(f);
   std::cout << '\n';
 }`, ['A user-declared destructor suppresses the implicit move; `= default` brings it back.']),
-      fix('g', 4, 'After the move, the old connection must report that it is closed, so the program should print `0 1`. Which line is wrong?', cpp`
+      fix('g', 4, 'After `b = std::move(a)` every `Res` should have been destroyed, so the program should print `0`, but it prints `1`. Which line is wrong?', cpp`
 #include <iostream>
 #include <utility>
-class Conn {
+int live = 0;
+struct Res { Res() { ++live; } ~Res() { --live; } };
+class Holder {
  public:
-  explicit Conn(int fd) : fd_(fd) {}
-  Conn(Conn&& o) noexcept : fd_(o.fd_) {}
-  bool open() const { return fd_ != -1; }
+  Holder() : p_(new Res) {}
+  Holder& operator=(Holder&& o) noexcept {
+    p_ = o.p_;
+    o.p_ = nullptr;
+    return *this;
+  }
+  ~Holder() { delete p_; }
  private:
-  int fd_;
+  Res* p_;
 };
 int main() {
-  Conn a(3);
-  Conn b = std::move(a);
-  std::cout << a.open() << ' ' << b.open() << '\n';
-}`, [6], ['The move constructor copies the number but leaves it in the source.'], { line: 6, text: '  Conn(Conn&& o) noexcept : fd_(std::exchange(o.fd_, -1)) {}' }, '0 1'),
+  { Holder a, b; b = std::move(a); }
+  std::cout << live << '\n';
+}`, [9], ['What did `b` own before the assignment, and who frees it now?'], { line: 9, text: '    delete p_; p_ = o.p_;' }, '0'),
       fix('h', 4, 'The bag should move the sink argument into its vector, so the program should print `move`. Which line is wrong?', cpp`
 #include <iostream>
 #include <utility>

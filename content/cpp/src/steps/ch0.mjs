@@ -82,7 +82,7 @@ int main() {
     ),
     explain(
       'Arrays and C strings',
-      "A C array is a fixed number of values side by side. It does not store its length, and indexing past the end is not checked: that is undefined behaviour (anything may happen; on this runner it often looks fine). Passed to a function, an array turns into a pointer to its first element and the length is lost. A C string is a `char` array whose last element is a zero byte, `'\\0'`. `strlen` counts up to that zero byte; `sizeof` gives the size of the whole array, which includes it. `\"hi\"` occupies 3 bytes: h, i, `'\\0'`.",
+      "A C array is a fixed number of values side by side. It does not store its length, and indexing past the end is not checked: that is undefined behaviour (anything may happen; on this runner it often looks fine). Passed to a function, an array turns into a pointer to its first element and the length is lost. A C string is a `char` array whose last element is a zero byte, `'\\0'`. `strlen` counts up to that zero byte; `sizeof` gives the size of the whole array, which includes it. `\"hi\"` occupies 3 bytes: h, i, `'\\0'`. In `printf`, `%d` prints an `int` and `%zu` a size; `const char*` is a pointer to characters you may read but not change.",
       cpp`
 #include <cstdio>
 #include <cstring>
@@ -227,6 +227,27 @@ int main() {
   printf("%d %d %d %d\n", a.w, m.w, LIMIT, kLimit);
 }`,
       { output: '3 4 10 10' },
+    ),
+    explain(
+      'Declare in the header, define in a .cpp',
+      "A header may declare a member function and leave out its body: `void add(int k);`. One `.cpp` file then holds the definition, written outside the class as `void Counter::add(int k) { ... }`, where `Counter::` says which class it belongs to. To read a class you find the declaration in the header and the body in the `.cpp` by searching for `Counter::add`. Inside the class body a function written in full is defined there and is implicitly `inline`. Below, one file shows both halves.",
+      cpp`
+#include <iostream>
+// counter.hpp
+struct Counter {
+  int n = 0;
+  void add(int k);
+  int get() const { return n; }
+};
+// counter.cpp
+void Counter::add(int k) { n += k; }
+// main.cpp
+int main() {
+  Counter c;
+  c.add(3);
+  std::cout << c.get() << '\n';
+}`,
+      { output: '3' },
     ),
     watch('Watch the call `geo::half(5)`: the name is looked up inside `geo`, the argument 5 becomes a `double`, and the function returns half of it. It prints `2.5`.'),
     gotcha("`using namespace std;` in a header pastes every standard name into every file that includes it, and an ordinary (non-`inline`) function body in a header breaks the link as soon as two `.cpp` files include it. When you report a bug, shrink it to the smallest `main.cpp` that fails with the same flags: five lines anyone can compile and run."),

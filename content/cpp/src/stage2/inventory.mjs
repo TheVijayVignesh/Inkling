@@ -18,9 +18,9 @@ export default {
     ],
     lessons: ['cpp-classes', 'cpp-const', 'cpp-containers', 'cpp-vocab-types', 'cpp-references'],
     lookFor: [
-      'Which accessors hand back a copy, which hand back a pointer into the map, and which can be called on a const object.',
+      'The return type and `const` qualifier of each accessor in `inventory.hpp`.',
       'Every place the map is searched, and whether it uses `find` or `operator[]`.',
-      'What `remove` does to the entry when the stock reaches exactly zero.',
+      'Read `remove` in `inventory.cpp`, including the code after it changes a count.',
     ],
   },
   questions: [
@@ -49,7 +49,7 @@ export default {
       type: 'mcq',
       concepts: ['cpp-containers'],
       file: 'main.cpp',
-      prompt: 'Three items are in the inventory. A caller asks for the stock of the SKU `Z-99`, which was never added, and then reads the number of SKUs. What does the inventory report?',
+      prompt: 'Three items are in the inventory. A caller calls `quantity("Z-99")` for a SKU that was never added, and then reads the number of SKUs. What does the inventory report?',
       choices: [
         'Three SKUs: asking about a missing SKU does not change the map.',
         'Four SKUs: the stock query inserted an entry for `Z-99` with zero stock.',

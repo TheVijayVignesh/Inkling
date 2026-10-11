@@ -27,7 +27,7 @@ export default {
     lessons: ['cpp-class-templates', 'cpp-containers', 'cpp-iterators', 'cpp-raii', 'cpp-move', 'cpp-copy', 'cpp-cmake', 'cpp-lifetime'],
     lookFor: [
       'Which container owns each entry, and what the other container stores about it.',
-      'Which operations on the list keep the iterators in the map valid.',
+      'How the map and the list refer to each other, and the list operations the cache calls.',
       'What a Pin changes when it is created, moved and destroyed, and what a moved-from Pin does.',
       'Why the copy operations of the cache are deleted.',
       'What `CMakeLists.txt` compiles, and why the template has no source file.',

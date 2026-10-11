@@ -26,9 +26,9 @@ export default {
     ],
     lessons: ['cpp-class-templates', 'cpp-copy', 'cpp-move', 'cpp-exception-safety', 'cpp-iterators', 'cpp-object-model', 'cpp-cmake', 'cpp-headers-odr'],
     lookFor: [
-      'Where an element is created and where it ends, and which members own the raw storage.',
-      'Which special member functions the class defines, and what each does when the other vector is itself.',
-      'The two places that move elements to a new block, and whether they treat a throwing move the same way.',
+      'Where an element is created and where it ends (the `uninitialized_*` algorithms construct elements into raw storage and `std::destroy` ends them), and which members own that storage.',
+      'Read the body of each special member function the class defines.',
+      'Read both places that move elements to a new block.',
       'Why `grow_and_emplace` builds the new element first.',
       'How `CMakeLists.txt` describes a library with no source files.',
     ],

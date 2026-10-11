@@ -21,7 +21,7 @@ export default {
       'What every `string_view` returned by `split_words` points into, and what happens to them when `top_words` returns.',
       'What order the map iterates in, and how that decides the order of equal counts after `stable_sort`.',
       'What the lambda compares, and what happens for two entries with the same count.',
-      'How the result is cut down to n entries.',
+      'Read the last lines of `top_words`.',
     ],
   },
   questions: [

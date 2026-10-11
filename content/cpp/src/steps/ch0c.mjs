@@ -161,7 +161,7 @@ int main() {
     ),
     explainErr(
       'Braces refuse narrowing',
-      "A narrowing conversion can lose information, such as `double` to `int`. With `=` it compiles silently (3.5 becomes 3). With braces it is an error, which makes `{}` the safer way to initialise. In the example, line 3 does not compile; `int ok = 3.5;` on line 2 does. Constants that fit are allowed: `unsigned char u{200};` is fine, `unsigned char u{-1};` is not.",
+      "A narrowing conversion can lose information, such as `double` to `int`. With `=` a constant such as 3.5 compiles with a clang warning, and a variable compiles silently (3.5 becomes 3 either way). With braces it is an error, which makes `{}` the safer way to initialise. In the example, line 3 does not compile; `int ok = 3.5;` on line 2 does. Constants that fit are allowed: `unsigned char u{200};` is fine, `unsigned char u{-1};` is not.",
       cpp`
 int main() {
   int ok = 3.5;
@@ -203,7 +203,7 @@ int main() {
     ),
     explain(
       'Structured bindings (C++17)',
-      "A structured binding splits a pair, a struct or an array into named parts: `auto [a, b] = p;`. The names are copies unless you write `auto& [a, b] = p;`, which makes them aliases for the parts. Fields are bound in declaration order. You will read `for (const auto& [key, value] : map)` constantly in real code (Chapter 4 covers maps).",
+      "A structured binding splits a pair (`std::pair` holds two values), a struct or an array into named parts: `auto [a, b] = p;`. The names are copies unless you write `auto& [a, b] = p;`, which makes them aliases for the parts. Fields are bound in declaration order. You will read `for (const auto& [key, value] : map)` constantly in real code (Chapter 4 covers maps).",
       cpp`
 #include <iostream>
 #include <string>

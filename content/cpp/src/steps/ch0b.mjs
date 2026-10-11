@@ -18,16 +18,18 @@ int main() {
     ),
     explain(
       'cout, << and no format strings',
-      "In C you pick `%d` or `%s` to match each argument. A C++ stream picks the output code from the argument's type. `std::cout << x` writes `x` and returns the stream itself, so the calls chain left to right. `std::cerr` writes to the error stream. `'\\n'` ends a line. Streams show a `bool` as 1 or 0 unless you insert `std::boolalpha`. C++23 adds `std::print(\"{}\\n\", x)` (header `<print>`), a format-string form like `printf` but type-checked; this track uses streams.",
+      "In C you pick `%d` or `%s` to match each argument. A C++ stream picks the output code from the argument's type. `std::cout << x` writes `x` and returns the stream itself, so the calls chain left to right. `std::cerr` writes to the error stream. `'\\n'` ends a line. Streams show a `bool` as 1 or 0 unless you insert `std::boolalpha`. For `printf`-style layout, `<iomanip>` gives `std::fixed` and `std::setprecision(2)` (two decimals), `std::setw(5)` (width 5) and `std::hex`. C++23 adds `std::print(\"{}\\n\", x)` (header `<print>`), a format-string form like `printf` but type-checked; this track uses streams.",
       cpp`
+#include <iomanip>
 #include <iostream>
 int main() {
   int n = 3;
   double d = 2.5;
   std::cout << "n=" << n << " d=" << d << ' ' << true << '\n';
   std::cout << std::boolalpha << true << '\n';
+  std::cout << std::fixed << std::setprecision(2) << d << '\n';
 }`,
-      { output: 'n=3 d=2.5 1\ntrue' },
+      { output: 'n=3 d=2.5 1\ntrue\n2.50' },
     ),
     explain(
       'Reading with >> and when it fails',
@@ -119,7 +121,7 @@ int main() {
     ),
     explain(
       'A string is a value',
-      "`std::string` owns its characters and grows as needed; no `char` buffer, no `strcpy`, no length bookkeeping. Copying makes a new string, `+` and `+=` join, `==` and `<` compare contents (not addresses), and `size()` is the length without the terminator. Coming from C: `char*` pointing at text becomes `std::string`; there is no `strlen`, no `strcat`, and no overflow to guard.",
+      "`std::string` owns its characters and grows as needed; no `char` buffer, no `strcpy`, no length bookkeeping. Copying makes a new string, `+` and `+=` join, `==` and `<` compare contents (not addresses), and `size()` is the length without the terminator. `+` needs a `std::string` on at least one side: `\"a\" + \"b\"` does not compile, because both are `const char[]`, while `std::string(\"a\") + \"b\"` does. Coming from C: `char*` pointing at text becomes `std::string`; there is no `strlen`, no `strcat`, and no overflow to guard.",
       cpp`
 #include <iostream>
 #include <string>
@@ -134,7 +136,7 @@ int main() {
     ),
     explain(
       'find, npos and substr',
-      "`s.find(x)` returns the index of the first match, or the special value `std::string::npos` when there is none. `npos` is the largest `size_t` (an unsigned type), so test with `== std::string::npos`, never `< 0`. `s.substr(pos, len)` returns a new string from `pos` of at most `len` characters; with no `len` it runs to the end. This is the C++ way to split `key=value`.",
+      "`s.find(x)` returns the index of the first match, or the special value `std::string::npos` when there is none. `npos` is the largest `size_t` (an unsigned type), so test with `== std::string::npos`, never `< 0`. `s.substr(pos, len)` returns a new string from `pos` of at most `len` characters; with no `len` it runs to the end. This is the C++ way to split `key=value`. `s.erase(pos, n)` and `s.insert(pos, text)` edit in place.",
       cpp`
 #include <iostream>
 #include <string>
@@ -194,6 +196,32 @@ int main() {
 }`,
       { output: '5 2 5\n42! 1 1' },
     ),
+    explain(
+      'Reading text with a cursor (recursive descent)',
+      "A parser reads text with a cursor: an index `pos` that only moves forward. Recursive descent writes one function per grammar rule, and a rule first calls the rule that binds tighter. Below, `expr` is terms joined by `+`, `term` is factors joined by `*`, and `factor` is a digit or a bracketed `expr`. Because `term` runs inside `expr`, `*` wins over `+` with no extra code, and brackets recurse. Each function consumes what it recognises and leaves `pos` on the next character, so an error can report where. Real parsers also skip spaces and report errors.",
+      cpp`
+#include <iostream>
+#include <string>
+std::string s = "2+3*(4+1)";
+std::size_t pos = 0;
+int expr();
+int factor() {
+  if (s[pos] == '(') { ++pos; int v = expr(); ++pos; return v; }
+  return s[pos++] - '0';
+}
+int term() {
+  int v = factor();
+  while (pos < s.size() && s[pos] == '*') { ++pos; v *= factor(); }
+  return v;
+}
+int expr() {
+  int v = term();
+  while (pos < s.size() && s[pos] == '+') { ++pos; v += term(); }
+  return v;
+}
+int main() { std::cout << expr() << '\n'; }`,
+      { output: '17' },
+    ),
     watch('Watch `find` locate the `=`: position 3. `substr(0, 3)` is the part before it, and `substr(4)` the rest. It prints `key value`.'),
     gotcha("Do not keep a `string_view` (or the pointer from `c_str()`) of a string that dies first: `std::string_view v = std::string(\"temp\");` leaves `v` dangling at the end of that statement, and using it is undefined behaviour. In older code you will see `const std::string&` parameters where a `string_view` fits better, and `char buf[N]` with `strcpy` where `std::string` is safe."),
     recap(
@@ -223,7 +251,7 @@ int main() {
     ),
     explain(
       'vector: the array that grows',
-      "`std::vector<T>` owns a heap array and its length, and grows when you add. It replaces the C pattern of `malloc` plus a count plus `realloc`, and it frees itself. `push_back(x)` appends, `size()` counts, `v[i]` reads an element, and a range-for, `for (int x : v)`, visits each one. A plain `int x` is a copy of the element; `int& x` makes `x` another name for the element (the next lesson explains references).",
+      "`std::vector<T>` (`<int>` names the element type; Chapter 5 explains the mechanism) owns a heap array and its length, and grows when you add. It replaces the C pattern of `malloc` plus a count plus `realloc`, and it frees itself. `push_back(x)` appends, `size()` counts, `v[i]` reads an element, and a range-for, `for (int x : v)`, visits each one. A plain `int x` is a copy of the element; `int& x` makes `x` another name for the element (the next lesson explains references).",
       cpp`
 #include <iostream>
 #include <vector>
@@ -237,7 +265,7 @@ int main() {
     ),
     explain(
       'size, capacity and reserve',
-      "`size()` is how many elements you have; `capacity()` is how many fit before the vector must move to a bigger block. When the block is full, `push_back` allocates a larger one, copies or moves everything, and frees the old one; how much bigger is up to the library, so never print capacity numbers. `reserve(n)` raises the capacity up front and does not change the size. Do it when you know the count, to avoid repeated moves.",
+      "`size()` is how many elements you have; `capacity()` is how many fit before the vector must move to a bigger block. When the block is full, `push_back` allocates a larger one, copies or moves everything, and frees the old one; how much bigger is up to the library, so never print capacity numbers. `reserve(n)` raises the capacity up front and does not change the size. Do it when you know the count, to avoid repeated moves. `v.resize(n)` changes the size itself: it adds zeros (for `int`) or drops the extras. `v.at(i)` is the checked `[]`, `v.clear()` empties the vector and `v.swap(w)` trades contents with `w`.",
       cpp`
 #include <iostream>
 #include <vector>

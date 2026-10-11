@@ -21,7 +21,7 @@ export default {
     lookFor: [
       'What each lambda in `main.cpp` captures, and by value or by reference.',
       'Where each handler object lives after `subscribe` returns.',
-      'What `std::remove_if` guarantees about the vector, and which function finishes the job in the standard idiom.',
+      'Read the `std::remove_if` call in the code that removes a handler.',
       'Why `publish` can be a const member function while it calls handlers.',
     ],
   },

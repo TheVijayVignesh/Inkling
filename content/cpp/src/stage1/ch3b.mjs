@@ -229,6 +229,20 @@ int main() {
   bump(n);
   std::cout << n << '\n';
 }`, [11], ['The success path never tells the guard it may keep the change.'], { line: 11, text: '  r.done = true; return true;' }, '11'),
+      mcq('g', 4, 'Reading only (exceptions are off here). `ParseError` derives from `std::runtime_error`. In a build that allows exceptions, what does the `throw;` at the end of this handler do?\n```cpp\nvoid load() {\n  try {\n    parse();\n  } catch (const ParseError& e) {\n    log(e.what());\n    throw;\n  }\n}\n```', [
+        'It throws a copy of `e`, sliced to `std::runtime_error`',
+        'It rethrows the same exception object, still a `ParseError`, to the caller of `load`',
+        'It ends the exception, because the handler already dealt with it',
+        'It calls `std::terminate`, because a handler cannot throw',
+      ], 1, ['The lesson says a bare `throw;` rethrows. Does it create a new object?'],
+        { docs: 'https://en.cppreference.com/w/cpp/language/throw', claim: 'When rethrowing with throw; the exception is reactivated with the existing exception object (no new exception object is created), which avoids object slicing.' }),
+      mcq('h', 4, 'In a normal build with exceptions on, a `std::vector<B>` grows past its capacity. `B` has a copy constructor and a move constructor that is not marked `noexcept`. How are the old elements moved into the new block?', [
+        'With the move constructor, because moving is always cheaper',
+        'With the copy constructor, so that a throw part way can leave the old block intact',
+        'With neither: the vector hands over its block without touching the elements',
+        'The program does not compile unless the move constructor is `noexcept`',
+      ], 1, ['The strong guarantee needs the old elements to stay usable if something throws.'],
+        { docs: 'https://en.cppreference.com/w/cpp/utility/move_if_noexcept', claim: 'std::move_if_noexcept obtains an rvalue reference to its argument if its move constructor does not throw exceptions or if there is no copy constructor, otherwise it obtains an lvalue reference; std::vector::resize uses it to keep the strong exception guarantee.' }),
     ],
   },
 ];

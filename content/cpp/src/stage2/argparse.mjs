@@ -20,7 +20,7 @@ export default {
     lookFor: [
       'How `--name=value` and `--name value` reach the same code, and which variable holds the value in each case.',
       'What the `string_view` fields of `Option` point into, and who owns that memory.',
-      'What `parse_int` checks after `from_chars`, and what it does not check.',
+      'Read `parse_int` and the call to `from_chars` inside it.',
       'Each `return std::unexpected(...)` and which error it reports.',
     ],
   },

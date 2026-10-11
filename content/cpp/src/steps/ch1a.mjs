@@ -89,7 +89,7 @@ int main() {
     ),
     explain(
       'Default member values and = default',
-      "A member can carry its starting value in the class, as in `int hp_ = 100;`. A constructor that does not mention `hp_` uses it, and one that does overrides it. If you declare no constructor, the compiler writes a default one; as soon as you declare any, it does not. `Unit() = default;` asks for the compiler's version back, so a class can have both a no-argument constructor and others.",
+      "A member can carry its starting value in the class, as in `int hp_ = 100;`. A constructor that does not mention `hp_` uses it, and one that does overrides it. If you declare no constructor, the compiler writes a default one; as soon as you declare any, it does not. `Unit() = default;` asks for the compiler's version back, so a class can have both a no-argument constructor and others. A constructor may also delegate to another, as in `Unit() : Unit(100) {}`; a plain `int` member with no value is left uninitialised (garbage).",
       cpp`
 #include <iostream>
 class Unit {
@@ -313,7 +313,7 @@ int main() {
     ),
     explain(
       'A class that owns memory',
-      "RAII, resource acquisition is initialisation, ties a resource to an object's lifetime: the constructor acquires it, the destructor releases it. `new int[n]()` allocates `n` zeroed ints (C++'s `malloc`), and `delete[]` frees an array (its `free`). The class below holds the only raw pointer, and its destructor holds the only `delete[]`. Copying it would give two owners and a double free, so the copy operations are deleted (Chapter 2 shows how to copy properly).",
+      "RAII, resource acquisition is initialisation, ties a resource to an object's lifetime: the constructor acquires it, the destructor releases it. `new int[n]()` allocates `n` zeroed ints (C++'s `malloc`), and `delete[]` frees an array (its `free`); memory from `new[]` needs `delete[]`, and plain `delete` on it is undefined behaviour. The class below holds the only raw pointer, and its destructor holds the only `delete[]`. Copying it would give two owners and a double free, so the copy operations are deleted (Chapter 2 shows how to copy properly).",
       cpp`
 #include <iostream>
 class Buffer {

@@ -33,7 +33,7 @@ export default {
     lookFor: [
       'Read `CMakeLists.txt` first: what is the library, what is the executable, and which source files does each take.',
       'Which functions return views and which return owned strings, and what each view points into.',
-      'What state `parse` carries from one line to the next, and which line kinds change it.',
+      'The local variables of `parse` that live across the loop over lines.',
       'How each kind of invalid line is reported, and what `parse` does after reporting it.',
     ],
   },

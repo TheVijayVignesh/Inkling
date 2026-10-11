@@ -221,30 +221,32 @@ int main() {
         reason('cppreference undefined behavior and vector: operator[] past the end and dereferencing end() are undefined; reading an uninitialised int is undefined (indeterminate value); unsigned overflow is defined to wrap modulo 2^N; a[1] on a two-element array is in range.')),
       sa('f', 3, 'What do we call a pointer or reference that still refers to an object whose lifetime has ended?', ['dangling', 'dangling pointer', 'dangling reference', 'a dangling pointer', 'a dangling reference'], ['Use the adjective that the lesson uses.'],
         reason('The lesson and cppreference lifetime define a dangling reference (or pointer) as one that refers to an object whose lifetime has ended.')),
-      fix('g', 4, 'The loop should remove every even number, so the program should print `1`. Which line is wrong?', cpp`
+      po('g', 4, 'A temporary bound to a `const` reference lives as long as the reference; others die at the end of their statement. What does this program print?', cpp`
 #include <iostream>
-#include <vector>
-int main() {
-  std::vector<int> v = {2, 4, 6, 1};
-  auto it = v.begin();
-  while (it != v.end()) {
-    if (*it % 2 == 0) it = v.erase(it);
-    ++it;
-  }
-  for (int x : v) std::cout << x << ' ';
-  std::cout << '\n';
-}`, [8], ['`erase` already returns the next element; the loop then steps past it.'], { line: 8, text: '    else ++it;' }, '1'),
-      fix('h', 4, 'The section guard should stay alive while the work is done, so the program should print `enter work`, `working`, `leave work`. Which line is wrong?', cpp`
-#include <iostream>
-struct Section {
-  explicit Section(const char* n) : n_(n) { std::cout << "enter " << n_ << '\n'; }
-  ~Section() { std::cout << "leave " << n_ << '\n'; }
-  const char* n_;
+struct Tag {
+  explicit Tag(char c) : c_(c) { std::cout << '+' << c_ << ' '; }
+  ~Tag() { std::cout << '-' << c_ << ' '; }
+  char c_;
 };
+Tag make(char c) { return Tag(c); }
 int main() {
-  Section("work");
-  std::cout << "working\n";
-}`, [8], ['An unnamed temporary is destroyed at the end of its statement.'], { line: 8, text: '  Section s("work");' }, 'enter work\nworking\nleave work'),
+  Tag a('a');
+  make('b');
+  const Tag& r = make('c');
+  Tag d('d');
+  std::cout << "end ";
+}`, ['Locals die in reverse order of construction, and `r` keeps its temporary alive until the end of `main`.']),
+      mcq('h', 4, 'The pointer `a` was taken from `name.c_str()`, and then `name += "chen";` runs on the line below it. Which statement is correct?', [
+        'The pointer stays valid, because `name` is still alive',
+        'The pointer may be invalid, because modifying the string can invalidate pointers from `c_str()`',
+        'The pointer is invalid at once, because `c_str()` returns a temporary copy',
+        'The pointer is valid until the end of the statement that called `c_str()`',
+      ], 1, ['The lesson says a borrowed pointer is valid while the owner lives and is unchanged.'],
+        reason('cppreference basic_string::c_str: the pointer may be invalidated by calling non-const member functions on the string (excluding operator[], at(), front(), back(), begin(), end() and the like), such as operator+=; lesson cpp-lifetime says the same of c_str() pointers.'), cpp`
+std::string name = "kit";
+const char* a = name.c_str();
+name += "chen";
+std::cout << a;`),
     ],
   },
 ];

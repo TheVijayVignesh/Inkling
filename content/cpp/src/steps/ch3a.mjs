@@ -156,7 +156,7 @@ int main() {
     ),
     explainErr(
       'Access defaults, final and several bases',
-      "`struct` inherits publicly by default; `class` inherits privately, so the sample's conversion at line 5 fails. Always write `public`. `final` after a class name forbids deriving from it. A class may list several bases, `class C : public A, public B`: bases are built in the order listed. If two bases share a common base, `C` holds two copies unless that base is inherited `virtual`. Treat multiple inheritance as reading-level: one real base plus pure interfaces is the safe shape.",
+      "`struct` inherits publicly by default; `class` inherits privately, so the sample's conversion at line 5 fails. Always write `public`. `final` after a class name forbids deriving from it. Inside a derived class `Base::describe()` calls the base version, and `using Base::Base;` inherits its constructors. A class may list several bases, `class C : public A, public B`: bases are built in the order listed. If two bases share a common base, `C` holds two copies unless that base is inherited `virtual`. Treat multiple inheritance as reading-level: one real base plus pure interfaces is the safe shape.",
       cpp`
 struct Animal {};
 class Dog : Animal {};
@@ -242,7 +242,7 @@ int main() {
     ),
     explain(
       'Virtual destructors',
-      "Deleting a derived object through a base pointer, which is what a `unique_ptr<Base>` does, runs only the base destructor unless the destructor is `virtual`: undefined behaviour, not run here. The rule: a class meant to be a polymorphic base gets a public virtual destructor (`virtual ~Base() = default;` costs nothing). With one, deletion runs the derived destructor first and then the base's.",
+      "Deleting a derived object through a base pointer, which is what a `unique_ptr<Base>` does, runs only the base destructor unless the destructor is `virtual`: undefined behaviour, not run here. The rule: a class meant to be a polymorphic base gets a public virtual destructor (`virtual ~Base() = default;` costs one vptr per object). With one, deletion runs the derived destructor first and then the base's.",
       cpp`
 #include <iostream>
 #include <memory>
@@ -298,7 +298,7 @@ int main() {
     ),
     explain(
       'The vtable: the C function-pointer table, built for you',
-      "In C you wrote a struct of function pointers by hand and each object pointed to its table. C++ does the same behind `virtual`: every object of a class with virtual functions carries a hidden pointer (the vptr) to a per-class table of function pointers (the vtable), and a virtual call loads that pointer, indexes the table and calls. That is why such objects are a pointer larger, and why `final` on a class or function lets the compiler skip the lookup. The layout is up to the platform's ABI, not the language.",
+      "In C you wrote a struct of function pointers by hand (`const char* (*sound)();` is a pointer to a function returning `const char*`) and each object pointed to its table. C++ does the same behind `virtual`: every object of a class with virtual functions carries a hidden pointer (the vptr) to a per-class table of function pointers (the vtable), and a virtual call loads that pointer, indexes the table and calls. That is why such objects are a pointer larger, and why `final` on a class or function lets the compiler skip the lookup. The layout is up to the platform's ABI, not the language.",
       cpp`
 #include <iostream>
 struct Ops { const char* (*sound)(); };

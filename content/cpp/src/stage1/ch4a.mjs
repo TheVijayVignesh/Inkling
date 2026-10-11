@@ -9,12 +9,17 @@ export default [
       snippet: cpp`
 #include <iostream>
 #include <map>
-#include <string>
+#include <unordered_map>
 int main() {
-  std::map<std::string, int> stock;
-  stock["pear"] = 4;
-  if (stock["plum"] > 0) std::cout << "have plum\n";
-  std::cout << stock.size() << '\n';
+  std::unordered_map<int, int> um{{1, 100}};
+  int& ref = um[1];
+  for (int i = 2; i < 500; ++i) um[i] = i;
+  std::map<int, int> m{{1, 1}, {2, 2}, {3, 3}, {4, 4}};
+  for (auto it = m.begin(); it != m.end();) {
+    if (it->first % 2 == 0) it = m.erase(it);
+    else ++it;
+  }
+  std::cout << ref << ' ' << m.size() << '\n';
 }`,
       gotcha: 'Do not test for a key with `if (m[key])`: it inserts the key. Use contains, find or count, and never depend on the iteration order of an unordered container.',
     },

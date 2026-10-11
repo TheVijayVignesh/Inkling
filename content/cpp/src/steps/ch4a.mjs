@@ -137,7 +137,7 @@ int main() {
     ),
     explain(
       'Invalidation, and what is inside',
-      "`map` and `set` are balanced trees with one heap node per element; `unordered_*` is an array of buckets pointing at nodes. Hence inserting into a tree invalidates nothing, erasing invalidates only the erased element, and a rehash of an unordered container invalidates its iterators but not references to elements. A `vector` that grows invalidates everything. To erase while looping, use `it = m.erase(it)`; C++20 `std::erase_if(m, pred)` does the loop for you.",
+      "`map` and `set` are balanced trees with one heap node per element; `unordered_*` is an array of buckets pointing at nodes. Hence inserting into a tree invalidates nothing, erasing invalidates only the erased element, and a rehash of an unordered container invalidates its iterators but not references to elements. A `vector` that grows invalidates everything. `list` and `forward_list` never move elements: `splice` and `insert` invalidate nothing, and `erase` only the erased element. To erase while looping, use `it = m.erase(it)`; C++20 `std::erase_if(m, pred)` does the loop for you.",
       cpp`
 #include <iostream>
 #include <map>

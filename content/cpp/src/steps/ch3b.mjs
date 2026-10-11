@@ -40,7 +40,7 @@ int main() {
     ),
     explainErr(
       'Exceptions: what they are (not run here)',
-      "An exception moves an error up the call stack. `throw std::runtime_error(\"bad\");` throws an object, by value; control leaves each function in turn, running the destructors of its locals (stack unwinding), until a `try` block has a matching `catch`. Handlers are tried in order, the first match wins, so list derived types first; catch by `const&`. `catch (...)` matches anything, and a bare `throw;` rethrows. No match: `std::terminate`. Standard types such as `std::out_of_range` derive from `std::exception`, with `what()`. This runner compiles with exceptions off, so lines 3 and 4 fail to compile.",
+      "An exception moves an error up the call stack. `throw std::runtime_error(\"bad\");` throws an object, by value; control leaves each function in turn, running the destructors of its locals (stack unwinding), until a `try` block has a matching `catch`. Handlers are tried in order and the first match wins, so list derived types first; catch by `const&`. `catch (...)` matches anything, a bare `throw;` rethrows, and no match means `std::terminate`. `std::exception` has `what()`; derive your own: `struct ParseError : std::runtime_error { using std::runtime_error::runtime_error; };`. Exceptions are off here, so lines 3 and 4 fail to compile.",
       cpp`
 #include <stdexcept>
 int main() {
@@ -68,7 +68,7 @@ int main() {
     ),
     explain(
       'Error codes and out-parameters',
-      "The oldest way: a function returns a status and passes the result back through a reference. The caller must remember to look. An `enum class` gives the codes names, and `[[nodiscard]]` (C++17) makes the compiler warn when a caller ignores the returned status. C functions use the same shape with `-1` and `errno`. Weakness: nothing in the type shows that `out` is garbage after an error.",
+      "The oldest way: a function returns a status and passes the result back through a reference. The caller must remember to look. An `enum class` gives the codes names (a plain `enum` counts from 0, so its first name is 0, which is false in `if (status)`: compare with `== Status::ok`), and `[[nodiscard]]` (C++17) makes the compiler warn when a caller ignores the returned status. C functions use the same shape with `-1` and `errno`. Weakness: nothing in the type shows that `out` is garbage after an error. (`for (int n : {40, 500, -1})` visits each value in the braced list.)",
       cpp`
 #include <iostream>
 enum class Err { ok, negative, too_big };
@@ -130,7 +130,7 @@ int main() {
     ),
     explain(
       'Choosing, and what style guides say',
-      "A broken precondition (the caller's bug): `assert`. Failure that is normal and needs no reason: `optional`. Failure with a reason: `std::expected` or a status code (C APIs, `[[nodiscard]]`). A rare, truly exceptional failure in code that allows exceptions: `throw`. The Google C++ style guide does not use exceptions, for practical reasons about existing code; LLVM's coding standard uses neither exceptions nor RTTI. Other projects use them freely, so you must be able to read both. Code compiled with `-fno-exceptions` ignores none of this: it just never catches.",
+      "A broken precondition (the caller's bug): `assert`. Failure that is normal and needs no reason: `optional`. Failure with a reason: `std::expected` or a status code (C APIs, `[[nodiscard]]`). A rare, truly exceptional failure in code that allows exceptions: `throw`. The Google C++ style guide does not use exceptions, for practical reasons about existing code; LLVM's coding standard uses neither exceptions nor RTTI. Other projects use them freely, so you must be able to read both. Code built with `-fno-exceptions` cannot contain `try`, `catch` or `throw`; the library calls `abort` instead.",
       cpp`
 #include <cassert>
 #include <iostream>

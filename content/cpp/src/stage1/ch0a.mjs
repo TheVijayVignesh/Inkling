@@ -156,6 +156,36 @@ int main() {
           entries: ['main.cpp', 'calc.cpp'],
           output: '8',
         }] }),
+      mcq('h', 4, 'A project has three files, shown below with their names as comments. Which file holds the body of `Stack::push`?', [
+        'stack.hpp',
+        'stack.cpp',
+        'main.cpp',
+        'None of them: `push` has no body',
+      ], 1, ['A body written outside the class names the class before the function name.'],
+        { checks: [{
+          files: {
+            'stack.hpp': '#ifndef STACK_HPP\n#define STACK_HPP\nstruct Stack {\n  int top = 0;\n  void push(int v);\n  int size() const { return top; }\n};\n#endif\n',
+            'stack.cpp': '#include "stack.hpp"\nvoid Stack::push(int v) { top += v; }\n',
+            'main.cpp': '#include <iostream>\n#include "stack.hpp"\nint main() {\n  Stack s;\n  s.push(2);\n  std::cout << s.size() << std::endl;\n}\n',
+          },
+          entries: ['main.cpp', 'stack.cpp'],
+          output: '2',
+        }] }, cpp`
+// stack.hpp
+struct Stack {
+  int top = 0;
+  void push(int v);
+  int size() const { return top; }
+};
+// stack.cpp
+#include "stack.hpp"
+void Stack::push(int v) { top += v; }
+// main.cpp
+#include "stack.hpp"
+int main() {
+  Stack s;
+  s.push(2);
+}`),
     ],
   },
 ];

@@ -82,6 +82,25 @@ int main() {
   while (!in.eof()) { in >> x; ++count; }
   std::cout << count << '\n';
 }`, [6], ['Think about when the end-of-file flag becomes true.'], { line: 6, text: '  while (in >> x) ++count;' }, '3'),
+      mcq('g', 4, 'The standard input holds the text `3 4 x 5`. What does this program, which sums with a loop on `std::cin >> x`, print?', [
+        '12',
+        '7',
+        'Nothing: it loops forever on the `x`',
+        '0',
+      ], 1, ['What happens to the stream at the `x`, and what does the loop condition do with a failed stream?'],
+        { checks: [{ code: cpp`
+#include <iostream>
+int main() {
+  int x = 0, sum = 0;
+  while (std::cin >> x) sum += x;
+  std::cout << sum << '\n';
+}`, stdin: '3 4 x 5\n', output: '7' }] }, cpp`
+#include <iostream>
+int main() {
+  int x = 0, sum = 0;
+  while (std::cin >> x) sum += x;
+  std::cout << sum << '\n';
+}`),
     ],
   },
 

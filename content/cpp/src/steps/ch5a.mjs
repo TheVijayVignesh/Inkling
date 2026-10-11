@@ -7,7 +7,7 @@ export const sources = {
     cppref('cpp/language/function_template', 'Function templates'),
     cppref('cpp/language/template_argument_deduction', 'Template argument deduction'),
     cppref('cpp/language/adl', 'Argument-dependent lookup'),
-    cpg('t40-use-function-objects-to-pass-operations-to-algorithms', 'T.40: use function objects to pass operations to algorithms'),
+    cpg('t1-use-templates-to-raise-the-level-of-abstraction-of-code', 'T.1: use templates to raise the level of abstraction of code'),
   ],
   'cpp-class-templates': [
     cppref('cpp/language/class_template', 'Class templates'),
@@ -67,7 +67,7 @@ int main() {
     ),
     explain(
       'How T is deduced from T, T& and T&&',
-      "The parameter's shape decides what `T` becomes. `T x` (by value) drops `const` and references, so a `const int` argument gives `T = int`. `T& x` keeps `const`: `T = const int`. `T&& x` is a forwarding reference: an lvalue argument gives `T = int&`, an rvalue gives `T = int`. Below, each line prints 1 when `T` came out as shown. Arrays decay to pointers for by-value parameters.",
+      "The parameter's shape decides what `T` becomes. `T x` (by value) drops `const` and references, so a `const int` argument gives `T = int`. `T& x` keeps `const`: `T = const int`. `T&& x` is a forwarding reference: an lvalue argument gives `T = int&`, an rvalue gives `T = int`. Below, each line prints 1 when `T` came out as shown. `const T&` also gives `T` without `const`. Arrays decay to pointers for by-value parameters; a string literal is a `const char[3]`, so `T*` given `\"hi\"` gives `T = const char`.",
       cpp`
 #include <iostream>
 #include <type_traits>
@@ -207,7 +207,7 @@ int main() {
     ),
     explain(
       'Deducing class template arguments, and defaults',
-      "CTAD (class template argument deduction, C++17) lets you leave out the arguments when a constructor shows them: `std::vector v{1, 2, 3}` is a `vector<int>`, `std::pair p{1, 'a'}` a `pair<int, char>`, `std::array a{4.5, 5.5}` an `array<double, 2>`. A template parameter may have a default, `template <class T, int N = 4>`, used when you write `Buf<char>`. Older code spells everything out or calls helpers such as `std::make_pair`.",
+      "CTAD (class template argument deduction, C++17) lets you leave out the arguments when a constructor shows them (C++20 also deduces a plain struct with no constructor, an aggregate, from the values in braces): `std::vector v{1, 2, 3}` is a `vector<int>`, `std::pair p{1, 'a'}` a `pair<int, char>`, `std::array a{4.5, 5.5}` an `array<double, 2>`. A template parameter may have a default, `template <class T, int N = 4>`, used when you write `Buf<char>`. Older code spells everything out or calls helpers such as `std::make_pair`.",
       cpp`
 #include <array>
 #include <iostream>
@@ -245,12 +245,12 @@ int main() {
 #include <iostream>
 template <class T> struct Vec {
   using iterator = T*;
-  T* data_ = nullptr; size_t size_ = 0, cap_ = 0;
+  T* data_ = nullptr; std::size_t size_ = 0, cap_ = 0;
   ~Vec() { delete[] data_; }
   void push_back(const T& x) {
     if (size_ == cap_) {
       T* nd = new T[cap_ = cap_ ? cap_ * 2 : 2];
-      for (size_t i = 0; i < size_; ++i) nd[i] = data_[i];
+      for (std::size_t i = 0; i < size_; ++i) nd[i] = data_[i];
       delete[] data_; data_ = nd;
     }
     data_[size_++] = x;

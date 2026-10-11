@@ -124,7 +124,7 @@ void operator<<(std::ostream& os, const P& p) { os << p.x << ',' << p.y; }
 int main() {
   P a{1, 2}, b{3, 4};
   std::cout << a << ' ' << b << '\n';
-}`, [3], ['After `std::cout << a`, what is left to the right of the next `<<`?'], { line: 3, text: 'std::ostream& operator<<(std::ostream& os, const P& p) { return os << p.x << \',\' << p.y; }' }, '1,2 3,4'),
+}`, [3, 6], ['After `std::cout << a`, what is left to the right of the next `<<`? The compiler reports line 6, but the declaration it complains about is on line 3.'], { line: 3, text: 'std::ostream& operator<<(std::ostream& os, const P& p) { return os << p.x << \',\' << p.y; }' }, '1,2 3,4'),
     ],
   },
 

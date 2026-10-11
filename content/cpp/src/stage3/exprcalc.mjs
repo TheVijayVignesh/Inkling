@@ -33,9 +33,9 @@ export default {
     lessons: ['cpp-raii', 'cpp-smart-pointers', 'cpp-virtual', 'cpp-vocab-types', 'cpp-classes', 'cpp-headers-odr', 'cpp-cmake'],
     lookFor: [
       'Read `CMakeLists.txt` and `parser.hpp` first: the targets, and the grammar in the comment.',
-      'Which parser function calls which, and how precedence and associativity of `^` and unary minus come from that call order.',
+      'Each rule in the grammar comment is one function in `parser.cpp`: a rule first calls the rule that binds tighter, and the parser keeps one position that only moves forward through the tokens.',
       'Who owns each node, and how ownership moves when a binary node is built.',
-      'What `ScopedBinding` records in its constructor and what its destructor is meant to do.',
+      'Read `ScopedBinding` in `env.hpp` and the place where `let` creates one.',
       'How an error from deep inside travels back to `main` without exceptions.',
     ],
   },
