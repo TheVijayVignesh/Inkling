@@ -1689,7 +1689,7 @@ int main(void) {
       ),
       explain(
         'One cleanup label: the goto ladder',
-        'A function that acquires several resources and can fail at each step needs to release exactly what it holds. Start every pointer at NULL, jump to one label at the end on any failure, and release in reverse order of acquisition: free(NULL) is harmless, so unacquired ones need no test. Or use one label per resource, falling through in reverse: jump to the label that releases what you hold. The same label serves the success path. Here fail_at makes step 1 or step 2 fail on purpose. The program prints `0 -1 -1`; run(1) and run(2) still free what they allocated.',
+        'A function that acquires several resources and can fail at each step needs to release exactly what it holds. Start every pointer at NULL, jump to one label at the end on any failure, and release in reverse order of acquisition: free(NULL) is harmless, so unacquired ones need no test. The same label serves the success path. Or use one label per resource, falling through in reverse: jump to the label that releases what you hold. Here fail_at makes step 1 or step 2 fail on purpose. The program prints `0 -1 -1`; run(1) and run(2) still free what they allocated.',
         R`
 #include <stdio.h>
 #include <stdlib.h>

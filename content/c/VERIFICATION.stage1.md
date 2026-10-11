@@ -44,7 +44,7 @@ running the program twice (src/keys.json); docs-verified checks are listed in UN
 | `c-s1-control-e` | spot_error | execution (wasm32) | faulty ≠ intended; line 7 fixed = intended |
 | `c-s1-control-f` | short_answer | execution (wasm32) | 1 check(s) pass |
 | `c-s1-control-g` | predict_output | execution (wasm32) | key matches the stored key: "23\n" |
-| `c-s1-control-h` | predict_output | execution (wasm32) | key filled: "found 1\n" |
+| `c-s1-control-h` | predict_output | execution (wasm32) | key matches the stored key: "found 1\n" |
 | `c-s1-functions-a` | predict_output | execution (wasm32) | key matches the stored key: "35\n" |
 | `c-s1-functions-b` | predict_output | execution (wasm32) | key matches the stored key: "1 2\n" |
 | `c-s1-functions-c` | predict_output | execution (wasm32) | key matches the stored key: "14\n" |
@@ -52,7 +52,7 @@ running the program twice (src/keys.json); docs-verified checks are listed in UN
 | `c-s1-functions-e` | spot_error | execution (wasm32) | faulty ≠ intended; line 3 fixed = intended |
 | `c-s1-functions-f` | short_answer | execution (wasm32) | 1 check(s) pass |
 | `c-s1-functions-g` | mcq | execution (wasm32) | 1 check(s) pass |
-| `c-s1-functions-h` | predict_output | execution (wasm32) | key filled: "25\n" |
+| `c-s1-functions-h` | predict_output | execution (wasm32) | key matches the stored key: "25\n" |
 | `c-s1-arrays-a` | predict_output | execution (wasm32) | key matches the stored key: "10 4\n" |
 | `c-s1-arrays-b` | predict_output | execution (wasm32) | key matches the stored key: "0 9 5 0 \n" |
 | `c-s1-arrays-c` | mcq | execution (wasm32) + reasoning | 1 check(s) pass |
@@ -74,7 +74,7 @@ running the program twice (src/keys.json); docs-verified checks are listed in UN
 | `c-s1-pointers-e` | spot_error | execution (wasm32) | faulty ≠ intended; line 4 fixed = intended |
 | `c-s1-pointers-f` | short_answer | reasoning | see reasoning |
 | `c-s1-pointers-g` | mcq | execution (wasm32) + reasoning | 1 check(s) pass |
-| `c-s1-pointers-h` | predict_output | execution (wasm32) | key filled: "1 42 42\n" |
+| `c-s1-pointers-h` | predict_output | execution (wasm32) | key matches the stored key: "1 42 42\n" |
 | `c-s1-pointer-arith-a` | predict_output | execution (wasm32) | key matches the stored key: "6 12\n" |
 | `c-s1-pointer-arith-b` | predict_output | execution (wasm32) | key matches the stored key: "1 2 0 4 \n" |
 | `c-s1-pointer-arith-c` | predict_output | execution (wasm32) | key matches the stored key: "4 40\n" |
@@ -105,7 +105,7 @@ running the program twice (src/keys.json); docs-verified checks are listed in UN
 | `c-s1-structs-e` | spot_error | execution (wasm32) | faulty ≠ intended; line 11 fixed = intended |
 | `c-s1-structs-f` | short_answer | reasoning | see reasoning |
 | `c-s1-structs-g` | mcq | reasoning | see reasoning |
-| `c-s1-structs-h` | predict_output | execution (wasm32) | key filled: "11\n" |
+| `c-s1-structs-h` | predict_output | execution (wasm32) | key matches the stored key: "11\n" |
 | `c-s1-enums-unions-a` | predict_output | execution (wasm32) | key matches the stored key: "1 2 10 11\n" |
 | `c-s1-enums-unions-b` | predict_output | execution (wasm32) | key matches the stored key: "9\n" |
 | `c-s1-enums-unions-c` | mcq | execution (wasm32) | 1 check(s) pass |
@@ -150,7 +150,7 @@ running the program twice (src/keys.json); docs-verified checks are listed in UN
 | `c-s1-hash-tables-e` | spot_error | execution (wasm32) | faulty ≠ intended; line 6 fixed = intended |
 | `c-s1-hash-tables-f` | short_answer | execution (wasm32) | 1 check(s) pass |
 | `c-s1-hash-tables-g` | mcq | reasoning | see reasoning |
-| `c-s1-hash-tables-h` | predict_output | execution (wasm32) | key filled: "3 0 1 4 2\n" |
+| `c-s1-hash-tables-h` | predict_output | execution (wasm32) | key matches the stored key: "3 0 1 4 2\n" |
 | `c-s1-memory-bugs-a` | mcq | execution (wasm32) | 1 check(s) pass |
 | `c-s1-memory-bugs-b` | predict_output | execution (wasm32) | key matches the stored key: "2\n" |
 | `c-s1-memory-bugs-c` | mcq | execution (wasm32) + reasoning | 1 check(s) pass |
@@ -166,7 +166,7 @@ running the program twice (src/keys.json); docs-verified checks are listed in UN
 | `c-s1-errors-e` | spot_error | execution (wasm32) | faulty ≠ intended; line 13 fixed = intended |
 | `c-s1-errors-f` | short_answer | execution (wasm32) | 1 check(s) pass |
 | `c-s1-errors-g` | mcq | reasoning | see reasoning |
-| `c-s1-errors-h` | predict_output | execution (wasm32) | key filled: "122\n" |
+| `c-s1-errors-h` | predict_output | execution (wasm32) | key matches the stored key: "122\n" |
 | `c-s1-integers-a` | predict_output | execution (wasm32) | key matches the stored key: "280 24\n" |
 | `c-s1-integers-b` | predict_output | execution (wasm32) | key matches the stored key: "4294967294\n" |
 | `c-s1-integers-c` | predict_output | execution (wasm32) | key matches the stored key: "-2 255 0\n" |
@@ -181,7 +181,7 @@ running the program twice (src/keys.json); docs-verified checks are listed in UN
 | `c-s1-floats-d` | mcq | execution (wasm32) | 1 check(s) pass |
 | `c-s1-floats-e` | spot_error | execution (wasm32) | faulty ≠ intended; line 7 fixed = intended |
 | `c-s1-floats-f` | short_answer | execution (wasm32) | 1 check(s) pass |
-| `c-s1-floats-g` | predict_output | execution (wasm32) | key filled: "1.5e+06 0.5 1.230000e-03 -7\n" |
+| `c-s1-floats-g` | predict_output | execution (wasm32) | key matches the stored key: "1.5e+06 0.5 1.230000e-03 -7\n" |
 | `c-s1-ub-a` | mcq | reasoning | see reasoning |
 | `c-s1-ub-b` | mcq | execution (wasm32) + reasoning | 1 check(s) pass |
 | `c-s1-ub-c` | predict_output | execution (wasm32) | key matches the stored key: "AC 1\n" |
@@ -308,7 +308,7 @@ running the program twice (src/keys.json); docs-verified checks are listed in UN
 | `c-s1-low-level-craft-d` | short_answer | docs-verified (not run) | https://en.cppreference.com/w/c/program/longjmp |
 | `c-s1-low-level-craft-e` | mcq | docs-verified (not run) | https://clang.llvm.org/docs/UsersManual.html |
 | `c-s1-low-level-craft-f` | short_answer | docs-verified (not run) | https://en.cppreference.com/w/c/chrono/clock |
-| `c-s1-low-level-craft-g` | predict_output | execution (wasm32) | key filled: "5 6\n" |
+| `c-s1-low-level-craft-g` | predict_output | execution (wasm32) | key matches the stored key: "5 6\n" |
 
 ## Lesson steps
 

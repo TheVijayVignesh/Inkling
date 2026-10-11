@@ -327,7 +327,7 @@ int main(void) {
       ),
       explain(
         'Printing, float to int, and float versus double',
-        '%f prints six decimals by default, %.2f two, %e uses an exponent, and %g picks the shorter form and drops trailing zeros. A conversion to int drops the fraction toward zero. A float has 24 significant bits, so above 16777216 not every integer exists. When you pass a float to printf it is promoted to double, so %f suits both. The first program line prints `3.500000 3.14 0.0001 1.234568e+04`; the second prints `-2 4 8`.',
+        '%f prints six decimals by default, %.2f two, %e uses an exponent, and %g picks the shorter form and drops trailing zeros, using an exponent when the exponent is below -4 or at least 6. A conversion to int drops the fraction toward zero. A float has 24 significant bits, so above 16777216 not every integer exists. When you pass a float to printf it is promoted to double, so %f suits both. The first program line prints `3.500000 3.14 0.0001 1.234568e+04`; the second prints `-2 4 8`.',
         R`
 #include <stdio.h>
 

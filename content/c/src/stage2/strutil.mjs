@@ -39,7 +39,7 @@ export default {
       type: 'click_line',
       concepts: ['c-malloc', 'c-memory-bugs'],
       file: 'main.c',
-      prompt: 'A memory checker reports a one-byte heap overflow from the final store of the repeat helper. Click the line that allocates too little.',
+      prompt: 'A memory checker reports a one-byte heap overflow from the final store of the repeat helper. Click the line, in `strutil.c`, that allocates too little.',
       answerKey: { file: 'strutil.c', range: [35, 35] },
       hints: ['What does a C string need beyond its visible characters?'],
       difficulty: 3,
