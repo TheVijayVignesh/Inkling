@@ -148,7 +148,7 @@ int main() {
       { output: '12.05 3.99' },
     ),
     watch('Watch `a + b`: it calls `operator+`, which builds a new `Pt` from the sums, and `<<` then prints it through the stream operator. It prints `(4,6) 0`.'),
-    gotcha("When in doubt about an overload, check the ranking: an argument that matches nothing exactly may be ambiguous, and a deleted overload that wins is still a compile error. Prefer a non-member `==` when you want `5 == money` to work, because a member needs your type on the left. Older code wrote `operator<` and `operator==` by hand, and `operator void*` or `operator!` for truth tests."),
+    gotcha("When in doubt about an overload, check the ranking: an argument that matches nothing exactly may be ambiguous, and a deleted overload that wins is still a compile error. Make `+` a non-member when `5 + money` must work, because a member needs your type on the left. C++20 rewrites `==` and `<=>`, so a member `==` already accepts `5 == money` when the constructor is not `explicit`. Older code wrote `operator<` and `operator==` by hand, and `operator void*` or `operator!` for truth tests."),
     recap(
       'The compiler ranks conversions: exact match, then promotion, then conversion; ties are an ambiguity error.',
       '`= delete` removes an overload; a deleted function that wins makes the call an error.',

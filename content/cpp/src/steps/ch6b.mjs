@@ -127,7 +127,7 @@ int main() {
     ),
     explain(
       'Object lifetime and placement new',
-      "An object's lifetime begins when its initialisation completes and ends when its destructor starts. Static, thread, automatic and dynamic are the four storage durations. `malloc` gives storage but creates no object (for most types); `new` does both. Placement new builds an object in storage you provide, and you must call the destructor yourself (`std::destroy_at`). C++20 `std::construct_at` is the checked spelling. `std::launder` returns a usable pointer when you reuse storage of an object that has `const` or reference members. `new[]` needs `delete[]`.",
+      "An object's lifetime begins when its initialisation completes and ends when its destructor starts. Static, thread, automatic and dynamic are the four storage durations. `malloc` gives storage but creates no object (for most types); `new` does both. Placement new builds an object in storage you provide, and you must call the destructor yourself (`std::destroy_at`). C++20 `std::construct_at` is the checked spelling. `std::launder` returns a usable pointer when the old one cannot be reused: a base-class subobject was replaced, or you only hold a pointer to the bytes the object was built in (`const` members no longer need it since C++20). `new[]` needs `delete[]`.",
       cpp`
 #include <iostream>
 #include <memory>

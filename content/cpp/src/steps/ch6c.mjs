@@ -57,7 +57,7 @@ int main() {
     ),
     explain(
       'RAII for locks',
-      "A lock that is released by hand is released too late when an early `return` or exception skips the line. The guard class below locks in its constructor and unlocks in its destructor; `std::lock_guard` and `std::scoped_lock` are the standard versions. It runs here because one thread can lock an uncontended mutex. Always name the guard: `std::scoped_lock(m);` without a name is a temporary that unlocks at once.",
+      "A lock that is released by hand is released too late when an early `return` or exception skips the line. The guard class below locks in its constructor and unlocks in its destructor; `std::lock_guard` and `std::scoped_lock` are the standard versions. It runs here because one thread can lock an uncontended mutex. Always name the guard: `std::scoped_lock(m);` is read as a declaration of a variable called `m`, so it fails to compile or locks nothing, and `std::scoped_lock{m};` is a temporary that unlocks at once.",
       cpp`
 #include <iostream>
 #include <mutex>
