@@ -4,7 +4,7 @@
   "title": "The Flags That Went Missing",
   "art": "stork-archivist",
   "text": "A demo service reads its settings with a small INI library built so that a bare line such as `verbose` reaches the handler as a flag with no value. The config has one typo: a section header is missing its closing bracket. The library reports that line as the first error, as it should, yet two flags written after the typo (`debug` and `trace`) never reach the handler, while `retries = 3`, written in between, still does. The driver prints 3 handler calls for a config that holds 5 entries. A parse that meets an error is supposed to report the first bad line and still deliver everything else it can.",
-  "tracePrompt": "Start at the program's entry point and end at the callback that prints each entry. Name each function once, in the order the path first enters it. Leave out the helpers that hand out one line at a time and the ones that trim whitespace.",
+  "tracePrompt": "Start at the program's entry point and end at the callback that prints each entry. Name each function once, in the order the path first enters it. Leave out the helpers that hand out one line at a time, the ones that trim whitespace and the one that copies a name into a buffer.",
   "hints": [
     "Compare the five entries in the config with the three the handler saw, and note exactly which lines went missing.",
     "The missing lines all come after the line reported as the first error. Look for where the parser remembers that an error has already happened.",

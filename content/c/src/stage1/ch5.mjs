@@ -847,7 +847,7 @@ int main(void) {
       ),
       explain(
         'Calling conventions',
-        'A calling convention says where the caller puts the arguments and where the callee leaves the result: in registers, on the stack, or through a hidden pointer. Some registers belong to the caller (the callee may overwrite them) and some to the callee (it must restore them). Small structs may travel by value, larger ones by pointer: in the WebAssembly Basic C ABI, structs that are not trivial are passed indirectly and the caller makes the copy. The stack pointer stays aligned at calls, and a variadic call needs its own rule for the extra arguments. If caller and callee disagree, for example through a wrong prototype, the failure is silent.',
+        'A calling convention says where the caller puts the arguments and where the callee leaves the result: in registers, on the stack, or through a hidden pointer. Some registers belong to the caller (the callee may overwrite them) and some to the callee (it must restore them). In the WebAssembly Basic C ABI a struct holding just one scalar is passed like that scalar; any other struct is passed indirectly, as the address of a copy the caller makes. The stack stays aligned at calls, and a variadic call has its own rule for the extra arguments. If caller and callee disagree, for example through a wrong prototype, the failure is silent.',
       ),
       explain(
         'The linker model',
@@ -898,7 +898,7 @@ int main(void) {
   },
   questions: [
     mcq('a', 1, 'Which of these belongs to a library\'s ABI, and not only to its API?', ['The size and field offsets of a public struct', 'The name of the header file', 'The comments in the header', 'The name of the author'], 0, ['It is something the compiled code of both sides must agree on.'], {
-      reasoning: 'An ABI covers what compiled code must agree on: type sizes, struct layout, argument passing (WebAssembly Basic C ABI: aggregates are placed at the lowest suitable offset and passed indirectly). Names, comments and files matter to source code only.',
+      reasoning: 'An ABI covers what compiled code must agree on: type sizes, struct layout, argument passing (WebAssembly Basic C ABI: aggregates are placed at the lowest suitable offset; a single-scalar struct is passed directly, any other struct indirectly). Names, comments and files matter to source code only.',
     }),
     mcq('b', 2, 'This one-file program defines a plain inline function and calls it. It is built without optimisation. What happens?\n```c\n#include <stdio.h>\n\ninline int twice(int x) { return 2 * x; }\n\nint main(void) {\n  printf("%d\\n", twice(21));\n  return 0;\n}\n```', ['It prints 42, because inline functions are always inlined', 'It fails to compile: inline needs static', 'It prints 42 only when the file is compiled as C++', 'It fails to link: nothing provides an external definition of twice'], 3, ['Without optimisation the call stays a call, and the linker must find a definition.'], {
       checks: [{ code: R`
