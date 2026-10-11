@@ -2,7 +2,7 @@
 // `window.__INKLING_C_RUNNER__` (the e2e hook of getCRunner) scripted by program text, so the tests cover the app's own work:
 // the lesson Run UI, the first-run download state, compile errors with clickable lines, stdin, the build-time run shown when
 // no runner exists, the predict-output states (graded run, recorded fallback, blocked), and the Study console build.
-// The pack under test is tests/fixtures/content/c|cpp (written by scripts/build-c-fixtures.mjs), deep-linked: c and cpp are unlisted.
+// The pack under test is tests/fixtures/content/c|cpp (written by scripts/build-c-fixtures.mjs), deep-linked (they are also listed on Home).
 import { expect, test, type Page } from '@playwright/test';
 
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -65,11 +65,11 @@ const openLesson = async (page: Page, id: string) => {
 };
 const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
 
-test('the unlisted c and cpp tracks add no tab to Home (the fixture app stays at js, svelte and sql)', async ({ page }) => {
+test('the fixture Home lists all five tracks, c and cpp last', async ({ page }) => {
   await page.goto('/#/');
   await expect(page.getByTestId('lang-svelte')).toBeVisible();
-  await expect(page.getByTestId('lang-c')).toHaveCount(0);
-  await expect(page.getByTestId('lang-cpp')).toHaveCount(0);
+  const tabs = page.getByRole('group', { name: 'Choose a track' }).locator('[data-testid^="lang-"]');
+  expect(await tabs.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['lang-js', 'lang-svelte', 'lang-sql', 'lang-c', 'lang-cpp']);
 });
 
 test('lesson Run: first run downloads the tools, shows the output, then runs again; the gotcha shows a compile error with a clickable line', async ({ page }) => {

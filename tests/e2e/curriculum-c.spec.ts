@@ -57,12 +57,19 @@ test('Home lists five tracks in order, each with its pack counts, and switches t
   await expect(page.getByTestId('lang-cpp')).toHaveAttribute('aria-pressed', 'true');
 });
 
-/** The first lesson step that carries a recorded build-time run: its program's real run in the browser prints the same. */
+/**
+ * The first lesson step that carries a recorded build-time run with output: its program's real run in the browser prints the
+ * same. `nth` is its position among the steps of its kind that have a Run button (the others may precede it).
+ */
 const firstRun = (t: Language, lessonId: string) => {
-  const lesson = packs[t].lessons.find((l) => l.id === lessonId)!;
-  const step = lesson.steps!.find((s) => s.kind !== 'guess' && 'run' in s && s.run?.stdout)! as { kind: string; run: { stdout: string } };
-  return { step, stdout: step.run.stdout.trim().split('\n')[0] };
+  const steps = packs[t].lessons.find((l) => l.id === lessonId)!.steps! as unknown as { kind: string; code?: string; run?: { stdout: string } }[];
+  const i = steps.findIndex((s) => s.run?.stdout);
+  const step = steps[i];
+  const nth = steps.slice(0, i).filter((s) => s.kind === step.kind && s.code && s.run).length;
+  return { kind: step.kind, nth, stdout: step.run!.stdout.trim().split('\n')[0] };
 };
+const runCard = (page: Page, r: ReturnType<typeof firstRun>) =>
+  page.getByTestId(`step-${r.kind}`).filter({ has: page.getByTestId('native-run-button') }).nth(r.nth);
 
 test.describe('the real toolchain on the real curriculum', () => {
   test.setTimeout(420_000);
@@ -72,14 +79,14 @@ test.describe('the real toolchain on the real curriculum', () => {
     ['cpp', 'cpp-lesson-compile-model'],
   ] as const) {
     test(`a ${t} lesson deep link runs its example through clang and prints what the build recorded`, async ({ page }) => {
-      const { step, stdout } = firstRun(t, lessonId);
+      const r = firstRun(t, lessonId);
       await page.goto(`/#/lesson?id=${lessonId}`);
       await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all parts' }).click();
-      const card = page.getByTestId(`step-${step.kind}`).first();
+      const card = runCard(page, r);
       const run = card.getByTestId('native-run-button');
       await expect(run).toHaveText(/Download the (C|C\+\+) tools and run|Run/);
       await run.click();
-      await expect(card.getByTestId('c-stdout')).toContainText(stdout, { timeout: 360_000 });
+      await expect(card.getByTestId('c-stdout')).toContainText(r.stdout, { timeout: 360_000 });
       await expect(card.getByTestId('c-headline')).toContainText('exit');
     });
   }
@@ -93,7 +100,7 @@ test.describe('the real toolchain on the real curriculum', () => {
     ] as const) {
       await page.goto(`/#/lesson?id=${id}`);
       await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all parts' }).click();
-      const card = page.getByTestId(`step-${r.step.kind}`).first();
+      const card = runCard(page, r);
       await card.getByTestId('native-run-button').click();
       await expect(card.getByTestId('c-stdout')).toContainText(r.stdout, { timeout: 360_000 });
     }
