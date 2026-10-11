@@ -31,7 +31,7 @@ export default {
     lookFor: [
       'In `parse.c`, list the grammar rule each function handles, and which of them call `parse_value` again.',
       'For every `return` that leaves a function early with NULL, write down which allocations are alive at that moment and who releases them.',
-      'Compare how `parse_object` and `parse_array` leave through their error exits.',
+      'List the error exits of `parse_object` and `parse_array`, and what each one releases.',
       'Read the comment in `internal.h` about ownership, then check each call to `jv_push` and `jv_set` against it.',
       'Look at what `fail` keeps from the second error and later ones.',
     ],
@@ -138,7 +138,7 @@ export default {
         'After `jv_push` returns 0, the array owns the item, and `json_free` on the array frees it.',
         'When `jv_push` fails, the caller still owns the item and must free it.',
         'A J_STR node points into the input text, so the input must outlive the tree.',
-        '`json_free(NULL)` is allowed, which is why the error exit of `parse_object` can free `key` and `val` without testing them.',
+        '`free(NULL)` and `json_free(NULL)` are both allowed, which is why the error exit of `parse_object` can free `key` and `val` without testing them.',
         '`json_live` counts the bytes in use by the tree.',
         'After a successful `json_parse`, the caller owns the root and must call `json_free` on it once.',
       ],

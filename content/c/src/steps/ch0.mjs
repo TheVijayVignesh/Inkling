@@ -134,14 +134,14 @@ export default {
     ),
     explainErr(
       'A link error: a missing piece',
-      'A third failure comes after compiling. The line `int helper(void);` only promises that a function named helper exists somewhere. The compiler accepts the promise and compiles main. Then the linker, the tool that joins the compiled pieces into one program, looks for helper, cannot find it and reports `undefined symbol: helper`. It has no line number because no single line is wrong. The cure is to write the function, or to add the file that contains it. No program is produced.',
+      'A third failure comes after compiling. The line `int helper(void);` only promises that a function named helper exists somewhere. The compiler accepts the promise and compiles main. Then the linker, the tool that joins the compiled pieces into one program, looks for helper, cannot find it and reports `undefined symbol: helper`. It has no line number because no single line is wrong. Linux compilers word it `undefined reference to`. The cure is to write the function, or to add the file that contains it. No program is produced.',
       runLink,
       0,
       'undefined symbol',
     ),
     explain(
       'Exit codes and the two output streams',
-      'A running program has two places to write. Standard output (stdout) is for normal results: printf writes there. Standard error (stderr) is for problem reports: `fprintf(stderr, ...)` writes there. The runner shows them apart. The value main returns is the exit code: 0 means success and any other number means failure, here 3. The runner shows the exit code too. If a fault stops the program while it runs, the runner reports the fault (a trap) instead, and there is no exit code. This program prints `result: ok` on stdout.',
+      'A running program has two places to write. Standard output (stdout) is for normal results: printf writes there. Standard error (stderr) is for problem reports: `fprintf(stderr, ...)` writes there. The runner shows them apart. The value main returns is the exit code: 0 means success and any other number means failure, here 3. The runner shows the exit code too. `#include <stdlib.h>` names the two standard codes `EXIT_SUCCESS` (0) and `EXIT_FAILURE`. If a fault stops the program while it runs, the runner reports the fault (a trap) instead, and there is no exit code. This program prints `result: ok` on stdout.',
       runExit,
       { output: 'result: ok', exit: 3, stderr: 'note: be careful' },
     ),
@@ -184,7 +184,7 @@ export default {
     ),
     explain(
       'Scope and shadowing',
-      'A variable exists from its declaration to the closing brace of its block, its scope. The first block declares `y`; after its `}` the name is gone, and using `y` there would be a compile error. The second block declares an `x` while an `x` already exists outside. The inner one hides, or shadows, the outer one until the block ends, and the outer one is untouched. That is legal but often a mistake, so clang warns [-Wshadow]. The program prints `1 2`, then `inner 5`, then `outer 1`.',
+      'A variable exists from its declaration to the closing brace of its block (a pair of braces on its own is a block), its scope. The first block declares `y`; after its `}` the name is gone, and using `y` there would be a compile error. The second block declares an `x` while an `x` already exists outside. The inner one hides, or shadows, the outer one until the block ends, and the outer one is untouched. That is legal but often a mistake, so clang warns [-Wshadow]. The program prints `1 2`, then `inner 5`, then `outer 1`.',
       varScope,
       { output: '1 2\ninner 5\nouter 1', allowWarnings: true },
     ),
@@ -195,7 +195,7 @@ export default {
       '1\n4\n8',
     ),
     watch('Run it and match each printed value to its type: an int, a double shown with six decimals, a char printed as a letter, and the size of an int in bytes. Change `apples` to a decimal such as 4.5 and read what the runner says about the number printed.'),
-    gotcha('`int n;` followed by a read of n is not a compile error, so the bug hides: the garbage may be 0 today and 21947 tomorrow. A related trap is dividing before you convert: an int cannot hold 3.75, and `int x = 3.75;` silently keeps 3. Declare variables where you can already give them a value, and prefer `const` when the value never changes.'),
+    gotcha('`int n;` followed by a read of n is not a compile error, so the bug hides: the garbage may be 0 today and 21947 tomorrow. A related trap: an int cannot hold 3.75, and `int x = 3.75;` keeps 3 (clang warns). Declare variables where you can already give them a value, and prefer `const` when the value never changes.'),
     recap(
       'A variable is a named, typed box; initialise it when you declare it.',
       'Use int for whole numbers, double for decimals, char for one character, size_t for sizes; match each with the right printf specifier.',
@@ -225,7 +225,7 @@ export default {
     ),
     explain(
       'Comparisons, && and ||',
-      'Comparisons (`<  <=  >  >=  ==  !=`) give the int 1 for true and 0 for false; C has no separate true and false results. Any non-zero value counts as true when tested. `&&` means and, `||` means or, `!` means not. `&&` and `||` stop as soon as the answer is known and never run the right side then (short-circuit). That makes `(n != 0) && (10 / n > 1)` safe when n is 0: the division is skipped. The program prints `1 0`, then `0`.',
+      'Comparisons (`<  <=  >  >=  ==  !=`) give the int 1 for true and 0 for false; C has no separate true and false results. Any non-zero value counts as true when tested. `&&` means and, `||` means or, `!` means not. `c ? a : b` is an expression: it is a when c is not 0, else b. `&&` and `||` stop as soon as the answer is known and never run the right side then (short-circuit). That makes `(n != 0) && (10 / n > 1)` safe when n is 0: the division is skipped. The program prints `1 0`, then `0`.',
       opLogic,
       '1 0\n0',
     ),
@@ -235,9 +235,9 @@ export default {
       opAssign,
       { output: 'is three\nx is 3', allowWarnings: true },
     ),
-    watch('Run it and check each printed line against the rules: 17 divided by 5 is 3 with 2 left over, the comparison prints 1 or 0, and dividing by the decimal 5.0 keeps the fraction. Change `total / people` to `total / 5.0` in the first printf and notice that printf now needs `%f`, not `%d`.'),
+    watch('Run it and check each printed line against the rules (`(double)total` is a cast: it converts total to a double before the division): 17 divided by 5 is 3 with 2 left over, the comparison prints 1 or 0, and dividing by the decimal 5.0 keeps the fraction. Change `total / people` to `total / 5.0` in the first printf and notice that printf now needs `%f`, not `%d`.'),
     gotcha(
-      'Storing an int division in a double does not rescue the fraction: the division happens first, on ints, and the already-truncated 3 is then converted. Make one operand a decimal before the division happens. In the program, `avg` holds 3.0 and `right` holds 3.5.',
+      'Storing an int division in a double does not rescue the fraction: the division happens first, on ints, and the already-truncated 3 is then converted. Make one operand a decimal before the division happens, with a literal such as 2.0 or a cast, as in `(double)total / people`. In the program, `avg` holds 3.0 and `right` holds 3.5.',
       P('double avg = 7 / 2;', 'double right = 7 / 2.0;', 'printf("%f %f\\n", avg, right);'),
       '3.000000 3.500000',
     ),
@@ -252,7 +252,7 @@ export default {
     guess('What does this print?', P('printf("%d%%\\n", 50);'), ['50%', '50', '50%%'], 0, 'printf reads `%d` as "put the next number here" and `%%` as "print one percent sign". To print a literal percent sign you write two.', '50%'),
     explain(
       'Format specifiers, width and precision',
-      'The text given to printf is a format; each `%` placeholder is filled by the next argument. `%d` is an int, `%u` an unsigned int, `%c` a char, `%s` a string, `%x` hexadecimal, `%zu` a size_t, `%f` a double and `%%` a percent sign. A number after the `%` sets the minimum width, `-` left-aligns, `0` pads with zeros, and `.2` sets two decimals. The program prints `-5 7 x text`, then `ff 1 %`, then `[   42] [42   ] [00042]` and `[3.14] [   2.500]`.',
+      'The text given to printf is a format; each `%` placeholder is filled by the next argument. `%d` is an int, `%u` an unsigned int, `%c` a char, `%s` a string, `%x` hexadecimal, `%zu` a size_t, `%ld` a long, `%f` a double and `%%` a percent sign. `7u` is an unsigned constant. A number after the `%` sets the minimum width, `-` left-aligns, `0` pads with zeros, and `.2` sets two decimals. The program prints `-5 7 x text`, then `ff 1 %`, then `[   42] [42   ] [00042]` and `[3.14] [   2.500]`.',
       ioSpec,
       '-5 7 x text\nff 1 %\n[ 42] [42 ] [00042]\n[3.14] [ 2.500]',
     ),
@@ -270,7 +270,7 @@ export default {
     ),
     explain(
       'Reading input with getchar',
-      'A program reads standard input (stdin) as a stream of characters. `getchar()` returns the next one, or the special value EOF when the input has ended. A `while (condition) { ... }` loop repeats its block while the condition is not 0 (the control lesson covers loops). Here the loop counts characters until EOF. Store the result in an int, not a char: EOF is a negative number outside the char range. With the input `hello` and its line break, the program prints `6`; with no input it prints 0.',
+      'Read this part and the next two as recipes: each piece is explained in the lessons that follow. A program reads standard input (stdin) as a stream of characters. `getchar()` returns the next one, or the special value EOF when the input has ended. A `while (condition) { ... }` loop repeats its block while the condition is not 0 (the control lesson covers loops). Here the loop counts characters until EOF. Store the result in an int, not a char: EOF is a negative number outside the char range. With the input `hello` and its line break, the program prints `6`; with no input it prints 0.',
       ioGetchar,
       { stdin: 'hello\n', output: '6' },
     ),
@@ -403,7 +403,7 @@ export default {
     ),
     explain(
       'Initialisers',
-      'Braces give starting values. If you list fewer than the length, the rest become 0, so `{1, 2}` in an array of 5 gives `1 2 0 0 0`, and `{0}` zeroes everything. `[2] = 7` sets only element 2 (a designated initialiser). With empty brackets the compiler counts the values for you: `d[] = {4, 5, 6}` has 3 elements. Without an initialiser a local array holds garbage. C23 also allows `{}`; `{0}` works in every version. The program prints `1 2 0 0 0 | 0 | 0 0 7 0 0 | 6`.',
+      'Braces give starting values. If you list fewer than the length, the rest become 0, so `{1, 2}` in an array of 5 gives `1 2 0 0 0`, and `{0}` zeroes everything. `[2] = 7` sets only element 2 (a designated initialiser), and a value after it goes to element 3. With empty brackets the compiler counts the values for you: `d[] = {4, 5, 6}` has 3 elements. Without an initialiser a local array holds garbage. C23 also allows `{}`; `{0}` works in every version. The program prints `1 2 0 0 0 | 0 | 0 0 7 0 0 | 6`.',
       arrInit,
       '1 2 0 0 0 | 0 | 0 0 7 0 0 | 6',
     ),

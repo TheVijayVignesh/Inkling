@@ -32,7 +32,7 @@ export default {
     lookFor: [
       'Expand one of the table macros by hand and compare the result with the fields of the Option struct, in order.',
       'In the option loop, track the index `i` through a short option with a separate value, an attached value and a long option with `=`.',
-      'Read how a long option name is compared with the table, and compare the comparison with the comment on the field in `args.h`.',
+      'Read how a long option name is compared with the table, and what `args.h` says about that field.',
       'Find the one place a hook is called, and where its user data comes from.',
     ],
   },

@@ -36,7 +36,7 @@ export default {
     lessons: ['c-function-pointers', 'c-enums-unions', 'c-parsing', 'c-integers', 'c-errors', 'c-tools'],
     lookFor: [
       'Follow one opcode from the cell in `vm.code` to the handler that runs it, and note what the run loop checks before it indexes the table.',
-      'In `asm.c`, write down what the two calls to `scan` each do, and what the variable that counts addresses measures.',
+      'In `asm.c`, write down what the two calls to `scan` each do.',
       'Check each handler that reads an operand: which cell does it read, and where does the program counter stand afterwards?',
       'Compare the sizes used for the stack (`size_t`) with the comparisons that guard it.',
     ],
@@ -105,7 +105,7 @@ export default {
       type: 'mcq',
       concepts: ['c-tools', 'c-parsing'],
       file: 'test.c',
-      prompt: 'With the current `asm.c`, `test_overflow` still passes, although its program has a jump. Build `test.c` and run it, then decide why.',
+      prompt: 'With the current `asm.c`, `test_overflow` still passes, although its program has a jump. Read `test.c` and `asm.c` and decide why.',
       choices: [
         'Its only label sits on the first instruction, so the address is 0 whether or not operand cells are counted.',
         'Stack overflow is detected before the jump is taken, so the jump target is never used.',

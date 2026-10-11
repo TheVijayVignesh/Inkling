@@ -17,7 +17,7 @@ export default {
     lessons: ['c-structs', 'c-enums-unions', 'c-function-pointers', 'c-integers', 'c-headers-tu'],
     lookFor: [
       'Read both comparators next to the contract `qsort` expects: what the returned number must mean for less, equal and greater.',
-      'In each comparator, note the types of the values that are combined and converted before the number is returned.',
+      'In each comparator, list the types of the values that are combined before the number is returned.',
       'Find every place an `Item` or `Inventory` is assigned or returned by value, and note what a copy of the `name` member contains.',
     ],
   },

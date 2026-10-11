@@ -30,7 +30,7 @@ export default {
     ],
     lessons: ['c-allocators', 'c-errors', 'c-preprocessor', 'c-tools', 'c-memory-bugs', 'c-ownership', 'c-integers'],
     lookFor: [
-      'Read `proposed.patch` hunk by hunk: what the old line computes, what the new line computes, and for which inputs they differ.',
+      'Read `proposed.patch` hunk by hunk: what the old line and the new line each compute.',
       'In `report_open`, number the allocations in order and, for each `goto`, list what is allocated at that moment and what the label below releases.',
       'Read the target-specific variables in the Makefile and say which targets they affect, and what `clean` does before them.',
       'In `log_msg`, follow the `va_list` copies: where each one is started, used and ended.',
@@ -81,8 +81,8 @@ export default {
       concepts: ['c-errors', 'c-memory-bugs', 'c-allocators', 'c-preprocessor'],
       file: 'main.c',
       prompt:
-        'Build the program with `-DALLOC_FAIL_AT=4`, so that its fourth allocation fails. The report cannot open, and the last line says `live allocations: 1`. Click the line, in the file that opens the report, that leaves the allocation behind.',
-      answerKey: { file: 'report.c', range: [32, 32] },
+        'Suppose `#define ALLOC_FAIL_AT 4` is added at the top of `mem.c`, so that the fourth allocation fails. The report cannot open, and the last line says `live allocations: 1`. Click the line, in the file that opens the report, that leaves the allocation behind.',
+      answerKey: { file: 'report.c', range: [31, 32] },
       hints: ['Number the allocations in the order they happen and see which are released by the labels below.'],
       difficulty: 4,
       verify: {
@@ -95,7 +95,7 @@ export default {
       type: 'mcq',
       concepts: ['c-allocators', 'c-tools'],
       file: 'proposed.patch',
-      prompt: 'Apply `proposed.patch` to `mem.c`, build `test.c` against it and run the tests. What happens?',
+      prompt: 'Suppose `proposed.patch` is applied to `mem.c`. Reading its new expression and `test.c`, what happens when the tests are built against it and run?',
       choices: [
         'Every test still passes; the patch only changes how much slack the arena leaves.',
         'The first test fails, because an 8-byte block now lands at offset 16.',

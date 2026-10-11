@@ -44,7 +44,7 @@ export default {
       type: 'click_line',
       concepts: ['c-malloc', 'c-errors', 'c-memory-bugs'],
       file: 'main.c',
-      prompt: 'When the allocator cannot make the block bigger, a push fails and the numbers already stored can no longer be reached. Click the line that throws them away.',
+      prompt: 'When the allocator cannot make the block bigger, a push fails and the numbers already stored can no longer be reached. Click the line in `intvec.c` that throws them away.',
       answerKey: { file: 'intvec.c', range: [19, 19] },
       hints: ['What does the assignment overwrite if `realloc` returns a null pointer?'],
       difficulty: 3,

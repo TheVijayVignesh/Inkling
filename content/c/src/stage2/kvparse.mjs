@@ -19,7 +19,7 @@ export default {
     lookFor: [
       'Follow one line of text from the input through each trimming step to the moment its key and value are stored.',
       'List the conditions that jump to the error label, and say what each one is protecting against.',
-      'Follow the key text from an input line to the stored entry, and then to the strings that `main.c` hands to the lookup.',
+      'Follow the key text from an input line to the stored entry, and note which strings `main.c` hands to the lookup.',
     ],
   },
   questions: [

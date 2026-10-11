@@ -99,7 +99,7 @@ export default {
       type: 'mcq',
       concepts: ['c-tools', 'c-hash-tables'],
       file: 'test.c',
-      prompt: 'Build `test.c` with `map.c` and `util.c` and run it. Which test is the first to fail with the current `map.c`?',
+      prompt: 'Without running anything, read `test.c` and `map.c`: which test is the first to fail with the current `map.c`?',
       choices: [
         'The test that checks a replaced value keeps the count at one.',
         'The test that changes its key buffer after inserting.',
@@ -107,7 +107,7 @@ export default {
         'The test that inserts 40 keys and reads them all back.',
       ],
       answerKey: { correct: 3 },
-      hints: ['The program prints a line for each test it passes, in order.'],
+      hints: ['The tests run in the order `main` calls them; find the first one the current `map.c` cannot satisfy.'],
       difficulty: 3,
       verify: {
         checks: [{ ...TESTS, output: 'ok put_and_get\nok replace_keeps_count\nok key_is_copied\nok delete', trap: 'unreachable' }],

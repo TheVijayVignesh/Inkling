@@ -134,7 +134,7 @@ export default {
     ),
     explain(
       'The stack is small',
-      'The stack holds all the frames, and it has a fixed size: about 512 KiB in the Inkling runner and often 8 MiB on Linux. A huge local array, or a recursion with no end, can use it all, and the program then crashes. This array of 100000 bytes is a fifth of that stack. Big buffers belong in static or allocated memory, and deep recursion can be replaced by a loop with a stack you manage yourself. The program prints `100000`.',
+      'The stack holds all the frames, and it has a fixed size: about 512 KiB in the Inkling runner and often 8 MiB on Linux. A huge local array, or a recursion with no end, can use it all, and the program may crash or corrupt other data. This array of 100000 bytes is a fifth of that stack. Big buffers belong in static or allocated memory, and deep recursion can be replaced by a loop with a stack you manage yourself. The program prints `100000`.',
       memBig,
       '100000',
     ),
@@ -228,7 +228,7 @@ export default {
     ),
     explain(
       'Valid pointer arithmetic',
-      'Keep every pointer inside one array or one past its end; compare or subtract pointers only when they point into the same array. Use `ptrdiff_t` for a difference and `uintptr_t` (from `<stdint.h>`) when you must turn a pointer into an integer and back; an `int` may be too small. The program subtracts &a[1] from &a[4], round-trips a pointer through uintptr_t and compares two element addresses. It prints `3 1 1`.',
+      'Keep every pointer inside one array or one past its end; compare or subtract pointers only when they point into the same array. Use `ptrdiff_t` for a difference and `uintptr_t` (from `<stdint.h>`) when you must turn a pointer into an integer and back; an `int` may be too small. The program subtracts &a[1] from &a[4], round-trips a pointer through uintptr_t and compares two element addresses. `(uintptr_t)e` is a cast: it converts e to that type. It prints `3 1 1`.',
       paRange,
       '3 1 1',
     ),
@@ -242,7 +242,7 @@ export default {
   ],
 
   'c-pointer-decls': [
-    reasoned('What is `p` in `const char *p`?', ['A constant pointer to char', 'A pointer to a char that cannot be changed through p', 'A pointer to a constant pointer'], 1, 'Read it from the name outward: p is a pointer to const char. The characters are read-only through p, but p itself may point somewhere else.', 'cppreference "Pointer declaration": const char *p is a pointer to const char; char *const p is a const pointer to char.'),
+    reasoned('What is `p` in `char *const p`?', ['A pointer that is fixed to one address, to a char that can change', 'A pointer to a char that cannot be changed through p', 'A constant char'], 0, 'Read it from the name outward: p is a constant pointer to char. The char may change through p, but p itself can never point somewhere else.', 'cppreference "Pointer declaration": char *const p is a const pointer to char; const char *p is a pointer to const char.'),
     explain(
       'Read declarations from the name outward',
       'Start at the name, then read right (array `[]` or function `()`) before left (`*` is "pointer to"). `int *a[3]` : a is an array of 3 pointers to int. `int (*b)[3]` : the parentheses bind `*` to b first, so b is a pointer to an array of 3 ints. The program stores three addresses in a, points b at a row, and prints `2 9`. Without the parentheses you have the other type; this one detail separates arrays of pointers from pointers to arrays.',
@@ -286,7 +286,7 @@ export default {
     guess('What does this print?', PI(['<string.h>'], 'char s[] = "hi";', 'printf("%zu\\n", sizeof s);'), ['2', '3', '4'], 1, 'A C string is an array of chars that ends with a `\\0` character. "hi" needs h, i and the terminator: 3 chars.', '3'),
     explain(
       'A string is a char array ending in \\0',
-      'C has no string type. A string is an array of chars whose end is marked by the character `\\0` (NUL, the value 0). `strlen` counts the chars before it, so the array needs length + 1 bytes. `"hi"` makes a 3-byte array, and the two arrays below are identical. The program prints `3 2 1`, then `hi hi`. Because the end is only a marker, a string with no `\\0` runs on into whatever memory follows. Python and Java strings carry their length; C strings do not.',
+      'C has no string type. A string is an array of chars whose end is marked by the character `\\0` (NUL, the value 0). `strlen` counts the chars before it, so the array needs length + 1 bytes. `"hi"` makes a 3-byte array, and the two arrays below are identical. The program prints `3 2 1`, then `hi hi`. Because the end is only a marker, a string with no `\\0` runs on into whatever memory follows. A `\\0` written inside a literal ends strlen early, but the array still holds every byte plus the final `\\0`. Python and Java strings carry their length; C strings do not.',
       stOne,
       '3 2 1\nhi hi',
     ),
@@ -298,7 +298,7 @@ export default {
     ),
     explain(
       'Searching and comparing',
-      '`strlen(s)` counts chars. `strcmp(a, b)` returns 0 when equal, a negative number when a sorts first and a positive number otherwise; it is never a plain true/false, and `==` on strings compares addresses, not text. `strchr(s, c)` finds the first char and `strstr(s, t)` the first substring, both returning NULL when absent. The program prints `value`, then `1 1`, then `9`. Include `<string.h>` for all of these.',
+      '`strlen(s)` counts chars. `strncmp(a, b, n)` compares at most n chars, so `strncmp(s, "ver", 3) == 0` also holds for "verbose": a prefix test. `strcmp(a, b)` returns 0 when equal, a negative number when a sorts first and a positive number otherwise; it is never a plain true/false, and `==` on strings compares addresses, not text. `strchr(s, c)` finds the first char and `strstr(s, t)` the first substring, both returning NULL when absent. The program prints `value`, then `1 1`, then `9`. Include `<string.h>` for all of these.',
       stLib,
       'value\n1 1\n9',
     ),
@@ -310,7 +310,7 @@ export default {
     ),
     explain(
       'Bytes, characters and ctype',
-      '`memcpy`, `memset` and `memcmp` work on a count of bytes, not on strings. `<ctype.h>` tests chars: `isdigit`, `isalpha`, `tolower`; cast the char to `unsigned char` first. A char is a small integer, so `d[i] - \'0\'` turns a digit char into its value. The program adds the digits of "a1b22" and fills z with three x chars: it prints `5 xxx`. Letters are in order in ASCII, but do not rely on it for anything but digits.',
+      '`memcpy`, `memset` and `memcmp` work on a count of bytes, not on strings. `<ctype.h>` tests chars: `isdigit`, `isalpha`, `tolower`; cast the char to `unsigned char` first, because a plain char may be negative and `isdigit(-5)` is undefined. A char is a small integer, so `d[i] - \'0\'` turns a digit char into its value. The program adds the digits of "a1b22" and fills z with three x chars: it prints `5 xxx`. Letters are in order in ASCII, but do not rely on it for anything but digits.',
       stCtype,
       '5 xxx',
     ),
@@ -349,7 +349,7 @@ export default {
     ),
     explain(
       'Copies are shallow',
-      'Assigning a struct copies every member, byte for byte. That includes an array member, which is copied whole. But a pointer member is copied as an address, so the original and the copy still point at the same object: this is a shallow copy. In the program, b gets its own id, but both boxes share n. It prints `1 2 5`. In Java the assignment would share the whole object; in C only what a pointer reaches is shared.',
+      'Assigning a struct copies every member, byte for byte. That includes an array member, which is copied whole. But a pointer member is copied as an address, so the original and the copy still point at the same object: this is a shallow copy. In the program, b gets its own id, but both boxes share n. It prints `1 2 5`. A function can also take or return a struct by value: the whole struct is copied. In Java the assignment would share the whole object; in C only what a pointer reaches is shared.',
       sdCopy,
       '1 2 5',
     ),
