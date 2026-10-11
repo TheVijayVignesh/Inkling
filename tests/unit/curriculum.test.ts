@@ -23,7 +23,7 @@ const SHAPE: Partial<Record<Language, { counts: number[]; stages: number[]; s3: 
   svelte: { counts: [33, 33, 3, 12], stages: [128, 31, 24], s3: ['svelte-s3-intake', 'svelte-s3-schedule', 'svelte-s3-studio', 'svelte-s3-workspace'] },
   sql: { counts: [31, 31, 3, 12], stages: [120, 25, 24], s3: ['sql-s3-enrollment', 'sql-s3-events', 'sql-s3-stock', 'sql-s3-subscriptions'] },
   c: { counts: [40, 40, 3, 13], stages: [299, 25, 30], s3: ['c-s3-arenalog', 'c-s3-argparse', 'c-s3-hashmap', 'c-s3-jsonlite', 'c-s3-minivm'] },
-  cpp: { counts: [39, 39, 3, 13], stages: [263, 25, 30], s3: ['cpp-s3-exprcalc', 'cpp-s3-ini', 'cpp-s3-jsonlite', 'cpp-s3-lrucache', 'cpp-s3-smallvec'] },
+  cpp: { counts: [39, 39, 3, 13], stages: [273, 25, 30], s3: ['cpp-s3-exprcalc', 'cpp-s3-ini', 'cpp-s3-jsonlite', 'cpp-s3-lrucache', 'cpp-s3-smallvec'] },
 };
 
 const PUBLISHED = LANGUAGES.filter((l) => existsSync(`public/content/${l}/pack.json`));
