@@ -15,6 +15,16 @@
     "claim": "std::terminate is called when a noexcept specification is violated."
   },
   {
+    "id": "cpp-s1-exception-safety-g",
+    "docs": "https://en.cppreference.com/w/cpp/language/throw",
+    "claim": "When rethrowing with throw; the exception is reactivated with the existing exception object (no new exception object is created), which avoids object slicing."
+  },
+  {
+    "id": "cpp-s1-exception-safety-h",
+    "docs": "https://en.cppreference.com/w/cpp/utility/move_if_noexcept",
+    "claim": "std::move_if_noexcept obtains an rvalue reference to its argument if its move constructor does not throw exceptions or if there is no copy constructor, otherwise it obtains an lvalue reference; std::vector::resize uses it to keep the strong exception guarantee."
+  },
+  {
     "id": "cpp-s1-cmake-a",
     "docs": "https://cmake.org/cmake/help/latest/manual/cmake-buildsystem.7.html",
     "claim": "INTERFACE populates only properties for using a target; PRIVATE populates only properties for building a target; PUBLIC populates both."
@@ -38,6 +48,11 @@
     "id": "cpp-s1-cmake-e",
     "docs": "https://cmake.org/cmake/help/latest/command/enable_testing.html",
     "claim": "enable_testing enables testing for the current directory and below, and should be called in the top-level source directory because ctest expects to find a test file in the top-level build directory."
+  },
+  {
+    "id": "cpp-s1-cmake-f",
+    "docs": "https://cmake.org/cmake/help/latest/manual/cmake-buildsystem.7.html",
+    "claim": "INTERFACE populates only properties for using a target, so a target that links vec receives them; PRIVATE populates only properties for building a target."
   },
   {
     "id": "cpp-s1-tooling-a",

@@ -16,6 +16,11 @@
       "std": "c++23",
       "output": "fig kiwi plum pear apple \n"
     },
+    "cpp-s1-algorithms-h": {
+      "code": "570226b1b0c8",
+      "std": "c++23",
+      "output": "7 12 2 25\n"
+    },
     "cpp-s1-auto-init-a": {
       "code": "ae68652e483b",
       "std": "c++23",
@@ -286,6 +291,11 @@
       "std": "c++23",
       "output": "105 5 1\n"
     },
+    "cpp-s1-lifetime-g": {
+      "code": "92729caafbeb",
+      "std": "c++23",
+      "output": "+a +b -b +c +d end -d -c -a "
+    },
     "cpp-s1-memory-optimizer-a": {
       "code": "b4f9e1538b7f",
       "std": "c++23",
@@ -326,6 +336,11 @@
       "std": "c++23",
       "output": "1 odd -1\n"
     },
+    "cpp-s1-modern-f": {
+      "code": "0696458995d4",
+      "std": "c++23",
+      "output": "12 5 8 8\n"
+    },
     "cpp-s1-move-a": {
       "code": "ecd5e62b7bf3",
       "std": "c++23",
@@ -360,6 +375,11 @@
       "code": "19f5886b3d67",
       "std": "c++23",
       "output": "c c c | d d d "
+    },
+    "cpp-s1-object-model-h": {
+      "code": "4c4d5c167554",
+      "std": "c++23",
+      "output": "110\n"
     },
     "cpp-s1-overloading-a": {
       "code": "491d19b982aa",

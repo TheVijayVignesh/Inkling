@@ -135,6 +135,22 @@ int main() {
   std::cout << *p << '\n';
   std::destroy_at(p);
 }`, output: '5' }] }),
+      po('h', 4, 'The `noexcept` operator reports the specification of the call without running it. What does this program print?', cpp`
+#include <iostream>
+#include <type_traits>
+#include <utility>
+template <class T>
+void swap3(T& a, T& b) noexcept(std::is_nothrow_move_constructible_v<T>) {
+  T t = std::move(a); a = std::move(b); b = std::move(t);
+}
+struct Fast { Fast() = default; Fast(Fast&&) noexcept {} Fast& operator=(Fast&&) = default; };
+struct Slow { Slow() = default; Slow(Slow&&) noexcept(false) {} Slow& operator=(Slow&&) = default; };
+int main() {
+  int i = 1, j = 2;
+  Fast f1, f2;
+  Slow s1, s2;
+  std::cout << noexcept(swap3(i, j)) << noexcept(swap3(f1, f2)) << noexcept(swap3(s1, s2)) << '\n';
+}`, ['`noexcept(cond)` follows the trait of the type, so each type decides its own call.']),
     ],
   },
 

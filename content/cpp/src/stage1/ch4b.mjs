@@ -179,6 +179,20 @@ int main() {
   double total = std::accumulate(prices.begin(), prices.end(), 0);
   std::cout << total << '\n';
 }`, [6], ['The start value `0` is an `int`, and so is the running total.'], { line: 6, text: '  double total = std::accumulate(prices.begin(), prices.end(), 0.0);' }, '7'),
+      po('h', 4, '`<numeric>` fills and combines, and `<chrono>` converts durations. What does this program print?', cpp`
+#include <chrono>
+#include <iostream>
+#include <numeric>
+#include <vector>
+int main() {
+  using namespace std::chrono_literals;
+  std::vector<int> v(5);
+  std::iota(v.begin(), v.end(), 3);
+  auto t = 2500ms;
+  std::cout << v[4] << ' ' << std::lcm(4, 6) << ' ';
+  std::cout << std::chrono::duration_cast<std::chrono::seconds>(t).count() << ' ';
+  std::cout << std::accumulate(v.begin(), v.end(), 0) << '\n';
+}`, ['`iota` writes 3, 4, 5, 6, 7, and `duration_cast` to seconds truncates.']),
     ],
   },
 ];

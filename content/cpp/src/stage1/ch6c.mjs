@@ -33,7 +33,7 @@ int main() {
         'Because `notify_one` can only be called once',
         'Because the mutex would not unlock otherwise',
         'Because the predicate runs on another thread',
-      ], 0, ['The page for `wait` names the reason in one phrase.'],
+      ], 0, ['The lesson says why the predicate form re-checks the condition in a loop.'],
         { docs: 'https://en.cppreference.com/w/cpp/thread/condition_variable/wait', claim: 'wait may unblock spuriously; the predicate overload is equivalent to while (!pred()) wait(lock) and may be used to ignore spurious awakenings while waiting for a specific condition to become true.' }),
       mcq('c', 3, 'After a failed `x.compare_exchange_strong(expected, desired)`, what holds?', [
         '`x` is set to `desired` anyway',
@@ -142,6 +142,23 @@ int main() { std::cout << HAVE << '\n'; }`, output: '0' }], reasoning: '__has_in
         { docs: 'https://en.cppreference.com/w/cpp/language/modules', claim: 'All declarations and definitions exported in the module interface units of the given named module will be available in the translation unit using the import declaration; unlike #include, preprocessing macros already defined at the point of the import declaration will not affect the processing of the header.' }),
       sa('e', 3, 'Which coroutine keyword suspends the coroutine and hands a value to the caller? (Give the keyword.)', ['co_yield', 'co_yield expr', '`co_yield`'], ['It is used in the sample generator of this lesson.'],
         reason('cppreference coroutines: co_yield suspends execution returning a value; it is equivalent to co_await promise.yield_value(expr). The lesson\'s generator runs on it.')),
+      po('f', 4, 'Three C++23 features: a `static operator()`, a two-index subscript and an explicit object parameter. What does this program print?', cpp`
+#include <iostream>
+struct Mul { static int operator()(int a, int b) { return a * b; } };
+struct Grid {
+  int d[6];
+  int& operator[](int r, int c) { return d[r * 3 + c]; }
+};
+struct Box {
+  int w;
+  int twice(this const Box& self) { return self.w * 2; }
+};
+int main() {
+  Grid g{};
+  g[1, 2] = 5;
+  Box b{4};
+  std::cout << Mul::operator()(3, 4) << ' ' << g.d[5] << ' ' << b.twice() << ' ' << auto(7) + 1 << '\n';
+}`, ['`g[1, 2]` means row 1, column 2, which is slot 5; `auto(7)` is a copy of 7.']),
     ],
   },
 ];

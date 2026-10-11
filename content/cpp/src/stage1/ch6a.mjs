@@ -81,6 +81,19 @@ int main() {
   get().n++;
   std::cout << get().n << '\n';
 }`, [3], ['A function-local static is shared, but the function hands out a copy.'], { line: 3, text: 'Registry& get() {' }, '2'),
+      mcq('g', 4, 'Does this file, which gives two overloads of `add` C linkage, compile? Pick the best verdict.', [
+        'Yes: the two functions have different parameter types',
+        'No: C has no overloading, so both would need the same unmangled name `add`',
+        'Yes, but the linker rejects it later',
+        'No: `extern "C"` may only be used on declarations, not definitions',
+      ], 1, ['Mangling is what lets C++ keep overloads apart; what does `extern "C"` switch off?'],
+        { checks: [{ code: cpp`
+extern "C" int add(int a, int b) { return a + b; }
+extern "C" double add(double a, double b) { return a + b; }
+int main() {}`, error: { line: 2, contains: 'conflicting' } }] }, cpp`
+extern "C" int add(int a, int b) { return a + b; }
+extern "C" double add(double a, double b) { return a + b; }
+int main() {}`),
     ],
   },
 
@@ -125,6 +138,13 @@ int main() { std::cout << "app\n"; }`,
         'In a function, to limit its scope',
       ], 1, ['`ctest` looks for a test file in the top-level build directory.'],
         { docs: 'https://cmake.org/cmake/help/latest/command/enable_testing.html', claim: 'enable_testing enables testing for the current directory and below, and should be called in the top-level source directory because ctest expects to find a test file in the top-level build directory.' }),
+      mcq('f', 4, 'Read this `CMakeLists.txt`. Which statement is true?\n```cpp\nadd_library(vec INTERFACE)\ntarget_include_directories(vec INTERFACE include)\ntarget_compile_definitions(vec INTERFACE VEC_CHECKS=1)\nadd_executable(app main.cpp)\ntarget_link_libraries(app PRIVATE vec)\ntarget_compile_options(app PRIVATE -Wall)\nadd_executable(tool tool.cpp)\n```', [
+        '`tool.cpp` is also compiled with `VEC_CHECKS=1`',
+        '`vec` itself is compiled with `-Wall`',
+        '`main.cpp` is compiled with `include` on its include path, `VEC_CHECKS=1` and `-Wall`',
+        '`main.cpp` gets nothing from `vec`, because `app` links it as `PRIVATE`',
+      ], 2, ['`PRIVATE` on the link line only says who needs `vec` to build; the `INTERFACE` lines say what its users receive.'],
+        { docs: 'https://cmake.org/cmake/help/latest/manual/cmake-buildsystem.7.html', claim: 'INTERFACE populates only properties for using a target, so a target that links vec receives them; PRIVATE populates only properties for building a target.' }),
     ],
   },
 
@@ -208,6 +228,15 @@ int main() {
     if (clamp(c.x, c.lo, c.hi) != c.want) ++bad;
   std::cout << (bad == 0 ? "ok" : "FAIL") << '\n';
 }`, [3], ['The first case expects the upper bound, 3.'], { line: 3, text: 'int clamp(int x, int lo, int hi) { return x < lo ? lo : x > hi ? hi : x; }' }, 'ok'),
+      multi('g', 4, 'In a code review, which of these lines would the lesson\'s checklist flag? Select all that apply.', [
+        '`Widget* w = new Widget(3);` in a function body',
+        '`const auto& name = w.name();`',
+        '`int bytes = (int)len;`',
+        '`enum class Mode { Fast, Slow };`',
+        '`void draw() override;`',
+        '`using namespace std;` in `util.hpp`',
+      ], [0, 2, 5], ['The checklist forbids a naked `new`, C casts, and `using namespace` in headers.'],
+        reason('The lesson checklist: no naked new, const by default, override on overrides, no using namespace in headers, enum class, RAII for every resource, no C casts. Lines 0, 2 and 5 break it; lines 1, 3 and 4 follow it.')),
     ],
   },
 ];

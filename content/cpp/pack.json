@@ -483,7 +483,7 @@
         {
           "kind": "explain",
           "title": "Arrays and C strings",
-          "text": "A C array is a fixed number of values side by side. It does not store its length, and indexing past the end is not checked: that is undefined behaviour (anything may happen; on this runner it often looks fine). Passed to a function, an array turns into a pointer to its first element and the length is lost. A C string is a `char` array whose last element is a zero byte, `'\\0'`. `strlen` counts up to that zero byte; `sizeof` gives the size of the whole array, which includes it. `\"hi\"` occupies 3 bytes: h, i, `'\\0'`.",
+          "text": "A C array is a fixed number of values side by side. It does not store its length, and indexing past the end is not checked: that is undefined behaviour (anything may happen; on this runner it often looks fine). Passed to a function, an array turns into a pointer to its first element and the length is lost. A C string is a `char` array whose last element is a zero byte, `'\\0'`. `strlen` counts up to that zero byte; `sizeof` gives the size of the whole array, which includes it. `\"hi\"` occupies 3 bytes: h, i, `'\\0'`. In `printf`, `%d` prints an `int` and `%zu` a size; `const char*` is a pointer to characters you may read but not change.",
           "code": "#include <cstdio>\n#include <cstring>\nint main() {\n  int a[3] = {10, 20, 30};\n  char s[] = \"hi\";\n  std::printf(\"%d %zu %zu\\n\", *(a + 1), sizeof s, std::strlen(s));\n}",
           "run": {
             "std": "c++23",
@@ -579,7 +579,8 @@
         "cpp-s1-compile-model-d",
         "cpp-s1-compile-model-e",
         "cpp-s1-compile-model-f",
-        "cpp-s1-compile-model-g"
+        "cpp-s1-compile-model-g",
+        "cpp-s1-compile-model-h"
       ],
       "run": {
         "std": "c++23",
@@ -662,6 +663,17 @@
           }
         },
         {
+          "kind": "explain",
+          "title": "Declare in the header, define in a .cpp",
+          "text": "A header may declare a member function and leave out its body: `void add(int k);`. One `.cpp` file then holds the definition, written outside the class as `void Counter::add(int k) { ... }`, where `Counter::` says which class it belongs to. To read a class you find the declaration in the header and the body in the `.cpp` by searching for `Counter::add`. Inside the class body a function written in full is defined there and is implicitly `inline`. Below, one file shows both halves.",
+          "code": "#include <iostream>\n// counter.hpp\nstruct Counter {\n  int n = 0;\n  void add(int k);\n  int get() const { return n; }\n};\n// counter.cpp\nvoid Counter::add(int k) { n += k; }\n// main.cpp\nint main() {\n  Counter c;\n  c.add(3);\n  std::cout << c.get() << '\\n';\n}",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "3\n"
+          }
+        },
+        {
           "kind": "watch",
           "text": "Watch the call `geo::half(5)`: the name is looked up inside `geo`, the argument 5 becomes a `double`, and the function returns half of it. It prints `2.5`.",
           "run": {
@@ -715,7 +727,8 @@
         "cpp-s1-streams-c",
         "cpp-s1-streams-d",
         "cpp-s1-streams-e",
-        "cpp-s1-streams-f"
+        "cpp-s1-streams-f",
+        "cpp-s1-streams-g"
       ],
       "run": {
         "std": "c++23",
@@ -738,12 +751,12 @@
         {
           "kind": "explain",
           "title": "cout, << and no format strings",
-          "text": "In C you pick `%d` or `%s` to match each argument. A C++ stream picks the output code from the argument's type. `std::cout << x` writes `x` and returns the stream itself, so the calls chain left to right. `std::cerr` writes to the error stream. `'\\n'` ends a line. Streams show a `bool` as 1 or 0 unless you insert `std::boolalpha`. C++23 adds `std::print(\"{}\\n\", x)` (header `<print>`), a format-string form like `printf` but type-checked; this track uses streams.",
-          "code": "#include <iostream>\nint main() {\n  int n = 3;\n  double d = 2.5;\n  std::cout << \"n=\" << n << \" d=\" << d << ' ' << true << '\\n';\n  std::cout << std::boolalpha << true << '\\n';\n}",
+          "text": "In C you pick `%d` or `%s` to match each argument. A C++ stream picks the output code from the argument's type. `std::cout << x` writes `x` and returns the stream itself, so the calls chain left to right. `std::cerr` writes to the error stream. `'\\n'` ends a line. Streams show a `bool` as 1 or 0 unless you insert `std::boolalpha`. For `printf`-style layout, `<iomanip>` gives `std::fixed` and `std::setprecision(2)` (two decimals), `std::setw(5)` (width 5) and `std::hex`. C++23 adds `std::print(\"{}\\n\", x)` (header `<print>`), a format-string form like `printf` but type-checked; this track uses streams.",
+          "code": "#include <iomanip>\n#include <iostream>\nint main() {\n  int n = 3;\n  double d = 2.5;\n  std::cout << \"n=\" << n << \" d=\" << d << ' ' << true << '\\n';\n  std::cout << std::boolalpha << true << '\\n';\n  std::cout << std::fixed << std::setprecision(2) << d << '\\n';\n}",
           "run": {
             "std": "c++23",
             "exit": 0,
-            "stdout": "n=3 d=2.5 1\ntrue\n"
+            "stdout": "n=3 d=2.5 1\ntrue\n2.50\n"
           }
         },
         {
@@ -869,7 +882,7 @@
         {
           "kind": "explain",
           "title": "A string is a value",
-          "text": "`std::string` owns its characters and grows as needed; no `char` buffer, no `strcpy`, no length bookkeeping. Copying makes a new string, `+` and `+=` join, `==` and `<` compare contents (not addresses), and `size()` is the length without the terminator. Coming from C: `char*` pointing at text becomes `std::string`; there is no `strlen`, no `strcat`, and no overflow to guard.",
+          "text": "`std::string` owns its characters and grows as needed; no `char` buffer, no `strcpy`, no length bookkeeping. Copying makes a new string, `+` and `+=` join, `==` and `<` compare contents (not addresses), and `size()` is the length without the terminator. `+` needs a `std::string` on at least one side: `\"a\" + \"b\"` does not compile, because both are `const char[]`, while `std::string(\"a\") + \"b\"` does. Coming from C: `char*` pointing at text becomes `std::string`; there is no `strlen`, no `strcat`, and no overflow to guard.",
           "code": "#include <iostream>\n#include <string>\nint main() {\n  std::string s = \"abc\";\n  std::string t = s;\n  t[0] = 'X';\n  s += t;\n  std::cout << s << ' ' << t << ' ' << (s == \"abcXbc\") << ' ' << s.size() << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -880,7 +893,7 @@
         {
           "kind": "explain",
           "title": "find, npos and substr",
-          "text": "`s.find(x)` returns the index of the first match, or the special value `std::string::npos` when there is none. `npos` is the largest `size_t` (an unsigned type), so test with `== std::string::npos`, never `< 0`. `s.substr(pos, len)` returns a new string from `pos` of at most `len` characters; with no `len` it runs to the end. This is the C++ way to split `key=value`.",
+          "text": "`s.find(x)` returns the index of the first match, or the special value `std::string::npos` when there is none. `npos` is the largest `size_t` (an unsigned type), so test with `== std::string::npos`, never `< 0`. `s.substr(pos, len)` returns a new string from `pos` of at most `len` characters; with no `len` it runs to the end. This is the C++ way to split `key=value`. `s.erase(pos, n)` and `s.insert(pos, text)` edit in place.",
           "code": "#include <iostream>\n#include <string>\nint main() {\n  std::string s = \"key=value\";\n  std::size_t pos = s.find('=');\n  std::cout << s.substr(0, pos) << ' ' << s.substr(pos + 1) << '\\n';\n  std::cout << (s.find('#') == std::string::npos) << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -919,6 +932,17 @@
             "std": "c++23",
             "exit": 0,
             "stdout": "5 2 5\n42! 1 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Reading text with a cursor (recursive descent)",
+          "text": "A parser reads text with a cursor: an index `pos` that only moves forward. Recursive descent writes one function per grammar rule, and a rule first calls the rule that binds tighter. Below, `expr` is terms joined by `+`, `term` is factors joined by `*`, and `factor` is a digit or a bracketed `expr`. Because `term` runs inside `expr`, `*` wins over `+` with no extra code, and brackets recurse. Each function consumes what it recognises and leaves `pos` on the next character, so an error can report where. Real parsers also skip spaces and report errors.",
+          "code": "#include <iostream>\n#include <string>\nstd::string s = \"2+3*(4+1)\";\nstd::size_t pos = 0;\nint expr();\nint factor() {\n  if (s[pos] == '(') { ++pos; int v = expr(); ++pos; return v; }\n  return s[pos++] - '0';\n}\nint term() {\n  int v = factor();\n  while (pos < s.size() && s[pos] == '*') { ++pos; v *= factor(); }\n  return v;\n}\nint expr() {\n  int v = term();\n  while (pos < s.size() && s[pos] == '+') { ++pos; v += term(); }\n  return v;\n}\nint main() { std::cout << expr() << '\\n'; }",
+          "run": {
+            "std": "c++23",
+            "exit": 0,
+            "stdout": "17\n"
           }
         },
         {
@@ -999,7 +1023,7 @@
         {
           "kind": "explain",
           "title": "vector: the array that grows",
-          "text": "`std::vector<T>` owns a heap array and its length, and grows when you add. It replaces the C pattern of `malloc` plus a count plus `realloc`, and it frees itself. `push_back(x)` appends, `size()` counts, `v[i]` reads an element, and a range-for, `for (int x : v)`, visits each one. A plain `int x` is a copy of the element; `int& x` makes `x` another name for the element (the next lesson explains references).",
+          "text": "`std::vector<T>` (`<int>` names the element type; Chapter 5 explains the mechanism) owns a heap array and its length, and grows when you add. It replaces the C pattern of `malloc` plus a count plus `realloc`, and it frees itself. `push_back(x)` appends, `size()` counts, `v[i]` reads an element, and a range-for, `for (int x : v)`, visits each one. A plain `int x` is a copy of the element; `int& x` makes `x` another name for the element (the next lesson explains references).",
           "code": "#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v = {5, 6};\n  v.push_back(v[0] + v[1]);\n  for (int x : v) std::cout << x << ' ';\n  std::cout << \"size \" << v.size() << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -1010,7 +1034,7 @@
         {
           "kind": "explain",
           "title": "size, capacity and reserve",
-          "text": "`size()` is how many elements you have; `capacity()` is how many fit before the vector must move to a bigger block. When the block is full, `push_back` allocates a larger one, copies or moves everything, and frees the old one; how much bigger is up to the library, so never print capacity numbers. `reserve(n)` raises the capacity up front and does not change the size. Do it when you know the count, to avoid repeated moves.",
+          "text": "`size()` is how many elements you have; `capacity()` is how many fit before the vector must move to a bigger block. When the block is full, `push_back` allocates a larger one, copies or moves everything, and frees the old one; how much bigger is up to the library, so never print capacity numbers. `reserve(n)` raises the capacity up front and does not change the size. Do it when you know the count, to avoid repeated moves. `v.resize(n)` changes the size itself: it adds zeros (for `int`) or drops the extras. `v.at(i)` is the checked `[]`, `v.clear()` empties the vector and `v.swap(w)` trades contents with `w`.",
           "code": "#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v;\n  v.reserve(10);\n  std::cout << v.size() << ' ' << (v.capacity() >= 10) << '\\n';\n  for (int i = 0; i < 10; i++) v.push_back(i);\n  std::cout << v.size() << ' ' << (v.capacity() >= v.size()) << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -1277,7 +1301,7 @@
         {
           "kind": "explain",
           "title": "Braces refuse narrowing",
-          "text": "A narrowing conversion can lose information, such as `double` to `int`. With `=` it compiles silently (3.5 becomes 3). With braces it is an error, which makes `{}` the safer way to initialise. In the example, line 3 does not compile; `int ok = 3.5;` on line 2 does. Constants that fit are allowed: `unsigned char u{200};` is fine, `unsigned char u{-1};` is not.",
+          "text": "A narrowing conversion can lose information, such as `double` to `int`. With `=` a constant such as 3.5 compiles with a clang warning, and a variable compiles silently (3.5 becomes 3 either way). With braces it is an error, which makes `{}` the safer way to initialise. In the example, line 3 does not compile; `int ok = 3.5;` on line 2 does. Constants that fit are allowed: `unsigned char u{200};` is fine, `unsigned char u{-1};` is not.",
           "code": "int main() {\n  int ok = 3.5;\n  int bad{3.5};\n  return ok + bad;\n}",
           "run": {
             "std": "c++23",
@@ -1335,7 +1359,7 @@
         {
           "kind": "explain",
           "title": "Structured bindings (C++17)",
-          "text": "A structured binding splits a pair, a struct or an array into named parts: `auto [a, b] = p;`. The names are copies unless you write `auto& [a, b] = p;`, which makes them aliases for the parts. Fields are bound in declaration order. You will read `for (const auto& [key, value] : map)` constantly in real code (Chapter 4 covers maps).",
+          "text": "A structured binding splits a pair (`std::pair` holds two values), a struct or an array into named parts: `auto [a, b] = p;`. The names are copies unless you write `auto& [a, b] = p;`, which makes them aliases for the parts. Fields are bound in declaration order. You will read `for (const auto& [key, value] : map)` constantly in real code (Chapter 4 covers maps).",
           "code": "#include <iostream>\n#include <string>\n#include <utility>\nint main() {\n  std::pair<int, std::string> p{1, \"one\"};\n  auto [n, name] = p;\n  n = 50;\n  auto& [m, label] = p;\n  m = 2;\n  std::cout << n << ' ' << name << ' ' << p.first << ' ' << label << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -1444,7 +1468,7 @@
         {
           "kind": "explain",
           "title": "Default member values and = default",
-          "text": "A member can carry its starting value in the class, as in `int hp_ = 100;`. A constructor that does not mention `hp_` uses it, and one that does overrides it. If you declare no constructor, the compiler writes a default one; as soon as you declare any, it does not. `Unit() = default;` asks for the compiler's version back, so a class can have both a no-argument constructor and others.",
+          "text": "A member can carry its starting value in the class, as in `int hp_ = 100;`. A constructor that does not mention `hp_` uses it, and one that does overrides it. If you declare no constructor, the compiler writes a default one; as soon as you declare any, it does not. `Unit() = default;` asks for the compiler's version back, so a class can have both a no-argument constructor and others. A constructor may also delegate to another, as in `Unit() : Unit(100) {}`; a plain `int` member with no value is left uninitialised (garbage).",
           "code": "#include <iostream>\nclass Unit {\n public:\n  Unit() = default;\n  Unit(int hp) : hp_(hp) {}\n  int hp() { return hp_; }\n private:\n  int hp_ = 100;\n};\nint main() {\n  Unit a;\n  Unit b(5);\n  std::cout << a.hp() << ' ' << b.hp() << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -1703,7 +1727,7 @@
         {
           "kind": "explain",
           "title": "A class that owns memory",
-          "text": "RAII, resource acquisition is initialisation, ties a resource to an object's lifetime: the constructor acquires it, the destructor releases it. `new int[n]()` allocates `n` zeroed ints (C++'s `malloc`), and `delete[]` frees an array (its `free`). The class below holds the only raw pointer, and its destructor holds the only `delete[]`. Copying it would give two owners and a double free, so the copy operations are deleted (Chapter 2 shows how to copy properly).",
+          "text": "RAII, resource acquisition is initialisation, ties a resource to an object's lifetime: the constructor acquires it, the destructor releases it. `new int[n]()` allocates `n` zeroed ints (C++'s `malloc`), and `delete[]` frees an array (its `free`); memory from `new[]` needs `delete[]`, and plain `delete` on it is undefined behaviour. The class below holds the only raw pointer, and its destructor holds the only `delete[]`. Copying it would give two owners and a double free, so the copy operations are deleted (Chapter 2 shows how to copy properly).",
           "code": "#include <iostream>\nclass Buffer {\n public:\n  explicit Buffer(std::size_t n) : p_(new int[n]()) { std::cout << \"alloc\\n\"; }\n  ~Buffer() { delete[] p_; std::cout << \"free\\n\"; }\n  Buffer(const Buffer&) = delete;\n  Buffer& operator=(const Buffer&) = delete;\n  int& at(std::size_t i) { return p_[i]; }\n private:\n  int* p_;\n};\nint main() {\n  Buffer b(3);\n  b.at(1) = 5;\n  std::cout << b.at(0) + b.at(1) << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -1830,7 +1854,7 @@
         {
           "kind": "explain",
           "title": "Same name, different parameters",
-          "text": "Functions may share a name if their parameter lists differ. The compiler chooses at compile time by ranking how each argument matches: an exact match is best, then a promotion (`char` or `short` to `int`, `float` to `double`), then any other conversion (`int` to `double`, `int` to `long`). The best overall match wins; the return type plays no part. A non-template function also beats a template that matches equally well (templates come in Chapter 5).",
+          "text": "Functions may share a name if their parameter lists differ. The compiler chooses at compile time by ranking how each argument matches: an exact match is best, then a promotion (`bool`, `char` or `short` to `int`, `float` to `double`), then any other conversion (`int` to `double`, `int` to `long`). The best overall match wins; the return type plays no part. A non-template function also beats a template that matches equally well (templates come in Chapter 5).",
           "code": "#include <iostream>\nvoid put(int) { std::cout << \"int \"; }\nvoid put(long) { std::cout << \"long \"; }\nvoid put(const char*) { std::cout << \"text \"; }\nvoid put(bool) { std::cout << \"bool \"; }\nint main() {\n  put(1);\n  put(1L);\n  put(\"hi\");\n  put(true);\n  put('c');\n  std::cout << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -1923,7 +1947,7 @@
         },
         {
           "kind": "gotcha",
-          "text": "When in doubt about an overload, check the ranking: an argument that matches nothing exactly may be ambiguous, and a deleted overload that wins is still a compile error. Prefer a non-member `==` when you want `5 == money` to work, because a member needs your type on the left. Older code wrote `operator<` and `operator==` by hand, and `operator void*` or `operator!` for truth tests."
+          "text": "When in doubt about an overload, check the ranking: an argument that matches nothing exactly may be ambiguous, and a deleted overload that wins is still a compile error. Make `+` a non-member when `5 + money` must work, because a member needs your type on the left. C++20 rewrites `==` and `<=>`, so a member `==` already accepts `5 == money` when the constructor is not `explicit`. Older code wrote `operator<` and `operator==` by hand, and `operator void*` or `operator!` for truth tests."
         },
         {
           "kind": "recap",
@@ -2011,7 +2035,7 @@
         {
           "kind": "explain",
           "title": "Signed and unsigned",
-          "text": "When a signed and an unsigned `int` meet, the signed one is converted to unsigned: `-1` becomes the largest value, and `-1 + 1u` wraps to 0. Unsigned arithmetic is defined to wrap around (modulo 2 to the power of the width), so an `unsigned char` holding 250 plus 10 becomes 4. Signed overflow is undefined behaviour, a difference worth remembering. Integer division truncates toward zero, and `%` takes its sign from the left operand: `-7 / 2` is -3 and `-7 % 2` is -1. The `-Wconversion` flag warns about silent narrowing; this runner does not enable it.",
+          "text": "When a signed and an unsigned `int` (or two integer types of the same size) meet, the signed one is converted to unsigned; a wider signed type such as `long long` wins instead: `-1` becomes the largest value, and `-1 + 1u` wraps to 0. Unsigned arithmetic is defined to wrap around (modulo 2 to the power of the width), so an `unsigned char` holding 250 plus 10 becomes 4. Signed overflow is undefined behaviour, a difference worth remembering. Integer division truncates toward zero, and `%` takes its sign from the left operand: `-7 / 2` is -3 and `-7 % 2` is -1. The `-Wconversion` flag warns about silent narrowing; this runner does not enable it.",
           "code": "#include <iostream>\nint main() {\n  int a = -1;\n  unsigned b = 1;\n  unsigned char c = 250;\n  c += 10;\n  std::cout << a + b << ' ' << static_cast<int>(c) << ' ';\n  std::cout << -7 / 2 << ' ' << -7 % 2 << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -2239,8 +2263,8 @@
         {
           "kind": "explain",
           "title": "Moving: steal instead of copy",
-          "text": "Copying a big owner is expensive. A move constructor `T(T&&)` takes the contents of an object that is about to be thrown away: it copies the pointer and leaves the source empty. `T&&` is an rvalue reference, which binds to temporaries and to objects marked with `std::move`. The source stays a valid object whose destructor still runs, so a move must leave it destructible: `std::exchange(x, y)` sets `x` to `y` and returns the old `x`, which makes this a one-liner.",
-          "code": "#include <iostream>\n#include <utility>\nclass Cell {\n public:\n  explicit Cell(int v) : p_(new int(v)) {}\n  Cell(Cell&& o) noexcept : p_(std::exchange(o.p_, nullptr)) {}\n  ~Cell() { delete p_; }\n  bool empty() const { return p_ == nullptr; }\n private:\n  int* p_;\n};\nint main() {\n  Cell a(4);\n  Cell b = std::move(a);\n  std::cout << a.empty() << ' ' << b.empty() << '\\n';\n}",
+          "text": "Copying a big owner is expensive. A move constructor `T(T&&)` takes the contents of an object that is about to be thrown away: it copies the pointer and leaves the source empty. `T&&` is an rvalue reference, which binds to temporaries and to objects marked with `std::move`. The source stays a valid object whose destructor still runs, so a move must leave it destructible: `std::exchange(x, y)` sets `x` to `y` and returns the old `x`, which makes this a one-liner. Move assignment must first free what the target owns; `this != &o` guards `x = std::move(x)`.",
+          "code": "#include <iostream>\n#include <utility>\nclass Cell {\n public:\n  explicit Cell(int v) : p_(new int(v)) {}\n  Cell(Cell&& o) noexcept : p_(std::exchange(o.p_, nullptr)) {}\n  Cell& operator=(Cell&& o) noexcept {\n    if (this != &o) { delete p_; p_ = std::exchange(o.p_, nullptr); }\n    return *this;\n  }\n  ~Cell() { delete p_; }\n  bool empty() const { return p_ == nullptr; }\n private:\n  int* p_;\n};\nint main() {\n  Cell a(4);\n  Cell b = std::move(a);\n  std::cout << a.empty() << ' ' << b.empty() << '\\n';\n}",
           "run": {
             "std": "c++23",
             "exit": 0,
@@ -2261,7 +2285,7 @@
         {
           "kind": "explain",
           "title": "Move assignment and noexcept",
-          "text": "Move assignment `T& operator=(T&&)` does the same for an existing object. Mark both move operations `noexcept`, a promise that they do not throw (Chapter 3 covers it fully). The standard library checks that promise: when a `std::vector` grows it relocates its elements, and in a normal build it moves them only if the move is `noexcept`, otherwise it copies so a failure cannot lose data. This runner has exceptions off, so libc++ moves both types below; the trait `is_nothrow_move_constructible_v` is what the library asks.",
+          "text": "Move assignment `T& operator=(T&&)` does the same for an existing object. Mark both move operations `noexcept`, a promise that they do not throw (Chapter 3 covers it fully). The standard library checks that promise: when a `std::vector` grows it relocates its elements, and in a normal build it moves them only if the move is `noexcept`, otherwise it copies so a failure cannot lose data. This runner has exceptions off, so libc++ moves both types below (a normal build would show `b-copy` instead of `b-move`); the trait `is_nothrow_move_constructible_v` is what the library asks.",
           "code": "#include <iostream>\n#include <type_traits>\n#include <vector>\nstruct A { A() {} A(A&&) noexcept {} };\nstruct B {\n  B() {}\n  B(const B&) { std::cout << \"b-copy \"; }\n  B(B&&) { std::cout << \"b-move \"; }\n};\nint main() {\n  std::cout << std::is_nothrow_move_constructible_v<A>;\n  std::cout << std::is_nothrow_move_constructible_v<B> << ' ';\n  std::vector<B> v;\n  v.reserve(1);\n  v.emplace_back();\n  v.emplace_back();\n  std::cout << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -2283,7 +2307,7 @@
         {
           "kind": "explain",
           "title": "Returning, eliding and sink parameters",
-          "text": "Return a local by name (`return t;`) and the compiler already treats it as movable; `return std::move(t);` is worse, because it blocks the optimisation that builds the result in place (clang warns). Since C++17, returning a temporary, `return T();`, is guaranteed to copy and move nothing. A sink parameter takes its argument by value because the function keeps it: callers pass a copy, a move or a temporary, and the function moves from it once, on its last use.",
+          "text": "Return a local by name (`return t;`) and the compiler already treats it as movable; `return std::move(t);` is worse, because it blocks the optimisation that builds the result in place (clang warns). Since C++17, any temporary that initialises an object, as in `return T();`, `T e = T();` or `keep(v, fresh())`, is built in place with no copy or move. A sink parameter takes its argument by value because the function keeps it: callers pass a copy, a move or a temporary, and the function moves from it once, on its last use.",
           "code": "#include <iostream>\n#include <utility>\n#include <vector>\nstruct T {\n  T() {}\n  T(const T&) { std::cout << \"copy \"; }\n  T(T&&) { std::cout << \"move \"; }\n};\nT fresh() { return T(); }\nvoid keep(std::vector<T>& v, T t) { v.push_back(std::move(t)); }\nint main() {\n  std::vector<T> v;\n  v.reserve(4);\n  T a;\n  keep(v, a);\n  keep(v, fresh());\n  std::cout << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -2696,7 +2720,7 @@
         {
           "kind": "explain",
           "title": "Access defaults, final and several bases",
-          "text": "`struct` inherits publicly by default; `class` inherits privately, so the sample's conversion at line 5 fails. Always write `public`. `final` after a class name forbids deriving from it. A class may list several bases, `class C : public A, public B`: bases are built in the order listed. If two bases share a common base, `C` holds two copies unless that base is inherited `virtual`. Treat multiple inheritance as reading-level: one real base plus pure interfaces is the safe shape.",
+          "text": "`struct` inherits publicly by default; `class` inherits privately, so the sample's conversion at line 5 fails. Always write `public`. `final` after a class name forbids deriving from it. Inside a derived class `Base::describe()` calls the base version, and `using Base::Base;` inherits its constructors. A class may list several bases, `class C : public A, public B`: bases are built in the order listed. If two bases share a common base, `C` holds two copies unless that base is inherited `virtual`. Treat multiple inheritance as reading-level: one real base plus pure interfaces is the safe shape.",
           "code": "struct Animal {};\nclass Dog : Animal {};\nint main() {\n  Dog d;\n  Animal& a = d;\n}",
           "run": {
             "std": "c++23",
@@ -2831,7 +2855,7 @@
         {
           "kind": "explain",
           "title": "Virtual destructors",
-          "text": "Deleting a derived object through a base pointer, which is what a `unique_ptr<Base>` does, runs only the base destructor unless the destructor is `virtual`: undefined behaviour, not run here. The rule: a class meant to be a polymorphic base gets a public virtual destructor (`virtual ~Base() = default;` costs nothing). With one, deletion runs the derived destructor first and then the base's.",
+          "text": "Deleting a derived object through a base pointer, which is what a `unique_ptr<Base>` does, runs only the base destructor unless the destructor is `virtual`: undefined behaviour, not run here. The rule: a class meant to be a polymorphic base gets a public virtual destructor (`virtual ~Base() = default;` costs one vptr per object). With one, deletion runs the derived destructor first and then the base's.",
           "code": "#include <iostream>\n#include <memory>\nstruct Base {\n  virtual ~Base() { std::cout << \"~Base \"; }\n};\nstruct Derived : Base {\n  ~Derived() override { std::cout << \"~Derived \"; }\n};\nint main() {\n  std::unique_ptr<Base> p = std::make_unique<Derived>();\n  std::cout << \"bye \";\n}",
           "run": {
             "std": "c++23",
@@ -2864,7 +2888,7 @@
         {
           "kind": "explain",
           "title": "The vtable: the C function-pointer table, built for you",
-          "text": "In C you wrote a struct of function pointers by hand and each object pointed to its table. C++ does the same behind `virtual`: every object of a class with virtual functions carries a hidden pointer (the vptr) to a per-class table of function pointers (the vtable), and a virtual call loads that pointer, indexes the table and calls. That is why such objects are a pointer larger, and why `final` on a class or function lets the compiler skip the lookup. The layout is up to the platform's ABI, not the language.",
+          "text": "In C you wrote a struct of function pointers by hand (`const char* (*sound)();` is a pointer to a function returning `const char*`) and each object pointed to its table. C++ does the same behind `virtual`: every object of a class with virtual functions carries a hidden pointer (the vptr) to a per-class table of function pointers (the vtable), and a virtual call loads that pointer, indexes the table and calls. That is why such objects are a pointer larger, and why `final` on a class or function lets the compiler skip the lookup. The layout is up to the platform's ABI, not the language.",
           "code": "#include <iostream>\nstruct Ops { const char* (*sound)(); };\nconst char* woof() { return \"woof\"; }\nconst char* meow() { return \"meow\"; }\nstruct Pet { const Ops* ops; };\nconst char* speak(const Pet& p) { return p.ops->sound(); }\nint main() {\n  Ops dogOps{woof}, catOps{meow};\n  Pet d{&dogOps}, c{&catOps};\n  std::cout << speak(d) << ' ' << speak(c) << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -2951,7 +2975,7 @@
         {
           "kind": "explain",
           "title": "Exceptions: what they are (not run here)",
-          "text": "An exception moves an error up the call stack. `throw std::runtime_error(\"bad\");` throws an object, by value; control leaves each function in turn, running the destructors of its locals (stack unwinding), until a `try` block has a matching `catch`. Handlers are tried in order, the first match wins, so list derived types first; catch by `const&`. `catch (...)` matches anything, and a bare `throw;` rethrows. No match: `std::terminate`. Standard types such as `std::out_of_range` derive from `std::exception`, with `what()`. This runner compiles with exceptions off, so lines 3 and 4 fail to compile.",
+          "text": "An exception moves an error up the call stack. `throw std::runtime_error(\"bad\");` throws an object, by value; control leaves each function in turn, running the destructors of its locals (stack unwinding), until a `try` block has a matching `catch`. Handlers are tried in order and the first match wins, so list derived types first; catch by `const&`. `catch (...)` matches anything, a bare `throw;` rethrows, and no match means `std::terminate`. `std::exception` has `what()`; derive your own: `struct ParseError : std::runtime_error { using std::runtime_error::runtime_error; };`. Exceptions are off here, so lines 3 and 4 fail to compile.",
           "code": "#include <stdexcept>\nint main() {\n  try {\n    throw std::runtime_error(\"bad input\");\n  } catch (const std::exception& e) {\n    return 1;\n  }\n}",
           "run": {
             "std": "c++23",
@@ -2986,7 +3010,7 @@
         {
           "kind": "explain",
           "title": "Error codes and out-parameters",
-          "text": "The oldest way: a function returns a status and passes the result back through a reference. The caller must remember to look. An `enum class` gives the codes names, and `[[nodiscard]]` (C++17) makes the compiler warn when a caller ignores the returned status. C functions use the same shape with `-1` and `errno`. Weakness: nothing in the type shows that `out` is garbage after an error.",
+          "text": "The oldest way: a function returns a status and passes the result back through a reference. The caller must remember to look. An `enum class` gives the codes names (a plain `enum` counts from 0, so its first name is 0, which is false in `if (status)`: compare with `== Status::ok`), and `[[nodiscard]]` (C++17) makes the compiler warn when a caller ignores the returned status. C functions use the same shape with `-1` and `errno`. Weakness: nothing in the type shows that `out` is garbage after an error. (`for (int n : {40, 500, -1})` visits each value in the braced list.)",
           "code": "#include <iostream>\nenum class Err { ok, negative, too_big };\n[[nodiscard]] Err half(int n, int& out) {\n  if (n < 0) return Err::negative;\n  if (n > 100) return Err::too_big;\n  out = n / 2;\n  return Err::ok;\n}\nint main() {\n  int r = 0;\n  for (int n : {40, 500, -1}) {\n    if (half(n, r) == Err::ok) std::cout << r << ' ';\n    else std::cout << \"err \";\n  }\n  std::cout << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -3019,7 +3043,7 @@
         {
           "kind": "explain",
           "title": "Choosing, and what style guides say",
-          "text": "A broken precondition (the caller's bug): `assert`. Failure that is normal and needs no reason: `optional`. Failure with a reason: `std::expected` or a status code (C APIs, `[[nodiscard]]`). A rare, truly exceptional failure in code that allows exceptions: `throw`. The Google C++ style guide does not use exceptions, for practical reasons about existing code; LLVM's coding standard uses neither exceptions nor RTTI. Other projects use them freely, so you must be able to read both. Code compiled with `-fno-exceptions` ignores none of this: it just never catches.",
+          "text": "A broken precondition (the caller's bug): `assert`. Failure that is normal and needs no reason: `optional`. Failure with a reason: `std::expected` or a status code (C APIs, `[[nodiscard]]`). A rare, truly exceptional failure in code that allows exceptions: `throw`. The Google C++ style guide does not use exceptions, for practical reasons about existing code; LLVM's coding standard uses neither exceptions nor RTTI. Other projects use them freely, so you must be able to read both. Code built with `-fno-exceptions` cannot contain `try`, `catch` or `throw`; the library calls `abort` instead.",
           "code": "#include <cassert>\n#include <iostream>\nint pick(const int* a, int n, int i) {\n  assert(i >= 0 && i < n);\n  return a[i];\n}\nint main() {\n  int a[3] = {5, 6, 7};\n  std::cout << pick(a, 3, 2) << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -3081,7 +3105,9 @@
         "cpp-s1-exception-safety-c",
         "cpp-s1-exception-safety-d",
         "cpp-s1-exception-safety-e",
-        "cpp-s1-exception-safety-f"
+        "cpp-s1-exception-safety-f",
+        "cpp-s1-exception-safety-g",
+        "cpp-s1-exception-safety-h"
       ],
       "run": {
         "std": "c++23",
@@ -3202,7 +3228,7 @@
       "id": "cpp-lesson-containers",
       "conceptId": "cpp-containers",
       "mentalModel": "map and set keep unique keys sorted; unordered_* are hash tables with unspecified order, so sort before printing. m[key] inserts a default value, while find, count and contains do not. insert keeps the old value, insert_or_assign overwrites, try_emplace builds only for new keys. Trees never move elements; a rehash invalidates unordered iterators but not references; vector growth invalidates everything. Start with vector.",
-      "snippet": "#include <iostream>\n#include <map>\n#include <string>\nint main() {\n  std::map<std::string, int> stock;\n  stock[\"pear\"] = 4;\n  if (stock[\"plum\"] > 0) std::cout << \"have plum\\n\";\n  std::cout << stock.size() << '\\n';\n}",
+      "snippet": "#include <iostream>\n#include <map>\n#include <unordered_map>\nint main() {\n  std::unordered_map<int, int> um{{1, 100}};\n  int& ref = um[1];\n  for (int i = 2; i < 500; ++i) um[i] = i;\n  std::map<int, int> m{{1, 1}, {2, 2}, {3, 3}, {4, 4}};\n  for (auto it = m.begin(); it != m.end();) {\n    if (it->first % 2 == 0) it = m.erase(it);\n    else ++it;\n  }\n  std::cout << ref << ' ' << m.size() << '\\n';\n}",
       "gotcha": "Do not test for a key with `if (m[key])`: it inserts the key. Use contains, find or count, and never depend on the iteration order of an unordered container.",
       "questionIds": [
         "cpp-s1-containers-a",
@@ -3217,7 +3243,7 @@
       "run": {
         "std": "c++23",
         "exit": 0,
-        "stdout": "2\n"
+        "stdout": "100 2\n"
       },
       "steps": [
         {
@@ -3290,7 +3316,7 @@
         {
           "kind": "explain",
           "title": "Invalidation, and what is inside",
-          "text": "`map` and `set` are balanced trees with one heap node per element; `unordered_*` is an array of buckets pointing at nodes. Hence inserting into a tree invalidates nothing, erasing invalidates only the erased element, and a rehash of an unordered container invalidates its iterators but not references to elements. A `vector` that grows invalidates everything. To erase while looping, use `it = m.erase(it)`; C++20 `std::erase_if(m, pred)` does the loop for you.",
+          "text": "`map` and `set` are balanced trees with one heap node per element; `unordered_*` is an array of buckets pointing at nodes. Hence inserting into a tree invalidates nothing, erasing invalidates only the erased element, and a rehash of an unordered container invalidates its iterators but not references to elements. A `vector` that grows invalidates everything. `list` and `forward_list` never move elements: `splice` and `insert` invalidate nothing, and `erase` only the erased element. To erase while looping, use `it = m.erase(it)`; C++20 `std::erase_if(m, pred)` does the loop for you.",
           "code": "#include <iostream>\n#include <map>\n#include <unordered_map>\nint main() {\n  std::unordered_map<int, int> um{{1, 100}};\n  int& ref = um[1];\n  for (int i = 2; i < 500; ++i) um[i] = i;\n  std::map<int, int> m{{1, 1}, {2, 2}, {3, 3}, {4, 4}};\n  for (auto it = m.begin(); it != m.end();) {\n    if (it->first % 2 == 0) it = m.erase(it);\n    else ++it;\n  }\n  std::cout << ref << ' ' << m.size() << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -3304,7 +3330,7 @@
           "run": {
             "std": "c++23",
             "exit": 0,
-            "stdout": "2\n"
+            "stdout": "100 2\n"
           }
         },
         {
@@ -3642,7 +3668,8 @@
         "cpp-s1-algorithms-d",
         "cpp-s1-algorithms-e",
         "cpp-s1-algorithms-f",
-        "cpp-s1-algorithms-g"
+        "cpp-s1-algorithms-g",
+        "cpp-s1-algorithms-h"
       ],
       "run": {
         "std": "c++23",
@@ -3828,7 +3855,7 @@
         {
           "kind": "explain",
           "title": "visit, the overloaded helper and monostate",
-          "text": "`std::visit(visitor, v)` calls the visitor with whatever the variant holds, and the compiler requires a case for every alternative. The usual visitor is a set of lambdas glued by the `overloaded` helper below (the second line, a deduction guide, is only needed before C++20). `std::monostate` is a do-nothing type: use it as the first alternative to mean empty. JSON libraries define their value type as a variant like this.",
+          "text": "`std::visit(visitor, v)` calls the visitor with whatever the variant holds, and the compiler requires a case for every alternative. The usual visitor is a set of lambdas glued by the `overloaded` helper below (copy this helper; Chapter 5 explains its syntax; the second line, a deduction guide, is only needed before C++20). `std::monostate` is a do-nothing type: use it as the first alternative to mean empty. JSON libraries define their value type as a variant like this.",
           "code": "#include <iostream>\n#include <string>\n#include <variant>\ntemplate <class... Ts> struct overloaded : Ts... { using Ts::operator()...; };\ntemplate <class... Ts> overloaded(Ts...) -> overloaded<Ts...>;\nusing Value = std::variant<std::monostate, int, std::string>;\nstd::string show(const Value& v) {\n  return std::visit(overloaded{\n    [](std::monostate) { return std::string(\"null\"); },\n    [](int i) { return std::to_string(i); },\n    [](const std::string& s) { return \"'\" + s + \"'\"; }}, v);\n}\nint main() {\n  Value a, b = 42, c = std::string(\"x\");\n  std::cout << show(a) << ' ' << show(b) << ' ' << show(c) << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -3850,12 +3877,12 @@
         {
           "kind": "explain",
           "title": "Formatting values: std::format and std::print",
-          "text": "`std::format(\"{} {}\", a, b)` (C++20, `<format>`) builds a `std::string`: each `{}` takes the next argument, `{0}` picks by position, and after a colon come the format specs: `>6` right-aligns in 6 columns, `<6` left, `^6` centres, `.2f` is two decimals, `#x` hex, `08` zero-pads. A `bool` shows as the word true or false. C++23 adds the functions std::print and std::println (header `<print>`), which write straight to stdout. A wrong literal format string is a compile error, unlike `printf`.",
-          "code": "#include <format>\n#include <iostream>\n#include <print>\n#include <string>\nint main() {\n  std::string s = std::format(\"{} has {} items, total {:.2f}\", \"cart\", 3, 7.5);\n  std::cout << s << '\\n';\n  std::print(\"{:>6}|{:<6}|{:^6}|\\n\", \"r\", \"l\", \"c\");\n  std::println(\"{0} {1} {0}\", 'a', true);\n  std::cout << std::format(\"{:#x} {:08.3f} {:+}\", 255, 3.14159, 5) << '\\n';\n}",
+          "text": "`std::format(\"{} {}\", a, b)` (C++20, `<format>`) builds a `std::string`: each `{}` takes the next argument, `{0}` picks by position, and after a colon come the format specs: `>6` right-aligns in 6 columns, `<6` left, `^6` centres, `.2f` is two decimals, `#x` hex, `08` zero-pads. A `bool` shows as the word true or false. C++23 adds the functions std::print and std::println (header `<print>`), which write straight to stdout. To parse a number without exceptions, `std::from_chars(first, last, n)` (`<charconv>`) returns `{ptr, ec}`: success is `ec == std::errc{}`, and `ptr` shows where parsing stopped.",
+          "code": "#include <charconv>\n#include <format>\n#include <iostream>\n#include <print>\n#include <string>\nint main() {\n  std::string s = std::format(\"{} has {} items, total {:.2f}\", \"cart\", 3, 7.5);\n  std::cout << s << '\\n';\n  std::print(\"{:>6}|{:<6}|{:^6}|\\n\", \"r\", \"l\", \"c\");\n  std::println(\"{0} {1} {0}\", 'a', true);\n  std::cout << std::format(\"{:#x} {:08.3f} {:+}\", 255, 3.14159, 5) << '\\n';\n  int n = 0;\n  const char* t = \"42x\";\n  auto r = std::from_chars(t, t + 3, n);\n  std::cout << n << ' ' << (r.ec == std::errc{}) << ' ' << *r.ptr << '\\n';\n}",
           "run": {
             "std": "c++23",
             "exit": 0,
-            "stdout": "cart has 3 items, total 7.50\n     r|l     |  c   |\na true a\n0xff 0003.142 +5\n"
+            "stdout": "cart has 3 items, total 7.50\n     r|l     |  c   |\na true a\n0xff 0003.142 +5\n42 1 x\n"
           }
         },
         {
@@ -4096,7 +4123,7 @@
         {
           "kind": "explain",
           "title": "How T is deduced from T, T& and T&&",
-          "text": "The parameter's shape decides what `T` becomes. `T x` (by value) drops `const` and references, so a `const int` argument gives `T = int`. `T& x` keeps `const`: `T = const int`. `T&& x` is a forwarding reference: an lvalue argument gives `T = int&`, an rvalue gives `T = int`. Below, each line prints 1 when `T` came out as shown. Arrays decay to pointers for by-value parameters.",
+          "text": "The parameter's shape decides what `T` becomes. `T x` (by value) drops `const` and references, so a `const int` argument gives `T = int`. `T& x` keeps `const`: `T = const int`. `T&& x` is a forwarding reference: an lvalue argument gives `T = int&`, an rvalue gives `T = int`. Below, each line prints 1 when `T` came out as shown. `const T&` also gives `T` without `const`. Arrays decay to pointers for by-value parameters; a string literal is a `const char[3]`, so `T*` given `\"hi\"` gives `T = const char`.",
           "code": "#include <iostream>\n#include <type_traits>\ntemplate <class T> void f(T) { std::cout << std::is_same_v<T, int>; }\ntemplate <class T> void g(T&) { std::cout << std::is_same_v<T, const int>; }\ntemplate <class T> void h(T&&) { std::cout << std::is_same_v<T, int&>; }\nint main() {\n  const int c = 1;\n  int i = 2;\n  f(c);\n  g(c);\n  h(i);\n  h(3);\n  std::cout << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -4181,8 +4208,8 @@
           "url": "https://en.cppreference.com/w/cpp/language/adl"
         },
         {
-          "title": "C++ Core Guidelines: T.40: use function objects to pass operations to algorithms",
-          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#t40-use-function-objects-to-pass-operations-to-algorithms"
+          "title": "C++ Core Guidelines: T.1: use templates to raise the level of abstraction of code",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#t1-use-templates-to-raise-the-level-of-abstraction-of-code"
         }
       ]
     },
@@ -4244,7 +4271,7 @@
         {
           "kind": "explain",
           "title": "Deducing class template arguments, and defaults",
-          "text": "CTAD (class template argument deduction, C++17) lets you leave out the arguments when a constructor shows them: `std::vector v{1, 2, 3}` is a `vector<int>`, `std::pair p{1, 'a'}` a `pair<int, char>`, `std::array a{4.5, 5.5}` an `array<double, 2>`. A template parameter may have a default, `template <class T, int N = 4>`, used when you write `Buf<char>`. Older code spells everything out or calls helpers such as `std::make_pair`.",
+          "text": "CTAD (class template argument deduction, C++17) lets you leave out the arguments when a constructor shows them (C++20 also deduces a plain struct with no constructor, an aggregate, from the values in braces): `std::vector v{1, 2, 3}` is a `vector<int>`, `std::pair p{1, 'a'}` a `pair<int, char>`, `std::array a{4.5, 5.5}` an `array<double, 2>`. A template parameter may have a default, `template <class T, int N = 4>`, used when you write `Buf<char>`. Older code spells everything out or calls helpers such as `std::make_pair`.",
           "code": "#include <array>\n#include <iostream>\n#include <type_traits>\n#include <utility>\n#include <vector>\ntemplate <class T, int N = 4> struct Buf { T data[N]; };\nint main() {\n  std::vector v{1, 2, 3};\n  std::pair p{1, 'a'};\n  std::array a{4.5, 5.5};\n  Buf<char> b;\n  std::cout << std::is_same_v<decltype(v), std::vector<int>> << p.second << a.size() << sizeof(b) << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -4267,7 +4294,7 @@
           "kind": "explain",
           "title": "Reading a header-only container",
           "text": "A container in a header is a class template with raw storage: `T* data_`, a size and a capacity, nested names such as `using iterator = T*;`, and `begin()`/`end()` returning pointers, which is all range-for needs. `push_back` reallocates when full (copy to a bigger array, delete the old one), so every iterator and reference into the old array is invalid afterwards. This sketch owns memory but omits copying; a real container declares the rule-of-five members, or copies would delete one array twice.",
-          "code": "#include <iostream>\ntemplate <class T> struct Vec {\n  using iterator = T*;\n  T* data_ = nullptr; size_t size_ = 0, cap_ = 0;\n  ~Vec() { delete[] data_; }\n  void push_back(const T& x) {\n    if (size_ == cap_) {\n      T* nd = new T[cap_ = cap_ ? cap_ * 2 : 2];\n      for (size_t i = 0; i < size_; ++i) nd[i] = data_[i];\n      delete[] data_; data_ = nd;\n    }\n    data_[size_++] = x;\n  }\n  iterator begin() { return data_; }\n  iterator end() { return data_ + size_; }\n};\nint main() { Vec<int> v; for (int i = 1; i <= 3; ++i) v.push_back(i); for (int x : v) std::cout << x << '\\n'; }",
+          "code": "#include <iostream>\ntemplate <class T> struct Vec {\n  using iterator = T*;\n  T* data_ = nullptr; std::size_t size_ = 0, cap_ = 0;\n  ~Vec() { delete[] data_; }\n  void push_back(const T& x) {\n    if (size_ == cap_) {\n      T* nd = new T[cap_ = cap_ ? cap_ * 2 : 2];\n      for (std::size_t i = 0; i < size_; ++i) nd[i] = data_[i];\n      delete[] data_; data_ = nd;\n    }\n    data_[size_++] = x;\n  }\n  iterator begin() { return data_; }\n  iterator end() { return data_ + size_; }\n};\nint main() { Vec<int> v; for (int i = 1; i <= 3; ++i) v.push_back(i); for (int x : v) std::cout << x << '\\n'; }",
           "run": {
             "std": "c++23",
             "exit": 0,
@@ -4900,7 +4927,8 @@
         "cpp-s1-headers-odr-c",
         "cpp-s1-headers-odr-d",
         "cpp-s1-headers-odr-e",
-        "cpp-s1-headers-odr-f"
+        "cpp-s1-headers-odr-f",
+        "cpp-s1-headers-odr-g"
       ],
       "run": {
         "std": "c++23",
@@ -5046,7 +5074,8 @@
         "cpp-s1-cmake-b",
         "cpp-s1-cmake-c",
         "cpp-s1-cmake-d",
-        "cpp-s1-cmake-e"
+        "cpp-s1-cmake-e",
+        "cpp-s1-cmake-f"
       ],
       "run": {
         "std": "c++23",
@@ -5111,7 +5140,7 @@
         },
         {
           "kind": "watch",
-          "text": "Watch what links to what: `app` links `greet` privately, so nothing links `app`; `greet`'s public include directory still reaches `app`'s compile. The C++ side builds `greet.cpp` and `main.cpp` together and the output is hello.",
+          "text": "Watch what links to what: `app` links `greet` privately, so nothing links `app`; `greet`'s public include directory still reaches `app`'s compile. The sample below is one C++ file and prints `app`; the CMake file only decides how such files are built.",
           "run": {
             "std": "c++23",
             "exit": 0,
@@ -5163,7 +5192,8 @@
         "cpp-s1-tooling-c",
         "cpp-s1-tooling-d",
         "cpp-s1-tooling-e",
-        "cpp-s1-tooling-f"
+        "cpp-s1-tooling-f",
+        "cpp-s1-tooling-g"
       ],
       "run": {
         "std": "c++23",
@@ -5211,7 +5241,7 @@
         {
           "kind": "explain",
           "title": "Reading a compiler error",
-          "text": "Start at the first error, not the last: later ones are often fallout. The message gives `file:line:column: error: text`. Learn the common texts. \"no matching function for call\": nothing fits the arguments; read the \"candidate\" notes. \"cannot bind non-const lvalue reference\": a temporary went to `T&`. \"discards qualifiers\" or \"is not marked const\": a non-`const` member was called on a `const` object (line 8 below). \"use of deleted function\", \"incomplete type\", \"undefined symbol\" (a linker error: declared, never defined).",
+          "text": "Start at the first error, not the last: later ones are often fallout. The message gives `file:line:column: error: text`. Learn the common texts. \"no matching function for call\": nothing fits the arguments; read the \"candidate\" notes. \"cannot bind non-const lvalue reference\": a temporary went to `T&`. \"discards qualifiers\" or \"is not marked const\": a non-`const` member was called on a `const` object (line 8 below). \"use of deleted function\", \"incomplete type\", \"undefined symbol\" (GNU ld says \"undefined reference to\"; a linker error: declared, never defined).",
           "code": "struct Counter {\n  int n = 0;\n  void inc() { ++n; }\n  int get() const { return n; }\n};\nint main() {\n  const Counter c;\n  c.inc();\n  return c.get();\n}",
           "run": {
             "std": "c++23",
@@ -5314,7 +5344,8 @@
         "cpp-s1-object-model-d",
         "cpp-s1-object-model-e",
         "cpp-s1-object-model-f",
-        "cpp-s1-object-model-g"
+        "cpp-s1-object-model-g",
+        "cpp-s1-object-model-h"
       ],
       "run": {
         "std": "c++23",
@@ -5381,7 +5412,7 @@
         {
           "kind": "explain",
           "title": "Object lifetime and placement new",
-          "text": "An object's lifetime begins when its initialisation completes and ends when its destructor starts. Static, thread, automatic and dynamic are the four storage durations. `malloc` gives storage but creates no object (for most types); `new` does both. Placement new builds an object in storage you provide, and you must call the destructor yourself (`std::destroy_at`). C++20 `std::construct_at` is the checked spelling. `std::launder` returns a usable pointer when you reuse storage of an object that has `const` or reference members. `new[]` needs `delete[]`.",
+          "text": "An object's lifetime begins when its initialisation completes and ends when its destructor starts. Static, thread, automatic and dynamic are the four storage durations. `malloc` gives storage but creates no object (for most types); `new` does both. Placement new builds an object in storage you provide, and you must call the destructor yourself (`std::destroy_at`). C++20 `std::construct_at` is the checked spelling. `std::launder` returns a usable pointer when the old one cannot be reused: a base-class subobject was replaced, or you only hold a pointer to the bytes the object was built in (`const` members no longer need it since C++20). `new[]` needs `delete[]`.",
           "code": "#include <iostream>\n#include <memory>\n#include <new>\n#include <string>\nint main() {\n  alignas(std::string) unsigned char buf[sizeof(std::string)];\n  std::string* p = ::new (buf) std::string(\"hello\");\n  std::cout << *p << p->size() << '\\n';\n  std::destroy_at(p);\n}",
           "run": {
             "std": "c++23",
@@ -5478,7 +5509,7 @@
         {
           "kind": "explain",
           "title": "Aliasing, type punning and <bit>",
-          "text": "Strict aliasing: reading an object through a pointer of an unrelated type is undefined behaviour, so the compiler may assume two pointers of different types never overlap. `*reinterpret_cast<std::uint32_t*>(&f)` is such a read. The legal ways to look at bytes are `char`, `unsigned char` or `std::byte` access, `std::memcpy`, and C++20 `std::bit_cast`. `<bit>` (C++20) also gives `popcount`, `countl_zero`, `has_single_bit` and `std::endian` for byte order.",
+          "text": "Strict aliasing: reading an object through a pointer of an unrelated type is undefined behaviour, so the compiler may assume two pointers of different types never overlap. `*reinterpret_cast<std::uint32_t*>(&f)` is such a read. The legal ways to look at bytes are `char`, `unsigned char` or `std::byte` access, `std::memcpy`, and C++20 `std::bit_cast`. `<bit>` (C++20) also gives `popcount`, `countl_zero`, `countr_zero`, `bit_width`, `bit_ceil` (next power of two), `rotl`/`rotr`, `has_single_bit` and `std::endian` for byte order.",
           "code": "#include <bit>\n#include <cstdint>\n#include <iostream>\nint main() {\n  std::cout << std::hex << std::bit_cast<std::uint32_t>(1.0f) << std::dec << ' ';\n  std::cout << std::popcount(0xF0u) << ' ' << std::countl_zero(1u) << ' ';\n  std::cout << std::has_single_bit(64u) << ' ' << (std::endian::native == std::endian::little) << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -5489,7 +5520,7 @@
         {
           "kind": "explain",
           "title": "What the optimiser assumes",
-          "text": "The as-if rule lets the compiler change a program in any way that keeps its observable behaviour: output and `volatile` accesses. So `-O2` must print what `-O0` prints, only faster; the sample below is built with `-O2`. Undefined behaviour widens this licence: the compiler may assume it never happens, so `x + 1 > x` for `int` may become `true`, and a null check after a dereference may be dropped. `volatile` means every access counts, so it is not removed, but it is not thread synchronisation. C++23 `std::unreachable()` promises the compiler a point is never reached.",
+          "text": "The as-if rule lets the compiler change a program in any way that keeps its observable behaviour: output and `volatile` accesses. So `-O2` must print what `-O0` prints, only faster; the recorded run of the sample below used `-O2`. Undefined behaviour widens this licence: the compiler may assume it never happens, so `x + 1 > x` for `int` may become `true`, and a null check after a dereference may be dropped. `volatile` means every access counts, so it is not removed, but it is not thread synchronisation. C++23 `std::unreachable()` promises the compiler a point is never reached.",
           "code": "#include <iostream>\nint main() {\n  unsigned long long sum = 0;\n  for (unsigned i = 1; i <= 100000; ++i) sum += i;\n  volatile int v = 7;\n  v = v + 1;\n  std::cout << sum << ' ' << v << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -5601,7 +5632,7 @@
         {
           "kind": "explain",
           "title": "RAII for locks",
-          "text": "A lock that is released by hand is released too late when an early `return` or exception skips the line. The guard class below locks in its constructor and unlocks in its destructor; `std::lock_guard` and `std::scoped_lock` are the standard versions. It runs here because one thread can lock an uncontended mutex. Always name the guard: `std::scoped_lock(m);` without a name is a temporary that unlocks at once.",
+          "text": "A lock that is released by hand is released too late when an early `return` or exception skips the line. The guard class below locks in its constructor and unlocks in its destructor; `std::lock_guard` and `std::scoped_lock` are the standard versions. It runs here because one thread can lock an uncontended mutex. Always name the guard: `std::scoped_lock(m);` is read as a declaration of a variable called `m`, so it fails to compile or locks nothing, and `std::scoped_lock{m};` is a temporary that unlocks at once.",
           "code": "#include <iostream>\n#include <mutex>\nstruct Guard {\n  explicit Guard(std::mutex& m) : m_(m) { m_.lock(); std::cout << \"lock \"; }\n  ~Guard() { m_.unlock(); std::cout << \"unlock \"; }\n  std::mutex& m_;\n};\nint main() {\n  std::mutex m;\n  { Guard g(m); std::cout << \"work \"; }\n  { std::lock_guard<std::mutex> g(m); std::cout << \"again \"; }\n  bool free = m.try_lock();\n  m.unlock();\n  std::cout << free << '\\n';\n}",
           "run": {
             "std": "c++23",
@@ -5690,7 +5721,8 @@
         "cpp-s1-modern-b",
         "cpp-s1-modern-c",
         "cpp-s1-modern-d",
-        "cpp-s1-modern-e"
+        "cpp-s1-modern-e",
+        "cpp-s1-modern-f"
       ],
       "run": {
         "std": "c++23",
@@ -6065,6 +6097,28 @@
       "difficulty": 4
     },
     {
+      "id": "cpp-s1-compile-model-h",
+      "conceptIds": [
+        "cpp-compile-model"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A project has three files, shown below with their names as comments. Which file holds the body of `Stack::push`?\n```cpp\n// stack.hpp\nstruct Stack {\n  int top = 0;\n  void push(int v);\n  int size() const { return top; }\n};\n// stack.cpp\n#include \"stack.hpp\"\nvoid Stack::push(int v) { top += v; }\n// main.cpp\n#include \"stack.hpp\"\nint main() {\n  Stack s;\n  s.push(2);\n}\n```",
+      "choices": [
+        "stack.hpp",
+        "stack.cpp",
+        "main.cpp",
+        "None of them: `push` has no body"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "A body written outside the class names the class before the function name."
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "cpp-s1-streams-a",
       "conceptIds": [
         "cpp-streams"
@@ -6173,6 +6227,28 @@
       },
       "hints": [
         "Think about when the end-of-file flag becomes true."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-streams-g",
+      "conceptIds": [
+        "cpp-streams"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The standard input holds the text `3 4 x 5`. What does this program, which sums with a loop on `std::cin >> x`, print?\n```cpp\n#include <iostream>\nint main() {\n  int x = 0, sum = 0;\n  while (std::cin >> x) sum += x;\n  std::cout << sum << '\\n';\n}\n```",
+      "choices": [
+        "12",
+        "7",
+        "Nothing: it loops forever on the `x`",
+        "0"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "What happens to the stream at the `x`, and what does the loop condition do with a failed stream?"
       ],
       "difficulty": 4
     },
@@ -7202,11 +7278,12 @@
       "prompt": "The program should print `1,2 3,4`, but it does not compile. Which line is wrong?\n```cpp\n#include <iostream>\nstruct P { int x; int y; };\nvoid operator<<(std::ostream& os, const P& p) { os << p.x << ',' << p.y; }\nint main() {\n  P a{1, 2}, b{3, 4};\n  std::cout << a << ' ' << b << '\\n';\n}\n```",
       "answerKey": {
         "lines": [
-          3
+          3,
+          6
         ]
       },
       "hints": [
-        "After `std::cout << a`, what is left to the right of the next `<<`?"
+        "After `std::cout << a`, what is left to the right of the next `<<`? The compiler reports line 6, but the declaration it complains about is on line 3."
       ],
       "difficulty": 4
     },
@@ -7547,14 +7624,14 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "After the move, the old connection must report that it is closed, so the program should print `0 1`. Which line is wrong?\n```cpp\n#include <iostream>\n#include <utility>\nclass Conn {\n public:\n  explicit Conn(int fd) : fd_(fd) {}\n  Conn(Conn&& o) noexcept : fd_(o.fd_) {}\n  bool open() const { return fd_ != -1; }\n private:\n  int fd_;\n};\nint main() {\n  Conn a(3);\n  Conn b = std::move(a);\n  std::cout << a.open() << ' ' << b.open() << '\\n';\n}\n```",
+      "prompt": "After `b = std::move(a)` every `Res` should have been destroyed, so the program should print `0`, but it prints `1`. Which line is wrong?\n```cpp\n#include <iostream>\n#include <utility>\nint live = 0;\nstruct Res { Res() { ++live; } ~Res() { --live; } };\nclass Holder {\n public:\n  Holder() : p_(new Res) {}\n  Holder& operator=(Holder&& o) noexcept {\n    p_ = o.p_;\n    o.p_ = nullptr;\n    return *this;\n  }\n  ~Holder() { delete p_; }\n private:\n  Res* p_;\n};\nint main() {\n  { Holder a, b; b = std::move(a); }\n  std::cout << live << '\\n';\n}\n```",
       "answerKey": {
         "lines": [
-          6
+          9
         ]
       },
       "hints": [
-        "The move constructor copies the number but leaves it in the source."
+        "What did `b` own before the assignment, and who frees it now?"
       ],
       "difficulty": 4
     },
@@ -7853,15 +7930,11 @@
         "cpp-lifetime"
       ],
       "stage": 1,
-      "type": "spot_error",
-      "prompt": "The loop should remove every even number, so the program should print `1`. Which line is wrong?\n```cpp\n#include <iostream>\n#include <vector>\nint main() {\n  std::vector<int> v = {2, 4, 6, 1};\n  auto it = v.begin();\n  while (it != v.end()) {\n    if (*it % 2 == 0) it = v.erase(it);\n    ++it;\n  }\n  for (int x : v) std::cout << x << ' ';\n  std::cout << '\\n';\n}\n```",
-      "answerKey": {
-        "lines": [
-          8
-        ]
-      },
+      "type": "predict_output",
+      "prompt": "A temporary bound to a `const` reference lives as long as the reference; others die at the end of their statement. What does this program print?\n```cpp\n#include <iostream>\nstruct Tag {\n  explicit Tag(char c) : c_(c) { std::cout << '+' << c_ << ' '; }\n  ~Tag() { std::cout << '-' << c_ << ' '; }\n  char c_;\n};\nTag make(char c) { return Tag(c); }\nint main() {\n  Tag a('a');\n  make('b');\n  const Tag& r = make('c');\n  Tag d('d');\n  std::cout << \"end \";\n}\n```",
+      "answerKey": null,
       "hints": [
-        "`erase` already returns the next element; the loop then steps past it."
+        "Locals die in reverse order of construction, and `r` keeps its temporary alive until the end of `main`."
       ],
       "difficulty": 4
     },
@@ -7871,15 +7944,19 @@
         "cpp-lifetime"
       ],
       "stage": 1,
-      "type": "spot_error",
-      "prompt": "The section guard should stay alive while the work is done, so the program should print `enter work`, `working`, `leave work`. Which line is wrong?\n```cpp\n#include <iostream>\nstruct Section {\n  explicit Section(const char* n) : n_(n) { std::cout << \"enter \" << n_ << '\\n'; }\n  ~Section() { std::cout << \"leave \" << n_ << '\\n'; }\n  const char* n_;\n};\nint main() {\n  Section(\"work\");\n  std::cout << \"working\\n\";\n}\n```",
+      "type": "mcq",
+      "prompt": "The pointer `a` was taken from `name.c_str()`, and then `name += \"chen\";` runs on the line below it. Which statement is correct?\n```cpp\nstd::string name = \"kit\";\nconst char* a = name.c_str();\nname += \"chen\";\nstd::cout << a;\n```",
+      "choices": [
+        "The pointer stays valid, because `name` is still alive",
+        "The pointer may be invalid, because modifying the string can invalidate pointers from `c_str()`",
+        "The pointer is invalid at once, because `c_str()` returns a temporary copy",
+        "The pointer is valid until the end of the statement that called `c_str()`"
+      ],
       "answerKey": {
-        "lines": [
-          8
-        ]
+        "correct": 1
       },
       "hints": [
-        "An unnamed temporary is destroyed at the end of its statement."
+        "The lesson says a borrowed pointer is valid while the owner lives and is unchanged."
       ],
       "difficulty": 4
     },
@@ -8393,6 +8470,50 @@
       "difficulty": 4
     },
     {
+      "id": "cpp-s1-exception-safety-g",
+      "conceptIds": [
+        "cpp-exception-safety"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Reading only (exceptions are off here). `ParseError` derives from `std::runtime_error`. In a build that allows exceptions, what does the `throw;` at the end of this handler do?\n```cpp\nvoid load() {\n  try {\n    parse();\n  } catch (const ParseError& e) {\n    log(e.what());\n    throw;\n  }\n}\n```",
+      "choices": [
+        "It throws a copy of `e`, sliced to `std::runtime_error`",
+        "It rethrows the same exception object, still a `ParseError`, to the caller of `load`",
+        "It ends the exception, because the handler already dealt with it",
+        "It calls `std::terminate`, because a handler cannot throw"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The lesson says a bare `throw;` rethrows. Does it create a new object?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-exception-safety-h",
+      "conceptIds": [
+        "cpp-exception-safety"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "In a normal build with exceptions on, a `std::vector<B>` grows past its capacity. `B` has a copy constructor and a move constructor that is not marked `noexcept`. How are the old elements moved into the new block?",
+      "choices": [
+        "With the move constructor, because moving is always cheaper",
+        "With the copy constructor, so that a throw part way can leave the old block intact",
+        "With neither: the vector hands over its block without touching the elements",
+        "The program does not compile unless the move constructor is `noexcept`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The strong guarantee needs the old elements to stay usable if something throws."
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "cpp-s1-containers-a",
       "conceptIds": [
         "cpp-containers"
@@ -8886,6 +9007,20 @@
       "difficulty": 4
     },
     {
+      "id": "cpp-s1-algorithms-h",
+      "conceptIds": [
+        "cpp-algorithms"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "`<numeric>` fills and combines, and `<chrono>` converts durations. What does this program print?\n```cpp\n#include <chrono>\n#include <iostream>\n#include <numeric>\n#include <vector>\nint main() {\n  using namespace std::chrono_literals;\n  std::vector<int> v(5);\n  std::iota(v.begin(), v.end(), 3);\n  auto t = 2500ms;\n  std::cout << v[4] << ' ' << std::lcm(4, 6) << ' ';\n  std::cout << std::chrono::duration_cast<std::chrono::seconds>(t).count() << ' ';\n  std::cout << std::accumulate(v.begin(), v.end(), 0) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`iota` writes 3, 4, 5, 6, 7, and `duration_cast` to seconds truncates."
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "cpp-s1-vocab-types-a",
       "conceptIds": [
         "cpp-vocab-types"
@@ -9004,6 +9139,7 @@
       "prompt": "Every alternative is handled, but the program should print `6` and does not compile. Which line is wrong?\n```cpp\n#include <iostream>\n#include <string>\n#include <variant>\ntemplate <class... Ts> struct overloaded : Ts... { using Ts::operator()...; };\nint main() {\n  std::variant<int, std::string> v = 3;\n  auto r = std::visit(overloaded{[](int i) { return i * 2; },\n                                 [](const std::string& s) { return s; }}, v);\n  std::cout << r << '\\n';\n}\n```",
       "answerKey": {
         "lines": [
+          7,
           8
         ]
       },
@@ -9926,6 +10062,28 @@
       "difficulty": 4
     },
     {
+      "id": "cpp-s1-headers-odr-g",
+      "conceptIds": [
+        "cpp-headers-odr"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Does this file, which gives two overloads of `add` C linkage, compile? Pick the best verdict.\n```cpp\nextern \"C\" int add(int a, int b) { return a + b; }\nextern \"C\" double add(double a, double b) { return a + b; }\nint main() {}\n```",
+      "choices": [
+        "Yes: the two functions have different parameter types",
+        "No: C has no overloading, so both would need the same unmangled name `add`",
+        "Yes, but the linker rejects it later",
+        "No: `extern \"C\"` may only be used on declarations, not definitions"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Mangling is what lets C++ keep overloads apart; what does `extern \"C\"` switch off?"
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "cpp-s1-cmake-a",
       "conceptIds": [
         "cpp-cmake"
@@ -10038,6 +10196,28 @@
         "`ctest` looks for a test file in the top-level build directory."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-cmake-f",
+      "conceptIds": [
+        "cpp-cmake"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Read this `CMakeLists.txt`. Which statement is true?\n```cpp\nadd_library(vec INTERFACE)\ntarget_include_directories(vec INTERFACE include)\ntarget_compile_definitions(vec INTERFACE VEC_CHECKS=1)\nadd_executable(app main.cpp)\ntarget_link_libraries(app PRIVATE vec)\ntarget_compile_options(app PRIVATE -Wall)\nadd_executable(tool tool.cpp)\n```",
+      "choices": [
+        "`tool.cpp` is also compiled with `VEC_CHECKS=1`",
+        "`vec` itself is compiled with `-Wall`",
+        "`main.cpp` is compiled with `include` on its include path, `VEC_CHECKS=1` and `-Wall`",
+        "`main.cpp` gets nothing from `vec`, because `app` links it as `PRIVATE`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "`PRIVATE` on the link line only says who needs `vec` to build; the `INTERFACE` lines say what its users receive."
+      ],
+      "difficulty": 4
     },
     {
       "id": "cpp-s1-tooling-a",
@@ -10163,6 +10343,34 @@
       },
       "hints": [
         "The first case expects the upper bound, 3."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-tooling-g",
+      "conceptIds": [
+        "cpp-tooling"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "In a code review, which of these lines would the lesson's checklist flag? Select all that apply.",
+      "choices": [
+        "`Widget* w = new Widget(3);` in a function body",
+        "`const auto& name = w.name();`",
+        "`int bytes = (int)len;`",
+        "`enum class Mode { Fast, Slow };`",
+        "`void draw() override;`",
+        "`using namespace std;` in `util.hpp`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          5
+        ]
+      },
+      "hints": [
+        "The checklist forbids a naked `new`, C casts, and `using namespace` in headers."
       ],
       "difficulty": 4
     },
@@ -10293,6 +10501,20 @@
       },
       "hints": [
         "Its counterpart for ending the lifetime is `std::destroy_at`."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "cpp-s1-object-model-h",
+      "conceptIds": [
+        "cpp-object-model"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The `noexcept` operator reports the specification of the call without running it. What does this program print?\n```cpp\n#include <iostream>\n#include <type_traits>\n#include <utility>\ntemplate <class T>\nvoid swap3(T& a, T& b) noexcept(std::is_nothrow_move_constructible_v<T>) {\n  T t = std::move(a); a = std::move(b); b = std::move(t);\n}\nstruct Fast { Fast() = default; Fast(Fast&&) noexcept {} Fast& operator=(Fast&&) = default; };\nstruct Slow { Slow() = default; Slow(Slow&&) noexcept(false) {} Slow& operator=(Slow&&) = default; };\nint main() {\n  int i = 1, j = 2;\n  Fast f1, f2;\n  Slow s1, s2;\n  std::cout << noexcept(swap3(i, j)) << noexcept(swap3(f1, f2)) << noexcept(swap3(s1, s2)) << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`noexcept(cond)` follows the trait of the type, so each type decides its own call."
       ],
       "difficulty": 4
     },
@@ -10461,7 +10683,7 @@
         "correct": 0
       },
       "hints": [
-        "The page for `wait` names the reason in one phrase."
+        "The lesson says why the predicate form re-checks the condition in a loop."
       ],
       "difficulty": 2
     },
@@ -10621,6 +10843,20 @@
         "It is used in the sample generator of this lesson."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "cpp-s1-modern-f",
+      "conceptIds": [
+        "cpp-modern"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Three C++23 features: a `static operator()`, a two-index subscript and an explicit object parameter. What does this program print?\n```cpp\n#include <iostream>\nstruct Mul { static int operator()(int a, int b) { return a * b; } };\nstruct Grid {\n  int d[6];\n  int& operator[](int r, int c) { return d[r * 3 + c]; }\n};\nstruct Box {\n  int w;\n  int twice(this const Box& self) { return self.w * 2; }\n};\nint main() {\n  Grid g{};\n  g[1, 2] = 5;\n  Box b{4};\n  std::cout << Mul::operator()(3, 4) << ' ' << g.d[5] << ' ' << b.twice() << ' ' << auto(7) + 1 << '\\n';\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`g[1, 2]` means row 1, column 2, which is slot 5; `auto(7)` is a copy of 7."
+      ],
+      "difficulty": 4
     },
     {
       "id": "cpp-s2-argparse-q1",
@@ -10947,7 +11183,7 @@
       ],
       "stage": 2,
       "type": "mcq",
-      "prompt": "Three items are in the inventory. A caller asks for the stock of the SKU `Z-99`, which was never added, and then reads the number of SKUs. What does the inventory report?",
+      "prompt": "Three items are in the inventory. A caller calls `quantity(\"Z-99\")` for a SKU that was never added, and then reads the number of SKUs. What does the inventory report?",
       "codeRef": {
         "repoId": "cpp-s2-inventory",
         "file": "main.cpp"
@@ -12599,7 +12835,7 @@
       "title": "The Proxy Nobody Chose",
       "art": "cloakroom-attendant",
       "text": "A service checks every config document against a shape before it uses it. The shape for the proxy setting says that `proxy` must be present and `null`, which means \"no proxy, on purpose\". A document with `\"proxy\": null` is accepted and one with `\"proxy\": 8080` is rejected, as expected. But a document that leaves the `proxy` key out altogether is also reported as valid, so the service starts without anyone having made the choice. A shape that asks for a string behaves correctly: leaving that key out is invalid.",
-      "tracePrompt": "Start at the program's entry point and end at the lookup that fetches one member of an object by its key. Name each function once, in the order the path first enters it. Leave out string, number and whitespace handling inside the parser, and the error message building.",
+      "tracePrompt": "Start at the program's entry point and end at the lookup that fetches one member of an object by its key. Name each function once, in the order the path first enters it. Leave out the header's inline overload of `parse`, the token reader and the literal helper, string, number and whitespace handling inside the parser, and the error message building.",
       "hints": [
         "Compare the shape that expects a null member with the shape that expects a string. Only one of them accepts a missing key.",
         "The check asks the object for each member and compares only the kind of the answer. Think about what that lookup hands back when the key is not in the object.",
@@ -12734,7 +12970,7 @@
       "title": "The Value That Copied Itself Away",
       "art": "trunk-conjurer",
       "text": "A small program keeps a handle that announces every copy, move and destruction inside a variant. It then assigns the variant to itself, first by copy and then by move, the kind of thing that happens when code does `a = list[i]` and `list[i]` happens to be `a`. After either assignment the handle should be exactly as it was. Instead the log shows the handle being dropped in the middle of the assignment, and the variant then reports that it holds no value at all, although nothing was removed on purpose. At the end of `main` the handle is never dropped a second time, because the variant is empty. Assigning one variant to a different variant works fine.",
-      "tracePrompt": "Start at the program's entry point and follow the copy self-assignment until the handle is dropped. Name each function once, in the order the path first enters it. Leave out the code that builds the variants and the printing.",
+      "tracePrompt": "Start at the program's entry point and follow the copy self-assignment until the helper that should copy the value has run. Name each function once, in the order the path first enters it. Leave out the code that builds the variants and the printing.",
       "hints": [
         "Compare the self-assignment with an assignment between two different variants. What does the assignment do first, and which object does it read second?",
         "On the copy path the stored value is destroyed before the new one is copied in. Ask what the source of the copy is when both sides are the same object.",
@@ -12792,7 +13028,7 @@
         },
         {
           "id": "rc2",
-          "point": "When the right-hand side is the variant itself, the source has already been destroyed by then, so the copy or move reads an object whose lifetime has ended.",
+          "point": "When the right-hand side is the variant itself, the source has already been destroyed and marked invalid by then, so the copy finds no alternative to copy (or reads an object whose lifetime has ended).",
           "weight": 3
         },
         {
@@ -12951,7 +13187,7 @@
       "lookFor": [
         "How `--name=value` and `--name value` reach the same code, and which variable holds the value in each case.",
         "What the `string_view` fields of `Option` point into, and who owns that memory.",
-        "What `parse_int` checks after `from_chars`, and what it does not check.",
+        "Read `parse_int` and the call to `from_chars` inside it.",
         "Each `return std::unexpected(...)` and which error it reports."
       ]
     },
@@ -12981,7 +13217,7 @@
       "lookFor": [
         "What each lambda in `main.cpp` captures, and by value or by reference.",
         "Where each handler object lives after `subscribe` returns.",
-        "What `std::remove_if` guarantees about the vector, and which function finishes the job in the standard idiom.",
+        "Read the `std::remove_if` call in the code that removes a handler.",
         "Why `publish` can be a const member function while it calls handlers."
       ]
     },
@@ -13009,9 +13245,9 @@
         "cpp-references"
       ],
       "lookFor": [
-        "Which accessors hand back a copy, which hand back a pointer into the map, and which can be called on a const object.",
+        "The return type and `const` qualifier of each accessor in `inventory.hpp`.",
         "Every place the map is searched, and whether it uses `find` or `operator[]`.",
-        "What `remove` does to the entry when the stock reaches exactly zero."
+        "Read `remove` in `inventory.cpp`, including the code after it changes a count."
       ]
     },
     "cpp-s2-ringbuf": {
@@ -13068,7 +13304,7 @@
         "What every `string_view` returned by `split_words` points into, and what happens to them when `top_words` returns.",
         "What order the map iterates in, and how that decides the order of equal counts after `stable_sort`.",
         "What the lambda compares, and what happens for two entries with the same count.",
-        "How the result is cut down to n entries."
+        "Read the last lines of `top_words`."
       ]
     },
     "cpp-s3-exprcalc": {
@@ -13118,9 +13354,9 @@
       ],
       "lookFor": [
         "Read `CMakeLists.txt` and `parser.hpp` first: the targets, and the grammar in the comment.",
-        "Which parser function calls which, and how precedence and associativity of `^` and unary minus come from that call order.",
+        "Each rule in the grammar comment is one function in `parser.cpp`: a rule first calls the rule that binds tighter, and the parser keeps one position that only moves forward through the tokens.",
         "Who owns each node, and how ownership moves when a binary node is built.",
-        "What `ScopedBinding` records in its constructor and what its destructor is meant to do.",
+        "Read `ScopedBinding` in `env.hpp` and the place where `let` creates one.",
         "How an error from deep inside travels back to `main` without exceptions."
       ]
     },
@@ -13168,7 +13404,7 @@
       "lookFor": [
         "Read `CMakeLists.txt` first: what is the library, what is the executable, and which source files does each take.",
         "Which functions return views and which return owned strings, and what each view points into.",
-        "What state `parse` carries from one line to the next, and which line kinds change it.",
+        "The local variables of `parse` that live across the loop over lines.",
         "How each kind of invalid line is reported, and what `parse` does after reporting it."
       ]
     },
@@ -13249,7 +13485,7 @@
       ],
       "lookFor": [
         "Which container owns each entry, and what the other container stores about it.",
-        "Which operations on the list keep the iterators in the map valid.",
+        "How the map and the list refer to each other, and the list operations the cache calls.",
         "What a Pin changes when it is created, moved and destroyed, and what a moved-from Pin does.",
         "Why the copy operations of the cache are deleted.",
         "What `CMakeLists.txt` compiles, and why the template has no source file."
@@ -13286,9 +13522,9 @@
         "cpp-headers-odr"
       ],
       "lookFor": [
-        "Where an element is created and where it ends, and which members own the raw storage.",
-        "Which special member functions the class defines, and what each does when the other vector is itself.",
-        "The two places that move elements to a new block, and whether they treat a throwing move the same way.",
+        "Where an element is created and where it ends (the `uninitialized_*` algorithms construct elements into raw storage and `std::destroy` ends them), and which members own that storage.",
+        "Read the body of each special member function the class defines.",
+        "Read both places that move elements to a new block.",
         "Why `grow_and_emplace` builds the new element first.",
         "How `CMakeLists.txt` describes a library with no source files."
       ]
