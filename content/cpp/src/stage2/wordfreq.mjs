@@ -44,7 +44,7 @@ export default {
     {
       key: 'q2',
       type: 'short_answer',
-      concepts: ['cpp-string', 'cpp-vector'],
+      concepts: ['cpp-string'],
       file: 'words.cpp',
       prompt: 'How many words does the splitter find in the text `don\'t stop-me now`? Answer with a number.',
       answerKey: { accept: ['4'], match: 'exact' },
@@ -59,7 +59,7 @@ export default {
     {
       key: 'q3',
       type: 'click_line',
-      concepts: ['cpp-vector', 'cpp-vocab-types'],
+      concepts: ['cpp-vocab-types'],
       file: 'words.hpp',
       prompt: 'Asking for the top ten words of a text with only two different words returns ten entries, eight of them empty with a count of zero. Click the line that causes it.',
       answerKey: { file: 'words.cpp', range: [48, 48] },
@@ -96,7 +96,7 @@ export default {
     {
       key: 'q5',
       type: 'mcq',
-      concepts: ['cpp-lifetime', 'cpp-string'],
+      concepts: ['cpp-string'],
       file: 'words.hpp',
       prompt: 'A caller passes a temporary `std::string` to the counting function and keeps the returned vector after the temporary is destroyed. What is true about the words in the result?',
       choices: [

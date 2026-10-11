@@ -30,7 +30,7 @@ export default {
     {
       key: 'q1',
       type: 'short_answer',
-      concepts: ['c-arrays', 'c-integers'],
+      concepts: ['c-integers', 'c-bits'],
       file: 'main.c',
       prompt: 'Read `main.c` and the push logic. What number does the last line, beginning `oldest=`, print?',
       answerKey: { accept: ['130'], match: 'number' },
@@ -41,7 +41,7 @@ export default {
     {
       key: 'q2',
       type: 'mcq',
-      concepts: ['c-bits', 'c-preprocessor'],
+      concepts: ['c-bits'],
       file: 'ring.h',
       prompt: 'Why does the header demand that the capacity be a power of two?',
       choices: [
@@ -86,7 +86,7 @@ export default {
     {
       key: 'q4',
       type: 'click_line',
-      concepts: ['c-arrays', 'c-integers'],
+      concepts: ['c-integers', 'c-bits'],
       file: 'main.c',
       prompt: 'The length printed by `main.c` is larger than the number of slots, and the oldest value has been overwritten. Click the line in the queue implementation that lets one push too many through.',
       answerKey: { file: 'ring.c', range: [15, 15] },
@@ -100,7 +100,7 @@ export default {
     {
       key: 'q5',
       type: 'ordered_trace',
-      concepts: ['c-functions', 'c-structs'],
+      concepts: ['c-structs'],
       file: 'main.c',
       prompt: 'Start at the entry point and list every function this repo defines that runs, once each, in the order each first starts running.',
       answerKey: { steps: [{ file: 'main.c', name: 'main' }, { file: 'ring.c', name: 'ring_init' }, { file: 'ring.c', name: 'ring_push' }, { file: 'ring.c', name: 'ring_len' }, { file: 'ring.c', name: 'ring_pop' }, { file: 'ring.c', name: 'ring_at' }] },

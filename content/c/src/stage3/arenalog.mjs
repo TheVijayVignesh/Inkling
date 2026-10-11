@@ -40,7 +40,7 @@ export default {
     {
       key: 'q1',
       type: 'ordered_trace',
-      concepts: ['c-allocators', 'c-functions', 'c-headers-tu'],
+      concepts: ['c-allocators', 'c-headers-tu'],
       file: 'main.c',
       prompt: 'List the functions defined in `mem.c` that run for the default program, once each, in the order each first starts.',
       answerKey: {
@@ -78,7 +78,7 @@ export default {
     {
       key: 'q2',
       type: 'click_line',
-      concepts: ['c-errors', 'c-memory-bugs', 'c-allocators'],
+      concepts: ['c-errors', 'c-memory-bugs', 'c-allocators', 'c-preprocessor'],
       file: 'main.c',
       prompt:
         'Build the program with `-DALLOC_FAIL_AT=4`, so that its fourth allocation fails. The report cannot open, and the last line says `live allocations: 1`. Click the line, in the file that opens the report, that leaves the allocation behind.',
@@ -93,7 +93,7 @@ export default {
     {
       key: 'q3',
       type: 'mcq',
-      concepts: ['c-allocators', 'c-bits', 'c-tools'],
+      concepts: ['c-allocators', 'c-tools'],
       file: 'proposed.patch',
       prompt: 'Apply `proposed.patch` to `mem.c`, build `test.c` against it and run the tests. What happens?',
       choices: [
@@ -113,7 +113,7 @@ export default {
     {
       key: 'q4',
       type: 'short_answer',
-      concepts: ['c-allocators', 'c-integers'],
+      concepts: ['c-allocators'],
       file: 'main.c',
       prompt: 'The table line printed by `main.c` ends with `arena N of 128 bytes`. What is N? Work it out from the row labels and the arena code.',
       answerKey: { accept: ['17'], match: 'number' },

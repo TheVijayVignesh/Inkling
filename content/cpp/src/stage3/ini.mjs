@@ -151,7 +151,7 @@ export default {
     {
       key: 'q6',
       type: 'free_text',
-      concepts: ['cpp-cmake', 'cpp-headers-odr', 'cpp-string'],
+      concepts: ['cpp-string'],
       file: 'ini.hpp',
       task: 'codebase-summary',
       prompt: 'Summarise this project for a new teammate: how it is built, how the files depend on each other, how bad input is handled, and which functions return views and which return owned strings.',

@@ -37,7 +37,7 @@ export default {
     {
       key: 'q1',
       type: 'ordered_trace',
-      concepts: ['cpp-class-templates', 'cpp-object-model'],
+      concepts: ['cpp-class-templates'],
       file: 'main.cpp',
       prompt: 'List the functions that start in the first part of the scenario, in the order each first starts: the entry point, the two levels that append an element, the function that grows when full, the raw allocator, the capacity-reserving function that the copy needs, the function that moves elements to a bigger block, and the function that steals or moves another vector\'s contents.',
       answerKey: { steps: [{ file: 'main.cpp', name: 'main' }, { file: 'small_vector.hpp', name: 'push_back' }, { file: 'small_vector.hpp', name: 'emplace_back' }, { file: 'small_vector.hpp', name: 'grow_and_emplace' }, { file: 'small_vector.hpp', name: 'allocate' }, { file: 'small_vector.hpp', name: 'reserve' }, { file: 'small_vector.hpp', name: 'relocate' }, { file: 'small_vector.hpp', name: 'take' }] },
@@ -64,7 +64,7 @@ export default {
     {
       key: 'q2',
       type: 'click_line',
-      concepts: ['cpp-move', 'cpp-exception-safety'],
+      concepts: ['cpp-move'],
       file: 'main.cpp',
       prompt: 'An element type has a move constructor that is not noexcept, and a copy constructor. When a vector of it is asked for more room with an explicit capacity, its elements are moved to the new block instead of copied, although the other growth path copies them. Click the line that causes it.',
       answerKey: { file: 'small_vector.hpp', range: [128, 128] },
@@ -78,7 +78,7 @@ export default {
     {
       key: 'q3',
       type: 'mcq',
-      concepts: ['cpp-move', 'cpp-class-templates', 'cpp-exception-safety'],
+      concepts: ['cpp-move', 'cpp-class-templates'],
       file: 'small_vector.hpp',
       prompt: 'What does `std::is_nothrow_move_constructible_v<SmallVector<Risky, 4>>` evaluate to, and what decides it?',
       choices: [
@@ -121,7 +121,7 @@ export default {
     {
       key: 'q5',
       type: 'free_text',
-      concepts: ['cpp-copy', 'cpp-lifetime'],
+      concepts: ['cpp-lifetime'],
       file: 'small_vector.hpp',
       task: 'explain-file',
       prompt: 'After `v = v;` a vector that held three elements is empty. Explain the root cause in the owner and lifetime terms of this class, say why `v = std::move(v);` does not have the same problem, give the smallest fix, and describe a regression test with a neighbouring case that must not change.',
@@ -147,7 +147,7 @@ export default {
     {
       key: 'q6',
       type: 'free_text',
-      concepts: ['cpp-cmake', 'cpp-class-templates', 'cpp-headers-odr'],
+      concepts: ['cpp-class-templates'],
       file: 'small_vector.hpp',
       task: 'codebase-summary',
       prompt: 'Summarise this project for a new teammate: how it is built and what kind of CMake target the library is, how the storage of a SmallVector works, how elements are created and ended, and what the other two headers are for.',

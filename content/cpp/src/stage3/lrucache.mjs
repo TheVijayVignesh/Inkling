@@ -100,7 +100,7 @@ export default {
     {
       key: 'q4',
       type: 'mcq',
-      concepts: ['cpp-copy', 'cpp-iterators', 'cpp-class-templates'],
+      concepts: ['cpp-iterators', 'cpp-class-templates'],
       file: 'lru_cache.hpp',
       prompt: 'The copy constructor and copy assignment of `LruCache` are deleted. What is the reason?',
       choices: [

@@ -11374,8 +11374,8 @@
     {
       "id": "c-s2-ringbuf-q1",
       "conceptIds": [
-        "c-arrays",
-        "c-integers"
+        "c-integers",
+        "c-bits"
       ],
       "stage": 2,
       "type": "short_answer",
@@ -11398,8 +11398,7 @@
     {
       "id": "c-s2-ringbuf-q2",
       "conceptIds": [
-        "c-bits",
-        "c-preprocessor"
+        "c-bits"
       ],
       "stage": 2,
       "type": "mcq",
@@ -11457,8 +11456,8 @@
     {
       "id": "c-s2-ringbuf-q4",
       "conceptIds": [
-        "c-arrays",
-        "c-integers"
+        "c-integers",
+        "c-bits"
       ],
       "stage": 2,
       "type": "click_line",
@@ -11482,7 +11481,6 @@
     {
       "id": "c-s2-ringbuf-q5",
       "conceptIds": [
-        "c-functions",
         "c-structs"
       ],
       "stage": 2,
@@ -11609,7 +11607,6 @@
     {
       "id": "c-s2-strutil-q4",
       "conceptIds": [
-        "c-functions",
         "c-ownership"
       ],
       "stage": 2,
@@ -11708,7 +11705,6 @@
       "id": "c-s3-arenalog-q1",
       "conceptIds": [
         "c-allocators",
-        "c-functions",
         "c-headers-tu"
       ],
       "stage": 3,
@@ -11768,7 +11764,8 @@
       "conceptIds": [
         "c-errors",
         "c-memory-bugs",
-        "c-allocators"
+        "c-allocators",
+        "c-preprocessor"
       ],
       "stage": 3,
       "type": "click_line",
@@ -11793,7 +11790,6 @@
       "id": "c-s3-arenalog-q3",
       "conceptIds": [
         "c-allocators",
-        "c-bits",
         "c-tools"
       ],
       "stage": 3,
@@ -11820,8 +11816,7 @@
     {
       "id": "c-s3-arenalog-q4",
       "conceptIds": [
-        "c-allocators",
-        "c-integers"
+        "c-allocators"
       ],
       "stage": 3,
       "type": "short_answer",
@@ -11933,7 +11928,6 @@
       "id": "c-s3-argparse-q1",
       "conceptIds": [
         "c-function-pointers",
-        "c-functions",
         "c-headers-tu"
       ],
       "stage": 3,
@@ -11999,7 +11993,6 @@
     {
       "id": "c-s3-argparse-q2",
       "conceptIds": [
-        "c-strings",
         "c-parsing",
         "c-errors"
       ],
@@ -12057,8 +12050,7 @@
     {
       "id": "c-s3-argparse-q4",
       "conceptIds": [
-        "c-preprocessor",
-        "c-structs"
+        "c-preprocessor"
       ],
       "stage": 3,
       "type": "mcq",
@@ -12109,8 +12101,7 @@
       "id": "c-s3-argparse-q6",
       "conceptIds": [
         "c-function-pointers",
-        "c-parsing",
-        "c-strings"
+        "c-parsing"
       ],
       "stage": 3,
       "type": "free_text",
@@ -12252,7 +12243,6 @@
       "id": "c-s3-hashmap-q2",
       "conceptIds": [
         "c-hash-tables",
-        "c-linked-structures",
         "c-memory-bugs"
       ],
       "stage": 3,
@@ -12366,8 +12356,7 @@
       "id": "c-s3-hashmap-q6",
       "conceptIds": [
         "c-hash-tables",
-        "c-ownership",
-        "c-linked-structures"
+        "c-ownership"
       ],
       "stage": 3,
       "type": "free_text",
@@ -12434,7 +12423,6 @@
       "id": "c-s3-jsonlite-q1",
       "conceptIds": [
         "c-parsing",
-        "c-functions",
         "c-headers-tu"
       ],
       "stage": 3,
@@ -12567,9 +12555,7 @@
     {
       "id": "c-s3-jsonlite-q5",
       "conceptIds": [
-        "c-ownership",
-        "c-enums-unions",
-        "c-malloc"
+        "c-ownership"
       ],
       "stage": 3,
       "type": "multi_select",
@@ -12675,7 +12661,6 @@
       "id": "c-s3-minivm-q1",
       "conceptIds": [
         "c-function-pointers",
-        "c-functions",
         "c-headers-tu"
       ],
       "stage": 3,
@@ -12741,9 +12726,7 @@
     {
       "id": "c-s3-minivm-q2",
       "conceptIds": [
-        "c-integers",
-        "c-parsing",
-        "c-memory-model"
+        "c-parsing"
       ],
       "stage": 3,
       "type": "click_line",
@@ -12794,7 +12777,6 @@
     {
       "id": "c-s3-minivm-q4",
       "conceptIds": [
-        "c-enums-unions",
         "c-function-pointers",
         "c-errors"
       ],
@@ -12847,8 +12829,7 @@
       "id": "c-s3-minivm-q6",
       "conceptIds": [
         "c-parsing",
-        "c-function-pointers",
-        "c-integers"
+        "c-function-pointers"
       ],
       "stage": 3,
       "type": "free_text",

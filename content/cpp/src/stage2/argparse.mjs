@@ -78,7 +78,7 @@ export default {
     {
       key: 'q4',
       type: 'ordered_trace',
-      concepts: ['cpp-vocab-types', 'cpp-streams'],
+      concepts: ['cpp-vocab-types'],
       file: 'args.hpp',
       prompt: 'List the functions the program reaches, in the order each first starts, from the entry point to the one that turns an error code into text. Include the entry point, the printing helper and the parser functions.',
       answerKey: { steps: [{ file: 'main.cpp', name: 'main' }, { file: 'main.cpp', name: 'report' }, { file: 'args.cpp', name: 'parse_args' }, { file: 'args.cpp', name: 'split_option' }, { file: 'args.cpp', name: 'parse_int' }, { file: 'args.cpp', name: 'describe' }] },
@@ -102,7 +102,7 @@ export default {
     {
       key: 'q5',
       type: 'mcq',
-      concepts: ['cpp-lifetime', 'cpp-string'],
+      concepts: ['cpp-string'],
       file: 'args.hpp',
       prompt: 'An `Option` returned by `split_option` holds `string_view`s. Which of these statements leaves the `Option` pointing at destroyed memory once the statement has finished?',
       choices: [

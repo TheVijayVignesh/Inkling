@@ -45,7 +45,7 @@ export default {
     {
       key: 'q1',
       type: 'ordered_trace',
-      concepts: ['c-function-pointers', 'c-functions', 'c-headers-tu'],
+      concepts: ['c-function-pointers', 'c-headers-tu'],
       file: 'main.c',
       prompt:
         'Consider only the first sample program. List the functions defined in `ops.c` that run for it, once each, in the order each first starts. Assembling counts as well as running.',
@@ -88,7 +88,7 @@ export default {
     {
       key: 'q2',
       type: 'click_line',
-      concepts: ['c-integers', 'c-parsing', 'c-memory-model'],
+      concepts: ['c-parsing'],
       file: 'main.c',
       prompt:
         'The countdown program (the second one) should print 3, 2 and 1 and halt, but it prints only 3 and ends with `stack underflow`. Click the line in the assembler that is responsible.',
@@ -123,7 +123,7 @@ export default {
     {
       key: 'q4',
       type: 'short_answer',
-      concepts: ['c-enums-unions', 'c-function-pointers', 'c-errors'],
+      concepts: ['c-function-pointers', 'c-errors'],
       file: 'vm.c',
       prompt: 'A program holds the single cell 11 and nothing else. What status name does the run loop return for it?',
       answerKey: { accept: ['bad opcode'], match: 'text' },
@@ -153,7 +153,7 @@ export default {
     {
       key: 'q6',
       type: 'free_text',
-      concepts: ['c-parsing', 'c-function-pointers', 'c-integers'],
+      concepts: ['c-parsing', 'c-function-pointers'],
       file: 'asm.c',
       task: 'data-flow',
       prompt:

@@ -27,7 +27,7 @@ export default {
     {
       key: 'q1',
       type: 'multi_select',
-      concepts: ['cpp-const', 'cpp-classes'],
+      concepts: ['cpp-const'],
       file: 'inventory.hpp',
       prompt: 'A function receives `const Inventory& view`. Which of these calls on `view` compile? Select all that apply.',
       choices: ['view.find("B-10")', 'view.lookup("B-10")', 'view.quantity("B-10")', 'view.total_value_cents()', 'view.add({"X-1", "gasket", 1, 9})'],
@@ -47,7 +47,7 @@ export default {
     {
       key: 'q2',
       type: 'mcq',
-      concepts: ['cpp-containers', 'cpp-references'],
+      concepts: ['cpp-containers'],
       file: 'main.cpp',
       prompt: 'Three items are in the inventory. A caller asks for the stock of the SKU `Z-99`, which was never added, and then reads the number of SKUs. What does the inventory report?',
       choices: [
@@ -68,7 +68,7 @@ export default {
     {
       key: 'q3',
       type: 'click_line',
-      concepts: ['cpp-containers', 'cpp-vocab-types'],
+      concepts: ['cpp-containers', 'cpp-vocab-types', 'cpp-const'],
       file: 'inventory.hpp',
       prompt: 'A report counts distinct SKUs after a stock check on a part the shop never sold, and the count comes out one too high. Click the line that causes it.',
       answerKey: { file: 'inventory.cpp', range: [39, 39] },
@@ -82,7 +82,7 @@ export default {
     {
       key: 'q4',
       type: 'ordered_trace',
-      concepts: ['cpp-classes', 'cpp-containers'],
+      concepts: ['cpp-containers'],
       file: 'main.cpp',
       prompt: 'List the functions that run for the report, in the order each first starts, beginning with the program entry point. Include only the entry point and the Inventory member functions it calls.',
       answerKey: { steps: [{ file: 'main.cpp', name: 'main' }, { file: 'inventory.cpp', name: 'add' }, { file: 'inventory.cpp', name: 'remove' }, { file: 'inventory.cpp', name: 'lookup' }, { file: 'inventory.cpp', name: 'total_value_cents' }, { file: 'inventory.cpp', name: 'low_stock' }] },
@@ -106,7 +106,7 @@ export default {
     {
       key: 'q5',
       type: 'free_text',
-      concepts: ['cpp-containers', 'cpp-const', 'cpp-references'],
+      concepts: ['cpp-containers', 'cpp-const'],
       file: 'inventory.cpp',
       task: 'explain-function',
       prompt: 'Explain what the stock-query function does to the map when it is given a SKU that was never added, why a SKU that exists is not affected, and how you would change the function so it cannot grow the map. Say what the declaration in the header would tell a caller about it.',

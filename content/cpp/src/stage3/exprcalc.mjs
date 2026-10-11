@@ -43,7 +43,7 @@ export default {
     {
       key: 'q1',
       type: 'ordered_trace',
-      concepts: ['cpp-vocab-types', 'cpp-classes'],
+      concepts: ['cpp-vocab-types'],
       file: 'parser.hpp',
       prompt: 'List the functions that start while the first sample (an addition with a multiplication) is turned into a tree, in the order each first starts: the entry point, the helper that handles one sample, the tokenizer, the public function that builds the tree, then the parser rules from the top rule down: the top rule, the additive rule, the multiplicative rule, the rule for a leading minus, the exponent rule and the rule that reads a number.',
       answerKey: { steps: [{ file: 'main.cpp', name: 'main' }, { file: 'main.cpp', name: 'calculate' }, { file: 'lexer.cpp', name: 'lex' }, { file: 'parser.cpp', name: 'parse' }, { file: 'parser.cpp', name: 'expression' }, { file: 'parser.cpp', name: 'sum' }, { file: 'parser.cpp', name: 'term' }, { file: 'parser.cpp', name: 'unary' }, { file: 'parser.cpp', name: 'power' }, { file: 'parser.cpp', name: 'atom' }] },
@@ -72,7 +72,7 @@ export default {
     {
       key: 'q2',
       type: 'click_line',
-      concepts: ['cpp-raii', 'cpp-classes'],
+      concepts: ['cpp-raii'],
       file: 'main.cpp',
       prompt: 'The text `(let x = 1 in x) + x` should fail, because x only exists inside the `let`. It evaluates to 1 instead: the name stays alive after its scope ends. Click the line that causes it.',
       answerKey: { file: 'env.hpp', range: [29, 29] },
@@ -98,7 +98,7 @@ export default {
     {
       key: 'q4',
       type: 'multi_select',
-      concepts: ['cpp-smart-pointers', 'cpp-virtual', 'cpp-headers-odr'],
+      concepts: ['cpp-raii'],
       file: 'ast.hpp',
       prompt: 'Which statements about the tree are true? Select all that apply.',
       choices: [
@@ -147,7 +147,7 @@ export default {
     {
       key: 'q6',
       type: 'free_text',
-      concepts: ['cpp-cmake', 'cpp-vocab-types', 'cpp-raii'],
+      concepts: ['cpp-vocab-types', 'cpp-raii'],
       file: 'parser.hpp',
       task: 'codebase-summary',
       prompt: 'Summarise this project for a new teammate: how it is built, the stages an input goes through and which file holds each, how errors are reported, and who owns the tree and the variable scopes.',

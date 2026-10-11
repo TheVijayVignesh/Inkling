@@ -56,7 +56,7 @@ export default {
     {
       key: 'q3',
       type: 'mcq',
-      concepts: ['cpp-copy', 'cpp-class-templates'],
+      concepts: ['cpp-class-templates'],
       file: 'main.cpp',
       prompt: 'In `main`, the line that creates `snapshot` copies a buffer that holds a single `Tracked`. What copy count does the last line print?',
       choices: ['1', '3', '4', '5'],
@@ -71,7 +71,7 @@ export default {
     {
       key: 'q4',
       type: 'mcq',
-      concepts: ['cpp-iterators', 'cpp-lifetime'],
+      concepts: ['cpp-iterators'],
       file: 'ring.hpp',
       prompt: 'A `RingBuffer<int, 3>` holds 3, 4, 5 (oldest first). A caller takes `auto it = ring.begin();`, then pushes 6, then reads `*it`. What happens?',
       choices: [

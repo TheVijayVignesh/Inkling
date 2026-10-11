@@ -94,7 +94,7 @@ export default {
     {
       key: 'q5',
       type: 'mcq',
-      concepts: ['cpp-containers', 'cpp-lifetime', 'cpp-callables'],
+      concepts: ['cpp-containers', 'cpp-callables'],
       file: 'event_bus.cpp',
       prompt: 'A handler calls `bus.subscribe(...)` on the same bus while `publish` is looping over the entries. What is the problem?',
       choices: [

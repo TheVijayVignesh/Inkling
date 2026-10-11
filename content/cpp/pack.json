@@ -10700,8 +10700,7 @@
     {
       "id": "cpp-s2-argparse-q4",
       "conceptIds": [
-        "cpp-vocab-types",
-        "cpp-streams"
+        "cpp-vocab-types"
       ],
       "stage": 2,
       "type": "ordered_trace",
@@ -10744,7 +10743,6 @@
     {
       "id": "cpp-s2-argparse-q5",
       "conceptIds": [
-        "cpp-lifetime",
         "cpp-string"
       ],
       "stage": 2,
@@ -10888,7 +10886,6 @@
       "id": "cpp-s2-events-q5",
       "conceptIds": [
         "cpp-containers",
-        "cpp-lifetime",
         "cpp-callables"
       ],
       "stage": 2,
@@ -10915,8 +10912,7 @@
     {
       "id": "cpp-s2-inventory-q1",
       "conceptIds": [
-        "cpp-const",
-        "cpp-classes"
+        "cpp-const"
       ],
       "stage": 2,
       "type": "multi_select",
@@ -10947,8 +10943,7 @@
     {
       "id": "cpp-s2-inventory-q2",
       "conceptIds": [
-        "cpp-containers",
-        "cpp-references"
+        "cpp-containers"
       ],
       "stage": 2,
       "type": "mcq",
@@ -10975,7 +10970,8 @@
       "id": "cpp-s2-inventory-q3",
       "conceptIds": [
         "cpp-containers",
-        "cpp-vocab-types"
+        "cpp-vocab-types",
+        "cpp-const"
       ],
       "stage": 2,
       "type": "click_line",
@@ -10999,7 +10995,6 @@
     {
       "id": "cpp-s2-inventory-q4",
       "conceptIds": [
-        "cpp-classes",
         "cpp-containers"
       ],
       "stage": 2,
@@ -11044,8 +11039,7 @@
       "id": "cpp-s2-inventory-q5",
       "conceptIds": [
         "cpp-containers",
-        "cpp-const",
-        "cpp-references"
+        "cpp-const"
       ],
       "stage": 2,
       "type": "free_text",
@@ -11138,7 +11132,6 @@
     {
       "id": "cpp-s2-ringbuf-q3",
       "conceptIds": [
-        "cpp-copy",
         "cpp-class-templates"
       ],
       "stage": 2,
@@ -11165,8 +11158,7 @@
     {
       "id": "cpp-s2-ringbuf-q4",
       "conceptIds": [
-        "cpp-iterators",
-        "cpp-lifetime"
+        "cpp-iterators"
       ],
       "stage": 2,
       "type": "mcq",
@@ -11263,8 +11255,7 @@
     {
       "id": "cpp-s2-wordfreq-q2",
       "conceptIds": [
-        "cpp-string",
-        "cpp-vector"
+        "cpp-string"
       ],
       "stage": 2,
       "type": "short_answer",
@@ -11287,7 +11278,6 @@
     {
       "id": "cpp-s2-wordfreq-q3",
       "conceptIds": [
-        "cpp-vector",
         "cpp-vocab-types"
       ],
       "stage": 2,
@@ -11352,7 +11342,6 @@
     {
       "id": "cpp-s2-wordfreq-q5",
       "conceptIds": [
-        "cpp-lifetime",
         "cpp-string"
       ],
       "stage": 2,
@@ -11379,8 +11368,7 @@
     {
       "id": "cpp-s3-exprcalc-q1",
       "conceptIds": [
-        "cpp-vocab-types",
-        "cpp-classes"
+        "cpp-vocab-types"
       ],
       "stage": 3,
       "type": "ordered_trace",
@@ -11441,8 +11429,7 @@
     {
       "id": "cpp-s3-exprcalc-q2",
       "conceptIds": [
-        "cpp-raii",
-        "cpp-classes"
+        "cpp-raii"
       ],
       "stage": 3,
       "type": "click_line",
@@ -11492,9 +11479,7 @@
     {
       "id": "cpp-s3-exprcalc-q4",
       "conceptIds": [
-        "cpp-smart-pointers",
-        "cpp-virtual",
-        "cpp-headers-odr"
+        "cpp-raii"
       ],
       "stage": 3,
       "type": "multi_select",
@@ -11568,7 +11553,6 @@
     {
       "id": "cpp-s3-exprcalc-q6",
       "conceptIds": [
-        "cpp-cmake",
         "cpp-vocab-types",
         "cpp-raii"
       ],
@@ -11788,8 +11772,6 @@
     {
       "id": "cpp-s3-ini-q6",
       "conceptIds": [
-        "cpp-cmake",
-        "cpp-headers-odr",
         "cpp-string"
       ],
       "stage": 3,
@@ -11887,8 +11869,7 @@
     {
       "id": "cpp-s3-jsonlite-q2",
       "conceptIds": [
-        "cpp-string",
-        "cpp-streams"
+        "cpp-string"
       ],
       "stage": 3,
       "type": "click_line",
@@ -11939,7 +11920,6 @@
     {
       "id": "cpp-s3-jsonlite-q4",
       "conceptIds": [
-        "cpp-smart-pointers",
         "cpp-vocab-types"
       ],
       "stage": 3,
@@ -12011,9 +11991,7 @@
     {
       "id": "cpp-s3-jsonlite-q6",
       "conceptIds": [
-        "cpp-cmake",
-        "cpp-vocab-types",
-        "cpp-smart-pointers"
+        "cpp-vocab-types"
       ],
       "stage": 3,
       "type": "free_text",
@@ -12167,7 +12145,6 @@
     {
       "id": "cpp-s3-lrucache-q4",
       "conceptIds": [
-        "cpp-copy",
         "cpp-iterators",
         "cpp-class-templates"
       ],
@@ -12283,8 +12260,7 @@
     {
       "id": "cpp-s3-smallvec-q1",
       "conceptIds": [
-        "cpp-class-templates",
-        "cpp-object-model"
+        "cpp-class-templates"
       ],
       "stage": 3,
       "type": "ordered_trace",
@@ -12337,8 +12313,7 @@
     {
       "id": "cpp-s3-smallvec-q2",
       "conceptIds": [
-        "cpp-move",
-        "cpp-exception-safety"
+        "cpp-move"
       ],
       "stage": 3,
       "type": "click_line",
@@ -12363,8 +12338,7 @@
       "id": "cpp-s3-smallvec-q3",
       "conceptIds": [
         "cpp-move",
-        "cpp-class-templates",
-        "cpp-exception-safety"
+        "cpp-class-templates"
       ],
       "stage": 3,
       "type": "mcq",
@@ -12417,7 +12391,6 @@
     {
       "id": "cpp-s3-smallvec-q5",
       "conceptIds": [
-        "cpp-copy",
         "cpp-lifetime"
       ],
       "stage": 3,
@@ -12462,9 +12435,7 @@
     {
       "id": "cpp-s3-smallvec-q6",
       "conceptIds": [
-        "cpp-cmake",
-        "cpp-class-templates",
-        "cpp-headers-odr"
+        "cpp-class-templates"
       ],
       "stage": 3,
       "type": "free_text",

@@ -67,7 +67,7 @@ export default {
     {
       key: 'q2',
       type: 'click_line',
-      concepts: ['cpp-string', 'cpp-streams'],
+      concepts: ['cpp-string'],
       file: 'json.hpp',
       prompt: 'A string containing a backslash is parsed and printed again. The printed text has lost a backslash, so it is no longer the same JSON. Click the line that causes it.',
       answerKey: { file: 'dump.cpp', range: [14, 14] },
@@ -106,7 +106,7 @@ export default {
     {
       key: 'q4',
       type: 'mcq',
-      concepts: ['cpp-smart-pointers', 'cpp-vocab-types'],
+      concepts: ['cpp-vocab-types'],
       file: 'json.cpp',
       prompt: 'What does `const Json copy = doc;` do when `doc` holds an array of a million numbers?',
       choices: [
@@ -149,7 +149,7 @@ export default {
     {
       key: 'q6',
       type: 'free_text',
-      concepts: ['cpp-cmake', 'cpp-vocab-types', 'cpp-smart-pointers'],
+      concepts: ['cpp-vocab-types'],
       file: 'json.hpp',
       task: 'codebase-summary',
       prompt: 'Write a short summary of this library for a new teammate: how the project is built, what a `Json` value is and what copying it means, how text becomes a value and how a failure is reported, and which file to open for each job.',

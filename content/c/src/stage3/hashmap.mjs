@@ -82,7 +82,7 @@ export default {
     {
       key: 'q2',
       type: 'click_line',
-      concepts: ['c-hash-tables', 'c-linked-structures', 'c-memory-bugs'],
+      concepts: ['c-hash-tables', 'c-memory-bugs'],
       file: 'main.c',
       prompt:
         'The program prints `distinct=9` but lists only seven words, and the printed counts add up to 13 although the text has 15 words. Click the line in the map implementation that makes words disappear.',
@@ -161,7 +161,7 @@ export default {
     {
       key: 'q6',
       type: 'free_text',
-      concepts: ['c-hash-tables', 'c-ownership', 'c-linked-structures'],
+      concepts: ['c-hash-tables', 'c-ownership'],
       file: 'main.c',
       task: 'data-flow',
       prompt:

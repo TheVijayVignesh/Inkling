@@ -208,7 +208,7 @@ running the program twice (src/keys.json); docs-verified checks are listed in UN
 | `c-s1-function-pointers-a` | predict_output | execution (wasm32) | key matches the stored key: "9 3 18\n" |
 | `c-s1-function-pointers-b` | predict_output | execution (wasm32) | key matches the stored key: "fig plum apple banana \n" |
 | `c-s1-function-pointers-c` | mcq | reasoning | see reasoning |
-| `c-s1-function-pointers-d` | predict_output | execution (wasm32) | key filled: "4 9\n" |
+| `c-s1-function-pointers-d` | predict_output | execution (wasm32) | key matches the stored key: "4 9\n" |
 | `c-s1-function-pointers-e` | spot_error | execution (wasm32) | faulty ≠ intended; line 6 fixed = intended |
 | `c-s1-function-pointers-f` | spot_error | execution (wasm32) | faulty ≠ intended; line 6 fixed = intended |
 | `c-s1-function-pointers-g` | mcq | execution (wasm32) + reasoning | 1 check(s) pass |

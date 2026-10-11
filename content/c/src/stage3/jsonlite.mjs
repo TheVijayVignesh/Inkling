@@ -40,7 +40,7 @@ export default {
     {
       key: 'q1',
       type: 'ordered_trace',
-      concepts: ['c-parsing', 'c-functions', 'c-headers-tu'],
+      concepts: ['c-parsing', 'c-headers-tu'],
       file: 'main.c',
       prompt:
         'List the functions defined in `parse.c` that run for the default program, once each, in the order each first starts.',
@@ -131,7 +131,7 @@ export default {
     {
       key: 'q5',
       type: 'multi_select',
-      concepts: ['c-ownership', 'c-enums-unions', 'c-malloc'],
+      concepts: ['c-ownership'],
       file: 'internal.h',
       prompt: 'Which statements about ownership in this library are true? Select all that apply.',
       choices: [

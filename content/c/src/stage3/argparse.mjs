@@ -40,7 +40,7 @@ export default {
     {
       key: 'q1',
       type: 'ordered_trace',
-      concepts: ['c-function-pointers', 'c-functions', 'c-headers-tu'],
+      concepts: ['c-function-pointers', 'c-headers-tu'],
       file: 'main.c',
       prompt:
         'List the functions defined in `args.c`, `usage.c` and `config.c` that run for the default program, once each, in the order each first starts.',
@@ -83,7 +83,7 @@ export default {
     {
       key: 'q2',
       type: 'click_line',
-      concepts: ['c-strings', 'c-parsing', 'c-errors'],
+      concepts: ['c-parsing', 'c-errors'],
       file: 'main.c',
       prompt:
         'The third command line, `--ver x.txt`, is accepted as if it said `--verbose`, but the header says long names must match exactly. Click the line in the parser that lets the short name through.',
@@ -122,7 +122,7 @@ export default {
     {
       key: 'q4',
       type: 'mcq',
-      concepts: ['c-preprocessor', 'c-structs'],
+      concepts: ['c-preprocessor'],
       file: 'args.h',
       prompt: 'What does the table entry `OPT_INT_(\'n\', "count", cfg.count, "how many times")` become after the preprocessor has run?',
       choices: [
@@ -154,7 +154,7 @@ export default {
     {
       key: 'q6',
       type: 'free_text',
-      concepts: ['c-function-pointers', 'c-parsing', 'c-strings'],
+      concepts: ['c-function-pointers', 'c-parsing'],
       file: 'args.c',
       task: 'data-flow',
       prompt:

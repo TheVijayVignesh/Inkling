@@ -68,5 +68,25 @@
     "id": "cpp-s1-modern-d",
     "docs": "https://en.cppreference.com/w/cpp/language/modules",
     "claim": "All declarations and definitions exported in the module interface units of the given named module will be available in the translation unit using the import declaration; unlike #include, preprocessing macros already defined at the point of the import declaration will not affect the processing of the header."
+  },
+  {
+    "id": "cpp-concurrency steps[1] explain",
+    "docs": "https://en.cppreference.com/w/cpp/language/multithread",
+    "claim": "If a data race occurs, the behavior of the program is undefined; two conflicting evaluations on different threads form a data race unless both are atomic operations or one happens-before the other."
+  },
+  {
+    "id": "cpp-concurrency steps[3] explain",
+    "docs": "https://en.cppreference.com/w/cpp/thread/jthread",
+    "claim": "std::jthread has the same general behavior as std::thread, except that jthread automatically rejoins on destruction, and can be cancelled/stopped in certain situations."
+  },
+  {
+    "id": "cpp-concurrency steps[4] explain",
+    "docs": "https://en.cppreference.com/w/cpp/thread/condition_variable/wait",
+    "claim": "wait with a predicate is equivalent to while (!pred()) wait(lock), and may be used to ignore spurious awakenings while waiting for a specific condition to become true; the lock must be locked by the calling thread."
+  },
+  {
+    "id": "cpp-modern steps[3] explain",
+    "docs": "https://en.cppreference.com/w/cpp/language/modules",
+    "claim": "Module units whose declaration has the keyword export are module interface units; all declarations and definitions exported in the module interface units of the given named module will be available in the translation unit using the import declaration."
   }
 ]

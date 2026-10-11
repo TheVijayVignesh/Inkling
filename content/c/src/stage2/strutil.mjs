@@ -73,7 +73,7 @@ export default {
     {
       key: 'q4',
       type: 'ordered_trace',
-      concepts: ['c-functions', 'c-ownership'],
+      concepts: ['c-ownership'],
       file: 'main.c',
       prompt: 'Start at the entry point and list every function this repo defines that runs, once each, in the order each first starts running. Private helpers count.',
       answerKey: {
