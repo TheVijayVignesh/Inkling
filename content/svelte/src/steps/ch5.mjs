@@ -417,7 +417,7 @@ export default {
     ),
     explain(
       'Security: {@html}, CSP and Trusted Types',
-      '`{bio}` shows a string as text, with `<` and `&` escaped, as the first paragraph shows. `{@html bio}` inserts it as real HTML, so a visitor who controls `bio` can add `<img src=x onerror=...>` and run code in other people\'s browsers: cross-site scripting (XSS). A Content Security Policy (CSP) is a header limiting what scripts may run. In SvelteKit 3 set `csp: { mode: \'auto\', directives: { \'script-src\': [\'self\'] } }` in `sveltekit({...})`. Kit adds a nonce (a random one-use token) to its inline scripts on dynamic pages and a hash on prerendered ones; `%sveltekit.nonce%` does it for tags you add in `src/app.html`. Trusted Types go in `directives` as `\'require-trusted-types-for\': [\'script\']`.',
+      '`{bio}` shows a string as text, with `<` and `&` escaped. `{@html bio}` inserts it as HTML, so a visitor-controlled `bio` can add `<img src=x onerror=...>`, running code in other browsers: cross-site scripting (XSS). A Content Security Policy (CSP) limits what scripts may run. In SvelteKit 3 set `csp: { mode: \'auto\', directives: { \'script-src\': [\'self\'] } }` in `sveltekit({...})`. Kit adds a nonce (a one-use token) to inline scripts on dynamic pages, a hash on prerendered ones; `%sveltekit.nonce%` does it for tags you add in `src/app.html`. `reportOnly` is report-only mode: violations are reported, not blocked. Trusted Types: `\'require-trusted-types-for\': [\'script\']` in `directives`.',
       htmlPage,
       { texts: ['<b>hello</b> hello'] },
     ),
@@ -429,7 +429,7 @@ export default {
     ),
     explain(
       'Remote functions',
-      'Remote functions are experimental: enable them with `experimental.remoteFunctions: true` in `sveltekit({...})`; the docs warn they are likely to contain bugs and are subject to change without notice. They live in files with `remote` in the name (`likes.remote.js`) and run only on the server, but you call them like ordinary functions. Import `query`, `form`, `command` and `prerender` from `$app/server`. `query` reads data, `command` changes it from a handler (never during render), `form` is a form that works without JavaScript, and `prerender` runs at build time for data that changes at most once per deployment. Validate arguments with a schema: each function is an HTTP endpoint.',
+      'Remote functions are experimental: enable them with `experimental.remoteFunctions: true` in `sveltekit({...})`, plus `compilerOptions.experimental.async` for the `{await ...}` in the example; the docs warn they may change without notice. They live in files with `remote` in the name and run only on the server, called like ordinary functions. Import `query`, `form`, `command` and `prerender` from `$app/server`. `query` reads data, `command` changes it from a handler (never during render), `form` is a form that works without JavaScript, and `prerender` runs at build time for data that changes at most once per deployment. Validate arguments with a schema: each function is an HTTP endpoint.',
       remoteFile,
       run(remoteFile, "await addLike('a');\nawait addLike('a');\nconsole.log(await getLikes('a'), await getLikes('b'));", '2 0', "const v = { string: () => 'string' };\nconst query = (schema, fn) => fn;\nconst command = (schema, fn) => fn;"),
     ),
