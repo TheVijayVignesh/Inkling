@@ -13,6 +13,7 @@ const ERR = "function error(status, message) { throw { status, message }; }\nfun
 const watch = (text, code) => ({ kind: 'watch', text, ...(code ? { code } : {}) });
 const gotcha = { kind: 'gotcha' };
 const recap = (...points) => ({ kind: 'recap', points });
+const docs = (path, title) => ({ title: `Svelte docs: ${title}`, url: `https://svelte.dev/docs/svelte/${path}` });
 const kit = (path, title) => ({ title: `SvelteKit docs: ${title}`, url: `https://svelte.dev/docs/kit/${path}` });
 const reasoned = (prompt, choices, correct, reveal, reasoning) => ({ kind: 'guess', prompt, choices, correct, reveal, verify: { reasoning } });
 
@@ -49,6 +50,22 @@ const handleChunk = L('// src/hooks.server.js', 'export async function handle({ 
 const pageOptions = L('// src/routes/about/+page.js', 'export const prerender = true;', '', '// src/routes/app/+layout.js', 'export const ssr = false;', '', '// src/routes/legal/+page.js', 'export const csr = false;');
 const tryLoad = (fn, args) => `try { console.log(JSON.stringify(${fn}(${args}))); } catch (e) { console.log(JSON.stringify(e)); }`;
 
+// ---- svelte-frontier: edges that the build's compiler call or a browser cannot run end to end. Component code that needs a flag is shown
+// as a file and the build compiles it with `compile()` in a module probe (with and without the flag); Kit files run with stand-ins.
+const probe = (src, body) => `import { compile } from 'svelte/compiler';\nconst src = ${JSON.stringify(src)};\n${body}`;
+const asText = { as: 'sample.txt' };
+const asyncPage = L('<script>', '  let id = $state(1);', "  const getUser = async (n) => ({ name: 'user ' + n });", '</script>', '', '<button onclick={() => id++}>Next</button>', '', '<svelte:boundary>', '  <p>{(await getUser(id)).name}</p>', '  {#snippet pending()}<p>loading...</p>{/snippet}', '</svelte:boundary>');
+const asyncProbe = "let first;\ntry { compile(src, { generate: 'client', filename: 'A.svelte' }); first = 'compiled'; } catch (e) { first = e.code; }\ncompile(src, { generate: 'client', filename: 'A.svelte', experimental: { async: true } });\nconsole.log(first);\nconsole.log('compiled with the flag');";
+const elementPage = L('<svelte:options', '  customElement={{', "    tag: 'user-card',", "    shadow: 'open',", "    props: { index: { attribute: 'element-index', reflect: true, type: 'Number' } },", '  }}', '/>', '', '<script>', "  let { index = 0, name = 'world' } = $props();", '</script>', '', '<p>{name} is number {index}</p>');
+const elementProbe = "const code = compile(src, { generate: 'client', filename: 'U.svelte', customElement: true }).js.code.replace(/\\s+/g, ' ');\nconsole.log(code.includes(\"define('user-card'\"), code.includes(\"index: { attribute: 'element-index', reflect: true, type: 'Number' }\"), code.includes(\"mode: 'open'\"));\nconsole.log(compile(src, { generate: 'client', filename: 'U.svelte' }).warnings.map((w) => w.code).join());";
+const htmlPage = L('<script>', "  let { bio = '<b>hello</b>' } = $props();", '</script>', '', '<p>{bio}</p>', '<p>{@html bio}</p>');
+// jsdom has no HTMLMediaElement, which Svelte's on: handlers look up; a one-line shim file stands in for it.
+const shimFiles = { 'App.svelte': "<script>import './shim.js'; import Label from './Label.svelte';</script><Label />", 'shim.js': 'globalThis.HTMLMediaElement ??= class HTMLMediaElement {};' };
+const legacyPage = L('<script>', '  export let step = 2;', '  let count = 0;', '  $: double = count * step;', '</script>', '', '<button on:click={() => (count += step)}>', '  {count} x {step} = {double}', '</button>');
+const runesPage = L('<script>', '  let { step = 2 } = $props();', '  let count = $state(0);', '  const double = $derived(count * step);', '</script>', '', '<button onclick={() => (count += step)}>', '  {count} x {step} = {double}', '</button>');
+const remoteFile = L('// src/routes/likes.remote.js', "import { query, command } from '$app/server';", "import * as v from 'valibot';", '', 'const likes = new Map(); // stands in for a database', '', 'export const getLikes = query(v.string(), async (id) => likes.get(id) ?? 0);', '', 'export const addLike = command(v.string(), async (id) => {', '  likes.set(id, (likes.get(id) ?? 0) + 1);', '});', '', '// a component:  {await getLikes(item.id)}', '//                <button onclick={() => addLike(item.id)}>');
+const snapshotPage = L('<script>', "  import { snapshot } from '$app/navigation';", "  let comment = $state('');", '', '  snapshot({', '    capture: () => comment,', '    restore: (value) => (comment = value),', '  });', '</script>', '', '<textarea bind:value={comment}></textarea>');
+
 export const sources = {
   'svelte-routing': [kit('routing', 'Routing'), kit('advanced-routing#Matching', 'Advanced routing: matchers'), kit('advanced-routing#Advanced-layouts', 'Advanced routing: groups and layouts')],
   'svelte-load': [kit('load', 'Loading data (streaming, universal and server load)'), kit('routing#layout', 'Routing: layouts'), kit('server-only-modules', 'Server-only modules')],
@@ -56,6 +73,7 @@ export const sources = {
   'svelte-actions': [kit('form-actions', 'Form actions'), kit('form-actions#Progressive-enhancement', 'Progressive enhancement'), kit('configuration', 'Configuration (csrf)'), { title: 'MDN: The form element', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/form' }],
   'svelte-errors': [kit('errors', 'Errors'), kit('load#Redirects', 'Loading data: redirects'), kit('routing#error', 'Routing: +error'), { title: 'MDN: 303 See Other', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/303' }],
   'svelte-invalidation': [kit('load#Rerunning-load-functions', 'Rerunning load functions'), kit('$app-navigation', '$app/navigation'), kit('$app-state', '$app/state')],
+  'svelte-frontier': [docs('await-expressions', 'await expressions'), docs('custom-elements', 'Custom elements'), docs('v5-migration-guide', 'Svelte 5 migration guide'), kit('remote-functions', 'Remote functions')],
   'svelte-project': [kit('project-structure', 'Project structure'), kit('configuration', 'Configuration and adapter'), kit('hooks', 'Hooks'), kit('page-options', 'Page options')],
 };
 
@@ -374,6 +392,59 @@ export default {
       'Only `src/routes` and `src/app.html` are required. SvelteKit 3 imports shared code as `#lib/...js` (from `package.json` `imports`), reads settings from `src/env.js`, and configures everything, the adapter included, in `vite.config.js`.',
       'A request goes: cross-site check, `reroute`, route match, `handle`, then `resolve` runs the endpoint, or the action, the loads and the render.',
       '`prerender`, `ssr` and `csr` choose where a page is rendered; `vite build` plus an adapter produce what you deploy.',
+    ),
+  ],
+  'svelte-frontier': [
+    {
+      kind: 'guess',
+      prompt: 'A component starts its script with `const n = await Promise.resolve(1);`, and no compiler option is set. What does the Svelte 5 compiler do?',
+      choices: ['It compiles, and the page waits for the promise', 'It stops with an error that names the option `experimental.async`', 'It compiles, but ignores the `await`'],
+      correct: 1,
+      reveal: '`await` in components is still experimental: the compiler refuses it until the `experimental.async` option is on.',
+      verify: { checks: [{ module: probe('<script>const n = await Promise.resolve(1);</script><p>{n}</p>', asyncProbe), output: 'experimental_async\ncompiled with the flag' }] },
+    },
+    explain(
+      'Async Svelte: await in components',
+      '`await` in components, new in Svelte 5.36, is still experimental: switch it on with the compiler option `experimental: { async: true }` (the flag goes away in Svelte 6). You may then write `await` at the top of a `<script>`, inside `$derived(...)` and in markup. When an awaited value depends on state, the page waits for the new result instead of showing a half-updated mix. Independent awaits in markup run in parallel. A `<svelte:boundary>` with a `pending` snippet shows its placeholder only when the boundary is first created; `$effect.pending()` is true during later updates. The `{#await}` block is different: it wraps one promise in pending, then and catch branches, and needs no flag.',
+      asyncPage,
+      { ...asText, module: probe(asyncPage, asyncProbe), output: 'experimental_async\ncompiled with the flag' },
+    ),
+    explain(
+      'Custom elements',
+      'A custom element is a tag the browser itself knows, such as `<user-card>`. Compile with the option `customElement: true` (without it the compiler warns) and describe the element in `<svelte:options customElement={...} />`: a string is just the tag, which must be lowercase with a hyphen. An object adds `shadow` (`\'open\'` by default, `\'none\'` for no shadow root) and, per prop, `attribute`, `reflect` and `type`. List props in the `$props()` destructuring: `let props = $props()` exposes none. Styles stay inside the shadow root, so `:global` rules do not reach in. The component is created on the next tick after `connectedCallback` and destroyed on the next tick after `disconnectedCallback`.',
+      elementPage,
+      { ...asText, module: probe(elementPage, elementProbe), output: 'true true true\noptions_missing_custom_element' },
+    ),
+    explain(
+      'Security: {@html}, CSP and Trusted Types',
+      '`{bio}` shows a string as text, with `<` and `&` escaped, as the first paragraph shows. `{@html bio}` inserts it as real HTML, so a visitor who controls `bio` can add `<img src=x onerror=...>` and run code in other people\'s browsers: cross-site scripting (XSS). A Content Security Policy (CSP) is a header limiting what scripts may run. In SvelteKit 3 set `csp: { mode: \'auto\', directives: { \'script-src\': [\'self\'] } }` in `sveltekit({...})`. Kit adds a nonce (a random one-use token) to its inline scripts on dynamic pages and a hash on prerendered ones; `%sveltekit.nonce%` does it for tags you add in `src/app.html`. Trusted Types go in `directives` as `\'require-trusted-types-for\': [\'script\']`.',
+      htmlPage,
+      { texts: ['<b>hello</b> hello'] },
+    ),
+    explain(
+      'Migrating from Svelte 4',
+      'Run `npx sv migrate svelte-5`. It is a legacy migration that gets no new fixes, so commit first and read the result. It turns `export let` into `$props()`, `$:` into `$derived` (or `$effect` for side effects), top-level `let` into `$state`, `on:click` into `onclick` and `<slot />` into `{@render children?.()}`. It leaves `createEventDispatcher` to you; stores keep working. A component is in runes mode if it uses a rune or `<svelte:options runes />`, and there `export let` and `$:` are errors; otherwise it is in legacy mode, like the code here. Components of both kinds can import each other, but one component cannot mix them. Legacy `$:` statements run in dependency order, not source order.',
+      legacyPage,
+      { as: 'Label.svelte', entry: 'App.svelte', files: shimFiles, actions: [{ click: 'button' }], texts: ['0 x 2 = 0', '2 x 2 = 4'] },
+    ),
+    explain(
+      'Remote functions',
+      'Remote functions are experimental: enable them with `experimental.remoteFunctions: true` in `sveltekit({...})`; the docs warn they are likely to contain bugs and are subject to change without notice. They live in files with `remote` in the name (`likes.remote.js`) and run only on the server, but you call them like ordinary functions. Import `query`, `form`, `command` and `prerender` from `$app/server`. `query` reads data, `command` changes it from a handler (never during render), `form` is a form that works without JavaScript, and `prerender` runs at build time for data that changes at most once per deployment. Validate arguments with a schema: each function is an HTTP endpoint.',
+      remoteFile,
+      run(remoteFile, "await addLike('a');\nawait addLike('a');\nconsole.log(await getLikes('a'), await getLikes('b'));", '2 0', "const v = { string: () => 'string' };\nconst query = (schema, fn) => fn;\nconst command = (schema, fn) => fn;"),
+    ),
+    explain(
+      'URL state, snapshots and speed',
+      'State that must survive a reload, be shared or shape server rendering belongs in the URL (`?sort=price`), read with `url.searchParams` in `load`. Throwaway state, like a half-typed comment, belongs in a snapshot: call `snapshot({ capture, restore })` from `$app/navigation` while the component initialises, and Kit saves the captured value (serialised, in `sessionStorage`) with the history entry and restores it on Back. For speed: new apps preload links by default; a dynamic `import()` loads code only when needed; `@sveltejs/enhanced-img` shrinks images; and a `load` that waits on another creates a waterfall, so fetch in parallel, prefer server `load` and stream slow data as promises.',
+      snapshotPage,
+    ),
+    watch('Press "Render the snippet": the Svelte 4 counter from the migration part, rewritten with runes. It behaves the same: click to add the step to the count and see the product.', runesPage),
+    gotcha,
+    recap(
+      '`await` in components needs `experimental.async`, and remote functions need `experimental.remoteFunctions`: both are experimental and may change outside a major release. A `pending` snippet shows only when a boundary is first created.',
+      'A custom element needs `customElement: true` and a hyphenated tag; list props in the `$props()` destructuring, and expect shadow DOM styles.',
+      '`{@html}` plus visitor text is an XSS hole; a CSP with nonces or hashes is a second wall, not a fix.',
+      '`npx sv migrate svelte-5` converts the syntax; runes mode forbids `export let` and `$:`, and legacy and runes components can import each other. URL for shareable state, snapshot for throwaway state.',
     ),
   ],
 };

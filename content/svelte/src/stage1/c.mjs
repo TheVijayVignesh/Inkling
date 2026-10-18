@@ -672,6 +672,43 @@ export async function load({ params }) {
   }
 }`;
 
+// ---- svelte-frontier: async, custom elements and legacy syntax are compiled with `compile()` in a module probe, since the build's mount call
+// does not set the experimental flags and jsdom has no custom element registry for them.
+const probeCompile = (src, body) => `import { compile } from 'svelte/compiler';\nconst src = ${JSON.stringify(src)};\n${body}`;
+const frontierBoundary = `<script>
+  let id = $state(1);
+</script>
+
+<svelte:boundary>
+  <p>{(await getUser(id)).name}</p>
+  {#snippet pending()}<p>loading...</p>{/snippet}
+</svelte:boundary>`;
+const frontierBlank = `import { compile } from 'svelte/compiler';
+
+const src = '<script>const n = await Promise.resolve(2);</script><p>{n}</p>';
+const out = compile(src, { filename: 'A.svelte', ___: { async: true } });
+console.log(out.js.code.includes('async'));`;
+const badgeProps = `<svelte:options customElement="user-badge" />
+
+<script>
+  let props = $props();
+</script>
+
+<p>{props.name}</p>`;
+const htmlNote = `<script>
+  let { note = '<em>draft</em>' } = $props();
+</script>
+
+<p>{note}</p>
+<p>{@html note}</p>`;
+const legacyOrder = `<script>
+  export let n = 1;
+  $: label = 'v' + total;
+  $: total = n * 10;
+</script>
+
+<button on:click={() => (n += 1)}>{label}</button>`;
+
 export default [
   // =====================================================================================================
   {
@@ -2214,6 +2251,152 @@ export async function handle({ event, resolve }) {
         hints: ['Prerendering happens once, at build time, so nothing that depends on a visitor can be part of it.'],
         verify: {
           reasoning: 'Docs (page options): "Disabling CSR does not ship any JavaScript to the client"; links do full-page navigations and forms cannot be progressively enhanced; ssr = false in the root layout makes the whole app client-only (an SPA); "Pages with actions cannot be prerendered" and "Accessing url.searchParams during prerendering is forbidden"; a prerendered page is computed at build time and saved. Read from the docs; not run in a Kit app.',
+        },
+      },
+    ],
+  },
+
+  // =====================================================================
+  {
+    concept: 'svelte-frontier',
+    lesson: {
+      mentalModel:
+        'The edges of Svelte are switches, not new ideas: await in components and remote functions are experimental flags, a custom element is a compiler option plus <svelte:options>, a CSP is a Kit setting, and migration is a tool plus one rule (a component is in runes mode or legacy mode, never both). Each switch has a documented default and a known way to go wrong.',
+      snippet: `<script>
+  let { step = 2 } = $props();
+  let count = $state(0);
+  const double = $derived(count * step);
+</script>
+
+<button onclick={() => (count += step)}>
+  {count} x {step} = {double}
+</button>`,
+      verify: { actions: [{ click: 'button' }], texts: ['0 x 2 = 0', '2 x 2 = 4'] },
+      gotcha:
+        'Three quiet failures: `let props = $props()` in a custom element exposes no props (name them in the destructuring); `{@html}` on visitor text is an XSS hole even behind a CSP; and the flags `experimental.async` and `experimental.remoteFunctions` are experimental, so they may change outside a major release.',
+    },
+    questions: [
+      {
+        key: 'a',
+        type: 'mcq',
+        prompt: `A \`<svelte:boundary>\` has a \`pending\` snippet and shows \`{(await getUser(id)).name}\` (with async Svelte on). The page has loaded; then the visitor changes \`id\`. What does the boundary show while the new user loads?\n\n${fence(frontierBoundary)}`,
+        choices: [
+          'The `pending` snippet again, on every change',
+          'The `failed` snippet, until the new user arrives',
+          'An empty boundary, because the old content is removed',
+          'The old user, because `pending` shows only when the boundary is first created',
+        ],
+        answerKey: { correct: 3 },
+        difficulty: 2,
+        hints: ['Ask what `pending` is for: the first load of the boundary, or every later update too? One other function covers later updates.'],
+        verify: {
+          reasoning:
+            'Docs (svelte:boundary): the pending snippet is "shown when the boundary is first created and stays until all await expressions inside it resolve. It is not shown for later async updates"; $effect.pending() is for those. Docs (await expressions): when an await depends on state, the UI waits for the async work so that it is not left inconsistent. Read from the docs; await in components needs experimental.async, which the build compiler call does not set, so the behaviour is not run (the flag itself is checked in the guess and in check b).',
+        },
+      },
+      {
+        key: 'b',
+        type: 'fill_blank',
+        prompt: `Svelte refuses \`await\` at the top of a script unless an option is on. Fill the blank so that the compile call passes the option.\n\n${jsfence(frontierBlank)}`,
+        answerKey: { blanks: [['experimental']] },
+        difficulty: 2,
+        hints: ['The docs put the flag in `compilerOptions`, under the name that means "may change before it is stable".'],
+        verify: { as: 'module', output: 'true' },
+      },
+      {
+        key: 'c',
+        type: 'mcq',
+        prompt: `This component is compiled with \`customElement: true\` and used on a page as \`<user-badge name="Ada">\`. Which statement is true?\n\n${fence(badgeProps)}`,
+        choices: [
+          'The element exposes no props, because the destructuring that names them is missing',
+          'The element exposes `name`, because the markup reads `props.name`',
+          'The element exposes every attribute written on it',
+          'The compiler stops with an error',
+        ],
+        answerKey: { correct: 0 },
+        difficulty: 3,
+        hints: ['Svelte decides which props to expose by looking at the names you list; read the lesson sentence about `let props = $props()`.'],
+        verify: {
+          checks: [
+            { module: probeCompile(badgeProps, "const a = compile(src, { generate: 'client', filename: 'U.svelte', customElement: true });\nconsole.log(a.js.code.replace(/\\s+/g, ' ').includes('create_custom_element(U, {},'), a.warnings.map((w) => w.code).join());"), output: 'true custom_element_props_identifier' },
+            { module: probeCompile(badgeProps.replace('let props = $props();', 'let { name } = $props();').replace('props.name', 'name'), "const a = compile(src, { generate: 'client', filename: 'U.svelte', customElement: true });\nconsole.log(a.js.code.replace(/\\s+/g, ' ').includes('create_custom_element(U, { name: {} }'), a.warnings.length);"), output: 'true 0' },
+          ],
+        },
+      },
+      {
+        key: 'd',
+        type: 'short_answer',
+        prompt: `The page below is shown with its default value. Type the text it displays, with one space between the two paragraphs.\n\n${fence(htmlNote)}`,
+        answerKey: { accept: ['<em>draft</em> draft', '<em>draft</em>draft'], match: 'text' },
+        difficulty: 3,
+        hints: ['One paragraph prints the string as characters, the other builds elements from it.'],
+        verify: { checks: [{ files: { 'App.svelte': htmlNote }, texts: ['<em>draft</em> draft'] }] },
+      },
+      {
+        key: 'e',
+        type: 'multi_select',
+        prompt: 'Which statements about `{@html}`, CSP and Trusted Types are true?',
+        choices: [
+          '`{note}` escapes `<` and `&` in the string; `{@html note}` does not',
+          'With `mode: \'auto\'`, Kit uses nonces on dynamic pages and hashes on prerendered pages',
+          'A strict `script-src` makes it safe to pass visitor text to `{@html}`',
+          'Svelte\'s own Trusted Types policy sanitises the string given to `{@html}`',
+          'A script you write in `src/app.html` can take a nonce through `%sveltekit.nonce%`',
+          '`reportOnly` blocks the scripts that break the policy and reports them',
+        ],
+        answerKey: { correct: [0, 1, 4] },
+        difficulty: 3,
+        hints: ['A CSP limits what runs and is a second wall; neither it nor a policy name cleans a string for you.'],
+        verify: {
+          reasoning:
+            'Docs ({@html}): "Never render unsanitized content" and only populate it with values under your control. Docs (kit configuration, csp): mode auto uses nonces for dynamically rendered pages and hashes for prerendered pages, the placeholder %sveltekit.nonce% adds a nonce to scripts and links in src/app.html, reportOnly is added to Content-Security-Policy-Report-Only headers (it reports and does not enforce). Source (svelte 5.57 reconciler.js): the only Trusted Types policy Svelte creates is svelte-trusted-html, whose createHTML returns the string unchanged, so it sanitises nothing. Read from the docs and the installed source; the escaping in choice 1 is run in check d.',
+        },
+      },
+      {
+        key: 'f',
+        type: 'short_answer',
+        prompt: `\`Label.svelte\` is a Svelte 4 component, compiled in legacy mode. It is shown on the page once, and the visitor clicks the button once. What does the button show afterwards?\n\n${fence(legacyOrder)}`,
+        answerKey: { accept: ['v20'], match: 'text' },
+        difficulty: 4,
+        hints: ['In legacy mode every `$:` statement is re-run when something it reads changes, and the statements run in dependency order, not top to bottom.'],
+        verify: { checks: [{ files: { 'App.svelte': "<script>import './shim.js'; import Label from './Label.svelte';</script><Label />", 'shim.js': 'globalThis.HTMLMediaElement ??= class HTMLMediaElement {};', 'Label.svelte': legacyOrder }, actions: [{ click: 'button' }], texts: ['v10', 'v20'] }] },
+      },
+      {
+        key: 'g',
+        type: 'multi_select',
+        prompt: 'Which statements about SvelteKit remote functions are true?',
+        choices: [
+          'A remote function is called like an ordinary function but always runs on the server',
+          'A `command` can be called while a component renders',
+          'They need `experimental.remoteFunctions: true`, and the docs say they may change without notice',
+          'A `query` argument needs no validation, because the code never leaves the server',
+          'A `prerender` function runs at build time, for data that changes at most once per deployment',
+          'They go in files named `+remote.js`',
+        ],
+        answerKey: { correct: [0, 2, 4] },
+        difficulty: 4,
+        hints: ['Each remote function is an HTTP endpoint the browser calls; think about what that implies for input and for when it may be called.'],
+        verify: {
+          reasoning:
+            'Docs (remote functions): "can be called anywhere in your app, but always run on the server"; "Commands cannot be called during render"; the feature is experimental, enabled with experimental.remoteFunctions in the sveltekit() options, "likely to contain bugs and is subject to change without notice"; "Since getPost exposes an HTTP endpoint, it\'s important to validate this argument"; prerender is "invoked at build time ... for data that changes at most once per redeployment"; remote modules are files whose name includes a remote segment (data.remote.ts), not +remote.js. Read from the docs; not run in a Kit app.',
+        },
+      },
+      {
+        key: 'h',
+        type: 'mcq',
+        prompt: 'A product list has filters and a sort order. A shopper must be able to send the filtered view to a colleague and keep it after a reload. The page also has a half-typed review box, which should come back when the shopper presses Back, but should not be sent to anyone. Where does each piece of state go?',
+        choices: [
+          'Both in a snapshot',
+          'Both in the URL search parameters',
+          'The filters in a snapshot; the review text in the URL',
+          'The filters in the URL search parameters (read in `load`); the review text in a snapshot',
+        ],
+        answerKey: { correct: 3 },
+        difficulty: 4,
+        hints: ['Ask which state must travel with a link, and which must only follow the history entry.'],
+        verify: {
+          reasoning:
+            'Docs (state management): URL search parameters are the place for state that must survive a reload or affect server rendering; snapshots "associate component state with a history entry" for ephemeral UI state. Docs (snapshots): captured values are saved with the history entry (sessionStorage) and restored on navigating back, and are not part of the link. Read from the docs.',
         },
       },
     ],

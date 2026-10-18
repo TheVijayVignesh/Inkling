@@ -47,4 +47,5 @@ export const concepts = [
   { id: 'svelte-errors', chapter: 5 },
   { id: 'svelte-invalidation', chapter: 5 },
   { id: 'svelte-project', chapter: 5, new: true, title: 'A SvelteKit project', prerequisites: ['svelte-invalidation'] },
+  { id: 'svelte-frontier', chapter: 5, new: true, title: 'Svelte at the edges: async, custom elements, security, migration', prerequisites: ['svelte-project'] },
 ];
