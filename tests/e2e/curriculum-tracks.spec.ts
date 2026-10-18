@@ -48,7 +48,7 @@ test('the track picker switches the whole home page and is remembered', async ({
   await page.goto('/#/');
   await expect(page.getByTestId('lang-js')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('lang-svelte')).toHaveAttribute('title', /33 concepts · 3 bosses/);
-  await expect(page.getByTestId('lang-sql')).toHaveAttribute('title', /31 concepts · 3 bosses/);
+  await expect(page.getByTestId('lang-sql')).toHaveAttribute('title', /32 concepts · 3 bosses/);
 
   await page.getByTestId('lang-svelte').click();
   await expect(page.getByTestId('lang-svelte')).toHaveAttribute('aria-pressed', 'true');

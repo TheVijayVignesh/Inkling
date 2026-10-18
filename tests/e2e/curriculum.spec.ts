@@ -43,7 +43,7 @@ test('home shows the JavaScript curriculum; Svelte and SQL are live tracks; Stag
   await expect(page.getByTestId('lang-js')).toHaveAttribute('title', /39 concepts · 3 bosses/);
   await expect(page.getByTestId('lang-js')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('lang-svelte')).toHaveAttribute('title', /33 concepts/);
-  await expect(page.getByTestId('lang-sql')).toHaveAttribute('title', /31 concepts/);
+  await expect(page.getByTestId('lang-sql')).toHaveAttribute('title', /32 concepts/);
   // New learners start at Chapter 0, with the primer first.
   await expect(page.getByTestId('continue-title')).toHaveText('Start here: What programming is');
   await expect(page.getByTestId('continue')).toContainText('Stage 1 · Chapter 0 · Lesson 1 of 8');
