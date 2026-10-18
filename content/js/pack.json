@@ -435,6 +435,21 @@
         "js-dates",
         "js-node-io"
       ]
+    },
+    {
+      "id": "js-node-deeper",
+      "language": "js",
+      "title": "Going deeper: Node streams, workers and async iteration",
+      "prerequisites": [
+        "js-node-io"
+      ],
+      "stage": 1,
+      "chapter": 5,
+      "buildsOn": [
+        "js-iterators",
+        "js-async",
+        "js-packages-and-edges"
+      ]
     }
   ],
   "lessons": [
@@ -10511,6 +10526,361 @@
           "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date"
         }
       ]
+    },
+    {
+      "id": "js-lesson-node-deeper",
+      "conceptId": "js-node-deeper",
+      "mentalModel": "Values can arrive over time (async generators, streams), heavy work can leave the main thread (workers), and each tool has its own rules for errors, copies and pacing.",
+      "snippet": "const src = new ReadableStream({ start(c) { c.enqueue('x'); c.enqueue('y'); c.close(); } });\nconst loud = new TransformStream({ transform(chunk, ctrl) { ctrl.enqueue(chunk.toUpperCase() + '!'); } });\nconst reader = src.pipeThrough(loud).getReader();\nconsole.log(await reader.read());\nconsole.log(await reader.read());\nconsole.log(await reader.read());",
+      "gotcha": "A transform stage must pass its result on with enqueue (web) or push or its callback (Node); returning a value sends nothing downstream.",
+      "questionIds": [
+        "js-s1-node-deeper-a",
+        "js-s1-node-deeper-b",
+        "js-s1-node-deeper-c",
+        "js-s1-node-deeper-d",
+        "js-s1-node-deeper-e",
+        "js-s1-node-deeper-f",
+        "js-s1-node-deeper-g",
+        "js-s1-node-deeper-h"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Which lines print, and in what order?",
+          "code": "async function* count() {\n  console.log('a');\n  yield 1;\n  console.log('b');\n  yield 2;\n}\nconst it = count();\nconsole.log('c');\nconsole.log((await it.next()).value);",
+          "choices": [
+            "`a`, `c`, `1`",
+            "`c`, `a`, `1`",
+            "`c`, `1`"
+          ],
+          "correct": 1,
+          "reveal": "Calling `count()` runs none of its body. The first `next()` starts it and runs to the first `yield`, so `a` comes after `c`, and `b` never prints because nothing asks for a second value. Generators that produce values on demand are what this lesson builds on."
+        },
+        {
+          "kind": "explain",
+          "title": "Async generators and for await",
+          "text": "An `async function*` can use both `await` and `yield`. Calling it returns an async generator, and each `next()` returns a promise of `{ value, done }`. `for await (const x of source)` calls `next()`, waits for the promise, runs the body, then asks again. The generator pauses at each `yield` until the loop asks, so a slow loop slows the producer: this is backpressure, the consumer setting the pace. In the example the 30 ms pause in the loop delays the next `made`. Several `next()` calls made without waiting are queued and answered in order.",
+          "code": "async function* ticks(n) {\n  for (let i = 1; i <= n; i++) {\n    await new Promise((r) => setTimeout(r, 10));\n    console.log('made', i);\n    yield i * 10;\n  }\n}\nfor await (const t of ticks(3)) {\n  console.log('got', t);\n  await new Promise((r) => setTimeout(r, 30));\n}\nconsole.log('done');"
+        },
+        {
+          "kind": "explain",
+          "title": "Node streams and pipeline",
+          "text": "A Node stream moves data in chunks. A `Readable` is a source, a `Writable` a destination, a `Transform` is both. `write()` returns `false` once the destination's buffer passes its `highWaterMark` (bytes, or objects in object mode); wait for `'drain'` before writing more. `readable.pipe(dest)` handles that but not failures: if the source errors, `dest` stays open. `pipeline` from `node:stream/promises` accepts async generators as stages, destroys every stream on an error and rejects, so this prints `boom true`. Node only: the Run box has no `node:stream`, so run it with `node`.",
+          "code": "import { pipeline } from 'node:stream/promises';\nimport { Readable, Writable } from 'node:stream';\nasync function* feed() { yield 'a'; throw new Error('boom'); }\nconst sink = new Writable({ write(chunk, enc, cb) { cb(); } });\ntry {\n  await pipeline(Readable.from(feed()), sink);\n} catch (e) {\n  console.log(e.message, sink.destroyed);\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Web streams",
+          "text": "Browsers, Deno and Node 18+ have web streams: `ReadableStream`, `WritableStream`, `TransformStream`. `pipeThrough(transform)` returns the readable side; `pipeTo(writable)` ends a chain. `fetch(url)` gives `response.body`, a `ReadableStream` of bytes, so `body.pipeThrough(new TextDecoderStream())` decodes while downloading. The stream queues chunks up to its `highWaterMark` and calls the source's `pull` only while there is room. With a limit of 2 the first line is `2`; one `read()` makes room, `pull` runs once more (`1 3`), and the queue is full again (`3`). A stream has one reader at a time; `tee()` splits it in two.",
+          "code": "let made = 0;\nconst src = new ReadableStream({\n  pull(c) { made++; c.enqueue(made); if (made === 5) c.close(); },\n}, { highWaterMark: 2 });\nconst reader = src.getReader();\nawait new Promise((r) => setTimeout(r, 10));\nconsole.log(made);\nconsole.log((await reader.read()).value, made);\nawait new Promise((r) => setTimeout(r, 10));\nconsole.log(made);"
+        },
+        {
+          "kind": "explain",
+          "title": "Workers and message passing",
+          "text": "A long calculation on the main thread freezes everything else; waiting for I/O does not, because the event loop handles it. Move CPU-bound work to a worker: a web `Worker` in the browser, `worker_threads` in Node. A worker has its own event loop and memory; `postMessage` and `workerData` copy values with the structured clone algorithm. Putting an `ArrayBuffer` in the transfer list moves it instead: the sender's copy becomes empty. A `SharedArrayBuffer` is shared; use `Atomics.add`, since `a[0]++` can lose updates. Reuse workers: starting one costs time. Node only: run this listing with `node`; it prints `fib 6765`.",
+          "code": "import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';\nif (isMainThread) {\n  const w = new Worker(new URL(import.meta.url), { workerData: 20 });\n  w.on('message', (m) => console.log('fib', m));\n} else {\n  const fib = (n) => (n < 2 ? n : fib(n - 1) + fib(n - 2));\n  parentPort.postMessage(fib(workerData));\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Clones, listeners and lone surrogates",
+          "text": "`structuredClone` keeps cycles, `Date`, `Map`, `Set` and typed arrays. It drops the prototype (a class instance becomes a plain object), turns getters into plain values, and throws `DataCloneError` for functions. Node's `EventEmitter` loops over a copy of its listeners: one removed during `emit` still runs that time, and one added waits for the next emit. A rejection from an `async` listener is unhandled unless `captureRejections: true`. In UTF-16 an emoji is two code units; half of one is a lone surrogate. `JSON.stringify` escapes it, `encodeURIComponent` throws `URIError`, and `toWellFormed()` swaps it for U+FFFD.",
+          "code": "const raw = { when: new Date(0), tags: new Set(['x']) };\nraw.self = raw;\nconst copy = structuredClone(raw);\nconsole.log(copy.self === copy, copy.when instanceof Date, copy.tags.has('x'));\ntry { structuredClone({ run() {} }); } catch (e) { console.log(e.name); }\nconst bad = 'ab\\uD800';\nconsole.log(bad.isWellFormed(), bad.toWellFormed().at(-1) === '\\uFFFD', JSON.stringify(bad));"
+        },
+        {
+          "kind": "explain",
+          "title": "Which concurrency tool?",
+          "text": "Pick by what you wait for. Waiting on a response or a file needs only `await`: the event loop already runs other work meanwhile, and a worker would add nothing. To handle values as they arrive, use an async generator and `for await`. For large data, use streams so memory stays flat, and `pipeline` or `pipeTo` so errors close every stage. Only a calculation that blocks the loop earns a worker. Pass it plain data by clone, move big buffers by transfer, and share one with `SharedArrayBuffer` only when copies are too slow. Each step down this list costs more complexity.",
+          "code": "// need                              tool\n// wait for a response or a file     await (the event loop)\n// take values as they arrive        async generator + for await\n// big data in steady memory         streams: pipeline or pipeTo\n// heavy calculation, UI stays live  Worker + postMessage\n// several threads, one counter      SharedArrayBuffer + Atomics"
+        },
+        {
+          "kind": "watch",
+          "text": "Step through the snippet: `pipeThrough` connects the two streams, and each `read()` pulls one chunk through `loud`. The first two reads return `X!` and `Y!`; after the source closes, the third returns `done: true` with no value.",
+          "trace": {
+            "steps": [
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "src",
+                    "(not set yet)"
+                  ],
+                  [
+                    "loud",
+                    "(not set yet)"
+                  ],
+                  [
+                    "reader",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "c",
+                    "#1 ReadableStreamDefaultController { [Symbol(kType)]: 'ReadableStreamDefaultController', …"
+                  ],
+                  [
+                    "src",
+                    "(not set yet)"
+                  ],
+                  [
+                    "loud",
+                    "(not set yet)"
+                  ],
+                  [
+                    "reader",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "c",
+                    "#1 ReadableStreamDefaultController { [Symbol(kType)]: 'ReadableStreamDefaultController', …"
+                  ],
+                  [
+                    "src",
+                    "(not set yet)"
+                  ],
+                  [
+                    "loud",
+                    "(not set yet)"
+                  ],
+                  [
+                    "reader",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 1,
+                "vars": [
+                  [
+                    "c",
+                    "#1 ReadableStreamDefaultController { [Symbol(kType)]: 'ReadableStreamDefaultController', …"
+                  ],
+                  [
+                    "src",
+                    "(not set yet)"
+                  ],
+                  [
+                    "loud",
+                    "(not set yet)"
+                  ],
+                  [
+                    "reader",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "src",
+                    "#2 ReadableStream { [Symbol(kType)]: 'ReadableStream', [Symbol(kState)]: [Object: null pr…"
+                  ],
+                  [
+                    "loud",
+                    "(not set yet)"
+                  ],
+                  [
+                    "reader",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 3,
+                "vars": [
+                  [
+                    "src",
+                    "#2 ReadableStream { [Symbol(kType)]: 'ReadableStream', [Symbol(kState)]: [Object: null pr…"
+                  ],
+                  [
+                    "loud",
+                    "#3 TransformStream { [Symbol(kType)]: 'TransformStream', [Symbol(kState)]: [Object: null …"
+                  ],
+                  [
+                    "reader",
+                    "(not set yet)"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 4,
+                "vars": [
+                  [
+                    "src",
+                    "#2 ReadableStream { [Symbol(kType)]: 'ReadableStream', [Symbol(kState)]: [Object: null pr…"
+                  ],
+                  [
+                    "loud",
+                    "#3 TransformStream { [Symbol(kType)]: 'TransformStream', [Symbol(kState)]: [Object: null …"
+                  ],
+                  [
+                    "reader",
+                    "#4 ReadableStreamDefaultReader { [Symbol(kType)]: 'ReadableStreamDefaultReader', [Symbol(…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "chunk",
+                    "'x'"
+                  ],
+                  [
+                    "ctrl",
+                    "#5 TransformStreamDefaultController { [Symbol(kType)]: 'TransformStreamDefaultController'…"
+                  ],
+                  [
+                    "src",
+                    "#2 ReadableStream { [Symbol(kType)]: 'ReadableStream', [Symbol(kState)]: [Object: null pr…"
+                  ],
+                  [
+                    "loud",
+                    "#3 TransformStream { [Symbol(kType)]: 'TransformStream', [Symbol(kState)]: [Object: null …"
+                  ],
+                  [
+                    "reader",
+                    "#4 ReadableStreamDefaultReader { [Symbol(kType)]: 'ReadableStreamDefaultReader', [Symbol(…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "src",
+                    "#2 ReadableStream { [Symbol(kType)]: 'ReadableStream', [Symbol(kState)]: [Object: null pr…"
+                  ],
+                  [
+                    "loud",
+                    "#3 TransformStream { [Symbol(kType)]: 'TransformStream', [Symbol(kState)]: [Object: null …"
+                  ],
+                  [
+                    "reader",
+                    "#4 ReadableStreamDefaultReader { [Symbol(kType)]: 'ReadableStreamDefaultReader', [Symbol(…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 2,
+                "vars": [
+                  [
+                    "chunk",
+                    "'y'"
+                  ],
+                  [
+                    "ctrl",
+                    "#5 TransformStreamDefaultController { [Symbol(kType)]: 'TransformStreamDefaultController'…"
+                  ],
+                  [
+                    "src",
+                    "#2 ReadableStream { [Symbol(kType)]: 'ReadableStream', [Symbol(kState)]: [Object: null pr…"
+                  ],
+                  [
+                    "loud",
+                    "#3 TransformStream { [Symbol(kType)]: 'TransformStream', [Symbol(kState)]: [Object: null …"
+                  ],
+                  [
+                    "reader",
+                    "#4 ReadableStreamDefaultReader { [Symbol(kType)]: 'ReadableStreamDefaultReader', [Symbol(…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "src",
+                    "#2 ReadableStream { [Symbol(kType)]: 'ReadableStream', [Symbol(kState)]: [Object: null pr…"
+                  ],
+                  [
+                    "loud",
+                    "#3 TransformStream { [Symbol(kType)]: 'TransformStream', [Symbol(kState)]: [Object: null …"
+                  ],
+                  [
+                    "reader",
+                    "#4 ReadableStreamDefaultReader { [Symbol(kType)]: 'ReadableStreamDefaultReader', [Symbol(…"
+                  ]
+                ],
+                "out": 2
+              },
+              {
+                "line": 0,
+                "vars": [
+                  [
+                    "src",
+                    "#2 ReadableStream { [Symbol(kType)]: 'ReadableStream', [Symbol(kState)]: [Object: null pr…"
+                  ],
+                  [
+                    "loud",
+                    "#3 TransformStream { [Symbol(kType)]: 'TransformStream', [Symbol(kState)]: [Object: null …"
+                  ],
+                  [
+                    "reader",
+                    "#4 ReadableStreamDefaultReader { [Symbol(kType)]: 'ReadableStreamDefaultReader', [Symbol(…"
+                  ]
+                ],
+                "out": 3
+              }
+            ],
+            "output": [
+              "{ done: false, value: 'X!' }",
+              "{ done: false, value: 'Y!' }",
+              "{ done: true, value: undefined }"
+            ]
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Each tool has a trap. A `Transform` that `return`s a value sends nothing: stream stages must call `enqueue` (web) or `push`/the callback (Node). And a `for await` over a stream you stop early with `break` cancels it, so do not reuse that stream afterwards."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "An async generator produces values on demand and `for await` sets the pace, so a slow consumer slows the producer.",
+            "Streams move data in chunks with backpressure; use `pipeline` (Node) or `pipeTo` (web) so one error closes every stage.",
+            "Workers are for CPU-bound work, not for waiting; messages are copied (cloned) unless transferred or shared with `SharedArrayBuffer` and `Atomics`.",
+            "Structured clone drops prototypes and functions; `EventEmitter` calls a copy of its listeners; lone surrogates break `encodeURIComponent` until `toWellFormed()`."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "Node.js: Stream",
+          "url": "https://nodejs.org/api/stream.html"
+        },
+        {
+          "title": "Node.js: Worker threads",
+          "url": "https://nodejs.org/api/worker_threads.html"
+        },
+        {
+          "title": "MDN: Streams API concepts",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Concepts"
+        },
+        {
+          "title": "MDN: async function*",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function*"
+        }
+      ]
     }
   ],
   "questions": [
@@ -15614,6 +15984,167 @@
       },
       "hints": [
         "The counters are separate because they live in two separate files. How can both entry points share one file?"
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "js-s1-node-deeper-a",
+      "conceptIds": [
+        "js-node-deeper"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict the three lines the lesson snippet prints, then run it. The third `read()` comes after the source has closed.",
+      "answerKey": null,
+      "hints": [
+        "Each `read()` resolves to `{ value, done }`; the transform changes each chunk on its way."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "js-s1-node-deeper-b",
+      "conceptIds": [
+        "js-node-deeper"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "This web stream never closes and its limit is 3 chunks. What does the program print?\n\n```js\nlet made = 0;\nconst src = new ReadableStream({ pull(c) { made++; c.enqueue(made); } }, { highWaterMark: 3 });\nconst reader = src.getReader();\nawait new Promise((r) => setTimeout(r, 10));\nawait reader.read();\nawait reader.read();\nawait new Promise((r) => setTimeout(r, 10));\nconsole.log(made);\n```",
+      "choices": [
+        "`3`",
+        "`2`",
+        "`5`",
+        "It keeps growing: `pull` is called in a loop that never stops."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "`pull` runs while the queue holds fewer chunks than the limit. How many chunks are queued after each `read()`?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "js-s1-node-deeper-c",
+      "conceptIds": [
+        "js-node-deeper"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Predict the exact output. Two `next()` calls are made before either is awaited.\n\n```js\nasync function* g() {\n  console.log('start');\n  const x = yield 1;\n  console.log('x', x);\n  yield 2;\n}\nconst it = g();\nconst p1 = it.next('a');\nconst p2 = it.next('b');\nconsole.log('sync');\nconsole.log(await p1, await p2);\n```",
+      "answerKey": null,
+      "hints": [
+        "The body of an async generator starts running at the first `next()`. Which value does the first `yield` hand back, and which `next` argument becomes `x`?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-node-deeper-d",
+      "conceptIds": [
+        "js-node-deeper"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The transform should double each number, so the program should print `2,4,6`. It prints an empty line. Click the line that sends nothing downstream.\n\n```js\nconst nums = new ReadableStream({ start(c) { [1, 2, 3].forEach((n) => c.enqueue(n)); c.close(); } });\nconst double = new TransformStream({\n  transform(n, ctrl) {\n    return n * 2;\n  },\n});\nconst reader = nums.pipeThrough(double).getReader();\nconst out = [];\nfor (let r = await reader.read(); !r.done; r = await reader.read()) out.push(r.value);\nconsole.log(out.join());\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "A `transform` method is called with a controller. What does a stage have to do with the result?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "js-s1-node-deeper-e",
+      "conceptIds": [
+        "js-node-deeper"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The `Transform` fails on its second chunk. Each run prints which of `src`, `t` and `sink` are destroyed, once after `await pipeline(src, t, sink)` rejects and once for `src.pipe(t).pipe(sink)`. Which pair of lines is printed?\n\n```js\nimport { pipeline } from 'node:stream/promises';\nimport { Readable, Transform, Writable } from 'node:stream';\nconst make = () => {\n  let n = 0;\n  return {\n    src: Readable.from(['a', 'b', 'c', 'd']),\n    t: new Transform({ transform(chunk, enc, cb) { n++; n === 2 ? cb(new Error('bad')) : cb(null, chunk); } }),\n    sink: new Writable({ write(chunk, enc, cb) { cb(); } }),\n  };\n};\n\n// run 1\nconst { src, t, sink } = make();\ntry { await pipeline(src, t, sink); } catch (e) { console.log(src.destroyed, t.destroyed, sink.destroyed); }\n\n// run 2\nconst { src, t, sink } = make();\nt.on('error', () => {});\nsrc.pipe(t).pipe(sink);\nsetTimeout(() => console.log(src.destroyed, t.destroyed, sink.destroyed), 50);\n```",
+      "choices": [
+        "`true true true`, then `false true false`",
+        "`false true false`, then `true true true`",
+        "`true true true`, then `true true true`",
+        "`false true true`, then `false false false`"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "One of the two helpers destroys every stage on an error; the other leaves it to you."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s1-node-deeper-f",
+      "conceptIds": [
+        "js-node-deeper"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about copying data between threads and strings are true?",
+      "choices": [
+        "A class instance copied with `structuredClone` is no longer an `instanceof` its class.",
+        "`structuredClone` throws on an object that contains a cycle.",
+        "`structuredClone` throws `DataCloneError` for an object with a function property.",
+        "After an `ArrayBuffer` is moved with a transfer list, the sender's `byteLength` is 0.",
+        "A getter on the original object is copied as a getter.",
+        "`toWellFormed()` replaces a lone surrogate with U+FFFD."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3,
+          5
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "js-s1-node-deeper-g",
+      "conceptIds": [
+        "js-node-deeper"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Two worker threads each run this loop body 200000 times on the same `Int32Array` cell, which starts at 0 (`a` is the array). Which body always leaves 400000 in the cell?",
+      "choices": [
+        "`a[0]++;`",
+        "`a[0] += 1;`",
+        "`a[0] = a[0] + 1;`",
+        "`Atomics.add(a, 0, 1);`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Each plain form reads the cell, adds one, then writes it back: a step in which the other thread can write in between."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "js-s1-node-deeper-h",
+      "conceptIds": [
+        "js-node-deeper"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "In what order does this Node program print its lines?\n\n```js\nimport { EventEmitter } from 'node:events';\nconst bus = new EventEmitter();\nconst log = () => console.log('log');\nbus.on('save', () => {\n  console.log('save');\n  bus.off('save', log);\n  bus.on('save', () => console.log('audit'));\n});\nbus.on('save', log);\nbus.emit('save');\nbus.emit('save');\n```",
+      "choices": [
+        "`save`, `save`, `audit`",
+        "`save`, `log`, `save`, `audit`",
+        "`save`, `log`, `audit`, `save`, `audit`",
+        "`save`, `log`, `save`, `audit`, `audit`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "`emit` runs a copy of the listener list made when it starts. What does the list look like at the start of each `emit`?"
       ],
       "difficulty": 5
     },

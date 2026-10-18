@@ -637,6 +637,88 @@ readFile(process.argv[1], () => {
 });
 console.log('sync');`;
 
+// ---------- js-node-deeper (WP-JS-S2) ----------
+// Browser-safe checks run in the Run box harness; Node-only programs run for real in a child `node` process.
+const ndSpawn = (code) => ({
+  files: { 'main.mjs': code },
+  driver: "import { spawnSync } from 'node:child_process';\nconsole.log(spawnSync(process.execPath, [new URL('./main.mjs', import.meta.url).pathname], { encoding: 'utf8' }).stdout.trim());",
+});
+const ndSnippet = String.raw`const src = new ReadableStream({ start(c) { c.enqueue('x'); c.enqueue('y'); c.close(); } });
+const loud = new TransformStream({ transform(chunk, ctrl) { ctrl.enqueue(chunk.toUpperCase() + '!'); } });
+const reader = src.pipeThrough(loud).getReader();
+console.log(await reader.read());
+console.log(await reader.read());
+console.log(await reader.read());`;
+const ndB = String.raw`let made = 0;
+const src = new ReadableStream({ pull(c) { made++; c.enqueue(made); } }, { highWaterMark: 3 });
+const reader = src.getReader();
+await new Promise((r) => setTimeout(r, 10));
+await reader.read();
+await reader.read();
+await new Promise((r) => setTimeout(r, 10));
+console.log(made);`;
+const ndC = String.raw`async function* g() {
+  console.log('start');
+  const x = yield 1;
+  console.log('x', x);
+  yield 2;
+}
+const it = g();
+const p1 = it.next('a');
+const p2 = it.next('b');
+console.log('sync');
+console.log(await p1, await p2);`;
+const ndD = String.raw`const nums = new ReadableStream({ start(c) { [1, 2, 3].forEach((n) => c.enqueue(n)); c.close(); } });
+const double = new TransformStream({
+  transform(n, ctrl) {
+    return n * 2;
+  },
+});
+const reader = nums.pipeThrough(double).getReader();
+const out = [];
+for (let r = await reader.read(); !r.done; r = await reader.read()) out.push(r.value);
+console.log(out.join());`;
+const ndEHead = String.raw`import { pipeline } from 'node:stream/promises';
+import { Readable, Transform, Writable } from 'node:stream';
+const make = () => {
+  let n = 0;
+  return {
+    src: Readable.from(['a', 'b', 'c', 'd']),
+    t: new Transform({ transform(chunk, enc, cb) { n++; n === 2 ? cb(new Error('bad')) : cb(null, chunk); } }),
+    sink: new Writable({ write(chunk, enc, cb) { cb(); } }),
+  };
+};`;
+const ndEPipeline = String.raw`const { src, t, sink } = make();
+try { await pipeline(src, t, sink); } catch (e) { console.log(src.destroyed, t.destroyed, sink.destroyed); }`;
+const ndEPipe = String.raw`const { src, t, sink } = make();
+t.on('error', () => {});
+src.pipe(t).pipe(sink);
+setTimeout(() => console.log(src.destroyed, t.destroyed, sink.destroyed), 50);`;
+const ndGBody = (body) => String.raw`import { Worker, isMainThread, workerData } from 'node:worker_threads';
+if (isMainThread) {
+  const sab = new SharedArrayBuffer(4);
+  let left = 2;
+  const done = new Promise((resolve) => {
+    for (let i = 0; i < 2; i++) new Worker(new URL(import.meta.url), { workerData: sab }).on('exit', () => --left || resolve());
+  });
+  await done;
+  console.log(new Int32Array(sab)[0] === 400000);
+} else {
+  const a = new Int32Array(workerData);
+  for (let i = 0; i < 200000; i++) { ${body} }
+}`;
+const ndHBody = String.raw`import { EventEmitter } from 'node:events';
+const bus = new EventEmitter();
+const log = () => console.log('log');
+bus.on('save', () => {
+  console.log('save');
+  bus.off('save', log);
+  bus.on('save', () => console.log('audit'));
+});
+bus.on('save', log);
+bus.emit('save');
+bus.emit('save');`;
+
 // ---------- js-packages-and-edges (WP-JS-S) ----------
 // Module and package examples run as real files through a driver (`files` + `driver`), like the js-modules checks.
 const peSnippet = String.raw`const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' });
@@ -1998,6 +2080,133 @@ export default [
             { files: peStore('let total = 0;\nexport const bump = () => ++total;'), driver: "import './main.js';", output: '1 2 1 2' },
           ],
         },
+      },
+    ],
+  },
+  // ---- js-node-deeper (WP-JS-S2) ----
+  {
+    concept: 'js-node-deeper',
+    lesson: {
+      mentalModel: 'Values can arrive over time (async generators, streams), heavy work can leave the main thread (workers), and each tool has its own rules for errors, copies and pacing.',
+      snippet: ndSnippet,
+      gotcha: 'A transform stage must pass its result on with enqueue (web) or push or its callback (Node); returning a value sends nothing downstream.',
+    },
+    questions: [
+      {
+        key: 'a',
+        type: 'predict_output',
+        prompt: 'Predict the three lines the lesson snippet prints, then run it. The third `read()` comes after the source has closed.',
+        difficulty: 1,
+        hints: ['Each `read()` resolves to `{ value, done }`; the transform changes each chunk on its way.'],
+        verify: { output: "{ done: false, value: 'X!' }\n{ done: false, value: 'Y!' }\n{ done: true, value: undefined }" },
+      },
+      {
+        key: 'b',
+        type: 'mcq',
+        prompt: 'This web stream never closes and its limit is 3 chunks. What does the program print?\n\n' + fence(ndB),
+        choices: ['`3`', '`2`', '`5`', 'It keeps growing: `pull` is called in a loop that never stops.'],
+        answerKey: { correct: 2 },
+        difficulty: 2,
+        hints: ['`pull` runs while the queue holds fewer chunks than the limit. How many chunks are queued after each `read()`?'],
+        verify: { checks: [{ code: ndB, output: '5' }] },
+      },
+      {
+        key: 'c',
+        type: 'predict_output',
+        prompt: 'Predict the exact output. Two `next()` calls are made before either is awaited.\n\n' + fence(ndC),
+        difficulty: 3,
+        hints: ['The body of an async generator starts running at the first `next()`. Which value does the first `yield` hand back, and which `next` argument becomes `x`?'],
+        verify: { output: 'start\nsync\nx b\n{ value: 1, done: false } { value: 2, done: false }' },
+      },
+      {
+        key: 'd',
+        type: 'spot_error',
+        prompt:
+          'The transform should double each number, so the program should print `2,4,6`. It prints an empty line. Click the line that sends nothing downstream.\n\n' +
+          fence(ndD),
+        answerKey: { lines: [4] },
+        difficulty: 3,
+        hints: ['A `transform` method is called with a controller. What does a stage have to do with the result?'],
+        verify: { fix: { line: 4, text: '    ctrl.enqueue(n * 2);' }, intended: '2,4,6' },
+      },
+      {
+        key: 'e',
+        type: 'mcq',
+        prompt:
+          'The `Transform` fails on its second chunk. Each run prints which of `src`, `t` and `sink` are destroyed, once after `await pipeline(src, t, sink)` rejects and once for `src.pipe(t).pipe(sink)`. Which pair of lines is printed?\n\n' +
+          fence(ndEHead + '\n\n// run 1\n' + ndEPipeline + '\n\n// run 2\n' + ndEPipe),
+        choices: [
+          '`true true true`, then `false true false`',
+          '`false true false`, then `true true true`',
+          '`true true true`, then `true true true`',
+          '`false true true`, then `false false false`',
+        ],
+        answerKey: { correct: 0 },
+        difficulty: 4,
+        hints: ['One of the two helpers destroys every stage on an error; the other leaves it to you.'],
+        verify: {
+          checks: [
+            { ...ndSpawn(ndEHead + '\n' + ndEPipeline + '\n' + ndEPipe.replace('const { src, t, sink } = make();', 'const { src: s2, t: t2, sink: k2 } = make();').replace('t.on', 't2.on').replace('src.pipe(t).pipe(sink)', 's2.pipe(t2).pipe(k2)').replace('src.destroyed, t.destroyed, sink.destroyed', 's2.destroyed, t2.destroyed, k2.destroyed')), output: 'true true true\nfalse true false' },
+          ],
+        },
+      },
+      {
+        key: 'f',
+        type: 'multi_select',
+        prompt: 'Which statements about copying data between threads and strings are true?',
+        choices: [
+          'A class instance copied with `structuredClone` is no longer an `instanceof` its class.',
+          '`structuredClone` throws on an object that contains a cycle.',
+          '`structuredClone` throws `DataCloneError` for an object with a function property.',
+          'After an `ArrayBuffer` is moved with a transfer list, the sender\'s `byteLength` is 0.',
+          'A getter on the original object is copied as a getter.',
+          '`toWellFormed()` replaces a lone surrogate with U+FFFD.',
+        ],
+        answerKey: { correct: [0, 2, 3, 5] },
+        difficulty: 4,
+        hints: [],
+        verify: {
+          checks: [
+            { code: 'class P {}\nconsole.log(!(structuredClone(new P()) instanceof P));', output: 'true' },
+            { code: "const o = { n: 1 };\no.self = o;\ntry {\n  structuredClone(o);\n  console.log(false);\n} catch (e) {\n  console.log(true);\n}", output: 'false' },
+            { code: "try {\n  structuredClone({ run() {} });\n  console.log(false);\n} catch (e) {\n  console.log(e.name === 'DataCloneError');\n}", output: 'true' },
+            { code: 'const b = new ArrayBuffer(8);\nstructuredClone(b, { transfer: [b] });\nconsole.log(b.byteLength === 0);', output: 'true' },
+            { code: "const c = structuredClone({ get x() { return 1; } });\nconsole.log(Object.getOwnPropertyDescriptor(c, 'x').get !== undefined);", output: 'false' },
+            { code: "console.log('q\\uD800'.toWellFormed() === 'q\\uFFFD');", output: 'true' },
+          ],
+        },
+      },
+      {
+        key: 'g',
+        type: 'mcq',
+        prompt: 'Two worker threads each run this loop body 200000 times on the same `Int32Array` cell, which starts at 0 (`a` is the array). Which body always leaves 400000 in the cell?',
+        choices: ['`a[0]++;`', '`a[0] += 1;`', '`a[0] = a[0] + 1;`', '`Atomics.add(a, 0, 1);`'],
+        answerKey: { correct: 3 },
+        difficulty: 5,
+        hints: ['Each plain form reads the cell, adds one, then writes it back: a step in which the other thread can write in between.'],
+        verify: {
+          checks: [
+            { ...ndSpawn(ndGBody('a[0]++;')), output: 'false' },
+            { ...ndSpawn(ndGBody('a[0] += 1;')), output: 'false' },
+            { ...ndSpawn(ndGBody('a[0] = a[0] + 1;')), output: 'false' },
+            { ...ndSpawn(ndGBody('Atomics.add(a, 0, 1);')), output: 'true' },
+          ],
+        },
+      },
+      {
+        key: 'h',
+        type: 'mcq',
+        prompt: 'In what order does this Node program print its lines?\n\n' + fence(ndHBody),
+        choices: [
+          '`save`, `save`, `audit`',
+          '`save`, `log`, `save`, `audit`',
+          '`save`, `log`, `audit`, `save`, `audit`',
+          '`save`, `log`, `save`, `audit`, `audit`',
+        ],
+        answerKey: { correct: 1 },
+        difficulty: 5,
+        hints: ['`emit` runs a copy of the listener list made when it starts. What does the list look like at the start of each `emit`?'],
+        verify: { checks: [{ ...ndSpawn(ndHBody), output: 'save\nlog\nsave\naudit' }] },
       },
     ],
   },

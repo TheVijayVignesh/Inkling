@@ -55,4 +55,5 @@ export const concepts = [
   { id: 'js-bug-patterns', chapter: 5 },
   { id: 'js-node-io', chapter: 5, new: true, title: 'Node I/O: events, streams, and bytes', prerequisites: ['js-event-loop'], buildsOn: ['js-modules'] },
   { id: 'js-packages-and-edges', chapter: 5, new: true, title: 'Going deeper: modules, patterns and time', prerequisites: ['js-modules'], buildsOn: ['js-regex', 'js-dates', 'js-node-io'] },
+  { id: 'js-node-deeper', chapter: 5, new: true, title: 'Going deeper: Node streams, workers and async iteration', prerequisites: ['js-node-io'], buildsOn: ['js-iterators', 'js-async', 'js-packages-and-edges'] },
 ];

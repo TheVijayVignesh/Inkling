@@ -52,6 +52,84 @@ const peRegex = L(
   'console.log(ms(risky, long) > 20 * ms(safe, long));',
 );
 
+// ---- js-node-deeper (WP-JS-S2): runnable parts use browser-safe code; Node-only parts run in a child `node` process ----
+const ndDriver = L("import { spawnSync } from 'node:child_process';", "console.log(spawnSync(process.execPath, [new URL('./main.mjs', import.meta.url).pathname], { encoding: 'utf8' }).stdout.trim());");
+/** A Node-only example: shown as one file, run with `node main.mjs` by the build (the Run box has no `node:` modules). */
+const nodeOnly = (title, text, code, output) => ({ kind: 'explain', title, text, code, verify: { files: { 'main.mjs': code }, driver: ndDriver, output } });
+const ndGuess = L('async function* count() {', "  console.log('a');", '  yield 1;', "  console.log('b');", '  yield 2;', '}', 'const it = count();', "console.log('c');", 'console.log((await it.next()).value);');
+const ndTicks = L(
+  'async function* ticks(n) {',
+  '  for (let i = 1; i <= n; i++) {',
+  '    await new Promise((r) => setTimeout(r, 10));',
+  "    console.log('made', i);",
+  '    yield i * 10;',
+  '  }',
+  '}',
+  'for await (const t of ticks(3)) {',
+  "  console.log('got', t);",
+  '  await new Promise((r) => setTimeout(r, 30));',
+  '}',
+  "console.log('done');",
+);
+const ndPipeline = L(
+  "import { pipeline } from 'node:stream/promises';",
+  "import { Readable, Writable } from 'node:stream';",
+  "async function* feed() { yield 'a'; throw new Error('boom'); }",
+  'const sink = new Writable({ write(chunk, enc, cb) { cb(); } });',
+  'try {',
+  '  await pipeline(Readable.from(feed()), sink);',
+  '} catch (e) {',
+  '  console.log(e.message, sink.destroyed);',
+  '}',
+);
+const ndPull = L(
+  'let made = 0;',
+  'const src = new ReadableStream({',
+  '  pull(c) { made++; c.enqueue(made); if (made === 5) c.close(); },',
+  '}, { highWaterMark: 2 });',
+  'const reader = src.getReader();',
+  'await new Promise((r) => setTimeout(r, 10));',
+  'console.log(made);',
+  'console.log((await reader.read()).value, made);',
+  'await new Promise((r) => setTimeout(r, 10));',
+  'console.log(made);',
+);
+const ndWorker = L(
+  "import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';",
+  'if (isMainThread) {',
+  '  const w = new Worker(new URL(import.meta.url), { workerData: 20 });',
+  "  w.on('message', (m) => console.log('fib', m));",
+  '} else {',
+  '  const fib = (n) => (n < 2 ? n : fib(n - 1) + fib(n - 2));',
+  '  parentPort.postMessage(fib(workerData));',
+  '}',
+);
+const ndLeftovers = L(
+  "const raw = { when: new Date(0), tags: new Set(['x']) };",
+  'raw.self = raw;',
+  'const copy = structuredClone(raw);',
+  "console.log(copy.self === copy, copy.when instanceof Date, copy.tags.has('x'));",
+  'try { structuredClone({ run() {} }); } catch (e) { console.log(e.name); }',
+  "const bad = 'ab\\uD800';",
+  'console.log(bad.isWellFormed(), bad.toWellFormed().at(-1) === \'\\uFFFD\', JSON.stringify(bad));',
+);
+const ndTable = L(
+  '// need                              tool',
+  '// wait for a response or a file     await (the event loop)',
+  '// take values as they arrive        async generator + for await',
+  '// big data in steady memory         streams: pipeline or pipeTo',
+  '// heavy calculation, UI stays live  Worker + postMessage',
+  '// several threads, one counter      SharedArrayBuffer + Atomics',
+);
+const ndSnippet = L(
+  "const src = new ReadableStream({ start(c) { c.enqueue('x'); c.enqueue('y'); c.close(); } });",
+  "const loud = new TransformStream({ transform(chunk, ctrl) { ctrl.enqueue(chunk.toUpperCase() + '!'); } });",
+  'const reader = src.pipeThrough(loud).getReader();',
+  'console.log(await reader.read());',
+  'console.log(await reader.read());',
+  'console.log(await reader.read());',
+);
+
 export const sources = {
   'js-modules': [mdn('Web/JavaScript/Guide/Modules', 'JavaScript modules'), mdn('Web/JavaScript/Reference/Statements/export', 'export'), { title: 'Node.js: CommonJS modules', url: 'https://nodejs.org/api/modules.html' }, { title: 'Node.js: Packages (package.json)', url: 'https://nodejs.org/api/packages.html' }],
   'js-json': [jsinfo('json', 'JSON methods, toJSON'), mdn('Web/JavaScript/Reference/Global_Objects/JSON/stringify', 'JSON.stringify()'), mdn('Web/JavaScript/Reference/Global_Objects/JSON/parse', 'JSON.parse()'), mdn('Web/API/Window/structuredClone', 'structuredClone()')],
@@ -59,6 +137,7 @@ export const sources = {
   'js-dates': [jsinfo('date', 'Date and time'), mdn('Web/JavaScript/Reference/Global_Objects/Date', 'Date'), mdn('Web/JavaScript/Reference/Global_Objects/Date/UTC', 'Date.UTC()'), mdn('Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat', 'Intl.DateTimeFormat')],
   'js-bug-patterns': [mdn('Learn_web_development/Core/Scripting/What_went_wrong', 'What went wrong? Troubleshooting JavaScript'), mdn('Web/JavaScript/Reference/Global_Objects/Array/map', 'Array.prototype.map()'), mdn('Web/JavaScript/Reference/Global_Objects/Error/stack', 'Error: stack'), { title: 'Node.js: Packages (package.json)', url: 'https://nodejs.org/api/packages.html' }],
   'js-node-io': [{ title: 'Node.js: Events', url: 'https://nodejs.org/api/events.html' }, { title: 'Node.js: Stream', url: 'https://nodejs.org/api/stream.html' }, { title: 'Node.js: Buffer', url: 'https://nodejs.org/api/buffer.html' }, { title: 'Node.js: Asynchronous context tracking', url: 'https://nodejs.org/api/async_context.html' }],
+  'js-node-deeper': [{ title: 'Node.js: Stream', url: 'https://nodejs.org/api/stream.html' }, { title: 'Node.js: Worker threads', url: 'https://nodejs.org/api/worker_threads.html' }, mdn('Web/API/Streams_API/Concepts', 'Streams API concepts'), mdn('Web/JavaScript/Reference/Statements/async_function*', 'async function*')],
   'js-packages-and-edges': [mdn('Web/JavaScript/Guide/Modules', 'JavaScript modules (top-level await)'), { title: 'Node.js: Packages (exports, conditions)', url: 'https://nodejs.org/api/packages.html' }, { title: 'OWASP: Regular expression Denial of Service', url: 'https://community.owasp.org/attacks/Regular_expression_Denial_of_Service_-_ReDoS' }, mdn('Web/JavaScript/Reference/Global_Objects/Date', 'Date')],
 };
 
@@ -510,6 +589,53 @@ export default {
       'An `exports` map is the package\'s public surface, matched in order with `default` last; a package loaded both as ESM and CommonJS has two copies of its state.',
       'Nested or overlapping regex repeats can take exponential time on a failing match: bound the input and avoid them.',
       'Days are not always 24 hours; use `performance.now()` for elapsed time. `subarray` and `Buffer` slices share memory, and pooled buffers have a non-zero `byteOffset`.',
+    ),
+  ],
+  // ---- js-node-deeper (WP-JS-S2) ----
+  'js-node-deeper': [
+    guess('Which lines print, and in what order?', ndGuess, ['`a`, `c`, `1`', '`c`, `a`, `1`', '`c`, `1`'], 1, 'c\na\n1', 'Calling `count()` runs none of its body. The first `next()` starts it and runs to the first `yield`, so `a` comes after `c`, and `b` never prints because nothing asks for a second value. Generators that produce values on demand are what this lesson builds on.'),
+    explain(
+      'Async generators and for await',
+      'An `async function*` can use both `await` and `yield`. Calling it returns an async generator, and each `next()` returns a promise of `{ value, done }`. `for await (const x of source)` calls `next()`, waits for the promise, runs the body, then asks again. The generator pauses at each `yield` until the loop asks, so a slow loop slows the producer: this is backpressure, the consumer setting the pace. In the example the 30 ms pause in the loop delays the next `made`. Several `next()` calls made without waiting are queued and answered in order.',
+      ndTicks,
+      'made 1\ngot 10\nmade 2\ngot 20\nmade 3\ngot 30\ndone',
+    ),
+    nodeOnly(
+      'Node streams and pipeline',
+      'A Node stream moves data in chunks. A `Readable` is a source, a `Writable` a destination, a `Transform` is both. `write()` returns `false` once the destination\'s buffer passes its `highWaterMark` (bytes, or objects in object mode); wait for `\'drain\'` before writing more. `readable.pipe(dest)` handles that but not failures: if the source errors, `dest` stays open. `pipeline` from `node:stream/promises` accepts async generators as stages, destroys every stream on an error and rejects, so this prints `boom true`. Node only: the Run box has no `node:stream`, so run it with `node`.',
+      ndPipeline,
+      'boom true',
+    ),
+    explain(
+      'Web streams',
+      'Browsers, Deno and Node 18+ have web streams: `ReadableStream`, `WritableStream`, `TransformStream`. `pipeThrough(transform)` returns the readable side; `pipeTo(writable)` ends a chain. `fetch(url)` gives `response.body`, a `ReadableStream` of bytes, so `body.pipeThrough(new TextDecoderStream())` decodes while downloading. The stream queues chunks up to its `highWaterMark` and calls the source\'s `pull` only while there is room. With a limit of 2 the first line is `2`; one `read()` makes room, `pull` runs once more (`1 3`), and the queue is full again (`3`). A stream has one reader at a time; `tee()` splits it in two.',
+      ndPull,
+      '2\n1 3\n3',
+    ),
+    nodeOnly(
+      'Workers and message passing',
+      'A long calculation on the main thread freezes everything else; waiting for I/O does not, because the event loop handles it. Move CPU-bound work to a worker: a web `Worker` in the browser, `worker_threads` in Node. A worker has its own event loop and memory; `postMessage` and `workerData` copy values with the structured clone algorithm. Putting an `ArrayBuffer` in the transfer list moves it instead: the sender\'s copy becomes empty. A `SharedArrayBuffer` is shared; use `Atomics.add`, since `a[0]++` can lose updates. Reuse workers: starting one costs time. Node only: run this listing with `node`; it prints `fib 6765`.',
+      ndWorker,
+      'fib 6765',
+    ),
+    explain(
+      'Clones, listeners and lone surrogates',
+      '`structuredClone` keeps cycles, `Date`, `Map`, `Set` and typed arrays. It drops the prototype (a class instance becomes a plain object), turns getters into plain values, and throws `DataCloneError` for functions. Node\'s `EventEmitter` loops over a copy of its listeners: one removed during `emit` still runs that time, and one added waits for the next emit. A rejection from an `async` listener is unhandled unless `captureRejections: true`. In UTF-16 an emoji is two code units; half of one is a lone surrogate. `JSON.stringify` escapes it, `encodeURIComponent` throws `URIError`, and `toWellFormed()` swaps it for U+FFFD.',
+      ndLeftovers,
+      'true true true\nDataCloneError\nfalse true "ab\\ud800"',
+    ),
+    explain(
+      'Which concurrency tool?',
+      'Pick by what you wait for. Waiting on a response or a file needs only `await`: the event loop already runs other work meanwhile, and a worker would add nothing. To handle values as they arrive, use an async generator and `for await`. For large data, use streams so memory stays flat, and `pipeline` or `pipeTo` so errors close every stage. Only a calculation that blocks the loop earns a worker. Pass it plain data by clone, move big buffers by transfer, and share one with `SharedArrayBuffer` only when copies are too slow. Each step down this list costs more complexity.',
+      ndTable,
+    ),
+    watch('Step through the snippet: `pipeThrough` connects the two streams, and each `read()` pulls one chunk through `loud`. The first two reads return `X!` and `Y!`; after the source closes, the third returns `done: true` with no value.'),
+    { kind: 'gotcha', text: 'Each tool has a trap. A `Transform` that `return`s a value sends nothing: stream stages must call `enqueue` (web) or `push`/the callback (Node). And a `for await` over a stream you stop early with `break` cancels it, so do not reuse that stream afterwards.' },
+    recap(
+      'An async generator produces values on demand and `for await` sets the pace, so a slow consumer slows the producer.',
+      'Streams move data in chunks with backpressure; use `pipeline` (Node) or `pipeTo` (web) so one error closes every stage.',
+      'Workers are for CPU-bound work, not for waiting; messages are copied (cloned) unless transferred or shared with `SharedArrayBuffer` and `Atomics`.',
+      'Structured clone drops prototypes and functions; `EventEmitter` calls a copy of its listeners; lone surrogates break `encodeURIComponent` until `toWellFormed()`.',
     ),
   ],
 };
