@@ -40,7 +40,7 @@ const deterministic = (q: Question) => q.type !== 'free_text';
 
 test('home shows the JavaScript curriculum; Svelte and SQL are live tracks; Stage 1 is a chapter list', async ({ page }) => {
   await page.goto('/#/');
-  await expect(page.getByTestId('lang-js')).toHaveAttribute('title', /39 concepts · 3 bosses/);
+  await expect(page.getByTestId('lang-js')).toHaveAttribute('title', /40 concepts · 3 bosses/);
   await expect(page.getByTestId('lang-js')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('lang-svelte')).toHaveAttribute('title', /33 concepts/);
   await expect(page.getByTestId('lang-sql')).toHaveAttribute('title', /32 concepts/);
