@@ -326,6 +326,20 @@
       "buildsOn": [
         "sql-transactions"
       ]
+    },
+    {
+      "id": "sql-internals-2",
+      "language": "sql",
+      "title": "Under the hood II: index types, plan caching, partitions, search, collation, definer functions",
+      "prerequisites": [
+        "sql-internals",
+        "sql-indexes"
+      ],
+      "stage": 1,
+      "chapter": 4,
+      "buildsOn": [
+        "sql-routines"
+      ]
     }
   ],
   "lessons": [
@@ -3369,6 +3383,109 @@
         {
           "title": "PostgreSQL docs: Explicit Locking (table lock modes)",
           "url": "https://www.postgresql.org/docs/current/explicit-locking.html"
+        }
+      ]
+    },
+    {
+      "id": "sql-lesson-internals-2",
+      "conceptId": "sql-internals-2",
+      "mentalModel": "Beyond the B-tree, hash serves only equality, GIN indexes the elements of arrays and text-search vectors, GiST ranges and shapes, BRIN the min and max of block ranges of a column that follows row order. A prepared statement uses custom plans five times and may then switch to a generic plan that ignores the value, which a skewed column can make slow. Partitions are pruned by conditions on the key; full text search matches a tsvector with a tsquery; a collation decides text order; an exclusion constraint rejects overlapping ranges; a SECURITY DEFINER function runs with its owner's privileges and needs a fixed search_path.",
+      "snippet": "CREATE TABLE hit (day date, n int) PARTITION BY RANGE (day);\nCREATE TABLE hit_jan PARTITION OF hit FOR VALUES FROM ('2024-01-01') TO ('2024-02-01');\nCREATE TABLE hit_feb PARTITION OF hit FOR VALUES FROM ('2024-02-01') TO ('2024-03-01');\nCREATE TABLE hit_mar PARTITION OF hit FOR VALUES FROM ('2024-03-01') TO ('2024-04-01');\nINSERT INTO hit SELECT '2024-01-01'::date + g % 90, g FROM generate_series(1, 3000) AS g;\nANALYZE hit;\nPREPARE by_day(date) AS SELECT count(*) FROM hit WHERE day = $1;\nSET plan_cache_mode = force_generic_plan;\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF) EXECUTE by_day('2024-02-10');\nSET plan_cache_mode = force_custom_plan;\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF) EXECUTE by_day('2024-02-10');",
+      "gotcha": "A primary key or unique constraint on a partitioned table must include the partition key, so uniqueness of the other columns alone cannot be enforced; and a query without the key in its WHERE reads every partition.",
+      "questionIds": [
+        "sql-s1-internals-2-a",
+        "sql-s1-internals-2-b",
+        "sql-s1-internals-2-c",
+        "sql-s1-internals-2-d",
+        "sql-s1-internals-2-e",
+        "sql-s1-internals-2-f",
+        "sql-s1-internals-2-g",
+        "sql-s1-internals-2-h"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Is the comparison true? `<` on text uses the database collation, and this database was created with the default of PGlite.",
+          "code": "SELECT 'a' < 'B';",
+          "choices": [
+            "true: a comes before B in the alphabet",
+            "false: this database compares byte values, and B (66) is lower than a (97)",
+            "An error: text cannot be compared with <"
+          ],
+          "correct": 1,
+          "reveal": "The result depends on the collation. PGlite compares byte values, so uppercase letters sort first; a server created with en_US.UTF-8 answers true. Part 5 shows how to choose."
+        },
+        {
+          "kind": "explain",
+          "title": "Index types beyond B-tree",
+          "text": "A B-tree handles =, <, > and ORDER BY. Other questions need another structure. `USING hash` stores a hash of each value and answers only `=`. GIN (generalized inverted index) maps each element or word to its rows: arrays, jsonb, full text (`tags @> ARRAY[3]`). GiST (generalized search tree) indexes ranges and shapes for overlap and nearest-neighbour (`span && int4range(5, 8)`). BRIN (block range index) keeps the minimum and maximum of each run of table pages: tiny, but only useful when the column follows the physical row order, like a timestamp in an append-only table. PGlite has no contrib extensions (`btree_gist`, `pg_trgm`); a server adds them with CREATE EXTENSION.",
+          "code": "CREATE TABLE ev (id int, tag text, tags int[], at timestamptz, span int4range);\nINSERT INTO ev SELECT g, 'e' || g, ARRAY[g % 100, g % 7], '2024-01-01'::timestamptz + g * interval '1 min', int4range(g, g + 5) FROM generate_series(1, 20000) AS g;\nCREATE INDEX ev_hash ON ev USING hash (tag);\nCREATE INDEX ev_gin ON ev USING gin (tags);\nCREATE INDEX ev_gist ON ev USING gist (span);\nCREATE INDEX ev_brin ON ev USING brin (at);\nANALYZE ev;\nEXPLAIN (COSTS OFF) SELECT * FROM ev WHERE tag = 'e77';\nEXPLAIN (COSTS OFF) SELECT * FROM ev WHERE tags @> ARRAY[99, 3];\nEXPLAIN (COSTS OFF) SELECT * FROM ev WHERE span && int4range(500, 503);\nEXPLAIN (COSTS OFF) SELECT * FROM ev WHERE at < '2024-01-01 00:10';"
+        },
+        {
+          "kind": "explain",
+          "title": "Plan caching: custom and generic plans",
+          "text": "`PREPARE` parses a statement once; each `EXECUTE` supplies the values for `$1`. Drivers do this for you. The first five executions get custom plans, made for the actual values. Then PostgreSQL also costs a generic plan, made once without values, and uses it if it is not dearer than the custom average. It guesses with average statistics, which a skewed column can fool: owner 1 holds 90% of the rows, so a Seq Scan suits owner 1, yet after five calls with rare owners the generic plan (`$1` in its condition) uses the index for every call, owner 1 too. Fast five times, then slow. `plan_cache_mode = force_custom_plan` stops the switch (default `auto`).",
+          "code": "CREATE TABLE msg (id int PRIMARY KEY, owner int, body text);\nINSERT INTO msg SELECT g, CASE WHEN g % 10 > 0 THEN 1 ELSE g % 997 + 2 END, 'x' FROM generate_series(1, 20000) AS g;\nCREATE INDEX msg_owner ON msg (owner);\nANALYZE msg;\nPREPARE of(int) AS SELECT count(body) FROM msg WHERE owner = $1;\nEXPLAIN (COSTS OFF) EXECUTE of(1);\nEXECUTE of(5); EXECUTE of(6); EXECUTE of(7); EXECUTE of(8); EXECUTE of(9);\nEXPLAIN (COSTS OFF) EXECUTE of(1);\nSET plan_cache_mode = force_custom_plan;\nEXPLAIN (COSTS OFF) EXECUTE of(1);"
+        },
+        {
+          "kind": "explain",
+          "title": "Partitioning: range, list and pruning",
+          "text": "Declarative partitioning splits one logical table into child tables. `PARTITION BY RANGE (day)`, then one child per range: `FROM ('2024-01-01') TO ('2024-04-01')` includes the lower bound and excludes the upper, so April 1 goes to the next child. `LIST` names values (`FOR VALUES IN ('fr', 'de')`), `HASH` uses modulus and remainder. A `DEFAULT` child takes the rest; without one, a row that fits nowhere is an error. Partition pruning: when WHERE compares the key, the planner skips children that cannot match (first two plans); a condition on another column reads every child. Detaching or dropping an old child replaces a huge DELETE. A primary key must contain the partition key.",
+          "code": "CREATE TABLE sale (id int, day date, amt int) PARTITION BY RANGE (day);\nCREATE TABLE sale_q1 PARTITION OF sale FOR VALUES FROM ('2024-01-01') TO ('2024-04-01');\nCREATE TABLE sale_q2 PARTITION OF sale FOR VALUES FROM ('2024-04-01') TO ('2024-07-01');\nCREATE TABLE sale_rest PARTITION OF sale DEFAULT;\nINSERT INTO sale SELECT g, '2024-01-01'::date + g % 200, g FROM generate_series(1, 3000) AS g;\nANALYZE sale;\nEXPLAIN (COSTS OFF) SELECT * FROM sale WHERE day = '2024-05-10';\nEXPLAIN (COSTS OFF) SELECT * FROM sale WHERE day >= '2024-03-20' AND day < '2024-04-10';\nEXPLAIN (COSTS OFF) SELECT * FROM sale WHERE amt = 5;\nSELECT tableoid::regclass, count(*) FROM sale GROUP BY 1 ORDER BY 1;"
+        },
+        {
+          "kind": "explain",
+          "title": "Full text search: tsvector and tsquery",
+          "text": "`LIKE '%cat%'` matches characters, not words, and a B-tree cannot help. Full text search turns a document into a `tsvector`: lexemes (lower-cased, stemmed: `running` becomes `run`; stop words such as `the` dropped) with positions, from `to_tsvector('english', body)`. A search is a `tsquery`: `to_tsquery('english', 'cat & run')` (`&` and, `|` or, `!` not, `<->` followed by), or `websearch_to_tsquery` for typed text. `@@` tests a match; `ts_rank(tsv, query)` scores it (more occurrences, higher). A GIN index on the tsvector, here a stored generated column, makes it fast. Use the same configuration for document and query. On this tiny table seqscan is switched off to show the index.",
+          "code": "CREATE TABLE post (id int, body text, tsv tsvector GENERATED ALWAYS AS (to_tsvector('english', body)) STORED);\nINSERT INTO post (id, body) VALUES (1, 'The cats were running home'), (2, 'A dog and a cat'), (3, 'Cats chase cats; cats nap'), (4, 'A marathon');\nCREATE INDEX post_tsv ON post USING gin (tsv);\nSELECT tsv FROM post WHERE id = 1;\nSELECT id, round(ts_rank(tsv, q)::numeric, 3) FROM post, to_tsquery('english', 'cat') AS q WHERE tsv @@ q ORDER BY 2 DESC, 1;\nSELECT id FROM post WHERE tsv @@ websearch_to_tsquery('english', 'cats -running') ORDER BY id;\nSET enable_seqscan = off;\nEXPLAIN (COSTS OFF) SELECT id FROM post WHERE tsv @@ to_tsquery('english', 'dog');"
+        },
+        {
+          "kind": "explain",
+          "title": "Collation and exclusion constraints",
+          "text": "A collation is the rule that orders and compares text: ORDER BY, `<` and `=` on text, `min`, `max`, and index order. This PGlite database orders by byte value (`Apple` before `apple`); a typical server (en_US.UTF-8) orders like a dictionary. `COLLATE \"und-x-icu\"` picks ICU's language rules. An index is built under one collation: if a library upgrade changes the order, REINDEX. An exclusion constraint generalises UNIQUE to any operator: `EXCLUDE USING gist (during WITH &&)` rejects a row whose range overlaps a stored one (the end is exclusive, so [9,11) and [11,13) coexist). `ON CONFLICT DO NOTHING` skips it. `room WITH =` needs `btree_gist`, absent here.",
+          "code": "CREATE TABLE word (w text);\nINSERT INTO word VALUES ('banana'), ('Cherry'), ('apple'), ('Apple');\nSELECT string_agg(w, ',' ORDER BY w) FROM word;\nSELECT string_agg(w, ',' ORDER BY w COLLATE \"und-x-icu\") FROM word;\nCREATE TABLE slot (id int, during int4range, EXCLUDE USING gist (during WITH &&));\nINSERT INTO slot VALUES (1, '[9,11)'), (2, '[11,13)'), (3, '[12,14)'), (4, '[13,15)')\n  ON CONFLICT DO NOTHING RETURNING id;\nSELECT count(*) FROM slot;"
+        },
+        {
+          "kind": "explain",
+          "title": "SECURITY DEFINER functions",
+          "text": "A function normally runs with its caller's privileges (`SECURITY INVOKER`). `SECURITY DEFINER` uses its owner's, so it can expose a controlled slice of a table nobody may read: clerk cannot SELECT `hr.payroll` but can call `hr.total_pay()`. Inside, `current_user` is the owner (postgres here); `session_user` stays the login. The pitfall is `search_path`: the caller sets it, so an unqualified `payroll` could reach an object the caller made in an earlier schema or in `pg_temp`, searched first by default. Add `SET search_path = hr, pg_temp` (pg_temp last). PUBLIC may EXECUTE new functions: REVOKE, then GRANT. PGlite has one superuser session; `SET ROLE` stands in for a login.",
+          "code": "CREATE ROLE clerk;\nCREATE SCHEMA hr;\nCREATE TABLE hr.payroll (emp text, pay int);\nINSERT INTO hr.payroll VALUES ('ana', 50), ('bo', 70);\nCREATE FUNCTION hr.total_pay() RETURNS bigint LANGUAGE sql SECURITY DEFINER SET search_path = hr, pg_temp AS $$ SELECT sum(pay) FROM payroll $$;\nCREATE FUNCTION hr.owner_name() RETURNS text LANGUAGE sql SECURITY DEFINER SET search_path = hr, pg_temp AS $$ SELECT current_user::text $$;\nGRANT USAGE ON SCHEMA hr TO clerk;\nSET ROLE clerk;\nSELECT hr.total_pay(), hr.owner_name(), current_user;\nSELECT has_table_privilege('hr.payroll', 'SELECT');"
+        },
+        {
+          "kind": "watch",
+          "text": "Run the statements one at a time. The prepared statement is forced to a generic plan, so the plan keeps $1 instead of a date. Even so, the EXPLAIN ANALYZE output shows Subplans Removed: 2, and only hit_feb is scanned: the planner cannot prune on a parameter it does not know, so the executor prunes when the run starts. After force_custom_plan the pruning happens at planning time, the plan names only hit_feb and the date is written in it."
+        },
+        {
+          "kind": "gotcha",
+          "text": "On a partitioned table every PRIMARY KEY or UNIQUE constraint must include the partition key, because each child enforces uniqueness only inside itself. PRIMARY KEY (id) on a table partitioned by day is refused (code below); PRIMARY KEY (id, day) is allowed, but then the same id may appear on two days. If you need ids that are unique everywhere, make them unique by construction (a sequence, a UUID). And design for pruning: a query without day in its WHERE reads every child, so more partitions can make it slower, not faster.",
+          "code": "CREATE TABLE visit (id int PRIMARY KEY, day date)\n  PARTITION BY RANGE (day);"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Hash answers only =, GIN indexes the elements of arrays, jsonb and tsvector, GiST ranges and shapes, BRIN stores min and max per block range and needs a column that follows row order.",
+            "A prepared statement gets custom plans for five calls, then may switch to a generic plan that ignores the value; a skewed column can make it slow, and plan_cache_mode = force_custom_plan stops the switch.",
+            "Partition bounds include the lower end and exclude the upper; WHERE on the key prunes children; a primary key must contain the key; full text search is tsvector @@ tsquery with a GIN index; collation decides text order; EXCLUDE rejects overlaps.",
+            "SECURITY DEFINER runs as the owner: always SET search_path = schema, pg_temp, schema-qualify names, and REVOKE EXECUTE from PUBLIC before granting it."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "PostgreSQL docs: Index Types",
+          "url": "https://www.postgresql.org/docs/current/indexes-types.html"
+        },
+        {
+          "title": "PostgreSQL docs: PREPARE (generic and custom plans)",
+          "url": "https://www.postgresql.org/docs/current/sql-prepare.html"
+        },
+        {
+          "title": "PostgreSQL docs: Table Partitioning",
+          "url": "https://www.postgresql.org/docs/current/ddl-partitioning.html"
+        },
+        {
+          "title": "PostgreSQL docs: CREATE FUNCTION (writing SECURITY DEFINER functions safely)",
+          "url": "https://www.postgresql.org/docs/current/sql-createfunction.html"
         }
       ]
     }
@@ -8093,6 +8210,180 @@
       },
       "hints": [
         "Find the mode each statement of B needs, then look up which modes conflict with SHARE."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "sql-s1-internals-2-a",
+      "conceptIds": [
+        "sql-internals-2"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The table below is only ever appended to, so the column at rises with the row position. A report reads one day with the query shown. Which index type (hash, gin, gist or brin) gives the smallest index that the planner can use for this query? Answer with its name.\n\n```sql\nCREATE TABLE audit (id int, at timestamptz);  -- rows are appended in time order\nSELECT * FROM audit WHERE at >= '2024-02-01' AND at < '2024-02-02';\n```",
+      "answerKey": {
+        "accept": [
+          "brin"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Which of the four types answers range conditions (>=, <) and stays tiny when values follow the physical order of the rows?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "sql-s1-internals-2-b",
+      "conceptIds": [
+        "sql-internals-2"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A service prepares the statement below. For about the first five calls every owner is answered at once. Then calls for owner 1, who holds 80% of the rows, become slow, and EXPLAIN EXECUTE now shows Index Cond: (assignee = $1). Which setting makes the planner plan each call for its own value again?\n\n```sql\nPREPARE mine(int) AS\n  SELECT count(title) FROM ticket WHERE assignee = $1;\n```",
+      "choices": [
+        "`SET plan_cache_mode = force_generic_plan;`",
+        "`SET work_mem = '256MB';`",
+        "`SET plan_cache_mode = force_custom_plan;`",
+        "`SET enable_seqscan = off;`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The $1 in the plan shows which kind of plan is running. Which setting forbids that kind?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-internals-2-c",
+      "conceptIds": [
+        "sql-internals-2"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which table holds the row with id 1 after the script runs? Answer with the table name.\n\n```sql\nCREATE TABLE shift (id int, day date) PARTITION BY RANGE (day);\nCREATE TABLE shift_w1 PARTITION OF shift FOR VALUES FROM ('2024-03-01') TO ('2024-03-08');\nCREATE TABLE shift_w2 PARTITION OF shift FOR VALUES FROM ('2024-03-08') TO ('2024-03-15');\nCREATE TABLE shift_w3 PARTITION OF shift FOR VALUES FROM ('2024-03-15') TO ('2024-03-22');\nINSERT INTO shift VALUES (1, '2024-03-08'), (2, '2024-03-15');\nSELECT id, tableoid::regclass FROM shift ORDER BY id;\n```",
+      "answerKey": {
+        "accept": [
+          "shift_w2"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "In FROM x TO y, which end belongs to the partition and which to the next one?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-internals-2-d",
+      "conceptIds": [
+        "sql-internals-2"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Two of the three memos mention a ship (the stemmer reduces Ships to ship). Fill the blanks so that the index can serve the search and the query prints 2.\n\n```sql\nCREATE TABLE memo (id int, body text);\nINSERT INTO memo VALUES (1, 'Ships carry containers'), (2, 'A ship sails'), (3, 'Trains run');\nCREATE INDEX memo_fts ON memo USING ___ (to_tsvector('english', body));\nSELECT count(*) FROM memo WHERE to_tsvector('english', body) ___ to_tsquery('english', 'ship');\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "gin",
+            "GIN",
+            "gist",
+            "GIST"
+          ],
+          [
+            "@@"
+          ]
+        ]
+      },
+      "hints": [
+        "One index method keeps a list of rows for each word. And one operator tests a tsvector against a tsquery."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "sql-s1-internals-2-e",
+      "conceptIds": [
+        "sql-internals-2"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "A table of room stays rejects overlapping ranges (each range ends before its second date). The INSERT skips every row that conflicts. How many rows does the last query count?\n\n```sql\nCREATE TABLE stay (id int, during daterange, EXCLUDE USING gist (during WITH &&));\nINSERT INTO stay VALUES (1, '[2024-05-01,2024-05-04)'), (2, '[2024-05-04,2024-05-06)'), (3, '[2024-05-05,2024-05-09)'),\n  (4, '[2024-05-06,2024-05-08)'), (5, '[2024-05-08,2024-05-10)')\n  ON CONFLICT DO NOTHING;\nSELECT count(*) FROM stay;\n```",
+      "answerKey": {
+        "accept": [
+          "4"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Compare each new row only with the rows that were really stored. A skipped row blocks nothing, and a range that ends on the day the next one starts does not overlap it."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-internals-2-f",
+      "conceptIds": [
+        "sql-internals-2"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true?",
+      "choices": [
+        "A hash index on a text column can answer `tag = 'e5'` but not `tag > 'e5'`",
+        "A BRIN index is a good choice for a column whose values are in random order in the table",
+        "A table partitioned by day may declare PRIMARY KEY (id)",
+        "A query with no condition on the partition key still reads every partition",
+        "A GIN index on an int[] column can serve `tags @> ARRAY[3]`",
+        "A prepared statement is planned again for the actual values on every call"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "Test each claim against what the index or the partition key can do with the condition."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-internals-2-g",
+      "conceptIds": [
+        "sql-internals-2"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The words are sorted with ICU rules: lower case before upper case at equal letters, and letters compared before case. What does the query print?\n\n```sql\nCREATE TABLE word (w text);\nINSERT INTO word VALUES ('zebra'), ('Zoo'), ('apple'), ('Apple'), ('Zed');\nSELECT w FROM word ORDER BY w COLLATE \"und-x-icu\" LIMIT 1 OFFSET 2;\n```",
+      "answerKey": {
+        "accept": [
+          "zebra"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Write the five words in order under the ICU rules first, then count from offset 0."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "sql-s1-internals-2-h",
+      "conceptIds": [
+        "sql-internals-2"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Staff may not UPDATE ops.salary, so the owner wrote the function below and granted EXECUTE on it to staff. A security review finds that any role allowed to create objects in an earlier schema of the caller's search_path could make salary mean another table. Which change closes that hole and keeps the feature?\n\n```sql\nCREATE FUNCTION ops.raise(who text, pct int) RETURNS void LANGUAGE sql SECURITY DEFINER\n  AS $$ UPDATE salary SET pay = pay * (100 + pct) / 100 WHERE emp = who $$;\n```",
+      "choices": [
+        "Replace SECURITY DEFINER with SECURITY INVOKER",
+        "Grant UPDATE on ops.salary to staff",
+        "Declare the function VOLATILE",
+        "Add SET search_path = ops, pg_temp to the function"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Which part of the function does the caller control? Fix that part, not the privileges."
       ],
       "difficulty": 5
     },

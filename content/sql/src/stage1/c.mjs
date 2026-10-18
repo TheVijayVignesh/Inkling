@@ -1969,4 +1969,216 @@ EXPLAIN (${analyzeOpts})
   ],
 };
 
-export default [locks, indexes, views, routines, jsonb, migrations, rls, app, internals];
+// ---------------------------------------------------------------- internals2 (WP-SQL-S2, "Under the hood II")
+// PGlite runs: index-type plans, plan switching of a prepared statement, partition placement and pruning, tsvector, ICU
+// collation, exclusion constraints on ranges and SECURITY DEFINER with SET ROLE. It has no contrib extensions (btree_gist),
+// one session (no attacker, no concurrent use) and byte-order default collation; checks that need those are decided from
+// the PostgreSQL documentation (CREATE FUNCTION: writing SECURITY DEFINER functions safely) and say so in `reasoning`.
+const x2_auditData = `CREATE TABLE audit (id int, at timestamptz);
+INSERT INTO audit SELECT g, '2024-01-01'::timestamptz + g * interval '1 minute' FROM generate_series(1, 50000) AS g;`;
+const x2_auditQuery = `EXPLAIN (COSTS OFF) SELECT * FROM audit WHERE at >= '2024-02-01' AND at < '2024-02-02';`;
+const x2_auditCond = `((at >= '2024-02-01 00:00:00+00'::timestamp with time zone) AND (at < '2024-02-02 00:00:00+00'::timestamp with time zone))`;
+const x2_ticketData = `CREATE TABLE ticket (id int PRIMARY KEY, assignee int, title text);
+INSERT INTO ticket SELECT g, CASE WHEN g % 5 > 0 THEN 1 ELSE g % 997 + 2 END, 'x' FROM generate_series(1, 20000) AS g;
+CREATE INDEX ticket_assignee ON ticket (assignee);
+ANALYZE ticket;
+PREPARE mine(int) AS SELECT count(title) FROM ticket WHERE assignee = $1;`;
+const x2_ticketRun = `${x2_ticketData}
+EXPLAIN (COSTS OFF) EXECUTE mine(1);
+EXECUTE mine(5); EXECUTE mine(6); EXECUTE mine(7); EXECUTE mine(8); EXECUTE mine(9);`;
+const x2_shiftData = `CREATE TABLE shift (id int, day date) PARTITION BY RANGE (day);
+CREATE TABLE shift_w1 PARTITION OF shift FOR VALUES FROM ('2024-03-01') TO ('2024-03-08');
+CREATE TABLE shift_w2 PARTITION OF shift FOR VALUES FROM ('2024-03-08') TO ('2024-03-15');
+CREATE TABLE shift_w3 PARTITION OF shift FOR VALUES FROM ('2024-03-15') TO ('2024-03-22');
+INSERT INTO shift VALUES (1, '2024-03-08'), (2, '2024-03-15');`;
+const x2_memoScript = (idx, op) => `CREATE TABLE memo (id int, body text);
+INSERT INTO memo VALUES (1, 'Ships carry containers'), (2, 'A ship sails'), (3, 'Trains run');
+CREATE INDEX memo_fts ON memo USING ${idx} (to_tsvector('english', body));
+SELECT count(*) FROM memo WHERE to_tsvector('english', body) ${op} to_tsquery('english', 'ship');`;
+const x2_wordScript = `CREATE TABLE word (w text);
+INSERT INTO word VALUES ('zebra'), ('Zoo'), ('apple'), ('Apple'), ('Zed');
+SELECT w FROM word ORDER BY w COLLATE "und-x-icu" LIMIT 1 OFFSET 2;`;
+const x2_stayScript = (ins) => `CREATE TABLE stay (id int, during daterange, EXCLUDE USING gist (during WITH &&));
+INSERT INTO stay VALUES ${ins}
+  ON CONFLICT DO NOTHING;
+SELECT count(*) FROM stay;`;
+const x2_stayRows = `(1, '[2024-05-01,2024-05-04)'), (2, '[2024-05-04,2024-05-06)'), (3, '[2024-05-05,2024-05-09)'),
+  (4, '[2024-05-06,2024-05-08)'), (5, '[2024-05-08,2024-05-10)')`;
+const x2_rIndexData = `CREATE TABLE r (id int, tag text, rnd int, d date) PARTITION BY RANGE (d);
+CREATE TABLE r1 PARTITION OF r FOR VALUES FROM ('2024-01-01') TO ('2025-01-01');
+INSERT INTO r SELECT g, 'e' || g, (g * 7919) % 20011, '2024-01-01'::date + g % 300 FROM generate_series(1, 20000) AS g;
+CREATE INDEX r_hash ON r USING hash (tag);
+CREATE INDEX r_brin ON r USING brin (rnd);
+ANALYZE r;`;
+const x2_opsData = `CREATE ROLE staff;
+CREATE SCHEMA ops;
+CREATE TABLE ops.salary (emp text, pay int);
+INSERT INTO ops.salary VALUES ('ana', 100);
+GRANT USAGE ON SCHEMA ops TO staff;`;
+const x2_raiseFn = (extra) => `CREATE FUNCTION ops.raise(who text, pct int) RETURNS void LANGUAGE sql SECURITY DEFINER${extra}
+  AS $$ UPDATE salary SET pay = pay * (100 + pct) / 100 WHERE emp = who $$;`;
+
+const internals2 = {
+  concept: 'sql-internals-2',
+  lesson: {
+    mentalModel:
+      'Beyond the B-tree, hash serves only equality, GIN indexes the elements of arrays and text-search vectors, GiST ranges and shapes, BRIN the min and max of block ranges of a column that follows row order. A prepared statement uses custom plans five times and may then switch to a generic plan that ignores the value, which a skewed column can make slow. Partitions are pruned by conditions on the key; full text search matches a tsvector with a tsquery; a collation decides text order; an exclusion constraint rejects overlapping ranges; a SECURITY DEFINER function runs with its owner\'s privileges and needs a fixed search_path.',
+    snippet: `CREATE TABLE hit (day date, n int) PARTITION BY RANGE (day);
+CREATE TABLE hit_jan PARTITION OF hit FOR VALUES FROM ('2024-01-01') TO ('2024-02-01');
+CREATE TABLE hit_feb PARTITION OF hit FOR VALUES FROM ('2024-02-01') TO ('2024-03-01');
+CREATE TABLE hit_mar PARTITION OF hit FOR VALUES FROM ('2024-03-01') TO ('2024-04-01');
+INSERT INTO hit SELECT '2024-01-01'::date + g % 90, g FROM generate_series(1, 3000) AS g;
+ANALYZE hit;
+PREPARE by_day(date) AS SELECT count(*) FROM hit WHERE day = $1;
+SET plan_cache_mode = force_generic_plan;
+EXPLAIN (${analyzeOpts}) EXECUTE by_day('2024-02-10');
+SET plan_cache_mode = force_custom_plan;
+EXPLAIN (${analyzeOpts}) EXECUTE by_day('2024-02-10');`,
+    gotcha:
+      'A primary key or unique constraint on a partitioned table must include the partition key, so uniqueness of the other columns alone cannot be enforced; and a query without the key in its WHERE reads every partition.',
+    verify: {
+      output:
+        'Aggregate (actual rows=1.00 loops=1)\n  ->  Append (actual rows=33.00 loops=1)\n        Subplans Removed: 2\n        ->  Seq Scan on hit_feb hit_1 (actual rows=33.00 loops=1)\n              Filter: (day = $1)\n              Rows Removed by Filter: 924\nAggregate (actual rows=1.00 loops=1)\n  ->  Seq Scan on hit_feb hit (actual rows=33.00 loops=1)\n        Filter: (day = \'2024-02-10\'::date)\n        Rows Removed by Filter: 924',
+    },
+  },
+  questions: [
+    {
+      key: 'a',
+      type: 'short_answer',
+      prompt: `The table below is only ever appended to, so the column at rises with the row position. A report reads one day with the query shown. Which index type (hash, gin, gist or brin) gives the smallest index that the planner can use for this query? Answer with its name.\n\n${fence(`CREATE TABLE audit (id int, at timestamptz);  -- rows are appended in time order\nSELECT * FROM audit WHERE at >= '2024-02-01' AND at < '2024-02-02';`)}`,
+      answerKey: { accept: ['brin'], match: 'text' },
+      difficulty: 2,
+      hints: ['Which of the four types answers range conditions (>=, <) and stays tiny when values follow the physical order of the rows?'],
+      verify: {
+        setup: x2_auditData,
+        checks: [
+          { sql: `CREATE INDEX audit_at ON audit USING brin (at);\nANALYZE audit;\n${x2_auditQuery}`, output: `Bitmap Heap Scan on audit\n  Recheck Cond: ${x2_auditCond}\n  ->  Bitmap Index Scan on audit_at\n        Index Cond: ${x2_auditCond}` },
+          { sql: `CREATE INDEX audit_at ON audit USING brin (at);\nSELECT amname FROM pg_class c JOIN pg_am a ON a.oid = c.relam WHERE c.relname = 'audit_at';`, output: 'brin' },
+          // a hash index cannot answer a range, so the table is scanned
+          { sql: `CREATE INDEX audit_at ON audit USING hash (at);\nANALYZE audit;\n${x2_auditQuery}`, output: `Seq Scan on audit\n  Filter: ${x2_auditCond}` },
+        ],
+      },
+    },
+    {
+      key: 'b',
+      type: 'mcq',
+      prompt: `A service prepares the statement below. For about the first five calls every owner is answered at once. Then calls for owner 1, who holds 80% of the rows, become slow, and EXPLAIN EXECUTE now shows Index Cond: (assignee = $1). Which setting makes the planner plan each call for its own value again?\n\n${fence(`PREPARE mine(int) AS\n  SELECT count(title) FROM ticket WHERE assignee = $1;`)}`,
+      choices: ['`SET plan_cache_mode = force_generic_plan;`', '`SET work_mem = \'256MB\';`', '`SET plan_cache_mode = force_custom_plan;`', '`SET enable_seqscan = off;`'],
+      answerKey: { correct: 2 },
+      difficulty: 3,
+      hints: ['The $1 in the plan shows which kind of plan is running. Which setting forbids that kind?'],
+      verify: {
+        checks: [
+          // default: owner 1 gets a seq scan, then after the rare owners the plan keeps $1 (generic)
+          { sql: x2_ticketRun + `\nEXPLAIN (COSTS OFF) EXECUTE mine(1);`, output: 'Aggregate\n  ->  Seq Scan on ticket\n        Filter: (assignee = 1)\n4\n4\n5\n4\n4\nAggregate\n  ->  Index Scan using ticket_assignee on ticket\n        Index Cond: (assignee = $1)' },
+          { sql: x2_ticketRun + `\nSET plan_cache_mode = force_custom_plan;\nEXPLAIN (COSTS OFF) EXECUTE mine(1);`, output: 'Aggregate\n  ->  Seq Scan on ticket\n        Filter: (assignee = 1)\n4\n4\n5\n4\n4\nAggregate\n  ->  Seq Scan on ticket\n        Filter: (assignee = 1)' },
+          { sql: x2_ticketRun + `\nSET plan_cache_mode = force_generic_plan;\nEXPLAIN (COSTS OFF) EXECUTE mine(1);`, output: 'Aggregate\n  ->  Seq Scan on ticket\n        Filter: (assignee = 1)\n4\n4\n5\n4\n4\nAggregate\n  ->  Index Scan using ticket_assignee on ticket\n        Index Cond: (assignee = $1)' },
+        ],
+        reasoning:
+          'The plan with $1 is a generic plan (PostgreSQL docs, PREPARE); force_custom_plan makes every call a custom plan with the value written in (run above), force_generic_plan does the opposite, work_mem and enable_seqscan change neither kind of plan. The slowness itself needs timing; the plans show the cause.',
+      },
+    },
+    {
+      key: 'c',
+      type: 'short_answer',
+      prompt: `Which table holds the row with id 1 after the script runs? Answer with the table name.\n\n${fence(`${x2_shiftData}\nSELECT id, tableoid::regclass FROM shift ORDER BY id;`)}`,
+      answerKey: { accept: ['shift_w2'], match: 'text' },
+      difficulty: 3,
+      hints: ['In FROM x TO y, which end belongs to the partition and which to the next one?'],
+      verify: {
+        checks: [
+          { sql: `${x2_shiftData}\nSELECT id, tableoid::regclass FROM shift ORDER BY id;`, output: '1|shift_w2\n2|shift_w3' },
+        ],
+      },
+    },
+    {
+      key: 'd',
+      type: 'fill_blank',
+      prompt: `Two of the three memos mention a ship (the stemmer reduces Ships to ship). Fill the blanks so that the index can serve the search and the query prints 2.\n\n${fence(x2_memoScript('___', '___'))}`,
+      answerKey: { blanks: [['gin', 'GIN', 'gist', 'GIST'], ['@@']] },
+      difficulty: 3,
+      hints: ['One index method keeps a list of rows for each word. And one operator tests a tsvector against a tsquery.'],
+      verify: { output: '2' },
+    },
+    {
+      key: 'e',
+      type: 'short_answer',
+      prompt: `A table of room stays rejects overlapping ranges (each range ends before its second date). The INSERT skips every row that conflicts. How many rows does the last query count?\n\n${fence(x2_stayScript(x2_stayRows))}`,
+      answerKey: { accept: ['4'], match: 'number' },
+      difficulty: 4,
+      hints: ['Compare each new row only with the rows that were really stored. A skipped row blocks nothing, and a range that ends on the day the next one starts does not overlap it.'],
+      verify: {
+        checks: [
+          { sql: x2_stayScript(x2_stayRows), output: '4' },
+          // were the end inclusive, rows 2, 4 and 5 would all touch their neighbour
+          { sql: x2_stayScript(x2_stayRows).replace(/daterange/, 'daterange').replace(/'\[(\d{4}-\d\d-\d\d),(\d{4}-\d\d-\d\d)\)'/g, "'[$1,$2]'"), output: '2' },
+        ],
+      },
+    },
+    {
+      key: 'f',
+      type: 'multi_select',
+      prompt: 'Which statements are true?',
+      choices: [
+        'A hash index on a text column can answer `tag = \'e5\'` but not `tag > \'e5\'`',
+        'A BRIN index is a good choice for a column whose values are in random order in the table',
+        'A table partitioned by day may declare PRIMARY KEY (id)',
+        'A query with no condition on the partition key still reads every partition',
+        'A GIN index on an int[] column can serve `tags @> ARRAY[3]`',
+        'A prepared statement is planned again for the actual values on every call',
+      ],
+      answerKey: { correct: [0, 3, 4] },
+      difficulty: 4,
+      hints: ['Test each claim against what the index or the partition key can do with the condition.'],
+      verify: {
+        setup: x2_rIndexData,
+        checks: [
+          { sql: `EXPLAIN (COSTS OFF) SELECT * FROM r WHERE tag = 'e5';`, output: 'Index Scan using r1_tag_idx on r1 r\n  Index Cond: (tag = \'e5\'::text)' },
+          { sql: `EXPLAIN (COSTS OFF) SELECT * FROM r WHERE tag > 'e19990';`, output: "Seq Scan on r1 r\n  Filter: (tag > 'e19990'::text)" },
+          { sql: `EXPLAIN (COSTS OFF) SELECT * FROM r WHERE rnd BETWEEN 100 AND 110;`, output: 'Seq Scan on r1 r\n  Filter: ((rnd >= 100) AND (rnd <= 110))' },
+          { sql: `CREATE TABLE p (id int PRIMARY KEY, day date) PARTITION BY RANGE (day);`, error: true },
+          { sql: `CREATE TABLE tg (tags int[]);\nINSERT INTO tg SELECT ARRAY[g % 100, g % 7] FROM generate_series(1, 20000) AS g;\nCREATE INDEX tg_gin ON tg USING gin (tags);\nANALYZE tg;\nEXPLAIN (COSTS OFF) SELECT * FROM tg WHERE tags @> ARRAY[3, 99];`, output: "Bitmap Heap Scan on tg\n  Recheck Cond: (tags @> '{3,99}'::integer[])\n  ->  Bitmap Index Scan on tg_gin\n        Index Cond: (tags @> '{3,99}'::integer[])" },
+        ],
+        reasoning:
+          'Choice 0: the hash index serves the equality and the range falls back to a Seq Scan (run above). Choice 1 false: on a column in random order the BRIN index is not used (Seq Scan above); PostgreSQL docs, Index Types: BRIN needs values correlated with the physical order. Choice 2 false: the PRIMARY KEY is refused (error above). Choice 3 true: pruning needs a condition on the key; the lesson plan for a condition on another column appends every child. Choice 4 true: Bitmap Index Scan on a GIN index (run above). Choice 5 false: custom plans only for the first executions, then possibly a generic one (docs, PREPARE).',
+      },
+    },
+    {
+      key: 'g',
+      type: 'short_answer',
+      prompt: `The words are sorted with ICU rules: lower case before upper case at equal letters, and letters compared before case. What does the query print?\n\n${fence(x2_wordScript)}`,
+      answerKey: { accept: ['zebra'], match: 'text' },
+      difficulty: 4,
+      hints: ['Write the five words in order under the ICU rules first, then count from offset 0.'],
+      verify: {
+        checks: [
+          { sql: x2_wordScript, output: 'zebra' },
+          // under the default (byte order) the same query gives another word
+          { sql: x2_wordScript.replace(' COLLATE "und-x-icu"', ''), output: 'Zoo' },
+        ],
+      },
+    },
+    {
+      key: 'h',
+      type: 'mcq',
+      prompt: `Staff may not UPDATE ops.salary, so the owner wrote the function below and granted EXECUTE on it to staff. A security review finds that any role allowed to create objects in an earlier schema of the caller's search_path could make salary mean another table. Which change closes that hole and keeps the feature?\n\n${fence(x2_raiseFn(''))}`,
+      choices: ['Replace SECURITY DEFINER with SECURITY INVOKER', 'Grant UPDATE on ops.salary to staff', 'Declare the function VOLATILE', 'Add SET search_path = ops, pg_temp to the function'],
+      answerKey: { correct: 3 },
+      difficulty: 5,
+      hints: ['Which part of the function does the caller control? Fix that part, not the privileges.'],
+      verify: {
+        setup: x2_opsData,
+        checks: [
+          // with the fixed search_path, staff can still raise a salary through the function (the feature stays)
+          { sql: `${x2_raiseFn(' SET search_path = ops, pg_temp')}\nSET ROLE staff;\nSELECT ops.raise('ana', 10);\nRESET ROLE;\nSELECT pay FROM ops.salary;\nSELECT proconfig FROM pg_proc WHERE proname = 'raise';`, output: '∅\n110\n{"search_path=ops, pg_temp"}' },
+          // as invoker the same call fails for staff
+          { sql: `${x2_raiseFn('').replace(' SECURITY DEFINER', '')}\nSET ROLE staff;\nSELECT ops.raise('ana', 10);`, error: true },
+        ],
+        reasoning:
+          'Needs a second user who creates a lookalike object, so the attack is decided from the PostgreSQL docs (CREATE FUNCTION, Writing SECURITY DEFINER Functions Safely): the search_path must exclude schemas writable by untrusted users and pg_temp must come last; the SET clause does that. The runs above show that the fixed function still works for staff and records the setting, that SECURITY INVOKER fails for staff (so choice 0 removes the feature); granting UPDATE (choice 1) removes the point of the function; volatility (choice 2) does not change which objects are found.',
+      },
+    },
+  ],
+};
+
+export default [locks, indexes, views, routines, jsonb, migrations, rls, app, internals, internals2];
