@@ -646,9 +646,10 @@ const ndSpawn = (code) => ({
 const ndSnippet = String.raw`const src = new ReadableStream({ start(c) { c.enqueue('x'); c.enqueue('y'); c.close(); } });
 const loud = new TransformStream({ transform(chunk, ctrl) { ctrl.enqueue(chunk.toUpperCase() + '!'); } });
 const reader = src.pipeThrough(loud).getReader();
-console.log(await reader.read());
-console.log(await reader.read());
-console.log(await reader.read());`;
+for (let i = 0; i < 3; i++) {
+  const { value, done } = await reader.read();
+  console.log(value, done);
+}`;
 const ndB = String.raw`let made = 0;
 const src = new ReadableStream({ pull(c) { made++; c.enqueue(made); } }, { highWaterMark: 3 });
 const reader = src.getReader();
@@ -696,16 +697,21 @@ src.pipe(t).pipe(sink);
 setTimeout(() => console.log(src.destroyed, t.destroyed, sink.destroyed), 50);`;
 const ndGBody = (body) => String.raw`import { Worker, isMainThread, workerData } from 'node:worker_threads';
 if (isMainThread) {
-  const sab = new SharedArrayBuffer(4);
+  const sab = new SharedArrayBuffer(8);
   let left = 2;
   const done = new Promise((resolve) => {
     for (let i = 0; i < 2; i++) new Worker(new URL(import.meta.url), { workerData: sab }).on('exit', () => --left || resolve());
   });
+  const flag = new Int32Array(sab, 4);
+  await new Promise((r) => setTimeout(r, 300));
+  Atomics.store(flag, 0, 1);
+  Atomics.notify(flag, 0);
   await done;
-  console.log(new Int32Array(sab)[0] === 400000);
+  console.log(new Int32Array(sab)[0] === 2000000);
 } else {
   const a = new Int32Array(workerData);
-  for (let i = 0; i < 200000; i++) { ${body} }
+  Atomics.wait(new Int32Array(workerData, 4), 0, 0);
+  for (let i = 0; i < 1000000; i++) { ${body} }
 }`;
 const ndHBody = String.raw`import { EventEmitter } from 'node:events';
 const bus = new EventEmitter();
@@ -2095,10 +2101,10 @@ export default [
       {
         key: 'a',
         type: 'predict_output',
-        prompt: 'Predict the three lines the lesson snippet prints, then run it. The third `read()` comes after the source has closed.',
+        prompt: 'Predict the three lines the lesson snippet prints (the chunk, then `done`), then run it. The third `read()` comes after the source has closed.',
         difficulty: 1,
         hints: ['Each `read()` resolves to `{ value, done }`; the transform changes each chunk on its way.'],
-        verify: { output: "{ done: false, value: 'X!' }\n{ done: false, value: 'Y!' }\n{ done: true, value: undefined }" },
+        verify: { output: "X! false\nY! false\nundefined true" },
       },
       {
         key: 'b',
@@ -2179,7 +2185,7 @@ export default [
       {
         key: 'g',
         type: 'mcq',
-        prompt: 'Two worker threads each run this loop body 200000 times on the same `Int32Array` cell, which starts at 0 (`a` is the array). Which body always leaves 400000 in the cell?',
+        prompt: 'Two worker threads each run this loop body 1000000 times on the same `Int32Array` cell, which starts at 0 (`a` is the array). Which body always leaves 2000000 in the cell?',
         choices: ['`a[0]++;`', '`a[0] += 1;`', '`a[0] = a[0] + 1;`', '`Atomics.add(a, 0, 1);`'],
         answerKey: { correct: 3 },
         difficulty: 5,

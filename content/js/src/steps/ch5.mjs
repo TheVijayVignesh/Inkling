@@ -125,9 +125,10 @@ const ndSnippet = L(
   "const src = new ReadableStream({ start(c) { c.enqueue('x'); c.enqueue('y'); c.close(); } });",
   "const loud = new TransformStream({ transform(chunk, ctrl) { ctrl.enqueue(chunk.toUpperCase() + '!'); } });",
   'const reader = src.pipeThrough(loud).getReader();',
-  'console.log(await reader.read());',
-  'console.log(await reader.read());',
-  'console.log(await reader.read());',
+  'for (let i = 0; i < 3; i++) {',
+  '  const { value, done } = await reader.read();',
+  '  console.log(value, done);',
+  '}',
 );
 
 export const sources = {
@@ -596,13 +597,13 @@ export default {
     guess('Which lines print, and in what order?', ndGuess, ['`a`, `c`, `1`', '`c`, `a`, `1`', '`c`, `1`'], 1, 'c\na\n1', 'Calling `count()` runs none of its body. The first `next()` starts it and runs to the first `yield`, so `a` comes after `c`, and `b` never prints because nothing asks for a second value. Generators that produce values on demand are what this lesson builds on.'),
     explain(
       'Async generators and for await',
-      'An `async function*` can use both `await` and `yield`. Calling it returns an async generator, and each `next()` returns a promise of `{ value, done }`. `for await (const x of source)` calls `next()`, waits for the promise, runs the body, then asks again. The generator pauses at each `yield` until the loop asks, so a slow loop slows the producer: this is backpressure, the consumer setting the pace. In the example the 30 ms pause in the loop delays the next `made`. Several `next()` calls made without waiting are queued and answered in order.',
+      'An `async function*` can use both `await` and `yield`. Calling it returns an async generator, and each `next()` returns a promise of `{ value, done }`. `for await (const x of source)` calls `next()`, waits for the promise, runs the body, then asks again. The generator pauses at each `yield` until the loop asks, so a slow loop slows the producer: this is backpressure, the consumer setting the pace. In the example the 30 ms pause in the loop delays the next `made`. The argument of `next(v)` becomes the value of the paused `yield`, so the first call\'s argument is lost. Calls made without waiting are queued and answered in order.',
       ndTicks,
       'made 1\ngot 10\nmade 2\ngot 20\nmade 3\ngot 30\ndone',
     ),
     nodeOnly(
       'Node streams and pipeline',
-      'A Node stream moves data in chunks. A `Readable` is a source, a `Writable` a destination, a `Transform` is both. `write()` returns `false` once the destination\'s buffer passes its `highWaterMark` (bytes, or objects in object mode); wait for `\'drain\'` before writing more. `readable.pipe(dest)` handles that but not failures: if the source errors, `dest` stays open. `pipeline` from `node:stream/promises` accepts async generators as stages, destroys every stream on an error and rejects, so this prints `boom true`. Node only: the Run box has no `node:stream`, so run it with `node`.',
+      'A Node stream moves data in chunks. A `Readable` is a source, a `Writable` a destination, a `Transform` is both. `write()` returns `false` once the destination\'s buffer passes its `highWaterMark` (bytes, or objects in object mode); wait for `\'drain\'` before writing more. `readable.pipe(dest)` handles that but not failures: it destroys the erroring middle stream but leaves source and `dest` open. `pipeline` from `node:stream/promises` accepts async generators as stages, destroys every stream on an error and rejects, so this prints `boom true`. Node only: the Run box has no `node:stream`, so run it with `node`.',
       ndPipeline,
       'boom true',
     ),
@@ -629,7 +630,7 @@ export default {
       'Pick by what you wait for. Waiting on a response or a file needs only `await`: the event loop already runs other work meanwhile, and a worker would add nothing. To handle values as they arrive, use an async generator and `for await`. For large data, use streams so memory stays flat, and `pipeline` or `pipeTo` so errors close every stage. Only a calculation that blocks the loop earns a worker. Pass it plain data by clone, move big buffers by transfer, and share one with `SharedArrayBuffer` only when copies are too slow. Each step down this list costs more complexity.',
       ndTable,
     ),
-    watch('Step through the snippet: `pipeThrough` connects the two streams, and each `read()` pulls one chunk through `loud`. The first two reads return `X!` and `Y!`; after the source closes, the third returns `done: true` with no value.'),
+    watch('Step through the snippet: `pipeThrough` connects the two streams, and each `read()` pulls one chunk through `loud`. The first two reads give `X!` and `Y!`; after the source closes, the third gives `undefined` and `done` true.'),
     { kind: 'gotcha', text: 'Each tool has a trap. A `Transform` that `return`s a value sends nothing: stream stages must call `enqueue` (web) or `push`/the callback (Node). And a `for await` over a stream you stop early with `break` cancels it, so do not reuse that stream afterwards.' },
     recap(
       'An async generator produces values on demand and `for await` sets the pace, so a slow consumer slows the producer.',

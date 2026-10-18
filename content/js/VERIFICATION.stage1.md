@@ -360,7 +360,7 @@ checked when the pack was built; the build fails on any mismatch.
 - js-packages-and-edges guess: execution
 - js-packages-and-edges watch: 6 steps recorded
 - js-node-deeper guess: execution
-- js-node-deeper watch: 12 steps recorded
+- js-node-deeper watch: 16 steps recorded
 - js-run guess: execution
 - js-run watch: 5 steps recorded
 - js-variables guess: execution

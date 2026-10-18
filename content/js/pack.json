@@ -10531,7 +10531,7 @@
       "id": "js-lesson-node-deeper",
       "conceptId": "js-node-deeper",
       "mentalModel": "Values can arrive over time (async generators, streams), heavy work can leave the main thread (workers), and each tool has its own rules for errors, copies and pacing.",
-      "snippet": "const src = new ReadableStream({ start(c) { c.enqueue('x'); c.enqueue('y'); c.close(); } });\nconst loud = new TransformStream({ transform(chunk, ctrl) { ctrl.enqueue(chunk.toUpperCase() + '!'); } });\nconst reader = src.pipeThrough(loud).getReader();\nconsole.log(await reader.read());\nconsole.log(await reader.read());\nconsole.log(await reader.read());",
+      "snippet": "const src = new ReadableStream({ start(c) { c.enqueue('x'); c.enqueue('y'); c.close(); } });\nconst loud = new TransformStream({ transform(chunk, ctrl) { ctrl.enqueue(chunk.toUpperCase() + '!'); } });\nconst reader = src.pipeThrough(loud).getReader();\nfor (let i = 0; i < 3; i++) {\n  const { value, done } = await reader.read();\n  console.log(value, done);\n}",
       "gotcha": "A transform stage must pass its result on with enqueue (web) or push or its callback (Node); returning a value sends nothing downstream.",
       "questionIds": [
         "js-s1-node-deeper-a",
@@ -10559,13 +10559,13 @@
         {
           "kind": "explain",
           "title": "Async generators and for await",
-          "text": "An `async function*` can use both `await` and `yield`. Calling it returns an async generator, and each `next()` returns a promise of `{ value, done }`. `for await (const x of source)` calls `next()`, waits for the promise, runs the body, then asks again. The generator pauses at each `yield` until the loop asks, so a slow loop slows the producer: this is backpressure, the consumer setting the pace. In the example the 30 ms pause in the loop delays the next `made`. Several `next()` calls made without waiting are queued and answered in order.",
+          "text": "An `async function*` can use both `await` and `yield`. Calling it returns an async generator, and each `next()` returns a promise of `{ value, done }`. `for await (const x of source)` calls `next()`, waits for the promise, runs the body, then asks again. The generator pauses at each `yield` until the loop asks, so a slow loop slows the producer: this is backpressure, the consumer setting the pace. In the example the 30 ms pause in the loop delays the next `made`. The argument of `next(v)` becomes the value of the paused `yield`, so the first call's argument is lost. Calls made without waiting are queued and answered in order.",
           "code": "async function* ticks(n) {\n  for (let i = 1; i <= n; i++) {\n    await new Promise((r) => setTimeout(r, 10));\n    console.log('made', i);\n    yield i * 10;\n  }\n}\nfor await (const t of ticks(3)) {\n  console.log('got', t);\n  await new Promise((r) => setTimeout(r, 30));\n}\nconsole.log('done');"
         },
         {
           "kind": "explain",
           "title": "Node streams and pipeline",
-          "text": "A Node stream moves data in chunks. A `Readable` is a source, a `Writable` a destination, a `Transform` is both. `write()` returns `false` once the destination's buffer passes its `highWaterMark` (bytes, or objects in object mode); wait for `'drain'` before writing more. `readable.pipe(dest)` handles that but not failures: if the source errors, `dest` stays open. `pipeline` from `node:stream/promises` accepts async generators as stages, destroys every stream on an error and rejects, so this prints `boom true`. Node only: the Run box has no `node:stream`, so run it with `node`.",
+          "text": "A Node stream moves data in chunks. A `Readable` is a source, a `Writable` a destination, a `Transform` is both. `write()` returns `false` once the destination's buffer passes its `highWaterMark` (bytes, or objects in object mode); wait for `'drain'` before writing more. `readable.pipe(dest)` handles that but not failures: it destroys the erroring middle stream but leaves source and `dest` open. `pipeline` from `node:stream/promises` accepts async generators as stages, destroys every stream on an error and rejects, so this prints `boom true`. Node only: the Run box has no `node:stream`, so run it with `node`.",
           "code": "import { pipeline } from 'node:stream/promises';\nimport { Readable, Writable } from 'node:stream';\nasync function* feed() { yield 'a'; throw new Error('boom'); }\nconst sink = new Writable({ write(chunk, enc, cb) { cb(); } });\ntry {\n  await pipeline(Readable.from(feed()), sink);\n} catch (e) {\n  console.log(e.message, sink.destroyed);\n}"
         },
         {
@@ -10594,7 +10594,7 @@
         },
         {
           "kind": "watch",
-          "text": "Step through the snippet: `pipeThrough` connects the two streams, and each `read()` pulls one chunk through `loud`. The first two reads return `X!` and `Y!`; after the source closes, the third returns `done: true` with no value.",
+          "text": "Step through the snippet: `pipeThrough` connects the two streams, and each `read()` pulls one chunk through `loud`. The first two reads give `X!` and `Y!`; after the source closes, the third gives `undefined` and `done` true.",
           "trace": {
             "steps": [
               {
@@ -10736,6 +10736,36 @@
                 "out": 0
               },
               {
+                "line": 5,
+                "vars": [
+                  [
+                    "value",
+                    "(not set yet)"
+                  ],
+                  [
+                    "done",
+                    "(not set yet)"
+                  ],
+                  [
+                    "i",
+                    "0"
+                  ],
+                  [
+                    "src",
+                    "#2 ReadableStream { [Symbol(kType)]: 'ReadableStream', [Symbol(kState)]: [Object: null pr…"
+                  ],
+                  [
+                    "loud",
+                    "#3 TransformStream { [Symbol(kType)]: 'TransformStream', [Symbol(kState)]: [Object: null …"
+                  ],
+                  [
+                    "reader",
+                    "#4 ReadableStreamDefaultReader { [Symbol(kType)]: 'ReadableStreamDefaultReader', [Symbol(…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
                 "line": 2,
                 "vars": [
                   [
@@ -10762,8 +10792,50 @@
                 "out": 0
               },
               {
+                "line": 6,
+                "vars": [
+                  [
+                    "value",
+                    "'X!'"
+                  ],
+                  [
+                    "done",
+                    "false"
+                  ],
+                  [
+                    "i",
+                    "0"
+                  ],
+                  [
+                    "src",
+                    "#2 ReadableStream { [Symbol(kType)]: 'ReadableStream', [Symbol(kState)]: [Object: null pr…"
+                  ],
+                  [
+                    "loud",
+                    "#3 TransformStream { [Symbol(kType)]: 'TransformStream', [Symbol(kState)]: [Object: null …"
+                  ],
+                  [
+                    "reader",
+                    "#4 ReadableStreamDefaultReader { [Symbol(kType)]: 'ReadableStreamDefaultReader', [Symbol(…"
+                  ]
+                ],
+                "out": 0
+              },
+              {
                 "line": 5,
                 "vars": [
+                  [
+                    "value",
+                    "(not set yet)"
+                  ],
+                  [
+                    "done",
+                    "(not set yet)"
+                  ],
+                  [
+                    "i",
+                    "1"
+                  ],
                   [
                     "src",
                     "#2 ReadableStream { [Symbol(kType)]: 'ReadableStream', [Symbol(kState)]: [Object: null pr…"
@@ -10809,6 +10881,78 @@
                 "line": 6,
                 "vars": [
                   [
+                    "value",
+                    "'Y!'"
+                  ],
+                  [
+                    "done",
+                    "false"
+                  ],
+                  [
+                    "i",
+                    "1"
+                  ],
+                  [
+                    "src",
+                    "#2 ReadableStream { [Symbol(kType)]: 'ReadableStream', [Symbol(kState)]: [Object: null pr…"
+                  ],
+                  [
+                    "loud",
+                    "#3 TransformStream { [Symbol(kType)]: 'TransformStream', [Symbol(kState)]: [Object: null …"
+                  ],
+                  [
+                    "reader",
+                    "#4 ReadableStreamDefaultReader { [Symbol(kType)]: 'ReadableStreamDefaultReader', [Symbol(…"
+                  ]
+                ],
+                "out": 1
+              },
+              {
+                "line": 5,
+                "vars": [
+                  [
+                    "value",
+                    "(not set yet)"
+                  ],
+                  [
+                    "done",
+                    "(not set yet)"
+                  ],
+                  [
+                    "i",
+                    "2"
+                  ],
+                  [
+                    "src",
+                    "#2 ReadableStream { [Symbol(kType)]: 'ReadableStream', [Symbol(kState)]: [Object: null pr…"
+                  ],
+                  [
+                    "loud",
+                    "#3 TransformStream { [Symbol(kType)]: 'TransformStream', [Symbol(kState)]: [Object: null …"
+                  ],
+                  [
+                    "reader",
+                    "#4 ReadableStreamDefaultReader { [Symbol(kType)]: 'ReadableStreamDefaultReader', [Symbol(…"
+                  ]
+                ],
+                "out": 2
+              },
+              {
+                "line": 6,
+                "vars": [
+                  [
+                    "value",
+                    "undefined"
+                  ],
+                  [
+                    "done",
+                    "true"
+                  ],
+                  [
+                    "i",
+                    "2"
+                  ],
+                  [
                     "src",
                     "#2 ReadableStream { [Symbol(kType)]: 'ReadableStream', [Symbol(kState)]: [Object: null pr…"
                   ],
@@ -10843,9 +10987,9 @@
               }
             ],
             "output": [
-              "{ done: false, value: 'X!' }",
-              "{ done: false, value: 'Y!' }",
-              "{ done: true, value: undefined }"
+              "X! false",
+              "Y! false",
+              "undefined true"
             ]
           }
         },
@@ -15994,7 +16138,7 @@
       ],
       "stage": 1,
       "type": "predict_output",
-      "prompt": "Predict the three lines the lesson snippet prints, then run it. The third `read()` comes after the source has closed.",
+      "prompt": "Predict the three lines the lesson snippet prints (the chunk, then `done`), then run it. The third `read()` comes after the source has closed.",
       "answerKey": null,
       "hints": [
         "Each `read()` resolves to `{ value, done }`; the transform changes each chunk on its way."
@@ -16111,7 +16255,7 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "Two worker threads each run this loop body 200000 times on the same `Int32Array` cell, which starts at 0 (`a` is the array). Which body always leaves 400000 in the cell?",
+      "prompt": "Two worker threads each run this loop body 1000000 times on the same `Int32Array` cell, which starts at 0 (`a` is the array). Which body always leaves 2000000 in the cell?",
       "choices": [
         "`a[0]++;`",
         "`a[0] += 1;`",
