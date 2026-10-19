@@ -24,7 +24,7 @@ const proxyEnv = (port: string, contentDir: string) => ({
 });
 const chromium = { browserName: 'chromium' as const, launchOptions: { executablePath } };
 const webkit = { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } };
-const CURRICULUM = /curriculum.*\.spec\.ts/;
+const CURRICULUM = /(curriculum.*|repo-consoles)\.spec\.ts/;
 
 export default defineConfig({
   testDir: 'tests/e2e',
