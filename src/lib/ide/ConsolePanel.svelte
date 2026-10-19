@@ -77,7 +77,7 @@
 {#if language === 'sql'}
   <SqlConsole {files} setup={repo?.setup ?? []} {snippet} />
 {:else if language === 'svelte'}
-  <SvelteConsole {files} {repo} {snippet} />
+  <SvelteConsole {files} {repo} {snippet} {onopen} />
 {:else if native}
   <CConsole language={native} {files} {repo} {snippet} {onopen} />
 {:else}
@@ -94,7 +94,7 @@
             Change nothing in the repo: your run uses the files as they are.
           </li>
         {/if}
-        <li>Output shows each console call on its own line. Warnings and errors are labelled; an uncaught error ends the run, and its message is the last line.</li>
+        <li>Output shows each console call on its own line. Warnings and errors are labelled; an uncaught error ends the run, and its message is the last line; below it, the file and line where it was thrown.</li>
         <li>Runs are sandboxed: no network or storage, and a 3-second limit. Use the console to test a hypothesis before you answer.</li>
       </ul>
     </details>
@@ -113,7 +113,7 @@
       {#each history as h, i (i)}
         <div class="run">
           <pre class="src" aria-label="Code run {i + 1}">{h.code}</pre>
-          <RunOutput result={h.result} label="Output of run {i + 1}" />
+          <RunOutput result={h.result} label="Output of run {i + 1}" {onopen} />
         </div>
       {:else}
         <p class="empty">

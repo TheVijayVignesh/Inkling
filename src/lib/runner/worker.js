@@ -1,5 +1,6 @@
 // Runs inside a dedicated Worker created by the opaque-origin sandbox iframe (see sandbox.ts).
-// formatArgs is prepended from inspect.js. Messages out: {type:'line', level, text} | {type:'truncated'} | {type:'done'}.
+// formatArgs is prepended from inspect.js. Messages out: {type:'line', level, text, uncaught?, where?} | {type:'truncated'}
+// | {type:'done'}. `where` (uncaught errors) is the raw stack plus `origins`, which sandbox.ts maps back to repo files.
 /* global formatArgs */
 (() => {
   const post = self.postMessage.bind(self);
@@ -7,7 +8,12 @@
   let lines = 0;
   let finished = false;
 
-  function emit(level, text, uncaught = false) {
+  // Where a stack's URLs come from: blob URL (or the console code's sourceURL) → [repo path or null for the console
+  // code, lines added before its first line]. The Function constructor puts 2 header lines above the console code.
+  const CONSOLE = 'inkling-console.js'; // keep in step with CONSOLE_SOURCE in stack.ts
+  const origins = {};
+
+  function emit(level, text, uncaught = false, err) {
     if (finished) return;
     if (lines >= maxLines) {
       post({ type: 'truncated' });
@@ -15,7 +21,18 @@
       return;
     }
     lines++;
-    post({ type: 'line', level, text, uncaught });
+    post({ type: 'line', level, text, uncaught, where: err === undefined ? undefined : site(err) });
+  }
+
+  // The engine's own location data for an error (V8 `at fn (url:line:col)`, JavaScriptCore `fn@url:line:col` and its
+  // non-standard line/sourceURL); sandbox.ts turns it into repo files and lines.
+  function site(e) {
+    try {
+      if (!(e instanceof Error) || typeof e.stack !== 'string') return undefined;
+      return { stack: e.stack.slice(0, 4000), line: e.line, sourceURL: e.sourceURL, origins };
+    } catch {
+      return undefined;
+    }
   }
 
   function finish() {
@@ -30,7 +47,7 @@
 
   // An uncaught error ends the run, as it would end a Node process.
   function uncaught(e, prefix) {
-    emit('error', prefix + describe(e), true);
+    emit('error', prefix + describe(e), true, e);
     finish();
   }
 
@@ -161,9 +178,15 @@
     const visiting = new Set();
     const has = (p) => Object.prototype.hasOwnProperty.call(files, p);
     const find = (path) => [path, path + '.js', path + '.mjs', path + '.cjs', path + '/index.js'].find(has);
-    const blob = (src) => URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    // `own` = [file, head]: a repo file (file null: the console's code) whose source follows `head`, text we added.
+    const blob = (src, own) => {
+      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      if (own) origins[url] = [own[0], own[1].split('\n').length - 1];
+      return url;
+    };
     function rewrite(src, from) {
-      return globalsImport() + linkBare(src.replace(SPEC, (m, pre, q, spec) => pre + q + urlFor(resolvePath(from, spec)) + q));
+      const head = globalsImport();
+      return { code: head + linkBare(src.replace(SPEC, (m, pre, q, spec) => pre + q + urlFor(resolvePath(from, spec)) + q)), head };
     }
     function wrapCommonJs(src, from) {
       const deps = [];
@@ -176,15 +199,17 @@
         return m;
       });
       const table = Object.entries(ids).map(([k, v]) => JSON.stringify(k) + ': ' + v).join(', ');
-      return (
+      const head =
         globalsImport() +
         deps.join('\n') +
         '\nconst __linked = {' + table + '};\n' +
         'const require = (s) => { if (s in __linked) return __linked[s]; throw new Error(' + JSON.stringify(noPackage('').message) + '.replace("\'\'", "\'" + s + "\'")); };\n' +
-        'const module = { exports: {} }; let exports = module.exports;\n' +
-        src +
-        '\nexport default module.exports;\n'
-      );
+        'const module = { exports: {} }; let exports = module.exports;\n';
+      return { code: head + src + '\nexport default module.exports;\n', head };
+    }
+    function ownBlob(src, from, file) {
+      const { code, head } = isCommonJs(src) ? wrapCommonJs(src, from) : rewrite(src, from);
+      return blob(code, [file, head]);
     }
     function urlFor(path) {
       const real = find(path);
@@ -193,11 +218,12 @@
       if (visiting.has(real)) throw new Error('Circular imports are not supported in the console: ' + real);
       visiting.add(real);
       const src = files[real];
-      const url = blob(isCommonJs(src) ? wrapCommonJs(src, real) : rewrite(src, real));
+      const url = ownBlob(src, real, real);
       visiting.delete(real);
       return (urls[real] = url);
     }
-    return (driver) => blob(isCommonJs(driver) ? wrapCommonJs(driver, '__driver__.js') : rewrite(driver, '__driver__.js'));
+    // The driver is the console's code: its origin has no file.
+    return (driver) => ownBlob(driver, '__driver__.js', null);
   }
 
   self.onmessage = async (ev) => {
@@ -220,7 +246,9 @@
     const AsyncFunction = (async () => {}).constructor;
     let fn;
     try {
-      fn = new AsyncFunction(ev.data.code);
+      // The sourceURL names this code in stacks (where the engine reports it at all: JavaScriptCore doesn't).
+      origins[CONSOLE] = [null, 2];
+      fn = new AsyncFunction(ev.data.code + '\n//# sourceURL=' + CONSOLE);
     } catch (e) {
       return uncaught(e, '');
     }

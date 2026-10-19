@@ -4,10 +4,13 @@
 // terminates the Worker (timeout or done).
 import inspectSrc from './inspect.js?raw';
 import workerSrc from './worker.js?raw';
+import { locate, type ErrorSite, type Frame } from './stack';
 
 export interface RunLine {
   level: 'log' | 'info' | 'debug' | 'warn' | 'error';
   text: string;
+  /** An uncaught error: where it was thrown (innermost first), in repo files or the typed code. Not part of `output`. */
+  frames?: Frame[];
 }
 
 export interface RunResult {
@@ -79,12 +82,13 @@ export function runCode(
 
     function onMessage(ev: MessageEvent) {
       if (ev.source !== frame.contentWindow) return;
-      const m = ev.data as { type: string; level?: RunLine['level']; text?: string; uncaught?: boolean };
+      const m = ev.data as { type: string; level?: RunLine['level']; text?: string; uncaught?: boolean; where?: ErrorSite };
       if (m.type === 'ready') {
         frame.contentWindow!.postMessage({ type: 'run', code, maxLines, modules, vendor }, '*');
         timer = setTimeout(() => end('timeout'), timeoutMs);
       } else if (m.type === 'line' && lines.length < maxLines) {
-        lines.push({ level: m.level ?? 'log', text: String(m.text) });
+        const frames = m.where ? locate(m.where) : [];
+        lines.push({ level: m.level ?? 'log', text: String(m.text), ...(frames.length && { frames }) });
         if (m.uncaught) failed = true;
       } else if (m.type === 'truncated') {
         truncated = true;

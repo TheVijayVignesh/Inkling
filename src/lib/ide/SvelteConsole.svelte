@@ -8,10 +8,22 @@
   import type { RunLine } from '../runner/sandbox';
   import { compileApp, mountApp, svelteRuntime, SvelteCompileError, SVELTE_WATCHDOG_MS, type MountHandle } from '../runner/svelte';
   import { loadVendor } from '../runner/vendor';
+  import ErrorFrames from '../lesson/ErrorFrames.svelte';
   import { InkButton } from '../ui';
   import { modEnter } from './keys';
 
-  let { files, repo, snippet }: { files?: Record<string, string>; repo?: Repo; snippet?: string } = $props();
+  let {
+    files,
+    repo,
+    snippet,
+    onopen,
+  }: {
+    files?: Record<string, string>;
+    repo?: Repo;
+    snippet?: string;
+    /** The Study: show a repo file and line in the editor (where an error was thrown). */
+    onopen?: (file: string, line: number) => void;
+  } = $props();
 
   const components = $derived(Object.keys(files ?? {}).filter((f) => f.endsWith('.svelte')).sort());
   const ENTRY = '__console__.svelte';
@@ -96,6 +108,7 @@
     <pre class="out" aria-label="Component output" data-testid="run-output">{#each lines as l, i (i)}<span class="line {l.level}"
           >{#if l.level === 'warn' || l.level === 'error'}<span class="lvl">{l.level === 'warn' ? 'warning' : 'error'}</span> {/if}{l.text}</span
         >{i < lines.length - 1 ? '\n' : ''}{/each}</pre>
+    <ErrorFrames frames={[...lines].reverse().find((l) => l.frames?.length)?.frames ?? []} {onopen} />
   {/if}
   <div class="input-row">
     <label class="visually-hidden" for="svelte-input">Svelte component to run</label>

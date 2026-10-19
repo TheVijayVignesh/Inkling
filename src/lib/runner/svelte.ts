@@ -8,6 +8,7 @@
 // because Safari runs sandboxed frames on the page's thread.
 import inspectSrc from './inspect.js?raw';
 import type { RunLine } from './sandbox';
+import { lineMap, locate, originalLine, type ErrorSite, type Frame, type LineMap } from './stack';
 
 export const SVELTE_WATCHDOG_MS = 3000;
 
@@ -30,6 +31,8 @@ export interface CompiledApp {
   placeholders: string[];
   /** Stub specifier → why it couldn't be loaded (named imports of a stub fail before it can throw its message). */
   missing: Record<string, string>;
+  /** Module → how its compiled lines map to its source, for stack traces. Plain .js files keep their lines and are absent. */
+  lines: Record<string, LineMap>;
 }
 
 export class SvelteCompileError extends Error {
@@ -78,6 +81,7 @@ export async function compileApp(src: SvelteSources): Promise<CompiledApp> {
     .map((f) => /^(.*?\bsrc\/lib)\//.exec(f)?.[1])
     .find((x): x is string => !!x);
   const modules: Record<string, string> = {};
+  const lines: Record<string, LineMap> = {};
   // A library importing itself by its package name ("svelte-sonner") means its own src/lib entry.
   const selfName = (() => {
     try {
@@ -139,15 +143,22 @@ export async function compileApp(src: SvelteSources): Promise<CompiledApp> {
       if (!src.transpiled?.[path]) throw new SvelteCompileError('This TypeScript file has no JavaScript version for the console.', path);
     }
     try {
-      if (/\.svelte$/.test(path)) code = svelte.compile(code, { filename: path, generate: 'client', css: 'injected', discloseVersion: false }).js.code;
-      else if (/\.svelte\.(js|ts)$/.test(path)) code = svelte.compileModule(code, { filename: path, generate: 'client' }).js.code;
+      const js = /\.svelte$/.test(path)
+        ? svelte.compile(code, { filename: path, generate: 'client', css: 'injected', discloseVersion: false }).js
+        : /\.svelte\.(js|ts)$/.test(path)
+          ? svelte.compileModule(code, { filename: path, generate: 'client' }).js
+          : null;
+      if (js) {
+        code = js.code;
+        lines[REPO + path] = lineMap(js.map.mappings);
+      } else if (/\.ts$/.test(path)) lines[REPO + path] = []; // transpiled TypeScript: its lines aren't the source's
     } catch (e) {
       const err = e as { message?: string; start?: { line: number } };
       throw new SvelteCompileError(err.message ?? String(e), path, err.start?.line);
     }
     modules[REPO + path] = link(code, path);
   }
-  return { modules, entry: REPO + src.entry.path, placeholders, missing: missingWhy };
+  return { modules, entry: REPO + src.entry.path, placeholders, missing: missingWhy, lines };
 }
 
 const CSP =
@@ -161,14 +172,20 @@ ${inspectSrc.replace(/^export /gm, '')}
 const send = (m) => parent.postMessage(m, '*');
 for (const level of ['log', 'info', 'debug', 'warn', 'error']) console[level] = (...a) => send({ type: 'line', level, text: formatArgs(a) });
 const describe = (e) => (e instanceof Error ? (e.name || 'Error') + ': ' + e.message : formatArgs([e]));
-addEventListener('error', (e) => { e.preventDefault(); send({ type: 'line', level: 'error', text: 'Uncaught ' + describe(e.error ?? e.message) }); });
-addEventListener('unhandledrejection', (e) => { e.preventDefault(); send({ type: 'line', level: 'error', text: 'Uncaught (in promise) ' + describe(e.reason) }); });
+const origins = {}; // module blob URL → [module name, 0]: stack.ts maps the frames of an error back to repo files
+const fail = (prefix, e) => {
+  let where;
+  try { if (e instanceof Error && typeof e.stack === 'string') where = { stack: e.stack.slice(0, 4000), origins }; } catch {}
+  send({ type: 'line', level: 'error', text: prefix + describe(e), where });
+};
+addEventListener('error', (e) => { e.preventDefault(); fail('Uncaught ', e.error ?? e.message); });
+addEventListener('unhandledrejection', (e) => { e.preventDefault(); fail('Uncaught (in promise) ', e.reason); });
 setInterval(() => send({ type: 'tick' }), 500);
 new ResizeObserver(() => send({ type: 'size', height: document.documentElement.scrollHeight })).observe(document.body);
 addEventListener('message', async (ev) => {
   if (ev.source !== parent || !ev.data || ev.data.type !== 'run') return;
   const imports = {};
-  for (const [spec, code] of Object.entries(ev.data.modules)) imports[spec] = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+  for (const [spec, code] of Object.entries(ev.data.modules)) origins[imports[spec] = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))] = [spec, 0];
   const map = document.createElement('script');
   map.type = 'importmap';
   map.textContent = JSON.stringify({ imports });
@@ -180,12 +197,27 @@ addEventListener('message', async (ev) => {
     flushSync();
     send({ type: 'mounted' });
   } catch (e) {
-    send({ type: 'line', level: 'error', text: 'Uncaught ' + describe(e) });
+    fail('Uncaught ', e);
     send({ type: 'mounted', failed: true });
   }
 });
 send({ type: 'ready' });
 </script>`;
+
+/** The repo and console frames of an error from the frame: modules (@repo/src/App.svelte) become repo files, compiled lines their source's. */
+function componentFrames(app: CompiledApp, site: ErrorSite): Frame[] {
+  const original = (module: string | null, line: number, col: number) => {
+    if (!module?.startsWith(REPO)) return 0; // the Svelte runtime and npm packages
+    const map = app.lines[module];
+    return map ? originalLine(map, line, col) : line;
+  };
+  return locate(site, original).map((f) => {
+    const entry = f.file === app.entry;
+    // Names the compiler made up (the component's, from its file name; the functions of an {#if} branch) aren't the learner's.
+    const made = entry && f.fn?.startsWith('__console__') ? true : /^(?:consequent|alternate|children|fallback)(?:_\d+)?$/.test(f.fn ?? '');
+    return { ...f, file: entry ? null : f.file!.slice(REPO.length), fn: made ? undefined : f.fn };
+  });
+}
 
 export interface MountHandle {
   /** Resolves once mounted (or failed/stopped). */
@@ -227,13 +259,14 @@ export function mountApp(
   }, 500);
   function onMessage(ev: MessageEvent) {
     if (ev.source !== frame.contentWindow) return;
-    const m = ev.data as { type: string; level?: RunLine['level']; text?: string; height?: number; failed?: boolean };
+    const m = ev.data as { type: string; level?: RunLine['level']; text?: string; height?: number; failed?: boolean; where?: ErrorSite };
     last = Date.now();
     if (m.type === 'ready') frame.contentWindow!.postMessage({ type: 'run', modules: { ...runtime, ...vendor, ...app.modules }, entry: app.entry }, '*');
     else if (m.type === 'line') {
       // "The requested module '@missing/…' does not provide an export": say which import is missing and why.
       const stub = /'(@missing\/[^']+)'/.exec(String(m.text))?.[1];
-      onLine({ level: m.level ?? 'log', text: stub && app.missing[stub] ? 'Uncaught Error: ' + app.missing[stub] : String(m.text) });
+      const frames = m.where ? componentFrames(app, m.where) : [];
+      onLine({ level: m.level ?? 'log', text: stub && app.missing[stub] ? 'Uncaught Error: ' + app.missing[stub] : String(m.text), ...(frames.length && { frames }) });
     }
     else if (m.type === 'size' && m.height) frame.style.height = `${Math.min(Math.max(m.height, 40), 600)}px`;
     else if (m.type === 'mounted') settle(m.failed ? 'error' : 'ok');

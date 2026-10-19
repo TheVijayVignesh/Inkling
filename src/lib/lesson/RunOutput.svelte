@@ -1,7 +1,19 @@
 <script lang="ts">
   // Output of a sandboxed run. Level is stated in text (not color only).
   import type { RunResult } from '../runner/sandbox';
-  let { result, label = 'Output' }: { result: RunResult; label?: string } = $props();
+  import ErrorFrames from './ErrorFrames.svelte';
+  let {
+    result,
+    label = 'Output',
+    onopen,
+  }: {
+    result: RunResult;
+    label?: string;
+    /** The Study: show a repo file and line in the editor (the frames of an uncaught error become links). */
+    onopen?: (file: string, line: number) => void;
+  } = $props();
+  // Where the uncaught error was thrown, innermost first; the run ends there, so there is at most one.
+  const frames = $derived(result.lines.find((l) => l.frames?.length)?.frames ?? []);
   const note = $derived(
     result.status === 'timeout'
       ? 'Stopped after 3 seconds (time limit).'
@@ -17,6 +29,7 @@
   <pre aria-label={label} data-testid="run-output">{#each result.lines as l, i}<span class="line {l.level}"
         >{#if l.level === 'warn' || l.level === 'error'}<span class="lvl">{l.level === 'warn' ? 'warning' : 'error'}</span> {/if}{l.text}</span
       >{i < result.lines.length - 1 ? '\n' : ''}{:else}<span class="empty">(no output)</span>{/each}</pre>
+  <ErrorFrames {frames} {onopen} />
   {#if note}<p class="note" role="status">{note}</p>{/if}
 </div>
 
