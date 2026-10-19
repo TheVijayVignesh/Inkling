@@ -1,7 +1,8 @@
 <script lang="ts">
   // SQL console (M9): PostgreSQL 18 (PGlite) in the browser. In The Study the database starts with the repo's setup
-  // files (schema, seed, routines) already run; in a lesson it starts empty. State persists between runs, like psql;
-  // "Reset database" rebuilds it. Meta-commands: \i <file> runs a repo file, \dt lists tables, \d <name> describes one.
+  // files (schema, seed, routines) already run; in a lesson, or a repo without setup files, it starts empty. State
+  // persists between runs, like psql; "Reset database" rebuilds it. Meta-commands: \i <file> runs a repo file, \dt lists
+  // tables (every schema), \d <name> describes one.
   import { onDestroy } from 'svelte';
   import { SqlSession, SQL_TIMEOUT_MS, type SqlRun, type SqlSetupResult } from '../runner/sql';
   import SqlResults from './SqlResults.svelte';
@@ -28,10 +29,18 @@
   let history = $state<{ code: string; run: SqlRun }[]>([]);
   let pick = $state('');
 
-  // One line each, so the line numbers in results still match what was typed.
-  const TABLES = `SELECT table_name AS name, table_type AS type FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY table_name;`;
-  const describe = (name: string) =>
-    `SELECT column_name AS column, data_type AS type, is_nullable AS nullable, column_default AS "default" FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = '${name.replace(/'/g, "''")}' ORDER BY ordinal_position;`;
+  // One line each, so the line numbers in results still match what was typed. \dt covers every schema a repo builds
+  // (graphile_worker, pgboss): the current schema's tables by bare name, the others as schema.table.
+  const tables = (pattern = '') => {
+    const like = lit(pattern.replace(/\*/g, '%').replace(/\?/g, '_')); // \dt pg*, \dt pgboss.*
+    return `SELECT CASE WHEN table_schema = current_schema() THEN table_name ELSE table_schema || '.' || table_name END AS name, table_type AS type FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog', 'information_schema')${pattern ? ` AND (table_name LIKE ${like} OR table_schema || '.' || table_name LIKE ${like})` : ''} ORDER BY table_schema IS DISTINCT FROM current_schema(), table_schema, table_name;`;
+  };
+  const lit = (v: string) => `'${v.replace(/^"|"$/g, '').replace(/'/g, "''")}'`;
+  const describe = (name: string) => {
+    const dot = name.indexOf('.'); // schema.table, else the current schema
+    const [schema, table] = dot < 0 ? ['current_schema()', lit(name)] : [lit(name.slice(0, dot)), lit(name.slice(dot + 1))];
+    return `SELECT column_name AS column, data_type AS type, is_nullable AS nullable, column_default AS "default" FROM information_schema.columns WHERE table_schema = ${schema} AND table_name = ${table} ORDER BY ordinal_position;`;
+  };
 
   /** Expands meta-commands (\i file, \dt, \d name) on their own lines into SQL. */
   function expand(src: string): { sql: string; problem?: string } {
@@ -47,7 +56,7 @@
           if (files?.[f] === undefined) problem = `No file ${f} in this repo.`;
           return files?.[f] ?? '';
         }
-        if (cmd === 'dt') return TABLES;
+        if (cmd === 'dt') return tables(arg);
         if (cmd === 'd' && arg) return describe(arg);
         problem = `Unknown command \\${cmd}. Supported: \\i <file>, \\dt, \\d <table>.`;
         return '';
@@ -121,11 +130,13 @@
       <li>Type SQL and press <strong>Run</strong> (or <kbd>{modEnter}</kbd>). Several statements run in order; each one that returns rows shows a table.</li>
       {#if setup.length}
         <li>The database is PostgreSQL 18 running in your browser, already built from this repo’s setup files ({setup.join(', ')}). Query its tables and views, call its functions, or change rows to test a hypothesis.</li>
+      {:else if files}
+        <li>The database is PostgreSQL 18 running in your browser and starts empty: this repo has no setup files, so nothing is built from its code. Create what you need{#if sqlFiles.length}, or run one of its .sql files (<code>\i path/file.sql</code>){/if}.</li>
       {:else}
-        <li>The database is PostgreSQL 18 running in your browser and starts empty: create the tables you need (copy the snippet in, then change it).</li>
+        <li>The database is PostgreSQL 18 running in your browser and starts empty: create the tables you need{snippet ? ' (copy the snippet in, then change it)' : ''}.</li>
       {/if}
       <li>State carries over between runs, like a psql session. <strong>Reset database</strong> throws your changes away{setup.length ? ' and rebuilds the repo’s data' : ''}. Wrap an experiment in <code>BEGIN; … ROLLBACK;</code> to undo it yourself.</li>
-      <li>Shortcuts on their own line: <code>\dt</code> lists tables and views, <code>\d name</code> shows a table’s columns{#if sqlFiles.length}, <code>\i path/file.sql</code> runs a repo file{/if}.</li>
+      <li>Shortcuts on their own line: <code>\dt</code> lists tables and views (other schemas as <code>schema.table</code>), <code>\d name</code> or <code>\d schema.name</code> shows a table’s columns{#if sqlFiles.length}, <code>\i path/file.sql</code> runs a repo file{/if}.</li>
       <li>Reading results: <span class="null">NULL</span> marks a null value (not an empty string); values are shown as PostgreSQL prints them (dates in ISO form, time zone UTC). An error stops the run and names the line; the statements before it have already run.</li>
       <li>Nothing leaves your browser. A run that takes more than {SQL_TIMEOUT_MS / 1000} seconds is stopped and the database is rebuilt.</li>
     </ul>

@@ -2369,5 +2369,8 @@
       ],
       "parent": "Worker"
     }
+  ],
+  "setup": [
+    "inkling-setup/schema.generated.sql"
   ]
 }

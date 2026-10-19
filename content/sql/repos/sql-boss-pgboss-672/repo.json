@@ -39,5 +39,8 @@
         972
       ]
     }
+  ],
+  "setup": [
+    "inkling-setup/schema.generated.sql"
   ]
 }

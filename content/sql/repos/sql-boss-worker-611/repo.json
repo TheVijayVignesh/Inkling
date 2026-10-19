@@ -48,5 +48,9 @@
         133
       ]
     }
+  ],
+  "setup": [
+    "__tests__/schema.sql",
+    "inkling-setup/sample-data.sql"
   ]
 }

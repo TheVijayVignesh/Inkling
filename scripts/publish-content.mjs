@@ -56,7 +56,8 @@ if (native) {
 
 const walk = (dir) => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
 
-// SQL: each Stage 2–3 source lists the files that build its database (`setup`).
+// SQL: each Stage 2–3 source lists the files that build its database (`setup`); a boss lists them in its repo.json
+// (content/tools/build-bosses.mjs).
 const setups = {};
 for (const st of ['stage2', 'stage3']) {
   const dir = join(src, 'src', st);
@@ -87,7 +88,7 @@ for (const id of pack.repoIds) {
   };
   if (native && !meta.build) problems.push(`${id}: repo.json has no build { entries, std?, defines?, library? } (re-run build-stages / build-bosses)`);
   if (native && meta.build) for (const e of meta.build.entries ?? []) if (typeof files[e] !== 'string') problems.push(`${id}: build entry ${e} is not a repo file`);
-  if (track === 'sql' && setups[id]) bundles[id].setup = setups[id];
+  if (track === 'sql' && (setups[id] ?? meta.setup)) bundles[id].setup = setups[id] ?? meta.setup;
   const tsFiles = Object.keys(files).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'));
   if (track === 'svelte' && tsFiles.length) bundles[id].transpiled = Object.fromEntries(tsFiles.map((f) => [f, transpile(files[f], f)]));
   if (existsSync(join(vendorDir, `${id}.json`))) {

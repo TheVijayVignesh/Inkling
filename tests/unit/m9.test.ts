@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { trackOf } from '../../src/lib/track.svelte';
 import { validatePack, validateRepo, ContentError } from '../../src/lib/content/validate';
-import { sqlStatements } from '../../src/lib/runner/sqlSplit.js';
+import { copyFromStdin, isRestoreScript, sqlStatements } from '../../src/lib/runner/sqlSplit.js';
+import { PGlite } from '@electric-sql/pglite';
 import { buildContentIndex } from '../../scripts/content-index.mjs';
 import { computeProgress, dayNumber, type AttemptInput, type EventInput } from '../../src/lib/progress/engine';
 import { pickDaily, DAILY_KINDS, dailyEligible } from '../../src/lib/progress/daily';
@@ -71,6 +72,52 @@ describe('SQL statement splitter', () => {
     const parts = sqlStatements(sql).map(([a, b]) => sql.slice(a, b + 1));
     expect(parts).toEqual([`SELECT ';' AS x;`, `CREATE FUNCTION f() RETURNS int LANGUAGE plpgsql AS $fn$ BEGIN RETURN 1; END $fn$;`, `SELECT "a;b" FROM t;`, 'SELECT 2']);
   });
+});
+
+describe('SQL restore scripts (pg_dump)', () => {
+  const dump = `SELECT pg_catalog.set_config('search_path', '', false);\nCREATE FUNCTION f() RETURNS int LANGUAGE sql AS $$ SELECT count(*)::int FROM public.later; $$;\nCREATE TABLE public.later (id int, ts timestamptz, ok bool);\nCOPY public.later (id, ts, ok) FROM stdin;\n1\t1970-01-01 00:00:00+00\tt\n2\t\\N\tf\n\\.\nSELECT 1;`;
+
+  it('keeps the rows of COPY … FROM stdin in the statement, up to the \\. line', () => {
+    const parts = sqlStatements(dump).map(([a, b]) => dump.slice(a, b + 1));
+    expect(parts).toHaveLength(5);
+    expect(parts[3]).toBe('COPY public.later (id, ts, ok) FROM stdin;\n1\t1970-01-01 00:00:00+00\tt\n2\t\\N\tf\n\\.');
+    expect(parts[4]).toBe('SELECT 1;');
+    expect(copyFromStdin(parts[3])).toEqual({ sql: "COPY public.later (id, ts, ok) FROM '/dev/blob';", data: '1\t1970-01-01 00:00:00+00\tt\n2\t\\N\tf\n' });
+    expect(copyFromStdin('COPY t FROM stdin;\n\\.')).toEqual({ sql: "COPY t FROM '/dev/blob';", data: '' });
+    expect(copyFromStdin('COPY t TO stdout;')).toBeNull();
+    expect(copyFromStdin('SELECT 1;')).toBeNull();
+  });
+
+  it('recognises a restore by the search_path reset pg_dump prints', () => {
+    expect(isRestoreScript(dump)).toBe(true);
+    expect(isRestoreScript("SELECT pg_catalog.set_config('search_path','',false);")).toBe(true);
+    expect(isRestoreScript("SELECT set_config('search_path', 'public', false);")).toBe(false);
+    expect(isRestoreScript('CREATE TABLE t (id int);')).toBe(false);
+  });
+
+  // The shipped graphile-worker dump (sql-boss-worker-611) creates functions before the tables they read: it needs
+  // function bodies unchecked, as the console runs a restore script, and its migrations rows come in through COPY.
+  it('builds the graphile-worker dump on PGlite, and only with function bodies unchecked', async () => {
+    const dumpText = readFileSync('content/sql/repos/sql-boss-worker-611/files/__tests__/schema.sql', 'utf8');
+    expect(isRestoreScript(dumpText)).toBe(true);
+    const run = async (check: boolean) => {
+      const db = await PGlite.create();
+      try {
+        if (!check) await db.exec('SET check_function_bodies = false');
+        for (const [a, b] of sqlStatements(dumpText)) {
+          const copy = copyFromStdin(dumpText.slice(a, b + 1));
+          await db.exec(copy?.sql ?? dumpText.slice(a, b + 1), copy ? { blob: new Blob([copy.data]) } : undefined);
+        }
+        return (await db.query<{ n: number }>('SELECT count(*)::int AS n FROM graphile_worker.migrations')).rows[0].n;
+      } catch (e) {
+        return (e as Error).message;
+      } finally {
+        await db.close();
+      }
+    };
+    expect(await run(true)).toMatch(/_private_job_queues" does not exist/);
+    expect(await run(false)).toBe(19);
+  }, 60_000);
 });
 
 describe('content index (Svelte and SQL)', () => {
