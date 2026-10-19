@@ -75,7 +75,7 @@ describe('runForTrack: C and C++', () => {
     setCRunner(stuck);
     expect(await runForTrack('c', CODE, { expected: 'k\n' })).toMatchObject({ actual: 'k\n', source: 'recorded' });
     setCRunner(new FakeRunner({ fallback: makeResult({ trap: 'unreachable', stdout: 'part' }) }));
-    expect((await runForTrack('c', CODE)).blocked).toMatch(/stopped here/);
+    expect((await runForTrack('c', CODE)).blocked).toMatch(/crashed here/);
   });
   it('a cold toolchain is downloaded first (progress reported); a failed download falls back to the key', async () => {
     const f = new FakeRunner({ status: 'cold', fallback: { stdout: 'ok\n' } });

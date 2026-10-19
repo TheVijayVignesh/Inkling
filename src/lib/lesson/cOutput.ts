@@ -2,7 +2,7 @@
 // run the content build recorded) becomes a state, a headline, the diagnostics with the editor line each one points to,
 // and the streams. `CRunOutput.svelte` only renders this.
 import type { CDiagnostic, CRunnerStatus, CRunResult } from '../runner/c';
-import { formatDiagnostic, LIMITS } from '../runner/cSupport';
+import { describeTrap, formatDiagnostic, LIMITS } from '../runner/cSupport';
 import type { BuildRun } from '../types';
 
 export type NativeState = 'ok' | 'exit' | 'compile-error' | 'timeout' | 'trap' | 'unavailable';
@@ -25,6 +25,8 @@ export interface NativeView {
   stderr: string;
   /** "Exited with code 3." when the program ended with a non-zero status. */
   exitText: string | null;
+  /** "WebAssembly trap: unreachable" when the program crashed: the engine's name for what the headline explains. */
+  trapText?: string;
   notes: string[];
   /** From the content build, not from a run here. */
   recorded?: boolean;
@@ -56,7 +58,10 @@ export function viewOf(r: CRunResult, o: ViewOptions = {}): NativeView {
     return { ...base, state: 'compile-error', headline: `It did not compile: ${n} error${n === 1 ? '' : 's'}. Nothing ran.`, stdout: '', stderr: '', exitText: null };
   }
   if (r.timedOut) return { ...base, state: 'timeout', headline: `The program was stopped after ${LIMITS.timeoutMs / 1000} seconds (time limit).`, exitText: null };
-  if (r.trap) return { ...base, state: 'trap', headline: `The program stopped: ${r.trap}.`, exitText: null };
+  if (r.trap) {
+    const t = describeTrap(r.trap, r.stderr);
+    return { ...base, state: 'trap', headline: t.headline, trapText: t.detail, exitText: null };
+  }
   if (r.exitCode !== null && r.exitCode !== 0) return { ...base, state: 'exit', headline: `It ran and exited with code ${r.exitCode}.`, exitText: `Exited with code ${r.exitCode}.` };
   return { ...base, state: 'ok', headline: r.warnings.length ? `It ran, with ${r.warnings.filter((d) => d.severity === 'warning').length} warning(s).` : 'It ran and exited with code 0.', exitText: null };
 }

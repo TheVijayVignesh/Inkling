@@ -9,6 +9,7 @@
 
 <div class="c-output" data-testid="c-output" data-state={view.state}>
   <p class="headline" role={failed ? 'alert' : 'status'} data-testid="c-headline">{view.headline}</p>
+  {#if view.trapText}<p class="meta trap" data-testid="c-trap">{view.trapText}</p>{/if}
   {#if view.diagnostics.length}
     <ul class="diags" aria-label="Compiler messages" data-testid="c-diagnostics">
       {#each view.diagnostics as d, i (i)}
@@ -47,6 +48,11 @@
   [data-state='timeout'] .headline {
     border-left: 4px solid var(--boss);
     padding-left: 8px;
+  }
+  .trap {
+    font-family: var(--font-code);
+    font-size: 12px;
+    color: var(--muted);
   }
   .diags {
     list-style: none;

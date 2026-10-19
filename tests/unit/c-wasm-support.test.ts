@@ -36,8 +36,16 @@ describe('trapOf', () => {
     ['memory access out of bounds', 'out of bounds memory access'],
     ['Out of bounds memory access (evaluating x)', 'out of bounds memory access'],
     ['divide by zero', 'integer divide by zero'],
-    ['Division by zero', 'integer divide by zero'],
+    ['RuntimeError: remainder by zero', 'integer divide by zero'],
+    ['RuntimeError: Division by zero (evaluating \'instance.exports._start()\')', 'integer divide by zero'],
+    ['RuntimeError: divide result unrepresentable', 'integer overflow'],
+    ['RuntimeError: Integer overflow (evaluating \'instance.exports._start()\')', 'integer overflow'],
+    ['RuntimeError: null function or function signature mismatch', 'invalid indirect call'],
+    ['RuntimeError: call_indirect to a null table entry (evaluating \'x\')', 'invalid indirect call'],
+    ['RuntimeError: Out of bounds call_indirect (evaluating \'x\')', 'invalid indirect call'],
+    ['RuntimeError: table index is out of bounds', 'invalid indirect call'],
     ['RangeError: Maximum call stack size exceeded', 'stack overflow'],
   ])('%s', (msg, trap) => expect(trapOf(msg)).toBe(trap));
+  it('a trap it does not know comes back as its first line', () => expect(trapOf('RuntimeError: something new\nat x')).toBe('RuntimeError: something new'));
   it('nothing for nothing', () => expect(trapOf(null)).toBeUndefined());
 });

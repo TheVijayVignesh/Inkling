@@ -38,15 +38,19 @@ export function fileTree(files: Record<string, string>): FileTree {
 }
 
 /**
- * The trap a WebAssembly error message means. Chrome says "unreachable", "memory access out of bounds", "divide by zero";
- * Safari says "Unreachable code should not be executed", "Out of bounds memory access", "Division by zero"; a runaway
- * recursion is a RangeError ("Maximum call stack size exceeded" / "Out of stack space"). Anything else comes back as is.
+ * The trap a WebAssembly error message means. Chrome says "unreachable", "divide by zero" / "remainder by zero", "divide
+ * result unrepresentable", "memory access out of bounds"; Safari says "Unreachable code should not be executed",
+ * "Division by zero" (for % too), "Integer overflow", "Out of bounds memory access", each with an "(evaluating ...)" tail;
+ * a runaway recursion is a RangeError ("Maximum call stack size exceeded" / "Out of stack space"). Anything else comes
+ * back as its first line.
  */
 export function trapOf(message: string | null | undefined): CTrap | string | undefined {
   if (!message) return undefined;
   if (/unreachable/i.test(message)) return 'unreachable';
-  if (/divide by zero|division by zero/i.test(message)) return 'integer divide by zero';
+  if (/(divide|division|remainder|modulo) by zero/i.test(message)) return 'integer divide by zero';
+  if (/unrepresentable|integer overflow/i.test(message)) return 'integer overflow';
   if (/call stack|stack overflow|out of stack/i.test(message)) return 'stack overflow';
+  if (/call_indirect|function signature mismatch|null function|table index/i.test(message)) return 'invalid indirect call';
   if (/out of bounds/i.test(message)) return 'out of bounds memory access';
   if (/memory/i.test(message)) return 'out of memory';
   return message.split('\n')[0];

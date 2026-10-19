@@ -38,7 +38,15 @@ export interface CDiagnostic {
   flag?: string;
 }
 
-export type CTrap = 'unreachable' | 'out of bounds memory access' | 'integer divide by zero' | 'stack overflow' | 'out of memory';
+/** WebAssembly's names for the traps (the spec's wording where it has one); `trapOf` maps each browser's text onto these. */
+export type CTrap =
+  | 'unreachable'
+  | 'out of bounds memory access'
+  | 'integer divide by zero'
+  | 'integer overflow'
+  | 'invalid indirect call'
+  | 'stack overflow'
+  | 'out of memory';
 
 export interface CRunResult {
   stdout: string;

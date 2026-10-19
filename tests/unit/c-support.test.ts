@@ -302,7 +302,7 @@ describe('toRunResult (the shape RunOutput, QuestionBody and gradePredictOutput 
     expect(run({ stdout: 'before\n', trap: 'integer divide by zero' })).toMatchObject({
       status: 'error',
       output: 'before\n',
-      lines: [{ level: 'log', text: 'before' }, { level: 'error', text: 'The program stopped: integer divide by zero.' }],
+      lines: [{ level: 'log', text: 'before' }, { level: 'error', text: 'The program crashed: integer division by zero.' }, { level: 'info', text: 'WebAssembly trap: integer divide by zero' }],
     });
     expect(run({ timedOut: true, stdout: 'tick\n' }).status).toBe('timeout');
     expect(run({ timedOut: true }).lines).toEqual([]);

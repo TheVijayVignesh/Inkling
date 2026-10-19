@@ -5,7 +5,7 @@ import { runSnippetFlow } from '../../src/lib/lesson/nativeRunFlow';
 import { setCRunner } from '../../src/lib/runner/c';
 import { FakeRunner, errorResult, okResult } from '../../src/lib/runner/cFake';
 import { createStubRunner, unavailableResult } from '../../src/lib/runner/cStub';
-import { makeResult } from '../../src/lib/runner/cSupport';
+import { describeTrap, makeResult } from '../../src/lib/runner/cSupport';
 
 afterEach(() => setCRunner(null));
 
@@ -36,9 +36,22 @@ describe('viewOf: what a run looks like', () => {
     expect(v.headline).toContain('1 warning');
   });
   it('trap and timeout keep what was printed and say why it stopped', () => {
-    expect(viewOf(makeResult({ stdout: 'a\n', trap: 'integer divide by zero' }))).toMatchObject({ state: 'trap', headline: 'The program stopped: integer divide by zero.', stdout: 'a\n' });
+    expect(viewOf(makeResult({ stdout: 'a\n', trap: 'integer divide by zero' }))).toMatchObject({
+      state: 'trap',
+      headline: 'The program crashed: integer division by zero.',
+      trapText: 'WebAssembly trap: integer divide by zero',
+      stdout: 'a\n',
+    });
     expect(viewOf(makeResult({ timedOut: true, stdout: 'a\n' }))).toMatchObject({ state: 'timeout' });
     expect(viewOf(makeResult({ timedOut: true })).headline).toContain('5 seconds');
+  });
+  it('an assert or library failure (unreachable plus stderr) points at the error output; a bare abort() names its causes', () => {
+    const asserted = viewOf(makeResult({ trap: 'unreachable', stderr: 'Assertion failed: x == 2 (main.c: main: 3)\n' }));
+    expect(asserted).toMatchObject({ state: 'trap', stderr: 'Assertion failed: x == 2 (main.c: main: 3)\n', trapText: 'WebAssembly trap: unreachable' });
+    expect(asserted.headline).toMatch(/^The program crashed: .*error output below explains why/);
+    const bare = viewOf(makeResult({ trap: 'unreachable' }));
+    expect(bare.headline).toMatch(/abort\(\).*assert.*__builtin_trap\(\)/);
+    expect(bare.headline).not.toContain('error output');
   });
   it('stderr is kept apart from stdout; a cut stream says so', () => {
     const v = viewOf(makeResult({ stdout: 'out\n', stderr: 'oops\n', truncated: true }));
@@ -145,5 +158,25 @@ describe('runSnippetFlow: one press of Run', () => {
     f.compileAndRun = async () => makeResult({ timedOut: true });
     setCRunner(f);
     expect((await runSnippetFlow({ language: 'c', snippet: 'int main(void){for(;;);}' })).state).toBe('timeout');
+  });
+});
+
+describe('describeTrap: every trap the runner reports has a plain headline and keeps its raw name', () => {
+  it.each([
+    ['unreachable', /abort\(\)/],
+    ['integer divide by zero', /division by zero/],
+    ['integer overflow', /did not fit/],
+    ['out of bounds memory access', /memory it does not own.*stack overflow/],
+    ['stack overflow', /stack overflow.*recursion/],
+    ['out of memory', /out of memory.*64 MiB/],
+    ['invalid indirect call', /pointer/],
+  ])('%s', (trap, headline) => {
+    const t = describeTrap(trap);
+    expect(t.headline).toMatch(/^The program crashed: /);
+    expect(t.headline).toMatch(headline);
+    expect(t.detail).toBe(`WebAssembly trap: ${trap}`);
+  });
+  it('an unknown trap is "crashed" plus its raw text, never hidden', () => {
+    expect(describeTrap('RuntimeError: something new')).toEqual({ headline: 'The program crashed.', detail: 'WebAssembly trap: RuntimeError: something new' });
   });
 });

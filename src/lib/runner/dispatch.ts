@@ -57,6 +57,6 @@ export async function runForTrack(lang: Language, code: string, opts: PredictOpt
   const { raw, result } = await runNative(lang, code);
   if (raw.unavailable) return recorded(opts, UNAVAILABLE_MESSAGE);
   if (raw.compileErrors.length) return { result, actual: null, source: 'run', blocked: 'This program does not compile, so there is no output to predict. The compiler messages are shown below.' };
-  if (raw.timedOut || raw.trap) return recorded(opts, raw.timedOut ? 'The program ran out of time here.' : `The program stopped here (${raw.trap}).`);
+  if (raw.timedOut || raw.trap) return recorded(opts, raw.timedOut ? 'The program ran out of time here.' : `The program crashed here (WebAssembly trap: ${raw.trap}).`);
   return { result, actual: result.output, source: 'run' };
 }

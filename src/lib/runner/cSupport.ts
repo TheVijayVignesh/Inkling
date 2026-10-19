@@ -225,11 +225,47 @@ export function toRunResult(r: CRunResult): RunResult {
   if (compiled) {
     for (const t of textLines(r.stdout)) lines.push({ level: 'log', text: t });
     for (const t of textLines(r.stderr)) lines.push({ level: 'error', text: t });
-    if (r.trap) lines.push({ level: 'error', text: `The program stopped: ${r.trap}.` });
+    if (r.trap) {
+      const t = describeTrap(r.trap, r.stderr);
+      lines.push({ level: 'error', text: t.headline }, { level: 'info', text: t.detail });
+    }
     else if (r.exitCode !== null && r.exitCode !== 0 && !r.timedOut) lines.push({ level: 'info', text: `Exited with code ${r.exitCode}.` });
   }
   const status: RunResult['status'] = r.timedOut ? 'timeout' : !compiled || r.trap ? 'error' : r.truncated ? 'truncated' : 'ok';
   return { lines, output: compiled ? r.stdout : '', status, ms };
+}
+
+/**
+ * What a crash means to a learner. `trap` is the name `trapOf` gave the browser's WebAssembly error (anything it does not
+ * know comes through as its own text); `stderr` is what the program printed to the error stream before it stopped. The
+ * headline says what went wrong in C terms; `detail` keeps the engine's name for it so nothing is hidden.
+ */
+export function describeTrap(trap: string, stderr = ''): { headline: string; detail: string } {
+  const headline = ((): string => {
+    switch (trap) {
+      case 'unreachable':
+        // abort(), a failed assert and __builtin_trap() all end here; assert and the C++ library print their reason first.
+        return stderr.trim()
+          ? 'The program crashed: it stopped itself (abort(), a failed assert, or the C++ library stopping on an error). The error output below explains why.'
+          : 'The program crashed: it called abort() or hit a trap (a failed assert, __builtin_trap(), or the C++ library stopping on an error).';
+      case 'integer divide by zero':
+        return 'The program crashed: integer division by zero.';
+      case 'integer overflow':
+        return 'The program crashed: an integer result did not fit its type (INT_MIN / -1, or a conversion out of range).';
+      case 'out of bounds memory access':
+        // Chrome reports a 512 KiB stack running out as this trap too (the stack sits at the bottom of memory).
+        return 'The program crashed: it read or wrote memory it does not own (a wild pointer, a bad index, or a stack overflow from deep recursion or a huge local array).';
+      case 'stack overflow':
+        return 'The program crashed: stack overflow (recursion too deep, or a very large local array?).';
+      case 'out of memory':
+        return 'The program crashed: it ran out of memory (the limit here is 64 MiB).';
+      case 'invalid indirect call':
+        return 'The program crashed: it called a function through a pointer that is null, garbage or the wrong type.';
+      default:
+        return 'The program crashed.';
+    }
+  })();
+  return { headline, detail: `WebAssembly trap: ${trap}` };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
