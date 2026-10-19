@@ -116,31 +116,54 @@
     }
   }
   const setupError = $derived(built?.find((s) => s.error));
-  // Show the newest result even when the panel is short.
+  // Show the newest results from their top (not the code echoed above them), and an error even when the run is taller than the
+  // results area.
   let runsEl = $state<HTMLDivElement>();
   $effect(() => {
-    if (history.length && runsEl) runsEl.lastElementChild?.scrollIntoView({ block: 'nearest' });
+    if (!history.length || !runsEl) return;
+    const last = runsEl.lastElementChild;
+    (last?.querySelector('[data-testid="sql-results"]') ?? last)?.scrollIntoView({ block: 'start' });
+    [...(last?.querySelectorAll('[data-testid="sql-error"]') ?? [])].pop()?.scrollIntoView({ block: 'nearest' });
   });
 </script>
 
 <div class="console" data-testid="sql-console">
-  <details class="help" data-testid="console-help">
-    <summary>How to use the SQL console</summary>
-    <ul>
-      <li>Type SQL and press <strong>Run</strong> (or <kbd>{modEnter}</kbd>). Several statements run in order; each one that returns rows shows a table.</li>
-      {#if setup.length}
-        <li>The database is PostgreSQL 18 running in your browser, already built from this repo’s setup files ({setup.join(', ')}). Query its tables and views, call its functions, or change rows to test a hypothesis.</li>
-      {:else if files}
-        <li>The database is PostgreSQL 18 running in your browser and starts empty: this repo has no setup files, so nothing is built from its code. Create what you need{#if sqlFiles.length}, or run one of its .sql files (<code>\i path/file.sql</code>){/if}.</li>
-      {:else}
-        <li>The database is PostgreSQL 18 running in your browser and starts empty: create the tables you need{snippet ? ' (copy the snippet in, then change it)' : ''}.</li>
+  <div class="top">
+    <details class="help" data-testid="console-help">
+      <summary>How to use the SQL console</summary>
+      <ul>
+        <li>Type SQL and press <strong>Run</strong> (or <kbd>{modEnter}</kbd>). Several statements run in order; each one that returns rows shows a table.</li>
+        {#if setup.length}
+          <li>The database is PostgreSQL 18 running in your browser, already built from this repo’s setup files ({setup.join(', ')}). Query its tables and views, call its functions, or change rows to test a hypothesis.</li>
+        {:else if files}
+          <li>The database is PostgreSQL 18 running in your browser and starts empty: this repo has no setup files, so nothing is built from its code. Create what you need{#if sqlFiles.length}, or run one of its .sql files (<code>\i path/file.sql</code>){/if}.</li>
+        {:else}
+          <li>The database is PostgreSQL 18 running in your browser and starts empty: create the tables you need{snippet ? ' (copy the snippet in, then change it)' : ''}.</li>
+        {/if}
+        <li>State carries over between runs, like a psql session. <strong>Reset database</strong> throws your changes away{setup.length ? ' and rebuilds the repo’s data' : ''}. Wrap an experiment in <code>BEGIN; … ROLLBACK;</code> to undo it yourself.</li>
+        <li>Shortcuts on their own line: <code>\dt</code> lists tables and views (other schemas as <code>schema.table</code>), <code>\d name</code> or <code>\d schema.name</code> shows a table’s columns{#if sqlFiles.length}, <code>\i path/file.sql</code> runs a repo file{/if}.</li>
+        <li>Reading results: <span class="null">NULL</span> marks a null value (not an empty string); values are shown as PostgreSQL prints them (dates in ISO form, time zone UTC). An error stops the run and names the line; the statements before it have already run.</li>
+        <li>Nothing leaves your browser. A run that takes more than {SQL_TIMEOUT_MS / 1000} seconds is stopped and the database is rebuilt.</li>
+      </ul>
+    </details>
+    <div class="tools">
+      {#if snippet}<InkButton size="sm" onclick={() => (code = snippet)}>Copy the snippet in</InkButton>{/if}
+      {#if sqlFiles.length}
+        <label>
+          <span class="visually-hidden">Run a repo file</span>
+          <select bind:value={pick}>
+            <option value="">Run a repo file…</option>
+            {#each sqlFiles as f (f)}<option value={f}>{f}</option>{/each}
+          </select>
+        </label>
+        <InkButton size="sm" disabled={!pick || running} onclick={() => exec(`\\i ${pick}`)}>Run file</InkButton>
       {/if}
-      <li>State carries over between runs, like a psql session. <strong>Reset database</strong> throws your changes away{setup.length ? ' and rebuilds the repo’s data' : ''}. Wrap an experiment in <code>BEGIN; … ROLLBACK;</code> to undo it yourself.</li>
-      <li>Shortcuts on their own line: <code>\dt</code> lists tables and views (other schemas as <code>schema.table</code>), <code>\d name</code> or <code>\d schema.name</code> shows a table’s columns{#if sqlFiles.length}, <code>\i path/file.sql</code> runs a repo file{/if}.</li>
-      <li>Reading results: <span class="null">NULL</span> marks a null value (not an empty string); values are shown as PostgreSQL prints them (dates in ISO form, time zone UTC). An error stops the run and names the line; the statements before it have already run.</li>
-      <li>Nothing leaves your browser. A run that takes more than {SQL_TIMEOUT_MS / 1000} seconds is stopped and the database is rebuilt.</li>
-    </ul>
-  </details>
+      <InkButton size="sm" onclick={reset} disabled={running} data-testid="sql-reset">{resetting ? 'Resetting…' : 'Reset database'}</InkButton>
+      {#if resetNote}
+        <span class="note" class:bad={!resetNote.ok} role={resetNote.ok ? 'status' : 'alert'}>{resetNote.text}</span>
+      {/if}
+    </div>
+  </div>
   {#if setupError}
     <p class="warn" role="alert">Building the database stopped at {setupError.file}: {setupError.error}</p>
   {/if}
@@ -159,28 +182,11 @@
   </div>
   <div class="input-row">
     <label class="visually-hidden" for="sql-input">SQL to run</label>
-    <textarea id="sql-input" rows="4" bind:value={code} {onkeydown} spellcheck="false" placeholder={setup.length ? 'SELECT * FROM …;' : 'CREATE TABLE …; SELECT …;'}></textarea>
+    <textarea id="sql-input" rows="2" bind:value={code} {onkeydown} spellcheck="false" placeholder={setup.length ? 'SELECT * FROM …;' : 'CREATE TABLE …; SELECT …;'}></textarea>
     <div class="buttons">
       <InkButton size="sm" variant="primary" onclick={() => exec(code)} disabled={running || !code.trim()}>{running && !resetting ? 'Running…' : 'Run'}</InkButton>
       <InkButton size="sm" onclick={() => (history = [])} disabled={!history.length}>Clear</InkButton>
     </div>
-  </div>
-  <div class="tools">
-    {#if snippet}<InkButton size="sm" onclick={() => (code = snippet)}>Copy the snippet in</InkButton>{/if}
-    {#if sqlFiles.length}
-      <label>
-        Run a repo file
-        <select bind:value={pick}>
-          <option value="">Choose…</option>
-          {#each sqlFiles as f (f)}<option value={f}>{f}</option>{/each}
-        </select>
-      </label>
-      <InkButton size="sm" disabled={!pick || running} onclick={() => exec(`\\i ${pick}`)}>Run file</InkButton>
-    {/if}
-    <InkButton size="sm" onclick={reset} disabled={running} data-testid="sql-reset">{resetting ? 'Resetting…' : 'Reset database'}</InkButton>
-    {#if resetNote}
-      <span class="note" class:bad={!resetNote.ok} role={resetNote.ok ? 'status' : 'alert'}>{resetNote.text}</span>
-    {/if}
   </div>
 </div>
 
@@ -191,10 +197,12 @@
     gap: 6px;
     height: 100%;
     min-height: 0;
+    /* A panel too short for everything scrolls as a whole instead of squeezing the results to nothing. */
+    overflow: auto;
   }
+  /* The results are the flexible part: they take what the panel has left, never less than a few lines, and scroll. */
   .runs {
-    flex: 1;
-    min-height: 0;
+    flex: 1 0 96px;
     overflow: auto;
     display: flex;
     flex-direction: column;
@@ -268,8 +276,19 @@
   }
   .buttons {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    align-content: flex-start;
     gap: 6px;
+  }
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: flex-start;
+  }
+  .top .help {
+    flex: 1 1 220px;
+    min-width: 0;
   }
   .tools {
     display: flex;
@@ -285,7 +304,7 @@
   }
   select {
     font: inherit;
-    max-width: 260px;
+    max-width: 150px;
     color: var(--ink);
     background: var(--field);
     border: var(--border-thin) solid var(--ink);

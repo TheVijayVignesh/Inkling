@@ -60,10 +60,14 @@
     running = false;
   }
 
-  // Show the newest result even when the panel is short.
+  // Show the newest output from its top (not the code echoed above it), and an error with where it was thrown even when the
+  // run is taller than the output area.
   let runsEl = $state<HTMLDivElement>();
   $effect(() => {
-    if (history.length && runsEl) runsEl.lastElementChild?.scrollIntoView({ block: 'nearest' });
+    if (!history.length || !runsEl) return;
+    const last = runsEl.lastElementChild;
+    (last?.querySelector('[data-testid="run-output"]') ?? last)?.scrollIntoView({ block: 'start' });
+    [...(last?.querySelectorAll('[data-testid="run-where"], .line.error') ?? [])].pop()?.scrollIntoView({ block: 'nearest' });
   });
 
   function onkeydown(e: KeyboardEvent) {
@@ -82,22 +86,27 @@
   <CConsole language={native} {files} {repo} {snippet} {onopen} />
 {:else}
   <div class="console">
-    <details class="help" data-testid="console-help">
-      <summary>How to use the console</summary>
-      <ul>
-        <li>Type JavaScript and press <strong>Run</strong> (or <kbd>{modEnter}</kbd>). Use <code>console.log(…)</code> to see values; objects and arrays print in full.</li>
-        <li>Each run starts fresh: nothing carries over from the previous run, so put setup and the check in one run.</li>
-        {#if files}
-          <li>
-            With <strong>Import repo files</strong> on, your code runs at the repo root: import a file by its path, for example
-            <code>{support?.example || "import { fn } from './src/index.js';"}</code>{#if support?.commonJs}, or <code>require</code> it (this repo uses CommonJS){/if}.
-            Change nothing in the repo: your run uses the files as they are.
-          </li>
-        {/if}
-        <li>Output shows each console call on its own line. Warnings and errors are labelled; an uncaught error ends the run, and its message is the last line; below it, the file and line where it was thrown.</li>
-        <li>Runs are sandboxed: no network or storage, and a 3-second limit. Use the console to test a hypothesis before you answer.</li>
-      </ul>
-    </details>
+    <div class="top">
+      <details class="help" data-testid="console-help">
+        <summary>How to use the console</summary>
+        <ul>
+          <li>Type JavaScript and press <strong>Run</strong> (or <kbd>{modEnter}</kbd>). Use <code>console.log(…)</code> to see values; objects and arrays print in full.</li>
+          <li>Each run starts fresh: nothing carries over from the previous run, so put setup and the check in one run.</li>
+          {#if files}
+            <li>
+              With <strong>Import repo files</strong> on, your code runs at the repo root: import a file by its path, for example
+              <code>{support?.example || "import { fn } from './src/index.js';"}</code>{#if support?.commonJs}, or <code>require</code> it (this repo uses CommonJS){/if}.
+              Change nothing in the repo: your run uses the files as they are.
+            </li>
+          {/if}
+          <li>Output shows each console call on its own line. Warnings and errors are labelled; an uncaught error ends the run, and its message is the last line; below it, the file and line where it was thrown.</li>
+          <li>Runs are sandboxed: no network or storage, and a 3-second limit. Use the console to test a hypothesis before you answer.</li>
+        </ul>
+      </details>
+      {#if files}
+        <label class="repo-toggle"><input type="checkbox" bind:checked={useRepo} /> Import repo files (runs as an ES module)</label>
+      {/if}
+    </div>
     {#if bundled.length}
       <p class="limits" data-testid="console-packages">
         Bundled for this console: {bundled.join(', ')} (Node built-ins are browser stand-ins: no file system, so use in-memory options;
@@ -124,15 +133,12 @@
     </div>
     <div class="input-row">
       <label class="visually-hidden" for="console-input">JavaScript to run</label>
-      <textarea id="console-input" rows="3" bind:value={code} {onkeydown} spellcheck="false" placeholder={sample}></textarea>
+      <textarea id="console-input" rows="2" bind:value={code} {onkeydown} spellcheck="false" placeholder={sample}></textarea>
       <div class="buttons">
         <InkButton size="sm" variant="primary" onclick={run} disabled={running || !code.trim()}>{running ? 'Running…' : 'Run'}</InkButton>
         <InkButton size="sm" onclick={() => (history = [])} disabled={!history.length}>Clear</InkButton>
       </div>
     </div>
-    {#if files}
-      <label class="repo-toggle"><input type="checkbox" bind:checked={useRepo} /> Import repo files (runs as an ES module)</label>
-    {/if}
   </div>
 {/if}
 
@@ -143,10 +149,22 @@
     gap: 6px;
     height: 100%;
     min-height: 0;
+    /* A panel too short for everything scrolls as a whole instead of squeezing the output to nothing. */
+    overflow: auto;
   }
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: flex-start;
+  }
+  .top .help {
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+  /* The output is the flexible part: it takes what the panel has left, never less than a few lines, and scrolls. */
   .runs {
-    flex: 1;
-    min-height: 0;
+    flex: 1 0 96px;
     overflow: auto;
     display: flex;
     flex-direction: column;
@@ -197,10 +215,12 @@
     color: var(--muted);
   }
   .repo-toggle {
+    flex: none;
     font-size: 13px;
     display: flex;
     gap: 6px;
     align-items: center;
+    padding: 5px 0;
   }
   .empty code {
     font-family: var(--font-code);
@@ -225,7 +245,8 @@
   }
   .buttons {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    align-content: flex-start;
     gap: 6px;
   }
 </style>

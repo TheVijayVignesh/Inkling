@@ -51,7 +51,10 @@ test('IDE panes resize by keyboard and pointer, and sizes survive reload', async
   const left = await sep(page, 'Resize file tree');
   const right = await sep(page, 'Resize task panel');
   const bottom = await sep(page, 'Resize bottom panel');
-  expect([await left.now(), await right.now(), await bottom.now()]).toEqual([240, 320, 180]);
+  // The bottom pane's height is automatic until it is dragged: a share of the window, never the old fixed 180.
+  const auto = await bottom.now();
+  expect(auto).toBeGreaterThanOrEqual(180);
+  expect([await left.now(), await right.now()]).toEqual([240, 320]);
 
   // Keyboard: arrows step 16px, Shift x4, Home/End jump to limits.
   await left.el.focus();
@@ -68,7 +71,8 @@ test('IDE panes resize by keyboard and pointer, and sizes survive reload', async
 
   await bottom.el.focus();
   await page.keyboard.press('ArrowUp'); // bottom pane grows when its splitter moves up
-  expect(await bottom.now()).toBe(196);
+  expect(await bottom.now()).toBe(auto + 16);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('learning.ide.panes.v1') ?? '{}').bottom)).toBe(auto + 16);
 
   // End never squeezes the center below its minimum.
   await right.el.focus();
@@ -89,7 +93,7 @@ test('IDE panes resize by keyboard and pointer, and sizes survive reload', async
   expect((await page.getByTestId('pane-left').boundingBox())!.width).toBe(220);
 
   await page.reload();
-  expect([await left.now(), await right.now(), await bottom.now()]).toEqual([220, 220, 196]);
+  expect([await left.now(), await right.now(), await bottom.now()]).toEqual([220, 220, auto + 16]);
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: shot('m2-ide-resized.png') });
 });

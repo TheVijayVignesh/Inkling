@@ -7,7 +7,7 @@
   import { tick } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import Splitter from '../ui/Splitter.svelte';
-  import { LIMITS, SPLIT, MIN_CENTER_W, MIN_CENTER_H, fitSizes, loadSizes, saveSizes } from './layout';
+  import { LIMITS, SPLIT, MIN_CENTER_W, MIN_CENTER_H, autoBottom, fitSizes, loadLayout, saveSizes, type BottomWant } from './layout';
 
   interface Props {
     left: Snippet;
@@ -20,9 +20,11 @@
     tab?: PaneId;
     /** True when the window is too narrow for three columns (single pane with a tab strip). */
     narrow?: boolean;
+    /** What the bottom pane shows: until the user sizes it, a console ('tall') opens taller than the other tabs. */
+    bottomWants?: BottomWant;
   }
 
-  let { left, center, right, bottom, rightLabel = 'Task', tab = $bindable('center'), narrow = $bindable(false) }: Props = $props();
+  let { left, center, right, bottom, rightLabel = 'Task', tab = $bindable('center'), narrow = $bindable(false), bottomWants = 'normal' }: Props = $props();
 
   // Columns: left | split | center column | split | right. The bottom pane sits under the center column only.
   // Below this the columns can't fit (160 + 220 + 280 + gutters), so panes become tabs.
@@ -34,15 +36,19 @@
 
   // What the user wants is kept as-is and saved; the grid gets those sizes shrunk to fit the window, so a visit in a
   // small window never shrinks the layout for good.
-  const initial = loadSizes();
-  let wanted = $state({ left: initial.left, right: initial.right, bottom: initial.bottom });
+  // The bottom height follows the window and the open tab until the user drags the splitter; only then is it saved.
+  const initial = loadLayout();
+  let wanted = $state({ left: initial.sizes.left, right: initial.sizes.right, bottom: initial.sizes.bottom });
+  let bottomAuto = $state(initial.bottomAuto);
 
   let shellW = $state(0);
   let shellH = $state(0);
-  const fit = $derived(fitSizes(wanted, { width: shellW, height: shellH }));
+  const fit = $derived(
+    fitSizes({ ...wanted, bottom: bottomAuto ? autoBottom(shellH, bottomWants) : wanted.bottom }, { width: shellW, height: shellH }),
+  );
 
   $effect(() => {
-    saveSizes({ left: wanted.left, right: wanted.right, bottom: wanted.bottom });
+    saveSizes({ left: wanted.left, right: wanted.right, bottom: wanted.bottom }, undefined, bottomAuto);
   });
 
   const tabs = $derived<{ id: PaneId; label: string }[]>([
@@ -106,7 +112,13 @@
     <div class="pane" id="ide-center" data-testid="pane-center" hidden={!shown('center')} {...paneAria('center')}>{@render center()}</div>
     {#if !compact}
       <Splitter
-        bind:value={() => fit.sizes.bottom, (v) => (wanted.bottom = v)}
+        bind:value={
+          () => fit.sizes.bottom,
+          (v) => {
+            wanted.bottom = v;
+            bottomAuto = false;
+          }
+        }
         min={LIMITS.bottom.min}
         max={fit.max.bottom}
         axis="y"

@@ -40,6 +40,7 @@
   let status = $state<string | null>(null);
   let ran = $state(false);
   let preview: HTMLDivElement;
+  let stageEl = $state<HTMLDivElement>();
   let handle: MountHandle | null = null;
   onDestroy(() => handle?.stop());
 
@@ -73,6 +74,8 @@
       status = null;
     } finally {
       running = false;
+      // If the panel is too short to show everything, bring the preview and its output into view.
+      stageEl?.scrollIntoView({ block: 'nearest' });
     }
   }
 
@@ -85,60 +88,105 @@
 </script>
 
 <div class="console" data-testid="svelte-console">
-  <details class="help" data-testid="console-help">
-    <summary>How to use the Svelte console</summary>
-    <ul>
-      <li>Write a Svelte 5 component (markup, a <code>&lt;script&gt;</code> with runes like <code>$state</code>) and press <strong>Run</strong> (or <kbd>{modEnter}</kbd>). It is compiled and mounted in the preview, where you can click, type and watch it update.</li>
-      {#if files}
-        <li>Your component sits at the repo root: import a repo component by its path, for example <code>import App from './{components[0] ?? 'src/App.svelte'}'</code>, and pass it the props you want to test. <strong>Mount a repo component</strong> writes that for you.</li>
-      {:else}
-        <li><strong>Copy the snippet in</strong> starts from the lesson’s code. A component the lesson doesn’t show (say <code>./Avatar.svelte</code>) appears as a labelled placeholder.</li>
-      {/if}
-      <li><code>console.log(…)</code> inside the component (in the script, an <code>$effect</code> or an event handler) prints under the preview, so you can see when code runs and with which values. Uncaught errors appear there too, labelled.</li>
-      {#if repo?.packages?.length}<li>This repo’s npm packages ({repo.packages.join(', ')}) are bundled for the console.</li>{/if}
-      <li>Each run starts fresh. The preview is sandboxed: no network or storage. A component that stops responding for {SVELTE_WATCHDOG_MS / 1000} seconds is removed (in Safari an endless loop can freeze the tab briefly).</li>
-    </ul>
-  </details>
-  <div class="preview-wrap">
-    <div class="preview" bind:this={preview} aria-live="polite" data-testid="svelte-preview"></div>
-    {#if !ran}<p class="empty">The preview appears here after Run.</p>{/if}
-  </div>
-  {#if status}<p class="status" role="status">{status}</p>{/if}
-  {#if lines.length}
-    <pre class="out" aria-label="Component output" data-testid="run-output">{#each lines as l, i (i)}<span class="line {l.level}"
-          >{#if l.level === 'warn' || l.level === 'error'}<span class="lvl">{l.level === 'warn' ? 'warning' : 'error'}</span> {/if}{l.text}</span
-        >{i < lines.length - 1 ? '\n' : ''}{/each}</pre>
-    <ErrorFrames frames={[...lines].reverse().find((l) => l.frames?.length)?.frames ?? []} {onopen} />
-  {/if}
-  <div class="input-row">
-    <label class="visually-hidden" for="svelte-input">Svelte component to run</label>
-    <textarea id="svelte-input" rows="5" bind:value={code} {onkeydown} spellcheck="false" placeholder={SAMPLE}></textarea>
-    <div class="buttons">
-      <InkButton size="sm" variant="primary" onclick={run} disabled={running || !code.trim()}>{running ? 'Running…' : 'Run'}</InkButton>
+  <div class="layout">
+    <div class="top">
+      <details class="help" data-testid="console-help">
+        <summary>How to use the Svelte console</summary>
+        <ul>
+          <li>Write a Svelte 5 component (markup, a <code>&lt;script&gt;</code> with runes like <code>$state</code>) and press <strong>Run</strong> (or <kbd>{modEnter}</kbd>). It is compiled and mounted in the preview, where you can click, type and watch it update.</li>
+          {#if files}
+            <li>Your component sits at the repo root: import a repo component by its path, for example <code>import App from './{components[0] ?? 'src/App.svelte'}'</code>, and pass it the props you want to test. <strong>Mount a repo component</strong> writes that for you.</li>
+          {:else}
+            <li><strong>Copy the snippet in</strong> starts from the lesson’s code. A component the lesson doesn’t show (say <code>./Avatar.svelte</code>) appears as a labelled placeholder.</li>
+          {/if}
+          <li><code>console.log(…)</code> inside the component (in the script, an <code>$effect</code> or an event handler) prints under the preview, so you can see when code runs and with which values. Uncaught errors appear there too, labelled.</li>
+          {#if repo?.packages?.length}<li>This repo’s npm packages ({repo.packages.join(', ')}) are bundled for the console.</li>{/if}
+          <li>Each run starts fresh. The preview is sandboxed: no network or storage. A component that stops responding for {SVELTE_WATCHDOG_MS / 1000} seconds is removed (in Safari an endless loop can freeze the tab briefly).</li>
+        </ul>
+      </details>
+      <div class="tools">
+        {#if snippet}<InkButton size="sm" onclick={() => (code = snippet)}>Copy the snippet in</InkButton>{/if}
+        {#if components.length}
+          <label>
+            Mount a repo component
+            <select bind:value={pick} onchange={() => pick && (code = harness(pick))}>
+              <option value="">Choose…</option>
+              {#each components as f (f)}<option value={f}>{f}</option>{/each}
+            </select>
+          </label>
+        {/if}
+      </div>
     </div>
-  </div>
-  <div class="tools">
-    {#if snippet}<InkButton size="sm" onclick={() => (code = snippet)}>Copy the snippet in</InkButton>{/if}
-    {#if components.length}
-      <label>
-        Mount a repo component
-        <select bind:value={pick} onchange={() => pick && (code = harness(pick))}>
-          <option value="">Choose…</option>
-          {#each components as f (f)}<option value={f}>{f}</option>{/each}
-        </select>
-      </label>
-    {/if}
+    <div class="stage" bind:this={stageEl}>
+      <div class="preview-wrap">
+        <div class="preview" bind:this={preview} aria-live="polite" data-testid="svelte-preview"></div>
+        {#if !ran}<p class="empty">The preview appears here after Run.</p>{/if}
+      </div>
+      {#if status}<p class="status" role="status">{status}</p>{/if}
+      {#if lines.length}
+        <pre class="out" aria-label="Component output" data-testid="run-output">{#each lines as l, i (i)}<span class="line {l.level}"
+              >{#if l.level === 'warn' || l.level === 'error'}<span class="lvl">{l.level === 'warn' ? 'warning' : 'error'}</span> {/if}{l.text}</span
+            >{i < lines.length - 1 ? '\n' : ''}{/each}</pre>
+        <ErrorFrames frames={[...lines].reverse().find((l) => l.frames?.length)?.frames ?? []} {onopen} />
+      {/if}
+    </div>
+    <div class="input-row">
+      <label class="visually-hidden" for="svelte-input">Svelte component to run</label>
+      <textarea id="svelte-input" rows="3" bind:value={code} {onkeydown} spellcheck="false" placeholder={SAMPLE}></textarea>
+      <div class="buttons">
+        <InkButton size="sm" variant="primary" onclick={run} disabled={running || !code.trim()}>{running ? 'Running…' : 'Run'}</InkButton>
+      </div>
+    </div>
   </div>
 </div>
 
 <style>
+  /* Wide panel: the code on the left, the preview and its output on the right, so the result is on screen the moment it
+     arrives. Narrow panel (a phone, a lesson column): one column, and the panel scrolls to the new result. */
   .console {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
     height: 100%;
     min-height: 0;
     overflow: auto;
+    container-type: inline-size;
+  }
+  .layout {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 100%;
+  }
+  @container (min-width: 580px) {
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: auto minmax(120px, 1fr);
+      grid-template-areas:
+        'top top'
+        'input stage';
+      gap: 6px 10px;
+      height: 100%;
+      min-height: 0;
+    }
+    .top {
+      grid-area: top;
+    }
+    .stage {
+      grid-area: stage;
+      min-height: 0;
+    }
+    .input-row {
+      grid-area: input;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .input-row textarea {
+      flex: 1;
+      min-height: 72px;
+      resize: none;
+    }
+    .input-row .buttons {
+      flex: none;
+    }
   }
   .help {
     font-size: 14px;
@@ -161,6 +209,17 @@
   .help code {
     font-family: var(--font-code);
     font-weight: 400;
+  }
+  /* The preview and its output are the flexible part: they take what the panel has left, never less than a few lines, and scroll. */
+  .stage {
+    flex: 1 0 96px;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .stage > * {
+    flex: none;
   }
   .preview-wrap {
     border: var(--border-thin) solid var(--ink);
@@ -226,8 +285,19 @@
   }
   .buttons {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    align-content: flex-start;
     gap: 6px;
+  }
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: flex-start;
+  }
+  .top .help {
+    flex: 1 1 220px;
+    min-width: 0;
   }
   .tools {
     display: flex;

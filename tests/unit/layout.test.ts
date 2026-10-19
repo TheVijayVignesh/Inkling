@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SIZES, LIMITS, clampSize, fitSizes, loadSizes, saveSizes } from '../../src/lib/ide/layout';
+import { DEFAULT_SIZES, LIMITS, autoBottom, clampSize, fitSizes, loadLayout, loadSizes, saveSizes } from '../../src/lib/ide/layout';
 
 function memoryStorage() {
   const data = new Map<string, string>();
@@ -77,5 +77,73 @@ describe('fitting pane sizes to the window', () => {
   it('never goes below the pane minimums, even in a tiny window', () => {
     const { sizes } = fitSizes(wanted, { width: 300, height: 200 });
     expect(sizes).toEqual({ left: LIMITS.left.min, right: LIMITS.right.min, bottom: LIMITS.bottom.min });
+  });
+});
+
+describe('the automatic bottom height', () => {
+  it('grows with the window, within a range per kind of content', () => {
+    expect(autoBottom(0, 'normal')).toBe(DEFAULT_SIZES.bottom); // not measured yet
+    expect(autoBottom(0, 'tall')).toBeGreaterThan(DEFAULT_SIZES.bottom);
+    for (const h of [500, 740, 840, 1020, 1600]) {
+      const normal = autoBottom(h, 'normal');
+      const tall = autoBottom(h, 'tall');
+      expect(normal).toBeGreaterThanOrEqual(DEFAULT_SIZES.bottom);
+      expect(tall).toBeGreaterThanOrEqual(normal);
+      expect(tall).toBeLessThanOrEqual(LIMITS.bottom.max);
+    }
+    expect(autoBottom(1600, 'tall')).toBeGreaterThan(autoBottom(740, 'tall') - 1);
+  });
+
+  it('opens a console tall enough for its output in the smallest supported window (1280×800: a 740 px shell)', () => {
+    // A console needs its input row and a few lines of output; the old 180 px left the output no room at all.
+    expect(autoBottom(740, 'tall')).toBeGreaterThanOrEqual(310);
+    // ...while the editor above keeps room for several lines of code.
+    const { sizes } = fitSizes({ ...DEFAULT_SIZES, bottom: autoBottom(740, 'tall') }, { width: 1280, height: 740 });
+    expect(740 - 30 - 14 - sizes.bottom).toBeGreaterThanOrEqual(320);
+  });
+
+  it('keeps the editor column its toolbar, tabs and a few lines of code, even when the shell is short (a boss arena is open)', () => {
+    // A boss fight at 1280×800 with the arena open: a 524 px shell. The console is shorter than it would like, never the editor.
+    const bottom = autoBottom(524, 'tall');
+    expect(524 - 30 - 14 - bottom).toBeGreaterThanOrEqual(260);
+    expect(bottom).toBeGreaterThanOrEqual(DEFAULT_SIZES.bottom);
+    expect(autoBottom(200, 'tall')).toBe(LIMITS.bottom.min); // a tiny shell: the pane minimum, fitSizes does the rest
+  });
+
+  it('never leaves the editor less room than fitSizes allows', () => {
+    const { sizes } = fitSizes({ ...DEFAULT_SIZES, bottom: autoBottom(420, 'tall') }, { width: 1280, height: 420 });
+    expect(420 - 30 - 14 - sizes.bottom).toBeGreaterThanOrEqual(160);
+  });
+});
+
+describe('remembering whether the bottom height was chosen', () => {
+  it('is automatic with nothing stored, and for sizes saved while it was automatic', () => {
+    const s = memoryStorage();
+    expect(loadLayout(s).bottomAuto).toBe(true);
+    saveSizes({ left: 300, right: 400, bottom: 180 }, s, true);
+    expect(loadLayout(s)).toEqual({ sizes: { left: 300, right: 400, bottom: DEFAULT_SIZES.bottom }, bottomAuto: true });
+    expect(s.getItem('learning.ide.panes.v1')).not.toContain('"bottom"'); // an automatic height is never saved as a number
+  });
+
+  it('is the user\'s own once dragged, and saved', () => {
+    const s = memoryStorage();
+    saveSizes({ left: 240, right: 320, bottom: 250 }, s, false);
+    expect(loadLayout(s)).toEqual({ sizes: { left: 240, right: 320, bottom: 250 }, bottomAuto: false });
+  });
+
+  it('treats sizes saved before the flag existed as chosen, except the old default that every first visit wrote', () => {
+    const s = memoryStorage();
+    s.setItem('learning.ide.panes.v1', JSON.stringify({ left: 240, right: 320, bottom: 180 }));
+    expect(loadLayout(s).bottomAuto).toBe(true);
+    s.setItem('learning.ide.panes.v1', JSON.stringify({ left: 240, right: 320, bottom: 260 }));
+    expect(loadLayout(s)).toEqual({ sizes: { left: 240, right: 320, bottom: 260 }, bottomAuto: false });
+    expect(loadSizes(s).bottom).toBe(260);
+  });
+
+  it('falls back to automatic when storage is unreadable', () => {
+    const s = memoryStorage();
+    s.setItem('learning.ide.panes.v1', '{not json');
+    expect(loadLayout(s).bottomAuto).toBe(true);
+    expect(loadLayout(undefined).bottomAuto).toBe(true);
   });
 });

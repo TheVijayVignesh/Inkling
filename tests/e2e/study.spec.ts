@@ -391,6 +391,30 @@ test('key hints name the real modifier, never the placeholder "Mod"', async ({ p
   await expect(page.getByRole('button', { name: 'Back' })).toHaveAttribute('title', /Alt\+←/);
 });
 
+test('the console opens the bottom panel tall enough for its output, until the user sizes it', async ({ page }) => {
+  await openStudy(page);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  const height = () => page.locator('#ide-bottom').evaluate((el) => el.getBoundingClientRect().height);
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('learning.ide.panes.v1') ?? '{}'));
+  const searchHeight = await height();
+  await page.getByRole('tab', { name: 'Console' }).click();
+  await expect.poll(height).toBeGreaterThanOrEqual(300);
+  const consoleHeight = await height();
+  expect(consoleHeight).toBeGreaterThan(searchHeight);
+  // Room for the output: a few lines between the help row and the input.
+  expect(await page.locator('.console .runs').evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(96);
+  expect((await saved()).bottom, 'an automatic height is not saved as a size').toBeUndefined();
+
+  // Once the user sizes the panel, that size is theirs on every tab.
+  await page.getByRole('separator', { name: 'Resize bottom panel' }).focus();
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(height).toBe(consoleHeight + 16);
+  await page.getByRole('tab', { name: 'Search' }).click();
+  await expect.poll(height).toBe(consoleHeight + 16);
+  expect((await saved()).bottom).toBe(consoleHeight + 16);
+});
+
 test('pane sizes: a small window shrinks the layout for the moment, not for good', async ({ page }) => {
   await openStudy(page);
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('learning.ide.panes.v1') ?? '{}'));

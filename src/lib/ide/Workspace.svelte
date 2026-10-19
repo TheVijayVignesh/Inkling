@@ -102,7 +102,7 @@
 
 <svelte:window {onkeydown} onpagehide={() => study.saveNow()} />
 
-<IdeShell bind:tab bind:narrow rightLabel={rightTitle}>
+<IdeShell bind:tab bind:narrow rightLabel={rightTitle} bottomWants={s.bottomTab === 'console' ? 'tall' : 'normal'}>
   {#snippet left()}
     <div class="left">
       <PaperPanel title="Files" level={2} as="nav" fill compact>

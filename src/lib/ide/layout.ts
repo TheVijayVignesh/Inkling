@@ -9,11 +9,24 @@ export interface PaneSizes {
 
 export const DEFAULT_SIZES: PaneSizes = { left: 240, right: 320, bottom: 180 };
 
+/**
+ * Until the user drags the splitter, the bottom pane sizes itself to the window and to what it shows: a console needs
+ * room for its output as well as its input, so it opens taller than search results or pins. 'tall' is the console.
+ */
+export type BottomWant = 'normal' | 'tall';
+const AUTO_BOTTOM: Record<BottomWant, { frac: number; min: number; max: number }> = {
+  normal: { frac: 0.28, min: DEFAULT_SIZES.bottom, max: 280 },
+  tall: { frac: 0.46, min: 310, max: 400 },
+};
+
 export const LIMITS: Record<keyof PaneSizes, { min: number; max: number }> = {
   left: { min: 160, max: 480 },
   right: { min: 220, max: 560 },
   bottom: { min: 96, max: 480 },
 };
+
+// What the editor column keeps when the bottom pane sizes itself: its toolbar, tabs and a few lines of code.
+const AUTO_EDITOR_H = 260;
 
 // Grid geometry shared with IdeShell: gutter between panes, the smallest the editor may get, the shell's padding.
 export const SPLIT = 14;
@@ -39,25 +52,54 @@ export function clampSize(pane: keyof PaneSizes, v: number): number {
   return Math.round(Math.max(min, Math.min(max, v)));
 }
 
-export function loadSizes(storage: Storage | undefined = defaultStorage()): PaneSizes {
+/**
+ * The height the bottom pane opens at while the user hasn't chosen one: a share of the shell, within a range per want,
+ * but never so tall that the editor above loses its toolbar, tabs and a few lines of code (a boss fight's arena leaves the
+ * workspace only about 520 px in a 800 px window; there the console is short and scrolls rather than hiding the code).
+ */
+export function autoBottom(shellHeight: number, want: BottomWant = 'normal'): number {
+  const { frac, min, max } = AUTO_BOTTOM[want];
+  if (!shellHeight) return min; // not measured yet
+  const wanted = Math.max(min, Math.min(max, shellHeight * frac));
+  const room = shellHeight - PAD_Y - SPLIT - AUTO_EDITOR_H;
+  return Math.round(Math.max(LIMITS.bottom.min, Math.min(wanted, room)));
+}
+
+export interface Layout {
+  sizes: PaneSizes;
+  /** True while the bottom height is the automatic one (the user never dragged it), so it follows the window. */
+  bottomAuto: boolean;
+}
+
+export function loadLayout(storage: Storage | undefined = defaultStorage()): Layout {
+  const fresh = (): Layout => ({ sizes: { ...DEFAULT_SIZES }, bottomAuto: true });
   try {
     const raw = storage?.getItem(KEY);
-    if (!raw) return { ...DEFAULT_SIZES };
-    const parsed = JSON.parse(raw) as Partial<Record<keyof PaneSizes, unknown>>;
+    if (!raw) return fresh();
+    const parsed = JSON.parse(raw) as Partial<Record<keyof PaneSizes | 'bottomAuto', unknown>>;
     const out = { ...DEFAULT_SIZES };
     for (const pane of Object.keys(DEFAULT_SIZES) as (keyof PaneSizes)[]) {
       const v = parsed[pane];
       if (typeof v === 'number' && Number.isFinite(v)) out[pane] = clampSize(pane, v);
     }
-    return out;
+    // Sizes saved before the flag existed: the old default (180) was written on every first visit, so it was never a
+    // choice; any other bottom height was dragged.
+    const bottomAuto = typeof parsed.bottomAuto === 'boolean' ? parsed.bottomAuto : out.bottom === DEFAULT_SIZES.bottom;
+    return { sizes: out, bottomAuto };
   } catch {
-    return { ...DEFAULT_SIZES };
+    return fresh();
   }
 }
 
-export function saveSizes(sizes: PaneSizes, storage: Storage | undefined = defaultStorage()): void {
+export function loadSizes(storage: Storage | undefined = defaultStorage()): PaneSizes {
+  return loadLayout(storage).sizes;
+}
+
+/** `bottomAuto`: the bottom height was never chosen, so it is left out of the saved sizes and stays automatic. */
+export function saveSizes(sizes: PaneSizes, storage: Storage | undefined = defaultStorage(), bottomAuto = false): void {
   try {
-    storage?.setItem(KEY, JSON.stringify(sizes));
+    const { left, right, bottom } = sizes;
+    storage?.setItem(KEY, JSON.stringify(bottomAuto ? { left, right, bottomAuto } : { left, right, bottom, bottomAuto }));
   } catch {
     // Not persisting is acceptable; the layout still works for this session.
   }
