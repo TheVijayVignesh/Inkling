@@ -1,6 +1,8 @@
 // How far a learner got in each step lesson (M10), per browser: the furthest part shown, the parts actually finished
 // (answered or marked "got it"; revealing parts does not finish them) and the warm-up guess. Read by the lesson itself
 // (to resume at the first unfinished part) and by the stage page (to show "n of m parts done").
+import { markChanged } from '../store/db';
+
 const KEY = 'inkling.lessonSteps.v1';
 
 /** `guess`: the warm-up guess (kept for older saves); `guesses`: the answer on each guess or self-check part. */
@@ -29,6 +31,7 @@ export function saveStepProgress(lessonId: string, p: StepProgress) {
     const a = all();
     a[lessonId] = p;
     localStorage.setItem(KEY, JSON.stringify(a));
+    markChanged();
   } catch {
     /* not remembered: fine */
   }

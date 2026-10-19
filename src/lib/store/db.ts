@@ -20,7 +20,24 @@ export function onProgressChange(fn: () => void): () => void {
   changes.addEventListener('change', fn);
   return () => changes.removeEventListener('change', fn);
 }
-const notify = () => changes.dispatchEvent(new Event('change'));
+const notify = () => {
+  changes.dispatchEvent(new Event('change'));
+  markChanged();
+};
+
+/** For writers outside this module (a restored backup): tells the progress state to recompute. */
+export const notifyProgressChange = notify;
+
+// Anything worth backing up changed: every write above, plus the pins, wardrobe and boss runs that do not move the
+// progress computation, plus the lesson-step progress kept in localStorage (stepProgress.ts). The backup listens.
+const dataChanges = new EventTarget();
+export function onDataChange(fn: () => void): () => void {
+  dataChanges.addEventListener('change', fn);
+  return () => dataChanges.removeEventListener('change', fn);
+}
+export function markChanged() {
+  dataChanges.dispatchEvent(new Event('change'));
+}
 
 export interface QuestionStatus {
   last: StoredAttempt;
@@ -235,6 +252,7 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
     },
     async saveWardrobe(state: WardrobeState): Promise<void> {
       await (await dbPromise).put('wardrobe', structuredClone(state), 'state');
+      markChanged();
     },
     /** Records a purchase and the state change that goes with it (nothing is worn or owned by half). */
     async recordPurchase(purchase: Purchase, state: WardrobeState): Promise<StoredPurchase> {
@@ -244,6 +262,7 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
       const id = await tx.objectStore('purchases').add(value);
       await tx.objectStore('wardrobe').put(structuredClone(state), 'state');
       await tx.done;
+      markChanged();
       return { ...value, id };
     },
     /** Reset wardrobe: deletes every purchase and earned item and takes everything off, for both characters. */
@@ -252,32 +271,8 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
       const tx = db.transaction(['purchases', 'wardrobe'], 'readwrite');
       const state = clearedWardrobe((await tx.objectStore('wardrobe').get('state')) ?? emptyWardrobe());
       await Promise.all([tx.objectStore('purchases').clear(), tx.objectStore('wardrobe').put(state, 'state'), tx.done]);
+      markChanged();
       return state;
-    },
-    /**
-     * One-time reset when the curriculum changes underneath saved progress (M8 replaced the test-fixture lessons):
-     * if any attempt, event or boss run belongs to the old content (`isLegacy`), everything is reset and pins on repos
-     * that no longer exist go too. Content-based, so it can never run twice. Returns whether it reset.
-     */
-    async resetLegacy(isLegacy: (kind: 'question' | 'issue', id: string) => boolean, repoIds: readonly string[]): Promise<boolean> {
-      const db = await dbPromise;
-      const [attempts, events, runs] = await Promise.all([db.getAll('attempts'), db.getAll('events'), db.getAll('bossRuns')]);
-      const legacy =
-        attempts.some((a) => isLegacy('question', a.questionId)) ||
-        events.some((e) => isLegacy('question', e.questionId)) ||
-        runs.some((r) => isLegacy('issue', r.issueId));
-      if (!legacy) return false;
-      const tx = db.transaction(['attempts', 'events', 'bossRuns', 'pins'], 'readwrite');
-      const pins = await tx.objectStore('pins').getAll();
-      await Promise.all([
-        tx.objectStore('attempts').clear(),
-        tx.objectStore('events').clear(),
-        tx.objectStore('bossRuns').clear(),
-        ...pins.filter((p) => !repoIds.includes(p.repoId)).map((p) => tx.objectStore('pins').delete(p.id)),
-        tx.done,
-      ]);
-      notify();
-      return true;
     },
     /** Creates or updates a boss run (plain data only). */
     async saveBossRun(run: BossRun): Promise<StoredBossRun> {
@@ -285,6 +280,7 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
       const value = structuredClone(run) as StoredBossRun;
       if (value.id === undefined) delete (value as Partial<StoredBossRun>).id;
       const id = await db.put('bossRuns', value);
+      markChanged();
       return { ...value, id };
     },
     /** Runs for one boss, oldest first. */
@@ -305,6 +301,7 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
       const tx = db.transaction('pins', 'readwrite');
       for (const p of await tx.store.index('byRepo').getAll(repoId)) await tx.store.delete(p.id);
       await tx.done;
+      markChanged();
     },
     async countAttempts(): Promise<number> {
       return (await dbPromise).count('attempts');
@@ -321,6 +318,7 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
       const value = structuredClone(pin) as StoredPin;
       const id = await tx.store.add(value);
       await tx.done;
+      markChanged();
       return { ...value, id };
     },
     async updatePinNote(id: number, note: string): Promise<StoredPin> {
@@ -332,10 +330,12 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
       assertPin(next);
       await tx.store.put(next);
       await tx.done;
+      markChanged();
       return next;
     },
     async removePin(id: number): Promise<void> {
       await (await dbPromise).delete('pins', id);
+      markChanged();
     },
     /** Pins for one repo, oldest first. */
     async pinsFor(repoId: string): Promise<StoredPin[]> {

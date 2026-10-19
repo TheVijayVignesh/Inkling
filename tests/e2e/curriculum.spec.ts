@@ -314,11 +314,26 @@ test('boss fight on real content: a right pin deals damage, a wrong one costs a 
   await expect(bar.getByTestId('lives')).toHaveAttribute('aria-label', 'Lives: 2 of 3');
 });
 
-test('progress saved on the old test lessons is reset once, with a note', async ({ page }) => {
-  await seedSolved(page, () => false, ['q-closures-mcq', 'q-shop-click-subtotal']);
-  await expect(page.getByTestId('toasts')).toContainText('has been reset once');
-  await expect(page.getByTestId('header-stats')).toContainText('XP 0 · LV 1');
+test('answers on question ids the content no longer has are ignored and never reset the rest', async ({ page }) => {
+  const first = pack.questions.find(deterministic)!.id;
+  await seedSolved(page, (q) => q.id === first, ['q-closures-mcq', 'q-shop-click-subtotal']);
+  await expect(page.getByTestId('header-stats')).not.toContainText('XP 0 ·');
+  const kept = await page.getByTestId('header-stats').innerText();
   await page.reload();
-  await expect(page.getByTestId('header-stats')).toContainText('XP 0 · LV 1');
-  await expect(page.getByTestId('toasts')).not.toContainText('has been reset once');
+  await expect(page.getByTestId('header-stats')).toHaveText(kept);
+  await expect(page.getByTestId('toasts')).not.toContainText('reset');
+  const stored = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((res, rej) => {
+      const r = indexedDB.open('learning');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const n = await new Promise<number>((res) => {
+      const q = db.transaction('attempts').objectStore('attempts').count();
+      q.onsuccess = () => res(q.result);
+    });
+    db.close();
+    return n;
+  });
+  expect(stored).toBe(3);
 });

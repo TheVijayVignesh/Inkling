@@ -1,0 +1,157 @@
+// The browser's side of the progress backup: building a snapshot of everything in IndexedDB plus the whitelisted
+// localStorage keys, replacing local data with a snapshot, and restoring on a browser that has nothing. Sending
+// snapshots to the backup server and the status shown in Settings are in backup.svelte.ts.
+import { emptyWardrobe } from '../avatar/wardrobe';
+import { ID_STORES, LOCAL_KEYS, SNAPSHOT_SCHEMA, canonicalJson, snapshotCounts, validateSnapshot, type Snapshot } from './snapshot';
+import { notifyProgressChange, openProgressDB, type ProgressDB } from './db';
+
+export type { Snapshot, SnapshotCounts } from './snapshot';
+
+const E2E_OPT_IN = 'inkling.backup.e2e';
+const RESTORED_FLAG = 'inkling.restored';
+/** The longest start-up waits for the backup server before the app opens as it is. */
+export const RESTORE_TIMEOUT_MS = 1500;
+
+const storage = (): Storage | null => {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Automated browsers (Playwright) neither back up nor restore, so tests that expect an empty start keep it; the backup
+ * test opts in by setting this key.
+ */
+export function backupEnabled(): boolean {
+  return !(globalThis.navigator?.webdriver && storage()?.getItem(E2E_OPT_IN) !== '1');
+}
+
+export async function exportSnapshot(dbPromise: Promise<ProgressDB> = openProgressDB(), now = Date.now()): Promise<Snapshot> {
+  const db = await dbPromise;
+  const tx = db.transaction([...ID_STORES, 'wardrobe']);
+  const [attempts, events, pins, bossRuns, purchases, keys, values] = await Promise.all([
+    tx.objectStore('attempts').getAll(),
+    tx.objectStore('events').getAll(),
+    tx.objectStore('pins').getAll(),
+    tx.objectStore('bossRuns').getAll(),
+    tx.objectStore('purchases').getAll(),
+    tx.objectStore('wardrobe').getAllKeys(),
+    tx.objectStore('wardrobe').getAll(),
+  ]);
+  const ls = storage();
+  const local: Record<string, string> = {};
+  for (const k of LOCAL_KEYS) {
+    const v = ls?.getItem(k);
+    if (v != null) local[k] = v;
+  }
+  return {
+    schema: SNAPSHOT_SCHEMA,
+    createdAt: now,
+    origin: globalThis.location?.origin ?? '',
+    stores: { attempts, events, pins, bossRuns, purchases, wardrobe: keys.map((key, i) => ({ key, value: values[i] })) },
+    local,
+  };
+}
+
+/** Nothing worth keeping: no answers, events, boss runs, purchases or pins, and a default wardrobe. */
+export function isEmptySnapshot(s: Pick<Snapshot, 'stores'>): boolean {
+  const { wardrobe, ...rest } = s.stores;
+  const defaults = canonicalJson(emptyWardrobe());
+  return Object.values(rest).every((rows) => !rows.length) && wardrobe.every((r) => canonicalJson({ ...emptyWardrobe(), ...(r.value as object) }) === defaults);
+}
+
+/** Cheaper than exporting everything: used on every start. */
+export async function localIsEmpty(dbPromise: Promise<ProgressDB> = openProgressDB()): Promise<boolean> {
+  const db = await dbPromise;
+  const counts = await Promise.all(ID_STORES.map((name) => db.count(name)));
+  if (counts.some((n) => n > 0)) return false;
+  const state = await db.get('wardrobe', 'state');
+  return !state || canonicalJson({ ...emptyWardrobe(), ...state }) === canonicalJson(emptyWardrobe());
+}
+
+/**
+ * Replaces every store with the snapshot's rows (ids kept) in one transaction, so a failure leaves the old data, then
+ * the whitelisted localStorage keys. Theme and track are read at start-up, so callers reload afterwards.
+ */
+export async function importSnapshot(snapshot: Snapshot, dbPromise: Promise<ProgressDB> = openProgressDB()): Promise<void> {
+  const snap = validateSnapshot(snapshot);
+  const db = await dbPromise;
+  const tx = db.transaction([...ID_STORES, 'wardrobe'], 'readwrite');
+  const done: Promise<unknown>[] = [tx.done];
+  for (const name of ID_STORES) {
+    const store = tx.objectStore(name);
+    done.push(store.clear());
+    for (const row of snap.stores[name]) done.push(store.put(row as never));
+  }
+  const wardrobe = tx.objectStore('wardrobe');
+  done.push(wardrobe.clear());
+  for (const row of snap.stores.wardrobe) done.push(wardrobe.put(row.value as never, row.key as string));
+  await Promise.all(done);
+  const ls = storage();
+  for (const k of LOCAL_KEYS) {
+    try {
+      if (k in snap.local) ls?.setItem(k, snap.local[k]);
+      else ls?.removeItem(k);
+    } catch {
+      /* a preference that cannot be saved: fine */
+    }
+  }
+  notifyProgressChange();
+}
+
+/** "3 minutes ago", "2 hours ago", "yesterday"... */
+export function ago(then: number, now = Date.now()): string {
+  const m = Math.max(0, Math.round((now - then) / 60_000));
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} minute${m === 1 ? '' : 's'} ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} hour${h === 1 ? '' : 's'} ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? 'yesterday' : `${d} days ago`;
+}
+
+/**
+ * Start-up: when this browser has nothing and the backup server has a snapshot with something, imports it and returns
+ * it. A missing or slow server (answer within RESTORE_TIMEOUT_MS) just means the app starts as it is.
+ */
+export async function restoreOnStart(o: { fetch?: typeof fetch; db?: Promise<ProgressDB>; timeoutMs?: number } = {}): Promise<Snapshot | null> {
+  if (!backupEnabled()) return null;
+  const db = o.db ?? openProgressDB();
+  try {
+    if (!(await localIsEmpty(db))) return null;
+    const res = await (o.fetch ?? fetch)('/api/progress/latest', { signal: AbortSignal.timeout(o.timeoutMs ?? RESTORE_TIMEOUT_MS) });
+    if (res.status !== 200) return null;
+    const snap = validateSnapshot(await res.json());
+    if (isEmptySnapshot(snap)) return null;
+    await importSnapshot(snap, db);
+    return snap;
+  } catch {
+    return null; // unreachable, too slow, or not a snapshot
+  } finally {
+    if (!o.db) (await db).close();
+  }
+}
+
+/** Remembers a restore across the reload that follows it, for the toast. */
+export function rememberRestore(snap: Snapshot) {
+  try {
+    sessionStorage.setItem(RESTORED_FLAG, JSON.stringify({ at: snap.createdAt, answers: snapshotCounts(snap).answers }));
+  } catch {
+    /* no toast: fine */
+  }
+}
+
+/** The toast text for a restore that just happened (once), or null. */
+export function takeRestoreMessage(now = Date.now()): string | null {
+  try {
+    const raw = sessionStorage.getItem(RESTORED_FLAG);
+    if (!raw) return null;
+    sessionStorage.removeItem(RESTORED_FLAG);
+    const { at, answers } = JSON.parse(raw) as { at: number; answers: number };
+    return `Restored your progress from the backup of ${ago(at, now)} (${answers} answer${answers === 1 ? '' : 's'}).`;
+  } catch {
+    return null;
+  }
+}

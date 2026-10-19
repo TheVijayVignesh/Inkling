@@ -15,6 +15,8 @@ const proxyEnv = (port: string, contentDir: string) => ({
   INKLING_PROXY_CONFIG: 'tests/e2e/proxy.config.json',
   INKLING_PROXY_PORT: port,
   INKLING_PROXY_DATA: `test-results/proxy-data-${port}`,
+  INKLING_PROGRESS_DB: `test-results/progress-${port}.sqlite`,
+  INKLING_PROGRESS_TEST_RESET: '1', // enables DELETE /api/progress, which tests/e2e/progress-backup.spec.ts uses
   INKLING_PROXY_ENV_FILE: 'none',
   INKLING_CONTENT_DIR: contentDir,
   GROQ_API_KEY: 'e2e',
@@ -37,13 +39,13 @@ export default defineConfig({
   webServer: [
     { command: 'node tests/e2e/mock-provider.mjs', url: 'http://127.0.0.1:8790/health', reuseExistingServer: false },
     {
-      command: 'rm -rf test-results/proxy-data-8788 && node proxy/server.ts',
+      command: 'rm -rf test-results/proxy-data-8788 test-results/progress-8788.sqlite* && node proxy/server.ts',
       url: 'http://127.0.0.1:8788/api/health',
       env: proxyEnv('8788', 'tests/fixtures/content'),
       reuseExistingServer: false,
     },
     {
-      command: 'rm -rf test-results/proxy-data-8789 && node proxy/server.ts',
+      command: 'rm -rf test-results/proxy-data-8789 test-results/progress-8789.sqlite* && node proxy/server.ts',
       url: 'http://127.0.0.1:8789/api/health',
       env: proxyEnv('8789', 'public/content'),
       reuseExistingServer: false,

@@ -1,7 +1,7 @@
 // App-wide progress: one snapshot per track (JavaScript, Svelte, SQL), computed from every stored attempt and event and
 // recomputed whenever any store writes. `snapshot` and `pack` are the active track's (src/lib/track.svelte.ts); the
 // streak counts answers in any track. New milestones (level-ups, mastery, achievements) after the first load become toasts.
-import { isCurriculumId, LISTED_LANGUAGES, type ContentPack, type Language } from '../types';
+import { LISTED_LANGUAGES, type ContentPack, type Language } from '../types';
 import { createContentLoader } from '../content/loader';
 import { createProgressStore, onProgressChange, type ProgressStore } from '../store/db';
 import { computeProgress, dayNumber, streakAt, unlockAll, type ProgressSnapshot } from './engine';
@@ -13,8 +13,6 @@ import { wardrobe } from '../avatar/wardrobe.svelte';
 
 const TOAST_MS = 6000;
 const MAX_TOASTS = 3;
-export const LEGACY_RESET_TOAST =
-  'Your earlier progress was on the test lessons that the new JavaScript curriculum replaces, so it has been reset once. Welcome to the real course!';
 
 class ProgressState {
   snapshots = $state.raw<Partial<Record<Language, ProgressSnapshot>>>({});
@@ -62,12 +60,6 @@ class ProgressState {
         const packs: Partial<Record<Language, ContentPack>> = {};
         settled.forEach((r, i) => r.status === 'fulfilled' && (packs[LISTED_LANGUAGES[i]] = r.value));
         const loaded = Object.values(packs) as ContentPack[];
-        // M8 replaced the test-fixture curriculum: progress on ids that are neither in a pack nor named like the
-        // curriculum's (`js-…`, `svelte-…`, `sql-…`, `c-…`, `cpp-…`) is from the old content, so it is reset once.
-        const known = new Set(loaded.flatMap((p) => [...p.questions.map((q) => q.id), ...p.issues.map((i) => i.id)]));
-        const curriculum = isCurriculumId;
-        const reset = await this.store.resetLegacy((_kind, id) => !known.has(id) && !curriculum(id), loaded.flatMap((p) => p.repoIds));
-        if (reset) this.toast(LEGACY_RESET_TOAST);
         this.packs = packs;
       }
       const [attempts, events] = await Promise.all([this.store.allAttempts(), this.store.allEvents()]);

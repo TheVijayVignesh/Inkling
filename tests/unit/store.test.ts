@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProgressStore, onProgressChange, openProgressDB } from '../../src/lib/store/db';
-import { isCurriculumId, type Attempt } from '../../src/lib/types';
+import { type Attempt } from '../../src/lib/types';
 
 let n = 0;
 const freshName = () => `test-db-${++n}-${Math.random()}`;
@@ -208,43 +208,5 @@ describe('v4: boss runs', () => {
     expect(await store.pinsFor('r9')).toEqual([]);
     await store.resetProgress();
     expect(await store.bossRuns('b1')).toEqual([]);
-  });
-});
-
-describe('legacy reset (M8 replaced the test-fixture curriculum)', () => {
-  const legacy = (_kind: string, id: string) => !id.startsWith('js-');
-  it('resets everything once when fixture-era records exist, keeps pins on repos that still exist', async () => {
-    const store = createProgressStore(openProgressDB(freshName()));
-    await store.recordAttempt(attempt({ questionId: 'q-closures-mcq' }));
-    await store.recordAttempt(attempt({ questionId: 'js-s1-closures-a' }));
-    await store.addPin({ repoId: 'sample-shop', file: 'src/cart.js', range: [1, 2], note: '', ts: 1 });
-    await store.addPin({ repoId: 'js-s2-agenda', file: 'src/index.js', range: [3, 3], note: '', ts: 2 });
-    expect(await store.resetLegacy(legacy, ['js-s2-agenda'])).toBe(true);
-    expect(await store.countAttempts()).toBe(0);
-    expect(await store.pinsFor('sample-shop')).toHaveLength(0);
-    expect(await store.pinsFor('js-s2-agenda')).toHaveLength(1);
-    // Content-based: nothing legacy is left, so it never runs again.
-    await store.recordAttempt(attempt({ questionId: 'js-s1-closures-a' }));
-    expect(await store.resetLegacy(legacy, ['js-s2-agenda'])).toBe(false);
-    expect(await store.countAttempts()).toBe(1);
-  });
-  it('keeps c- and cpp- progress when their pack is not loaded (the rule the app uses)', async () => {
-    const store = createProgressStore(openProgressDB(freshName()));
-    const known = (_kind: string, id: string) => !isCurriculumId(id); // no pack knows these ids: only the prefix keeps them
-    await store.recordAttempt(attempt({ questionId: 'c-s1-pointers-a' }));
-    await store.recordAttempt(attempt({ questionId: 'cpp-s1-raii-a' }));
-    await store.recordAttempt(attempt({ questionId: 'sql-s1-joins-a' }));
-    expect(await store.resetLegacy(known, [])).toBe(false);
-    expect(await store.countAttempts()).toBe(3);
-    await store.recordAttempt(attempt({ questionId: 'q-closures-mcq' }));
-    expect(await store.resetLegacy(known, [])).toBe(true);
-  });
-  it('finds legacy boss runs and events too, and leaves current progress alone', async () => {
-    const store = createProgressStore(openProgressDB(freshName()));
-    await store.recordAttempt(attempt({ questionId: 'js-s1-closures-a' }));
-    expect(await store.resetLegacy(legacy, [])).toBe(false);
-    await store.recordEvent({ kind: 'reveal', questionId: 'q-shop-current', ts: 5 });
-    expect(await store.resetLegacy(legacy, [])).toBe(true);
-    expect(await store.allEvents()).toHaveLength(0);
   });
 });

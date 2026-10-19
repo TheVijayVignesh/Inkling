@@ -61,6 +61,20 @@ describe('rules', () => {
   });
 });
 
+describe('rows from content that is gone', () => {
+  it('are ignored: they add no XP and do not change the result', () => {
+    const p = pack(STAGE1);
+    const known = [att('a', 1, at(0))];
+    const gone = [att('old-question', 1, at(0, 1)), att('js-s9-removed-a', 1, at(0, 2))];
+    const events: EventInput[] = [{ kind: 'reveal', questionId: 'old-question', ts: at(0, 3) }];
+    const base = computeProgress(p, known, [], at(0, 10));
+    const withGone = computeProgress(p, [...known, ...gone], events, at(0, 10));
+    expect(withGone.xp.total).toBe(base.xp.total);
+    expect(withGone.concepts).toEqual(base.concepts);
+    expect(withGone.attempts).toEqual(base.attempts);
+  });
+});
+
 describe('XP', () => {
   const p = pack(STAGE1);
   const xpOf = (atts: AttemptInput[], events: EventInput[] = []) => {

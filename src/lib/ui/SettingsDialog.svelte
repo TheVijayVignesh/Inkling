@@ -11,6 +11,8 @@
   import { progress } from '../progress/progress.svelte';
   import { wardrobe } from '../avatar/wardrobe.svelte';
   import { CHARACTERS, CHARACTER_NAMES } from '../avatar/wardrobe';
+  import { backup } from '../store/backup.svelte';
+  import { validateSnapshot, type Snapshot } from '../store/snapshot';
 
   const MODE_LABEL: Record<ModePref, string> = { light: 'Light', dark: 'Dark', system: 'System' };
   let confirming = $state(false);
@@ -39,6 +41,72 @@
       resetting = false;
     }
   }
+
+  // Backups: the status line ages while the dialog is open; "Restore…" asks first (it replaces this browser's progress).
+  let tick = $state(0);
+  let backingUp = $state(false);
+  let restoring = $state(false);
+  let confirmingRestore = $state(false);
+  let restoreError = $state<string | null>(null);
+  let fileError = $state<string | null>(null);
+  let pending = $state<{ id?: number; snapshot?: Snapshot; when: number; answers: number } | null>(null);
+  let fileInput: HTMLInputElement;
+  const when = (t: number) => new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+
+  async function backUpNow() {
+    backingUp = true;
+    await backup.run(true);
+    await backup.refreshPoints();
+    backingUp = false;
+  }
+
+  function askRestore(p: NonNullable<typeof pending>) {
+    pending = p;
+    restoreError = null;
+    confirmingRestore = true;
+  }
+
+  async function restore() {
+    if (!pending) return;
+    restoring = true;
+    restoreError = null;
+    try {
+      await backup.restore(pending.snapshot ?? (await backup.fetchPoint(pending.id!)));
+      location.reload();
+    } catch (e) {
+      restoreError = `Could not restore: ${e instanceof Error ? e.message : String(e)}`;
+      restoring = false;
+    }
+  }
+
+  async function downloadCopy() {
+    const url = URL.createObjectURL(new Blob([await backup.copyText()], { type: 'application/json' }));
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const a = Object.assign(document.createElement('a'), { href: url, download: `inkling-progress-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json` });
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function chooseFile(e: Event & { currentTarget: HTMLInputElement }) {
+    const file = e.currentTarget.files?.[0];
+    e.currentTarget.value = ''; // the same file can be chosen again
+    if (!file) return;
+    fileError = null;
+    try {
+      const snapshot = validateSnapshot(JSON.parse(await file.text()));
+      askRestore({ snapshot, when: snapshot.createdAt, answers: snapshot.stores.attempts.length });
+    } catch (err) {
+      fileError = `Not a progress backup: ${err instanceof SyntaxError ? 'the file is not valid JSON' : err instanceof Error ? err.message : String(err)}.`;
+    }
+  }
+
+  $effect(() => {
+    if (!open) return;
+    void backup.refreshPoints();
+    const t = setInterval(() => tick++, 30_000);
+    return () => clearInterval(t);
+  });
 
   async function resetWardrobe() {
     wardrobeBusy = true;
@@ -173,6 +241,34 @@
     <div><InkButton variant="secondary" onclick={() => (confirming = true)}>Reset progress…</InkButton></div>
   </fieldset>
 
+  <fieldset>
+    <legend>Backups</legend>
+    <p class="hint first" role="status" data-testid="backup-status" data-state={backup.state}>
+      {#key tick}{backup.line}{/key}
+    </p>
+    <p class="hint">Your progress is copied to a file on this computer (outside the project) a few seconds after it changes, and restored by itself in a browser that has none. It needs <code>pnpm dev</code> running.</p>
+    <div class="row">
+      <InkButton variant="secondary" data-testid="backup-now" disabled={backingUp} onclick={backUpNow}>{backingUp ? 'Backing up…' : 'Back up now'}</InkButton>
+      <InkButton variant="secondary" data-testid="backup-download" onclick={downloadCopy}>Download a copy</InkButton>
+      <InkButton variant="secondary" data-testid="backup-file" onclick={() => fileInput.click()}>Restore from a file…</InkButton>
+      <input bind:this={fileInput} type="file" accept="application/json,.json" hidden aria-label="Progress backup file" onchange={chooseFile} />
+    </div>
+    {#if fileError}<p class="error" role="alert">{fileError}</p>{/if}
+    <h3 id="restore-points">Restore points</h3>
+    {#if backup.points.length}
+      <ul class="points" aria-labelledby="restore-points" data-testid="restore-points">
+        {#each backup.points as p (p.id)}
+          <li data-testid="restore-point">
+            <span>{when(p.createdAt)} · {p.counts.answers} answer{p.counts.answers === 1 ? '' : 's'}</span>
+            <InkButton variant="secondary" aria-label="Restore the backup of {when(p.createdAt)}" onclick={() => askRestore({ id: p.id, when: p.createdAt, answers: p.counts.answers })}>Restore…</InkButton>
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      <p class="hint">No restore points yet.</p>
+    {/if}
+  </fieldset>
+
   <p class="prose more">Motion follows your device's reduced-motion setting.</p>
   <form method="dialog">
     <InkButton type="submit">Close</InkButton>
@@ -187,6 +283,16 @@
   busy={resetting}
   error={resetError}
   onconfirm={resetProgress}
+/>
+
+<ConfirmDialog
+  bind:open={confirmingRestore}
+  title="Restore this backup?"
+  message="This replaces the progress in this browser with the backup of {pending ? when(pending.when) : ''} ({pending?.answers ?? 0} answers). Your current progress is backed up first, so you can come back to it from the restore points."
+  confirmLabel="Yes, restore"
+  busy={restoring}
+  error={restoreError}
+  onconfirm={restore}
 />
 
 <ConfirmDialog
@@ -356,5 +462,38 @@
   }
   .more {
     margin: 0 0 12px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  h3 {
+    margin: 12px 0 0;
+    font-size: 16px;
+  }
+  .points {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+  .points li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 0;
+    border-top: var(--border-thin) solid var(--line);
+    font-size: 14px;
+  }
+  .error {
+    margin: 8px 0 0;
+    padding: 6px 8px;
+    border: var(--border-thin) solid var(--ink);
+    background: var(--error-fill);
+    font-size: 14px;
   }
 </style>
