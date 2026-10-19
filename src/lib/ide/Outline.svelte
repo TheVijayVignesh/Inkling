@@ -1,16 +1,13 @@
 <script lang="ts">
   // Symbol outline plus imports/exports for the active file (spec §8.1, §8.3).
   import type { Study } from './study.svelte';
+  import { symbolDepths } from './outline';
   import { symbolKindLabel } from './symbols';
 
   let { study }: { study: Study } = $props();
 
   const fs = $derived(study.active ? study.repo.symbolIndex.files[study.active] : undefined);
-  const depthOf = (name: string | undefined): number => {
-    if (!name || !fs) return 0;
-    const parent = fs.symbols.find((s) => s.name === name);
-    return 1 + depthOf(parent?.parent);
-  };
+  const depths = $derived(fs ? symbolDepths(fs.symbols) : []);
   const exported = $derived(fs?.symbols.filter((s) => s.exported) ?? []);
 </script>
 
@@ -21,8 +18,8 @@
     <p class="empty">No symbols indexed for this file.</p>
   {:else}
     <ul aria-label="Symbols">
-      {#each fs.symbols as s (s.name + s.range[0])}
-        <li style:padding-left="{depthOf(s.parent) * 14}px">
+      {#each fs.symbols as s, i (s.name + s.range[0])}
+        <li style:padding-left="{depths[i] * 14}px">
           <button
             type="button"
             onclick={() => study.goTo({ file: study.active!, line: s.range[0] })}
