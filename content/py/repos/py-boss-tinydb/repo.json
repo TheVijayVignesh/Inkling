@@ -1,0 +1,19 @@
+{
+  "id": "py-boss-tinydb",
+  "language": "py",
+  "sizeTier": "medium",
+  "symbols": [],
+  "run": {
+    "entry": "driver.py"
+  },
+  "license": {
+    "spdx": "MIT",
+    "holder": "Markus Siemens",
+    "file": "LICENSE"
+  },
+  "origin": {
+    "url": "https://github.com/msiemens/tinydb",
+    "parent": "18d73a15066a04c77f19ae9a8c03d582bd344c0d",
+    "fix": "e83efcdf7df0a57db52c650f4bdf4fd9ae084f87"
+  }
+}

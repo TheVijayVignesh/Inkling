@@ -1,0 +1,22 @@
+{
+  "license": {
+    "spdx": "MIT",
+    "holder": "Thomas Kemmer",
+    "file": "LICENSE"
+  },
+  "upstream": {
+    "url": "https://github.com/tkem/cachetools",
+    "parent": "952e3bbd70de9d0a5d7699621b69219503ddbe6a",
+    "fix": "41e4b1616a292e26ebac3c5f68a8c5d5e43edc68"
+  },
+  "run": {
+    "entry": "driver.py"
+  },
+  "before": {
+    "stdout": "what                           by hand                  library\nresults of 3, 3, 4             9, 9, 16                 9, 9, 16\nsquare really ran for          3, 4                     3, 4\nouter.cache is outer_cache     True                     False\nouter.cache_info()             hits=1 misses=2 size=2   hits=0 misses=2 size=2\ninner.cache_info()             hits=0 misses=2 size=2   hits=0 misses=2 size=2\nafter outer.cache_clear():\n  entries in outer_cache       0                        2\n  entries in inner_cache       2                        0\n  outer.cache_info()           hits=0 misses=0 size=0   hits=0 misses=0 size=0\n  inner.cache_info()           hits=0 misses=2 size=2   hits=0 misses=0 size=0\n",
+    "exit": 0
+  },
+  "after": {
+    "stdout": "what                           by hand                  library\nresults of 3, 3, 4             9, 9, 16                 9, 9, 16\nsquare really ran for          3, 4                     3, 4\nouter.cache is outer_cache     True                     True\nouter.cache_info()             hits=1 misses=2 size=2   hits=1 misses=2 size=2\ninner.cache_info()             hits=0 misses=2 size=2   hits=0 misses=2 size=2\nafter outer.cache_clear():\n  entries in outer_cache       0                        0\n  entries in inner_cache       2                        2\n  outer.cache_info()           hits=0 misses=0 size=0   hits=0 misses=0 size=0\n  inner.cache_info()           hits=0 misses=2 size=2   hits=0 misses=2 size=2\n"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "py-boss-dotenv",
+  "language": "py",
+  "sizeTier": "medium",
+  "symbols": [],
+  "run": {
+    "entry": "driver.py"
+  },
+  "license": {
+    "spdx": "BSD-3-Clause",
+    "holder": "Saurabh Kumar (python-dotenv), Ted Tieken (django-dotenv-rw), Jacob Kaplan-Moss (django-dotenv)",
+    "file": "LICENSE"
+  },
+  "origin": {
+    "url": "https://github.com/theskumar/python-dotenv",
+    "parent": "49515afee2d50c33cad9419b3800b3a0dc93fc59",
+    "fix": "f5485a61eefa5e686d6d5bdc7aa9ad6b104b1e92"
+  }
+}

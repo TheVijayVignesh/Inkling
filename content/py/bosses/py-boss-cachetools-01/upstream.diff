@@ -1,0 +1,141 @@
+diff --git a/src/cachetools/_cached.py b/src/cachetools/_cached.py
+index cfe26a7..00c57fc 100644
+--- a/src/cachetools/_cached.py
++++ b/src/cachetools/_cached.py
+@@ -11,6 +11,10 @@ import warnings
+ # over ease of maintenance, thus providing separate wrappers for
+ # all valid combinations of decorator parameters lock, condition and
+ # info.
++#
++# Each wrapper calls functools.update_wrapper() before setting its own
++# attributes, so func.__dict__ cannot override wrapper state, e.g. when
++# stacking decorators.
+ 
+ 
+ def _condition_info(func, cache, key, lock, cond, info):
+@@ -52,6 +56,7 @@ def _condition_info(func, cache, key, lock, cond, info):
+         with lock:
+             return info(hits, misses)
+ 
++    functools.update_wrapper(wrapper, func)
+     wrapper.cache_clear = cache_clear
+     wrapper.cache_info = cache_info
+     return wrapper
+@@ -90,6 +95,7 @@ def _locked_info(func, cache, key, lock, info):
+         with lock:
+             return info(hits, misses)
+ 
++    functools.update_wrapper(wrapper, func)
+     wrapper.cache_clear = cache_clear
+     wrapper.cache_info = cache_info
+     return wrapper
+@@ -122,6 +128,7 @@ def _unlocked_info(func, cache, key, info):
+     def cache_info():
+         return info(hits, misses)
+ 
++    functools.update_wrapper(wrapper, func)
+     wrapper.cache_clear = cache_clear
+     wrapper.cache_info = cache_info
+     return wrapper
+@@ -139,6 +146,7 @@ def _uncached_info(func, info):
+         nonlocal misses
+         misses = 0
+ 
++    functools.update_wrapper(wrapper, func)
+     wrapper.cache_clear = cache_clear
+     wrapper.cache_info = lambda: info(0, misses)
+     return wrapper
+@@ -173,6 +181,7 @@ def _condition(func, cache, key, lock, cond):
+         with lock:
+             cache.clear()
+ 
++    functools.update_wrapper(wrapper, func)
+     wrapper.cache_clear = cache_clear
+     return wrapper
+ 
+@@ -199,6 +208,7 @@ def _locked(func, cache, key, lock):
+         with lock:
+             cache.clear()
+ 
++    functools.update_wrapper(wrapper, func)
+     wrapper.cache_clear = cache_clear
+     return wrapper
+ 
+@@ -217,6 +227,7 @@ def _unlocked(func, cache, key):
+             pass  # value too large
+         return v
+ 
++    functools.update_wrapper(wrapper, func)
+     wrapper.cache_clear = lambda: cache.clear()
+     return wrapper
+ 
+@@ -225,6 +236,7 @@ def _uncached(func):
+     def wrapper(*args, **kwargs):
+         return func(*args, **kwargs)
+ 
++    functools.update_wrapper(wrapper, func)
+     wrapper.cache_clear = lambda: None
+     return wrapper
+ 
+@@ -265,5 +277,4 @@ def _wrapper(func, cache, key, lock=None, cond=None, info=None):
+     wrapper.cache_key = key
+     wrapper.cache_lock = lock if lock is not None else cond
+     wrapper.cache_condition = cond
+-
+-    return functools.update_wrapper(wrapper, func)
++    return wrapper
+diff --git a/tests/test_cached.py b/tests/test_cached.py
+index e6c2587..71e63d5 100644
+--- a/tests/test_cached.py
++++ b/tests/test_cached.py
+@@ -316,6 +316,21 @@ class CacheWrapperTest(unittest.TestCase, DecoratorTestMixin):
+         self.assertEqual(wrapper.cache_info(), (0, 0, 2, 0))
+         self.assertEqual(lock.count, 13)
+ 
++    def test_stacked_decorators(self):
++        inner_cache = self.cache(2)
++        outer_cache = self.cache(2)
++        inner_wrapper = cachetools.cached(inner_cache, info=True)(self.func)
++        outer_wrapper = cachetools.cached(outer_cache, info=True)(inner_wrapper)
++        self.assertIs(outer_wrapper.__wrapped__, inner_wrapper)
++        self.assertIs(outer_wrapper.cache, outer_cache)
++        self.assertEqual(outer_wrapper(0), 0)
++        self.assertEqual(outer_wrapper(0), 0)
++        self.assertEqual(outer_wrapper.cache_info(), (1, 1, 2, 1))
++        self.assertEqual(inner_wrapper.cache_info(), (0, 1, 2, 1))
++        outer_wrapper.cache_clear()
++        self.assertEqual(len(outer_cache), 0)
++        self.assertEqual(len(inner_cache), 1)
++
+     def test_zero_size_cache_decorator(self):
+         cache = self.cache(0)
+         wrapper = cachetools.cached(cache)(self.func)
+diff --git a/tests/test_func.py b/tests/test_func.py
+index a8019e0..95ee223 100644
+--- a/tests/test_func.py
++++ b/tests/test_func.py
+@@ -132,6 +132,24 @@ class DecoratorTestMixin(SimplifiedTestCaseProtocol):
+         self.assertEqual(cached.get.cache_info(), (0, 0, 2, 0))
+         self.assertEqual(Cached.get.cache_info(), (0, 0, 2, 0))
+ 
++    def test_stacked_decorators(self):
++        inner_wrapper = self.decorator(maxsize=2)(lambda n: n)
++        outer_wrapper = self.decorator(maxsize=3, typed=True)(inner_wrapper)
++        self.assertIs(outer_wrapper.__wrapped__, inner_wrapper)
++        self.assertEqual(
++            inner_wrapper.cache_parameters(), {"maxsize": 2, "typed": False}
++        )
++        self.assertEqual(
++            outer_wrapper.cache_parameters(), {"maxsize": 3, "typed": True}
++        )
++        self.assertEqual(outer_wrapper(1), 1)
++        self.assertEqual(outer_wrapper(1), 1)
++        self.assertEqual(outer_wrapper.cache_info(), (1, 1, 3, 1))
++        self.assertEqual(inner_wrapper.cache_info(), (0, 1, 2, 1))
++        outer_wrapper.cache_clear()
++        self.assertEqual(outer_wrapper.cache_info(), (0, 0, 3, 0))
++        self.assertEqual(inner_wrapper.cache_info(), (0, 1, 2, 1))
++
+ 
+ class FIFODecoratorTest(unittest.TestCase, DecoratorTestMixin):
+     DECORATOR = staticmethod(cachetools.func.fifo_cache)

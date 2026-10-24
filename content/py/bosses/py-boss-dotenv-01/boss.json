@@ -1,0 +1,22 @@
+{
+  "license": {
+    "spdx": "BSD-3-Clause",
+    "holder": "Saurabh Kumar (python-dotenv), Ted Tieken (django-dotenv-rw), Jacob Kaplan-Moss (django-dotenv)",
+    "file": "LICENSE"
+  },
+  "upstream": {
+    "url": "https://github.com/theskumar/python-dotenv",
+    "parent": "49515afee2d50c33cad9419b3800b3a0dc93fc59",
+    "fix": "f5485a61eefa5e686d6d5bdc7aa9ad6b104b1e92"
+  },
+  "run": {
+    "entry": "driver.py"
+  },
+  "before": {
+    "stdout": "line in .env                             by hand            library\n'NAME=inkling'                           'inkling'          'inkling'\n'GREETING=hello  # a friendly word'      'hello'            'hello'\n'PADDED=  padded'                        'padded'           'padded'\n'EMPTY='                                 ''                 ''\n'EMPTY_NOTE= # left blank on purpose'    ''                 '# left blank on purpose'\n'EMPTY_TAB=\\t# a tab before the hash'    ''                 '# a tab before the hash'\n'HASH_VALUE=#not-a-comment'              '#not-a-comment'   '#not-a-comment'\n'MIXED=a#b'                              'a#b'              'a#b'\n'QUOTED=\"\"  # an empty quoted value'     ''                 ''\n'LAST=done'                              'done'             'done'\n",
+    "exit": 0
+  },
+  "after": {
+    "stdout": "line in .env                             by hand            library\n'NAME=inkling'                           'inkling'          'inkling'\n'GREETING=hello  # a friendly word'      'hello'            'hello'\n'PADDED=  padded'                        'padded'           'padded'\n'EMPTY='                                 ''                 ''\n'EMPTY_NOTE= # left blank on purpose'    ''                 ''\n'EMPTY_TAB=\\t# a tab before the hash'    ''                 ''\n'HASH_VALUE=#not-a-comment'              '#not-a-comment'   '#not-a-comment'\n'MIXED=a#b'                              'a#b'              'a#b'\n'QUOTED=\"\"  # an empty quoted value'     ''                 ''\n'LAST=done'                              'done'             'done'\n"
+  }
+}

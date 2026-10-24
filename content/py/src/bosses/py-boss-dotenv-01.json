@@ -1,0 +1,161 @@
+{
+  "id": "py-boss-dotenv-01",
+  "repoId": "py-boss-dotenv",
+  "title": "The Comment That Became the Value",
+  "text": "We keep our settings in a .env file and load them with a small library. A setting that is deliberately left blank, with a note after it, comes back holding the note: `EMPTY_NOTE= # left blank on purpose` gives the value `'# left blank on purpose'` instead of an empty string, and the same happens with a tab before the `#`. Everything else is fine: `GREETING=hello  # a friendly word` gives `'hello'`, `EMPTY=` gives `''`, and `HASH_VALUE=#not-a-comment` keeps its `#`, as documented, because no space comes before it. Run the driver: it reads a ten-line .env text from memory and prints each line, the value worked out by hand, and the value the library returned.",
+  "tracePrompt": "Start at the driver's main function and end at the function that reads what follows the equals sign. Name each function once, in the order the path first enters it; a generator function's body is entered when it is first iterated, not when it is called. Leave out constructors, the context manager that supplies the stream, the generator that only logs warnings, every method of the reader and position classes, and the function that reads the key.",
+  "hints": [
+    "Compare `GREETING=hello  # a friendly word` (right) with `EMPTY_NOTE= # left blank on purpose` (wrong). Both have whitespace before the `#`. Where does that whitespace sit, and which step of the parse gets to see it?",
+    "Follow one line through the function that reads a whole `KEY=value` line. Which regular expression consumes the `=`, and what else does it swallow before the value is read?",
+    "The rule that strips an inline comment only works while it can still see whitespace in front of the `#`. When the value is empty, that whitespace has already been consumed together with the `=`, so the comment is read as the value. The decision belongs right after the equals sign is read."
+  ],
+  "goldTrace": [
+    {
+      "file": "driver.py",
+      "name": "main"
+    },
+    {
+      "file": "src/dotenv/main.py",
+      "name": "dotenv_values"
+    },
+    {
+      "file": "src/dotenv/main.py",
+      "name": "dict"
+    },
+    {
+      "file": "src/dotenv/main.py",
+      "name": "resolve_variables"
+    },
+    {
+      "file": "src/dotenv/main.py",
+      "name": "parse"
+    },
+    {
+      "file": "src/dotenv/parser.py",
+      "name": "parse_stream"
+    },
+    {
+      "file": "src/dotenv/parser.py",
+      "name": "parse_binding"
+    },
+    {
+      "file": "src/dotenv/parser.py",
+      "name": "parse_value"
+    }
+  ],
+  "goldFiles": [
+    "src/dotenv/parser.py"
+  ],
+  "goldFunctions": [
+    {
+      "file": "src/dotenv/parser.py",
+      "name": "parse_binding"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "src/dotenv/parser.py",
+      "range": [
+        24,
+        24
+      ]
+    },
+    {
+      "file": "src/dotenv/parser.py",
+      "range": [
+        156,
+        163
+      ]
+    }
+  ],
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "An unquoted value loses an inline comment only when whitespace comes before the `#` (the comment-stripping substitution needs `\\s+#`); a `#` with nothing before it is part of the value, as documented.",
+      "weight": 2
+    },
+    {
+      "id": "rc2",
+      "point": "The equals-sign pattern consumes the `=` together with every space and tab after it, so for `KEY= # note` the value reader starts exactly at `#`, with no whitespace left in front of it.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "The value reader therefore treats `# note` as an ordinary unquoted value, the comment rule finds nothing to strip, and the comment text is returned as the value.",
+      "weight": 3
+    },
+    {
+      "id": "rc4",
+      "point": "Non-empty values are unaffected because the whitespace between the value and the `#` is still inside the text the value reader sees.",
+      "weight": 1
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "After reading the equals sign, if it was followed by whitespace and the next character is `#`, make the value the empty string and let the comment be skipped; otherwise read the value as before (an equivalent fix leaves that whitespace for the comment rule to see, provided a normal value written as `KEY= value` still loses its leading spaces).",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Leave `KEY=#value` and `KEY=a#b` unchanged (no whitespace before the `#` means it belongs to the value), and leave quoted values, a bare `KEY=` and `KEY=  value` (still `value`, without the leading spaces) unchanged.",
+      "weight": 2
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Parse `KEY= # note` and `KEY=<tab># note` and check that both values are the empty string.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Keep `KEY=#value`, `KEY=a#b`, `KEY=value  # note`, `KEY=  value`, `KEY=` and a quoted empty value in the same test, so the cases that were already right stay right.",
+      "weight": 2
+    }
+  ],
+  "referenceDiff": "diff --git a/src/dotenv/parser.py b/src/dotenv/parser.py\nindex 02648ab..d9d4758 100644\n--- a/src/dotenv/parser.py\n+++ b/src/dotenv/parser.py\n@@ -156,8 +156,15 @@ def parse_binding(reader: Reader) -> Binding:\n         key = parse_key(reader)\n         reader.read_regex(_whitespace)\n         if reader.peek(1) == \"=\":\n-            reader.read_regex(_equal_sign)\n-            value: Optional[str] = parse_value(reader)\n+            (equal_sign,) = reader.read_regex(_equal_sign)\n+            # If there is whitespace after `=` and the value starts with `#`,\n+            # the value is empty and the rest of the line is an inline comment\n+            # (e.g. `KEY= # comment`). Without whitespace (`KEY=#novalue`) the\n+            # `#` is part of the unquoted value.\n+            if len(equal_sign) > 1 and reader.peek(1) == \"#\":\n+                value: Optional[str] = \"\"\n+            else:\n+                value = parse_value(reader)\n         else:\n             value = None\n         reader.read_regex(_comment)\n",
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "src/dotenv/parser.py",
+        "range": [
+          17,
+          34
+        ]
+      },
+      {
+        "file": "src/dotenv/parser.py",
+        "range": [
+          114,
+          184
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "src/dotenv/parser.py",
+        "range": [
+          17,
+          34
+        ]
+      },
+      {
+        "file": "src/dotenv/parser.py",
+        "range": [
+          114,
+          184
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "driver.py",
+        "range": [
+          1,
+          49
+        ]
+      }
+    ]
+  }
+}

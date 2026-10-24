@@ -1,0 +1,206 @@
+{
+  "id": "py-boss-cachetools-01",
+  "repoId": "py-boss-cachetools",
+  "title": "The Layer That Cleared the Wrong Cache",
+  "text": "We put a second memoizing layer, with its own cache, in front of a function that already has one: `inner = cached(inner_cache, info=True)(square)` and then `outer = cached(outer_cache, info=True)(inner)`. Calls work, the results are right, and `outer_cache` really does fill up. But the outer layer reports on and clears the wrong cache: `outer.cache` is `inner_cache`, `outer.cache_info()` shows the inner layer's counts (0 hits, 2 misses) instead of its own (1 hit, 2 misses), and `outer.cache_clear()` empties `inner_cache` and resets the inner counters while `outer_cache` keeps both of its entries. The driver builds both layers, calls `outer` with 3, 3 and 4, clears the outer layer, and prints each value worked out by hand beside what the library reports.",
+  "tracePrompt": "Start at the driver's main function: follow how both layers are built, then the first call through the outer layer, and end at the driver's function that does the real computation. Name each function once, in the order the path first enters it. Functions defined inside other functions cannot be named; skip them. Leave out the cache classes' own methods (constructors, item lookup and storage, `__missing__`, sizes), the key's hash, and the standard library.",
+  "hints": [
+    "The results are right and the outer cache fills up, so the call path works. What is wrong is the attributes: compare `outer.cache_info` with `inner.cache_info` (is it the same function object?) and ask when each was attached.",
+    "Follow how the decorator builds one layer: a helper creates the wrapper function together with its `cache_info` and `cache_clear` closures, then more attributes are set, and the layer is finished by a standard-library call that makes the wrapper look like the function it wraps. Read the documentation of that call: what does it copy?",
+    "`functools.update_wrapper` also copies the wrapped function's `__dict__` into the wrapper. When the wrapped function is itself a cached layer, its `cache`, `cache_info` and `cache_clear` replace the ones just set on the outer layer, because the copy happens last."
+  ],
+  "goldTrace": [
+    {
+      "file": "driver.py",
+      "name": "main"
+    },
+    {
+      "file": "src/cachetools/__init__.py",
+      "name": "cached"
+    },
+    {
+      "file": "src/cachetools/_cached.py",
+      "name": "_wrapper"
+    },
+    {
+      "file": "src/cachetools/_cached.py",
+      "name": "_unlocked_info"
+    },
+    {
+      "file": "src/cachetools/keys.py",
+      "name": "hashkey"
+    },
+    {
+      "file": "driver.py",
+      "name": "square"
+    }
+  ],
+  "goldFiles": [
+    "src/cachetools/_cached.py"
+  ],
+  "goldFunctions": [
+    {
+      "file": "src/cachetools/_cached.py",
+      "name": "_wrapper"
+    },
+    {
+      "file": "src/cachetools/_cached.py",
+      "name": "_unlocked_info"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "src/cachetools/_cached.py",
+      "range": [
+        54,
+        57
+      ]
+    },
+    {
+      "file": "src/cachetools/_cached.py",
+      "range": [
+        92,
+        95
+      ]
+    },
+    {
+      "file": "src/cachetools/_cached.py",
+      "range": [
+        124,
+        127
+      ]
+    },
+    {
+      "file": "src/cachetools/_cached.py",
+      "range": [
+        141,
+        144
+      ]
+    },
+    {
+      "file": "src/cachetools/_cached.py",
+      "range": [
+        175,
+        177
+      ]
+    },
+    {
+      "file": "src/cachetools/_cached.py",
+      "range": [
+        201,
+        203
+      ]
+    },
+    {
+      "file": "src/cachetools/_cached.py",
+      "range": [
+        219,
+        221
+      ]
+    },
+    {
+      "file": "src/cachetools/_cached.py",
+      "range": [
+        227,
+        229
+      ]
+    },
+    {
+      "file": "src/cachetools/_cached.py",
+      "range": [
+        263,
+        269
+      ]
+    }
+  ],
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "Each layer is a closure-based wrapper: its `cache_info` and `cache_clear` are nested functions that close over that layer's own cache and hit/miss counters, attached to the wrapper as function attributes along with `cache`, `cache_key`, `cache_lock` and `cache_condition`.",
+      "weight": 2
+    },
+    {
+      "id": "rc2",
+      "point": "The layer is finished with `functools.update_wrapper(wrapper, func)`, which by default (`updated=WRAPPER_UPDATES`) updates the wrapper's `__dict__` with the wrapped function's `__dict__`.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "Because that copy runs after the layer's own attributes were set, wrapping an already cached function overwrites the outer layer's `cache`, `cache_info`, `cache_clear` (and the other cache attributes) with the inner layer's, so the outer layer reports on and clears the inner cache.",
+      "weight": 3
+    },
+    {
+      "id": "rc4",
+      "point": "The call path is unaffected, because the outer wrapper's closure still uses the outer cache; that is why results and the contents of the outer cache look right.",
+      "weight": 1
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Copy the wrapped function's metadata before the layer sets its own attributes (call `update_wrapper` first in each wrapper builder and return the wrapper unchanged at the end, as upstream did), or otherwise make the layer's own cache attributes win over the copied ones.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Keep the rest of `update_wrapper`'s behaviour: `__wrapped__`, `__name__`, `__doc__` and the wrapped function's other attributes are still copied, and a single, unstacked layer behaves as before.",
+      "weight": 2
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Stack two cached layers with separate caches, call through the outer one, and check that `outer.cache` is the outer cache and that `outer.cache_info()` and `inner.cache_info()` each report their own counts.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Clear the outer layer and check that only the outer cache and its counters are reset while the inner cache and its counters are unchanged; also check that `outer.__wrapped__` is the inner layer.",
+      "weight": 2
+    }
+  ],
+  "referenceDiff": "diff --git a/src/cachetools/_cached.py b/src/cachetools/_cached.py\nindex cfe26a7..4df67ba 100644\n--- a/src/cachetools/_cached.py\n+++ b/src/cachetools/_cached.py\n@@ -52,6 +52,7 @@ def _condition_info(func, cache, key, lock, cond, info):\n         with lock:\n             return info(hits, misses)\n \n+    functools.update_wrapper(wrapper, func)\n     wrapper.cache_clear = cache_clear\n     wrapper.cache_info = cache_info\n     return wrapper\n@@ -90,6 +91,7 @@ def _locked_info(func, cache, key, lock, info):\n         with lock:\n             return info(hits, misses)\n \n+    functools.update_wrapper(wrapper, func)\n     wrapper.cache_clear = cache_clear\n     wrapper.cache_info = cache_info\n     return wrapper\n@@ -122,6 +124,7 @@ def _unlocked_info(func, cache, key, info):\n     def cache_info():\n         return info(hits, misses)\n \n+    functools.update_wrapper(wrapper, func)\n     wrapper.cache_clear = cache_clear\n     wrapper.cache_info = cache_info\n     return wrapper\n@@ -139,6 +142,7 @@ def _uncached_info(func, info):\n         nonlocal misses\n         misses = 0\n \n+    functools.update_wrapper(wrapper, func)\n     wrapper.cache_clear = cache_clear\n     wrapper.cache_info = lambda: info(0, misses)\n     return wrapper\n@@ -173,6 +177,7 @@ def _condition(func, cache, key, lock, cond):\n         with lock:\n             cache.clear()\n \n+    functools.update_wrapper(wrapper, func)\n     wrapper.cache_clear = cache_clear\n     return wrapper\n \n@@ -199,6 +204,7 @@ def _locked(func, cache, key, lock):\n         with lock:\n             cache.clear()\n \n+    functools.update_wrapper(wrapper, func)\n     wrapper.cache_clear = cache_clear\n     return wrapper\n \n@@ -217,6 +223,7 @@ def _unlocked(func, cache, key):\n             pass  # value too large\n         return v\n \n+    functools.update_wrapper(wrapper, func)\n     wrapper.cache_clear = lambda: cache.clear()\n     return wrapper\n \n@@ -225,6 +232,7 @@ def _uncached(func):\n     def wrapper(*args, **kwargs):\n         return func(*args, **kwargs)\n \n+    functools.update_wrapper(wrapper, func)\n     wrapper.cache_clear = lambda: None\n     return wrapper\n \n@@ -265,5 +273,4 @@ def _wrapper(func, cache, key, lock=None, cond=None, info=None):\n     wrapper.cache_key = key\n     wrapper.cache_lock = lock if lock is not None else cond\n     wrapper.cache_condition = cond\n-\n-    return functools.update_wrapper(wrapper, func)\n+    return wrapper\n",
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "src/cachetools/_cached.py",
+        "range": [
+          98,
+          128
+        ]
+      },
+      {
+        "file": "src/cachetools/_cached.py",
+        "range": [
+          232,
+          269
+        ]
+      },
+      {
+        "file": "src/cachetools/__init__.py",
+        "range": [
+          738,
+          766
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "src/cachetools/_cached.py",
+        "range": [
+          1,
+          269
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "driver.py",
+        "range": [
+          1,
+          53
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+py-boss-cachetools-01  (MIT, Thomas Kemmer; https://github.com/tkem/cachetools 952e3bb -> 41e4b16)
+engine: pyodide@314.0.7 (CPython 3.14.2, WebAssembly) in Node; scratch verifier of BOSSES-PY (build-bosses.mjs py not available yet)
+run: {"entry":"driver.py"}
+snapshot: 9 files, 1874 lines, 59151 bytes; referenceDiff: git apply --check ok; changed pre-fix lines/anchors: src/cachetools/_cached.py:54,92,124,141,175,201,219,227,268,269
+goldTrace 6 steps, goldFunctions _wrapper, _unlocked_info: all indexed (module-level def or method)
+
+--- before (exit 0, 19 ms) ---
+what                           by hand                  library
+results of 3, 3, 4             9, 9, 16                 9, 9, 16
+square really ran for          3, 4                     3, 4
+outer.cache is outer_cache     True                     False
+outer.cache_info()             hits=1 misses=2 size=2   hits=0 misses=2 size=2
+inner.cache_info()             hits=0 misses=2 size=2   hits=0 misses=2 size=2
+after outer.cache_clear():
+  entries in outer_cache       0                        2
+  entries in inner_cache       2                        0
+  outer.cache_info()           hits=0 misses=0 size=0   hits=0 misses=0 size=0
+  inner.cache_info()           hits=0 misses=2 size=2   hits=0 misses=0 size=0
+
+--- after (exit 0, 21 ms) ---
+what                           by hand                  library
+results of 3, 3, 4             9, 9, 16                 9, 9, 16
+square really ran for          3, 4                     3, 4
+outer.cache is outer_cache     True                     True
+outer.cache_info()             hits=1 misses=2 size=2   hits=1 misses=2 size=2
+inner.cache_info()             hits=0 misses=2 size=2   hits=0 misses=2 size=2
+after outer.cache_clear():
+  entries in outer_cache       0                        0
+  entries in inner_cache       2                        2
+  outer.cache_info()           hits=0 misses=0 size=0   hits=0 misses=0 size=0
+  inner.cache_info()           hits=0 misses=2 size=2   hits=0 misses=2 size=2

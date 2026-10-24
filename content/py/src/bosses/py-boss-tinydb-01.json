@@ -1,0 +1,179 @@
+{
+  "id": "py-boss-tinydb-01",
+  "repoId": "py-boss-tinydb",
+  "title": "The Query That Answered for Its Twin",
+  "text": "Our app keeps a small document database in memory and filters people by name with regular-expression queries on the `name` field. On a fresh database, a case-sensitive query for names starting with `john` correctly returns only `johnny`. But when a case-insensitive query (`flags=re.IGNORECASE`) with the same pattern has already run on the same database, the case-sensitive query that follows returns `John, johnny, JOHNSON`, the case-insensitive answer. It also goes the other way: after a case-sensitive query for `OHN` anywhere in the name (only `JOHNSON`), the case-insensitive version returns only `JOHNSON` instead of `John, johnny, JOHNSON`. Called directly on a single document, each query object gives the right answer. The driver builds three databases from the same five names, runs the queries in the order shown, and prints the names worked out by hand beside the names the library returned.",
+  "tracePrompt": "Start at the driver's main function and end at the query method that the table's store of earlier results calls when the second query of database B is looked up and an entry with the same hash is already there. Name each function once, in the order the path first enters it (a call's arguments are evaluated before the call is entered). Leave out building the databases and inserting the documents, constructors, attribute lookups that add a field to a query or forward a call from the database to its table, running a query on a document, and storing results.",
+  "hints": [
+    "Run the case-sensitive query alone on a fresh database, then again after the case-insensitive one. The query object is built the same way both times; what differs is what the database has already done.",
+    "The table keeps the results of earlier queries in a dictionary keyed by the query object itself. Find out how a query object computes its hash and how it decides that it equals another query.",
+    "Look at the tuple each regular-expression query hands over to describe itself, and compare it with everything its test function closes over. Two queries that differ only in their flags produce the same description, so they hash and compare as equal."
+  ],
+  "goldTrace": [
+    {
+      "file": "driver.py",
+      "name": "main"
+    },
+    {
+      "file": "tinydb/queries.py",
+      "name": "matches"
+    },
+    {
+      "file": "tinydb/queries.py",
+      "name": "_generate_test"
+    },
+    {
+      "file": "driver.py",
+      "name": "show"
+    },
+    {
+      "file": "tinydb/table.py",
+      "name": "search"
+    },
+    {
+      "file": "tinydb/utils.py",
+      "name": "get"
+    },
+    {
+      "file": "tinydb/queries.py",
+      "name": "__hash__"
+    },
+    {
+      "file": "tinydb/queries.py",
+      "name": "__eq__"
+    }
+  ],
+  "goldFiles": [
+    "tinydb/queries.py"
+  ],
+  "goldFunctions": [
+    {
+      "file": "tinydb/queries.py",
+      "name": "matches"
+    },
+    {
+      "file": "tinydb/queries.py",
+      "name": "search"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "tinydb/queries.py",
+      "range": [
+        340,
+        355
+      ]
+    },
+    {
+      "file": "tinydb/queries.py",
+      "range": [
+        357,
+        374
+      ]
+    }
+  ],
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "The table caches the result list of every cacheable query in an LRU dictionary keyed by the query object, and a later lookup with an equal key returns that list without running the query.",
+      "weight": 2
+    },
+    {
+      "id": "rc2",
+      "point": "A query object's `__hash__` and `__eq__` are both computed from its description tuple (`_hash`), so two queries with equal tuples are the same dictionary key.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "The regular-expression query methods build that tuple from the operation, the field path and the pattern only; `flags` is captured by the test function's closure but left out of the tuple, so queries that differ only in their flags collide.",
+      "weight": 3
+    },
+    {
+      "id": "rc4",
+      "point": "That is why the answer depends on the order of queries: whichever flag variant runs first fills the cache entry that the other one then reads.",
+      "weight": 1
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Include `flags` in the description tuple of both regular-expression query methods (`matches` and `search`), so the hash and equality differ when the flags differ.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Keep the queries cacheable and leave the cache itself alone: the key must describe everything the test depends on; disabling or clearing the cache hides the bug instead of fixing it.",
+      "weight": 2
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "On one database, run the case-insensitive query and then the case-sensitive one with the same pattern (and the reverse order for the find-anywhere form), checking each result against the hand-worked names.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Check that two queries differing only in flags are not equal (and hash differently), while the same query built twice still is equal, so identical queries are still served from the cache.",
+      "weight": 2
+    }
+  ],
+  "referenceDiff": "diff --git a/tinydb/queries.py b/tinydb/queries.py\nindex cdab9fb..18dbbdd 100644\n--- a/tinydb/queries.py\n+++ b/tinydb/queries.py\n@@ -352,7 +352,9 @@ class Query(QueryInstance):\n \n             return re.match(regex, value, flags) is not None\n \n-        return self._generate_test(test, ('matches', self._path, regex))\n+        # Include flags in the hash so queries that differ only by flags do not\n+        # share a Table query-cache entry (see issue #637).\n+        return self._generate_test(test, ('matches', self._path, regex, flags))\n \n     def search(self, regex: str, flags: int = 0) -> QueryInstance:\n         \"\"\"\n@@ -362,7 +364,7 @@ class Query(QueryInstance):\n         >>> Query().f1.search(r'^\\\\w+$')\n \n         :param regex: The regular expression to use for matching\n-        :param flags: regex flags to pass to ``re.match``\n+        :param flags: regex flags to pass to ``re.search``\n         \"\"\"\n \n         def test(value):\n@@ -371,7 +373,9 @@ class Query(QueryInstance):\n \n             return re.search(regex, value, flags) is not None\n \n-        return self._generate_test(test, ('search', self._path, regex))\n+        # Include flags in the hash so queries that differ only by flags do not\n+        # share a Table query-cache entry (see issue #637).\n+        return self._generate_test(test, ('search', self._path, regex, flags))\n \n     def test(self, func: Callable[[Mapping], bool], *args) -> QueryInstance:\n         \"\"\"\n",
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "tinydb/queries.py",
+        "range": [
+          56,
+          135
+        ]
+      },
+      {
+        "file": "tinydb/queries.py",
+        "range": [
+          215,
+          249
+        ]
+      },
+      {
+        "file": "tinydb/queries.py",
+        "range": [
+          340,
+          374
+        ]
+      },
+      {
+        "file": "tinydb/table.py",
+        "range": [
+          247,
+          295
+        ]
+      },
+      {
+        "file": "tinydb/utils.py",
+        "range": [
+          43,
+          117
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "tinydb/queries.py",
+        "range": [
+          340,
+          374
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "driver.py",
+        "range": [
+          1,
+          52
+        ]
+      }
+    ]
+  }
+}

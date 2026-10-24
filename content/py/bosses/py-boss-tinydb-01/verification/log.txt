@@ -1,0 +1,27 @@
+py-boss-tinydb-01  (MIT, Markus Siemens; https://github.com/msiemens/tinydb 18d73a1 -> e83efcd)
+engine: pyodide@314.0.7 (CPython 3.14.2, WebAssembly) in Node; scratch verifier of BOSSES-PY (build-bosses.mjs py not available yet)
+run: {"entry":"driver.py"}
+snapshot: 12 files, 2456 lines, 79636 bytes; referenceDiff: git apply --check ok; changed pre-fix lines/anchors: tinydb/queries.py:355,365,374
+goldTrace 8 steps, goldFunctions matches, search: all indexed (module-level def or method)
+
+--- before (exit 0, 89 ms) ---
+query on name                    by hand                    library
+-- database A: one query
+match 'john'                     johnny                     johnny
+-- database B: two queries, in this order
+match 'john', IGNORECASE         John, johnny, JOHNSON      John, johnny, JOHNSON
+match 'john'                     johnny                     John, johnny, JOHNSON
+-- database C: two queries, in this order
+find 'OHN' anywhere              JOHNSON                    JOHNSON
+find 'OHN' anywhere, IGNORECASE  John, johnny, JOHNSON      JOHNSON
+
+--- after (exit 0, 32 ms) ---
+query on name                    by hand                    library
+-- database A: one query
+match 'john'                     johnny                     johnny
+-- database B: two queries, in this order
+match 'john', IGNORECASE         John, johnny, JOHNSON      John, johnny, JOHNSON
+match 'john'                     johnny                     johnny
+-- database C: two queries, in this order
+find 'OHN' anywhere              JOHNSON                    JOHNSON
+find 'OHN' anywhere, IGNORECASE  John, johnny, JOHNSON      John, johnny, JOHNSON

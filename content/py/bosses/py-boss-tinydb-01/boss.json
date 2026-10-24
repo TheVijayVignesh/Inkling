@@ -1,0 +1,22 @@
+{
+  "license": {
+    "spdx": "MIT",
+    "holder": "Markus Siemens",
+    "file": "LICENSE"
+  },
+  "upstream": {
+    "url": "https://github.com/msiemens/tinydb",
+    "parent": "18d73a15066a04c77f19ae9a8c03d582bd344c0d",
+    "fix": "e83efcdf7df0a57db52c650f4bdf4fd9ae084f87"
+  },
+  "run": {
+    "entry": "driver.py"
+  },
+  "before": {
+    "stdout": "query on name                    by hand                    library\n-- database A: one query\nmatch 'john'                     johnny                     johnny\n-- database B: two queries, in this order\nmatch 'john', IGNORECASE         John, johnny, JOHNSON      John, johnny, JOHNSON\nmatch 'john'                     johnny                     John, johnny, JOHNSON\n-- database C: two queries, in this order\nfind 'OHN' anywhere              JOHNSON                    JOHNSON\nfind 'OHN' anywhere, IGNORECASE  John, johnny, JOHNSON      JOHNSON\n",
+    "exit": 0
+  },
+  "after": {
+    "stdout": "query on name                    by hand                    library\n-- database A: one query\nmatch 'john'                     johnny                     johnny\n-- database B: two queries, in this order\nmatch 'john', IGNORECASE         John, johnny, JOHNSON      John, johnny, JOHNSON\nmatch 'john'                     johnny                     johnny\n-- database C: two queries, in this order\nfind 'OHN' anywhere              JOHNSON                    JOHNSON\nfind 'OHN' anywhere, IGNORECASE  John, johnny, JOHNSON      John, johnny, JOHNSON\n"
+  }
+}

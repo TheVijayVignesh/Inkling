@@ -1,0 +1,19 @@
+{
+  "id": "py-boss-cachetools",
+  "language": "py",
+  "sizeTier": "medium",
+  "symbols": [],
+  "run": {
+    "entry": "driver.py"
+  },
+  "license": {
+    "spdx": "MIT",
+    "holder": "Thomas Kemmer",
+    "file": "LICENSE"
+  },
+  "origin": {
+    "url": "https://github.com/tkem/cachetools",
+    "parent": "952e3bbd70de9d0a5d7699621b69219503ddbe6a",
+    "fix": "41e4b1616a292e26ebac3c5f68a8c5d5e43edc68"
+  }
+}
