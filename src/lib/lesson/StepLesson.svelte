@@ -4,6 +4,8 @@
   // (a dropdown on narrow screens) lists every part and jumps to it. A part counts as read once it has filled a good
   // share of the screen for a moment; guesses and self-checks count once answered. The warm-up guess is the one gate:
   // the parts after it stay dimmed until it is answered or skipped. Progress is remembered per lesson in this browser.
+  // On wide screens (1600px of room and up) the lesson reads as a comic strip instead: the parts are panels side by
+  // side, read left to right, three to five at a time as the room grows, with numbered markers above as the outline.
   import { onMount, tick, type Snippet } from 'svelte';
   import { loadStepProgress, saveStepProgress } from './stepProgress';
   import { PaperPanel, InkButton } from '../ui';
@@ -132,7 +134,7 @@
   // svelte-ignore state_referenced_locally
   const resumeAt = saved.done.length && saved.done.length < lesson.steps.length ? Math.min(Math.max(...saved.done) + 1, lesson.steps.length - 1) : -1;
 
-  const partId = (i: number | 'experiment' | 'checks') => `step-${lesson.id}-${i}`;
+  const partId = (i: number | 'experiment' | 'checks' | 'predict') => `step-${lesson.id}-${i}`;
   function focusPart(i: number | 'experiment' | 'checks') {
     const el = document.getElementById(partId(i));
     if (!el) return;
@@ -144,8 +146,54 @@
   let outlineOpen = $state(false);
   function jump(i: number | 'experiment' | 'checks') {
     outlineOpen = false;
-    focusPart(i);
+    if (strip && stripEl) {
+      const el = document.getElementById(partId(i));
+      if (!el) return;
+      stripEl.scrollTo({ left: el.offsetLeft - 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      (el.querySelector('.step-title') as HTMLElement | null)?.focus({ preventScroll: true });
+    } else focusPart(i);
   }
+
+  /** Room for the lesson; from 1600px it reads as a comic strip. */
+  const STRIP_MIN = 1600;
+  let rootW = $state(0);
+  const strip = $derived(rootW >= STRIP_MIN);
+  let stripEl = $state<HTMLElement>();
+  /** The panels fully on screen (by id), and "Panels a–b of n". */
+  let inview = $state(new Set<string>());
+  let panelsText = $state('');
+  function stripSpy() {
+    if (!stripEl) return;
+    const box = stripEl.getBoundingClientRect();
+    const panels = [...stripEl.children] as HTMLElement[];
+    const vis = panels.filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.left >= box.left - 8 && r.right <= box.right + 8;
+    });
+    inview = new Set(vis.map((el) => el.id));
+    const first = panels.indexOf(vis[0]) + 1;
+    panelsText = vis.length ? `Panels ${first}–${first + vis.length - 1} of ${panels.length}` : '';
+    const part = vis.find((el) => el.dataset.part !== undefined);
+    if (part) current = Number(part.dataset.part);
+  }
+  function turn(d: number) {
+    stripEl?.scrollBy({ left: d * stripEl.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  // Arrow keys turn the strip, unless typing in a field or using a control that takes arrows.
+  function turnKey(e: KeyboardEvent) {
+    if (!strip || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    if ((e.target as HTMLElement).closest('input[type=range], [role=radiogroup], [role=tablist]')) return;
+    if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable], .cm-editor')) return;
+    turn(e.key === 'ArrowRight' ? 1 : -1);
+    e.preventDefault();
+  }
+  $effect(() => {
+    if (!strip || !stripEl) return;
+    const ro = new ResizeObserver(() => stripSpy());
+    ro.observe(stripEl);
+    return () => ro.disconnect();
+  });
+  const plain = (t: string) => t.replace(/`/g, '');
 
   // Reading: a part counts once it fills most of itself (or half the screen, for long parts) for 1.2 seconds.
   const DWELL_MS = 1200;
@@ -156,7 +204,10 @@
     for (const e of entries) {
       const i = Number((e.target as HTMLElement).dataset.part);
       const s = steps[i];
-      const enough = e.isIntersecting && e.intersectionRect.height >= Math.min(e.boundingClientRect.height * 0.6, innerHeight * 0.45);
+      const enough =
+        e.isIntersecting &&
+        e.intersectionRect.width >= e.boundingClientRect.width * 0.8 &&
+        e.intersectionRect.height >= Math.min(e.boundingClientRect.height * 0.6, innerHeight * 0.45);
       if (enough && !asks(s) && !gated(i) && !done.has(i)) {
         if (!timers.has(i)) timers.set(i, setTimeout(() => (timers.delete(i), markRead(i)), DWELL_MS));
       } else if (timers.has(i)) {
@@ -185,6 +236,7 @@
   let current = $state(0);
   let frame = 0;
   function spy() {
+    if (strip) return;
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       let at = 0;
@@ -193,6 +245,11 @@
     });
   }
 
+  $effect(() => {
+    void strip;
+    if (resumeAt > 0) tick().then(() => document.getElementById(partId(resumeAt))?.scrollIntoView({ block: 'start', inline: 'start' }));
+  });
+
   onMount(() => {
     if (typeof IntersectionObserver !== 'undefined') {
       io = new IntersectionObserver(onSeen, { threshold: [0, 0.15, 0.3, 0.45, 0.6, 0.8, 1] });
@@ -200,7 +257,6 @@
     }
     addEventListener('scroll', spy, { passive: true });
     spy();
-    if (resumeAt > 0) tick().then(() => document.getElementById(partId(resumeAt))?.scrollIntoView({ block: 'start' }));
     return () => {
       io?.disconnect();
       for (const t of timers.values()) clearTimeout(t);
@@ -209,6 +265,85 @@
     };
   });
 </script>
+
+<svelte:window onkeydown={turnKey} />
+
+{#snippet partContent(s: LessonStep, i: number)}
+    <p class="ptag" aria-hidden="true">
+      <span>{s.kind === 'explain' ? 'How it works' : asks(s) ? 'Not scored' : ''}</span>
+      {#if done.has(i)}<span class="readmark">✓ Read</span>{/if}
+    </p>
+    <h3 class="display step-title" tabindex="-1"><InlineText text={titleOf(s)} /></h3>
+    {#if s.kind === 'guess' || s.kind === 'selfcheck'}
+      {#if s.kind === 'guess'}
+        <p class="prose unscored">Not scored: nobody expects you to know yet. Pick what feels right; the answer explains itself.</p>
+      {:else}
+        <p class="prose unscored">Not scored: a check for yourself. If you miss it, the answer says what to reread.</p>
+      {/if}
+      <GuessStep
+        prompt={s.prompt}
+        code={s.code}
+        choices={s.choices}
+        correct={s.correct}
+        reveal={s.reveal}
+        {lang}
+        initial={guesses[i] ?? null}
+        onguess={(c) => {
+          guesses[i] = c;
+          markRead(i);
+        }}
+      />
+    {:else if s.kind === 'explain'}
+      <p class="prose text"><InlineText text={s.text} /></p>
+      {#if s.code}<StepCode code={s.code} {lang} files={s.files} run={s.run} stdin={s.stdin} label="Example: {s.title}" />{/if}
+    {:else if s.kind === 'watch'}
+      <p class="prose text"><InlineText text={s.text} /></p>
+      {#if lang === 'js' && s.trace}
+        <WatchJs code={s.code ?? lesson.snippet ?? ''} trace={s.trace} />
+      {:else if lang === 'sql'}
+        <WatchSql code={s.code ?? lesson.snippet ?? ''} />
+      {:else if isNative(lang)}
+        <!-- C and C++: the code with its Run (output, diagnostics, stdin); no stepper yet. -->
+        <SnippetView code={s.code ?? lesson.snippet ?? ''} label="Lesson snippet" {lang} runLines={marks[i] ?? []} />
+        <SnippetRun
+          language={lang}
+          snippet={s.code ?? lesson.snippet ?? ''}
+          stdin={s.stdin ?? (s.code === undefined ? lesson.stdin : undefined)}
+          build={s.run ?? (s.code === undefined ? lesson.run : undefined)}
+          online={(l) => (marks[i] = [l])}
+          onran={() => {}}
+        />
+      {:else}
+        <SnippetView code={s.code ?? lesson.snippet ?? ''} label="Lesson snippet" {lang} />
+        <SnippetRun language={lang === 'svelte' ? 'svelte' : 'sql'} snippet={s.code ?? lesson.snippet ?? ''} onran={() => {}} />
+      {/if}
+    {:else if s.kind === 'gotcha'}
+      <p class="prose text big"><InlineText text={s.text} /></p>
+      {#if s.code}<StepCode code={s.code} {lang} run={s.run} stdin={s.stdin} label="Example of the gotcha" />{/if}
+    {:else if s.kind === 'recap'}
+      <ul class="prose recap">
+        {#each s.points as p, j (j)}<li><InlineText text={p} /></li>{/each}
+      </ul>
+      {#if lesson.sources?.length}
+        <div class="sources" data-testid="lesson-sources">
+          <h4 class="display">Learn more</h4>
+          <ul class="prose">
+            {#each lesson.sources as src (src.url)}
+              <li><a href={src.url} target="_blank" rel="noopener noreferrer">{src.title}<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
+      <p class="prose done-note">{doneNote}</p>
+    {/if}
+{/snippet}
+
+{#snippet gateBar()}
+  <div class="gatebar" role="status" data-testid="gate">
+    <span>Answer the warm-up to unlock the rest of the lesson. It isn't scored.</span>
+    <button type="button" class="link" onclick={skipGate} data-testid="gate-skip">Skip the warm-up</button>
+  </div>
+{/snippet}
 
 {#snippet outline()}
   {#each groups as g (g.p)}
@@ -240,7 +375,58 @@
   {/each}
 {/snippet}
 
-<div class="steps" data-testid="lesson-steps">
+<div class="steps" class:strip data-testid="lesson-steps" bind:clientWidth={rootW}>
+  {#if strip}
+  <div class="stoolbar">
+    <nav class="snav" aria-label="Lesson outline">
+      {#each groups as g (g.p)}
+        <div class="sphase" style:--pc={PHASES[g.p].color}>
+          <span class="sphname display">{PHASES[g.p].name}</span>
+          <ol>
+            {#each g.parts as i (i)}
+              <li>
+                <button type="button" class="spip" class:read={done.has(i)} class:inview={inview.has(partId(i))} class:dim={gated(i)} title={plain(titleOf(steps[i]))} onclick={() => jump(i)}>
+                  {i + 1}<span class="visually-hidden">: <InlineText text={titleOf(steps[i])} />{done.has(i) ? ' (read)' : ''}</span>
+                </button>
+              </li>
+            {/each}
+            {#if g.p === 'see' && experiment}<li><button type="button" class="spip" class:inview={inview.has(partId('experiment'))} onclick={() => jump('experiment')}>Try</button></li>{/if}
+            {#if g.p === 'check' && checks}<li><button type="button" class="spip" class:inview={inview.has(partId('checks'))} onclick={() => jump('checks')}>Checks</button></li>{/if}
+          </ol>
+        </div>
+      {/each}
+    </nav>
+    <div class="sturn">
+      <InkButton variant="secondary" size="sm" onclick={() => turn(-1)} aria-label="Previous panels">◀</InkButton>
+      <InkButton size="sm" onclick={() => turn(1)} aria-label="Next panels">▶</InkButton>
+      <span class="count" data-testid="parts-done">{doneCount} of {steps.length} parts read</span>
+      <span class="count" aria-live="polite">{panelsText}</span>
+    </div>
+  </div>
+  {#if resumeAt > 0}<p class="resume prose" data-testid="resume-note">Welcome back: carrying on from part {resumeAt + 1}, {titleOf(steps[resumeAt])}.</p>{/if}
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div class="sstrip" bind:this={stripEl} onscroll={stripSpy} tabindex="0" role="region" aria-label="Lesson panels, left to right">
+    {#each groups as g (g.p)}
+      {#each g.parts as i (i)}
+        {@const s = steps[i]}
+        {#if s.kind === 'watch' && predict && !gated(i)}<div class="spanel extra" id={partId('predict')}>{@render predict()}</div>{/if}
+        <div class="spanel part" class:gated={gated(i)} inert={gated(i)} id={partId(i)} style:--pc={PHASES[g.p].color} use:readable={i}>
+          <PaperPanel level={3} class="step step-{s.kind}" data-testid="step-{s.kind}">
+            {@render partContent(s, i)}
+            {#if i === firstAt && !gateOpen}{@render gateBar()}{/if}
+          </PaperPanel>
+        </div>
+      {/each}
+      {#if g.p === 'see' && experiment}<div class="spanel extra" id={partId('experiment')}>{@render experiment()}</div>{/if}
+      {#if g.p === 'check' && checks}<div class="spanel extra" id={partId('checks')}>{@render checks()}</div>{/if}
+    {/each}
+    {#if finishLabel}
+      <div class="spanel extra finish">
+        {#if done.has(last) && reached >= last}<p class="done-tag">✓ Finished</p>{:else}<InkButton onclick={finishReading} disabled={!gateOpen}>{finishLabel}</InkButton>{/if}
+      </div>
+    {/if}
+  </div>
+  {:else}
   <div class="mobile-outline">
     <details bind:open={outlineOpen}>
       <summary><span class="sum-count">{doneCount} of {steps.length} read</span> · <InlineText text={titleOf(steps[current] ?? steps[0])} /></summary>
@@ -271,81 +457,10 @@
             {#if s.kind === 'watch' && predict && !gated(i)}{@render predict()}{/if}
             <div class="part" class:gated={gated(i)} inert={gated(i)} id={partId(i)} use:readable={i}>
               <PaperPanel level={3} class="step step-{s.kind}" data-testid="step-{s.kind}">
-                <p class="ptag" aria-hidden="true">
-                  <span>{s.kind === 'explain' ? 'How it works' : asks(s) ? 'Not scored' : ''}</span>
-                  {#if done.has(i)}<span class="readmark">✓ Read</span>{/if}
-                </p>
-                <h3 class="display step-title" tabindex="-1"><InlineText text={titleOf(s)} /></h3>
-                {#if s.kind === 'guess' || s.kind === 'selfcheck'}
-                  {#if s.kind === 'guess'}
-                    <p class="prose unscored">Not scored: nobody expects you to know yet. Pick what feels right; the answer explains itself.</p>
-                  {:else}
-                    <p class="prose unscored">Not scored: a check for yourself. If you miss it, the answer says what to reread.</p>
-                  {/if}
-                  <GuessStep
-                    prompt={s.prompt}
-                    code={s.code}
-                    choices={s.choices}
-                    correct={s.correct}
-                    reveal={s.reveal}
-                    {lang}
-                    initial={guesses[i] ?? null}
-                    onguess={(c) => {
-                      guesses[i] = c;
-                      markRead(i);
-                    }}
-                  />
-                {:else if s.kind === 'explain'}
-                  <p class="prose text"><InlineText text={s.text} /></p>
-                  {#if s.code}<StepCode code={s.code} {lang} files={s.files} run={s.run} stdin={s.stdin} label="Example: {s.title}" />{/if}
-                {:else if s.kind === 'watch'}
-                  <p class="prose text"><InlineText text={s.text} /></p>
-                  {#if lang === 'js' && s.trace}
-                    <WatchJs code={s.code ?? lesson.snippet ?? ''} trace={s.trace} />
-                  {:else if lang === 'sql'}
-                    <WatchSql code={s.code ?? lesson.snippet ?? ''} />
-                  {:else if isNative(lang)}
-                    <!-- C and C++: the code with its Run (output, diagnostics, stdin); no stepper yet. -->
-                    <SnippetView code={s.code ?? lesson.snippet ?? ''} label="Lesson snippet" {lang} runLines={marks[i] ?? []} />
-                    <SnippetRun
-                      language={lang}
-                      snippet={s.code ?? lesson.snippet ?? ''}
-                      stdin={s.stdin ?? (s.code === undefined ? lesson.stdin : undefined)}
-                      build={s.run ?? (s.code === undefined ? lesson.run : undefined)}
-                      online={(l) => (marks[i] = [l])}
-                      onran={() => {}}
-                    />
-                  {:else}
-                    <SnippetView code={s.code ?? lesson.snippet ?? ''} label="Lesson snippet" {lang} />
-                    <SnippetRun language={lang === 'svelte' ? 'svelte' : 'sql'} snippet={s.code ?? lesson.snippet ?? ''} onran={() => {}} />
-                  {/if}
-                {:else if s.kind === 'gotcha'}
-                  <p class="prose text big"><InlineText text={s.text} /></p>
-                  {#if s.code}<StepCode code={s.code} {lang} run={s.run} stdin={s.stdin} label="Example of the gotcha" />{/if}
-                {:else if s.kind === 'recap'}
-                  <ul class="prose recap">
-                    {#each s.points as p, j (j)}<li><InlineText text={p} /></li>{/each}
-                  </ul>
-                  {#if lesson.sources?.length}
-                    <div class="sources" data-testid="lesson-sources">
-                      <h4 class="display">Learn more</h4>
-                      <ul class="prose">
-                        {#each lesson.sources as src (src.url)}
-                          <li><a href={src.url} target="_blank" rel="noopener noreferrer">{src.title}<span class="visually-hidden"> (opens in a new tab)</span></a></li>
-                        {/each}
-                      </ul>
-                    </div>
-                  {/if}
-                  <p class="prose done-note">{doneNote}</p>
-                {/if}
+                {@render partContent(s, i)}
               </PaperPanel>
             </div>
-            {#if i === firstAt && !gateOpen}
-              <div class="gatebar" role="status" data-testid="gate">
-                <span>Answer the warm-up to unlock the rest of the lesson. It isn't scored.</span>
-                <button type="button" class="link" onclick={skipGate} data-testid="gate-skip">Skip the warm-up</button>
-              </div>
-            {/if}
+            {#if i === firstAt && !gateOpen}{@render gateBar()}{/if}
           {/each}
           {#if g.p === 'see' && experiment}
             <!-- Optional and never scored, so the warm-up doesn't hold it back. -->
@@ -367,6 +482,7 @@
       {/if}
     </div>
   </div>
+  {/if}
 </div>
 
 <style>
@@ -377,7 +493,7 @@
   }
   .layout {
     display: grid;
-    grid-template-columns: 250px minmax(0, 1fr);
+    grid-template-columns: 250px minmax(0, 960px);
     gap: 22px;
     align-items: start;
   }
@@ -640,6 +756,130 @@
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
     padding: 4px 10px;
+  }
+
+  /* Comic strip */
+  .steps.strip {
+    container: lesson / inline-size;
+  }
+  .stoolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    align-items: flex-end;
+    justify-content: space-between;
+    color: var(--ink);
+    background: var(--panel);
+    border: var(--border-thin) solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-small);
+    padding: 8px 12px;
+  }
+  .snav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    align-items: flex-end;
+  }
+  .sphase {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sphname {
+    align-self: flex-start;
+    font-size: 14px;
+    color: var(--on-fill);
+    background: var(--pc);
+    border: 2px solid var(--line);
+    padding: 0 6px;
+  }
+  .sphase ol {
+    display: flex;
+    gap: 4px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .spip {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 7px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: 15px;
+    cursor: pointer;
+  }
+  .spip.read {
+    color: var(--on-fill);
+    background: var(--read);
+  }
+  .spip.inview {
+    outline: 3px solid var(--boss);
+    outline-offset: 1px;
+  }
+  .spip.dim {
+    opacity: 0.45;
+  }
+  .sturn {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .sstrip {
+    --k: 3;
+    position: relative;
+    display: flex;
+    gap: 20px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    padding: 4px 8px 16px 2px;
+    scrollbar-width: thin;
+  }
+  .sstrip:focus-visible {
+    outline: 3px solid var(--ink);
+  }
+  @container lesson (min-width: 2200px) {
+    .sstrip {
+      --k: 4;
+    }
+  }
+  @container lesson (min-width: 2900px) {
+    .sstrip {
+      --k: 5;
+    }
+  }
+  /* Equal-height panels, like a strip; a long one scrolls inside. */
+  .spanel {
+    flex: 0 0 calc((100% - (var(--k) - 1) * 20px) / var(--k));
+    min-width: 0;
+    height: clamp(520px, calc(100vh - 220px), 1100px);
+    overflow-y: auto;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 0 6px 6px 0;
+  }
+  .spanel.part > :global(*) {
+    flex: 1;
+    border-top: 12px solid var(--pc);
+  }
+  .spanel.part.gated {
+    opacity: 0.35;
+    filter: grayscale(0.6);
+  }
+  .spanel.finish {
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .strip .gatebar {
+    margin-top: 12px;
   }
 
   @media (max-width: 860px) {

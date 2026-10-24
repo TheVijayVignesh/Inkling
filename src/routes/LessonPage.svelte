@@ -244,8 +244,10 @@
     flex-direction: column;
     gap: 22px;
   }
+  /* Step lessons use the screen: a comic strip from 1600px of room (see StepLesson). */
   main.wide {
-    max-width: 1180px;
+    max-width: 2800px;
+    padding-inline: clamp(16px, 2vw, 56px);
   }
   .box {
     background: var(--panel);

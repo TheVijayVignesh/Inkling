@@ -41,7 +41,7 @@
 
 <style>
   main {
-    max-width: 1180px;
+    max-width: 2800px;
     margin: 0 auto;
     padding: 20px 16px 48px;
     display: flex;

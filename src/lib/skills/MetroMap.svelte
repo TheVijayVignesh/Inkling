@@ -86,6 +86,7 @@
     if (!linesEl || !svgEl) return;
     if (!selected) return void (svgEl.innerHTML = '');
     const box = linesEl.getBoundingClientRect();
+    const stepW = linesEl.querySelector('.station')?.getBoundingClientRect().width || 108;
     const at = (id: string) => {
       const d = linesEl!.querySelector(`[data-sid="${CSS.escape(id)}"] .ring`);
       if (!d) return null;
@@ -106,7 +107,7 @@
       let d: string;
       if (Math.abs(a.y - b.y) < 2) {
         const dir = Math.sign(b.x - a.x);
-        const steps = Math.abs(b.x - a.x) / 108;
+        const steps = Math.abs(b.x - a.x) / stepW;
         const tilt = 62 - Math.min(44, (steps - 1) * 14);
         const s = edge(a, -90 + dir * tilt);
         const t = edge(b, -90 - dir * tilt);
@@ -242,7 +243,9 @@
 {/if}
 
 <style>
+  /* Stations spread out to use the width: one eighth of the map each, between 108px and 330px. */
   .metro {
+    container: metro / inline-size;
     --link-in: var(--keyword);
     --link-out: var(--boss);
     display: flex;
@@ -351,6 +354,7 @@
   }
   /* A lane above each line's stations keeps the arches clear of the line's label. */
   .stations {
+    --step: clamp(108px, calc((100cqw - 40px) / 8), 330px);
     position: relative;
     display: flex;
     list-style: none;
@@ -361,15 +365,15 @@
   .stations::before {
     content: '';
     position: absolute;
-    left: 54px;
-    right: 54px;
+    left: calc(var(--step) / 2);
+    right: calc(var(--step) / 2);
     top: 57px;
     height: 12px;
     background: var(--ink);
     border-radius: 6px;
   }
   .station {
-    width: 108px;
+    width: var(--step);
     display: flex;
     justify-content: center;
   }

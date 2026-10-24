@@ -89,10 +89,12 @@
     const run = runLines;
     untrack(() => {
       if (!view) return;
-      // Keep the marked line in view only while the snippet is on screen: lessons render every part at once, and
-      // scrolling to an off-screen snippet would pull the whole page there.
+      // Keep the marked line in view only while the snippet is on screen: lessons render every part at once (down the
+      // page, or side by side in the comic strip), and scrolling to an off-screen snippet would pull the lesson there.
       const box = host.getBoundingClientRect();
-      const onScreen = box.bottom > 0 && box.top < innerHeight;
+      const strip = host.closest('.sstrip')?.getBoundingClientRect();
+      const onScreen =
+        box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth && (!strip || (box.right > strip.left && box.left < strip.right));
       const first = onScreen ? run.find((l) => l >= 1 && l <= view!.state.doc.lines) : undefined;
       view.dispatch({
         effects: [
