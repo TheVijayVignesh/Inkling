@@ -57,6 +57,7 @@ describe('answer-seeking requests are refused without a call', () => {
       'Is the bug in list.c?',
       'is it in vector.hpp',
       'Is the answer in main.cpp?',
+      'Is the bug in parser.py?',
       'Was the problem in util.h?',
       'Is it B?',
       'Am I right?',

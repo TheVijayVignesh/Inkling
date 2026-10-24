@@ -33,6 +33,13 @@ describe('tracks', () => {
     expect(trackOf('rust-s1-a')).toBe('js');
   });
 
+  it('routes py- ids to Python; "pyx-" and "python-" are not tracks', () => {
+    expect(trackOf('py-s1-values-a')).toBe('py');
+    expect(trackOf('py-boss-rich-01')).toBe('py');
+    expect(trackOf('pyx-s1-a')).toBe('js');
+    expect(trackOf('python-s1-a')).toBe('js');
+  });
+
   it('lessons and steps may carry the build run of a C or C++ example (std, exit, stdout, diagnostics); a malformed run is rejected', () => {
     const lesson = (run: unknown, stepRun: unknown = undefined) => ({
       id: 'c-lesson-a', conceptId: 'c-a', mentalModel: 'm', snippet: 's', gotcha: 'g', questionIds: [], run,
@@ -50,11 +57,26 @@ describe('tracks', () => {
     expect(validatePack({ ...base, language: 'c' }).language).toBe('c');
     const cpp = validatePack({ ...base, language: 'cpp', chapters: [{ stage: 1, n: 0, title: 't', blurb: 'b', needs: { language: 'c', upTo: 3 } }] });
     expect(cpp.chapters?.[0].needs).toEqual({ language: 'c', upTo: 3 });
-    expect(() => validatePack({ ...base, language: 'c++' })).toThrow(/pack\.language: 'js' \| 'svelte' \| 'sql' \| 'c' \| 'cpp'/);
+    expect(() => validatePack({ ...base, language: 'c++' })).toThrow(/pack\.language: 'js' \| 'svelte' \| 'sql' \| 'c' \| 'cpp' \| 'py'/);
     expect(() => validatePack({ ...base, language: 'c', concepts: [{ id: 'c-a', language: 'rust', title: 't', prerequisites: [], stage: 1 }] })).toThrow(ContentError);
     const repo = { id: 'c-r', language: 'c', sizeTier: 'file', files: { 'main.c': 'int main(void) { return 0; }' }, symbolIndex: { files: {}, defs: {} } };
     expect(validateRepo(repo).language).toBe('c');
     expect(validateRepo({ ...repo, id: 'cpp-r', language: 'cpp' }).language).toBe('cpp');
+  });
+
+  it('Python: packs and repos validate; repo.run needs a .py entry of the repo and only py repos have one; build stays c/cpp', () => {
+    expect(validatePack({ language: 'py', concepts: [], lessons: [], questions: [], issues: [], repoIds: [] }).language).toBe('py');
+    const repo = { id: 'py-r', language: 'py', sizeTier: 'small', files: { 'main.py': 'print(1)', 'util.py': '', 'README.md': 'x' }, symbolIndex: { files: {}, defs: {} } };
+    expect(validateRepo({ ...repo, run: { entry: 'main.py', args: ['a'] } }).run).toEqual({ entry: 'main.py', args: ['a'] });
+    expect(() => validateRepo({ ...repo, run: { entry: 'nope.py' } })).toThrow(/not in repo\.files/);
+    expect(() => validateRepo({ ...repo, run: { entry: 'README.md' } })).toThrow(/not a \.py file/);
+    expect(() => validateRepo({ ...repo, run: { entry: 'main.py', args: [1] } })).toThrow(/args/);
+    expect(() => validateRepo({ ...repo, run: {} })).toThrow(/entry/);
+    expect(() => validateRepo({ ...repo, build: { entries: ['main.py'] } })).toThrow(/only C and C\+\+/);
+    expect(() => validateRepo({ ...repo, id: 'c-r', language: 'c', files: { 'main.c': 'int main(void){return 0;}' }, run: { entry: 'main.c' } })).toThrow(/only Python/);
+    // A recorded Python run of an example keeps its traceback.
+    const lesson = { id: 'py-lesson-a', conceptId: 'py-a', mentalModel: 'm', snippet: 's', gotcha: 'g', questionIds: [], run: { std: 'python3.14', exit: 1, stdout: '', stderr: 'Traceback' }, steps: [] };
+    expect(() => validatePack({ language: 'py', concepts: [{ id: 'py-a', language: 'py', title: 'A', prerequisites: [], stage: 1 }], lessons: [lesson], questions: [], issues: [], repoIds: [] })).not.toThrow();
   });
 
   it('the schema accepts sql packs and repos with console metadata, and checks it', () => {

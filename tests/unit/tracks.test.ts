@@ -1,12 +1,12 @@
 // The track table (TRACK_META) and the id routing that depends on it (step E1 of the C and C++ engine plan).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { codeLineLimit, isCurriculumId, isLanguage, isListed, isNative, LANGUAGES, LISTED_LANGUAGES, TRACK_META, type Language } from '../../src/lib/types';
+import { codeLineLimit, isCurriculumId, isLanguage, hasRuntime, isListed, isNative, isPython, LANGUAGES, LISTED_LANGUAGES, TRACK_META, type Language } from '../../src/lib/types';
 import { TRACK_BLURBS, TRACK_LABELS, trackOf } from '../../src/lib/track.svelte';
 
 describe('TRACK_META', () => {
   it('has one row per language with unique ids, names and fence tags, and no hyphen in an id', () => {
-    expect(LANGUAGES).toEqual(['js', 'svelte', 'sql', 'c', 'cpp']);
+    expect(LANGUAGES).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py']);
     expect(Object.keys(TRACK_META).sort()).toEqual([...LANGUAGES].sort());
     expect(new Set(LANGUAGES).size).toBe(LANGUAGES.length);
     expect(new Set(LANGUAGES.map((l) => TRACK_META[l].fence)).size).toBe(LANGUAGES.length);
@@ -30,21 +30,29 @@ describe('TRACK_META', () => {
     expect(TRACK_META.c.exts).toEqual(['.c', '.h']);
     expect(TRACK_META.cpp.exts).toEqual(expect.arrayContaining(['.cpp', '.hpp']));
     for (const l of LANGUAGES) expect(TRACK_META[l].exts).toContain(TRACK_META[l].ext);
-    expect(LANGUAGES.map(codeLineLimit)).toEqual([14, 14, 14, 20, 20]);
+    expect(LANGUAGES.map(codeLineLimit)).toEqual([14, 14, 14, 20, 20, 14]);
     expect(LANGUAGES.filter(isNative)).toEqual(['c', 'cpp']);
-    expect(LANGUAGES.filter((l) => TRACK_META[l].kind !== 'native').every((l) => TRACK_META[l].std === undefined)).toBe(true);
+    expect(LANGUAGES.filter((l) => !isNative(l)).every((l) => TRACK_META[l].std === undefined)).toBe(true);
   });
 
-  it('all five tracks are listed, in display order', () => {
+  it('Python is its own kind: python fence, .py, main.py, 14-line cap, a downloadable runtime but not native, no std', () => {
+    expect(TRACK_META.py).toEqual({ name: 'Python', kind: 'py', fence: 'python', ext: '.py', exts: ['.py'], entry: 'main.py', codeCap: 14, listed: false });
+    expect(LANGUAGES.filter(isPython)).toEqual(['py']);
+    expect(isNative('py')).toBe(false);
+    expect(LANGUAGES.filter(hasRuntime)).toEqual(['c', 'cpp', 'py']);
+  });
+
+  it('the five tracks are listed in display order; Python stays unlisted until it is verified', () => {
     expect(LANGUAGES.filter(isListed)).toEqual(['js', 'svelte', 'sql', 'c', 'cpp']);
     expect(LISTED_LANGUAGES).toEqual(['js', 'svelte', 'sql', 'c', 'cpp']);
     expect(isListed('c') && isListed('cpp')).toBe(true);
+    expect(isListed('py')).toBe(false);
   });
 
   it('isLanguage and isCurriculumId follow LANGUAGES', () => {
-    expect(['js', 'svelte', 'sql', 'c', 'cpp'].every(isLanguage)).toBe(true);
+    expect(['js', 'svelte', 'sql', 'c', 'cpp', 'py'].every(isLanguage)).toBe(true);
     expect([undefined, null, 'c++', 'rust', 'C', 3].some(isLanguage)).toBe(false);
-    for (const id of ['js-s1-a', 'svelte-boss-x', 'sql-s2-y', 'c-s1-pointers-a', 'cpp-s1-raii-a']) expect(isCurriculumId(id), id).toBe(true);
+    for (const id of ['js-s1-a', 'svelte-boss-x', 'sql-s2-y', 'c-s1-pointers-a', 'cpp-s1-raii-a', 'py-s1-values-a', 'py-boss-x-01']) expect(isCurriculumId(id), id).toBe(true);
     for (const id of ['q-closures-predict', 'lesson-js-closures', 'cpu-x', 'rust-s1-a']) expect(isCurriculumId(id), id).toBe(false);
   });
 

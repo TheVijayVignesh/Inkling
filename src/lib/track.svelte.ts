@@ -1,15 +1,16 @@
 // Tracks (M9): JavaScript, Svelte and SQL, each its own pack, stages, XP and level. The active track is the one the
 // home page, stage and skill pages show; pages about one item (lesson, question, repo, boss) use that item's track,
-// read from its id prefix (every curriculum id starts with its track: js-…, svelte-…, sql-…, c-…, cpp-…).
+// read from its id prefix (every curriculum id starts with its track: js-…, svelte-…, sql-…, c-…, cpp-…, py-…).
 import { isLanguage, isListed, type Language } from './types';
 
-export const TRACK_LABELS: Record<Language, string> = { js: 'JavaScript', svelte: 'Svelte', sql: 'SQL', c: 'C', cpp: 'C++' };
+export const TRACK_LABELS: Record<Language, string> = { js: 'JavaScript', svelte: 'Svelte', sql: 'SQL', c: 'C', cpp: 'C++', py: 'Python' };
 export const TRACK_BLURBS: Record<Language, string> = {
   js: 'Read and debug modern JavaScript: values, closures, async code and real repos.',
   svelte: 'Svelte 5 components and SvelteKit 3 apps. Builds on JavaScript.',
   sql: 'PostgreSQL schemas, queries and the application code that calls them.',
   c: 'Read and debug C: memory, pointers, strings and real open-source repos.',
   cpp: 'Read and debug modern C++: ownership, templates, the standard library and real repos. Builds on C.',
+  py: 'Read and debug modern Python: values, functions, classes, the standard library and real repos.',
 };
 
 const KEY = 'inkling-track';

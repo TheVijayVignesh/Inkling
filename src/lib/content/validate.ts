@@ -69,10 +69,10 @@ function checkChapter(c: unknown, at: string, out: string[]): c is Chapter {
   return out.length === n;
 }
 
-/** A C / C++ build run (`BuildRun`): { std, exit: number | null, stdout?, diagnostics?: { line, col, severity, message }[] }. */
+/** A C / C++ / Python run (`BuildRun`): { std, exit: number | null, stdout?, stderr?, diagnostics?: { line, col, severity, message }[] }. */
 function checkRun(r: unknown, at: string, out: string[]) {
   if (r === undefined) return;
-  if (!isObj(r) || !isStr(r.std) || !(r.exit === null || Number.isInteger(r.exit)) || (r.stdout !== undefined && !isStr(r.stdout))) return void out.push(`${at}: { std, exit (number | null), stdout? }`);
+  if (!isObj(r) || !isStr(r.std) || !(r.exit === null || Number.isInteger(r.exit)) || (r.stdout !== undefined && !isStr(r.stdout)) || (r.stderr !== undefined && !isStr(r.stderr))) return void out.push(`${at}: { std, exit (number | null), stdout?, stderr? }`);
   if (r.diagnostics !== undefined && !(Array.isArray(r.diagnostics) && r.diagnostics.every((d) => isObj(d) && Number.isInteger(d.line) && isStr(d.severity) && isStr(d.message))))
     out.push(`${at}.diagnostics: { line, col, severity, message }[]`);
 }
@@ -91,6 +91,16 @@ function checkBuild(b: unknown, language: unknown, files: unknown, out: string[]
   if (b.std !== undefined && !(isStr(b.std) && isCStd(b.std) && langOfStd(b.std) === language)) out.push(`${at}.std: a ${language === 'c' ? 'C' : 'C++'} standard (${(language === 'c' ? C_STDS : CPP_STDS).join(', ')})`);
   if (b.defines !== undefined && !(isStrArr(b.defines) && b.defines.every((d) => DEFINE.test(d)))) out.push(`${at}.defines: NAME or NAME=value strings`);
   if (b.library !== undefined && !(isStrArr(b.library) && b.library.every(have))) out.push(`${at}.library: paths of repo files`);
+}
+
+/** `repo.run` (Python): an entry that is a `.py` file of the repo, and optional `sys.argv[1:]`. */
+function checkRepoRun(r: unknown, language: unknown, files: unknown, out: string[]) {
+  const at = 'repo.run';
+  if (language !== 'py') return void out.push(`${at}: only Python repos have a run entry`);
+  if (!isObj(r) || !isStr(r.entry)) return void out.push(`${at}.entry: a .py file of the repo required`);
+  if (!(isObj(files) && r.entry in files)) out.push(`${at}.entry: ${r.entry} is not in repo.files`);
+  else if (!/\.py$/i.test(r.entry)) out.push(`${at}.entry: ${r.entry} is not a .py file`);
+  if (r.args !== undefined && !isStrArr(r.args)) out.push(`${at}.args: string[]`);
 }
 
 function checkStep(st: unknown, at: string, out: string[]) {
@@ -396,6 +406,7 @@ export function validateRepo(raw: unknown, expectedId?: string): Repo {
   if (raw.transpiled !== undefined && !(isObj(raw.transpiled) && Object.values(raw.transpiled).every(isStr)))
     out.push('repo.transpiled: Record<path, string>');
   if (raw.build !== undefined) checkBuild(raw.build, raw.language, files, out);
+  if (raw.run !== undefined) checkRepoRun(raw.run, raw.language, files, out);
   if (out.length) throw new ContentError(out);
   return raw as unknown as Repo;
 }

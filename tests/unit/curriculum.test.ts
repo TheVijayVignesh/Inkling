@@ -9,7 +9,7 @@ import { computeProgress, stageOverview, type AttemptInput } from '../../src/lib
 import { gradeAnswer } from '../../src/lib/grading/graders';
 import { BOSS_ART } from '../../src/lib/boss/art';
 import { enclosingSymbols } from '../../src/lib/ide/symbols';
-import { LANGUAGES, isNative, type ContentPack, type Language, type Question, type Repo } from '../../src/lib/types';
+import { LANGUAGES, hasRuntime, isNative, type ContentPack, type Language, type Question, type Repo } from '../../src/lib/types';
 
 const read = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
 const T0 = Date.UTC(2026, 9, 1, 9);
@@ -28,8 +28,9 @@ const SHAPE: Partial<Record<Language, { counts: number[]; stages: number[]; s3: 
 
 const PUBLISHED = LANGUAGES.filter((l) => existsSync(`public/content/${l}/pack.json`));
 
-it('all five tracks are published, each from its staging pack', () => {
-  expect(PUBLISHED).toEqual(['js', 'svelte', 'sql', 'c', 'cpp']);
+// Python (py) has no published pack yet: PUBLISHED is computed from disk and a py row joins SHAPE with the pack.
+it('the five listed tracks are published, each from its staging pack', () => {
+  expect(PUBLISHED.filter((l) => l !== 'py')).toEqual(['js', 'svelte', 'sql', 'c', 'cpp']);
   expect(PUBLISHED.every((l) => existsSync(`content/${l}/pack.json`))).toBe(true);
 });
 
@@ -40,11 +41,11 @@ describe.each(PUBLISHED)('published %s curriculum', (track) => {
 
   it('matches the audited staging pack (C and C++: plus the recorded predict outputs) and has the agreed shape', () => {
     const staged = read(`content/${track}/pack.json`);
-    // Publishing a C or C++ pack adds each predict question's recorded output (src/keys.json) as expectedOutput.
+    // Publishing a C, C++ or Python pack adds each predict question's recorded output (src/keys.json) as expectedOutput.
     const published = JSON.parse(JSON.stringify(read(`public/content/${track}/pack.json`)));
-    if (isNative(track)) for (const q of published.questions) if (q.type === 'predict_output') delete q.expectedOutput;
+    if (hasRuntime(track)) for (const q of published.questions) if (q.type === 'predict_output') delete q.expectedOutput;
     expect(staged).toEqual(published);
-    if (isNative(track)) for (const q of pack.questions.filter((x) => x.type === 'predict_output')) expect(q.expectedOutput, q.id).toBeTypeOf('string');
+    if (hasRuntime(track)) for (const q of pack.questions.filter((x) => x.type === 'predict_output')) expect(q.expectedOutput, q.id).toBeTypeOf('string');
     expect(pack.language).toBe(track);
     expect(pack.lessons.length).toBe(pack.concepts.length);
     if (shape) {
@@ -106,7 +107,16 @@ describe.each(PUBLISHED)('published %s curriculum', (track) => {
       if (isNative(track)) {
         expect(r.build?.entries.length, `${r.id} build`).toBeGreaterThan(0);
         for (const e of r.build!.entries) expect(r.files[e], `${r.id} ${e}`).toBeTypeOf('string');
-      } else expect(r.build, r.id).toBeUndefined();
+        expect(r.run, r.id).toBeUndefined();
+      } else if (track === 'py') {
+        // Python: every repo says what the console runs (entry is a .py file of the repo); no `build`.
+        expect(r.run?.entry, `${r.id} run`).toMatch(/\.py$/);
+        expect(r.files[r.run!.entry], `${r.id} ${r.run!.entry}`).toBeTypeOf('string');
+        expect(r.build, r.id).toBeUndefined();
+      } else {
+        expect(r.build, r.id).toBeUndefined();
+        expect(r.run, r.id).toBeUndefined();
+      }
       for (const f of r.setup ?? []) expect(r.files[f], `${r.id} ${f}`).toBeTypeOf('string');
       if (r.packages) {
         const modules = read(`public/content/${track}/vendor/${r.id}.json`).modules as Record<string, string>;

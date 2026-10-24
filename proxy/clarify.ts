@@ -40,7 +40,7 @@ const SEEKING = [
   /\b(what|which)(?:'s| is| are| was)? (?:the )?(?:correct |right |real )?(answer|solution|option|choice|output|bug|culprit|root cause)\b/i,
   /\b(?:which|what) (line|lines|file|function|option|choice)\b.{0,40}\b(answer|bug|wrong|broken|cause|causes|caused|correct|right|faulty|fix)/i,
   /\b(?:tell|give|show|reveal) me (?:the |a )?(answer|solution|fix|output|bug|line|location)\b/i,
-  /\b(?:is|was|are) (?:it|the (?:answer|bug|problem|cause|output|issue)) (?:in |on |at |line |option |choice |caused by )?(?:line\b|option\b|choice\b|[a-d]\b|src\/|\S+\.(?:js|ts|svelte|sql|c|h|cc|cpp|hpp)\b|\d)/i,
+  /\b(?:is|was|are) (?:it|the (?:answer|bug|problem|cause|output|issue)) (?:in |on |at |line |option |choice |caused by )?(?:line\b|option\b|choice\b|[a-d]\b|src\/|\S+\.(?:js|ts|svelte|sql|c|h|cc|cpp|hpp|py)\b|\d)/i,
   /\b(?:am i|is my (?:answer|guess|trace|pin)|is (?:this|that)(?: answer| guess)?) (?:right|correct|wrong)\b/i,
   /\bwhere(?:'s| is) the (bug|problem|mistake|error|issue)\b/i,
   /\b(just|simply) (?:tell|give|show)\b/i,

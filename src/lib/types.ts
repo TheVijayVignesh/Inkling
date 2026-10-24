@@ -1,10 +1,10 @@
 // Content and progress schema. Source: Spec v1 §4, plus SymbolIndex (agreed 2026-10-12).
 
-export type Language = 'js' | 'svelte' | 'sql' | 'c' | 'cpp';
-export const LANGUAGES: readonly Language[] = ['js', 'svelte', 'sql', 'c', 'cpp'];
+export type Language = 'js' | 'svelte' | 'sql' | 'c' | 'cpp' | 'py';
+export const LANGUAGES: readonly Language[] = ['js', 'svelte', 'sql', 'c', 'cpp', 'py'];
 
-/** Which runner family a track uses: the browser JS sandbox, the Svelte compiler, PGlite, or the C/C++ toolchain. */
-export type TrackKind = 'js' | 'svelte' | 'sql' | 'native';
+/** Which runner family a track uses: the browser JS sandbox, the Svelte compiler, PGlite, the C/C++ toolchain, or Pyodide (Python). */
+export type TrackKind = 'js' | 'svelte' | 'sql' | 'native' | 'py';
 export interface TrackMeta {
   /** Display name (matches TRACK_LABELS in track.svelte.ts). */
   name: string;
@@ -31,15 +31,20 @@ export const TRACK_META: Record<Language, TrackMeta> = {
   cpp: {
     name: 'C++', kind: 'native', fence: 'cpp', ext: '.cpp', exts: ['.cpp', '.cc', '.cxx', '.hpp', '.hh', '.ipp'], entry: 'main.cpp', codeCap: 20, std: 'c++23', listed: true,
   },
+  // Python (Pyodide, CPython 3.14 on WebAssembly): interpreted, no compile step and no standard, but a downloadable runtime like the native tracks.
+  py: { name: 'Python', kind: 'py', fence: 'python', ext: '.py', exts: ['.py'], entry: 'main.py', codeCap: 14, listed: false },
 };
 export const isLanguage = (v: unknown): v is Language => typeof v === 'string' && (LANGUAGES as readonly string[]).includes(v);
-/** An id named like the curriculum's (`js-…`, `svelte-…`, `sql-…`, `c-…`, `cpp-…`): every curriculum id starts with its track. */
+/** An id named like the curriculum's (`js-…`, `svelte-…`, `sql-…`, `c-…`, `cpp-…`, `py-…`): every curriculum id starts with its track. */
 export const isCurriculumId = (id: string) => isLanguage(id.split('-')[0]);
 export const isNative = (l: Language) => TRACK_META[l].kind === 'native';
+export const isPython = (l: Language) => TRACK_META[l].kind === 'py';
+/** The track runs on a downloadable runtime that may be absent (clang for C/C++, Pyodide for Python): predict_output keys are graded by a real run, with the recorded output as the fallback. */
+export const hasRuntime = (l: Language) => isNative(l) || isPython(l);
 export const isListed = (l: Language) => TRACK_META[l].listed;
 /** Tracks the app shows, in display order. */
 export const LISTED_LANGUAGES: readonly Language[] = LANGUAGES.filter(isListed);
-/** Code-line cap per lesson part for a track (14 for JavaScript, Svelte and SQL; 20 for C and C++). */
+/** Code-line cap per lesson part for a track (14 for JavaScript, Svelte, SQL and Python; 20 for C and C++). */
 export const codeLineLimit = (l: Language) => TRACK_META[l].codeCap;
 export type Stage = 1 | 2 | 3 | 4;
 export type LineRange = [start: number, end: number]; // 1-based, inclusive
@@ -87,9 +92,12 @@ export interface JsTrace {
  * example does not compile on purpose). Lets the lesson show the expected result while the runner is unavailable.
  */
 export interface BuildRun {
+  /** The language standard (`c17`, `c++23`); for Python the runtime (`python3.14`). */
   std: string;
   exit: number | null;
   stdout?: string;
+  /** Python: the traceback (or other stderr) of the recorded run. */
+  stderr?: string;
   diagnostics?: { line: number; col: number; severity: 'error' | 'warning' | 'note'; message: string }[];
 }
 
@@ -293,6 +301,16 @@ export interface Repo {
   transpiled?: Record<string, string>;
   /** (+) C and C++: how the console builds the repo (E6). */
   build?: RepoBuild;
+  /** (+) Python: how the console runs the repo (the analogue of `build`): the entry script, run as `__main__`, and its `sys.argv[1:]`. */
+  run?: RepoRun;
+}
+
+/** (+) Python repos: what "Run" executes. */
+export interface RepoRun {
+  /** The script to run as `__main__`, a `.py` file in the repo's files. */
+  entry: string;
+  /** `sys.argv[1:]`. */
+  args?: string[];
 }
 
 /** (+) C and C++ repos: what "Build and run" compiles. */
