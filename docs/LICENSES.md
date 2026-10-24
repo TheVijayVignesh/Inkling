@@ -76,3 +76,15 @@ Each boss ships a snapshot of an upstream repository at the parent of a bug-fix 
 | `cpp-boss-inipp` | mcmtroffaes/inipp | `91577b5` | MIT | Matthias C. M. Troffaes | `LICENSE.txt` |
 
 The only upstream files changed in a snapshot are two include lines in mapbox/variant's `variant.hpp` and the two trim helpers in inipp's `inipp.h` (so they build in the in-app runner); each is recorded in the boss's `SOURCE.md`. Snapshots add an Inkling-written `driver.c` / `driver.cpp` (the app's own code, not upstream's).
+
+## Boss repositories (Python)
+
+Each boss ships a snapshot of an upstream pure-Python repository at the parent of a bug-fix commit, as content in `content/py/repos/<id>/files/` (not as a dependency). The upstream licence file travels with the snapshot, and `boss.json` and `repo.json` record it. Checked against the files of each snapshot on 2026-10-27; details are in each boss's `SOURCE.md`.
+
+| Boss repo | Upstream | Commit (parent of fix) | License | Holder | Licence file in the snapshot | Upstream files shipped |
+|---|---|---|---|---|---|---|
+| `py-boss-dotenv` | theskumar/python-dotenv | `49515af` | BSD-3-Clause | Saurabh Kumar (python-dotenv), Ted Tieken (django-dotenv-rw), Jacob Kaplan-Moss (django-dotenv) | `LICENSE` | `src/dotenv/{__init__,main,parser,variables,version}.py`, `README.md` |
+| `py-boss-tinydb` | msiemens/tinydb | `18d73a1` | MIT | Markus Siemens | `LICENSE` | `tinydb/{__init__,database,middlewares,operations,queries,storages,table,utils,version}.py`, `README.rst` |
+| `py-boss-cachetools` | tkem/cachetools | `952e3bb` | MIT | Thomas Kemmer | `LICENSE` | `src/cachetools/{__init__,_cached,_cachedmethod,_descriptor,func,keys}.py`, `README.rst` |
+
+No upstream file is changed in any Python snapshot. Each adds an Inkling-written `driver.py` (the app's own code, not upstream's).
