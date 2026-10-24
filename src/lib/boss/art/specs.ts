@@ -85,3 +85,8 @@ export const ABACUS = standard('bracket-abacus', 'The Bracket Peeler');
 export const PROOFREADER = standard('blind-eye-proofreader', 'The Blind-Eye Proofreader');
 export const ATTENDANT = standard('cloakroom-attendant', 'The Cloakroom Attendant');
 export const CONJURER = standard('trunk-conjurer', 'The Trunk Conjurer');
+
+// The Python bosses.
+export const COMMENT_CLERK = standard('comment-clerk', 'The Comment Clerk');
+export const CARD_ARCHIVIST = standard('card-archivist', 'The Card Archivist');
+export const NESTING_BUTLER = standard('nesting-butler', 'The Nesting Butler');

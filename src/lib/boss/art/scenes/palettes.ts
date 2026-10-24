@@ -103,3 +103,18 @@ export const STAGE = {
   light: { wall: '#e4d9ef', line: '#33204a', curtain: '#8a3f6b', glow: '#ffe08a', trunk: '#9a6b34', brass: '#cfa03a', floor: '#b79a73' },
   dark: { wall: '#150c1f', line: '#05020a', curtain: '#4a1f3a', glow: '#ffc24a', trunk: '#4d3517', brass: '#a07a28', floor: '#21160f' },
 }
+// "The Left-Luggage Room" (Comment Clerk): railway slate-blue and tag-paper buff.
+export const LUGGAGE = {
+  light: { wall: '#dfe4e6', line: '#27323a', locker: '#6b7f8a', lockerB: '#8a9a8f', tag: '#f0e3b4', string: '#8a5a2b', brass: '#cfa03a', pencil: '#6b6b6b', floor: '#bfb59a' },
+  dark: { wall: '#12171b', line: '#05080a', locker: '#2f3b44', lockerB: '#3a463f', tag: '#a9a07c', string: '#4d3217', brass: '#a07a28', pencil: '#8a8a8a', floor: '#1f1c14' },
+}
+// "The Card-Catalogue Hall" (Card Archivist): oak drawers and cream cards in a green-lit hall.
+export const CARDS = {
+  light: { wall: '#e4e9dc', line: '#26332b', oak: '#a47a46', oakB: '#8a6535', card: '#f6efd8', brass: '#cfa03a', lamp: '#d9c27a', ladder: '#7a5a30', floor: '#c8bb94' },
+  dark: { wall: '#121a15', line: '#050806', oak: '#4d3a1f', oakB: '#3d2d17', card: '#a99f84', brass: '#a07a28', lamp: '#8a7a3a', ladder: '#3d2d17', floor: '#221e14' },
+}
+// "The Doorman's Hall" (Nesting Butler): receding arches in plum and brass.
+export const HALL = {
+  light: { wall: '#eadfe3', line: '#3a2a38', arch: '#a8899a', archB: '#c0a5b0', brass: '#cfa03a', hook: '#8a5a2b', coat: '#5a6180', tag: '#f3e2c0', carpet: '#8c4a55', floor: '#cdb8a8' },
+  dark: { wall: '#1d1219', line: '#09050a', arch: '#4a3743', archB: '#3a2b36', brass: '#a07a28', hook: '#4d3217', coat: '#2c3045', tag: '#a99c80', carpet: '#4a2229', floor: '#261a18' },
+}

@@ -1,6 +1,7 @@
 {
   "id": "py-boss-cachetools-01",
   "repoId": "py-boss-cachetools",
+  "art": "nesting-butler",
   "title": "The Layer That Cleared the Wrong Cache",
   "text": "We put a second memoizing layer, with its own cache, in front of a function that already has one: `inner = cached(inner_cache, info=True)(square)` and then `outer = cached(outer_cache, info=True)(inner)`. Calls work, the results are right, and `outer_cache` really does fill up. But the outer layer reports on and clears the wrong cache: `outer.cache` is `inner_cache`, `outer.cache_info()` shows the inner layer's counts (0 hits, 2 misses) instead of its own (1 hit, 2 misses), and `outer.cache_clear()` empties `inner_cache` and resets the inner counters while `outer_cache` keeps both of its entries. The driver builds both layers, calls `outer` with 3, 3 and 4, clears the outer layer, and prints each value worked out by hand beside what the library reports.",
   "tracePrompt": "Start at the driver's main function: follow how both layers are built, then the first call through the outer layer, and end at the driver's function that does the real computation. Name each function once, in the order the path first enters it. Functions defined inside other functions cannot be named; skip them. Leave out the cache classes' own methods (constructors, item lookup and storage, `__missing__`, sizes), the key's hash, and the standard library.",

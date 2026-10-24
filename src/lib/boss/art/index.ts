@@ -3,7 +3,7 @@
 // scene. New bosses add components + a spec here; bosses without art get the generic character and plain arena.
 import type { Component } from 'svelte';
 import type { BossArtSpec } from './anim';
-import { CLERK, FOLIO, GENERIC_BOSS, KNOTMONGER, LATCH, METRONOME, PHANTOM_FINE, PORTER, ARCHIVIST, MAGICIAN, ABACUS, PROOFREADER, ATTENDANT, CONJURER, RONIN, SNUFFER, TWINS } from './specs';
+import { CLERK, FOLIO, GENERIC_BOSS, KNOTMONGER, LATCH, METRONOME, PHANTOM_FINE, PORTER, ARCHIVIST, MAGICIAN, ABACUS, PROOFREADER, ATTENDANT, CONJURER, COMMENT_CLERK, CARD_ARCHIVIST, NESTING_BUTLER, RONIN, SNUFFER, TWINS } from './specs';
 import PhantomFine from './PhantomFine.svelte';
 import GenericBoss from './GenericBoss.svelte';
 import InkBlot from './fx/InkBlot.svelte';
@@ -13,7 +13,7 @@ import InkSplat from './fx/InkSplat.svelte';
 import DueDateDesert from './scenes/DueDateDesert.svelte';
 import { DESERT } from './scenes/desert';
 import PlainArena from './scenes/PlainArena.svelte';
-import { RAIN, MILL, ROOM, CAFE, LOBBY, THEATRE, LOCKERS, STATION, DISPATCH, RECORDS, PROPS, COUNTING, PRESS, COAT, STAGE } from './scenes/palettes';
+import { RAIN, MILL, ROOM, CAFE, LOBBY, THEATRE, LOCKERS, STATION, DISPATCH, RECORDS, PROPS, COUNTING, PRESS, COAT, STAGE, LUGGAGE, CARDS, HALL } from './scenes/palettes';
 import Ronin from './bosses/Ronin.svelte';
 import SlashWave from './fx/bosses/SlashWave.svelte';
 import SlashCut from './fx/bosses/SlashCut.svelte';
@@ -74,6 +74,18 @@ import Conjurer from './bosses/Conjurer.svelte';
 import SwapTrunk from './fx/bosses/SwapTrunk.svelte';
 import DustPuff from './fx/bosses/DustPuff.svelte';
 import SingleStage from './scenes/SingleStage.svelte';
+import CommentClerk from './bosses/CommentClerk.svelte';
+import TagNote from './fx/bosses/TagNote.svelte';
+import NoteStuffed from './fx/bosses/NoteStuffed.svelte';
+import LeftLuggageRoom from './scenes/LeftLuggageRoom.svelte';
+import CardCabinet from './bosses/CardCabinet.svelte';
+import QuestionCard from './fx/bosses/QuestionCard.svelte';
+import DrawerSlam from './fx/bosses/DrawerSlam.svelte';
+import CardCatalogueHall from './scenes/CardCatalogueHall.svelte';
+import NestingButlerArt from './bosses/NestingButler.svelte';
+import NestedCoat from './fx/bosses/NestedCoat.svelte';
+import HooksBare from './fx/bosses/HooksBare.svelte';
+import DoormansHall from './scenes/DoormansHall.svelte';
 
 /** A travelling attack: what flies, what shows where it lands, and how it moves. */
 export interface AttackFx {
@@ -203,6 +215,24 @@ export const BOSS_ART: Record<string, BossArt> = {
     component: Conjurer,
     attack: { projectile: SwapTrunk, impact: DustPuff, flightMs: 500, arc: 0.35, spin: 1.5 },
     arena: { id: 'single-stage', scene: SingleStage, base: { light: STAGE.light.wall, dark: STAGE.dark.wall } },
+  },
+  [COMMENT_CLERK.id]: {
+    spec: COMMENT_CLERK,
+    component: CommentClerk,
+    attack: { projectile: TagNote, impact: NoteStuffed, flightMs: 470, arc: 0.2, spin: 1 },
+    arena: { id: 'left-luggage-room', scene: LeftLuggageRoom, base: { light: LUGGAGE.light.wall, dark: LUGGAGE.dark.wall } },
+  },
+  [CARD_ARCHIVIST.id]: {
+    spec: CARD_ARCHIVIST,
+    component: CardCabinet,
+    attack: { projectile: QuestionCard, impact: DrawerSlam, flightMs: 450, arc: 0.15, spin: 2 },
+    arena: { id: 'card-catalogue-hall', scene: CardCatalogueHall, base: { light: CARDS.light.wall, dark: CARDS.dark.wall } },
+  },
+  [NESTING_BUTLER.id]: {
+    spec: NESTING_BUTLER,
+    component: NestingButlerArt,
+    attack: { projectile: NestedCoat, impact: HooksBare, flightMs: 500, arc: 0.3, spin: 1.5 },
+    arena: { id: 'doormans-hall', scene: DoormansHall, base: { light: HALL.light.wall, dark: HALL.dark.wall } },
   },
   [GENERIC_BOSS.id]: {
     spec: GENERIC_BOSS,

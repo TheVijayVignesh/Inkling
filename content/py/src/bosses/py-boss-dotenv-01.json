@@ -1,6 +1,7 @@
 {
   "id": "py-boss-dotenv-01",
   "repoId": "py-boss-dotenv",
+  "art": "comment-clerk",
   "title": "The Comment That Became the Value",
   "text": "We keep our settings in a .env file and load them with a small library. A setting that is deliberately left blank, with a note after it, comes back holding the note: `EMPTY_NOTE= # left blank on purpose` gives the value `'# left blank on purpose'` instead of an empty string, and the same happens with a tab before the `#`. Everything else is fine: `GREETING=hello  # a friendly word` gives `'hello'`, `EMPTY=` gives `''`, and `HASH_VALUE=#not-a-comment` keeps its `#`, as documented, because no space comes before it. Run the driver: it reads a ten-line .env text from memory and prints each line, the value worked out by hand, and the value the library returned.",
   "tracePrompt": "Start at the driver's main function and end at the function that reads what follows the equals sign. Name each function once, in the order the path first enters it; a generator function's body is entered when it is first iterated, not when it is called. Leave out constructors, the context manager that supplies the stream, the generator that only logs warnings, every method of the reader and position classes, and the function that reads the key.",

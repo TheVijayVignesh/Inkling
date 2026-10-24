@@ -49,9 +49,10 @@ describe('every boss artwork', () => {
     'late-latch': 'Latch', 'keyhole-clerk': 'Clerk', 'twin-conductor': 'Twins', 'short-fuse-metronome': 'Metronome',
     'stork-archivist': 'Archivist', 'ribbon-magician': 'Magician', 'bracket-abacus': 'Abacus', 'blind-eye-proofreader': 'Proofreader',
     'cloakroom-attendant': 'Attendant', 'trunk-conjurer': 'Conjurer',
+    'comment-clerk': 'CommentClerk', 'card-archivist': 'CardCabinet', 'nesting-butler': 'NestingButler',
   };
-  it('has sixteen bosses, each with its own arena, projectile and impact', () => {
-    expect(art).toHaveLength(16);
+  it('has nineteen bosses, each with its own arena, projectile and impact', () => {
+    expect(art).toHaveLength(19);
     for (const key of ['arena', 'projectile', 'impact'] as const) {
       const ids = art.map((a) => (key === 'arena' ? a.arena.id : a.attack[key]));
       expect(new Set(ids).size, key).toBe(art.length);
@@ -84,5 +85,16 @@ describe('every boss artwork', () => {
     }
     expect(ids).toHaveLength(6);
     expect(new Set(ids).size).toBe(6);
+  });
+  it('the three Python boss Issues name their own registered, distinct artwork', () => {
+    const ids: string[] = [];
+    for (const f of readdirSync('content/py/src/bosses').filter((n) => n.endsWith('.json'))) {
+      const issue = JSON.parse(readFileSync(`content/py/src/bosses/${f}`, 'utf8'));
+      expect(BOSS_ART[issue.art], `${issue.id} art ${issue.art}`).toBeDefined();
+      expect(issue.art).not.toBe('generic');
+      ids.push(issue.art);
+    }
+    expect(ids).toHaveLength(3);
+    expect(new Set(ids).size).toBe(3);
   });
 });
