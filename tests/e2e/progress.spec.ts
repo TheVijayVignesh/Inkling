@@ -100,12 +100,12 @@ test('XP, hint and Show-answer rules, toasts, mastery unlocking Stage 2, skill m
   await expect(ach.locator('li', { hasText: '7-day streak' })).toContainText('Not yet');
   await expect(page.getByRole('list', { name: 'Concepts' }).getByRole('listitem')).toHaveCount(2);
   await page.screenshot({ path: shot('skill-map.png'), fullPage: true });
-  // A station opens its details: mastery, needs and unlocks, and a link to the lesson.
+  // A station opens its card under its line: mastery, what it needs and leads to, and a link to the lesson.
   await closures.getByRole('button', { name: 'Closures' }).click();
   const detail = page.getByTestId('station-detail');
   await expect(detail).toContainText('Mastery 84%');
-  await expect(detail).toContainText('Needs:');
-  await expect(detail).toContainText('Unlocks:');
+  await expect(detail).toContainText('Needs');
+  await expect(detail).toContainText('Leads to');
   await detail.getByRole('link', { name: /lesson.*Closures/ }).click();
   await expect(page.getByRole('heading', { name: 'Closures', level: 1 })).toBeVisible();
 

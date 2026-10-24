@@ -71,7 +71,7 @@ test('a Svelte step lesson: the watch step renders live, checks are graded, XP g
   await page.goto('/#/lesson?id=svelte-lesson-components');
   await expect(page.getByRole('heading', { name: 'Components and markup', level: 1 })).toBeVisible();
   await expect(page.locator('.kicker')).toContainText('Svelte · Stage 1');
-  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all parts' }).click();
+  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Skip the warm-up' }).click();
   const watch = page.getByTestId('step-watch');
   await watch.getByRole('button', { name: 'Render the snippet' }).click();
   const preview = page.frameLocator('[data-testid=step-watch] [data-testid=snippet-preview] iframe');
@@ -98,7 +98,7 @@ test('a Svelte step lesson: the watch step renders live, checks are graded, XP g
 
   // A SvelteKit snippet explains where it runs and opens the gotcha.
   await page.goto('/#/lesson?id=svelte-lesson-load');
-  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all parts' }).click();
+  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Skip the warm-up' }).click();
   await expect(page.getByTestId('step-watch')).toContainText('only a stand-in component');
   await expect(page.getByTestId('step-gotcha')).toContainText('Server-only secrets');
 });
@@ -134,7 +134,7 @@ test('Svelte Stage 2 in The Study: highlighted component, a locate graded, the c
 
 test('a SQL step lesson: watch it run statement by statement; the console keeps state until reset', async ({ page }) => {
   await page.goto('/#/lesson?id=sql-null-lesson');
-  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all parts' }).click();
+  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Skip the warm-up' }).click();
   const watch = page.getByTestId('watch-sql');
   for (let i = 0; i < 3; i++) await watch.getByTestId('watch-step').click();
   await expect(watch.getByTestId('watch-status')).toContainText('Finished.');

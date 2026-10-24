@@ -18,6 +18,7 @@
   --reward: #ffd84a; /* XP fill, primary buttons, active file */
   --boss: #e63946; /* boss HP fill; never as text */
   --info: #9cc5e8; /* secondary buttons */
+  --read: #6cc893; /* lesson parts read: outline ticks, skill map reading rings; a fill, never as text */
   --keyword: #1d4e89; /* code keywords */
   --highlight: rgba(230, 57, 70, 0.2); /* pinned/selected code line */
   --locked: #ece7dd; /* dimmed fill for locked cards; ink and --muted text still pass */

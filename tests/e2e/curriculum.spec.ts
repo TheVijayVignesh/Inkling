@@ -74,7 +74,7 @@ test('the primer: reading pages, unscored self-checks, then lesson 1; listed fir
   await page.getByRole('button', { name: 'Read the primer' }).click();
   await expect(page.getByRole('heading', { name: 'What programming is', level: 1 })).toBeVisible();
   await expect(page.getByTestId('step-explain').first()).toContainText('A program is a list of instructions');
-  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all parts' }).click();
+  await expect(page.getByTestId('gate')).toHaveCount(0);
   const self = page.getByTestId('step-selfcheck').first();
   await expect(self).toContainText('Not scored');
   await self.getByRole('button', { name: 'one, three' }).click();
@@ -85,39 +85,40 @@ test('the primer: reading pages, unscored self-checks, then lesson 1; listed fir
   // The stage page lists it first in Chapter 0, with the parts done.
   await page.goto('/#/stage?n=1&ch=0');
   await expect(page.getByTestId('primer-row')).toContainText('Start here: What programming is');
-  await expect(page.getByTestId('primer-row')).toContainText('2 of 13 parts done');
+  await expect(page.getByTestId('primer-row')).toContainText(/\b([2-9]|1[0-3]) of 13 parts done/);
 });
 
-test('a step lesson: intro, warm-up guess, explanations, predict then watch it run, recap, sources; resumes; checks open after the lesson', async ({ page }) => {
+test('a step lesson: one page in phases with an outline; the warm-up gates the rest; parts count as read; resumes; checks at the end', async ({ page }) => {
   await page.goto('/#/');
   await page.getByRole('link', { name: 'lesson 1: Running code and console.log' }).click();
   await expect(page.getByRole('heading', { name: 'Running code and console.log', level: 1 })).toBeVisible();
 
-  // Chapter 0 opens with an introduction; the checks wait until the lesson has been read.
+  // Every part is on the page, grouped into Learn, See it and Check, with the checks already there at the end.
   const steps = page.getByTestId('lesson-steps');
+  await expect(page.getByTestId('chapter-strip')).toContainText('Ch 0 · First steps');
   await expect(page.getByTestId('step-explain').first()).toContainText('Running code here');
-  await expect(page.getByTestId('checks-waiting')).toBeVisible();
-  await expect(card(page, 'js-s1-run-b')).toHaveCount(0);
-  await page.getByTestId('step-next').click();
-  // The warm-up guess is not scored; the next part waits for an answer, then the reveal explains it.
+  for (const phase of ['Learn', 'See it', 'Check']) await expect(steps.getByRole('heading', { name: phase, level: 2, exact: true })).toBeVisible();
+  await expect(page.getByTestId('checks-waiting')).toHaveCount(0);
+  await expect(card(page, 'js-s1-run-b')).toBeAttached();
+  // The warm-up guess is not scored; the parts after it stay dimmed until it is answered.
   await expect(page.getByTestId('step-guess')).toContainText('Not scored');
-  await expect(page.getByTestId('step-next')).toHaveText('Pick an answer first');
+  await expect(page.getByTestId('gate')).toBeVisible();
+  await expect(steps.locator('.part.gated').first()).toBeAttached();
   await steps.getByRole('button', { name: '6, then 10 - 4' }).click();
   await expect(page.getByTestId('guess-verdict')).toContainText('You got it!');
-  await page.getByTestId('step-next').click();
-  await expect(page.getByTestId('step-explain').nth(1)).toContainText('Top to bottom');
+  await expect(page.getByTestId('gate')).toHaveCount(0);
+  await expect(steps.locator('.part.gated')).toHaveCount(0);
+  // The outline jumps to a part; parts count as read once they have been on screen for a moment.
+  await steps.getByRole('navigation', { name: 'Lesson outline' }).getByRole('button', { name: 'Top to bottom' }).click();
+  await expect(page.getByTestId('step-explain').nth(1)).toBeInViewport();
+  await expect(page.getByTestId('parts-done')).toHaveText(/^([2-9]|10) of 10 parts read$/);
 
-  // Coming back resumes at the part reached.
+  // Coming back resumes after the furthest part read.
   await page.reload();
-  await expect(page.getByTestId('resume-note')).toContainText('carry on from part 3');
-  await expect(page.getByTestId('parts-done')).toHaveText('2 of 10 parts done');
-  await expect(page.getByTestId('step-explain').nth(1)).toContainText('Top to bottom');
+  await expect(page.getByTestId('resume-note')).toContainText('carrying on from part');
+  await expect(page.getByTestId('gate')).toHaveCount(0);
 
-  // Show the rest: the predict-then-run card comes right before "Watch it run".
-  await steps.getByRole('button', { name: 'Show all parts' }).click();
-  // Revealing parts doesn't finish them: the bars count only finished parts.
-  await expect(page.getByTestId('parts-done')).toHaveText('2 of 10 parts done');
-  await expect(steps.locator('.pip.on')).toHaveCount(2);
+  // The predict-then-run card comes right before "Watch it run".
   const predict = card(page, 'js-s1-run-a');
   await predict.getByLabel('Your prediction').fill('nothing');
   await predict.getByRole('button', { name: 'Lock in and run' }).click();
@@ -132,7 +133,6 @@ test('a step lesson: intro, warm-up guess, explanations, predict then watch it r
   await expect(page.getByTestId('step-gotcha')).toContainText('Quotes change everything');
   await expect(page.getByTestId('step-recap')).toContainText('// comments never run;');
   await expect(page.getByTestId('lesson-sources').getByRole('link', { name: /MDN: console\.log\(\)/ })).toHaveAttribute('href', /developer\.mozilla\.org/);
-  await expect(page.getByTestId('checks-waiting')).toHaveCount(0);
 
   const mcq = card(page, 'js-s1-run-b');
   await expect(mcq).toContainText('Check 2 of 6');
@@ -167,7 +167,7 @@ test('lesson console runs in the sandbox; the two-file modules lesson has no wat
   await expect(box.getByTestId('console-help')).toContainText('Each run starts fresh');
 
   await page.goto('/#/lesson?id=js-lesson-modules');
-  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all parts' }).click();
+  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Skip the warm-up' }).click();
   await expect(page.getByTestId('step-recap')).toBeVisible();
   await expect(page.getByTestId('step-watch')).toHaveCount(0);
   await expect(page.getByTestId('step-gotcha')).toContainText('Two module systems behave differently');

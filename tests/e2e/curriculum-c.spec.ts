@@ -81,7 +81,7 @@ test.describe('the real toolchain on the real curriculum', () => {
     test(`a ${t} lesson deep link runs its example through clang and prints what the build recorded`, async ({ page }) => {
       const r = firstRun(t, lessonId);
       await page.goto(`/#/lesson?id=${lessonId}`);
-      await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all parts' }).click();
+      await page.getByTestId('lesson-steps').getByRole('button', { name: 'Skip the warm-up' }).click();
       const card = runCard(page, r);
       const run = card.getByTestId('native-run-button');
       await expect(run).toHaveText(/Download the (C|C\+\+) tools and run|Run/);
@@ -99,7 +99,7 @@ test.describe('the real toolchain on the real curriculum', () => {
       ['cpp-lesson-from-java-python', cpp],
     ] as const) {
       await page.goto(`/#/lesson?id=${id}`);
-      await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all parts' }).click();
+      await page.getByTestId('lesson-steps').getByRole('button', { name: 'Skip the warm-up' }).click();
       const card = runCard(page, r);
       await card.getByTestId('native-run-button').click();
       await expect(card.getByTestId('c-stdout')).toContainText(r.stdout, { timeout: 360_000 });

@@ -89,7 +89,11 @@
     const run = runLines;
     untrack(() => {
       if (!view) return;
-      const first = run.find((l) => l >= 1 && l <= view!.state.doc.lines);
+      // Keep the marked line in view only while the snippet is on screen: lessons render every part at once, and
+      // scrolling to an off-screen snippet would pull the whole page there.
+      const box = host.getBoundingClientRect();
+      const onScreen = box.bottom > 0 && box.top < innerHeight;
+      const first = onScreen ? run.find((l) => l >= 1 && l <= view!.state.doc.lines) : undefined;
       view.dispatch({
         effects: [
           marksSlot.reconfigure(lineMarks(answer, pick, run)),

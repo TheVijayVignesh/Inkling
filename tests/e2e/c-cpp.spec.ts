@@ -61,7 +61,7 @@ async function noRunner(page: Page) {
 const calls = (page: Page) => page.evaluate(() => (window as unknown as { __cCalls: { files: Record<string, string>; entries?: string[]; std: string; stdin?: string; args?: string[] }[] }).__cCalls);
 const openLesson = async (page: Page, id: string) => {
   await page.goto(`/#/lesson?id=${id}`);
-  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all parts' }).click();
+  await page.getByTestId('lesson-steps').getByRole('button', { name: 'Skip the warm-up' }).click();
 };
 const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
 
@@ -145,7 +145,6 @@ test('cpp lesson: the snippet runs as C++ through the same runner', async ({ pag
 test.describe('predict_output', () => {
   const predict = (page: Page) => card(page, 'c-s1-fx-basics-a');
   const answer = async (page: Page, text: string) => {
-    await page.getByRole('button', { name: 'Show the checks now' }).click();
     await predict(page).getByLabel('Your prediction').fill(text);
     await predict(page).getByRole('button', { name: 'Lock in and run' }).click();
   };
@@ -364,9 +363,9 @@ test.describe('the real C and C++ runner', () => {
     // session that drops every Cache API entry on a reload, so there the tools simply download again; real Safari keeps them.)
     if (info.project.name === 'chromium') await page.route('**/clang/**/*.{wasm,tar}', (route) => route.abort());
     await page.goto('/#/lesson?id=c-lesson-fx-basics');
-    const showAll = page.getByTestId('lesson-steps').getByRole('button', { name: 'Show all parts' });
+    const showAll = page.getByTestId('lesson-steps').getByRole('button', { name: 'Skip the warm-up' });
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    if (await showAll.isVisible()) await showAll.click(); // an earlier visit may already have opened every part
+    if (await showAll.isVisible()) await showAll.click(); // an earlier visit may already have answered or skipped it
     await timed('c-cached-load-and-first-run', async () => {
       await watch.getByTestId('native-run-button').click();
       await expect(watch.getByTestId('c-stdout')).toHaveText('7', { timeout: 120_000 });

@@ -1,6 +1,7 @@
 <script lang="ts">
   // Stage-1 lesson (spec §3): mental model, snippet, predict then run, gotcha, checks. Lessons with steps (M10) show
-  // guess, explain, watch it run, watch out and recap instead, with the predict-then-run question before the watch.
+  // their parts on one page in phases (Learn, See it, Check) with an outline, the predict-then-run question before the
+  // watch, the experiment at the end of See it and the checks at the end of Check; a strip above shows the chapter.
   import { track, trackOf, TRACK_LABELS } from '../lib/track.svelte';
   import { InkButton, PaperPanel, ComicBadge, LockNote } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
@@ -14,6 +15,7 @@
   import RunOutput from '../lib/lesson/RunOutput.svelte';
   import SnippetRun from '../lib/lesson/SnippetRun.svelte';
   import StepLesson from '../lib/lesson/StepLesson.svelte';
+  import ChapterStrip from '../lib/lesson/ChapterStrip.svelte';
   import InlineText from '../lib/lesson/InlineText.svelte';
   import { createContentLoader } from '../lib/content/loader';
   import { createProgressStore } from '../lib/store/db';
@@ -61,11 +63,6 @@
     questions.filter((q) => q !== predict).sort((x, y) => x.stage - y.stage || x.difficulty - y.difficulty),
   );
   const solvedCount = $derived(questions.filter((q) => attempts[q.id]?.solved).length);
-  // Step lessons teach first: the checks open once every part has been reached, or straight away when one was
-  // already answered (resuming) or the learner asks for them.
-  let stepsDone = $state(false);
-  let showChecks = $state(false);
-  const checksOpen = $derived(!stepped || stepsDone || showChecks || questions.some((q) => (attempts[q.id]?.count ?? 0) > 0));
   // Checks are numbered across the whole lesson; the predict-then-watch card is check 1 when there is one.
   const firstCheck = $derived(predict ? 2 : 1);
   // The gotcha unlocks once the snippet has run: a predict attempt (now or earlier) or a plain run.
@@ -119,8 +116,45 @@
   {/if}
 {/snippet}
 
+{#snippet experimentPanel()}
+    <PaperPanel title="Experiment" level={2} data-testid="lesson-console">
+      <p class="prose">Change the snippet or try your own idea here before answering the checks. Runs are separate from your answers and never count.</p>
+      {#if lang === 'js'}
+        <ConsolePanel example={'// try a variation of the snippet\nconsole.log(typeof [])'} />
+      {:else}
+        <div class="lesson-console"><ConsolePanel language={lang} snippet={lesson?.snippet ?? ''} /></div>
+      {/if}
+    </PaperPanel>
+{/snippet}
+
+{#snippet checksSection()}
+    <section class="checks" aria-labelledby="checks-h">
+      <svelte:element this={stepped ? 'h3' : 'h2'} id="checks-h" class="display section-title">Checks</svelte:element>
+      {#each checks as q, j (q.id)}
+        {@const i = j + firstCheck - 1}
+        {@const acc = access(q)}
+        {#if acc.kind === 'hidden'}
+          <PaperPanel title="Check {i + 1} of {questions.length}" level={2} locked data-testid="check-{q.id}">
+            <LockNote requirement={acc.requirement} />
+          </PaperPanel>
+        {:else if LESSON_TYPES.has(q.type) && !q.codeRef && attempts[q.id]}
+          <QuestionCard attempt={attempts[q.id]} lessonSnippet={lesson?.snippet ?? ''} title="Check {i + 1} of {questions.length}" showLessonSnippet lockedReason={lockOf(q)} />
+        {:else if q.codeRef}
+          <PaperPanel title="Check {i + 1} of {questions.length}" level={2} locked={acc.kind !== 'open'}>
+            <p class="prose"><InlineText text={q.prompt.replace(/```[\s\S]*?```/, '').trim()} /></p>
+            {#if acc.kind === 'readonly'}<LockNote requirement={acc.requirement} />{/if}
+            <p>
+              {#if attempts[q.id]?.solved}<ComicBadge tone="reward">Solved</ComicBadge>{/if}
+              <a class="study-link" href="#/ide?repo={q.codeRef.repoId}&q={q.id}">{acc.kind === 'open' ? 'Answer in The Study' : 'Read in The Study'}</a>
+            </p>
+          </PaperPanel>
+        {/if}
+      {/each}
+    </section>
+{/snippet}
+
 <TopBar><HeaderProgress /></TopBar>
-<main>
+<main class:wide={!!stepped}>
   {#if error}
     <div role="alert" class="box" data-testid="load-error">
       <p>Couldn't load this lesson. Check your connection and try again; if it keeps happening, reload the page.</p>
@@ -136,6 +170,7 @@
       <p class="prose">There is no lesson with this id. <a href="#/">Back to the start page</a>.</p>
     </PaperPanel>
   {:else}
+    {#if chapter}<ChapterStrip {pack} {concept} lessonId={lesson.id} chapterTitle="Ch {chapter.n} · {chapter.title}" />{/if}
     <header class="lesson-head">
       <p class="kicker">
         {TRACK_LABELS[lang]} · Stage {concept.stage} · {STAGE_TITLES[concept.stage]}{#if chapter} · Chapter {chapter.n}: {chapter.title}{/if} · Lesson
@@ -144,7 +179,13 @@
     </header>
 
     {#if stepped}
-      <StepLesson lesson={stepped} {lang} oncomplete={() => (stepsDone = true)} predict={(lang === 'js' || isNative(lang)) && predict && attempts[predict.id] && access(predict).kind === 'open' ? predictCard : undefined} />
+      <StepLesson
+        lesson={stepped}
+        {lang}
+        experiment={experimentPanel}
+        checks={checksSection}
+        checksLabel="Checks · {solvedCount} of {questions.length} solved"
+        predict={(lang === 'js' || isNative(lang)) && predict && attempts[predict.id] && access(predict).kind === 'open' ? predictCard : undefined} />
     {:else}
     <PaperPanel title="Mental model" level={2}>
       <p class="prose big"><InlineText text={lesson.mentalModel} /></p>
@@ -178,50 +219,9 @@
       {/if}
     </PaperPanel>
 
+    {@render experimentPanel()}
+    {@render checksSection()}
     {/if}
-
-    <PaperPanel title="Experiment" level={2} data-testid="lesson-console">
-      <p class="prose">Change the snippet or try your own idea here before answering the checks. Runs are separate from your answers and never count.</p>
-      {#if lang === 'js'}
-        <ConsolePanel example={'// try a variation of the snippet\nconsole.log(typeof [])'} />
-      {:else}
-        <div class="lesson-console"><ConsolePanel language={lang} snippet={lesson.snippet} /></div>
-      {/if}
-    </PaperPanel>
-
-    <section class="checks" aria-labelledby="checks-h">
-      <h2 id="checks-h" class="display section-title">Checks</h2>
-      {#if !checksOpen}
-        <PaperPanel title="Read the lesson first" level={2} data-testid="checks-waiting">
-          <p class="prose">
-            {questions.length} checks test what the lesson teaches. They open when you reach the last part of the lesson
-            (or after your first answer, when you come back). Your answers here count toward mastery.
-          </p>
-          <InkButton variant="secondary" onclick={() => (showChecks = true)}>Show the checks now</InkButton>
-        </PaperPanel>
-      {:else}
-      {#each checks as q, j (q.id)}
-        {@const i = j + firstCheck - 1}
-        {@const acc = access(q)}
-        {#if acc.kind === 'hidden'}
-          <PaperPanel title="Check {i + 1} of {questions.length}" level={2} locked data-testid="check-{q.id}">
-            <LockNote requirement={acc.requirement} />
-          </PaperPanel>
-        {:else if LESSON_TYPES.has(q.type) && !q.codeRef && attempts[q.id]}
-          <QuestionCard attempt={attempts[q.id]} lessonSnippet={lesson.snippet} title="Check {i + 1} of {questions.length}" showLessonSnippet lockedReason={lockOf(q)} />
-        {:else if q.codeRef}
-          <PaperPanel title="Check {i + 1} of {questions.length}" level={2} locked={acc.kind !== 'open'}>
-            <p class="prose"><InlineText text={q.prompt.replace(/```[\s\S]*?```/, '').trim()} /></p>
-            {#if acc.kind === 'readonly'}<LockNote requirement={acc.requirement} />{/if}
-            <p>
-              {#if attempts[q.id]?.solved}<ComicBadge tone="reward">Solved</ComicBadge>{/if}
-              <a class="study-link" href="#/ide?repo={q.codeRef.repoId}&q={q.id}">{acc.kind === 'open' ? 'Answer in The Study' : 'Read in The Study'}</a>
-            </p>
-          </PaperPanel>
-        {/if}
-      {/each}
-      {/if}
-    </section>
 
     <PaperPanel title="Progress" level={2} compact>
       <p class="progress" aria-live="polite" data-testid="lesson-progress">
@@ -237,11 +237,15 @@
 <style>
   main {
     max-width: 860px;
+    width: 100%;
     margin: 0 auto;
     padding: 20px 16px 48px;
     display: flex;
     flex-direction: column;
     gap: 22px;
+  }
+  main.wide {
+    max-width: 1180px;
   }
   .box {
     background: var(--panel);
