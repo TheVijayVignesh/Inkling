@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds Stage 2 and Stage 3 of a track from hand-written sources and verifies every key by execution.
 //
-//   node content/tools/build-stages.mjs <js|svelte|sql|c|cpp> [--only <repoId>] [--dry-run]
+//   node content/tools/build-stages.mjs <js|svelte|sql|c|cpp|py> [--only <repoId>] [--dry-run]
 // INKLING_CONTENT_ROOT=<dir> builds from <dir>/<track>/ instead of content/<track>/ (the content vitest uses fixtures).
 //
 // Sources: content/<track>/src/stage<N>/<name>.mjs, each `export default { id, stage, sizeTier, symbols?, setup?,
@@ -32,6 +32,15 @@
 // allowWarnings?, … }` run against the repo's code files plus `build` (`files` overlays/adds files such as a driver, `entries`
 // replaces the build's entries); predict_output over a repo is not supported; ordered_trace takes `verify.trace`
 // { entries?, files?, probes: [{ file, from, to }] } where each probe prints `@@trace <name>` (or verify.reasoning).
+//
+// py: a source needs `run: { entry, args? }` (content/tools/pybuild.mjs) instead of `build`: the repo is run on Pyodide
+// (pyrun.mjs, the learner's runtime) as `python entry args…` and must exit 0 silently. Symbols come from scripts/py-index.mjs
+// (Python's own `ast`). A check spec is `{ files?, entry?, args?, stdin?, output?, error?: { type, contains? }, exit?,
+// stderr?, allowWarnings? }` run against all repo files (`files` overlays/adds files such as a driver `main.py`, `entry`
+// replaces the run's entry). ordered_trace takes `verify.trace` { entry?, files?, args?, stdin?, probes: [{ file, from, to }] }:
+// each probe replaces the text `from` (found once in the file) with `to`, which prints `@@trace <function name>`
+// (`print("@@trace load")`: keep the indentation of the line you anchor on, a probe is plain text replacement).
+// predict_output over a repo is not supported.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -39,10 +48,12 @@ import { check, codeOf, replaceLine } from './verify.mjs';
 import { instrument, isSubsequence, jsSymbols, splitTrace } from './jsindex.mjs';
 import { stopCluster } from './sqlrun.mjs';
 import { briefingProblems } from './briefing.mjs';
-import { TRACKS, isNative, usageTracks } from './tracks.mjs';
+import { TRACKS, isNative, isPython, usageTracks } from './tracks.mjs';
 import { buildContentIndex } from '../../scripts/content-index.mjs';
 import { stopC, toolchain } from './crun.mjs';
+import { stopPy, toolchain as pyToolchain } from './pyrun.mjs';
 import { buildProblems, specWithBuild } from './nativebuild.mjs';
+import { runProblems, specWithRun } from './pybuild.mjs';
 
 const root = process.env.INKLING_CONTENT_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -62,6 +73,7 @@ const pack = JSON.parse(readFileSync(packPath, 'utf8'));
 const conceptIds = new Set(pack.concepts.map((c) => c.id));
 const lessonConcepts = new Set(pack.lessons.map((l) => l.conceptId));
 const native = isNative(track);
+const py = isPython(track);
 const problems = [];
 const warnings = [];
 const report = [];
@@ -119,20 +131,31 @@ for (const src of sources) {
     symbols.push(s);
     hand.push(s);
   }
-  if (native) {
-    // C and C++: the generated index (scripts/c-index.mjs, the rules the app uses) plus the hand-listed extras.
-    for (const e of buildProblems(track, src.build, files)) problem(at0, e);
+  let baseBroken = false;
+  if (native || py) {
+    // C, C++ and Python: the generated index (scripts/c-index.mjs, scripts/py-index.mjs: the rules the app uses) plus the hand-listed extras.
+    if (py)
+      for (const e of runProblems(track, src.run, files)) {
+        problem(at0, e);
+        baseBroken = true;
+      }
+    else for (const e of buildProblems(track, src.build, files)) problem(at0, e);
     const idx = buildContentIndex(files, hand);
     symbols.length = 0;
     for (const [file, f] of Object.entries(idx.files)) for (const sym of f.symbols) symbols.push({ file, ...sym });
   }
   const hasSym = (file, name) => symbols.find((s) => s.file === file && s.name === name);
-  let baseBroken = false;
   if (native && !problems.some((p) => p.startsWith(at0 + ':'))) {
     // The repo builds as the console builds it, and runs to the end (with the output the source states, if any).
     const r = await check(track, specWithBuild(track, src.build, files, { exit: 0, ...(src.run ?? {}) }));
     if (!r.ok) (problem(at0, `the repo does not build and run with build.entries: ${r.why}`), (baseBroken = true));
     else report.push({ id: at0, type: 'repo', method: 'execution', detail: `builds with ${src.build.entries.join(' ')} and runs to exit ${src.run?.exit ?? 0}` });
+  }
+  if (py && !problems.some((p) => p.startsWith(at0 + ':'))) {
+    // The repo runs as the console runs it: `python entry args…` from the repo root, exit 0, nothing on stderr.
+    const r = await check(track, specWithRun(src.run, files, { exit: 0 }));
+    if (!r.ok) (problem(at0, `the repo does not run with run.entry: ${r.why}`), (baseBroken = true));
+    else report.push({ id: at0, type: 'repo', method: 'execution (Pyodide)', detail: `runs ${src.run.entry}${src.run.args?.length ? ' ' + src.run.args.join(' ') : ''} to exit 0` });
   }
   const setup = (src.setup ?? []).map((f) => files[f] ?? (problem(at0, `setup file ${f} missing`), '')).join('\n');
 
@@ -140,6 +163,7 @@ for (const src of sources) {
   const specFor = (spec, repoFiles) => {
     if (track === 'js') return { files: repoFiles, ...spec };
     if (native) return specWithBuild(track, src.build, repoFiles, spec);
+    if (py) return specWithRun(src.run, repoFiles, spec);
     if (track === 'sql') {
       const setupText = (src.setup ?? []).map((f) => repoFiles[f] ?? '').join('\n');
       return { ...spec, setup: [setupText, spec.setup ?? ''].join('\n'), sql: spec.sql ?? repoFiles[spec.run] };
@@ -263,7 +287,7 @@ for (const src of sources) {
         const order = [...new Set(marks.filter((f) => k.steps.some((s) => s.file === f)))];
         if (order.join(' > ') !== k.steps.map((s) => s.file).join(' > ')) problem(at, `steps differ from the run: ${order.join(' > ') || '(no marks)'} (all: ${marks.join(' > ')})`);
         detail = `steps follow the probed run (${marks.length} marks after the action)`;
-      } else if (native && v.trace) {
+      } else if ((native || py) && v.trace) {
         // Probes print "@@trace <name>" where each step's code runs; the steps must first run in exactly the answer's order.
         const patched = { ...files };
         for (const pr of v.trace.probes ?? []) {
@@ -271,8 +295,9 @@ for (const src of sources) {
           if (!text || text.split(pr.from).length !== 2) { problem(at, `probe anchor not found once in ${pr.file}`); continue; }
           patched[pr.file] = text.replace(pr.from, pr.to);
         }
-        const r = await check(track, specWithBuild(track, src.build, patched, { ...(v.trace.entries && { entries: v.trace.entries }), ...(v.trace.files && { files: v.trace.files }), ...(v.trace.stdin !== undefined && { stdin: v.trace.stdin }), exit: v.trace.exit ?? 0, allowWarnings: true }));
-        if (!r.got.native || r.got.native.compileErrors.length) problem(at, `trace run did not build: ${r.why}`);
+        const traceSpec = { ...(v.trace.entries && { entries: v.trace.entries }), ...(v.trace.entry && { entry: v.trace.entry }), ...(v.trace.files && { files: v.trace.files }), ...(v.trace.args && { args: v.trace.args }), ...(v.trace.stdin !== undefined && { stdin: v.trace.stdin }), exit: v.trace.exit ?? 0, allowWarnings: true };
+        const r = await check(track, py ? specWithRun(src.run, patched, traceSpec) : specWithBuild(track, src.build, patched, traceSpec));
+        if (!r.got.native || r.got.native.compileErrors?.length || (py && !r.ok)) problem(at, `trace run did not ${py ? 'run' : 'build'}: ${r.why}`);
         else {
           const marks = r.got.native.stdout.split('\n').map((l) => /^@@trace (.+)$/.exec(l.trim())?.[1]).filter(Boolean);
           const order = [...new Set(marks.filter((m) => k.steps.some((s) => (s.name ?? s.file) === m)))];
@@ -293,7 +318,7 @@ for (const src of sources) {
         method = 'reasoning';
         detail = 'see reasoning';
         reasoning.push({ id, text: v.reasoning });
-      } else problem(at, track === 'js' ? 'verify.driver (instrumented run) required' : track === 'svelte' || native ? 'verify.trace (probed run) or verify.reasoning required' : 'verify.flow required');
+      } else problem(at, track === 'js' ? 'verify.driver (instrumented run) required' : track === 'svelte' || native || py ? 'verify.trace (probed run) or verify.reasoning required' : 'verify.flow required');
     } else if (q.type === 'free_text') {
       method = 'rubric evidence';
       detail = `${q.rubric.length} points, each cited`;
@@ -318,12 +343,13 @@ for (const src of sources) {
   }
   repoJson.push({
     path: join(root, track, 'repos', src.id, 'repo.json'),
-    data: { id: src.id, language: track, sizeTier: src.sizeTier, ...(native && { build: src.build }), ...(src.summaryRubric && { summaryRubric: src.summaryRubric }), ...(src.origin && { origin: src.origin }), symbols: native ? hand : symbols },
+    data: { id: src.id, language: track, sizeTier: src.sizeTier, ...(native && { build: src.build }), ...(py && { run: src.run }), ...(src.summaryRubric && { summaryRubric: src.summaryRubric }), ...(src.origin && { origin: src.origin }), symbols: native || py ? hand : symbols },
   });
 }
 
 stopCluster();
 if (native) await stopC();
+if (py) await stopPy();
 for (const w of warnings) console.log(`warn  ${w}`);
 for (const p of problems) console.log(`FAIL  ${p}`);
 const n = built[2].length + built[3].length;
@@ -349,7 +375,7 @@ const md = [
   `# ${track}: Stage 2–3 verification`,
   '',
   `Generated by \`node content/tools/build-stages.mjs ${track}\` from \`content/${track}/src/stage2|stage3/*.mjs\`; the build fails on any mismatch.`,
-  ...(native ? ['', `Execution engine: ${toolchain.label} (wasm32, the learner's runner).`] : []),
+  ...(native ? ['', `Execution engine: ${toolchain.label} (wasm32, the learner's runner).`] : py ? ['', `Execution engine: ${pyToolchain.label} (the learner's runtime).`] : []),
   '',
   '| Question | Type | Verified by | Result |',
   '|---|---|---|---|',

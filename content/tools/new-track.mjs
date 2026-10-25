@@ -1,16 +1,19 @@
 #!/usr/bin/env node
-// Scaffolds an empty native track so build-stage1.mjs can run on it: content/<c|cpp>/pack.json (a valid empty ContentPack),
-// src/{stage1,steps,stage2,stage3,bosses}/ and a chapters.mjs stub. Refuses to touch an existing pack.
-//   node content/tools/new-track.mjs <c|cpp>
+// Scaffolds an empty runtime track (c, cpp, py) so build-stage1.mjs can run on it: content/<track>/pack.json (a valid empty ContentPack),
+// src/{stage1,steps,stage2,stage3,bosses}/ and a chapters.mjs stub (py also gets src/keys.json: the filled predict-output keys,
+// starting empty with the toolchain label). Refuses to touch an existing pack.
+//   node content/tools/new-track.mjs <c|cpp|py>
 // INKLING_CONTENT_ROOT=<dir> scaffolds under <dir> instead of content/ (the content vitest does).
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NATIVE_TRACKS } from './tracks.mjs';
+import { TRACKS, hasRuntime, isPython } from './tracks.mjs';
+import { toolchain as pyToolchain } from './pyrun.mjs';
 
 const track = process.argv[2];
-if (!NATIVE_TRACKS.includes(track)) {
-  console.error(`usage: new-track.mjs <${NATIVE_TRACKS.join('|')}>`);
+const SCAFFOLDED = TRACKS.filter(hasRuntime);
+if (!SCAFFOLDED.includes(track)) {
+  console.error(`usage: new-track.mjs <${SCAFFOLDED.join('|')}>`);
   process.exit(2);
 }
 const root = process.env.INKLING_CONTENT_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,9 +29,10 @@ writeFileSync(
   join(dir, 'src', 'chapters.mjs'),
   `// Chapters and the Stage 1 concept order of the ${track} track (see content/js/src/chapters.mjs for the shape).
 // A new concept: { id: '${track}-name', chapter: 0, title: 'Title', new: true, lesson: { mentalModel, snippet, gotcha } }.
-// A cpp chapter can suggest the C track first: needs: { language: 'c', upTo: 3 }.
+${isPython(track) ? "// Python: examples run on Pyodide (CPython 3.14); fence ```python; code <= 14 lines per part." : "// A cpp chapter can suggest the C track first: needs: { language: 'c', upTo: 3 }."}
 export const chapters = [];
 export const concepts = [];
 `,
 );
+if (isPython(track)) writeFileSync(join(dir, 'src', 'keys.json'), JSON.stringify({ toolchain: pyToolchain.label, keys: {} }, null, 2) + '\n');
 console.log(`scaffolded ${dir}`);

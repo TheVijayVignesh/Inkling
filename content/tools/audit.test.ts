@@ -5,15 +5,15 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validatePack } from '../../src/lib/content/validate';
-import { isListed, isNative } from '../../src/lib/types';
+import { hasRuntime, isListed, isNative } from '../../src/lib/types';
 import { buildContentIndex } from '../../scripts/content-index.mjs';
 import { briefingProblems } from './briefing.mjs';
 import { CHECK_KEYS, MAX_CHECKS, MIN_CHECKS } from './checkcap.mjs';
 
-const ALL_TRACKS = ['js', 'svelte', 'sql', 'c', 'cpp'] as const;
+const ALL_TRACKS = ['js', 'svelte', 'sql', 'c', 'cpp', 'py'] as const;
 type Track = (typeof ALL_TRACKS)[number];
 const ROOT = resolve(process.cwd(), 'content');
-// A track is audited once its pack exists (content/c and content/cpp are written after the engine); parts are switched on below.
+// A track is audited once its pack exists (content/c, content/cpp and content/py are written after the engine); parts are switched on below.
 const TRACKS = ALL_TRACKS.filter((t) => existsSync(join(ROOT, t, 'pack.json')));
 const AUDITED: Record<Track, { stage1: boolean; stage2: boolean; stage3: boolean; bosses: boolean }> = {
   js: { stage1: true, stage2: true, stage3: true, bosses: true },
@@ -21,6 +21,7 @@ const AUDITED: Record<Track, { stage1: boolean; stage2: boolean; stage3: boolean
   sql: { stage1: true, stage2: true, stage3: true, bosses: true },
   c: { stage1: true, stage2: true, stage3: true, bosses: true },
   cpp: { stage1: true, stage2: true, stage3: true, bosses: true },
+  py: { stage1: false, stage2: false, stage3: false, bosses: false }, // switched on part by part as the Python content is audited
 };
 
 const NAV = new Set(['click_line', 'click_function', 'ordered_trace']);
@@ -54,7 +55,7 @@ type Sym = { file: string; name: string; kind: string; range: [number, number]; 
 
 const packOf = (t: Track): Pack => JSON.parse(readFileSync(join(ROOT, t, 'pack.json'), 'utf8'));
 const repoDir = (t: Track, id: string) => join(ROOT, t, 'repos', id);
-// C and C++ repos keep only hand-listed symbols in repo.json: the rest comes from the indexer at publish time, so the audit
+// C, C++ and Python repos keep only hand-listed symbols in repo.json: the rest comes from the indexer at publish time, so the audit
 // resolves references against the same merged index (generated symbols + hand-listed ones, which win).
 const repoCache = new Map<string, { symbols: Sym[] }>();
 const repoOf = (t: Track, id: string): { symbols: Sym[] } => {
@@ -63,7 +64,7 @@ const repoOf = (t: Track, id: string): { symbols: Sym[] } => {
   if (hit) return hit;
   const meta = JSON.parse(readFileSync(join(repoDir(t, id), 'repo.json'), 'utf8')) as { symbols?: Sym[] };
   const out = { symbols: meta.symbols ?? [] };
-  if (isNative(t)) {
+  if (isNative(t) || t === 'py') {
     const index = buildContentIndex(repoFiles(t, id), meta.symbols ?? []);
     out.symbols = Object.entries(index.files).flatMap(([file, f]: [string, any]) => f.symbols.map((s: any) => ({ file, ...s })));
   }
@@ -136,8 +137,8 @@ describe.each(TRACKS)('%s pack', (t) => {
 
     // C and C++ lessons run real programs (predict_output is optional per concept, since some topics are prose or docs-verified),
     // but every predict_output carries a program: either fenced code in the prompt or the lesson snippet.
-    it('keeps every C and C++ predict_output on a program (its fenced code, or the lesson snippet)', () => {
-      if (!isNative(t)) return;
+    it('keeps every C, C++ and Python predict_output on a program (its fenced code, or the lesson snippet)', () => {
+      if (!hasRuntime(t)) return;
       for (const q of s1.filter((x) => x.type === 'predict_output')) {
         const lesson = pack.lessons.find((l) => l.conceptId === q.conceptIds[0]);
         expect(/```/.test(q.prompt) || !!lesson?.snippet, q.id).toBe(true);
@@ -318,11 +319,13 @@ describe.each(TRACKS)('%s pack', (t) => {
 // wasm toolchain), reasoning-verified (an UB or platform note beside an executed part) or docs-verified (`verify: {docs, claim}`
 // with a link and the documented sentence; nothing the runner cannot execute is silently trusted). content/<t>/UNVERIFIED.json
 // stays as the transparency list of the docs-verified items, so a listed track's file must be complete and well-formed.
-describe.each(TRACKS.filter((t) => isNative(t)))('%s listing gate', (t) => {
+describe.each(TRACKS.filter((t) => hasRuntime(t)))('%s listing gate', (t) => {
   const pack = packOf(t);
   const unverifiedPath = join(ROOT, t, 'UNVERIFIED.json');
   const entries: { id: string; docs: string; claim: string }[] = existsSync(unverifiedPath) ? JSON.parse(readFileSync(unverifiedPath, 'utf8')) : [];
-  const rows = readFileSync(join(ROOT, t, 'VERIFICATION.stage1.md'), 'utf8')
+  // A freshly scaffolded track has no Stage 1 report yet.
+  const reportPath = join(ROOT, t, 'VERIFICATION.stage1.md');
+  const rows = (existsSync(reportPath) ? readFileSync(reportPath, 'utf8') : '')
     .split('\n')
     .filter((l) => l.startsWith('| `'))
     .map((l) => l.split('|').map((x) => x.trim()))
@@ -331,7 +334,7 @@ describe.each(TRACKS.filter((t) => isNative(t)))('%s listing gate', (t) => {
   it('verifies every Stage 1 check by execution, reasoning or docs (nothing unverified)', () => {
     const ids = new Set(rows.map((r) => r.id));
     for (const q of pack.questions.filter((x) => x.stage === 1)) expect(ids.has(q.id), `${q.id} has no verification row`).toBe(true);
-    for (const r of rows) expect(r.method, r.id).toMatch(/^(execution \(wasm32\)( \+ reasoning)?|reasoning|docs-verified \(not run\))$/);
+    for (const r of rows) expect(r.method, r.id).toMatch(/^(execution \((wasm32|Pyodide)\)( \+ reasoning)?|reasoning|docs-verified \(not run\))$/);
   });
 
   it('lists every docs-verified check in UNVERIFIED.json with an https link and the documented claim', () => {

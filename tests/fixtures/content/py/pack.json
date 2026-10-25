@@ -1,0 +1,340 @@
+{
+  "language": "py",
+  "concepts": [
+    {
+      "id": "py-fx-values",
+      "language": "py",
+      "title": "Fixture values",
+      "prerequisites": [],
+      "stage": 1
+    },
+    {
+      "id": "py-fx-loops",
+      "language": "py",
+      "title": "Fixture loops",
+      "prerequisites": [
+        "py-fx-values"
+      ],
+      "stage": 1
+    }
+  ],
+  "lessons": [
+    {
+      "id": "py-lesson-fx-values",
+      "conceptId": "py-fx-values",
+      "mentalModel": "A name points at a value: `x = 3` makes x refer to 3. This lesson adds two names and prints `7`.",
+      "snippet": "x = 3\ny = 4\nprint(x + y)\n",
+      "gotcha": "A name that was never assigned is a NameError when the line runs.",
+      "questionIds": [
+        "py-s1-fx-values-a",
+        "py-s1-fx-values-b",
+        "py-s1-fx-values-c",
+        "py-s1-fx-values-d"
+      ],
+      "run": {
+        "std": "python3.14",
+        "exit": 0,
+        "stdout": "7\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "print(3 + 4)\n",
+          "choices": [
+            "7",
+            "34",
+            "nothing"
+          ],
+          "correct": 0,
+          "reveal": "The numbers are added first, so it prints 7."
+        },
+        {
+          "kind": "explain",
+          "title": "print",
+          "text": "print shows a value. This prints `42`.",
+          "code": "print(42)\n",
+          "run": {
+            "std": "python3.14",
+            "exit": 0,
+            "stdout": "42\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "input",
+          "text": "input reads one line. With 21 typed in the box, this prints `42`.",
+          "code": "n = int(input())\nprint(n * 2)\n",
+          "run": {
+            "std": "python3.14",
+            "exit": 0,
+            "stdout": "42\n"
+          },
+          "stdin": "21\n"
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the snippet run once.",
+          "run": {
+            "std": "python3.14",
+            "exit": 0,
+            "stdout": "7\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Dividing by zero stops the program with a ZeroDivisionError.",
+          "code": "print(1 / 0)\n",
+          "run": {
+            "std": "python3.14",
+            "exit": 1,
+            "stderr": "Traceback (most recent call last):\n  File \"main.py\", line 1, in <module>\n    print(1 / 0)\n          ~~^~~\nZeroDivisionError: division by zero\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A name points at a value.",
+            "print shows it."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "py-lesson-fx-loops",
+      "conceptId": "py-fx-loops",
+      "mentalModel": "range(4) gives 0, 1, 2, 3 and the loop body runs once per value. This one prints `6`.",
+      "snippet": "total = 0\nfor i in range(4):\n    total += i\nprint(total)\n",
+      "gotcha": "The indented lines are the loop body; a line that is not indented runs once, after the loop.",
+      "questionIds": [
+        "py-s1-fx-loops-a",
+        "py-s1-fx-loops-b",
+        "py-s1-fx-loops-c",
+        "py-s1-fx-loops-d"
+      ],
+      "run": {
+        "std": "python3.14",
+        "exit": 0,
+        "stdout": "6\n"
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "py-s1-fx-values-a",
+      "conceptIds": [
+        "py-fx-values"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "What does this program print?\n```python\nn = 2\nprint(n, n * 5)\n```",
+      "answerKey": null,
+      "hints": [],
+      "difficulty": 1,
+      "expectedOutput": "2 10\n"
+    },
+    {
+      "id": "py-s1-fx-values-b",
+      "conceptIds": [
+        "py-fx-values"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which keyword starts a function definition?",
+      "choices": [
+        "func",
+        "def",
+        "fn"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "py-s1-fx-values-c",
+      "conceptIds": [
+        "py-fx-values"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "What number does `7 // 2` produce?",
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "py-s1-fx-values-d",
+      "conceptIds": [
+        "py-fx-values"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the program prints 7.\n```python\nprint(___)\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "3 + 4",
+            "7"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "py-s1-fx-loops-a",
+      "conceptIds": [
+        "py-fx-loops"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "What does this loop print?\n```python\ntotal = 0\nfor i in range(3):\n    total += i * 2\nprint(total)\n```",
+      "answerKey": null,
+      "hints": [],
+      "difficulty": 1,
+      "expectedOutput": "6\n"
+    },
+    {
+      "id": "py-s1-fx-loops-b",
+      "conceptIds": [
+        "py-fx-loops"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which value does `range(3)` never produce?",
+      "choices": [
+        "2",
+        "3",
+        "0"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "py-s1-fx-loops-c",
+      "conceptIds": [
+        "py-fx-loops"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The program should print 6, the sum of 1, 2 and 3. Which line is wrong?\n```python\ntotal = 0\nfor i in range(1, 3):\n    total += i\nprint(total)\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "py-s1-fx-loops-d",
+      "conceptIds": [
+        "py-fx-loops"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which exception does `1 / 0` raise?",
+      "answerKey": {
+        "accept": [
+          "ZeroDivisionError"
+        ],
+        "match": "text"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "py-s2-tally-q1",
+      "conceptIds": [
+        "py-fx-values"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Events counted in the last bucket never show up in the printed sum. Click the line that causes it.",
+      "codeRef": {
+        "repoId": "py-s2-tally",
+        "file": "main.py"
+      },
+      "answerKey": {
+        "file": "tally.py",
+        "range": [
+          15,
+          15
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "py-s2-tally-q2",
+      "conceptIds": [
+        "py-fx-values"
+      ],
+      "stage": 2,
+      "type": "ordered_trace",
+      "prompt": "List the functions that run, in the order they start, from the moment the program starts until the sum is reported.",
+      "codeRef": {
+        "repoId": "py-s2-tally",
+        "file": "main.py"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "main.py",
+            "name": "main"
+          },
+          {
+            "file": "tally.py",
+            "name": "__init__"
+          },
+          {
+            "file": "tally.py",
+            "name": "add"
+          },
+          {
+            "file": "tally.py",
+            "name": "total"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    }
+  ],
+  "issues": [],
+  "repoIds": [
+    "py-s2-tally"
+  ],
+  "briefings": {
+    "py-s2-tally": {
+      "about": "Counts events in three buckets. `main.py` adds a few events and prints the total and the largest bucket; `tally.py` holds the Tally class.",
+      "files": [
+        {
+          "path": "main.py",
+          "role": "Adds sample events and prints the results."
+        },
+        {
+          "path": "tally.py",
+          "role": "The Tally class: add, total and largest."
+        }
+      ],
+      "lessons": [
+        "py-fx-values"
+      ],
+      "lookFor": [
+        "Which buckets each summary method reads.",
+        "What happens to a bucket number outside 0 to 2."
+      ]
+    }
+  }
+}

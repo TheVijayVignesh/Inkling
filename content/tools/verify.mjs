@@ -13,22 +13,29 @@
 //             output = stdout; error = true | 'substring' | { line, contains }: it must NOT compile; exit defaults to 0;
 //             warnings fail the check unless allowWarnings; a C example without `std` must also match under -std=c23;
 //             { engine: 'docs', docs: 'https://…', claim } is not run (docs-verified, listed in UNVERIFIED.json)
+//   py      { code | files + entry?, stdin?, args?, runFiles?, output?, error?, exit?, stderr?, allowWarnings? }   run on Pyodide
+//           (CPython 3.14 on WebAssembly, content/tools/pyrun.mjs) in a fresh instance as `python entry args…`;
+//           output = stdout, exact apart from a trailing newline; error = true | 'Type' | { type, contains? }: the program must end
+//           with that uncaught exception (exit 1 unless `exit` says otherwise); exit defaults to 0; stderr = a substring of stderr;
+//           stderr output nobody asked for (a warning, a stray print to stderr) fails the check unless allowWarnings;
+//           { engine: 'docs', docs: 'https://…', claim } is not run (docs-verified, listed in UNVERIFIED.json)
 // Expectation keys present in a spec are all compared; at least one is required.
 import { runDriver, runSnippet, normalizeOutput } from './jsrun.mjs';
 import { cleanHtml, mountRun, runModule, ssr } from './svelterun.mjs';
 import { runSql } from './sqlrun.mjs';
 import { formatDiagnostic, runC } from './crun.mjs';
-import { isNative } from './tracks.mjs';
+import { runPy } from './pyrun.mjs';
+import { isNative, isPython } from './tracks.mjs';
 
 /** The first fenced code block of a prompt, exactly as the app's validator reads it. */
 export const codeOf = (prompt) => /```[a-z]*\n([\s\S]*?)```/.exec(prompt)?.[1];
 export const codeLines = (code) => code.replace(/\n$/, '').split('\n');
 
-const EXPECT = { js: ['output'], svelte: ['texts', 'text', 'html', 'logs', 'output', 'error'], sql: ['output', 'error'], c: ['output', 'error', 'exit', 'stderr', 'trap'], cpp: ['output', 'error', 'exit', 'stderr', 'trap'] };
+const EXPECT = { js: ['output'], svelte: ['texts', 'text', 'html', 'logs', 'output', 'error'], sql: ['output', 'error'], c: ['output', 'error', 'exit', 'stderr', 'trap'], cpp: ['output', 'error', 'exit', 'stderr', 'trap'], py: ['output', 'error', 'exit', 'stderr'] };
 
 /** Puts question code into a check spec: the snippet (js), the entry component or module (svelte), the query (sql). */
 export function withCode(track, spec, code) {
-  if (track === 'js' || isNative(track)) return { ...spec, code };
+  if (track === 'js' || isNative(track) || isPython(track)) return { ...spec, code };
   if (track === 'sql') return { ...spec, sql: code };
   if (spec.as === 'module') return { ...spec, module: code };
   const name = spec.as ?? spec.entry ?? 'App.svelte';
@@ -41,6 +48,16 @@ export async function outcomeOf(track, spec) {
     if (spec.engine === 'docs') return { docs: true };
     const r = await runC({ ...spec, lang: track }, { fresh: process.env.INKLING_C_FRESH === '1' });
     return { native: r, output: r.stdout, stderr: r.stderr, exit: r.exitCode, trap: r.trap, error: r.compileErrors[0], warnings: r.warnings };
+  }
+  if (isPython(track)) {
+    if (spec.engine === 'docs') return { docs: true };
+    let r;
+    try {
+      r = await runPy(spec, { fresh: process.env.INKLING_C_FRESH === '1' });
+    } catch (e) {
+      r = { engine: 'pyodide', stdout: '', stderr: '', exitCode: null, timedOut: false, crashed: e instanceof Error ? e.message : String(e), ms: { load: 0, run: 0 } }; // a spec that names no entry file
+    }
+    return { native: r, output: r.stdout, stderr: r.stderr, exit: r.exitCode };
   }
   if (track === 'js') {
     if (spec.driver !== undefined) return { output: await runDriver(spec.files ?? {}, spec.driver) };
@@ -69,6 +86,7 @@ export async function outcomeOf(track, spec) {
 /** Compares an outcome with the spec's expectation keys. Returns null when it matches, else a description. */
 export function mismatch(track, spec, got) {
   if (isNative(track)) return nativeMismatch(track, spec, got);
+  if (isPython(track)) return pyMismatch(spec, got);
   const keys = EXPECT[track].filter((k) => k in spec);
   if (!keys.length) return `no expectation (one of ${EXPECT[track].join(', ')})`;
   if (track !== 'js' && got.error && !('error' in spec)) return `unexpected error: ${got.error}`;
@@ -134,6 +152,32 @@ function nativeMismatch(track, spec, got) {
   if (r.exitCode !== wantExit) return `exit code ${r.exitCode}, expected ${wantExit}`;
   if ('output' in spec && appNormalize(r.stdout) !== appNormalize(spec.output)) return `output ${JSON.stringify(appNormalize(r.stdout))} ≠ ${JSON.stringify(appNormalize(spec.output))}`;
   if ('stderr' in spec && appNormalize(r.stderr) !== appNormalize(spec.stderr)) return `stderr ${JSON.stringify(appNormalize(r.stderr))} ≠ ${JSON.stringify(appNormalize(spec.stderr))}`;
+  return null;
+}
+
+/** py: exit, uncaught exception, stdout, stderr (see the header). */
+function pyMismatch(spec, got) {
+  if (got.docs) return null;
+  const keys = EXPECT.py.filter((k) => k in spec);
+  if (!keys.length) return `no expectation (one of ${EXPECT.py.join(', ')})`;
+  const r = got.native;
+  if (r.crashed) return `the runner crashed: ${r.crashed.split('\n').at(-1)}`;
+  if (r.timedOut) return `timed out after ${(r.ms.run / 1000).toFixed(1)} s`;
+  if (r.truncated) return 'the output is longer than the runner shows (64 KB)';
+  const brief = (s) => JSON.stringify(s.length > 120 ? s.slice(0, 117) + '…' : s);
+  if ('error' in spec) {
+    const want = spec.error === true ? {} : typeof spec.error === 'string' ? { type: spec.error } : spec.error ?? {};
+    if (!r.errorType) return `expected an uncaught exception${want.type ? ` (${want.type})` : ''}, the program ended with exit ${r.exitCode}${r.exitCode === 0 ? '' : ` and stderr ${brief(r.stderr)}`}`;
+    if (want.type !== undefined && r.errorType !== want.type) return `uncaught ${r.errorType}: ${brief(r.errorMessage)}, expected ${want.type}`;
+    if (want.contains !== undefined && !r.errorMessage.includes(want.contains) && !r.stderr.includes(want.contains)) return `${r.errorType} message ${brief(r.errorMessage)} lacks ${brief(want.contains)}`;
+  } else if (r.errorType) return `uncaught ${r.errorType}: ${brief(r.errorMessage)} (say error: { type: '${r.errorType}' } if it is meant to fail)`;
+  const wantExit = 'exit' in spec ? spec.exit : 'error' in spec ? 1 : 0;
+  if (r.exitCode !== wantExit) return `exit code ${r.exitCode}, expected ${wantExit}`;
+  // Output nobody asked for on stderr (a warning, a leftover debug print) would show in the learner's Run panel.
+  if (!('stderr' in spec) && !('error' in spec) && !spec.allowWarnings && r.stderr.trim() !== '') return `writes to stderr: ${brief(r.stderr)} (state it with stderr: '…' or allowWarnings: true)`;
+  const trim = (t) => t.replace(/\n+$/, '');
+  if ('output' in spec && trim(r.stdout) !== trim(String(spec.output))) return `output ${JSON.stringify(trim(r.stdout))} ≠ ${JSON.stringify(trim(String(spec.output)))}`;
+  if ('stderr' in spec && !r.stderr.includes(spec.stderr)) return `stderr ${brief(r.stderr)} lacks ${brief(spec.stderr)}`;
   return null;
 }
 

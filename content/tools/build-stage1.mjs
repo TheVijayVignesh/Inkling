@@ -1,18 +1,22 @@
 #!/usr/bin/env node
 // Builds Stage 1 of a track from hand-written sources and verifies every answer key by execution.
 //
-//   node content/tools/build-stage1.mjs <js|svelte|sql|c|cpp>               verify all groups, write pack.json + report
+//   node content/tools/build-stage1.mjs <js|svelte|sql|c|cpp|py>            verify all groups, write pack.json + report
 //   node content/tools/build-stage1.mjs <track> --only <group> [--dry-run]  verify one group file, write nothing
 //   node content/tools/build-stage1.mjs <track> --dry-run                   verify all groups, write nothing
-//   node content/tools/build-stage1.mjs <c|cpp> --reverify                  recompute every filled predict-output key on the WASM engine
-//                                                                           (compile cache bypassed), print differences, write nothing
-//   node content/tools/build-stage1.mjs <c|cpp> --refill                    accept changed keys (after a toolchain bump) and rewrite src/keys.json
-//   node content/tools/build-stage1.mjs <c|cpp> --fresh                     bypass the compile cache for this build
+//   node content/tools/build-stage1.mjs <c|cpp|py> --reverify               recompute every filled predict-output key on the WASM engine
+//                                                                           (compile/result cache bypassed), print differences, write nothing
+//   node content/tools/build-stage1.mjs <c|cpp|py> --refill                 accept changed keys (after a toolchain bump) and rewrite src/keys.json
+//   node content/tools/build-stage1.mjs <c|cpp|py> --fresh                  bypass the compile/result cache for this build
 // c and cpp (E8): every code example is compiled and run on the WebAssembly clang the learner's browser runs
 // (content/tools/crun.mjs): warning-free under -Wall -Wextra -Wpedantic -Wshadow, C also under -std=c17 AND -std=c23 (unless
 // the code pins `// std=`), a per-run timeout that kills the worker. A predict_output question carries `verify: {}` (no
 // `output`): the build runs the program twice, requires identical output, and records it in content/<track>/src/keys.json
 // (filled keys; the pack keeps answerKey null, the browser grades against a real run). Progress lines go to stdout.
+// py: every code example runs on Pyodide (CPython 3.14 on WebAssembly, content/tools/pyrun.mjs), the engine the learner's browser
+// runs, in a fresh instance: exit 0 and silent on stderr unless the spec says otherwise (`verify: { output, exit, error: { type },
+// stderr, stdin, args }`, see verify.mjs). A predict_output question carries `verify: {}`; the build runs it under three hash
+// seeds, requires identical output, and records it in content/py/src/keys.json (pack answerKey stays null, as for c/cpp).
 // INKLING_CONTENT_ROOT=<dir> builds from <dir>/<track>/ instead of content/<track>/ (the content vitest uses fixtures).
 //
 // Sources: content/<track>/src/stage1/<group>.mjs, each `export default [{ concept, lesson?, questions: [4–8] }]`.
@@ -28,11 +32,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check, codeLines, codeOf, fillBlanks, replaceLine, withCode } from './verify.mjs';
 import { DEFAULT_STD, docsCheck, formatDiagnostic, runStable, stdFromSource, stopC, toolchain } from './crun.mjs';
+import { prewarm as prewarmPy, runStable as runStablePy, stopPy, toolchain as pyToolchain } from './pyrun.mjs';
 import { runSql, stopCluster } from './sqlrun.mjs';
 import { runSnippet } from './jsrun.mjs';
 import { recordTrace } from './trace.mjs';
 import { CHECK_KEYS, checkCountProblem } from './checkcap.mjs';
-import { FENCE, STAGE1_TRACKS, TRACKS, codeLineLimit, isNative, usageTracks } from './tracks.mjs';
+import { FENCE, STAGE1_TRACKS, TRACKS, codeLineLimit, hasRuntime, isNative, isPython, usageTracks } from './tracks.mjs';
 
 const root = process.env.INKLING_CONTENT_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -46,14 +51,18 @@ if (!STAGE1_TRACKS.includes(track)) {
   console.error(`usage: build-stage1.mjs <${usageTracks(STAGE1_TRACKS)}> [--only <group>] [--dry-run] [--reverify] [--refill] [--fresh]`);
   process.exit(2);
 }
-if ((reverify || refill) && !isNative(track)) {
-  console.error('--reverify and --refill are for the c and cpp tracks (filled predict-output keys)');
+if ((reverify || refill) && !hasRuntime(track)) {
+  console.error('--reverify and --refill are for the c, cpp and py tracks (filled predict-output keys)');
   process.exit(2);
 }
-const native = isNative(track);
+// `native`: the track runs code on a downloadable runtime (c, cpp: clang; py: Pyodide), so keys are filled by real runs and every example runs.
+const native = hasRuntime(track);
+const py = isPython(track);
+const tool = py ? pyToolchain : toolchain;
+if (py) prewarmPy();
 const LINE_CAP = codeLineLimit(track);
 const t0 = Date.now();
-/** Progress line for the native tracks (a full build takes minutes: no silence). */
+/** Progress line for the runtime tracks (a full build takes minutes: no silence). */
 const progress = (msg) => {
   if (!native) return;
   const sec = Math.round((Date.now() - t0) / 1000);
@@ -167,11 +176,36 @@ function nativeLint(q, at) {
   }
 }
 
+// py: accepted answers must not be traceback or exception-message lines (the wording changes between Python versions).
+const TRACEBACK_WORDING = /Traceback \(most recent call last\)|File ".+", line \d+|^\s*\w*(?:Error|Exception|Warning|Exit): \S/m;
+// py: nothing a predict_output program prints may depend on the run (clock, randomness, addresses, hash seed, environment).
+const PY_NONDETERMINISTIC =
+  /\b(?:import\s+(?:random|secrets|uuid)\b|from\s+(?:random|secrets|uuid|time)\s+import\b|random\.|secrets\.|uuid\d\s*\(|time\.(?:time|time_ns|perf_counter|perf_counter_ns|monotonic|process_time|localtime|gmtime|ctime|strftime|asctime)\b|datetime\.(?:now|today|utcnow)|date\.today|time\.(?:timezone|altzone|tzname|mktime)\b|\.astimezone\(\s*\)|fromtimestamp\((?![^)]*tz)|os\.(?:environ|getenv|urandom|getpid|getcwd|listdir|getlogin)|object\s*\(\s*\)|(?<![\w.])id\s*\(|(?<![\w.])hash\s*\()/;
+/** py: fence tag, traceback wording in short answers, blank-marker collisions, nondeterminism and stdin in predict code. */
+function pyLint(q, at) {
+  const prompt = q.prompt ?? '';
+  for (const m of prompt.matchAll(/```([^\n]*)\n/g))
+    if (m[1] !== '' && m[1] !== FENCE[track]) problem(at, `fence tag \`${m[1]}\`: write \`\`\`${FENCE[track]} (never \`\`\`py or python3)`);
+  if (q.type === 'short_answer' && (q.answerKey?.accept ?? []).some((a) => TRACEBACK_WORDING.test(a)))
+    problem(at, 'accepted answers must not be traceback or exception-message lines (the wording differs between Python versions): ask for the exception type, a line number, or use mcq');
+  const code = codeOf(prompt) ?? '';
+  if (q.type === 'fill_blank' && /\w_{3,}|_{3,}\w/.test(code)) problem(at, 'an identifier with 3+ underscores touches a blank marker (___): rename it');
+  if (q.type === 'predict_output') {
+    if (/\binput\s*\(|\bsys\.stdin\b|\bfileinput\b/.test(code)) problem(at, 'predict_output code must not read stdin (lessons run without input)');
+    const bad = PY_NONDETERMINISTIC.exec(code);
+    if (bad) problem(at, `predict_output code must be deterministic: no ${bad[0].trim()} (random, time, datetime.now, id(), hash(), os.environ, uuid, secrets and addresses change between runs)`);
+    if (/\bset\s*\(|\{\s*(?:'[^']*'|"[^"]*")\s*(?:,\s*(?:'[^']*'|"[^"]*")\s*)+\}/.test(code) && /['"]/.test(code))
+      warnings.push(`${at}: predict_output builds a set of strings: its print order changes with the hash seed (fine only if the code sorts it or prints a single element)`);
+    if (/\b(?:threading|subprocess|socket|multiprocessing)\b/.test(code)) warnings.push(`${at}: predict_output uses threads, processes or sockets, which the runner cannot start`);
+  }
+}
+
 function lint(e, q, lesson, at) {
   if (!KEYS.includes(q.key)) problem(at, `key must be one of ${KEYS.join(', ')}`);
   if (!EDITOR_FREE.includes(q.type)) problem(at, `type ${q.type} is not allowed in Stage 1`);
   if (q.type === 'predict_output' && !native && track !== 'js') problem(at, `predict_output needs a runner (${track} has none in the app)`);
-  if (native) nativeLint(q, at);
+  if (py) pyLint(q, at);
+  else if (native) nativeLint(q, at);
   if (typeof q.prompt !== 'string' || q.prompt.trim().length < 10) problem(at, 'prompt missing');
   for (const re of BANNED) if (re.test(q.prompt ?? '') || (q.choices ?? []).some((c) => re.test(c))) problem(at, `banned wording ${re}`);
   if (!Number.isInteger(q.difficulty) || q.difficulty < 1 || q.difficulty > 5) problem(at, 'difficulty 1–5');
@@ -228,6 +262,7 @@ function lint(e, q, lesson, at) {
 // ---- c / cpp: what the run produced, stored for the lesson "Run" UI; text that states output ----
 /** { std, exit, stdout?, diagnostics? }: the run's standard, exit code, stdout (cut at 2000 chars), and compile diagnostics (kept when the step is meant not to compile). */
 function runInfo(n) {
+  if (py) return { std: `python${pyToolchain.python.split('.').slice(0, 2).join('.')}`, exit: n.exitCode, ...(n.stdout ? { stdout: n.stdout.length > 2000 ? n.stdout.slice(0, 2000) : n.stdout } : {}), ...(n.stderr ? { stderr: n.stderr.length > 2000 ? n.stderr.slice(0, 2000) : n.stderr } : {}) };
   const diag = [...n.compileErrors, ...n.warnings].map((d) => ({ line: d.line, col: d.col, severity: d.severity, message: d.message }));
   return {
     std: n.std,
@@ -239,7 +274,7 @@ function runInfo(n) {
 const STATES_OUTPUT = /\b(?:prints?|printed|outputs?|displays?)\s*(?:is|:)?\s*`([^`\n]+)`/gi;
 /** Prose such as "prints `42`" must match what the code prints (the build fails otherwise). A step can opt out with skipOutputText. */
 function statesOutput(at, text, n, spec) {
-  if (spec?.skipOutputText || !n || n.compileErrors.length) return;
+  if (spec?.skipOutputText || !n || n.compileErrors?.length) return;
   const flat = n.stdout.replace(/\s+/g, ' ');
   for (const m of text.matchAll(STATES_OUTPUT)) {
     const literal = m[1].replace(/^["']|["']$/g, '').replace(/\\n/g, ' ').replace(/\s+/g, ' ').trim();
@@ -248,13 +283,13 @@ function statesOutput(at, text, n, spec) {
 }
 
 // ---- verification ----
-const EXEC = native ? 'execution (wasm32)' : 'execution';
+const EXEC = py ? 'execution (Pyodide)' : native ? 'execution (wasm32)' : 'execution';
 function countRun(r) {
   const n = r?.got?.native;
   if (!n) return;
   stats.runs++;
   if (n.cached) stats.cached++;
-  stats.compileMs += n.ms.compile;
+  stats.compileMs += n.ms.compile ?? n.ms.load ?? 0;
   stats.runMs += n.ms.run;
 }
 /** A docs-verified check: not run; needs a link and the documented claim; listed in UNVERIFIED.json. */
@@ -273,19 +308,19 @@ async function fillOrCheckKey(q, v, code, at) {
   const { code: _c, ...rest } = v;
   const spec = { ...Object.fromEntries(Object.entries(rest).filter(([k]) => !['output', 'reasoning'].includes(k))), code };
   if (spec.stdin !== undefined) problem(at, 'predict_output must not use stdin (lessons run without input)');
-  const std = stdFromSource(code) ?? DEFAULT_STD[track];
-  const stable = await runStable({ ...spec, lang: track }, { fresh: process.env.INKLING_C_FRESH === '1' });
+  const std = py ? 'python' : (stdFromSource(code) ?? DEFAULT_STD[track]);
+  const stable = await (py ? runStablePy : runStable)({ ...spec, lang: track }, { fresh: process.env.INKLING_C_FRESH === '1' });
   countRun({ got: { native: stable.first } });
   if (stable.second) countRun({ got: { native: stable.second } });
   const first = await check(track, { ...spec, ...(typeof v.output === 'string' ? { output: v.output } : { exit: 0 }) });
   if (!first.ok) return problem(at, `predicted output: ${first.why}`);
-  if (!stable.stable) return problem(at, `predicted output is not stable between two runs (${JSON.stringify(stable.first.stdout)} vs ${JSON.stringify(stable.second.stdout)}): nondeterministic or stdin-dependent`);
+  if (!stable.stable) return problem(at, `predicted output is not stable between two runs (${JSON.stringify(stable.first.stdout)} vs ${JSON.stringify(stable.second.stdout)}): nondeterministic${py ? ' (the order of a set of strings, hash(), id(), time, random?)' : ' or stdin-dependent'}`);
   const out = stable.first.stdout;
   if (out.trim() === '') return problem(at, 'the program prints nothing: nothing to predict');
   if (typeof v.output === 'string') return { method: EXEC, detail: 'output matches the run (stated in the source)' };
   const sha = shaOf(code, std, JSON.stringify(spec.defines ?? []), JSON.stringify(spec.flags ?? []));
   const old = storedKeys[q.id];
-  filledKeys[q.id] = { code: sha, std, output: out };
+  filledKeys[q.id] = py ? { code: sha, output: out } : { code: sha, std, output: out };
   if (old && old.code === sha && old.output !== out) {
     keyDiffs.push({ id: q.id, was: old.output, now: out });
     if (!refill) return problem(at, `the filled key changed with the same code: stored ${JSON.stringify(old.output)}, the run now prints ${JSON.stringify(out)} (the toolchain changed? --refill accepts it)`);
@@ -358,7 +393,7 @@ async function verify(q, lesson, at) {
     const spec = { ...Object.fromEntries(Object.entries(defaults).filter(([, x]) => x !== undefined)), ...c };
     if (track === 'svelte' && c.files && v.files) spec.files = { ...v.files, ...c.files };
     const r = await run(`check ${i + 1}`, spec);
-    outs.push(...['output', 'text', 'html', 'error', 'logs'].filter((k) => k in c).map((k) => String(c[k]?.contains ?? c[k])), ...(c.texts ?? []));
+    outs.push(...['output', 'text', 'html', 'error', 'logs'].filter((k) => k in c).map((k) => String(c[k]?.type ?? c[k]?.contains ?? c[k])), ...(c.texts ?? []));
   }
   if (q.type === 'short_answer' && checks.length) {
     // Loose on purpose (a review signal, not a proof): an accepted answer appears as a token in some check's result.
@@ -405,7 +440,7 @@ for (const e of entries) {
   if (reverify) {
     // keys only
   } else if (native) {
-    // A C or C++ lesson snippet always runs: it compiles warning-free (C: under c17 and c23), exits 0 and gives its stated output.
+    // A C, C++ or Python lesson snippet always runs: it compiles warning-free (C: under c17 and c23; Python: silent on stderr), exits 0 and gives its stated output.
     progress(`${e.concept}: snippet`);
     const r = await check(track, withCode(track, override.verify ?? { exit: 0 }, lesson.snippet));
     countRun(r);
@@ -511,6 +546,7 @@ async function stepCodeRuns(at, st) {
       unverified.push({ id: at, docs: st.verify.docs, claim: st.verify.claim });
       return;
     }
+    if (py && st.expectCompileError) problem(at, 'expectCompileError is for C and C++: a Python example that must fail says verify: { error: { type: \'TypeError\' } }');
     const spec = st.expectCompileError ? { error: st.expectCompileError } : st.verify ?? { exit: 0 };
     const r = await check(track, withCode(track, spec, st.code));
     countRun(r);
@@ -667,7 +703,8 @@ const positions = {};
 for (const e of entries) for (const q of e.questions ?? []) if (q.type === 'mcq') positions[q.answerKey.correct] = (positions[q.answerKey.correct] ?? 0) + 1;
 
 stopCluster();
-if (native) await stopC();
+if (py) await stopPy();
+else if (native) await stopC();
 for (const w of warnings) console.log(`warn  ${w}`);
 for (const p of problems) console.log(`FAIL  ${p}`);
 const nq = entries.reduce((n, e) => n + (e.questions?.length ?? 0), 0);
@@ -677,12 +714,12 @@ console.log(
 );
 if (native)
   console.log(
-    `${stats.runs} compile+run checks (${stats.cached} compiles from cache): compile ${(stats.compileMs / 1000).toFixed(1)} s, run ${(stats.runMs / 1000).toFixed(1)} s, ` +
-      `${Object.keys(filledKeys).length} filled keys, ${unverified.length} docs-verified (not run), ${Math.round((Date.now() - t0) / 1000)} s total. Toolchain: ${toolchain.label}`,
+    `${stats.runs} ${py ? 'runs' : 'compile+run checks'} (${stats.cached} ${py ? 'results' : 'compiles'} from cache): ${py ? 'start-up' : 'compile'} ${(stats.compileMs / 1000).toFixed(1)} s, run ${(stats.runMs / 1000).toFixed(1)} s, ` +
+      `${Object.keys(filledKeys).length} filled keys, ${unverified.length} docs-verified (not run), ${Math.round((Date.now() - t0) / 1000)} s total. Toolchain: ${tool.label}`,
   );
 if (reverify) {
   if (keyDiffs.length) for (const d of keyDiffs) console.log(`DIFF  ${d.id}: stored ${JSON.stringify(d.was)}, now ${JSON.stringify(d.now)}`);
-  else if (!problems.length) console.log(`reverify: all ${Object.keys(filledKeys).length} filled keys recomputed on ${toolchain.label}; none differ`);
+  else if (!problems.length) console.log(`reverify: all ${Object.keys(filledKeys).length} filled keys recomputed on ${tool.label}; none differ`);
 }
 if (problems.length) process.exit(1);
 if (dryRun) process.exit(0);
@@ -695,7 +732,7 @@ pack.questions = [...newQuestions, ...pack.questions.filter((q) => q.stage !== 1
 writeFileSync(packPath, JSON.stringify(pack, null, 2) + '\n');
 if (native) {
   const sorted = Object.fromEntries(Object.entries(filledKeys).sort(([a], [b]) => a.localeCompare(b)));
-  writeFileSync(keysPath, JSON.stringify({ toolchain: toolchain.label, keys: sorted }, null, 2) + '\n');
+  writeFileSync(keysPath, JSON.stringify({ toolchain: tool.label, keys: sorted }, null, 2) + '\n');
   if (unverified.length) writeFileSync(unverifiedPath, JSON.stringify(unverified, null, 2) + '\n');
   else if (existsSync(unverifiedPath)) rmSync(unverifiedPath);
 }
@@ -708,8 +745,10 @@ const md = [
   ...(native
     ? [
         '',
-        `Execution engine: ${toolchain.label}, the toolchain the learner's browser runs (wasm32: \`sizeof(long)\` is 4). Predict-output keys are filled by`,
-        `running the program twice (src/keys.json); docs-verified checks are listed in UNVERIFIED.json (${unverified.length}).`,
+        py
+          ? `Execution engine: ${tool.label}, the runtime the learner's browser runs (emscripten, no threads). Predict-output keys are filled by`
+          : `Execution engine: ${tool.label}, the toolchain the learner's browser runs (wasm32: \`sizeof(long)\` is 4). Predict-output keys are filled by`,
+        `${py ? 'running the program in fresh instances under three hash seeds' : 'running the program twice'} (src/keys.json); docs-verified checks are listed in UNVERIFIED.json (${unverified.length}).`,
       ]
     : []),
   '',

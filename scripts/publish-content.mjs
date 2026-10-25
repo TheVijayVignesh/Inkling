@@ -17,7 +17,11 @@
 //                        keeps answerKey null, the browser grades against a real run and falls back to this recorded output
 //   symbolIndex          from scripts/c-index.mjs through buildContentIndex, hand-listed repo.json symbols winning
 //   step stdin           already on the steps in pack.json (build-stage1 copies verify.stdin onto explain/watch/gotcha steps)
-//   node scripts/publish-content.mjs <js|svelte|sql|c|cpp>      (pnpm content:publish publishes js, svelte and sql)
+// Python (py): the same, with
+//   repo.run             { entry, args? } copied from repo.json (the console's "Run"); required, entry must be a .py file of the repo
+//   expectedOutput       as above, from content/py/src/keys.json (filled by build-stage1.mjs py)
+//   symbolIndex          from scripts/py-index.mjs (Python's ast on Pyodide; the first call loads Pyodide, about 2 s)
+//   node scripts/publish-content.mjs <js|svelte|sql|c|cpp|py>      (pnpm content:publish publishes all six)
 // INKLING_CONTENT_ROOT=<dir> reads <dir>/<track>/ and INKLING_PUBLIC_ROOT=<dir> writes <dir>/content/<track>/ (tests).
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -25,7 +29,7 @@ import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { buildSymbolIndex } from './js-index.mjs';
 import { buildContentIndex, innermostAt } from './content-index.mjs';
-import { TRACKS, isNative, usageTracks } from '../content/tools/tracks.mjs';
+import { TRACKS, hasRuntime, isNative, isPython, usageTracks } from '../content/tools/tracks.mjs';
 
 const track = process.argv[2];
 if (!TRACKS.includes(track)) {
@@ -33,13 +37,19 @@ if (!TRACKS.includes(track)) {
   process.exit(2);
 }
 const native = isNative(track);
+const py = isPython(track);
 const src = process.env.INKLING_CONTENT_ROOT ? join(process.env.INKLING_CONTENT_ROOT, track) : join('content', track);
 const out = join(process.env.INKLING_PUBLIC_ROOT ?? 'public', 'content', track);
 const pack = JSON.parse(readFileSync(join(src, 'pack.json'), 'utf8'));
 const problems = [];
+if (!pack.concepts.length && !pack.repoIds.length) {
+  // A freshly scaffolded track (new-track.mjs) has nothing to publish yet: leave public/content alone (and exit 0 for `pnpm content:publish`).
+  console.log(`${track}: the staging pack has no concepts or repos yet; nothing published`);
+  process.exit(0);
+}
 
-// C and C++: the filled predict_output outputs become Question.expectedOutput (the pack on disk keeps answerKey null).
-if (native) {
+// C, C++ and Python: the filled predict_output outputs become Question.expectedOutput (the pack on disk keeps answerKey null).
+if (hasRuntime(track)) {
   const keysPath = join(src, 'src', 'keys.json');
   const keys = existsSync(keysPath) ? JSON.parse(readFileSync(keysPath, 'utf8')).keys ?? {} : {};
   const ids = new Set(pack.questions.map((q) => q.id));
@@ -85,8 +95,11 @@ for (const id of pack.repoIds) {
     symbolIndex: track === 'js' ? buildSymbolIndex(files) : buildContentIndex(files, meta.symbols ?? []),
     ...(meta.summaryRubric && { summaryRubric: meta.summaryRubric }),
     ...(native && meta.build && { build: meta.build }),
+    ...(py && meta.run && { run: meta.run }),
   };
   if (native && !meta.build) problems.push(`${id}: repo.json has no build { entries, std?, defines?, library? } (re-run build-stages / build-bosses)`);
+  if (py && !meta.run) problems.push(`${id}: repo.json has no run { entry, args? } (re-run build-stages / build-bosses)`);
+  if (py && meta.run && !(typeof meta.run.entry === 'string' && meta.run.entry.endsWith('.py') && typeof files[meta.run.entry] === 'string')) problems.push(`${id}: run.entry ${meta.run.entry} is not a .py file of the repo`);
   if (native && meta.build) for (const e of meta.build.entries ?? []) if (typeof files[e] !== 'string') problems.push(`${id}: build entry ${e} is not a repo file`);
   if (track === 'sql' && (setups[id] ?? meta.setup)) bundles[id].setup = setups[id] ?? meta.setup;
   const tsFiles = Object.keys(files).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'));

@@ -1,0 +1,14 @@
+{
+  "language": "py",
+  "concepts": [
+    { "id": "py-fx-values", "language": "py", "title": "Fixture values", "prerequisites": [], "stage": 1 },
+    { "id": "py-fx-loops", "language": "py", "title": "Fixture loops", "prerequisites": ["py-fx-values"], "stage": 1 }
+  ],
+  "lessons": [
+    { "id": "py-lesson-fx-values", "conceptId": "py-fx-values", "mentalModel": "placeholder", "snippet": "x = 3\ny = 4\nprint(x + y)\n", "gotcha": "placeholder", "questionIds": [] },
+    { "id": "py-lesson-fx-loops", "conceptId": "py-fx-loops", "mentalModel": "placeholder", "snippet": "total = 0\nfor i in range(4):\n    total += i\nprint(total)\n", "gotcha": "placeholder", "questionIds": [] }
+  ],
+  "questions": [],
+  "issues": [],
+  "repoIds": []
+}
