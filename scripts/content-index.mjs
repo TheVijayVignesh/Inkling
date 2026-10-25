@@ -3,6 +3,8 @@
 //   .svelte             each <script> block through the same indexer (line-offset), plus references in the markup
 //   .c .h .cpp .cc .cxx .hpp .hh .ipp   scripts/c-index.mjs (declaration scanner: functions, structs, enums, typedefs, macros, classes,
 //                       namespaces, templates; #include resolution; references to repo-defined names)
+//   .py                 scripts/py-index.mjs (Python's `ast` on Pyodide: functions, classes, methods, module variables and class
+//                       attributes; imports resolved to repo files; references to repo-defined names)
 //   .sql                CREATE TABLE/VIEW/FUNCTION/PROCEDURE/TRIGGER statements and CTEs (WITH name AS (...)), found
 //                       by a small scanner that skips comments, strings and dollar-quoted bodies only when looking for
 //                       statement ends; references are identifiers that name an indexed object
@@ -11,6 +13,7 @@
 import { posix } from 'node:path';
 import { indexScript } from './js-index.mjs';
 import { indexNativeFiles, isNativeFile } from './c-index.mjs';
+import { indexPythonFiles } from './py-index.mjs';
 import { sqlStatements } from '../src/lib/runner/sqlSplit.js';
 
 const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script>/g;
@@ -144,6 +147,8 @@ export function buildContentIndex(files, hand = []) {
   }
   // C and C++ files are indexed together: includes, `A::f` definitions and references look at the whole repo.
   Object.assign(index.files, indexNativeFiles(Object.fromEntries(Object.entries(files).filter(([f]) => isNativeFile(f)))));
+  // Python files are indexed together too (imports resolve between them, references look at the whole repo).
+  Object.assign(index.files, indexPythonFiles(files));
   // Hand-listed symbols win: a generated symbol with the same name whose lines overlap is replaced (keeping its
   // parent when the hand-listed one names none).
   const generated = new Set(Object.values(index.files).flatMap((f) => f.symbols));

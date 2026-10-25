@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { highlightTree, classHighlighter } from '@lezer/highlight';
 import { cpp } from '@codemirror/lang-cpp';
+import { python } from '@codemirror/lang-python';
 import type { Extension } from '@codemirror/state';
 import type { LanguageSupport } from '@codemirror/language';
 import { languageFor, snippetLanguage, syntaxIdFor } from '../../src/lib/ide/editorSetup';
@@ -23,8 +24,36 @@ describe('syntaxIdFor (file name to grammar)', () => {
   it.each([
     ['main.c', 'c'], ['util.h', 'c'], ['SRC/Main.C', 'c'],
     ['main.cpp', 'cpp'], ['a.cc', 'cpp'], ['a.cxx', 'cpp'], ['box.hpp', 'cpp'], ['box.hh', 'cpp'], ['box.ipp', 'cpp'],
+    ['main.py', 'py'], ['pkg/__init__.py', 'py'], ['stubs.pyi', 'py'], ['MAIN.PY', 'py'], ['notes.pyc', 'js'], ['python.txt', 'js'],
     ['index.js', 'js'], ['x.mjs', 'js'], ['x.ts', 'ts'], ['App.svelte', 'svelte'], ['schema.sql', 'sql'], ['README', 'js'],
   ])('%s -> %s', (file, id) => expect(syntaxIdFor(file)).toBe(id));
+});
+
+describe('Python files and snippets', () => {
+  it('use the Lezer Python grammar, by .py extension and by track', () => {
+    for (const f of ['main.py', 'pkg/__init__.py', 'stubs.pyi']) expect(nameOf(languageFor(f)), f).toBe('python');
+    expect(nameOf(snippetLanguage('print(1)', 'py'))).toBe('python');
+    expect(nameOf(snippetLanguage('x = 1', 'js'))).toBe('javascript');
+  });
+  const classes = (code: string) => {
+    const tree = python().language.parser.parse(code);
+    const out: Record<string, string> = {};
+    highlightTree(tree, classHighlighter, (from, to, cls) => { out[code.slice(from, to)] = cls; });
+    return out;
+  };
+  it('tags keywords, strings (f-strings too), comments, numbers, booleans, None, defined names, decorators and class names', () => {
+    const c = classes('@cache\nclass Box(Base):\n    def go(self, n=3):\n        # note\n        if n and not None or True:\n            return f"{n}!" + "s" + str(1.5)\n');
+    for (const kw of ['class', 'def', 'if', 'and', 'not', 'or', 'return', 'None']) expect(c[kw], kw).toContain('tok-keyword');
+    expect(c['"s"']).toContain('tok-string');
+    expect(c['f"']).toContain('tok-string2');
+    expect(c['# note']).toContain('tok-comment');
+    expect(c['3']).toContain('tok-number');
+    expect(c['1.5']).toContain('tok-number');
+    expect(c['True']).toContain('tok-bool');
+    expect(c['go']).toContain('tok-definition');
+    expect(c['Box']).toContain('tok-className');
+    expect(c['@']).toContain('tok-meta');
+  });
 });
 
 describe('languageFor / snippetLanguage', () => {
