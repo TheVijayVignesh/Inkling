@@ -17,6 +17,8 @@ Verified from each installed package's `package.json` on 2026-10-12 (CodeMirror 
 | @codemirror/lang-cpp | 6.0.3 | MIT | runtime: C/C++ syntax highlighting; LICENSE file checked 2026-10-23 (transitive @lezer/cpp 1.1.6, MIT) |
 | @yowasp/clang | 22.0.0-git20542-10 | Apache-2.0 (README); `package.json` says ISC; the npm tarball ships no LICENSE file | runtime: in-browser clang 22 + wasm-ld + wasi-libc/libc++ sysroot for the C and C++ tracks (wasm32-wasip1, C++ without exceptions); checked 2026-10-23, see note below |
 | @bjorn3/browser_wasi_shim | 0.4.2 | MIT OR Apache-2.0 | runtime: runs the compiled WASI module (stdin, stdout, exit code); LICENSE-MIT and LICENSE-APACHE both shipped, checked 2026-10-23 |
+| @codemirror/lang-python | 6.2.1 | MIT | runtime: Python syntax highlighting; LICENSE file checked 2026-10-27 (transitive @lezer/python 1.1.19, MIT, LICENSE file checked) |
+| pyodide | 314.0.7 | MPL-2.0 (`package.json`; the npm tarball ships no LICENSE file and the README names none) | runtime: CPython 3.14.2 compiled to WebAssembly for the Python track (`pyodide.asm.wasm`, `pyodide.asm.mjs`, `python_stdlib.zip`, `pyodide-lock.json`), and the engine of the content tools' Python runner and indexer (Node); checked 2026-10-27, see the note below |
 | svelte | 5.57.2 | MIT | runtime/build |
 | vite | 8.3.4 | MIT | build |
 | @sveltejs/vite-plugin-svelte | 7.3.1 | MIT | build |
@@ -61,6 +63,8 @@ Dev tool: Playwright WebKit build 2370 (Apache-2.0 / WebKit's BSD/LGPL component
 ## Notes on the in-browser toolchain
 
 `@yowasp/clang` bundles LLVM/Clang/LLD (Apache-2.0 with LLVM exception), wasi-libc (Apache-2.0 with LLVM exception, with MIT parts from musl and CC0 parts) and LLVM's libc++, libc++abi and compiler-rt (Apache-2.0 with LLVM exception) as `llvm.core.wasm` and `llvm-resources.tar`. The README says "Apache 2 license (LICENSE.txt)" but the published tarball contains no LICENSE file, and `package.json` says ISC; this project treats it as Apache-2.0 and ships the upstream LLVM license text with the toolchain when it is vendored. Checked 2026-10-23; spike notes in `docs/audit/c/spike/REPORT.md`.
+
+Pyodide (`pyodide` 314.0.7): the package declares MPL-2.0 in `package.json` (the project's own licence); the tarball ships no LICENSE file, so the text is not bundled here. MPL-2.0 is a file-level licence: the Pyodide files are served unmodified from `node_modules` (Vite plugin, nothing copied or committed), which needs no source offer; if a Pyodide file is ever patched, that modified file's source must be published under MPL-2.0. `pyodide.asm.wasm` contains CPython 3.14.2 (PSF License 2.0) and the C libraries Pyodide links into the module (each under its own licence), and `python_stdlib.zip` is the CPython standard library (PSF License 2.0). Those component licences are the upstream projects' published ones; none of their text is shipped in the npm package, so they were not verified from files on disk. Checked 2026-10-27; decisions in `docs/DECISIONS.md` "Python track (2026-10-27)".
 
 ## Boss repositories (C and C++)
 

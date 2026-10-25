@@ -42,6 +42,8 @@ export const LIMITS = {
   maxOutputBytes: 64 * 1024,
 };
 export const DEFAULT_ENTRY = 'main.py';
+/** Bump when the runner's behaviour changes (traceback text, exit codes, output handling): it is part of the cache key. */
+const RUNNER_REV = 2;
 
 export const toolchain = (() => {
   try {
@@ -141,7 +143,7 @@ async function execute(job, timeoutMs, seed) {
 // Cache
 
 const cacheDir = join(tmpdir(), `inkling-pyrun-${userInfo().username}`);
-const keyOf = (job) => createHash('sha256').update(JSON.stringify([toolchain.version, SEEDS[0], job.entry, job.args, job.stdin, Object.entries(job.files).sort(), Object.entries(job.runFiles).sort()])).digest('hex');
+const keyOf = (job) => createHash('sha256').update(JSON.stringify([toolchain.version, RUNNER_REV, SEEDS[0], job.entry, job.args, job.stdin, Object.entries(job.files).sort(), Object.entries(job.runFiles).sort()])).digest('hex');
 const cacheOn = (opts) => !opts.fresh && process.env.INKLING_PY_CACHE !== '0';
 
 function cacheGet(key) {
