@@ -2,7 +2,9 @@
 // the repo is CommonJS, and the npm packages / Node built-ins it uses (the console loads those a repo bundles, M9).
 import { isCStd } from '../runner/cSupport';
 import type { CRunRequest, CStd } from '../runner/c';
-import { TRACK_META, type Language, type RepoBuild } from '../types';
+import type { PyRunRequest } from '../runner/py';
+import { PY_ENTRY, validatePyRequest } from '../runner/pySupport';
+import { TRACK_META, type Language, type RepoBuild, type RepoRun } from '../types';
 
 const JS = /\.(m?js|cjs)$/;
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)(['"])([^'"]+)\1/g;
@@ -104,4 +106,43 @@ export function planBuild(
   if (!entries.length) problem = `This repo has no ${language === 'c' ? '.c' : '.cpp'} file to build.`;
   else if (!entries.some((e) => MAIN.test(files[e] ?? ''))) problem = 'None of the files being built defines main, so there is nothing to run.';
   return { request: { files, entries, std, ...(defines.length ? { defines } : {}) }, entries, std, defines, problem };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Python (ENGINE-PY-2)
+
+/** Arguments as typed in the box: whitespace separates them, single or double quotes keep spaces inside one (no escapes). */
+export function splitArgs(text: string): string[] {
+  const out: string[] = [];
+  const re = /"([^"]*)"|'([^']*)'|(\S+)/g;
+  for (const m of text.matchAll(re)) out.push(m[1] ?? m[2] ?? m[3]);
+  return out;
+}
+
+/** The inverse of `splitArgs` for showing a repo's `run.args` in the box. */
+export const joinArgs = (args: readonly string[]) => args.map((a) => (/[\s"']/.test(a) || a === '' ? (a.includes('"') ? `'${a}'` : `"${a}"`) : a)).join(' ');
+
+export interface PyRunPlan {
+  /** Every file of the repo with the learner's edited copies on top, the entry, and the arguments. */
+  request: PyRunRequest;
+  entry: string;
+  /** Why there is nothing to run (no entry, too many files...), or null. */
+  problem: string | null;
+}
+
+/**
+ * The request "Run" sends: every file of the repo (the learner's edited copies, `overlay`, on top), run from `repo.run.entry`
+ * (else `main.py`) with the arguments typed in the box (else `repo.run.args`). The repo's own files are never changed. In a
+ * lesson there is no repo: `files` is the snippet as `main.py`.
+ */
+export function planPyRun(
+  repo: { files: Record<string, string>; run?: RepoRun },
+  overlay: Record<string, string> = {},
+  over: { args?: string[] } = {},
+): PyRunPlan {
+  const files = { ...repo.files, ...overlay };
+  const entry = repo.run?.entry ?? PY_ENTRY;
+  const args = over.args ?? repo.run?.args ?? [];
+  const request: PyRunRequest = { files, entry, ...(args.length ? { args } : {}) };
+  return { request, entry, problem: validatePyRequest(request) };
 }

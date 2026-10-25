@@ -12,8 +12,9 @@
   import { loadVendor } from '../runner/vendor';
   import { InkButton } from '../ui';
   import { modEnter } from './keys';
-  import { nativeLanguage } from '../runner/registry';
+  import { nativeLanguage, pythonLanguage } from '../runner/registry';
   import CConsole from './CConsole.svelte';
+  import PyConsole from './PyConsole.svelte';
 
   let {
     files,
@@ -84,6 +85,8 @@
   <SvelteConsole {files} {repo} {snippet} {onopen} />
 {:else if native}
   <CConsole language={native} {files} {repo} {snippet} {onopen} />
+{:else if pythonLanguage(language)}
+  <PyConsole {files} {repo} {snippet} {onopen} />
 {:else}
   <div class="console">
     <div class="top">
