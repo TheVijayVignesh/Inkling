@@ -9,6 +9,10 @@ vi.mock('../../src/lib/runner/sandbox', async (orig) => {
 import { runCode } from '../../src/lib/runner/sandbox';
 import { runForTrack, recordedResult } from '../../src/lib/runner/dispatch';
 import { setCRunner } from '../../src/lib/runner/c';
+import { setPyRunner } from '../../src/lib/runner/py';
+import { FakePyRunner, errorPyResult, okPyResult } from '../../src/lib/runner/pyFake';
+import { createPyStub } from '../../src/lib/runner/pyStub';
+import { makePyResult } from '../../src/lib/runner/pySupport';
 import { FakeRunner, errorResult, okResult } from '../../src/lib/runner/cFake';
 import { createStubRunner } from '../../src/lib/runner/cStub';
 import { makeResult } from '../../src/lib/runner/cSupport';
@@ -19,6 +23,7 @@ import type { Question } from '../../src/lib/types';
 
 afterEach(() => {
   setCRunner(null);
+  setPyRunner(null);
   vi.clearAllMocks();
 });
 
@@ -93,6 +98,67 @@ describe('runForTrack: C and C++', () => {
   });
 });
 
+const PY = 'n = 2\nprint(n, n * 5)\n';
+
+describe('runForTrack: Python', () => {
+  it('runs the program as main.py and grades its stdout (the real run wins over the recorded key)', async () => {
+    const f = new FakePyRunner({ fallback: { stdout: '2 10\n' } });
+    setPyRunner(f);
+    const r = await runForTrack('py', PY, { expected: 'something else' });
+    expect(r).toMatchObject({ actual: '2 10\n', source: 'run' });
+    expect(f.calls[0]).toMatchObject({ files: { 'main.py': PY } });
+    expect(runCode).not.toHaveBeenCalled();
+  });
+  it('an uncaught exception blocks the answer and shows the traceback, even if a key exists', async () => {
+    setPyRunner(new FakePyRunner({ fallback: errorPyResult('ZeroDivisionError', 'division by zero', 2) }));
+    const r = await runForTrack('py', PY, { expected: '2 10\n' });
+    expect(r.actual).toBeNull();
+    expect(r.blocked).toMatch(/ZeroDivisionError/);
+    expect(r.result.lines.some((l) => l.level === 'error' && l.text.includes('File "main.py", line 2'))).toBe(true);
+  });
+  it('a non-zero exit without an exception (sys.exit) is still graded on what it printed', async () => {
+    setPyRunner(new FakePyRunner({ fallback: okPyResult('a\n', { exitCode: 3 }) }));
+    expect(await runForTrack('py', PY)).toMatchObject({ actual: 'a\n', source: 'run' });
+  });
+  it('no runtime: the recorded output stands in; without one the question is blocked with a reason', async () => {
+    setPyRunner(createPyStub());
+    const r = await runForTrack('py', PY, { expected: '2 10\n' });
+    expect(r).toMatchObject({ actual: '2 10\n', source: 'recorded' });
+    expect(r.result.output).toBe('2 10\n');
+    const none = await runForTrack('py', PY);
+    expect(none.actual).toBeNull();
+    expect(none.blocked).toMatch(/not installed/);
+    expect(none.blocked).toMatch(/Python runtime/);
+  });
+  it('a timeout or a crash falls back to the recorded output (the learner is not marked wrong for the machine)', async () => {
+    setPyRunner(new FakePyRunner({ fallback: makePyResult({ timedOut: true }) }));
+    expect(await runForTrack('py', PY, { expected: 'k\n' })).toMatchObject({ actual: 'k\n', source: 'recorded' });
+    setPyRunner(new FakePyRunner({ fallback: makePyResult({ crashed: 'out of memory' }) }));
+    expect(await runForTrack('py', PY, { expected: 'k\n' })).toMatchObject({ actual: 'k\n', source: 'recorded' });
+    expect((await runForTrack('py', PY)).blocked).toMatch(/stopped here/);
+  });
+  it('a cold runtime is downloaded first (progress reported); a failed download falls back to the key', async () => {
+    const f = new FakePyRunner({ status: 'cold', fallback: { stdout: 'ok\n' } });
+    setPyRunner(f);
+    const seen: string[] = [];
+    expect(await runForTrack('py', PY, { onProgress: (d, t) => seen.push(`${d}/${t}`) })).toMatchObject({ actual: 'ok\n' });
+    expect(seen).toEqual(['1/1']);
+    const broken = new FakePyRunner({ status: 'cold' });
+    broken.prepare = async () => {
+      throw new Error('offline');
+    };
+    setPyRunner(broken);
+    expect(await runForTrack('py', PY, { expected: 'k' })).toMatchObject({ actual: 'k', source: 'recorded' });
+    expect(broken.calls).toHaveLength(0);
+  });
+  it('Python output grades like every track (trailing spaces, blank lines, CRLF)', async () => {
+    setPyRunner(new FakePyRunner({ fallback: { stdout: '1  2\n\n3\n' } }));
+    const r = await runForTrack('py', PY);
+    const q = { id: 'py-s1-a-a', type: 'predict_output', answerKey: null } as unknown as Question & { type: 'predict_output' };
+    expect(gradeAnswer(q, '1 2\r\n3 ', { actualOutput: r.actual! }).correct).toBe(true);
+  });
+});
+
 describe('grading what the dispatch returns', () => {
   const q = { id: 'c-s1-ptr-a', type: 'predict_output', answerKey: null } as unknown as Question & { type: 'predict_output' };
   it('C output is compared the way every track compares output: trailing spaces, blank lines, CRLF, tabs', () => {
@@ -135,10 +201,12 @@ describe('the recorded output in the pack', () => {
 
 describe('daily challenge', () => {
   const base = { conceptIds: ['c-a'], stage: 1, type: 'predict_output', prompt: 'p', answerKey: null, hints: [], difficulty: 1 };
-  it('a C or C++ predict question is offered only with a recorded output; other tracks and kinds are unchanged', () => {
+  it('a C, C++ or Python predict question is offered only with a recorded output; other tracks and kinds are unchanged', () => {
     expect(dailyEligible({ ...base, id: 'c-s1-a-a' } as Question)).toBe(false);
     expect(dailyEligible({ ...base, id: 'cpp-s1-a-a', expectedOutput: '1' } as Question)).toBe(true);
     expect(dailyEligible({ ...base, id: 'js-s1-a-a' } as Question)).toBe(true);
+    expect(dailyEligible({ ...base, id: 'py-s1-a-a' } as Question)).toBe(false);
+    expect(dailyEligible({ ...base, id: 'py-s1-a-b', expectedOutput: '1' } as Question)).toBe(true);
     expect(dailyEligible({ ...base, id: 'c-s1-a-b', type: 'mcq', answerKey: { correct: 0 } } as unknown as Question)).toBe(true);
     expect(dailyEligible({ ...base, id: 'c-s1-a-c', expectedOutput: '1', codeRef: { repoId: 'r', file: 'f' } } as unknown as Question)).toBe(false);
   });

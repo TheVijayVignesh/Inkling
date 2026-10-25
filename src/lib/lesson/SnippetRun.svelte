@@ -1,5 +1,5 @@
 <script lang="ts">
-  // "Run it" for Svelte and SQL lessons (M9). SQL: the snippet runs in a fresh PostgreSQL database and each statement's
+  // "Run it" for Svelte and SQL lessons (M9); C, C++ and Python lessons delegate to NativeRun / PyRun. SQL: the snippet runs in a fresh PostgreSQL database and each statement's
   // result shows. Svelte: the snippet is mounted live (a child component the lesson doesn't show becomes a labelled
   // placeholder). SvelteKit snippets (route and server files) only run inside a SvelteKit app, so they say so and
   // count as run. `onran` fires once the learner has seen the result.
@@ -9,8 +9,9 @@
   import SqlResults from '../ide/SqlResults.svelte';
   import { compileApp, mountApp, svelteRuntime, SvelteCompileError, type MountHandle } from '../runner/svelte';
   import type { RunLine } from '../runner/sandbox';
-  import { isNative, type BuildRun, type Language } from '../types';
+  import { isNative, isPython, type BuildRun, type Language } from '../types';
   import NativeRun from './NativeRun.svelte';
+  import PyRun from './PyRun.svelte';
 
   let {
     language,
@@ -25,16 +26,18 @@
     snippet: string;
     onran: () => void;
     files?: Record<string, string>;
-    /** C and C++: the input the step declares (an input box starts with it). */
+    /** C, C++ and Python: the input the step declares (an input box starts with it). */
     stdin?: string;
-    /** C and C++: the run the content build recorded, shown when no toolchain is installed. */
+    /** C, C++ and Python: the run the content build recorded, shown when no toolchain or runtime is installed. */
     build?: BuildRun;
-    /** C and C++: a clicked compiler message asks the page to show this line. */
+    /** C, C++ and Python: a clicked compiler message or traceback line asks the page to show this line. */
     online?: (line: number) => void;
   } = $props();
 
   /** C and C++ snippets run through NativeRun (the runner registry); js has its own components, svelte and sql run here. */
   const native = $derived(isNative(language));
+  /** Python snippets run through PyRun (the same registry). */
+  const python = $derived(isPython(language));
 
   /** SvelteKit route/server files: the snippet starts with a `// src/...` file header instead of markup. */
   const isKitSnippet = (s: string) => /^\s*\/\/\s*src\//.test(s);
@@ -100,6 +103,8 @@
   </p>
 {:else if native}
   <NativeRun {language} {snippet} {onran} {stdin} {build} {online} />
+{:else if python}
+  <PyRun {snippet} {onran} {stdin} {build} {online} />
 {:else}
   <div><InkButton onclick={run} disabled={busy}>{busy ? 'Running…' : language === 'svelte' ? 'Render the snippet' : 'Run the snippet'}</InkButton></div>
   {#if language === 'sql' && sqlRun}

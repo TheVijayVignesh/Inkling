@@ -22,7 +22,7 @@
   import type { RunResult } from '../lib/runner/sandbox';
   import { router } from '../lib/router.svelte';
   import { STAGE_TITLES } from '../lib/home/model';
-  import { isNative, type Chapter, type Concept, type ContentPack, type Lesson, type LessonStep, type Question } from '../lib/types';
+  import { hasRuntime, type Chapter, type Concept, type ContentPack, type Lesson, type LessonStep, type Question } from '../lib/types';
   import { QuestionAttempt } from '../lib/grading/attempt.svelte';
 
   // Types answered on this page; repo-navigation types are answered in The Study.
@@ -34,7 +34,7 @@
   let plainRun = $state<RunResult | null>(null);
   // Svelte and SQL lessons run through SnippetRun (M9); a SvelteKit snippet counts as run once its note shows.
   let otherRan = $state(false);
-  /** C and C++: the line a clicked compiler message points to, marked in the snippet. */
+  /** C, C++ and Python: the line a clicked compiler message or traceback line points to, marked in the snippet. */
   let mark = $state<number[]>([]);
   const lang = $derived(trackOf(router.query.id));
   /** One attempt per question, created after its saved status is loaded, so answers and results restore. */
@@ -185,7 +185,7 @@
         experiment={experimentPanel}
         checks={checksSection}
         checksLabel="Checks · {solvedCount} of {questions.length} solved"
-        predict={(lang === 'js' || isNative(lang)) && predict && attempts[predict.id] && access(predict).kind === 'open' ? predictCard : undefined} />
+        predict={(lang === 'js' || hasRuntime(lang)) && predict && attempts[predict.id] && access(predict).kind === 'open' ? predictCard : undefined} />
     {:else}
     <PaperPanel title="Mental model" level={2}>
       <p class="prose big"><InlineText text={lesson.mentalModel} /></p>
@@ -196,7 +196,7 @@
     </PaperPanel>
 
     {#if lang !== 'js'}
-      {#if isNative(lang) && predict && attempts[predict.id] && access(predict).kind === 'open'}
+      {#if hasRuntime(lang) && predict && attempts[predict.id] && access(predict).kind === 'open'}
         <QuestionCard attempt={attempts[predict.id]} lessonSnippet={lesson.snippet} title="Predict, then run" />
       {/if}
       <PaperPanel title={lang === 'svelte' ? 'Render it' : 'Run it'} level={2} data-testid="snippet-run">

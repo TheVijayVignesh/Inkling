@@ -16,7 +16,7 @@
   import WatchSql from './WatchSql.svelte';
   import SnippetView from './SnippetView.svelte';
   import SnippetRun from './SnippetRun.svelte';
-  import { isNative, type Language, type Lesson, type LessonStep } from '../types';
+  import { hasRuntime, type Language, type Lesson, type LessonStep } from '../types';
 
   interface Props {
     /** A lesson with steps, or a primer (no snippet; its self-checks are answered like guesses). */
@@ -302,8 +302,8 @@
         <WatchJs code={s.code ?? lesson.snippet ?? ''} trace={s.trace} />
       {:else if lang === 'sql'}
         <WatchSql code={s.code ?? lesson.snippet ?? ''} />
-      {:else if isNative(lang)}
-        <!-- C and C++: the code with its Run (output, diagnostics, stdin); no stepper yet. -->
+      {:else if hasRuntime(lang)}
+        <!-- C, C++ and Python: the code with its Run (output, diagnostics or traceback, stdin); no stepper yet. -->
         <SnippetView code={s.code ?? lesson.snippet ?? ''} label="Lesson snippet" {lang} runLines={marks[i] ?? []} />
         <SnippetRun
           language={lang}

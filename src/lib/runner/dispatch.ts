@@ -2,12 +2,14 @@
 // C and C++ run through the runner registry; when no runner can run them (no toolchain in this build, a failed
 // download, a run that timed out or trapped) the output the content build recorded (`Question.expectedOutput`) stands in,
 // and when there is none the question says it cannot be graded here. A program that does not compile blocks the answer and
-// shows its diagnostics: the code is read-only, so the learner could not fix it anyway.
+// shows its diagnostics: the code is read-only, so the learner could not fix it anyway. Python behaves the same way, with an
+// uncaught exception in the place of a compile error: the traceback is shown and the answer is blocked.
 import type { Language } from '../types';
-import { isNative } from '../types';
+import { hasRuntime, isPython } from '../types';
 import { runCode, type RunResult } from './sandbox';
-import { runnerFor, runNative } from './registry';
+import { runnerFor, runNative, runPython } from './registry';
 import { UNAVAILABLE_MESSAGE } from './cSupport';
+import { PY_UNAVAILABLE_MESSAGE } from './pySupport';
 
 export interface PredictRun {
   /** What to show as the real output. */
@@ -41,7 +43,8 @@ const recorded = (opts: PredictOptions, why: string): PredictRun =>
 
 /** Run `code` for the track's predict_output grading. Never rejects. */
 export async function runForTrack(lang: Language, code: string, opts: PredictOptions = {}): Promise<PredictRun> {
-  if (!isNative(lang)) {
+  if (isPython(lang)) return runForPython(code, opts);
+  if (!hasRuntime(lang)) {
     const result = await runCode(code, opts.modules ? { modules: opts.modules } : {});
     return { result, actual: result.output, source: 'run' };
   }
@@ -58,5 +61,30 @@ export async function runForTrack(lang: Language, code: string, opts: PredictOpt
   if (raw.unavailable) return recorded(opts, UNAVAILABLE_MESSAGE);
   if (raw.compileErrors.length) return { result, actual: null, source: 'run', blocked: 'This program does not compile, so there is no output to predict. The compiler messages are shown below.' };
   if (raw.timedOut || raw.trap) return recorded(opts, raw.timedOut ? 'The program ran out of time here.' : `The program crashed here (WebAssembly trap: ${raw.trap}).`);
+  return { result, actual: result.output, source: 'run' };
+}
+
+const NO_PY_RUN = 'This question can\'t be checked without a run, so try it on a build that has the Python runtime.';
+
+const recordedPy = (opts: PredictOptions, why: string): PredictRun =>
+  opts.expected !== undefined
+    ? { result: recordedResult(opts.expected), actual: opts.expected, source: 'recorded' }
+    : { result: { lines: [{ level: 'info', text: why }], output: '', status: 'error', ms: 0 }, actual: null, source: 'recorded', blocked: `${why} ${NO_PY_RUN}` };
+
+async function runForPython(code: string, opts: PredictOptions): Promise<PredictRun> {
+  const runner = runnerFor('py');
+  if (!runner || runner.status() === 'unavailable') return recordedPy(opts, PY_UNAVAILABLE_MESSAGE);
+  if (runner.status() === 'cold') {
+    try {
+      await runner.prepare(opts.onProgress);
+    } catch (e) {
+      return recordedPy(opts, `Python could not be downloaded (${e instanceof Error ? e.message : String(e)}).`);
+    }
+  }
+  const { raw, result } = await runPython(code);
+  if (raw.unavailable) return recordedPy(opts, PY_UNAVAILABLE_MESSAGE);
+  if (raw.timedOut) return recordedPy(opts, 'The program ran out of time here.');
+  if (raw.crashed) return recordedPy(opts, `The Python runtime stopped here (${raw.crashed.split('\n')[0]}).`);
+  if (raw.error) return { result, actual: null, source: 'run', blocked: `This program stops with ${raw.error.type}, so there is no complete output to predict. The traceback is shown below.` };
   return { result, actual: result.output, source: 'run' };
 }

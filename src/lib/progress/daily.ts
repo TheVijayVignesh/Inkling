@@ -39,14 +39,14 @@ function hash(s: string): number {
 }
 
 /**
- * Answerable on the daily page: no repo navigation, no rubric grading, no code to fetch. A C or C++ predict question is
+ * Answerable on the daily page: no repo navigation, no rubric grading, no code to fetch. A C, C++ or Python predict question is
  * graded by running the program; it is only offered when the build recorded its output too (`expectedOutput`), so it can
  * be graded even where no runner is available.
  */
 export const dailyEligible = (q: Question) =>
   DAILY_KINDS.some((k) => k.types.includes(q.type)) &&
   !(q.type === 'predict_output' && q.codeRef) &&
-  !(q.type === 'predict_output' && /^(c|cpp)-/.test(q.id) && q.expectedOutput === undefined);
+  !(q.type === 'predict_output' && /^(c|cpp|py)-/.test(q.id) && q.expectedOutput === undefined);
 
 export function pickDaily(pack: ContentPack, snap: Pick<ProgressSnapshot, 'concepts' | 'stages'>, history: DailyHistory, day: number, now: number): DailyPick | null {
   const open = pack.questions.filter((q) => dailyEligible(q) && questionAccess(snap, q).kind === 'open');

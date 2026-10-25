@@ -6,7 +6,7 @@
   import SnippetRun from './SnippetRun.svelte';
   import { runSnippet } from './snippet';
   import type { RunResult } from '../runner/sandbox';
-  import { isNative, type BuildRun, type Language } from '../types';
+  import { hasRuntime, type BuildRun, type Language } from '../types';
 
   let {
     code,
@@ -16,7 +16,7 @@
     run: build,
     stdin,
   }: { code: string; lang: Language; label: string; files?: Record<string, string>; run?: BuildRun; stdin?: string } = $props();
-  /** C and C++: the line a clicked compiler message points to, marked in the code above the output. */
+  /** C, C++ and Python: the line a clicked compiler message or traceback line points to, marked in the code above the output. */
   let mark = $state<number[]>([]);
   let result = $state<RunResult | null>(null);
   let busy = $state(false);
@@ -37,7 +37,7 @@
   {:else if lang === 'js'}
     <div><InkButton variant="secondary" onclick={run} disabled={busy}>{busy ? 'Running…' : result ? 'Run again' : 'Run'}</InkButton></div>
     {#if result}<RunOutput {result} />{/if}
-  {:else if isNative(lang)}
+  {:else if hasRuntime(lang)}
     <SnippetRun language={lang} snippet={code} {stdin} {build} online={(l) => (mark = [l])} onran={() => {}} />
   {:else}
     <SnippetRun language={lang} snippet={code} {files} onran={() => {}} />

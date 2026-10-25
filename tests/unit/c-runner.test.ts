@@ -118,11 +118,11 @@ describe('getCRunner', () => {
 });
 
 describe('registry: dispatch by language', () => {
-  it('only the native languages have a runner here; js, svelte and sql keep their own dispatch', () => {
-    expect(LANGUAGES.filter((l) => runnerFor(l) !== null)).toEqual(['c', 'cpp']);
+  it('only the languages with a downloadable runtime (c, cpp, py) have a runner here; js, svelte and sql keep their own dispatch', () => {
+    expect(LANGUAGES.filter((l) => runnerFor(l) !== null)).toEqual(['c', 'cpp', 'py']);
     expect(nativeLanguage('c')).toBe('c');
     expect(nativeLanguage('cpp')).toBe('cpp');
-    for (const s of ['js', 'svelte', 'sql', 'c++', '', undefined]) expect(nativeLanguage(s)).toBeNull();
+    for (const s of ['js', 'svelte', 'sql', 'py', 'c++', '', undefined]) expect(nativeLanguage(s)).toBeNull();
   });
   it('canRun follows the runner status: the stub cannot, a ready fake can', () => {
     expect(canRun('c')).toBe(false);

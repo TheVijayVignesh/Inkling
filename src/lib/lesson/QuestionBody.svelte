@@ -11,7 +11,7 @@
   import { recordedResult, runForTrack } from '../runner/dispatch';
   import { runnerFor } from '../runner/registry';
   import { trackOf } from '../track.svelte';
-  import { isNative } from '../types';
+  import { hasRuntime, isPython } from '../types';
   import { InkButton, LockNote } from '../ui';
   import SnippetView from './SnippetView.svelte';
   import InlineText from './InlineText.svelte';
@@ -59,11 +59,11 @@
   const MAX_CHARS = 4000;
   const words = $derived((explanation.trim().match(/\S+/g) ?? []).length);
   let run = $state<RunResult | null>(null);
-  /** predict_output: where the shown output came from, and why the answer can't be submitted (C and C++: does not compile, no way to run). */
+  /** predict_output: where the shown output came from, and why the answer can't be submitted (C, C++ and Python: does not compile or stops with an exception, no way to run). */
   let source = $state<'run' | 'recorded'>('run');
   let blocked = $state<string | null>(null);
   const lang = trackOf(q.id);
-  const native = isNative(lang);
+  const native = hasRuntime(lang);
   /** predict_output: the code is running (before the attempt is submitted), so the form can't be submitted again. */
   let running = $state(false);
   let formEl = $state<HTMLFormElement>();
@@ -211,7 +211,7 @@
     <p class="prose"><InlineText {text} /></p>
     {#if ownCode || showLessonSnippet}<SnippetView code={code ?? ''} label={isDriver ? 'Code that runs against the repo' : 'Code for this question'} />{/if}
     {#if isDriver}<p class="how">This runs against the repo's real files. Read the code to predict what it prints.</p>{/if}
-    {#if native && !isDriver && !blocked}<p class="how" data-testid="predict-native-note">The program is compiled and run for real when you lock in your answer.</p>{/if}
+    {#if native && !isDriver && !blocked}<p class="how" data-testid="predict-native-note">{isPython(lang) ? 'The program is run for real' : 'The program is compiled and run for real'} when you lock in your answer.</p>{/if}
     <label class="field-label" for="{id}-pred">Your prediction</label>
     <textarea id="{id}-pred" rows="3" bind:value={prediction} disabled={locked} spellcheck="false"></textarea>
   {:else if q.type === 'free_text'}
