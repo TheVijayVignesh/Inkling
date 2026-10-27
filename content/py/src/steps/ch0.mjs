@@ -58,7 +58,7 @@ export const sources = {
 // ---------------------------------------------------------------- py-run
 const runHi = L("print('Hi')", "print('there')");
 const runAnatomy = L("print('Hello, Python!')", "print('2 + 3 is', 2 + 3)", 'print(2 + 3 * 4)');
-const runSepEnd = L("print('a', 'b', 'c')", "print('a', 'b', 'c', sep='-')", "print('no newline', end='!')", "print('next')");
+const runSepEnd = L("print('a', 'b', 'c')", "print('a', 'b', 'c', sep='-')", "print('no newline', end='!')", "print('next')", "print('gap', end='\\n\\n')", "print('after')");
 const runSyntax = L("print('one')", "print('two'", "print('three')");
 const runTrace = L("print('Start')", 'print(8 / 0)', "print('Never shown')");
 const runStreams = L('import sys', "print('result: ok')", "print('note: be careful', file=sys.stderr)", 'sys.exit(3)');
@@ -72,6 +72,7 @@ const varTypes = L('items = 3', 'price = 2.5', "name = 'tea'", 'print(type(items
 const varOps = L('print(7 + 2, 7 - 2, 7 * 2)', 'print(7 / 2)', 'print(7 // 2, 7 % 2)', 'print(2 ** 10)', 'print(6 / 3)');
 const varRound = L('print(-7 // 2, -7 % 2)', 'print(int(-2.7), int(2.7))', 'print(round(2.5), round(3.5), round(2.567, 2))', 'print(divmod(17, 5), abs(-3))');
 const varBig = L('print(2 ** 100)', 'print(10 ** 20 + 1)', 'print(0.1 + 0.2)', 'print(0.1 + 0.2 == 0.3)', 'import math', 'print(math.isclose(0.1 + 0.2, 0.3))');
+const varBool = L('import math', 'print(True + True, isinstance(True, int))', 'print(math.floor(-2.5), math.ceil(2.1))', 'print(int(-2.5), -5 // 2)');
 const varMix = L("count = '5'", 'print(count + 5)');
 export const varSnippet = L('apples = 4', 'weight = 1.5', 'total = apples * weight', "print('total weight:', total)", 'print(type(total))');
 
@@ -99,7 +100,7 @@ const loopFor = L("for letter in 'abc':", "    print('letter', letter)", "print(
 const loopRange = L('for n in range(4):', "    print(n, end=' ')", 'print()', 'for n in range(2, 8, 2):', "    print(n, end=' ')", 'print()', 'for n in range(10, 0, -3):', "    print(n, end=' ')");
 const loopWhile = L('count = 3', 'while count > 0:', '    print(count)', '    count = count - 1', "print('liftoff')");
 const loopBreak = L('for n in range(2, 7):', '    if n == 5:', '        break', '    if n % 2 == 0:', '        continue', '    print(n)', 'else:', "    print('no break')", "print('after')");
-const loopPairs = L("for i, ch in enumerate('abc', start=1):", '    print(i, ch)', "for a, b in zip('abc', 'xy'):", '    print(a, b)');
+const loopPairs = L("for i, ch in enumerate('abc', start=1):", '    print(i, ch)', "for a, b in zip('abc', 'xy'):", '    print(a, b)', "for ch in reversed('abc'):", '    print(ch)');
 const loopStays = L('total = 0', 'for k in range(1, 4):', '    total = total + k', 'print(total, k)');
 const loopStop = L('for n in range(1, 5):', "    print(n, end=' ')");
 export const loopSnippet = L('total = 0', 'for n in range(1, 6):', '    total = total + n', "    print('after', n, 'total is', total)");
@@ -147,20 +148,20 @@ export default {
     ),
     explain(
       'Changing what print does',
-      'Print has two settings you can change by writing a name, an equals sign and a value inside the brackets. `sep` is what goes between the things shown; by default it is a space, and here `sep=\'-\'` makes it a dash. `end` is what goes after the last thing; by default it is a new line, and `end=\'!\'` puts an exclamation mark there instead, so the next print carries on in the same line. Line 3 and line 4 therefore end up on one line: `no newline!next`.',
+      'Print has two settings you can change by writing a name, an equals sign and a value inside the brackets. `sep` is what goes between the things shown; by default it is a space, and here `sep=\'-\'` makes it a dash. `end` is what goes after the last thing; by default it is a new line, and `end=\'!\'` puts an exclamation mark there instead, so the next print carries on in the same line. Line 3 and line 4 therefore end up on one line: `no newline!next`. The two characters `\\n` (a backslash and an n) are how code writes one new line, so line 5 ends with two of them: the line ends and a blank line follows, before `after`.',
       runSepEnd,
-      'a b c\na-b-c\nno newline!next',
+      'a b c\na-b-c\nno newline!next\ngap\n\nafter',
     ),
     explainErr(
       'A syntax error: nothing runs at all',
-      'Before running anything, Python reads the whole file to check that it is written correctly. The rules of writing are called syntax. If a rule is broken, Python reports a SyntaxError and runs nothing: not even line 1, which is fine, shows anything. The error panel names the file and line, a `^` points near the problem, and the last line says what is wrong. Here line 2 opens a bracket and never closes it, and the last line says `SyntaxError: \'(\' was never closed`. Brackets and quotes always come in pairs.',
+      'Before running anything, Python reads the whole file to check that it is written correctly. The rules of writing are called syntax. If a rule is broken, Python reports a SyntaxError and runs nothing: not even line 1, which is written correctly, shows anything. The error panel names the file and line, a `^` points near the problem, and the last line says what is wrong. Here line 2 opens a bracket and never closes it, and the last line says `SyntaxError: \'(\' was never closed`. Brackets and quotes always come in pairs.',
       runSyntax,
       'SyntaxError',
       'never closed',
     ),
     explainErr(
       'A run-time error: some lines ran first',
-      'A different problem appears only while the program runs. Python cannot divide by zero, so line 2 stops the program. Line 1 already ran, so Start stays in the output panel; line 3 never runs. The error panel shows a traceback. Read its last line first: `ZeroDivisionError: division by zero` is the kind of error and the reason. The line above the arrows says `File "main.py", line 2`, which tells you where. The exit code line shows 1: any uncaught error ends the program with exit code 1.',
+      'A different problem appears only while the program runs. Python cannot divide by zero, so line 2 stops the program. Line 1 already ran, so Start stays in the output panel; line 3 never runs. The error panel shows a traceback. Read its last line first: `ZeroDivisionError: division by zero` is the kind of error and the reason. The `File "main.py", line 2` line tells you where, and the marks under the code point at the part that failed. The exit code line shows 1: any uncaught error ends the program with exit code 1.',
       runTrace,
       'ZeroDivisionError',
       'division by zero',
@@ -200,7 +201,7 @@ export default {
     ),
     explain(
       'Arithmetic: five operators',
-      'Besides `+`, `-` and `*`, Python has three more. `/` divides and always gives a float, even when the answer is whole: `6 / 3` is `2.0`. `//` divides and keeps only the whole part, rounding down, so `7 // 2` is 3. `%` gives the remainder after that division, so `7 % 2` is 1. `**` raises to a power: `2 ** 10` is 1024. Read `7 // 2` as "seven floor-divided by two". Multiplication and powers happen before addition, as in school maths; brackets override that.',
+      'Besides `+`, `-` and `*`, Python has three more. `/` divides and always gives a float, even when the answer is whole: `6 / 3` is `2.0`. `//` divides and keeps only the whole part, rounding down, so `7 // 2` is 3. `%` gives the remainder after that division, so `7 % 2` is 1. `**` raises to a power: `2 ** 10` is 1024. Read `7 // 2` as "seven floor-divided by two". Multiplication and powers happen before addition, as in school maths; brackets override that. (Coming from C or Java: `/` never cuts the answer down to a whole number.)',
       varOps,
       '9 5 14\n3.5\n3 1\n1024\n2.0',
     ),
@@ -216,9 +217,15 @@ export default {
       varBig,
       '1267650600228229401496703205376\n100000000000000000001\n0.30000000000000004\nFalse\nTrue',
     ),
+    explain(
+      'True and False are numbers; floor and ceil',
+      'The two truth values are numbers underneath: `bool` is a kind of `int`, with `True` counting as 1 and `False` as 0, so `True + True` is 2 and `isinstance(True, int)` is True. Two more rounding tools live in `math`: `math.floor(x)` gives the whole number at or below `x`, and `math.ceil(x)` the whole number at or above it. `math.floor(-2.5)` is -3, the same direction as `//`, while `int(-2.5)` cuts towards zero and gives -2. The program shows `2 True`, then `-3 3`, then `-2 -3`.',
+      varBool,
+      '2 True\n-3 3\n-2 -3',
+    ),
     watch('Run it and read the output: 4 times 1.5 is 6.0, a float, because one of the two numbers was a float. Change `apples` to 5 and run again, then change `weight` to 2 and see that the answer becomes 10.0 while `5 * 2` alone would be a whole number.'),
     gotcha(
-      'A value in quotes is text, even if it looks like a number. Python does not guess what you meant by `\'5\' + 5`: it stops with a TypeError, because it cannot add text and a number. Convert on purpose: `int(count) + 5` gives 10, and `count + str(5)` joins the two as text. The last line of the traceback names the problem: it says you can only join text to text.',
+      'A value in quotes is text, even if it looks like a number. Python does not guess what you meant by `\'5\' + 5`: it stops with a TypeError, because it cannot add text and a number. Convert on purpose: `int(count) + 5` gives 10, and `count + str(5)` joins the two as text. The last line of the traceback names the problem: it says you can only join text to text. (JavaScript would quietly give `\'55\'`; Python refuses.)',
       varMix,
       { error: { type: 'TypeError', contains: 'can only concatenate str' } },
     ),
@@ -226,6 +233,7 @@ export default {
       'A name is attached to a value by `=`; the right side is worked out first and the name can be reattached later.',
       'Types: int, float, str. `/` always gives a float, `//` rounds down, `%` is the remainder, `**` is the power; `int()` cuts decimals, `round()` goes half to even.',
       'Whole numbers never overflow, but floats are inexact: do not compare them with `==`. Text and numbers do not mix with `+`.',
+      '`True` and `False` count as 1 and 0. `math.floor` rounds down and `math.ceil` rounds up, whatever the sign.',
     ),
   ],
   'py-strings-intro': [
@@ -276,7 +284,7 @@ export default {
     guess('What does this program show? Look at which lines are indented.', condGuess, ['pass, then done', 'retry, then done', 'retry only', 'pass only'], 1, 'The test `score >= 50` is False for 45, so the `else` branch runs and shows retry. The last line is not indented, so it does not belong to the if: it runs every time.', 'retry\ndone'),
     explain(
       'True, False and comparisons',
-      'A comparison asks a question and answers with `True` or `False`: `<` less, `>` greater, `<=` and `>=` with equal allowed, `==` equal, `!=` different. Read `3 == 4` as "is three equal to four". Note the two equals signs: a single `=` stores, `==` asks. Letters compare in alphabet order. Python also allows a chain: `0 < 5 < 10` asks whether 5 is between 0 and 10. The example shows `True False True`, then `True True`, then `True`.',
+      'A comparison asks a question and answers with `True` or `False`: `<` less, `>` greater, `<=` and `>=` with equal allowed, `==` equal, `!=` different. Read `3 == 4` as "is three equal to four". Note the two equals signs: a single `=` stores, `==` asks. Text compares by character code, so `\'a\' < \'b\'`, and every capital letter counts as smaller than every small letter. Python also allows a chain: `0 < 5 < 10` asks whether 5 is between 0 and 10. The example shows `True False True`, then `True True`, then `True`.',
       condCompare,
       'True False True\nTrue True\nTrue',
     ),
@@ -294,13 +302,13 @@ export default {
     ),
     explain(
       'and, or, not, and what counts as false',
-      '`and` needs both sides true, `or` needs one, and `not` flips an answer. They also work on any value, and they give back one of the two values, not always True or False: `x or y` gives x if x counts as true, otherwise y; `x and y` gives x if x counts as false, otherwise y. Counted as false are `0`, `0.0`, empty text `\'\'` and `None`, Python\'s value for "no value"; nearly everything else is true, even the text `\'0\'`. `bool(value)` shows which. The output is `True False`, `guest Ann`, and `False False False False True`.',
+      '`and` needs both sides true, `or` needs one, and `not` flips an answer. They also work on any value, and they give back one of the two values, not always True or False: `x or y` gives x if x counts as true, otherwise y; `x and y` gives x if x counts as false, otherwise y. Counted as false are `0`, `0.0`, empty text `\'\'` and `None`, Python\'s value for "no value"; empty lists and dictionaries, met in a later lesson, count as false too. Nearly everything else is true, even the text `\'0\'`. `bool(value)` shows which. The output is `True False`, `guest Ann`, and `False False False False True`.',
       condLogic,
       'True False\nguest Ann\nFalse False False False True',
     ),
     explain(
       'A choice in one line, and is None',
-      '`a if test else b` is a short if: it gives a when the test is true and b otherwise. Read it as "a, if test, otherwise b". Here `n % 2` is 1 for 7, which counts as true, so the label is `odd`. To ask whether something is `None`, write `value is None`, or `is not None`. `is` asks whether it is the very same thing, and there is only ever one None, so this is the standard way to test for it. The program shows `odd`, then `True False`.',
+      '`a if test else b` is a short if: it gives a when the test is true and b otherwise. Read it as "a, if test, otherwise b". Here `n % 2` is 1 for 7, which counts as true, so the label is `odd`. To ask whether something is `None`, write `value is None`, or `is not None`. `is` asks whether it is the very same thing, and there is only ever one None, so this is the standard way to test for it. A class can change what `==` means, so `value == None` can be fooled and `is None` cannot. The program shows `odd`, then `True False`.',
       condTernary,
       'odd\nTrue False',
     ),
@@ -313,7 +321,7 @@ export default {
     recap(
       'Comparisons give True or False; `==` asks, `=` stores. `if`, `elif` and `else` end in colons, and the indented lines under them are the body.',
       'Only the first branch whose test is True runs. `and`, `or` and `not` combine tests, and `and`/`or` give back one of their values.',
-      'False-like values: 0, 0.0, empty text and None. Test for None with `is None`. `a if test else b` chooses in one line.',
+      'False-like values: 0, 0.0, empty text, None and (later) empty collections. Test for None with `is None`, not `== None`. `a if test else b` chooses in one line.',
     ),
   ],
   'py-loops': [
@@ -338,15 +346,15 @@ export default {
     ),
     explain(
       'break, continue and the loop else',
-      '`break` leaves the loop at once. `continue` skips the rest of this run and goes on with the next item. A loop may have an `else` part, which runs only when the loop finished without a `break`. In the example 2 is skipped as even, 3 is shown, 4 is skipped, and at 5 the loop breaks, so the `else` is skipped. The program shows `3` and `after`. Change the 5 to 9 and no break happens, so `no break` appears too.',
+      '`break` leaves the loop at once. `continue` skips the rest of this run and goes on with the next item. A loop may have an `else` part, which runs only when the loop finished without a `break`. In the example 2 is skipped as even, 3 is shown, 4 is skipped, and at 5 the loop breaks, so the `else` is skipped. The program shows `3` and `after`. Change the 5 to 9 and no break happens, so `5` and `no break` are shown too.',
       loopBreak,
       '3\nafter',
     ),
     explain(
-      'enumerate and zip: two things at once',
-      '`enumerate(items, start=1)` numbers the items as it goes: each run gets a pair, a counter and an item. Two names before `in`, as in `i, ch`, take the pair apart. `zip(first, second)` walks through two things side by side and hands over one item from each; it stops when the shorter one runs out, so the `z` of `\'xyz\'` would not appear. The example shows `1 a`, `2 b`, `3 c`, and then `a x` and `b y`.',
+      'enumerate, zip and reversed',
+      '`enumerate(items, start=1)` numbers the items as it goes: each run gets a pair, a counter and an item. Two names before `in`, as in `i, ch`, take the pair apart. Use it instead of `for i in range(len(items))`. `zip(first, second)` walks two things side by side and stops when the shorter one runs out, so the `c` of `\'abc\'` has no partner and is dropped; `zip(first, second, strict=True)` (3.10 and later) raises a ValueError instead. `reversed(items)` goes from the last item to the first and leaves `items` alone. The example shows `1 a`, `2 b`, `3 c`, then `a x`, `b y`, then `c`, `b`, `a`.',
       loopPairs,
-      '1 a\n2 b\n3 c\na x\nb y',
+      '1 a\n2 b\n3 c\na x\nb y\nc\nb\na',
     ),
     explain(
       'The loop name stays after the loop',
@@ -420,7 +428,7 @@ export default {
     guess('What does this program show? A list can grow.', L("fruits = ['apple', 'pear']", "fruits.append('fig')", 'print(len(fruits), fruits[-1])'), ['2 pear', '3 fig', '3 apple'], 1, '`append` adds an item at the end, so the list now holds three items and `len` counts 3. Position -1 is the last item, `\'fig\'`.', '3 fig'),
     explain(
       'Lists: many values in order',
-      'A list holds several values in order, written in square brackets with commas between them. Positions start at 0 and a negative position counts from the end, just as with text. Unlike text, a list can be changed in place: `scores[1] = 88` replaces one item and `scores.append(60)` adds one at the end. `len` counts the items, and `in` asks whether a value is in the list. An empty list `[]` counts as false in an `if`. The example shows `70 90 3`, then `[70, 88, 90, 60]`, then `False True`.',
+      'A list holds several values in order, written in square brackets with commas between them. Positions start at 0 and a negative position counts from the end, just as with text. Unlike text, a list can be changed in place: `scores[1] = 88` replaces one item and `scores.append(60)` adds one at the end. `len` counts the items, and `in` asks whether a value is in the list. A position that does not exist, such as `scores[9]`, is an IndexError. An empty list `[]` counts as false in an `if`. The example shows `70 90 3`, then `[70, 88, 90, 60]`, then `False True`.',
       ldList,
       '70 90 3\n[70, 88, 90, 60]\nFalse True',
     ),
@@ -438,13 +446,13 @@ export default {
     ),
     explain(
       'Dictionaries: look up by key',
-      'A dictionary stores pairs: a key and the value it stands for, in curly brackets, as `\'Ada\': 36`. Look a value up with the key in square brackets. Assigning to a new key adds a pair. A missing key with square brackets is a KeyError, but `.get(key)` gives None instead, and `.get(key, 0)` gives the default you name. `in` asks about keys, and a `for` loop goes through the keys in the order they were added. The program shows the lookup, the whole dictionary, `None 0`, `True 3`, and one line for each name.',
+      'A dictionary stores pairs: a key and the value it stands for, in curly brackets, as `\'Ada\': 36`. Look a value up with the key in square brackets. Assigning to a new key adds a pair. A missing key with square brackets is a KeyError, but `.get(key)` gives None instead, and `.get(key, 0)` gives the default you name. `in` asks about keys, and a `for` loop goes through the keys in the order they were added. A key can appear only once: writing it twice keeps the later value. The program shows the lookup, the whole dictionary, `None 0`, `True 3`, and one line for each name.',
       ldDict,
       "36\n{'Ada': 36, 'Sam': 29, 'Zoe': 41}\nNone 0\nTrue 3\nAda 36\nSam 29\nZoe 41",
     ),
     explain(
       'Sets: each value once',
-      'A set holds each value once and has no positions, so there is no first item and no `set[0]`. Turning a list into a set drops the repeats, which is a quick way to count different values. `add` puts a value in and `in` asks about it. The order of a set is not something to rely on, so lessons never depend on it. An empty set is written `set()`, because `{}` with nothing inside is an empty dictionary. The program shows `5 3`, `True False`, and the two types.',
+      'A set holds each value once and has no positions, so there is no first item and no `set[0]`. Turning a list into a set drops the repeats, which is a quick way to count different values. `add` puts a value in and `in` asks about it. The order of a set is not something to rely on, so lessons never depend on it. An empty set is written `set()`, because `{}` with nothing inside is an empty dictionary. Empty lists, dictionaries and sets all count as false in an `if`. The program shows `5 3`, `True False`, and the two types.',
       ldSet,
       "5 3\nTrue False\n<class 'dict'> <class 'set'>",
     ),

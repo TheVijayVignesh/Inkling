@@ -80,7 +80,7 @@ export default [
     concept: 'py-variables',
     lesson: {
       mentalModel:
-        'A variable is a name attached to a value, and the right side of = is worked out before the name is attached. Every value has a type (int, float, str); the type belongs to the value, so a name can later be attached to another type. / always gives a float, // rounds down, % is the remainder that goes with //, and ** is the power. int() cuts decimals towards zero and round() goes half to even. Whole numbers have no size limit, floats are inexact.',
+        'A variable is a name attached to a value, and the right side of = is worked out before the name is attached. Every value has a type (int, float, str); the type belongs to the value, so a name can later be attached to another type. / always gives a float, // rounds down, % is the remainder that goes with //, and ** is the power. int() cuts decimals towards zero and round() goes half to even. Whole numbers have no size limit, floats are inexact. True and False count as 1 and 0, and math.floor and math.ceil round down and up.',
       snippet: varSnippet,
       gotcha: 'Text and numbers do not mix with +: \'5\' + 5 is a TypeError. Convert with int() or str() on purpose. And never compare floats with ==: 0.1 + 0.2 is not 0.3.',
     },
@@ -114,8 +114,18 @@ export default [
         ['5 / 2 is 2.5, exactly between 2 and 3.'],
         { checks: [{ code: 'print(round(5 / 2))', output: '2' }] },
       ),
-      po('e', 3, 'Floats and whole numbers behave differently. What does this program show?', L('import math', 'x = 0.1 + 0.2', 'print(x == 0.3, math.isclose(x, 0.3))', 'print(2 ** 64, type(2 ** 64))'), ['Floats are stored in binary, whole numbers are exact.']),
+      po('e', 3, 'Floats and whole numbers behave differently. What does this program show?', L('import math', 'x = 0.1 + 0.2', 'print(x == 0.3, math.isclose(x, 0.3))', 'print(10 ** 19 + 2, type(10 ** 19 + 2))'), ['Floats are stored in binary, whole numbers are exact.']),
       po('f', 3, 'What does this program show? Follow each name separately.', L('n = 10', 'm = n', 'n = n + 5', 'm = m * 2', 'print(n, m)', 'n = n / 3', 'print(n)'), ['After m = n, the two names are separate: changing one does not change the other.']),
+      mcq(
+        'g',
+        3,
+        'After `import math`, which of these expressions gives -5?',
+        ['math.floor(-4.5)', 'int(-4.5)', 'math.ceil(-4.5)', 'round(-4.5)'],
+        0,
+        ['Which tool rounds towards the smaller number, whatever the sign?'],
+        { checks: [{ code: L('import math', 'print(math.floor(-4.5), int(-4.5), math.ceil(-4.5), round(-4.5))'), output: '-5 -4 -4 -4' }] },
+      ),
+      po('h', 4, 'True and False count as numbers, and floor and ceil round in opposite directions. What does this program show?', L('import math', 'flags = [True, False, True, True]', 'print(flags[0] + flags[1], flags[0] + flags[2] + flags[3])', 'print(math.ceil(7 / 2), 7 // 2, math.floor(-7 / 2), -7 // 2)', 'print(isinstance(True, int), isinstance(2.0, int), type(True * 10))'), ['True counts as 1 and False as 0, so it is a whole number; ceil rounds up and floor rounds down.']),
     ],
   },
   // ------------------------------------------------------------ py-strings-intro
@@ -184,7 +194,7 @@ export default [
       fix(
         'c',
         2,
-        'The shop is open from hour 8 to hour 17, so at 22 this program should show `closed`, but it shows `open`. Which line is wrong?',
+        'The shop is open when the hour is above 8 and below 18, so at 22 this program should show `closed`, but it shows `open`. Which line is wrong?',
         L('hour = 22', 'if hour > 8 or hour < 18:', "    print('open')", 'else:', "    print('closed')"),
         [2],
         { line: 2, text: 'if hour > 8 and hour < 18:' },
@@ -210,6 +220,7 @@ export default [
         { checks: [{ code: L('x = 5', 'print(3 < x < 5, x != 5, not (x > 2 and x < 9), 0 < x <= 5)'), output: 'False False False True' }] },
       ),
       po('f', 3, 'and and or give back one of their values. What does this program show?', L('a = 0', "b = 'x'", 'c = None', 'print(a or b, b and a, c or b)', 'print(c is None, not c, a == c)', "print('yes' if a else 'no')"), ['x and y gives y only when x counts as true.']),
+      po('g', 4, 'Zero is a real stock level, but it counts as false. What does this program show?', L('stock = 0', "print(stock or 'none')", "print('none' if stock is None else stock)", 'if not stock:', "    print('empty')", 'stock = None', "print(stock or 'none', 'none' if stock is None else stock)"), ['`or` keeps the first value that counts as true; `is None` asks only about None.']),
     ],
   },
   // ------------------------------------------------------------ py-loops
@@ -217,7 +228,7 @@ export default [
     concept: 'py-loops',
     lesson: {
       mentalModel:
-        'A for loop runs its indented body once per item and attaches the loop name to each item in turn. range(start, stop, step) counts and never includes the stop. A while loop repeats while its test is True, so its body must change something. break leaves the loop, continue skips to the next item, and a loop else runs only when there was no break. enumerate adds a counter and zip pairs two things, stopping at the shorter. The loop name keeps its last value afterwards.',
+        'A for loop runs its indented body once per item and attaches the loop name to each item in turn. range(start, stop, step) counts and never includes the stop. A while loop repeats while its test is True, so its body must change something. break leaves the loop, continue skips to the next item, and a loop else runs only when there was no break. enumerate adds a counter, zip pairs two things and stops at the shorter (strict=True raises a ValueError instead), and reversed walks backwards. The loop name keeps its last value afterwards.',
       snippet: loopSnippet,
       gotcha: 'range stops before its stop number: range(1, 5) ends at 4. Write range(1, 6) to include 5. A while loop whose test never turns False never ends.',
     },
@@ -254,6 +265,20 @@ export default [
       po('e', 3, 'The else of a loop runs only when there was no break. What does this program show?', L('for n in range(2, 6):', '    if n * n > 10:', "        print('big at', n)", '        break', 'else:', "    print('none big')", 'for n in range(1, 3):', '    print(n)', 'else:', "    print('finished')"), ['Check each loop separately: did it reach a break?']),
       fb('f', 3, 'Fill the blanks so the program shows 10, 8, 6, 4 and 2, one number per line.', L('for n in range(___, ___, ___):', '    print(n)'), [['10'], ['0', '1'], ['-2']], '10\n8\n6\n4\n2', ['To count down, the step is negative.']),
       po('g', 4, 'A loop name keeps its last value. What does this program show?', L('total = 0', "for i, ch in enumerate('abcd'):", "    if ch == 'c':", '        break', '    total = total + i', 'print(total, i, ch)'), ['The break happens before total changes in that run.']),
+      mcq(
+        'h',
+        4,
+        'The list xs holds 3 items and ys holds 2. Which loop raises a ValueError instead of quietly using only two pairs?',
+        ['for a, b in zip(xs, ys):', 'for a, b in zip(reversed(xs), ys):', 'for a, b in zip(xs, ys, strict=True):', 'for a, b in enumerate(zip(xs, ys)):'],
+        2,
+        ['One of the options asks zip to insist that both inputs have the same length.'],
+        {
+          checks: [
+            { code: L('xs = [1, 2, 3]', "ys = ['a', 'b']", 'for a, b in zip(xs, ys, strict=True):', '    pass'), error: 'ValueError' },
+            { code: L('xs = [1, 2, 3]', "ys = ['a', 'b']", 'for a, b in zip(xs, ys):', '    pass', 'for a, b in zip(reversed(xs), ys):', '    pass', 'for a, b in enumerate(zip(xs, ys)):', '    pass', "print('quiet')"), output: 'quiet' },
+          ],
+        },
+      ),
     ],
   },
   // ------------------------------------------------------------ py-functions
@@ -350,6 +375,7 @@ export default [
       ),
       po('f', 3, 'A dictionary is read in the order its keys were added. What does this program show?', L("stock = {'pen': 3, 'ink': 0}", "stock['cap'] = 5", "stock['pen'] = stock['pen'] + 2", 'for item in stock:', '    print(item, stock[item])', "print(stock.get('box', -1), len(stock))"), ['Assigning to an existing key replaces its value; a new key goes at the end.']),
       po('g', 4, 'Tuples can be taken apart in a for loop. What does this program show?', L("pairs = [(1, 'a'), (2, 'b'), (1, 'c')]", 'last = {}', 'for num, letter in pairs:', '    last[num] = letter', 'print(len(last), len(pairs))', 'first, second = pairs[0]', 'print(last[1], first, second)'), ['A key can appear once: the later letter for key 1 replaces the earlier one.']),
+      po('h', 4, 'Empty containers count as false in an if. What does this program show?', L('box = {}', 'tags = set()', 'if not box and not tags:', '    print(1)', 'box[1] = []', 'print(bool(box), bool(box[1]), bool(tags), bool([0]), bool(-1))', 'print([] or {} or 7)'), ['A container with one item is true even when that item is itself empty or zero.']),
     ],
   },
   // ------------------------------------------------------------ py-input
@@ -377,7 +403,7 @@ export default [
         2,
         'The input is the two lines 3 and 4. This program should show `7` after the prompts, but it shows `34`. Which line is wrong?',
         L("a = input('First: ')", "b = input('Second: ')", 'print(a + b)'),
-        [3],
+        [1, 2, 3],
         { line: 3, text: 'print(int(a) + int(b))' },
         { stdin: '3\n4\n', output: 'First: Second: 7' },
         ['Adding two pieces of text joins them.'],
@@ -394,6 +420,24 @@ export default [
       ),
       fb('e', 3, 'The input is the two lines 5 and 7. Fill the blank so the program shows `12`.', L('import sys', 'total = 0', 'for line in sys.stdin:', '    total = total + ___(line)', 'print(total)'), [['int']], { stdin: '5\n7\n', output: '12' }, ['Each line is text. Which conversion makes a whole number?']),
       po('f', 3, 'A program can write a file and read it back. What does this program show?', L("with open('data.txt', 'w', encoding='utf-8') as f:", "    f.write('3\\n4\\n5\\n')", 'total = 0', "with open('data.txt', encoding='utf-8') as f:", '    for line in f:', '        total = total + int(line)', 'print(total)'), ['The file holds three lines.']),
+      mcq(
+        'g',
+        3,
+        'This program runs with only one line, 4, in the input box. What happens?\n```python\na = input(\'A: \')\nb = input(\'B: \')\nprint(\'sum\', int(a) + int(b))\n```',
+        ['It shows `A: ` and then stops with a ValueError', 'It shows `A: B: sum 4`, because a missing line counts as 0', 'It shows nothing, because a SyntaxError is found first', 'It shows `A: B: ` and then stops with an EOFError'],
+        3,
+        ['The second input() finds no line left. Which error does that raise, and was the second prompt already shown?'],
+        { checks: [{ code: L("a = input('A: ')", "b = input('B: ')", "print('sum', int(a) + int(b))"), stdin: '4\n', output: 'A: B: ', error: 'EOFError' }] },
+      ),
+      sa(
+        'h',
+        4,
+        'The input box holds the three lines 5, 10 and 20, so the input text is `5\\n10\\n20\\n`. After `import sys`, what does `print(len(sys.stdin.read()))` show?',
+        ['8'],
+        'number',
+        ['read() gives all of the input as one text, and every line still ends with its new line character.'],
+        { checks: [{ code: L('import sys', 'print(len(sys.stdin.read()))'), stdin: '5\n10\n20\n', output: '8' }] },
+      ),
     ],
   },
 ];
