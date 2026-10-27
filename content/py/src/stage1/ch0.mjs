@@ -1,7 +1,7 @@
 // Python Chapter 0 · First steps: the checks (WP-PY-01). predict_output keys are filled by the build from a real Pyodide run
 // (src/keys.json); mcq / multi_select / short_answer keys are tied to run programs wherever the runner can show them.
 import { L, po, mcq, multi, sa, fb, fix } from '../lib.mjs';
-import { runSnippet, varSnippet, strSnippet, condSnippet, loopSnippet, fnSnippet, ldSnippet, inSnippet, inSnippetVerify } from '../steps/ch0.mjs';
+import { runSnippet, varSnippet, strSnippet, condSnippet, loopSnippet, fnSnippet, ldSnippet, inSnippet } from '../steps/ch0.mjs';
 
 export default [
   // ------------------------------------------------------------ py-run
@@ -114,7 +114,7 @@ export default [
         ['5 / 2 is 2.5, exactly between 2 and 3.'],
         { checks: [{ code: 'print(round(5 / 2))', output: '2' }] },
       ),
-      po('e', 3, 'Floats and whole numbers behave differently. What does this program show?', L('x = 0.1 + 0.2', 'print(x == 0.3, round(x, 2) == 0.3)', 'print(2 ** 64, type(2 ** 64))'), ['Floats are stored in binary, whole numbers are exact.']),
+      po('e', 3, 'Floats and whole numbers behave differently. What does this program show?', L('import math', 'x = 0.1 + 0.2', 'print(x == 0.3, math.isclose(x, 0.3))', 'print(2 ** 64, type(2 ** 64))'), ['Floats are stored in binary, whole numbers are exact.']),
       po('f', 3, 'What does this program show? Follow each name separately.', L('n = 10', 'm = n', 'n = n + 5', 'm = m * 2', 'print(n, m)', 'n = n / 3', 'print(n)'), ['After m = n, the two names are separate: changing one does not change the other.']),
     ],
   },
@@ -359,7 +359,6 @@ export default [
       mentalModel:
         'input(prompt) shows the prompt, waits for a line and hands back text without the final Enter; it is always text, so convert with int() or float(). Text that is not a number raises ValueError, and asking for input when none is left raises EOFError. sys.stdin is the input seen as a file: a for loop over it, or over an opened file, goes line by line, and each line still ends with a new line until it is stripped. open(name, encoding=\'utf-8\') reads a file; with closes it.',
       snippet: inSnippet,
-      verify: inSnippetVerify,
       gotcha: 'input always gives text: "3" + "4" is "34", not 7. Convert with int() before calculating. And an empty input box gives an EOFError.',
     },
     questions: [

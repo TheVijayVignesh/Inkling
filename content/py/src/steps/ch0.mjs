@@ -44,7 +44,7 @@ export const sources = {
   'py-lists-dicts': [
     pydoc('tutorial/introduction.html#lists', 'Tutorial: lists'),
     pydoc('tutorial/datastructures.html', 'Tutorial: lists, tuples, sets and dictionaries'),
-    pydoc('library/stdtypes.html#mapping-types-dict', 'Mapping types: dict'),
+    pydoc('library/stdtypes.html#typesmapping', 'Mapping types: dict'),
     pydoc('library/stdtypes.html#set-types-set-frozenset', 'Set types: set'),
   ],
   'py-input': [
@@ -70,8 +70,8 @@ export const runSnippet = L("print('Start')", "print('10 - 4 is', 10 - 4)", "pri
 const varBox = L('age = 30', 'age = age + 1', "print('age:', age)");
 const varTypes = L('items = 3', 'price = 2.5', "name = 'tea'", 'print(type(items), type(price), type(name))', 'print(isinstance(items, int), isinstance(price, int))');
 const varOps = L('print(7 + 2, 7 - 2, 7 * 2)', 'print(7 / 2)', 'print(7 // 2, 7 % 2)', 'print(2 ** 10)', 'print(6 / 3)');
-const varRound = L('print(-7 // 2, -7 % 2)', 'print(int(-2.7), int(2.7))', 'print(round(2.5), round(3.5), round(2.567, 2))');
-const varBig = L('print(2 ** 100)', 'print(10 ** 20 + 1)', 'print(0.1 + 0.2)', 'print(0.1 + 0.2 == 0.3)', 'print(round(0.1 + 0.2, 2) == 0.3)');
+const varRound = L('print(-7 // 2, -7 % 2)', 'print(int(-2.7), int(2.7))', 'print(round(2.5), round(3.5), round(2.567, 2))', 'print(divmod(17, 5), abs(-3))');
+const varBig = L('print(2 ** 100)', 'print(10 ** 20 + 1)', 'print(0.1 + 0.2)', 'print(0.1 + 0.2 == 0.3)', 'import math', 'print(math.isclose(0.1 + 0.2, 0.3))');
 const varMix = L("count = '5'", 'print(count + 5)');
 export const varSnippet = L('apples = 4', 'weight = 1.5', 'total = apples * weight', "print('total weight:', total)", 'print(type(total))');
 
@@ -130,8 +130,7 @@ const inBad = L("age = int(input('Age: '))", 'print(age + 1)');
 const inLines = L('import sys', 'total = 0', 'for line in sys.stdin:', '    total = total + int(line)', "print('total', total)");
 const inFile = L("with open('notes.txt', 'w', encoding='utf-8') as f:", "    f.write('first\\nsecond\\n')", "with open('notes.txt', encoding='utf-8') as f:", '    for line in f:', '        print(line.strip())');
 const inEof = L("name = input('Name? ')", "print('Hi', name)");
-export const inSnippet = L("count = int(input('How many? '))", 'total = 0', 'for i in range(count):', '    total = total + int(input())', "print('sum:', total)");
-export const inSnippetVerify = { stdin: '3\n10\n20\n30\n', output: 'How many? sum: 60' };
+export const inSnippet = L("with open('scores.txt', 'w', encoding='utf-8') as f:", "    f.write('10\\n20\\n30\\n')", 'total = 0', "with open('scores.txt', encoding='utf-8') as f:", '    for line in f:', '        total = total + int(line)', "print('sum:', total)");
 
 export default {
   'py-run': [
@@ -207,13 +206,13 @@ export default {
     ),
     explain(
       'Rounding down, cutting off, and round',
-      'With negative numbers `//` still rounds down, which means towards the smaller number: `-7 // 2` is -4, not -3. Then `%` fits: -4 times 2 plus the remainder 1 gives back -7. `int()` does something different: it cuts the decimals off, towards zero, so `int(-2.7)` is -2. `round()` picks the nearest whole number, and when the value is exactly halfway it picks the even neighbour: 2.5 becomes 2 and 3.5 becomes 4. `round(2.567, 2)` keeps two decimals and gives 2.57.',
+      'With negative numbers `//` still rounds down, which means towards the smaller number: `-7 // 2` is -4, not -3. Then `%` fits: -4 times 2 plus the remainder 1 gives back -7. `int()` does something different: it cuts the decimals off, towards zero, so `int(-2.7)` is -2. `round()` picks the nearest whole number, and when the value is exactly halfway it picks the even neighbour: 2.5 becomes 2 and 3.5 becomes 4. `round(2.567, 2)` keeps two decimals and gives 2.57. `divmod(17, 5)` gives the pair 3 and 2 at once, and `abs` drops a minus sign.',
       varRound,
-      '-4 1\n-2 2\n2 4 2.57',
+      '-4 1\n-2 2\n2 4 2.57\n(3, 2) 3',
     ),
     explain(
       'Big whole numbers and inexact decimals',
-      'Whole numbers in Python have no size limit: `2 ** 100` is shown in full. Decimal numbers are different. A computer stores a float in binary, and most decimals such as 0.1 have no exact binary form, so tiny errors appear: `0.1 + 0.2` is `0.30000000000000004`, and comparing it with 0.3 with `==` gives False. Do not compare floats with `==`. Rounding first works for simple cases: `round(0.1 + 0.2, 2) == 0.3` is True. Money is better kept as whole cents.',
+      'Whole numbers in Python have no size limit: `2 ** 100` is shown in full. Decimal numbers are different. A computer stores a float in binary, and most decimals such as 0.1 have no exact binary form, so tiny errors appear: `0.1 + 0.2` is `0.30000000000000004`, and comparing it with 0.3 with `==` gives False. Do not compare floats with `==`; ask `math.isclose(a, b)` instead, which allows a tiny difference. `import math` makes the maths tools available. Money is better kept as whole cents.',
       varBig,
       '1267650600228229401496703205376\n100000000000000000001\n0.30000000000000004\nFalse\nTrue',
     ),
@@ -496,7 +495,7 @@ export default {
       inFile,
       'first\nsecond',
     ),
-    watch('Type 3, then 10, 20 and 30, one per line, in the input box and run it: the program reads how many numbers follow, then adds them. Change the first line to 2 and see that the last number is ignored. Then empty the input box and read the error panel.', inSnippetVerify),
+    watch('Run it: the program writes three lines to a file, opens the file again and adds one number per line, so the output is `sum: 60`. Change a number that is written and predict the sum first. Then replace `int(line)` with `line` and read the error panel: it is a TypeError, because 0 and text cannot be added.'),
     gotcha(
       'If a program asks for input and none is left, `input` stops with an EOFError, which means the end of the input was reached. This happens when the input box is empty or has fewer lines than the program asks for. The prompt was already shown, so `Name? ` stays in the output panel. If you see EOFError, count how many `input` calls the program makes and give it that many lines.',
       inEof,
