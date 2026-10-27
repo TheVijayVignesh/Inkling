@@ -1,0 +1,9 @@
+{
+  "id": "py-s2-slug",
+  "language": "py",
+  "sizeTier": "small",
+  "run": {
+    "entry": "main.py"
+  },
+  "symbols": []
+}

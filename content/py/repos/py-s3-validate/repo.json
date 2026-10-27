@@ -1,0 +1,14 @@
+{
+  "id": "py-s3-validate",
+  "language": "py",
+  "sizeTier": "medium",
+  "run": {
+    "entry": "main.py",
+    "args": [
+      "data/users.json",
+      "--min-age",
+      "30"
+    ]
+  },
+  "symbols": []
+}

@@ -1,0 +1,13 @@
+{
+  "id": "py-s3-jinjalite",
+  "language": "py",
+  "sizeTier": "medium",
+  "run": {
+    "entry": "main.py",
+    "args": [
+      "templates/report.tpl",
+      "data/context.json"
+    ]
+  },
+  "symbols": []
+}

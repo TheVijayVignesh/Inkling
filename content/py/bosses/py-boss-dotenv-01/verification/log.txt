@@ -1,10 +1,8 @@
 py-boss-dotenv-01  (BSD-3-Clause, Saurabh Kumar (python-dotenv), Ted Tieken (django-dotenv-rw), Jacob Kaplan-Moss (django-dotenv); https://github.com/theskumar/python-dotenv 49515af -> f5485a6)
-engine: pyodide@314.0.7 (CPython 3.14.2, WebAssembly) in Node; scratch verifier of BOSSES-PY (build-bosses.mjs py not available yet)
+engine: pyodide@314.0.7 (CPython 3.14.2)
 run: {"entry":"driver.py"}
-snapshot: 8 files, 1144 lines, 34896 bytes; referenceDiff: git apply --check ok; changed pre-fix lines/anchors: src/dotenv/parser.py:159,160
-goldTrace 8 steps, goldFunctions parse_binding: all indexed (module-level def or method)
 
---- before (exit 0, 24 ms) ---
+--- before (exit 0, no uncaught exception) ---
 line in .env                             by hand            library
 'NAME=inkling'                           'inkling'          'inkling'
 'GREETING=hello  # a friendly word'      'hello'            'hello'
@@ -17,7 +15,7 @@ line in .env                             by hand            library
 'QUOTED=""  # an empty quoted value'     ''                 ''
 'LAST=done'                              'done'             'done'
 
---- after (exit 0, 24 ms) ---
+--- after (exit 0, no uncaught exception) ---
 line in .env                             by hand            library
 'NAME=inkling'                           'inkling'          'inkling'
 'GREETING=hello  # a friendly word'      'hello'            'hello'

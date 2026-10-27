@@ -1,0 +1,20 @@
+{
+  "id": "py-s3-miniargs",
+  "language": "py",
+  "sizeTier": "medium",
+  "run": {
+    "entry": "main.py",
+    "args": [
+      "-vv",
+      "--tag",
+      "a",
+      "--tag=b",
+      "--name",
+      "ada",
+      "sum",
+      "3",
+      "-4"
+    ]
+  },
+  "symbols": []
+}

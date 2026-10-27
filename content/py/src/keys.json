@@ -1,6 +1,66 @@
 {
   "toolchain": "pyodide@314.0.7 (CPython 3.14.2)",
   "keys": {
+    "py-s1-arguments-a": {
+      "code": "6c21f3f35960",
+      "output": "6 15 10\n"
+    },
+    "py-s1-arguments-c": {
+      "code": "6e2bc2e708e5",
+      "output": "(1, (), {})\n(1, (2, 3), {'mode': 'x'})\n"
+    },
+    "py-s1-arguments-g": {
+      "code": "466369f0f078",
+      "output": "11 3\n[3, 2, 1] [3, 1, 2]\n"
+    },
+    "py-s1-bug-patterns-f": {
+      "code": "494e755c41d6",
+      "output": "2 True [[0, 5], [0]]\n"
+    },
+    "py-s1-bytecode-b": {
+      "code": "5eb9ac562634",
+      "output": "('w', 'h', 'total') ('round',) 2\n"
+    },
+    "py-s1-bytecode-e": {
+      "code": "9a0dc11295d4",
+      "output": "outer <module>\n"
+    },
+    "py-s1-classes-a": {
+      "code": "dc409cda0122",
+      "output": "b True\n"
+    },
+    "py-s1-classes-c": {
+      "code": "5f48118f254a",
+      "output": "2 2\n"
+    },
+    "py-s1-classes-d": {
+      "code": "eab85f642671",
+      "output": "10\n0\n"
+    },
+    "py-s1-classes-h": {
+      "code": "66bd947d7b50",
+      "output": "2 1\n1\n"
+    },
+    "py-s1-collections-a": {
+      "code": "9b453e969c13",
+      "output": "[('a', 2), ('b', 2), ('c', 1)]\n"
+    },
+    "py-s1-collections-d": {
+      "code": "273edab802ba",
+      "output": "20 {'b': 20, 'c': 3} {'a': 1, 'b': 2}\n"
+    },
+    "py-s1-collections-e": {
+      "code": "a243ba54b687",
+      "output": "[10, 20, 25, 30] [30, 10, 20, 25] 1\n"
+    },
+    "py-s1-collections-g": {
+      "code": "fc9b27be68cd",
+      "output": "[('x', 2), ('y', 2)] True [3, 2, 1]\n"
+    },
+    "py-s1-collections-h": {
+      "code": "35308b6a5ae8",
+      "output": "('bo', 5) [(3, 2)] 3\n"
+    },
     "py-s1-comprehensions-a": {
       "code": "7d1fcbfa3aa0",
       "output": "[1, 3, 5] [2, 6, 10]\n"
@@ -13,6 +73,14 @@
       "code": "801be1a8121d",
       "output": "[2, 5] 5\nFalse True\n4\n"
     },
+    "py-s1-comprehensions-h": {
+      "code": "1a4e5a079bc7",
+      "output": "{'cy': 1, 'bo': 2, 'ann': 3} {1: 'cy', 2: 'bo', 3: 'ann'}\n['annx', 'boy']\nann none\n2\n"
+    },
+    "py-s1-concurrency-h": {
+      "code": "4a5744b1045c",
+      "output": "waiter stopped\ncaught 1\n"
+    },
     "py-s1-conditionals-a": {
       "code": "018d06ad672b",
       "output": "big\nnot huge\nend\n"
@@ -20,6 +88,78 @@
     "py-s1-conditionals-f": {
       "code": "07a042d3b69e",
       "output": "x 0 x\nTrue True False\nno\n"
+    },
+    "py-s1-conditionals-g": {
+      "code": "32f7f7378247",
+      "output": "none\n0\nempty\nnone none\n"
+    },
+    "py-s1-context-managers-a": {
+      "code": "60ae7623b068",
+      "output": "take a\ntake b\nAB\ndrop b\ndrop a\n"
+    },
+    "py-s1-context-managers-c": {
+      "code": "3bd13bfdcaf5",
+      "output": "1\nend\n"
+    },
+    "py-s1-context-managers-f": {
+      "code": "f3f38a2fd767",
+      "output": "enter outer\nenter inner\nexit inner KeyError\nafter inner\nexit outer None\n"
+    },
+    "py-s1-context-managers-g": {
+      "code": "a1034de04c39",
+      "output": "start ab\nstart xyz\n5\nend xyz\nend ab\n"
+    },
+    "py-s1-dataclasses-enum-a": {
+      "code": "56c40e22aa2b",
+      "output": "V(x=1, y=5) True False\n"
+    },
+    "py-s1-dataclasses-enum-c": {
+      "code": "d78718346608",
+      "output": "Bag(items=[1], n=1) Bag(items=[], n=0)\n"
+    },
+    "py-s1-dataclasses-enum-g": {
+      "code": "a1cb58a7f091",
+      "output": "True 4 [<Mood.HAPPY: 1>, <Mood.SAD: 2>] True\n"
+    },
+    "py-s1-dataclasses-enum-h": {
+      "code": "1e2b879dee6a",
+      "output": "80 8080 False True\n"
+    },
+    "py-s1-datetime-a": {
+      "code": "25ff92090828",
+      "output": "2028-02-29 2028-03-01\n"
+    },
+    "py-s1-datetime-d": {
+      "code": "93a345795142",
+      "output": "05/11/2026 05:45 PM 3\n"
+    },
+    "py-s1-datetime-e": {
+      "code": "560508f71caa",
+      "output": "02:03:04\n"
+    },
+    "py-s1-debugging-a": {
+      "code": "e5a58899c4b7",
+      "output": "x='a b' 'a b' a b\n"
+    },
+    "py-s1-debugging-d": {
+      "code": "686942249290",
+      "output": "WARNING shown 2\n"
+    },
+    "py-s1-debugging-h": {
+      "code": "a840f447ddc6",
+      "output": "['ValueError: bad port\\n', 'in config.ini\\n']\n"
+    },
+    "py-s1-decorators-a": {
+      "code": "a51679e295db",
+      "output": "11 1\n"
+    },
+    "py-s1-decorators-f": {
+      "code": "b2ab44bd9b1d",
+      "output": "wrap b\nwrap a\ngo\n"
+    },
+    "py-s1-decorators-g": {
+      "code": "3b878a78d196",
+      "output": "(6, 1) (7, 2) add\n"
     },
     "py-s1-dict-set-a": {
       "code": "bcbaf4a45516",
@@ -33,13 +173,81 @@
       "code": "7dbfe196f7dd",
       "output": "2 ['a', 'b']\n{'b': 2}\n"
     },
+    "py-s1-dict-set-h": {
+      "code": "5488c62a95be",
+      "output": "{'a': 3, 'b': 2, 0: 'false', 2.0: 'int two'} 4\nFalse True False\n"
+    },
+    "py-s1-dunder-a": {
+      "code": "73a82fc88334",
+      "output": "False True 2\n"
+    },
+    "py-s1-dunder-c": {
+      "code": "f408b8d15a7e",
+      "output": "Tag(a) [Tag(a)] Tag(a) Tag(a)\n"
+    },
+    "py-s1-dunder-f": {
+      "code": "b6be314d6eed",
+      "output": "Total(6) Total(1) False\n"
+    },
+    "py-s1-dunder-g": {
+      "code": "e0bb4f35048a",
+      "output": "radd\nadd\n3 3\n"
+    },
+    "py-s1-exception-design-a": {
+      "code": "aac6f2491608",
+      "output": "db app\n"
+    },
+    "py-s1-exception-design-f": {
+      "code": "30c0a317a182",
+      "output": "1\nnext\nerror ValueError\nnext\n"
+    },
+    "py-s1-exception-design-g": {
+      "code": "c4316e76ea06",
+      "output": "None KeyError\n"
+    },
+    "py-s1-exceptions-a": {
+      "code": "a7a6af6d28ff",
+      "output": "a\nc\ne\n"
+    },
+    "py-s1-exceptions-f": {
+      "code": "a7e7ff7f5f9c",
+      "output": "k l 1\n"
+    },
+    "py-s1-exceptions-g": {
+      "code": "e82027bc351f",
+      "output": "inner\nouter\nfinally\n"
+    },
+    "py-s1-files-formats-a": {
+      "code": "c68c19c99d08",
+      "output": "{\"x\": [1, 2], \"y\": null, \"ok\": true}\n"
+    },
+    "py-s1-files-formats-c": {
+      "code": "1f374b11c6d0",
+      "output": "\"a,b\",\"c\"\"d\",3\n\n"
+    },
+    "py-s1-files-formats-d": {
+      "code": "e8f1a20cda09",
+      "output": "'x\\ny\\n'\n'x\\r\\ny\\n'\n"
+    },
+    "py-s1-files-formats-e": {
+      "code": "8bf6bb4ec36d",
+      "output": "['host', 'port'] 6 True\n"
+    },
+    "py-s1-files-formats-f": {
+      "code": "1826c2826211",
+      "output": "[False, False]\n[True, True]\n"
+    },
+    "py-s1-files-formats-h": {
+      "code": "e2bcd949ea4f",
+      "output": "new False\nb'e' 2\n"
+    },
     "py-s1-formatting-a": {
       "code": "ecd214b211a4",
       "output": "007|3.14|   7|\nn=7\n"
     },
     "py-s1-formatting-f": {
-      "code": "a554e9b0584a",
-      "output": "5 6 195 b'na'\nevïan x'q'\n**ab**+12\n"
+      "code": "b8586f17260f",
+      "output": "5 6 195 b'na'\nevïan x'q'\n**ab**+12\n   7| 002.5\n"
     },
     "py-s1-formatting-g": {
       "code": "49769cb0a0a8",
@@ -57,6 +265,30 @@
       "code": "dc9e432d61d5",
       "output": "10 0\n"
     },
+    "py-s1-generators-a": {
+      "code": "a0a3f2fa5860",
+      "output": "ready\none\n1\n"
+    },
+    "py-s1-generators-c": {
+      "code": "edf719e3f15e",
+      "output": "20\n0\n[]\n"
+    },
+    "py-s1-generators-g": {
+      "code": "94e15457348e",
+      "output": "a\n1\ngot p\n2\n"
+    },
+    "py-s1-inheritance-a": {
+      "code": "6448e3d67798",
+      "output": "hi! hi\n"
+    },
+    "py-s1-inheritance-c": {
+      "code": "e52d4ace3212",
+      "output": "C\nA\nB\n"
+    },
+    "py-s1-inheritance-g": {
+      "code": "6195411aac89",
+      "output": "Z\n"
+    },
     "py-s1-input-a": {
       "code": "370770e92427",
       "output": "3 2\n43\n421\n"
@@ -64,6 +296,42 @@
     "py-s1-input-f": {
       "code": "700536577301",
       "output": "12\n"
+    },
+    "py-s1-iterators-a": {
+      "code": "442fe7e4b157",
+      "output": "x\n['y', 'z']\n[]\n"
+    },
+    "py-s1-iterators-c": {
+      "code": "c0c20b728461",
+      "output": "2\n3\n4\n"
+    },
+    "py-s1-iterators-f": {
+      "code": "4e5532168c18",
+      "output": "[(0, 1), (2, 3), (4, 5)]\nend\n"
+    },
+    "py-s1-iterators-g": {
+      "code": "a8f39f5dd84e",
+      "output": "[3, 2] [1]\n"
+    },
+    "py-s1-iterators-h": {
+      "code": "bd02852eee83",
+      "output": "[1, 2] [1, 2] [1, 2] []\n"
+    },
+    "py-s1-itertools-functools-a": {
+      "code": "1bc99f57463f",
+      "output": "[0, 2, 4] 6\n"
+    },
+    "py-s1-itertools-functools-c": {
+      "code": "cbf8e54584d6",
+      "output": "[2, 7, 8]\n[(2, 5), (5, 1)]\n[10, 12, 17, 18]\n"
+    },
+    "py-s1-itertools-functools-g": {
+      "code": "b89e3184055a",
+      "output": "9 9 16 [3, 4]\n1\n"
+    },
+    "py-s1-itertools-functools-h": {
+      "code": "141cb7f2513b",
+      "output": "[('c', 10), ('d', 9), ('a', 2), ('b', 2)]\nv1.9 v1.10\n"
     },
     "py-s1-lists-dicts-a": {
       "code": "f233f671921f",
@@ -77,6 +345,10 @@
       "code": "59725ca9a9cd",
       "output": "2 3\nc 1 a\n"
     },
+    "py-s1-lists-dicts-h": {
+      "code": "8cca5f53d9cf",
+      "output": "1\nTrue False False True True\n7\n"
+    },
     "py-s1-loops-a": {
       "code": "25a0c719cdd1",
       "output": "1\n4\n9\ndone\n"
@@ -88,6 +360,50 @@
     "py-s1-loops-g": {
       "code": "e1a69b7d39bd",
       "output": "1 2 c\n"
+    },
+    "py-s1-match-a": {
+      "code": "1311fb09904f",
+      "output": "none few many\n"
+    },
+    "py-s1-match-c": {
+      "code": "803c5658330e",
+      "output": "(1, [2, 3]) (7, []) no no\n"
+    },
+    "py-s1-match-f": {
+      "code": "f895f30ed2c8",
+      "output": "neg small int None\n"
+    },
+    "py-s1-match-g": {
+      "code": "d8b57ac1c167",
+      "output": "3\nbad -\nbad *\n"
+    },
+    "py-s1-match-h": {
+      "code": "ae48b5be8d0e",
+      "output": "empty square 3 2x4\n"
+    },
+    "py-s1-memory-gc-b": {
+      "code": "83ef4a60d426",
+      "output": "True\nNone\n"
+    },
+    "py-s1-memory-gc-d": {
+      "code": "fc5c9157cd04",
+      "output": "{2: 'float', 3: 'three'} 2 True\n"
+    },
+    "py-s1-memory-gc-g": {
+      "code": "916cbc836ff7",
+      "output": "True True 1 {1: 'Y'}\n"
+    },
+    "py-s1-memory-gc-h": {
+      "code": "0b2740ce1988",
+      "output": "7 11 16\n'caf\\udce9'\n"
+    },
+    "py-s1-modules-a": {
+      "code": "afad189aab8b",
+      "output": "True False True\n"
+    },
+    "py-s1-modules-d": {
+      "code": "9a5111de0207",
+      "output": "True True True False\n"
     },
     "py-s1-mutability-a": {
       "code": "b1b75dbb5a96",
@@ -113,6 +429,54 @@
       "code": "6472e2b9d56f",
       "output": "[1, 2, 4] [1, 2, 4] [1, 2, 3]\n"
     },
+    "py-s1-object-model-b": {
+      "code": "251baca41191",
+      "output": "DCBA\n"
+    },
+    "py-s1-object-model-d": {
+      "code": "c615344fa7ab",
+      "output": "up own\n"
+    },
+    "py-s1-object-model-g": {
+      "code": "f8f3d5fc2626",
+      "output": "11 15\n"
+    },
+    "py-s1-object-model-h": {
+      "code": "3232b9a960f1",
+      "output": "compute\n7 7 2 8 True\n"
+    },
+    "py-s1-parsers-cli-a": {
+      "code": "01d3c424c9c1",
+      "output": "2 ab 12\n"
+    },
+    "py-s1-parsers-cli-c": {
+      "code": "2c52bab9de95",
+      "output": "['x1', '=', '42', '+', 'y']\n"
+    },
+    "py-s1-parsers-cli-e": {
+      "code": "c054dd0502eb",
+      "output": "5 2\n"
+    },
+    "py-s1-regex-a": {
+      "code": "c158d622847d",
+      "output": "None 1\n"
+    },
+    "py-s1-regex-d": {
+      "code": "add7cc8984c0",
+      "output": "home at ann work at bo\n"
+    },
+    "py-s1-regex-e": {
+      "code": "dddcb49e4ade",
+      "output": "hi 8\n"
+    },
+    "py-s1-regex-g": {
+      "code": "d3766d12db86",
+      "output": "x 1 (0, 3)\nyy 22 (5, 10)\n"
+    },
+    "py-s1-regex-h": {
+      "code": "beb6301583b7",
+      "output": "09 31 True\n"
+    },
     "py-s1-run-a": {
       "code": "e9e6914130a6",
       "output": "Red Green\nBlue+Cyan\nDone"
@@ -121,13 +485,25 @@
       "code": "d38f32e2ba1c",
       "output": "Mon, Tue\nx\n\ny z\n3 | 2\n"
     },
+    "py-s1-scope-closures-a": {
+      "code": "1622120a3847",
+      "output": "2 1 1\n"
+    },
+    "py-s1-scope-closures-e": {
+      "code": "c4e2b01eb136",
+      "output": "1 2 1\n"
+    },
+    "py-s1-scope-closures-f": {
+      "code": "34a2eb3699c6",
+      "output": "('changed', 'o') changed\n"
+    },
     "py-s1-sequences-a": {
       "code": "8f22f2a84bb7",
       "output": "cde ef abcde ad\n"
     },
     "py-s1-sequences-f": {
-      "code": "7abf653a48f0",
-      "output": "['a10', 'a2', 'b2', 'c1']\na10 ['z9', 'a2', 'b2', 'd4'] c1\n"
+      "code": "2f743b17be58",
+      "output": "['a10', 'a2', 'b2', 'c1']\na10 ['z9', 'a2', 'b2', 'd4'] c1\n2 0\n"
     },
     "py-s1-sequences-h": {
       "code": "1e09ab19a2e1",
@@ -145,6 +521,10 @@
       "code": "a4443c78f07f",
       "output": "a b c d\n-y-\nTqbf fox brown quick The\n"
     },
+    "py-s1-strings-h": {
+      "code": "94020978d841",
+      "output": "a 1\nb 2=3\n['x/y', 'z'] 3\nbonona 3\n"
+    },
     "py-s1-strings-intro-a": {
       "code": "e5eb251074cc",
       "output": "6 a n\nbana\n"
@@ -153,17 +533,53 @@
       "code": "0579b3b26965",
       "output": "7 4\n[rain] x2 = [rainrain]\n"
     },
+    "py-s1-testing-a": {
+      "code": "81f4f6ab20e1",
+      "output": "2 1 False\n"
+    },
+    "py-s1-testing-c": {
+      "code": "924a1ff8520d",
+      "output": "2 True\n"
+    },
+    "py-s1-testing-d": {
+      "code": "0db418481d09",
+      "output": "TestResults(failed=0, attempted=3)\n"
+    },
+    "py-s1-testing-h": {
+      "code": "008965103b70",
+      "output": "['- cat', '?  ^', '+ cut', '?  ^']\n"
+    },
+    "py-s1-typing-a": {
+      "code": "f3693fbab3d0",
+      "output": "hello str\n"
+    },
+    "py-s1-typing-d": {
+      "code": "6c2976ec8fff",
+      "output": "2 3 1\n"
+    },
+    "py-s1-typing-e": {
+      "code": "9038d14663f7",
+      "output": "True False True\n"
+    },
+    "py-s1-typing-h": {
+      "code": "db6de394c447",
+      "output": "4 x big ['name', 'size']\n"
+    },
     "py-s1-variables-a": {
       "code": "31bab1475a0e",
       "output": "3 1 3.5\n9\n"
     },
     "py-s1-variables-e": {
-      "code": "8e86214c1389",
-      "output": "False True\n18446744073709551616 <class 'int'>\n"
+      "code": "85e567aede13",
+      "output": "False True\n10000000000000000002 <class 'int'>\n"
     },
     "py-s1-variables-f": {
       "code": "e688a18270c7",
       "output": "15 20\n5.0\n"
+    },
+    "py-s1-variables-h": {
+      "code": "abb5b483aeba",
+      "output": "1 3\n4 3 -4 -4\nTrue False <class 'int'>\n"
     }
   }
 }

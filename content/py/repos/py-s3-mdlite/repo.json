@@ -1,0 +1,14 @@
+{
+  "id": "py-s3-mdlite",
+  "language": "py",
+  "sizeTier": "medium",
+  "run": {
+    "entry": "main.py",
+    "args": [
+      "docs/sample.md",
+      "--toc",
+      "--stats"
+    ]
+  },
+  "symbols": []
+}

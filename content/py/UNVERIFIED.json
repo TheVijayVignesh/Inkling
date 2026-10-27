@@ -1,0 +1,107 @@
+[
+  {
+    "id": "py-s1-datetime-h",
+    "docs": "https://docs.python.org/3/library/datetime.html",
+    "claim": "Used to disambiguate wall times during a repeated interval."
+  },
+  {
+    "id": "py-s1-debugging-f",
+    "docs": "https://docs.python.org/3/library/pdb.html",
+    "claim": "Continue execution until the next line in the current function is reached or it returns."
+  },
+  {
+    "id": "py-s1-object-model-e",
+    "docs": "https://docs.python.org/3/howto/descriptor.html",
+    "claim": "Data descriptors always override instance dictionaries."
+  },
+  {
+    "id": "py-s1-memory-gc-a",
+    "docs": "https://docs.python.org/3/glossary.html#term-reference-count",
+    "claim": "When the reference count of an object drops to zero, it is deallocated."
+  },
+  {
+    "id": "py-s1-memory-gc-e",
+    "docs": "https://docs.python.org/3/reference/datamodel.html#object.__del__",
+    "claim": "del x doesn't directly call x.__del__() — the former decrements the reference count for x by one, and the latter is only called when x's reference count reaches zero."
+  },
+  {
+    "id": "py-s1-memory-gc-f",
+    "docs": "https://docs.python.org/3/whatsnew/3.14.html#garbage-collection",
+    "claim": "Python 3.14.0-3.14.4 shipped with a new incremental GC."
+  },
+  {
+    "id": "py-s1-bytecode-d",
+    "docs": "https://docs.python.org/3/library/dis.html",
+    "claim": "No guarantees are made that bytecode will not be added, removed, or changed between versions of Python."
+  },
+  {
+    "id": "py-s1-concurrency-a",
+    "docs": "https://docs.python.org/3/library/threading.html",
+    "claim": "you are advised to use multiprocessing or concurrent.futures.ProcessPoolExecutor."
+  },
+  {
+    "id": "py-s1-concurrency-b",
+    "docs": "https://docs.python.org/3/glossary.html#term-global-interpreter-lock",
+    "claim": "The mechanism used by the CPython interpreter to assure that only one thread executes Python bytecode at a time."
+  },
+  {
+    "id": "py-s1-concurrency-d",
+    "docs": "https://docs.python.org/3/faq/library.html#what-kinds-of-global-value-mutation-are-thread-safe",
+    "claim": "In general, Python offers to switch among threads only between bytecode instructions"
+  },
+  {
+    "id": "py-s1-concurrency-e",
+    "docs": "https://peps.python.org/pep-0779/",
+    "claim": "Phase II would make the free-threaded build officially supported but still optional"
+  },
+  {
+    "id": "py-s1-concurrency-f",
+    "docs": "https://docs.python.org/3/howto/free-threading-python.html",
+    "claim": "The new sys._is_gil_enabled() function can be used to check whether the GIL is actually disabled in the running process."
+  },
+  {
+    "id": "py-s1-concurrency-g",
+    "docs": "https://docs.python.org/3/library/concurrent.interpreters.html",
+    "claim": "interpreters are sufficiently isolated that they do not share the GIL, which means combining threads with multiple interpreters enables full multi-core parallelism."
+  },
+  {
+    "id": "py-s1-packaging-perf-a",
+    "docs": "https://packaging.python.org/en/latest/guides/installing-using-pip-and-virtual-environments/",
+    "claim": "will not interfere with another project’s environment"
+  },
+  {
+    "id": "py-s1-packaging-perf-b",
+    "docs": "https://packaging.python.org/en/latest/discussions/package-formats/",
+    "claim": "typically [project] in pyproject.toml, and translated by the build backend into PKG-INFO."
+  },
+  {
+    "id": "py-s1-packaging-perf-c",
+    "docs": "https://packaging.python.org/en/latest/discussions/package-formats/",
+    "claim": "This makes installation much faster for your users, since a wheel is directly installable."
+  },
+  {
+    "id": "py-s1-packaging-perf-d",
+    "docs": "https://docs.python.org/3/builtins/time-complexity.html",
+    "claim": "inserting at index k shifts the elements from k onwards one slot to the right, moving n - k elements."
+  },
+  {
+    "id": "py-s1-packaging-perf-e",
+    "docs": "https://docs.python.org/3/library/timeit.html",
+    "claim": "So the min() of the result is probably the only number you should be interested in."
+  },
+  {
+    "id": "py-s1-packaging-perf-f",
+    "docs": "https://docs.python.org/3/library/sys.html#sys.addaudithook",
+    "claim": "They are not suitable for implementing a \"sandbox\". In particular, malicious code can trivially disable or bypass hooks added using this function."
+  },
+  {
+    "id": "py-s1-packaging-perf-g",
+    "docs": "https://docs.python.org/3/c-api/stable.html",
+    "claim": "Python’s Stable ABI allows extensions to be compatible with multiple versions of Python, without recompilation."
+  },
+  {
+    "id": "py-s1-packaging-perf-h",
+    "docs": "https://packaging.python.org/en/latest/specifications/binary-distribution-format/",
+    "claim": "with no ABI (pure Python), on any CPU architecture."
+  }
+]
