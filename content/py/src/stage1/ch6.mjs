@@ -40,6 +40,8 @@ entries.push({
       ['The data model says the most derived metaclass is used, and what if there is none?'],
       { checks: [{ code: L('class M1(type): pass', 'class M2(type): pass', 'class A(metaclass=M1): pass', 'class B(metaclass=M2): pass', 'try:', '    class C(A, B): pass', 'except TypeError as e:', "    print('TypeError', 'metaclass conflict' in str(e))"), output: 'TypeError True' }] },
     ),
+    po('g', 4, 'A class decides how it is rebuilt by copy. What does this program print?', L('import copy', 'class Pt:', '    def __init__(self, x):', '        self.x = x', '    def __reduce__(self):', '        return (Pt, (self.x + 10,))', 'print(copy.copy(Pt(1)).x, copy.copy(Pt(5)).x)'), ['__reduce__ gives the callable and the arguments used to build the copy.']),
+    po('h', 4, 'Three kinds of attribute that are not plain values. What does this program print?', L('from functools import cached_property', 'class A:', '    @cached_property', '    def v(self):', "        print('compute')", '        return 7', '    @staticmethod', '    def s(x): return x + 1', '    def __call__(self, n): return n * 2', 'a = A()', "print(a.v, a.v, A.s(1), a(4), 'v' in vars(a))"), ['cached_property stores its first result in the instance dictionary.']),
   ],
 });
 
@@ -48,7 +50,7 @@ entries.push({
   concept: 'py-memory-gc',
   lesson: {
     mentalModel:
-      'CPython frees an object the moment its reference count reaches zero; objects in a cycle wait for the cycle collector in gc, and weakref observes an object without keeping it alive. __del__ is not guaranteed, so use with or weakref.finalize. When the collector runs is a version detail. Equal numbers hash equal, so 1, 1.0 and True are one dict key; is, id() and the hash of a str are not portable. int has no limit, float is a double, and str stores code points.',
+      'CPython frees an object the moment its reference count reaches zero; objects in a cycle wait for the cycle collector in gc, and weakref observes an object without keeping it alive. __del__ is not guaranteed, so use with or weakref.finalize. When the collector runs is a version detail. Equal numbers hash equal, so 1, 1.0 and True are one dict key; is, id() and the hash of a str are not portable. int has no size limit (text over 4300 digits is refused), float is a double, Decimal and Fraction are exact, and str stores code points.',
     snippet: S.mgSnippet,
     gotcha: 'Never depend on when an object dies: __del__ running at once is a CPython habit, not a promise. Release resources with with.',
   },
@@ -75,6 +77,8 @@ entries.push({
       ['Which part of lifetime is the language promising?'],
       { docs: 'https://docs.python.org/3/whatsnew/3.14.html#garbage-collection', claim: 'Python 3.14.0-3.14.4 shipped with a new incremental GC.' },
     ),
+    po('g', 4, 'Equal text, interning and equal keys. What does this program print?', L('import sys', "a = ''.join(['py', 'thon'])", "b = ''.join(['py', 'thon'])", "print(a == b, sys.intern(a) is sys.intern(b), len({a, b}), {1: 'x', 1.0: 'y'.upper()})"), ['intern makes equal strings one object; 1 and 1.0 are the same key and the later value wins.']),
+    po('h', 4, 'Characters, bytes and a byte that is not UTF-8. What does this program print?', L("text = 'na\\u00efve \\U0001F600'", "raw = b'caf\\xe9'", 'print(len(text), len(text.encode("utf-8")), len(text.encode("utf-16-le")))', "print(ascii(raw.decode('utf-8', errors='surrogateescape')))"), ['len counts characters; UTF-8 uses 2 bytes for the i with the dots and 4 for the emoji; UTF-16 uses 2 for most.']),
   ],
 });
 
@@ -83,7 +87,7 @@ entries.push({
   concept: 'py-bytecode',
   lesson: {
     mentalModel:
-      'CPython compiles each function to bytecode for a stack machine; dis.dis shows it and f.__code__ holds the code object with co_varnames, co_names and co_argcount. A frame holds the running code and the current line, and sys.settrace calls your function for each line. Since 3.11 the interpreter specialises hot instructions. An import creates the module, stores it in sys.modules and then runs it. Bytecode is not stable across versions: the listings here are from Python 3.14.',
+      'CPython compiles each function to bytecode for a stack machine; dis.dis shows it and f.__code__ holds the code object with co_varnames, co_names and co_argcount. A frame holds the running code and the current line (f_code, f_back), the stack is about 1000 frames deep, and sys.settrace calls your function for each line. Since 3.11 the interpreter specialises hot instructions. An import creates the module, stores it in sys.modules and then runs it. Bytecode is not stable across versions: the listings here are from Python 3.14.',
     snippet: S.bySnippet,
     gotcha: 'Never write code that depends on opcode names: the dis documentation promises nothing between versions. Python 3.12 shows LOAD_FAST where 3.14 shows LOAD_FAST_BORROW.',
   },
@@ -100,8 +104,9 @@ entries.push({
       ['The dis documentation says what is and is not guaranteed.'],
       { docs: 'https://docs.python.org/3/library/dis.html', claim: 'No guarantees are made that bytecode will not be added, removed, or changed between versions of Python.' },
     ),
+    po('e', 3, 'A function asks who called it. What does this program print?', L('import sys', 'def who():', '    return sys._getframe(1).f_code.co_name', 'def outer():', '    return who()', 'print(outer(), who())'), ['_getframe(1) is the caller\'s frame; its code object has the name of the function running there.']),
     mcq(
-      'e',
+      'f',
       4,
       'A module `mod.py` starts with `import sys; print("mod" in sys.modules)` and is imported by another file. What does it print, and why?',
       ['False, because the module is stored only after it has run', 'True, because the import system stores the module in sys.modules before it runs the module\'s code', 'An error, because sys.modules is empty during imports', 'It prints nothing, since modules cannot print'],
@@ -161,6 +166,7 @@ entries.push({
       ['The documentation warns about security-sensitive uses.'],
       { docs: 'https://docs.python.org/3/library/concurrent.interpreters.html', claim: 'interpreters are sufficiently isolated that they do not share the GIL, which means combining threads with multiple interpreters enables full multi-core parallelism.' },
     ),
+    po('h', 4, 'One task fails inside a TaskGroup while another is waiting. What does this program print?', L('import asyncio', 'async def waits():', '    try:', '        await asyncio.sleep(10)', '    finally:', "        print('waiter stopped')", 'async def boom():', "    raise ValueError('x')", 'async def main():', '    async with asyncio.TaskGroup() as tg:', '        tg.create_task(waits())', '        tg.create_task(boom())', 'try: asyncio.run(main())', "except* ValueError as eg: print('caught', len(eg.exceptions))"), ['A failing task makes the group cancel the others, and the errors arrive together as a group.']),
   ],
 });
 
@@ -169,7 +175,7 @@ entries.push({
   concept: 'py-packaging-perf',
   lesson: {
     mentalModel:
-      'A virtual environment gives a project its own packages; python -m pip install fills it and pyproject.toml describes the project, its dependencies and its entry points. Installers prefer wheels, which are ready to copy, to source distributions, which need a build. List append, indexing and dict and set lookups are constant on average, x in a list and insert(0, x) are linear, and a deque is constant at both ends. Measure with timeit and cProfile and expect noise. C extensions and Pyodide limits mark where Python stops, and audit hooks, -I and -P harden a program but sandboxing in-process is unreliable.',
+      'A virtual environment gives a project its own packages; python -m pip install fills it and pyproject.toml describes the project, its dependencies and its entry points. Installers prefer wheels, which are ready to copy and carry Python, ABI and platform tags, to source distributions, which need a build. List append, indexing and dict and set lookups are constant on average, x in a list and insert(0, x) are linear, and a deque is constant at both ends. Measure with timeit and cProfile and expect noise. C extensions and Pyodide limits mark where Python stops, and audit hooks, -I and -P harden a program but sandboxing in-process is unreliable.',
     snippet: S.ppSnippet,
     gotcha: 'A venv is not portable and not committed: recreate it from pyproject.toml and a requirements file. And x in a list scans the whole list; switch to a set when you test membership often.',
   },
@@ -196,11 +202,29 @@ entries.push({
       ['Read the note at the end of the sys.addaudithook entry.'],
       { docs: 'https://docs.python.org/3/library/sys.html#sys.addaudithook', claim: 'They are not suitable for implementing a "sandbox". In particular, malicious code can trivially disable or bypass hooks added using this function.' },
     ),
+    mcq(
+      'g',
+      4,
+      'A compiled C extension is built against the stable ABI (abi3). What does that give its users?',
+      ['It works with several Python versions without being compiled again', 'It runs without the GIL', 'It also runs in WebAssembly builds', 'It is written in pure Python'],
+      0,
+      ['ABI stands for application binary interface: the compiled form of the C API.'],
+      { docs: 'https://docs.python.org/3/c-api/stable.html', claim: 'Python’s Stable ABI allows extensions to be compatible with multiple versions of Python, without recompilation.' },
+    ),
+    mcq(
+      'h',
+      4,
+      'A wheel is named `tally-1.0-py3-none-any.whl`. What do its tags `none` and `any` tell an installer?',
+      ['It has no compiled code (no ABI) and fits any platform', 'It is an empty package', 'It only installs on systems without Python', 'It has no version'],
+      0,
+      ['After the version come three tags: Python, ABI and platform.'],
+      { docs: 'https://packaging.python.org/en/latest/specifications/binary-distribution-format/', claim: 'with no ABI (pure Python), on any CPU architecture.' },
+    ),
   ],
 });
 
 // ------------------------------------------------------------ answer positions (spread so no position holds more than a third of the chapter's mcq)
-const TARGET = { 'py-object-model:a': 3, 'py-object-model:f': 0, 'py-memory-gc:a': 1, 'py-memory-gc:f': 2, 'py-bytecode:a': 0, 'py-bytecode:e': 2, 'py-concurrency:a': 3, 'py-concurrency:c': 0, 'py-concurrency:e': 1, 'py-packaging-perf:a': 1, 'py-packaging-perf:c': 3, 'py-packaging-perf:f': 2 };
+const TARGET = { 'py-object-model:a': 3, 'py-object-model:f': 0, 'py-memory-gc:a': 1, 'py-memory-gc:f': 2, 'py-bytecode:a': 0, 'py-bytecode:f': 2, 'py-concurrency:a': 3, 'py-concurrency:c': 0, 'py-concurrency:e': 1, 'py-packaging-perf:a': 1, 'py-packaging-perf:c': 3, 'py-packaging-perf:f': 2, 'py-packaging-perf:g': 0, 'py-packaging-perf:h': 1 };
 for (const e of entries)
   for (const q of e.questions) {
     const t = TARGET[`${e.concept}:${q.key}`];

@@ -40,6 +40,15 @@ entries.push({
       ['Which of these runs a file, and which only looks in the cache?'],
       { checks: [{ files: { 'pkg/__init__.py': "print('init')", 'pkg/core.py': "print('core')" }, code: L('import pkg', 'import pkg'), output: 'init' }, { files: { 'mod.py': L('import sys', "print('mod' in sys.modules)") }, code: 'import mod', output: 'True' }] },
     ),
+    mcq(
+      'h',
+      4,
+      'The folder holds `main.py` and `statistics.py`. The file `statistics.py` is `def mean(xs):` followed by the indented line `return "mine"`. The file `main.py` is `import statistics` followed by `print(statistics.mean([1, 2]))`. What does running main.py print?',
+      ['mine', '1.5', 'AttributeError: the module has no attribute mean', 'ImportError: two modules have this name'],
+      0,
+      ['Which folder does Python search first?'],
+      { checks: [{ files: { 'statistics.py': L('def mean(xs):', "    return 'mine'") }, code: L('import statistics', 'print(statistics.mean([1, 2]))'), output: 'mine' }] },
+    ),
   ],
 });
 
@@ -48,9 +57,9 @@ entries.push({
   concept: 'py-files-formats',
   lesson: {
     mentalModel:
-      'Open files with `with open(name, mode, encoding="utf-8")`: "w" empties the file, "a" appends, "b" means bytes, and iterating gives lines that keep their newline. pathlib.Path joins with / and reads or writes in one call. JSON turns tuples into arrays and makes every object key text; csv understands quoted fields (open real files with newline=""); tomllib only reads; configparser lower-cases keys. struct packs numbers into bytes, and pickle must never read data you do not trust.',
+      'Open files with `with open(name, mode, encoding="utf-8")`: "w" empties the file, "a" appends, "b" means bytes, and iterating gives lines that keep their newline; text mode translates line endings unless newline="". pathlib.Path joins with / and reads or writes in one call. JSON turns tuples into arrays and makes every object key text; csv quotes fields (open real files with newline=""); tomllib only reads; configparser lower-cases keys. struct packs numbers into bytes, os.replace swaps a file in one step, and pickle must never read data you do not trust.',
     snippet: ffSnippet,
-    gotcha: 'JSON has only text keys, so {1: "a"} comes back as {"1": "a"}, and a tuple comes back as a list. Never call pickle.loads on bytes from someone else: unpickling can run code.',
+    gotcha: 'Text mode is not byte-exact: reading turns \\r\\n into \\n unless newline="", and bytes that are not valid UTF-8 raise UnicodeDecodeError unless you pass errors=. JSON has only text keys, so {1: "a"} comes back as {"1": "a"}.',
   },
   questions: [
     po('a', 1, 'How does JSON write each of these Python values? What does this program print?', L('import json', "print(json.dumps({'x': (1, 2), 'y': None, 'ok': True}))"), ['Tuples become arrays; None and True have their own spellings.']),
@@ -64,10 +73,11 @@ entries.push({
       { checks: [{ code: L("with open('log.txt', 'w') as f:", "    f.write('old')", "with open('log.txt', 'w') as f:", '    pass', "with open('log.txt') as f:", '    print(repr(f.read()))'), output: "''" }] },
     ),
     po('c', 2, 'The csv module quotes fields that need it. What does this program print (note the final empty line)?', L('import csv', 'import io', 'out = io.StringIO()', "csv.writer(out, lineterminator='\\n').writerow(['a,b', 'c\"d', 3])", 'print(out.getvalue())'), ['Quote a field that has a comma; double a quote inside it.']),
-    sa('d', 2, 'What does `Path("reports/2026/jan.tar.gz").suffix` give? Write the exact text.', ['.gz'], 'text', ['Only the last dot counts.'], { checks: [{ code: L('from pathlib import Path', "print(Path('reports/2026/jan.tar.gz').suffix)"), output: '.gz' }] }),
+    po('d', 3, 'Text mode translates line endings unless it is told not to. What does this program print?', L("with open('t.bin', 'wb') as f:", "    f.write(b'x\\r\\ny\\n')", "with open('t.bin', encoding='utf-8') as f:", '    print(repr(f.read()))', "with open('t.bin', encoding='utf-8', newline='') as f:", '    print(repr(f.read()))'), ['The default translates \\r\\n to \\n when reading; newline="" leaves line endings alone.']),
     po('e', 3, 'configparser lowers keys and reads values as text until asked. What does this program print?', L('import configparser', 'c = configparser.ConfigParser()', "c.read_string('[db]\\nHost = local\\nport = 5\\n')", "print(list(c['db']), c['db'].getint('port') + 1, c.has_option('db', 'HOST'))"), ['has_option folds the name the same way.']),
-    fix('f', 3, 'This program should print `{\'a\': 1}`, but it raises an error. Which line is wrong?', L('import json', "text = \"{'a': 1}\"", 'data = json.loads(text)', 'print(data)'), [2], { line: 2, text: "text = '{\"a\": 1}'" }, "{'a': 1}", ['JSON text uses double quotes only.']),
+    po('f', 3, 'Several files are opened through one ExitStack. What does this program print?', L('from contextlib import ExitStack', 'with ExitStack() as stack:', "    files = [stack.enter_context(open(name, 'w')) for name in ('a.txt', 'b.txt')]", '    for f in files:', "        f.write('x')", '    print([f.closed for f in files])', 'print([f.closed for f in files])'), ['ExitStack closes everything it holds when the with block ends, in reverse order.']),
     fb('g', 3, 'Fill in the blanks so that the program prints `logs/app.txt`.', L('from pathlib import Path', "p = Path('logs') ___ 'app.log'", "print(p.___('.txt'))"), [['/'], ['with_suffix']], 'logs/app.txt', ['One operator joins paths; one method swaps the ending.']),
+    po('h', 4, 'A file is replaced in one step, then read with a position. What does this program print?', L('import os', 'from pathlib import Path', "Path('cfg.txt').write_text('old')", "Path('cfg.tmp').write_text('new')", "os.replace('cfg.tmp', 'cfg.txt')", "print(Path('cfg.txt').read_text(), Path('cfg.tmp').exists())", "with open('cfg.txt', 'rb') as f:", '    f.seek(1)', '    print(f.read(1), f.tell())'), ['The temporary name no longer exists after the replace; seek moves the position before the read.']),
   ],
 });
 
@@ -76,7 +86,7 @@ entries.push({
   concept: 'py-regex',
   lesson: {
     mentalModel:
-      'Write a pattern as a raw string. re.match tries only the start of the text, re.search tries everywhere, re.fullmatch needs all of it, and each gives None on no match. Parentheses capture groups, (?P<name>...) names them, findall returns strings, finditer gives match objects with positions, and sub can take a function. Quantifiers are greedy until you add ?; flags such as re.I change the whole pattern. Nested quantifiers can backtrack for a very long time.',
+      'Write a pattern as a raw string. re.match tries only the start of the text, re.search tries everywhere, re.fullmatch needs all of it, and each gives None on no match. Parentheses capture groups, (?P<name>...) names them, findall returns strings, finditer gives match objects with positions, and sub can take a function. Quantifiers are greedy until you add ?; flags such as re.I and re.X (verbose) change the whole pattern, and $ also matches before a final newline. Nested quantifiers can backtrack for a very long time.',
     snippet: reSnippet,
     gotcha: 'm.group() on None is an AttributeError: re.match and re.search return None when nothing matches, so test the result before you use it. And remember match only looks at the start of the text.',
   },
@@ -96,6 +106,7 @@ entries.push({
     po('e', 3, 'A lazy quantifier and a named group. What does this program print?', L('import re', "m = re.search(r'\"(?P<q>.+?)\"', 'say \"hi\" and \"bye\"')", "print(m['q'], m.end())"), ['The lazy dot stops at the first closing quote; end is the index just after the match.']),
     fix('f', 3, 'This program should print `[\'one\', \'two\']`, but the pattern is greedy and prints one long string. Which line is wrong?', L('import re', "text = '<i>one</i> and <i>two</i>'", "print(re.findall(r'<i>(.*)</i>', text))"), [3], { line: 3, text: "print(re.findall(r'<i>(.*?)</i>', text))" }, "['one', 'two']", ['Make the repeat take as little as possible.']),
     po('g', 4, 'Each match gives its groups and its position. What does this program print?', L('import re', "for m in re.finditer(r'(?P<k>[a-z]+)=(?P<v>\\d+)', 'x=1, yy=22'):", "    print(m['k'], m['v'], m.span())"), ['span is the start and the end index of the whole match.']),
+    po('h', 4, 'A verbose pattern with named groups, and a dollar sign before a newline. What does this program print?', L('import re', "pat = re.compile(r'''", '    (?P<h>\\d\\d):   # hours', '    (?P<m>\\d\\d)    # minutes', "''', re.X)", "m = pat.fullmatch('09:30')", "print(m['h'], int(m['m']) + 1, bool(re.match(r'\\d+$', '5\\n')))"), ['Spaces and comments in the pattern are ignored; $ may match just before a final newline.']),
   ],
 });
 
@@ -104,9 +115,9 @@ entries.push({
   concept: 'py-datetime',
   lesson: {
     mentalModel:
-      'A date is a calendar day, a datetime adds a time, and a timedelta is a length of time counted in days and seconds, never months. Use calendar for leap years and month lengths. isoformat and fromisoformat store dates; strftime and strptime use format directives and must match exactly. A naive datetime has no zone and cannot be compared with an aware one: keep UTC inside and convert at the edges. Split durations with divmod, and pass now in as an argument instead of calling now().',
+      'A date is a calendar day, a datetime adds a time, and a timedelta is a length of time counted in days and seconds, never months. Use calendar for leap years and month lengths. isoformat and fromisoformat store dates; strftime and strptime use format directives and must match exactly. A naive datetime has no zone and cannot be ordered against an aware one: keep UTC inside and convert at the edges (zoneinfo names zones; fold marks a repeated wall time). Split durations with divmod, and pass now in as an argument instead of calling now().',
     snippet: dtSnippet,
-    gotcha: 'timedelta has no months: adding 30 days to 31 January lands in March. And datetime.now() changes every run, so code that calls it deep inside cannot be tested; pass the time in.',
+    gotcha: 'timedelta has no months: adding 30 days to 31 January lands in March. And datetime.now() changes every run, so code that calls it deep inside cannot be tested; pass the time in, and ask for now(timezone.utc), not utcnow().',
   },
   questions: [
     po('a', 1, 'Dates move by calendar days, leap years included. What does this program print?', L('from datetime import date, timedelta', 'd = date(2028, 2, 28)', 'print(d + timedelta(days=1), d + timedelta(days=2))'), ['2028 is a leap year.']),
@@ -120,9 +131,27 @@ entries.push({
       { checks: [{ code: L('from datetime import datetime, timezone', 'a = datetime(2026, 1, 1)', 'b = datetime(2026, 1, 1, tzinfo=timezone.utc)', 'try:', '    a < b', 'except TypeError:', "    print('TypeError')"), output: 'TypeError' }] },
     ),
     sa('c', 2, 'In a `strftime` or `strptime` format, which directive is the month as a two-digit number? Write the percent sign and the letter.', ['%m'], 'text', ['Capital M is minutes in other languages; Python uses lower case here.'], { checks: [{ code: L('from datetime import datetime', "print('%m', datetime(2026, 3, 5).strftime('%m'))"), output: '%m 03' }] }),
-    po('d', 2, 'A date is read from text and written in another layout. What does this program print?', L('from datetime import datetime', "t = datetime.strptime('2026-10-27 08:15', '%Y-%m-%d %H:%M')", "print(t.strftime('%d/%m/%Y %I:%M %p'), t.weekday())"), ['Monday is 0.']),
+    po('d', 2, 'A date is read from text and written in another layout. What does this program print?', L('from datetime import datetime', "t = datetime.strptime('2026-11-05 17:45', '%Y-%m-%d %H:%M')", "print(t.strftime('%d/%m/%Y %I:%M %p'), t.weekday())"), ['Monday is 0; 17:45 is a quarter to six in the evening.']),
     po('e', 3, 'Split a number of seconds into hours, minutes and seconds. What does this program print?', L('secs = 7384', 'h, rest = divmod(secs, 3600)', 'm, s = divmod(rest, 60)', "print(f'{h:02}:{m:02}:{s:02}')"), ['divmod returns quotient then remainder; the :02 pads to two digits.']),
     fix('f', 3, 'This program should print the last day of February 2026, `2026-02-28`, but it prints another date. Which line is wrong?', L('from datetime import date, timedelta', 'first_of_march = date(2026, 3, 1)', 'last_of_feb = first_of_march + timedelta(days=1)', 'print(last_of_feb)'), [3], { line: 3, text: 'last_of_feb = first_of_march - timedelta(days=1)' }, '2026-02-28', ['Which direction is the day before?']),
+    mcq(
+      'g',
+      3,
+      'Which expression gives the current time as an aware datetime in UTC?',
+      ['datetime.utcnow()', 'datetime.now()', 'datetime.now(timezone.utc)', 'date.today()'],
+      2,
+      ['The answer carries a time zone: look for the one that passes it.'],
+      { checks: [{ code: L('from datetime import datetime, timezone', 'print(datetime.now(timezone.utc).tzinfo is not None, datetime.now().tzinfo is None)'), output: 'True True' }] },
+    ),
+    mcq(
+      'h',
+      4,
+      'When clocks go back an hour in autumn, one local wall time happens twice. Which attribute of a datetime tells the two apart?',
+      ['tzinfo', 'fold', 'offset', 'weekday'],
+      1,
+      ['It is 0 for the earlier moment and 1 for the later one.'],
+      { docs: 'https://docs.python.org/3/library/datetime.html', claim: 'Used to disambiguate wall times during a repeated interval.' },
+    ),
   ],
 });
 
@@ -150,6 +179,8 @@ entries.push({
     po('d', 2, 'A ChainMap writes to its first mapping only. What does this program print?', L('from collections import ChainMap', "base = {'a': 1, 'b': 2}", "top = {'b': 20}", 'c = ChainMap(top, base)', "c['c'] = 3", "print(c['b'], top, base)"), ['Reads search first to last; writes go to the first.']),
     po('e', 3, 'A sorted list, a rotating queue and a search. What does this program print?', L('import bisect', 'from collections import deque', 'scores = [10, 20, 30]', 'bisect.insort(scores, 25)', 'd = deque(scores)', 'd.rotate(1)', 'print(scores, list(d), bisect.bisect_left(scores, 20))'), ['rotate(1) moves the last item to the front.']),
     fix('f', 3, 'This program should print `{\'o\': [\'ox\', \'owl\'], \'b\': [\'bee\']}`, but it raises KeyError. Which line is wrong?', L("words = ['ox', 'owl', 'bee']", 'groups = {}', 'for w in words:', '    groups[w[0]].append(w)', 'print(groups)'), [4], { line: 4, text: '    groups.setdefault(w[0], []).append(w)' }, "{'o': ['ox', 'owl'], 'b': ['bee']}", ['The first word with a letter finds no list yet.']),
+    po('g', 3, 'Ties in a Counter, an old-style comparison and total_ordering. What does this program print?', L('from collections import Counter', 'from functools import cmp_to_key, total_ordering', '@total_ordering', 'class V:', '    def __init__(self, n): self.n = n', '    def __eq__(self, o): return self.n == o.n', '    def __lt__(self, o): return self.n < o.n', "print(Counter('xyzzyx').most_common(2), V(1) <= V(2), sorted([3, 1, 2], key=cmp_to_key(lambda a, b: b - a)))"), ['Counts that tie keep the order in which the items were first seen.']),
+    po('h', 4, 'Three modules, each doing its small job. What does this program print?', L('import statistics', 'from collections import Counter', 'from operator import itemgetter', "rows = [('ann', 3), ('bo', 5), ('cy', 3)]", 'tally = Counter(score for _, score in rows)', 'print(max(rows, key=itemgetter(1)), tally.most_common(1), statistics.median(score for _, score in rows))'), ['itemgetter(1) picks the score; most_common(1) gives the most frequent score with its count.']),
   ],
 });
 
@@ -158,7 +189,7 @@ entries.push({
   concept: 'py-typing',
   lesson: {
     mentalModel:
-      'Type hints state intent: x: int, list[int], int | None, Callable[[int], str]. Python keeps them in __annotations__ and does not enforce them; a checker such as mypy or pyright reads them without running the code. def f[T] and the type statement (3.12) declare generics and aliases; Protocol matches by methods, TypedDict types dict keys, Literal limits values and Self types a returned self. From 3.14 annotations are evaluated lazily, so a forward reference needs no quotes.',
+      'Type hints state intent: x: int, list[int], int | None, Callable[[int], str]. Python keeps them in __annotations__ (get_type_hints resolves quoted names) and does not enforce them; a checker such as mypy or pyright reads them without running the code. def f[T] and the type statement (3.12) declare generics and aliases; Protocol matches by methods, TypedDict types dict keys, Literal limits values, Final marks a constant and Self types a returned self. From 3.14 annotations are evaluated lazily, so a forward reference needs no quotes.',
     snippet: tySnippet,
     gotcha: 'A hint is not a check: the call with the wrong type runs until a real error occurs, or never errors at all. And int | None does not make an argument optional; give it a default.',
   },
@@ -175,24 +206,25 @@ entries.push({
     ),
     sa('c', 2, 'Which function of the `typing` module returns a class or function\'s annotations with string annotations resolved? Give its name.', ['get_type_hints', 'typing.get_type_hints'], 'text', ['Its name says what it returns.'], { checks: [{ code: L('from typing import get_type_hints', 'print(get_type_hints.__name__)'), output: 'get_type_hints' }] }),
     po('d', 2, 'A Protocol needs only the right methods. What does this program print?', L('from typing import Protocol', 'class HasLen(Protocol):', '    def __len__(self) -> int: ...', 'def size(x: HasLen) -> int:', '    return len(x)', "print(size([1, 2]), size('abc'), size({1: 2}))"), ['list, str and dict all have __len__.']),
-    fix('e', 3, 'This generic function should print `3`, the last item, but it raises an error. Which line is wrong?', L('def last[T](items: list[T]) -> T:', '    return items[len(items)]', '', 'print(last([1, 2, 3]))'), [2], { line: 2, text: '    return items[-1]' }, '3', ['The last index is one less than the length.']),
+    po('e', 3, 'One class is registered with an abstract class, another is only checked by shape. What does this program print?', L('from collections.abc import Sequence', 'from typing import Protocol, runtime_checkable', 'class Row:', '    def __len__(self): return 0', '    def __getitem__(self, i): return i', 'Sequence.register(Row)', '@runtime_checkable', 'class HasLen(Protocol):', '    def __len__(self) -> int: ...', 'class Plain:', '    def __len__(self): return 0', 'print(isinstance(Row(), Sequence), isinstance(Plain(), Sequence), isinstance(Plain(), HasLen))'), ['register adds a class to the abstract class by hand; a runtime protocol only looks for the methods.']),
     multi(
       'f',
       3,
-      'Which statements about type hints are true at run time in Python 3.12 or later?',
-      ['A function annotated `x: int` still runs when called with text', 'A variable annotated `Literal["a"]` cannot be assigned "b"', 'A function\'s hints are stored in its `__annotations__`', 'A type checker such as mypy can report a mismatch without running the program', 'Writing `x: int | None` makes the parameter optional'],
-      [0, 2, 3],
+      'Which statements about type hints are true in Python 3.12 or later?',
+      ['A function annotated `x: int` still runs when called with text', 'A variable annotated `Literal["a"]` cannot be assigned "b"', 'A function\'s hints are stored in its `__annotations__`', 'A type checker such as mypy can report a mismatch without running the program', 'Writing `x: int | None` makes the parameter optional', 'A call to `assert_never(x)` raises when it is reached'],
+      [0, 2, 3, 5],
       ['Which of these is checked by Python itself, and which by a separate tool?'],
-      { checks: [{ code: L('def f(x: int):', '    return x', "print(f('a'), f.__annotations__)"), output: "a {'x': <class 'int'>}" }] },
+      { checks: [{ code: L('from typing import assert_never', 'def f(x: int):', '    return x', "print(f('a'), f.__annotations__)", 'try:', "    assert_never('stop')", 'except AssertionError:', "    print('raised')"), output: "a {'x': <class 'int'>}\nraised" }] },
     ),
     mcq(
       'g',
       4,
-      'In Python 3.14, `def g(a: Later) -> None: pass` runs before `class Later` exists. What happens at that `def` line?',
-      ['Nothing: the annotation is not evaluated until something reads `__annotations__`', 'NameError at once, as in every earlier version', 'A SyntaxWarning, then continues', 'Python makes an empty Later class'],
+      'In Python 3.14, `def g(a: Later) -> None: pass` is defined before `class Later` exists. Which call reads the hints of `g` at that moment without raising NameError?',
+      ['annotationlib.get_annotations(g, format=Format.FORWARDREF)', 'g.__annotations__', 'typing.get_type_hints(g)', 'eval("g.__annotations__")'],
       0,
-      ['This is the behaviour of PEP 649 and 749 (3.14 only).'],
-      { checks: [{ code: L('def g(a: Later) -> None:', '    pass', "print('defined')"), output: 'defined' }] },
+      ['Only one of these asks for the names to be kept unevaluated when they are unknown.'],
+      { checks: [{ code: L('from annotationlib import Format, get_annotations', 'import typing', 'def g(a: Later) -> None:', '    pass', 'print(list(get_annotations(g, format=Format.FORWARDREF)))', 'for read in (lambda: g.__annotations__, lambda: typing.get_type_hints(g)):', '    try:', '        read()', '    except NameError:', "        print('NameError')"), output: "['a', 'return']\nNameError\nNameError" }] },
     ),
+    po('h', 4, 'None of these hints is enforced when the program runs. What does this program print?', L('from typing import Final, Literal, TypedDict', 'class Opt(TypedDict):', '    name: str', '    size: int', 'LIMIT: Final = 3', 'LIMIT = 4', "mode: Literal['r', 'w'] = 'x'", "d: Opt = {'name': 'x', 'size': 'big'}", "print(LIMIT, mode, d['size'], list(Opt.__annotations__))"), ['A checker would complain about three lines; Python complains about none.']),
   ],
 });

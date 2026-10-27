@@ -48,6 +48,7 @@ const bpStyle = L('items = []', 'if not items:', "    print('empty')", 'value = 
 const bpIter = L('nums = [1, 2, 2, 3]', 'for n in nums:', '    if n == 2:', '        nums.remove(n)', 'print(nums)', 'nums = [1, 2, 2, 3]', 'nums = [n for n in nums if n != 2]', 'print(nums)');
 const bpFloat = L('import math', '', 'total = 0.1 + 0.2', 'print(total == 0.3, abs(total - 0.3) < 1e-9)', 'print(math.isclose(total, 0.3))', "words = ['a', 'b', 'c']", "print(''.join(words))");
 const bpClass = L('class Cart:', '    items = []', '', 'a, b = Cart(), Cart()', "a.items.append('x')", 'print(b.items)', 'class Fixed:', '    def __init__(self):', '        self.items = []', 'c, d = Fixed(), Fixed()', "c.items.append('x')", 'print(d.items)');
+const bpCopy = L('import copy', 'a = [1]', 'a.append(a)', 'b = copy.deepcopy(a)', 'print(b[0], b[1] is b, b is a)', 'rows = [[0]]', 'c = copy.copy(rows)', 'c[0].append(1)', 'print(rows)');
 const bpSafe = L('import ast', 'import sqlite3', 'from string import Template', "print(ast.literal_eval('[1, 2, {\"a\": 3}]'))", 'try:', "    ast.literal_eval('__import__(\"os\")')", 'except ValueError:', "    print('refused')", "db = sqlite3.connect(':memory:')", "db.execute('create table u (name text)')", "db.execute('insert into u values (?)', (\"x'; drop table u; --\",))", "print(db.execute('select count(*) from u').fetchone()[0])", "t = Template('Hello $name')", "print(t.substitute(name='Ada'), t.safe_substitute())");
 const bpGot = L('try:', "    raise ValueError('v')", 'except ValueError as err:', '    pass', "print('err' in dir())");
 export const bpSnippet = L('def tag(item, bucket=None):', '    if bucket is None:', '        bucket = []', '    bucket.append(item)', '    return bucket', '', "print(tag('a'), tag('b'))", 'print(0.1 + 0.2 == 0.3, [] == [], None is None)');
@@ -72,6 +73,7 @@ const teFail = L('import unittest', '', 'def add(a, b):', '    return a - b', ''
 const teRaises = L('import unittest', '', 'class T(unittest.TestCase):', '    def test_bad_input(self):', '        with self.assertRaises(ValueError):', "            int('x')", '    def test_float(self):', '        self.assertAlmostEqual(0.1 + 0.2, 0.3)', '', 'unittest.main()');
 const teDoc = L('def double(n):', '    """Return twice n.', '', '    >>> double(4)', '    8', "    >>> double('ab')", "    'abab'", '    """', '    return n * 2', '', 'import doctest', 'print(doctest.testmod())');
 const teMock = L('from unittest import mock', 'import os.path', '', "with mock.patch('os.path.exists', return_value=True):", "    print(os.path.exists('/nowhere'))", "print(os.path.exists('/nowhere'))");
+const teSub = L('import io', 'import unittest', 'class T(unittest.TestCase):', '    def setUp(self):', '        self.items = []', '    def test_grows(self):', '        for n in (1, 2, 3):', '            with self.subTest(n=n):', '                self.items.append(n)', '                self.assertLess(len(self.items), 3)', 'suite = unittest.defaultTestLoader.loadTestsFromTestCase(T)', 'result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)', 'print(result.testsRun, len(result.failures), result.wasSuccessful())');
 const teAssert = L('def add(a, b):', '    return a + b', '', 'assert add(2, 2) == 4', "print('first ok')", "assert add(2, 2) == 5, 'math is broken'", "print('never')");
 export const teSnippet = L('import io', 'import unittest', '', 'def clamp(x, low, high):', '    return max(low, min(x, high))', '', 'class ClampTests(unittest.TestCase):', '    def test_edges(self):', '        self.assertEqual(clamp(15, 0, 10), 10)', '        self.assertEqual(clamp(-5, 0, 10), 0)', '', 'suite = unittest.defaultTestLoader.loadTestsFromTestCase(ClampTests)', 'result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)', 'print(result.testsRun, result.wasSuccessful())');
 
@@ -94,7 +96,7 @@ export default {
     ),
     explain(
       'Reading a failure: FAIL, ERROR and the line you want',
-      'Here `add` subtracts. Tests run in name order. `test_ints` gets `-1` but expected `5`: a `FAIL` (an assertion was false), shown by the letter `F`, and the last line of its block, `AssertionError: -1 != 5`, puts the actual value first. `test_text` crashes inside `add` with a `TypeError`: an `ERROR` (`E`), not a failed check. The summary line says `FAILED (failures=1, errors=1)` and the exit code is 1. Read the block from the bottom: the message, then the line in your test, then the line in the code under test.',
+      'Here `add` subtracts. Tests run in name order. `test_ints` gets `-1` but expected `5`: a `FAIL` (an assertion was false), shown by the letter `F`, and the last line of its block, `AssertionError: -1 != 5`, puts the actual value first. `test_text` crashes inside `add` with a `TypeError`: an `ERROR` (`E`), not a failed check. The summary line says `FAILED (failures=1, errors=1)` and the exit code is 1. Read the block from the bottom: the message, then the line in your test, then the line in the code under test. For lists and text, `assertEqual` also prints a diff: `-` and `+` lines, with a `?` line marking where they differ.',
       teFail,
       { exit: 1, stderr: 'FAILED (failures=1, errors=1)' },
     ),
@@ -105,6 +107,12 @@ export default {
       { exit: 0, stderr: 'OK' },
     ),
     explain(
+      'setUp, subTest and running tests from code',
+      '`setUp` runs before every test method, so each test starts from fresh state. `with self.subTest(n=n):` inside a loop runs one body per value and reports each failure separately, a plain way to repeat a test over many inputs. To run tests from code, build a suite with `unittest.defaultTestLoader.loadTestsFromTestCase(T)` and give it to `unittest.TextTestRunner`; `stream=io.StringIO()` keeps the report quiet, and the result has `testsRun`, `failures` and `wasSuccessful()`. Here `n=3` fails, so the program shows `1 1 False`.',
+      teSub,
+      '1 1 False',
+    ),
+    explain(
       'doctest: examples that are also tests',
       'A docstring can hold lines that start with `>>> ` followed by the expected result on the next line. `doctest.testmod()` runs them and compares the printed form. When all pass it is silent and returns a result: `failed` examples and `attempted` ones. A failing example prints what was expected and what was received. Doctests keep documentation honest, but a full test class is better for edge cases. The program shows `TestResults(failed=0, attempted=2)`.',
       teDoc,
@@ -112,7 +120,7 @@ export default {
     ),
     explain(
       'mock.patch: replace a name for a while',
-      'Some code is hard to test because it touches the outside world: the file system, the clock, the network. `unittest.mock.patch("os.path.exists", return_value=True)` swaps the named function for a stand-in inside the `with` block and puts the original back afterwards. Patch the name where the code under test looks it up. The program shows `True` and then `False`. (`pytest` offers shorter tests with plain `assert` and fixtures; it is not installed in this runner, so only the Python documentation describes it here.)',
+      'Some code is hard to test because it touches the outside world: the file system, the clock, the network. `unittest.mock.patch("os.path.exists", return_value=True)` swaps the named function for a stand-in inside the `with` block and puts the original back afterwards. Patch the name where the code under test looks it up. The program shows `True` and then `False`. `unittest` follows JUnit\'s design; `pytest` (plain `assert`, fixtures, parametrize) feels closer to Jest, but it is not installed in this runner, so only its documentation describes it here.',
       teMock,
       'True\nFalse',
     ),
@@ -122,7 +130,7 @@ export default {
     ),
     recap(
       '`unittest.TestCase` methods named `test...` are run by `unittest.main()`; FAIL is a false assertion, ERROR is a crash; the report goes to stderr and the exit code is 1 on failure.',
-      '`assertRaises` tests errors, `assertAlmostEqual` floats, `doctest` checks examples in docstrings, `mock.patch` replaces a name temporarily.',
+      '`assertRaises` tests errors, `assertAlmostEqual` floats, `setUp` gives fresh state and `subTest` repeats a test; `doctest` checks examples in docstrings, `mock.patch` replaces a name temporarily.',
       'Keep tests deterministic and small, and reduce a bug to a minimal reproduction before fixing the cause.',
     ),
   ],
@@ -147,13 +155,13 @@ export default {
     ),
     explain(
       'The traceback module',
-      'To keep or show a traceback yourself, use `traceback.format_exc()` inside an `except` block: it returns the text that Python would have printed, as a string, and `traceback.print_exc()` writes it to the error stream. That is useful for logs and for programs that must not stop. The text starts with `Traceback (most recent call last):` and ends with the exception line. The program shows those two lines, `Traceback (most recent call last):` and `ZeroDivisionError: division by zero`.',
+      'To keep or show a traceback yourself, use `traceback.format_exc()` inside an `except` block: it returns the text that Python would have printed, as a string, and `traceback.print_exc()` writes it to the error stream. That is useful for logs and for programs that must not stop; `traceback.format_exception_only(e)` gives just the last lines, including any `add_note` notes. The text starts with `Traceback (most recent call last):` and ends with the exception line. The program shows those two lines, `Traceback (most recent call last):` and `ZeroDivisionError: division by zero`.',
       deTb,
       'Traceback (most recent call last):\nZeroDivisionError: division by zero',
     ),
     explain(
       'logging: levels, lazy arguments, exception()',
-      'Prefer the `logging` module to bare print calls for anything you want to keep: it has levels (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`), a format, and by default goes to the error stream. A logger shows messages at or above its level; the default is `WARNING`, so `info` is hidden until `basicConfig(level=...)`. Pass values as arguments (`"loaded %d items", 3`), not formatted text: the string is built only when the message is shown. `log.exception(...)` inside an `except` block logs at `ERROR` and appends the traceback. Libraries should never call `basicConfig`; the application does.',
+      'Prefer `logging` to bare print calls for anything you keep: it has levels (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`) and by default writes to the error stream. A logger shows messages at or above its level; the default is `WARNING`, so `info` stays hidden until `basicConfig(level=...)`, which also sets one handler (where messages go) and a format. Pass values as arguments (`"loaded %d items", 3`): the string is built only if the message is shown. `log.exception(...)` in an `except` block logs at `ERROR` with the traceback. `getLogger(__name__)` gives each module its own logger; libraries never call `basicConfig`, the application does.',
       deLog,
       { stderr: 'INFO:app:loaded 3 items' },
     ),
@@ -171,7 +179,7 @@ export default {
     ),
     explain(
       'pdb, breakpoint() and bisecting a bug',
-      '`breakpoint()` stops the program and opens the debugger `pdb` at that line. Its main commands: `n` runs the current line and stops at the next one in this function, `s` steps into a call, `c` continues until the next breakpoint, `p expr` prints a value, `q` quits and aborts the program. An interactive prompt cannot run in this page, so read the transcripts in the Python documentation. Bisecting: halve the input (or the changes) and see which half still fails; repeat until the smallest case remains.',
+      '`breakpoint()` stops the program and opens the debugger `pdb` at that line. Its main commands: `n` runs the current line and stops at the next one in this function, `s` steps into a call, `c` continues until the next breakpoint, `p expr` prints a value, `q` quits and aborts the program. An interactive prompt cannot run in this page, so read the transcripts in the Python documentation. `python -X dev` switches on extra run-time checks and warnings, and `faulthandler` prints a traceback when the program crashes hard. Bisecting: halve the input (or the changes) and see which half still fails; repeat until the smallest case remains.',
     ),
     watch('Run the logging example and change `level=logging.INFO` to `logging.DEBUG`: the hidden line appears. Then move the `log.exception` call out of the `except` block and see what the traceback part becomes: without an active exception it has nothing to print.'),
     gotcha(
@@ -196,7 +204,7 @@ export default {
     ),
     explain(
       'Style: PEP 8 and the Zen',
-      'PEP 8 is the community style guide: `snake_case` for functions and variables, `CapWords` for classes, imports at the top, 79 to 100 characters a line. Beyond layout, it asks for idioms: test emptiness with `if not items:`, not `len(items) == 0`; compare with `None` using `is`; loop with `enumerate` rather than an index; never use a bare `except:`. The Zen of Python (PEP 20) says "Readability counts" and "Errors should never pass silently". The program shows `empty`, `True`, then `1 a` and `2 b`.',
+      'PEP 8 is the community style guide: `snake_case` for functions and variables, `CapWords` for classes, imports at the top, lines of at most 79 characters (teams often agree on 99). Beyond layout, it asks for idioms: test emptiness with `if not items:`, not `len(items) == 0`; compare with `None` using `is`; loop with `enumerate` rather than an index; never use a bare `except:`. The Zen of Python (PEP 20) says "Readability counts" and "Errors should never pass silently". The program shows `empty`, `True`, then `1 a` and `2 b`.',
       bpStyle,
       'empty\nTrue\n1 a\n2 b',
     ),
@@ -208,7 +216,7 @@ export default {
     ),
     explain(
       'Floats, joins and is',
-      '`0.1 + 0.2` is `0.30000000000000004`, so `==` between floats is a trap: compare with a small tolerance (`abs(a - b) < 1e-9`) or `math.isclose`. Adding to a string in a loop (`s += part`) copies the text each time; collect the parts in a list and `"".join(parts)` once. Never use `is` on numbers or text: it asks about identity, and equal values may or may not share one object, so `x is "ok"` is wrong and Python warns about it. Write `==`. The program shows `False True`, then `True`, then `abc`.',
+      '`0.1 + 0.2` is `0.30000000000000004`, so `==` between floats is a trap: compare with a small tolerance (`abs(a - b) < 1e-9`) or `math.isclose`. Building a string with `s += part` in a loop can copy the text each time; CPython sometimes hides the cost, but PEP 8 says not to rely on that, so collect the parts in a list and `"".join(parts)` once. Never use `is` on numbers or text: it asks about identity, and equal values may or may not share one object, so `x is "ok"` is wrong and Python warns about it. Write `==`. The program shows `False True`, then `True`, then `abc`.',
       bpFloat,
       'False True\nTrue\nabc',
     ),
@@ -219,8 +227,14 @@ export default {
       "['x']\n[]",
     ),
     explain(
+      'Copies that share, and structures that contain themselves',
+      '`copy.copy` copies only the outer container, so the inner lists are still shared and a change through the copy shows in the original. `copy.deepcopy` copies everything below as well. A list that contains itself would send a naive recursive copy round forever, but `deepcopy` keeps a memo of the objects it has already copied, so the copy points at itself and not at the original. The program shows `1 True False`, then `[[0, 1]]`.',
+      bpCopy,
+      '1 True False\n[[0, 1]]',
+    ),
+    explain(
       'Unsafe input: eval, SQL strings, pickle',
-      '`eval` and `exec` run any code in the text, and `pickle.loads` can too: never give them data you did not write. `ast.literal_eval` reads only Python literals and refuses the rest. Build SQL with placeholders (`?`), never by pasting text into the query, so the database treats input as data. `string.Template` and its `safe_substitute` fill a template without running code. (Python 3.14 adds template strings, `t"..."`, which hand the pieces to a function that can escape them.) The program shows the parsed list, `refused`, `1`, then `Hello Ada Hello $name`.',
+      '`eval` and `exec` run any code in the text, and `pickle.loads` can too: never give them data you did not write. `ast.literal_eval` reads only Python literals (a huge, deeply nested input can still crash the interpreter). Build SQL with placeholders (`?`), never by pasting text into the query. Do not hand text to a shell (`subprocess` with `shell=True`), check that a path built from user text stays inside its folder, and use `secrets`, not `random`, for tokens. To fill a template from user text use `string.Template`: `substitute` raises `KeyError` for a missing name, `safe_substitute` leaves it. The program shows the parsed list, `refused`, `1`, then `Hello Ada Hello $name`.',
       bpSafe,
       "[1, 2, {'a': 3}]\nrefused\n1\nHello Ada Hello $name",
     ),
@@ -233,7 +247,7 @@ export default {
     recap(
       'Write PEP 8 style: `is None`, `if not items`, `enumerate`, no bare `except`. Do not change a list while looping over it; compare floats with a tolerance; join strings once.',
       'Class attributes are shared by all instances; make per-instance state in `__init__`. Never use `is` on numbers or text.',
-      'Never `eval`, `pickle.loads` or paste into SQL with untrusted data; use `literal_eval`, placeholders and `Template`.',
+      'Never `eval`, `pickle.loads`, a shell or pasted SQL with untrusted data; use `literal_eval`, placeholders, `secrets` and `Template` (Python 3.14 t-strings hand the pieces to a function that can escape them).',
     ),
   ],
   'py-parsers-cli': [
@@ -277,13 +291,13 @@ export default {
     ),
     explain(
       'Command-line programs with argparse',
-      'The words after the program name arrive in `sys.argv`. `argparse` turns them into named values: `add_argument("names", nargs="+")` takes one or more positional words; `--times` with `type=int` converts the text to a number; `action="store_true"` makes `-v` a flag that is `True` when given. `parser.parse_args()` reads `sys.argv`. Here the arguments are `ab c --times 2 -v`, and the program shows `abab`, `cc` and `done`. A real script ends with `if __name__ == "__main__": sys.exit(main())` so the return value becomes the exit code.',
+      'The words after the program name arrive in `sys.argv`. `argparse` turns them into named values: `add_argument("names", nargs="+")` takes one or more positional words; `--times` with `type=int` converts the text to a number; `action="store_true"` makes `-v` a flag that is `True` when given. `parse_args()` reads `sys.argv`; `parse_args(list)` takes a list, which suits tests. `add_subparsers()` builds commands like `git commit`, and a mutually exclusive group allows only one of several options. Here the arguments are `ab c --times 2 -v`: the program shows `abab`, `cc` and `done`. A real script ends with `if __name__ == "__main__": sys.exit(main())`, so the return value becomes the exit code.',
       pcArgs,
       { args: ['ab', 'c', '--times', '2', '-v'], output: 'abab\ncc\ndone' },
     ),
     watch('Run the arguments example with `--times 3` and no `-v`. The flag is `False` when it is absent, so the last line is not printed; the repeats triple. Parse errors never reach your code.'),
     gotcha(
-      'When the command line is wrong, argparse prints a usage message and an error to the error stream and exits with code 2, without running the rest of your program. Here `--times x` fails the `type=int` conversion: the message ends `invalid int value: \'x\'`. `--help` also prints and exits (with code 0). Inside a test, catch `SystemExit` to see the code.',
+      'When the command line is wrong, argparse prints a usage message and an error to the error stream and exits with code 2, without running the rest of your program. Here `--times x` fails the `type=int` conversion: the message ends `invalid int value: \'x\'`. `--help` also prints and exits (with code 0). Inside a test, catch `SystemExit` to see the code. Coming from Node: `sys.argv[0]` is the script, where `process.argv[1]` is.',
       pcErr,
       { exit: 2, stderr: "invalid int value: 'x'" },
     ),

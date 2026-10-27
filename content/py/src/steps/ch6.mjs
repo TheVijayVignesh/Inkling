@@ -52,7 +52,7 @@ const mgRef = L('import weakref', 'class Box:', '    pass', 'b = Box()', 'r = we
 const mgCycle = L('import gc', 'import weakref', 'class Node:', '    pass', 'a, b = Node(), Node()', 'a.other, b.other = b, a', 'r = weakref.ref(a)', 'del a, b', 'print(r() is not None)', 'gc.collect()', 'print(r())');
 const mgDel = L('class Res:', '    def __del__(self):', "        print('freed')", 'r = Res()', 'r = None', "print('after')");
 const mgIntern = L('import sys', "s = ''.join(['a', 'b'])", "t = 'a' + 'b'", 'print(s == t, sys.intern(s) is sys.intern(t))', "print({1: 'a', 1.0: 'b', True: 'c'})", 'print(hash(2) == hash(2.0))');
-const mgNum = L('import math', 'print((2 ** 100).bit_length(), 0.1.hex())', 'print(math.fsum([0.1] * 10), 7 // 2, -7 // 2)', "print(len('\\U0001F600'), len('\\U0001F600'.encode('utf-16-le')), len('\\U0001F600'.encode('utf-8')))");
+const mgNum = L('from decimal import Decimal', 'from fractions import Fraction', 'print(0.1.hex())', "print(Decimal('0.1') + Decimal('0.2'), Fraction(1, 3) + Fraction(1, 6))", 'try:', "    int('9' * 5000)", 'except ValueError:', "    print('over the digit limit')", "print(len('\\U0001F600'), len('\\U0001F600'.encode('utf-16-le')), len('\\U0001F600'.encode('utf-8')))");
 export const mgSnippet = L('import weakref', 'class Cache:', '    pass', 'obj = Cache()', 'alias = obj', 'ref = weakref.ref(obj)', 'del obj', 'print(ref() is alias)', 'alias = None', 'print(ref())');
 
 
@@ -104,7 +104,7 @@ export default {
     ),
     explain(
       'Writing a descriptor: __get__, __set__, __set_name__',
-      'A descriptor is an object stored on a class that defines `__get__`, `__set__` or `__delete__`; Python calls them when the attribute is read, assigned or deleted. `__set_name__(self, owner, name)` is called once, when the class is created, and tells the descriptor which name it was given. The `obj is None` case is a read through the class, so return the descriptor itself. This one stores its value in the instance dictionary under its own name. `property`, `classmethod` and `staticmethod` are descriptors written in C. The program shows `age unset`, then `5 {\'age\': 5}`.',
+      'A descriptor is an object stored on a class that defines `__get__`, `__set__` or `__delete__`; Python calls them when the attribute is read, assigned or deleted. `__set_name__(self, owner, name)` is called once, when the class is created, and tells the descriptor its name. The `obj is None` case is a read through the class, so return the descriptor itself. This one keeps its value in the instance dictionary. `property`, `classmethod` and `staticmethod` are descriptors written in C; `functools.cached_property` is a non-data one that stores its result in the instance dictionary, so later reads find that entry first. The program shows `age unset`, then `5 {\'age\': 5}`.',
       omField,
       "age unset\n5 {'age': 5}",
     ),
@@ -128,13 +128,13 @@ export default {
     ),
     explain(
       '__slots__ and protocol hooks',
-      '`__slots__ = ("x", "y")` reserves room for just those attributes: the instance gets no `__dict__` (and no `__weakref__`), so it uses less memory and rejects new names. Subclasses get a `__dict__` again unless they define `__slots__` too. Protocol hooks let your classes work with the language: `__index__` makes an object usable as a list index or in `hex()`; `__missing__` in a `dict` subclass answers a missing key. `__reduce__` and `__getstate__` control pickling. The program shows `no z`, `False`, and then `30 0x2 8`.',
+      '`__slots__ = ("x", "y")` reserves room for just those attributes: the instance gets no `__dict__` (and no `__weakref__`), so it uses less memory and rejects new names. Subclasses get a `__dict__` again unless they define `__slots__` too. Protocol hooks let your classes work with the language: `__index__` makes an object usable as a list index or in `hex()`; `__missing__` in a `dict` subclass answers a missing key. `__reduce__` returns a callable and its arguments, which `pickle` and `copy` call to rebuild the object, and `__getstate__` chooses what is saved. The program shows `no z`, `False`, and then `30 0x2 8`.',
       omSlots,
       'no z\nFalse\n30 0x2 8',
     ),
     watch('Run it and give `Loud` a `__set__` method that does nothing. The same program now shows `computed`: the descriptor became a data descriptor and beats the instance dictionary.'),
     gotcha(
-      'Metaclasses are rarely the right tool. Most things people do with them (registries, validation, adding methods) are done more simply with `__init_subclass__`, a class decorator or a descriptor. And `super()` follows the MRO of the instance\'s class, not the parent of the class you are writing in, so adding a new subclass can change which method a `super()` call reaches.',
+      'Metaclasses are rarely the right tool. Most things people do with them (registries, validation, adding methods) are done more simply with `__init_subclass__`, a class decorator or a descriptor. And `super()` follows the MRO of the instance\'s class, not the parent of the class you are writing in, so adding a new subclass can change which method a `super()` call reaches. Coming from JavaScript: lookup walks the instance and then the class chain, like the prototype chain, with descriptors able to intercept.',
     ),
     recap(
       'Lookup order: data descriptor, instance `__dict__`, non-data descriptor or class value, `__getattr__`. Functions are non-data descriptors that return bound methods.',
@@ -177,13 +177,13 @@ export default {
     ),
     explain(
       'Numbers and text underneath',
-      'An `int` is stored as a list of digits and has no limit, except a cap on turning very long ones to text. A `float` is a 64-bit IEEE-754 double; `0.1.hex()` shows its real bits, `0x1.999999999999ap-4`, which is not exactly one tenth. `math.fsum` adds floats with exact rounding. A `str` stores code points, using 1, 2 or 4 bytes per character as needed (PEP 393), so `len` counts characters, not bytes: one emoji is 1 character, 4 bytes in UTF-8 and in UTF-16. The program shows `101 0x1.999999999999ap-4`, then `1.0 3 -4`, then `1 4 4`.',
+      'An `int` is stored as a list of digits and has no size limit, except that text with more than 4300 digits raises `ValueError` when converted (`sys.set_int_max_str_digits` changes it). A `float` is a 64-bit IEEE-754 double; `0.1.hex()` shows its real bits. `Decimal` and `Fraction` (modules `decimal`, `fractions`) do exact arithmetic, and `math.fsum` adds floats with exact rounding. A `str` stores code points, using 1, 2 or 4 bytes per character as needed (PEP 393), so `len` counts characters, not bytes: one emoji is 1 character, 4 bytes in UTF-8 and in UTF-16 (which uses 2 for most characters). The program shows `0x1.999999999999ap-4`, `0.3 1/2`, `over the digit limit`, then `1 4 4`.',
       mgNum,
-      '101 0x1.999999999999ap-4\n1.0 3 -4\n1 4 4',
+      '0x1.999999999999ap-4\n0.3 1/2\nover the digit limit\n1 4 4',
     ),
     watch('Run the first example, then add a second name `c = b` before `del b`, and predict the last line. The object lives while any name points at it.'),
     gotcha(
-      'Do not rely on the moment an object dies. Code that works because `__del__` runs immediately in CPython breaks on other implementations, in a cycle, or at exit. Use `with`, `try/finally` or `weakref.finalize`, and never keep caches that hold strong references forever: they are a common cause of memory that never shrinks.',
+      'Do not rely on the moment an object dies. Code that works because `__del__` runs immediately in CPython breaks on other implementations, in a cycle, or at exit. Use `with`, `try/finally` or `weakref.finalize`, and never keep caches that hold strong references forever: they are a common cause of memory that never shrinks. Coming from C++: reference counting is like `shared_ptr`; Java and JavaScript trace reachability instead.',
     ),
     recap(
       'CPython frees an object when its reference count reaches zero; the cycle collector in `gc` frees cycles later. `weakref` observes without owning.',
@@ -220,7 +220,7 @@ export default {
     ),
     explain(
       'Frames and tracing',
-      'Each call creates a frame that holds the code being run, the local variables and the current line. `sys._getframe()` and the `inspect` module reach frames; `sys.settrace(f)` installs a function that is called for every new call, and the function it returns is then called for each `line`, `return` and `exception` in that frame. Debuggers and coverage tools are built this way (newer ones use `sys.monitoring`). Here the trace sees the two lines inside `g` and nothing else. The program shows `line 7` and `line 8`.',
+      'Each call creates a frame holding the code being run, the local variables and the current line. `sys._getframe()` and the `inspect` module reach frames: `frame.f_code` is the code object and `frame.f_back` the caller\'s frame. The stack is limited to about 1000 frames; going deeper raises `RecursionError`. `sys.settrace(f)` installs a function called for every new call, and the function it returns is called for each `line`, `return` and `exception` in that frame; debuggers and coverage tools work this way (newer ones use `sys.monitoring`). The trace here sees the two lines inside `g`: `line 7` and `line 8`.',
       byTrace,
       'line 7\nline 8',
     ),
@@ -251,7 +251,7 @@ export default {
     ),
     explainErr(
       'Threads, processes and asyncio: three tools, and the limit here',
-      'A thread is a second line of execution inside one process; a process is a separate program with its own memory; asyncio runs many coroutines on one thread that take turns. Rule of thumb: threads or asyncio for waiting on I/O (network, disk), processes for CPU-bound work. This page is a single-threaded WebAssembly program, so a thread cannot start: the example ends in `RuntimeError: can\'t start new thread`. Everything about real threads below comes from the Python documentation, not from a run.',
+      'A thread is a second line of execution inside one process; a process is a separate program with its own memory; asyncio runs many coroutines on one thread that take turns. Rule of thumb: threads or asyncio for waiting on I/O (network, disk), processes for CPU-bound work; `concurrent.futures` gives one interface to thread pools and process pools. This page is a single-threaded WebAssembly program, so a thread cannot start: the example ends in `RuntimeError: can\'t start new thread`. Everything about real threads below comes from the Python documentation, not from a run.',
       ccThread,
       'RuntimeError',
       "can't start new thread",
@@ -272,7 +272,7 @@ export default {
     ),
     explain(
       'asyncio: one thread, many tasks',
-      '`async def` defines a coroutine; calling it only creates it. `await` runs another coroutine or waits for an event and lets the event loop run something else meanwhile. `asyncio.run(main())` starts the loop; `asyncio.TaskGroup` runs tasks together and waits for all of them (if one fails, the others are cancelled). A task must not block the loop: `time.sleep` stops everything, `await asyncio.sleep` does not. Keep a reference to every task you create, because the loop holds only a weak one. The program shows `[0, 2, 4]`.',
+      '`async def` defines a coroutine; calling it only creates it. `await` runs another coroutine or waits for an event and lets the event loop run something else meanwhile. `asyncio.run(main())` starts the loop; `asyncio.TaskGroup` runs tasks together and waits for all of them (if one fails, the others are cancelled). A task must not block the loop: `time.sleep` stops everything, `await asyncio.sleep` does not. Keep a reference to every task you create, because the loop holds only a weak one. Coming from JavaScript: the same single-thread event loop, with `await` written out. The program shows `[0, 2, 4]`.',
       ccSnippet,
       '[0, 2, 4]',
     ),
@@ -284,7 +284,7 @@ export default {
     ),
     watch('Run the first asyncio program and replace `asyncio.sleep(0)` by a call to `time.sleep(0)` after `import time`. The order becomes `a 1`, `a 2`, `b 1`, `b 2`: with no `await`, nothing gives way to the other task.'),
     gotcha(
-      'The GIL makes the interpreter safe, not your program. `count += 1` from two threads is several bytecode steps (load, add, store) and a switch can fall between them, so counts get lost; free-threaded builds make this even more visible. Protect shared state with a `threading.Lock`, hand work over with `queue.Queue`, or avoid sharing by using processes or `asyncio`.',
+      'The GIL makes the interpreter safe, not your program. `count += 1` from two threads is several bytecode steps (load, add, store) and a switch can fall between them, so counts get lost; free-threaded builds make this even more visible. Protect shared state with a `threading.Lock`, hand work over with `queue.Queue`, or avoid sharing by using processes or `asyncio`. Two threads that each wait for a lock the other holds are deadlocked: take locks in one fixed order.',
     ),
     recap(
       'Threads and asyncio suit I/O waiting; processes suit CPU work. In the standard build the GIL lets one thread run bytecode at a time, but it does not make `x += 1` safe.',
@@ -303,11 +303,11 @@ export default {
     ),
     explain(
       'Virtual environments and pip',
-      'A virtual environment (venv) is a folder with its own `site-packages`, so each project has its own versions of libraries and nothing leaks between projects. `python3 -m venv .venv` creates it, `source .venv/bin/activate` (Windows: `.venv\\Scripts\\activate`) selects it, and `python3 -m pip install requests` installs into it; `-m pip` makes sure pip belongs to the same Python. A requirements file lists dependencies for `pip install -r requirements.txt`. None of these commands can run in this page; the Python Packaging User Guide describes them.',
+      'A virtual environment (venv) is a folder with its own `site-packages`, so each project has its own versions of libraries and nothing leaks between projects. `python3 -m venv .venv` creates it, `source .venv/bin/activate` (Windows: `.venv\\Scripts\\activate`) selects it, and `python3 -m pip install requests` installs into it; `-m pip` makes sure pip belongs to the same Python. A requirements file lists dependencies for `pip install -r requirements.txt`. `pip install -e .` installs your own project in place, so edits show at once. None of these commands can run in this page; the Python Packaging User Guide describes them.',
     ),
     explain(
       'pyproject.toml, wheels and entry points',
-      '`pyproject.toml` is the project\'s one configuration file: `[project]` holds the name, version and dependencies, `[build-system]` names the build backend that makes the package, and `[project.scripts]` creates console commands (an entry point: `tally = "tally.cli:main"` calls `main` in `tally/cli.py`). Building makes two kinds of file. A source distribution (sdist) is an archive of the source and needs a build step; a wheel is a ready-to-copy archive of exactly the installed files, so installers prefer it. A common layout puts code in `src/tally/` so tests import the installed package. The program reads the example file and shows `tally {\'tally\': \'tally.cli:main\'}`.',
+      '`pyproject.toml` is the project\'s one configuration file: `[project]` holds the name, version and dependencies, `[build-system]` names the build backend, and `[project.scripts]` creates console commands (an entry point: `tally = "tally.cli:main"` calls `main` in `tally/cli.py`). Building makes two kinds of file. A source distribution (sdist) is an archive of the source and needs a build step; a wheel is a ready-to-copy archive, so installers prefer it. Its file name ends in three tags, for Python, ABI and platform: `tally-1.0-py3-none-any.whl` is pure Python for any platform. The program reads the example file and shows `tally {\'tally\': \'tally.cli:main\'}`.',
       ppToml,
       "tally {'tally': 'tally.cli:main'}",
     ),
@@ -333,7 +333,7 @@ export default {
     ),
     watch('Run the audit-hook program, then add `open("y.txt", "w").close()` as a second line and predict the list before you run it. Each call to `open` is one event.'),
     gotcha(
-      'A venv is not portable: it points at the Python that created it. Do not copy the folder to another machine or commit it; commit `pyproject.toml` and a requirements or lock file and recreate the environment. And installing with a bare `pip` can put packages into a different Python than the one you run; `python -m pip` removes the doubt.',
+      'A venv is not portable: it points at the Python that created it. Do not copy the folder to another machine or commit it; commit `pyproject.toml` and a requirements or lock file and recreate the environment. Coming from npm: `pyproject.toml` is the `package.json`, and a venv is the `node_modules` folder you never commit. And installing with a bare `pip` can put packages into a different Python than the one you run; `python -m pip` removes the doubt.',
     ),
     recap(
       'A venv isolates a project\'s packages; `python -m pip install` fills it; `pyproject.toml` describes the project and its entry points; installers prefer wheels to sdists.',
