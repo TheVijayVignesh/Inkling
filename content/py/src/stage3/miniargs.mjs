@@ -37,7 +37,7 @@ export default {
       type: 'ordered_trace',
       concepts: ['py-decorators', 'py-parsers-cli', 'py-modules'],
       file: 'main.py',
-      prompt: 'Run `main.py` with its run arguments. List, once each and in the order each first starts, the functions defined in the `parser.py` and `actions.py` modules of `miniargs` that start before the first option of the command line has been applied to the namespace, counting the function that applies it.',
+      prompt: 'Run `main.py` with its run arguments. List, once each and in the order each first starts, the functions defined in the `parser.py` and `actions.py` modules of `miniargs` that start before the first option of the command line has been applied to the namespace, counting the function that finally changes the namespace.',
       answerKey: {
         steps: [
           { file: 'miniargs/actions.py', name: 'action' },
@@ -53,6 +53,7 @@ export default {
           { file: 'miniargs/parser.py', name: 'is_number' },
           { file: 'miniargs/parser.py', name: '_option' },
           { file: 'miniargs/actions.py', name: 'wrapper' },
+          { file: 'miniargs/actions.py', name: 'count' },
         ],
       },
       hints: ['Something in `actions.py` runs while the file is being imported, before `main.py` calls anything of its own.'],
@@ -63,6 +64,7 @@ export default {
             probe('miniargs/actions.py', 'def action(name, *, takes_value):', 'action'),
             probe('miniargs/actions.py', '    def decorator(func):', 'decorator'),
             probe('miniargs/actions.py', '        def wrapper(namespace, dest, value=None):', 'wrapper'),
+            probe('miniargs/actions.py', 'def count(namespace, dest, value):', 'count'),
             probe('miniargs/parser.py', '    def positional(self):', 'positional'),
             probe('miniargs/parser.py', '    def initial(self):', 'initial'),
             probe('miniargs/parser.py', 'def is_number(text):', 'is_number'),
@@ -121,7 +123,7 @@ export default {
       prompt: 'Which statements about the errors and the namespace are true? Select all that apply.',
       choices: [
         'A clause `except ArgumentError` also catches an `UnknownCommand`.',
-        'The conversion error is raised `from None`, so its `__suppress_context__` is true and the original `ValueError` is not shown.',
+        'The conversion error is raised `from None`, so the original `ValueError` is hidden from the traceback and its `__cause__` is `None`.',
         '`Namespace() == 3` is false and does not raise, because `__eq__` returns `NotImplemented` for other types.',
         'Parsing an empty list with a parser that has subcommands returns an empty `Namespace`.',
         '`-5` after a subcommand is rejected as an unknown option.',

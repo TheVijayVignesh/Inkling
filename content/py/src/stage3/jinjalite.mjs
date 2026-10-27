@@ -88,7 +88,7 @@ export default {
       concepts: ['py-names-objects', 'py-scope-closures', 'py-mutability'],
       file: 'templates/report.tpl',
       prompt: 'The rendered report ends the team list and then prints `Signed: Linus`, although the owner variable holds `ada lovelace`. Click the line in the Python code that lets a loop variable overwrite a name outside the loop.',
-      answerKey: { file: 'jinjalite/render.py', range: [56, 56] },
+      answerKey: { file: 'jinjalite/render.py', range: [56, 57] },
       hints: ['Ask what the right-hand side of that assignment refers to: a new mapping or the one that already exists?'],
       difficulty: 4,
       verify: {

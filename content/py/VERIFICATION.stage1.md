@@ -6,7 +6,7 @@ checked when the pack was built; the build fails on any mismatch.
 Execution engine: pyodide@314.0.7 (CPython 3.14.2), the runtime the learner's browser runs (emscripten, no threads). Predict-output keys are filled by
 running the program in fresh instances under three hash seeds (src/keys.json); docs-verified checks are listed in UNVERIFIED.json (21).
 
-340 questions over 44 concepts. mcq correct positions: {"0":20,"1":19,"2":18,"3":18}.
+342 questions over 44 concepts. mcq correct positions: {"0":20,"1":19,"2":18,"3":18}.
 
 | Question | Type | Verified by | Result |
 |---|---|---|---|
@@ -21,10 +21,10 @@ running the program in fresh instances under three hash seeds (src/keys.json); d
 | `py-s1-variables-b` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-variables-c` | spot_error | execution (Pyodide) | faulty ≠ intended; line 3 fixed = intended |
 | `py-s1-variables-d` | short_answer | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-variables-e` | predict_output | execution (Pyodide) | key filled: "False True\n10000000000000000002 <class 'int'>\n" |
+| `py-s1-variables-e` | predict_output | execution (Pyodide) | key matches the stored key: "False True\n10000000000000000002 <class 'int'>\n" |
 | `py-s1-variables-f` | predict_output | execution (Pyodide) | key matches the stored key: "15 20\n5.0\n" |
 | `py-s1-variables-g` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-variables-h` | predict_output | execution (Pyodide) | key filled: "1 3\n4 3 -4 -4\nTrue False <class 'int'>\n" |
+| `py-s1-variables-h` | predict_output | execution (Pyodide) | key matches the stored key: "1 3\n4 3 -4 -4\nTrue False <class 'int'>\n" |
 | `py-s1-strings-intro-a` | predict_output | execution (Pyodide) | key matches the stored key: "6 a n\nbana\n" |
 | `py-s1-strings-intro-b` | mcq | execution (Pyodide) | 3 check(s) pass |
 | `py-s1-strings-intro-c` | spot_error | execution (Pyodide) | faulty ≠ intended; line 2 fixed = intended |
@@ -37,7 +37,7 @@ running the program in fresh instances under three hash seeds (src/keys.json); d
 | `py-s1-conditionals-d` | short_answer | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-conditionals-e` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-conditionals-f` | predict_output | execution (Pyodide) | key matches the stored key: "x 0 x\nTrue True False\nno\n" |
-| `py-s1-conditionals-g` | predict_output | execution (Pyodide) | key filled: "none\n0\nempty\nnone none\n" |
+| `py-s1-conditionals-g` | predict_output | execution (Pyodide) | key matches the stored key: "none\n0\nempty\nnone none\n" |
 | `py-s1-loops-a` | predict_output | execution (Pyodide) | key matches the stored key: "1\n4\n9\ndone\n" |
 | `py-s1-loops-b` | mcq | execution (Pyodide) | 2 check(s) pass |
 | `py-s1-loops-c` | spot_error | execution (Pyodide) | faulty ≠ intended; line 2 fixed = intended |
@@ -60,7 +60,7 @@ running the program in fresh instances under three hash seeds (src/keys.json); d
 | `py-s1-lists-dicts-e` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-lists-dicts-f` | predict_output | execution (Pyodide) | key matches the stored key: "pen 5\nink 0\ncap 5\n-1 3\n" |
 | `py-s1-lists-dicts-g` | predict_output | execution (Pyodide) | key matches the stored key: "2 3\nc 1 a\n" |
-| `py-s1-lists-dicts-h` | predict_output | execution (Pyodide) | key filled: "1\nTrue False False True True\n7\n" |
+| `py-s1-lists-dicts-h` | predict_output | execution (Pyodide) | key matches the stored key: "1\nTrue False False True True\n7\n" |
 | `py-s1-input-a` | predict_output | execution (Pyodide) | key matches the stored key: "3 2\n43\n421\n" |
 | `py-s1-input-b` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-input-c` | spot_error | execution (Pyodide) | faulty ≠ intended; line 3 fixed = intended |
@@ -89,7 +89,7 @@ running the program in fresh instances under three hash seeds (src/keys.json); d
 | `py-s1-sequences-c` | spot_error | execution (Pyodide) | faulty ≠ intended; line 2 fixed = intended |
 | `py-s1-sequences-d` | short_answer | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-sequences-e` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-sequences-f` | predict_output | execution (Pyodide) | key filled: "['a10', 'a2', 'b2', 'c1']\na10 ['z9', 'a2', 'b2', 'd4'] c1…" |
+| `py-s1-sequences-f` | predict_output | execution (Pyodide) | key matches the stored key: "['a10', 'a2', 'b2', 'c1']\na10 ['z9', 'a2', 'b2', 'd4'] c1…" |
 | `py-s1-sequences-g` | fill_blank | execution (Pyodide) | filled code gives the expected result |
 | `py-s1-sequences-h` | predict_output | execution (Pyodide) | key matches the stored key: "12 17 43\n[3, 1, 2, 1, 2, 3]\n" |
 | `py-s1-dict-set-a` | predict_output | execution (Pyodide) | key matches the stored key: "4 0 True\n" |
@@ -99,7 +99,7 @@ running the program in fresh instances under three hash seeds (src/keys.json); d
 | `py-s1-dict-set-e` | fill_blank | execution (Pyodide) | filled code gives the expected result |
 | `py-s1-dict-set-f` | predict_output | execution (Pyodide) | key matches the stored key: "{'x': 1, 'y': 20, 'z': 30}\n{'x': 10, 'y': 2}\n{'y': 2, 'z'…" |
 | `py-s1-dict-set-g` | predict_output | execution (Pyodide) | key matches the stored key: "2 ['a', 'b']\n{'b': 2}\n" |
-| `py-s1-dict-set-h` | predict_output | execution (Pyodide) | key filled: "{'a': 3, 'b': 2, 0: 'false', 2.0: 'int two'} 4\nFalse True…" |
+| `py-s1-dict-set-h` | predict_output | execution (Pyodide) | key matches the stored key: "{'a': 3, 'b': 2, 0: 'false', 2.0: 'int two'} 4\nFalse True…" |
 | `py-s1-comprehensions-a` | predict_output | execution (Pyodide) | key matches the stored key: "[1, 3, 5] [2, 6, 10]\n" |
 | `py-s1-comprehensions-b` | mcq | execution (Pyodide) | 2 check(s) pass |
 | `py-s1-comprehensions-c` | spot_error | execution (Pyodide) | faulty ≠ intended; line 2 fixed = intended |
@@ -107,7 +107,7 @@ running the program in fresh instances under three hash seeds (src/keys.json); d
 | `py-s1-comprehensions-e` | fill_blank | execution (Pyodide) | filled code gives the expected result |
 | `py-s1-comprehensions-f` | predict_output | execution (Pyodide) | key matches the stored key: "{'a': 'al', 'b': 'bo', 'c': 'cy'}\n[2, 3]\n" |
 | `py-s1-comprehensions-g` | predict_output | execution (Pyodide) | key matches the stored key: "[2, 5] 5\nFalse True\n4\n" |
-| `py-s1-comprehensions-h` | predict_output | execution (Pyodide) | key filled: "{'cy': 1, 'bo': 2, 'ann': 3} {1: 'cy', 2: 'bo', 3: 'ann'}…" |
+| `py-s1-comprehensions-h` | predict_output | execution (Pyodide) | key matches the stored key: "{'cy': 1, 'bo': 2, 'ann': 3} {1: 'cy', 2: 'bo', 3: 'ann'}…" |
 | `py-s1-strings-a` | predict_output | execution (Pyodide) | key matches the stored key: "['a', 'b', 'c']\n['a', 'b', '', 'c']\n1x2x3\n" |
 | `py-s1-strings-b` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-strings-c` | spot_error | execution (Pyodide) | faulty ≠ intended; line 2 fixed = intended |
@@ -115,224 +115,226 @@ running the program in fresh instances under three hash seeds (src/keys.json); d
 | `py-s1-strings-e` | fill_blank | execution (Pyodide) | filled code gives the expected result (+1 alternative answers) |
 | `py-s1-strings-f` | predict_output | execution (Pyodide) | key matches the stored key: "2 4 8\nHeLLo, World\nTrue\n" |
 | `py-s1-strings-g` | predict_output | execution (Pyodide) | key matches the stored key: "a b c d\n-y-\nTqbf fox brown quick The\n" |
-| `py-s1-strings-h` | predict_output | execution (Pyodide) | key filled: "a 1\nb 2=3\n['x/y', 'z'] 3\nbonona 3\n" |
+| `py-s1-strings-h` | predict_output | execution (Pyodide) | key matches the stored key: "a 1\nb 2=3\n['x/y', 'z'] 3\nbonona 3\n" |
 | `py-s1-formatting-a` | predict_output | execution (Pyodide) | key matches the stored key: "007|3.14|   7|\nn=7\n" |
 | `py-s1-formatting-b` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-formatting-c` | spot_error | execution (Pyodide) | faulty ≠ intended; line 2 fixed = intended |
 | `py-s1-formatting-d` | short_answer | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-formatting-e` | multi_select | execution (Pyodide) | 3 check(s) pass |
-| `py-s1-formatting-f` | predict_output | execution (Pyodide) | key filled: "5 6 195 b'na'\nevïan x'q'\n**ab**+12\n   7| 002.5\n" |
+| `py-s1-formatting-f` | predict_output | execution (Pyodide) | key matches the stored key: "5 6 195 b'na'\nevïan x'q'\n**ab**+12\n   7| 002.5\n" |
 | `py-s1-formatting-g` | predict_output | execution (Pyodide) | key matches the stored key: "False 1 2\nTrue 97 c\nb'n'\n" |
 | `py-s1-formatting-h` | multi_select | execution (Pyodide) | 2 check(s) pass |
-| `py-s1-arguments-a` | predict_output | execution (Pyodide) | key filled: "6 15 10\n" |
+| `py-s1-arguments-a` | predict_output | execution (Pyodide) | key matches the stored key: "6 15 10\n" |
 | `py-s1-arguments-b` | mcq | execution (Pyodide) | 4 check(s) pass |
-| `py-s1-arguments-c` | predict_output | execution (Pyodide) | key filled: "(1, (), {})\n(1, (2, 3), {'mode': 'x'})\n" |
+| `py-s1-arguments-c` | predict_output | execution (Pyodide) | key matches the stored key: "(1, (), {})\n(1, (2, 3), {'mode': 'x'})\n" |
 | `py-s1-arguments-d` | fill_blank | execution (Pyodide) | filled code gives the expected result |
 | `py-s1-arguments-e` | short_answer | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-arguments-f` | spot_error | execution (Pyodide) | faulty ≠ intended; line 2 fixed = intended |
-| `py-s1-arguments-g` | predict_output | execution (Pyodide) | key filled: "11 3\n[3, 2, 1] [3, 1, 2]\n" |
+| `py-s1-arguments-g` | predict_output | execution (Pyodide) | key matches the stored key: "11 3\n[3, 2, 1] [3, 1, 2]\n" |
 | `py-s1-arguments-h` | mcq | execution (Pyodide) | 5 check(s) pass |
-| `py-s1-scope-closures-a` | predict_output | execution (Pyodide) | key filled: "2 1 1\n" |
+| `py-s1-scope-closures-a` | predict_output | execution (Pyodide) | key matches the stored key: "2 1 1\n" |
 | `py-s1-scope-closures-b` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-scope-closures-c` | short_answer | execution (Pyodide) | 2 check(s) pass |
 | `py-s1-scope-closures-d` | spot_error | execution (Pyodide) | faulty ≠ intended; line 3 fixed = intended |
-| `py-s1-scope-closures-e` | predict_output | execution (Pyodide) | key filled: "1 2 1\n" |
-| `py-s1-scope-closures-f` | predict_output | execution (Pyodide) | key filled: "('changed', 'o') changed\n" |
+| `py-s1-scope-closures-e` | predict_output | execution (Pyodide) | key matches the stored key: "1 2 1\n" |
+| `py-s1-scope-closures-f` | predict_output | execution (Pyodide) | key matches the stored key: "('changed', 'o') changed\n" |
 | `py-s1-scope-closures-g` | spot_error | execution (Pyodide) | faulty ≠ intended; line 4 fixed = intended |
-| `py-s1-decorators-a` | predict_output | execution (Pyodide) | key filled: "11 1\n" |
+| `py-s1-decorators-a` | predict_output | execution (Pyodide) | key matches the stored key: "11 1\n" |
 | `py-s1-decorators-b` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-decorators-c` | fill_blank | execution (Pyodide) | filled code gives the expected result |
 | `py-s1-decorators-d` | short_answer | execution (Pyodide) | 2 check(s) pass |
 | `py-s1-decorators-e` | spot_error | execution (Pyodide) | faulty ≠ intended; line 4 fixed = intended |
-| `py-s1-decorators-f` | predict_output | execution (Pyodide) | key filled: "wrap b\nwrap a\ngo\n" |
-| `py-s1-decorators-g` | predict_output | execution (Pyodide) | key filled: "(6, 1) (7, 2) add\n" |
-| `py-s1-classes-a` | predict_output | execution (Pyodide) | key filled: "b True\n" |
+| `py-s1-decorators-f` | predict_output | execution (Pyodide) | key matches the stored key: "wrap b\nwrap a\ngo\n" |
+| `py-s1-decorators-g` | predict_output | execution (Pyodide) | key matches the stored key: "(6, 1) (7, 2) add\n" |
+| `py-s1-decorators-h` | predict_output | execution (Pyodide) | key filled: "base 2 l base\n" |
+| `py-s1-classes-a` | predict_output | execution (Pyodide) | key matches the stored key: "b True\n" |
 | `py-s1-classes-b` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-classes-c` | predict_output | execution (Pyodide) | key filled: "2 2\n" |
-| `py-s1-classes-d` | predict_output | execution (Pyodide) | key filled: "10\n0\n" |
+| `py-s1-classes-c` | predict_output | execution (Pyodide) | key matches the stored key: "2 2\n" |
+| `py-s1-classes-d` | predict_output | execution (Pyodide) | key matches the stored key: "10\n0\n" |
 | `py-s1-classes-e` | fill_blank | execution (Pyodide) | filled code gives the expected result |
 | `py-s1-classes-f` | spot_error | execution (Pyodide) | faulty ≠ intended; line 6 fixed = intended |
 | `py-s1-classes-g` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-classes-h` | predict_output | execution (Pyodide) | key filled: "2 1\n1\n" |
-| `py-s1-dunder-a` | predict_output | execution (Pyodide) | key filled: "False True 2\n" |
+| `py-s1-classes-h` | predict_output | execution (Pyodide) | key matches the stored key: "2 1\n1\n" |
+| `py-s1-dunder-a` | predict_output | execution (Pyodide) | key matches the stored key: "False True 2\n" |
 | `py-s1-dunder-b` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-dunder-c` | predict_output | execution (Pyodide) | key filled: "Tag(a) [Tag(a)] Tag(a) Tag(a)\n" |
+| `py-s1-dunder-c` | predict_output | execution (Pyodide) | key matches the stored key: "Tag(a) [Tag(a)] Tag(a) Tag(a)\n" |
 | `py-s1-dunder-d` | fill_blank | execution (Pyodide) | filled code gives the expected result |
 | `py-s1-dunder-e` | short_answer | execution (Pyodide) | 2 check(s) pass |
-| `py-s1-dunder-f` | predict_output | execution (Pyodide) | key filled: "Total(6) Total(1) False\n" |
-| `py-s1-dunder-g` | predict_output | execution (Pyodide) | key filled: "radd\nadd\n3 3\n" |
+| `py-s1-dunder-f` | predict_output | execution (Pyodide) | key matches the stored key: "Total(6) Total(1) False\n" |
+| `py-s1-dunder-g` | predict_output | execution (Pyodide) | key matches the stored key: "radd\nadd\n3 3\n" |
 | `py-s1-dunder-h` | mcq | execution (Pyodide) | 4 check(s) pass |
-| `py-s1-inheritance-a` | predict_output | execution (Pyodide) | key filled: "hi! hi\n" |
+| `py-s1-inheritance-a` | predict_output | execution (Pyodide) | key matches the stored key: "hi! hi\n" |
 | `py-s1-inheritance-b` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-inheritance-c` | predict_output | execution (Pyodide) | key filled: "C\nA\nB\n" |
+| `py-s1-inheritance-c` | predict_output | execution (Pyodide) | key matches the stored key: "C\nA\nB\n" |
 | `py-s1-inheritance-d` | short_answer | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-inheritance-e` | spot_error | execution (Pyodide) | faulty ≠ intended; line 10 fixed = intended |
 | `py-s1-inheritance-f` | multi_select | execution (Pyodide) | 4 check(s) pass |
-| `py-s1-inheritance-g` | predict_output | execution (Pyodide) | key filled: "Z\n" |
-| `py-s1-dataclasses-enum-a` | predict_output | execution (Pyodide) | key filled: "V(x=1, y=5) True False\n" |
+| `py-s1-inheritance-g` | predict_output | execution (Pyodide) | key matches the stored key: "Z\n" |
+| `py-s1-dataclasses-enum-a` | predict_output | execution (Pyodide) | key matches the stored key: "V(x=1, y=5) True False\n" |
 | `py-s1-dataclasses-enum-b` | mcq | execution (Pyodide) | 2 check(s) pass |
-| `py-s1-dataclasses-enum-c` | predict_output | execution (Pyodide) | key filled: "Bag(items=[1], n=1) Bag(items=[], n=0)\n" |
+| `py-s1-dataclasses-enum-c` | predict_output | execution (Pyodide) | key matches the stored key: "Bag(items=[1], n=1) Bag(items=[], n=0)\n" |
 | `py-s1-dataclasses-enum-d` | short_answer | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-dataclasses-enum-e` | fill_blank | execution (Pyodide) | filled code gives the expected result |
 | `py-s1-dataclasses-enum-f` | spot_error | execution (Pyodide) | faulty ≠ intended; line 6 fixed = intended |
-| `py-s1-dataclasses-enum-g` | predict_output | execution (Pyodide) | key filled: "True 4 [<Mood.HAPPY: 1>, <Mood.SAD: 2>] True\n" |
-| `py-s1-dataclasses-enum-h` | predict_output | execution (Pyodide) | key filled: "80 8080 False True\n" |
-| `py-s1-iterators-a` | predict_output | execution (Pyodide) | key filled: "x\n['y', 'z']\n[]\n" |
+| `py-s1-dataclasses-enum-g` | predict_output | execution (Pyodide) | key matches the stored key: "True 4 [<Mood.HAPPY: 1>, <Mood.SAD: 2>] True\n" |
+| `py-s1-dataclasses-enum-h` | predict_output | execution (Pyodide) | key matches the stored key: "80 8080 False True\n" |
+| `py-s1-iterators-a` | predict_output | execution (Pyodide) | key matches the stored key: "x\n['y', 'z']\n[]\n" |
 | `py-s1-iterators-b` | mcq | execution (Pyodide) | 4 check(s) pass |
-| `py-s1-iterators-c` | predict_output | execution (Pyodide) | key filled: "2\n3\n4\n" |
+| `py-s1-iterators-c` | predict_output | execution (Pyodide) | key matches the stored key: "2\n3\n4\n" |
 | `py-s1-iterators-d` | short_answer | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-iterators-e` | spot_error | execution (Pyodide) | faulty ≠ intended; line 2 fixed = intended |
-| `py-s1-iterators-f` | predict_output | execution (Pyodide) | key filled: "[(0, 1), (2, 3), (4, 5)]\nend\n" |
-| `py-s1-iterators-g` | predict_output | execution (Pyodide) | key filled: "[3, 2] [1]\n" |
-| `py-s1-iterators-h` | predict_output | execution (Pyodide) | key filled: "[1, 2] [1, 2] [1, 2] []\n" |
-| `py-s1-generators-a` | predict_output | execution (Pyodide) | key filled: "ready\none\n1\n" |
+| `py-s1-iterators-f` | predict_output | execution (Pyodide) | key matches the stored key: "[(0, 1), (2, 3), (4, 5)]\nend\n" |
+| `py-s1-iterators-g` | predict_output | execution (Pyodide) | key matches the stored key: "[3, 2] [1]\n" |
+| `py-s1-iterators-h` | predict_output | execution (Pyodide) | key matches the stored key: "[1, 2] [1, 2] [1, 2] []\n" |
+| `py-s1-generators-a` | predict_output | execution (Pyodide) | key matches the stored key: "ready\none\n1\n" |
 | `py-s1-generators-b` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-generators-c` | predict_output | execution (Pyodide) | key filled: "20\n0\n[]\n" |
+| `py-s1-generators-c` | predict_output | execution (Pyodide) | key matches the stored key: "20\n0\n[]\n" |
 | `py-s1-generators-d` | short_answer | execution (Pyodide) | 2 check(s) pass |
 | `py-s1-generators-e` | fill_blank | execution (Pyodide) | filled code gives the expected result |
 | `py-s1-generators-f` | spot_error | execution (Pyodide) | faulty ≠ intended; line 4 fixed = intended |
-| `py-s1-generators-g` | predict_output | execution (Pyodide) | key filled: "a\n1\ngot p\n2\n" |
+| `py-s1-generators-g` | predict_output | execution (Pyodide) | key matches the stored key: "a\n1\ngot p\n2\n" |
 | `py-s1-generators-h` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-itertools-functools-a` | predict_output | execution (Pyodide) | key filled: "[0, 2, 4] 6\n" |
+| `py-s1-itertools-functools-a` | predict_output | execution (Pyodide) | key matches the stored key: "[0, 2, 4] 6\n" |
 | `py-s1-itertools-functools-b` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-itertools-functools-c` | predict_output | execution (Pyodide) | key filled: "[2, 7, 8]\n[(2, 5), (5, 1)]\n[10, 12, 17, 18]\n" |
+| `py-s1-itertools-functools-c` | predict_output | execution (Pyodide) | key matches the stored key: "[2, 7, 8]\n[(2, 5), (5, 1)]\n[10, 12, 17, 18]\n" |
 | `py-s1-itertools-functools-d` | fill_blank | execution (Pyodide) | filled code gives the expected result |
 | `py-s1-itertools-functools-e` | short_answer | execution (Pyodide) | 2 check(s) pass |
 | `py-s1-itertools-functools-f` | spot_error | execution (Pyodide) | faulty ≠ intended; line 4 fixed = intended |
-| `py-s1-itertools-functools-g` | predict_output | execution (Pyodide) | key filled: "9 9 16 [3, 4]\n1\n" |
-| `py-s1-itertools-functools-h` | predict_output | execution (Pyodide) | key filled: "[('c', 10), ('d', 9), ('a', 2), ('b', 2)]\nv1.9 v1.10\n" |
-| `py-s1-context-managers-a` | predict_output | execution (Pyodide) | key filled: "take a\ntake b\nAB\ndrop b\ndrop a\n" |
+| `py-s1-itertools-functools-g` | predict_output | execution (Pyodide) | key matches the stored key: "9 9 16 [3, 4]\n1\n" |
+| `py-s1-itertools-functools-h` | predict_output | execution (Pyodide) | key matches the stored key: "[('c', 10), ('d', 9), ('a', 2), ('b', 2)]\nv1.9 v1.10\n" |
+| `py-s1-context-managers-a` | predict_output | execution (Pyodide) | key matches the stored key: "take a\ntake b\nAB\ndrop b\ndrop a\n" |
 | `py-s1-context-managers-b` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-context-managers-c` | predict_output | execution (Pyodide) | key filled: "1\nend\n" |
+| `py-s1-context-managers-c` | predict_output | execution (Pyodide) | key matches the stored key: "1\nend\n" |
 | `py-s1-context-managers-d` | short_answer | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-context-managers-e` | spot_error | execution (Pyodide) | faulty ≠ intended; line 5 fixed = intended |
-| `py-s1-context-managers-f` | predict_output | execution (Pyodide) | key filled: "enter outer\nenter inner\nexit inner KeyError\nafter inner\ne…" |
-| `py-s1-context-managers-g` | predict_output | execution (Pyodide) | key filled: "start ab\nstart xyz\n5\nend xyz\nend ab\n" |
-| `py-s1-exceptions-a` | predict_output | execution (Pyodide) | key filled: "a\nc\ne\n" |
+| `py-s1-context-managers-f` | predict_output | execution (Pyodide) | key matches the stored key: "enter outer\nenter inner\nexit inner KeyError\nafter inner\ne…" |
+| `py-s1-context-managers-g` | predict_output | execution (Pyodide) | key matches the stored key: "start ab\nstart xyz\n5\nend xyz\nend ab\n" |
+| `py-s1-context-managers-h` | predict_output | execution (Pyodide) | key filled: "dup a\n[('a',), ('b',), ('c',)]\n" |
+| `py-s1-exceptions-a` | predict_output | execution (Pyodide) | key matches the stored key: "a\nc\ne\n" |
 | `py-s1-exceptions-b` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-exceptions-c` | short_answer | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-exceptions-d` | fill_blank | execution (Pyodide) | filled code gives the expected result |
 | `py-s1-exceptions-e` | spot_error | execution (Pyodide) | faulty ≠ intended; line 4 fixed = intended |
-| `py-s1-exceptions-f` | predict_output | execution (Pyodide) | key filled: "k l 1\n" |
-| `py-s1-exceptions-g` | predict_output | execution (Pyodide) | key filled: "inner\nouter\nfinally\n" |
+| `py-s1-exceptions-f` | predict_output | execution (Pyodide) | key matches the stored key: "k l 1\n" |
+| `py-s1-exceptions-g` | predict_output | execution (Pyodide) | key matches the stored key: "inner\nouter\nfinally\n" |
 | `py-s1-exceptions-h` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-exception-design-a` | predict_output | execution (Pyodide) | key filled: "db app\n" |
+| `py-s1-exception-design-a` | predict_output | execution (Pyodide) | key matches the stored key: "db app\n" |
 | `py-s1-exception-design-b` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-exception-design-c` | short_answer | execution (Pyodide) | 2 check(s) pass |
 | `py-s1-exception-design-d` | spot_error | execution (Pyodide) | faulty ≠ intended; line 5 fixed = intended |
 | `py-s1-exception-design-e` | multi_select | execution (Pyodide) | 4 check(s) pass |
-| `py-s1-exception-design-f` | predict_output | execution (Pyodide) | key filled: "1\nnext\nerror ValueError\nnext\n" |
-| `py-s1-exception-design-g` | predict_output | execution (Pyodide) | key filled: "None KeyError\n" |
+| `py-s1-exception-design-f` | predict_output | execution (Pyodide) | key matches the stored key: "1\nnext\nerror ValueError\nnext\n" |
+| `py-s1-exception-design-g` | predict_output | execution (Pyodide) | key matches the stored key: "None KeyError\n" |
 | `py-s1-exception-design-h` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-match-a` | predict_output | execution (Pyodide) | key filled: "none few many\n" |
+| `py-s1-match-a` | predict_output | execution (Pyodide) | key matches the stored key: "none few many\n" |
 | `py-s1-match-b` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-match-c` | predict_output | execution (Pyodide) | key filled: "(1, [2, 3]) (7, []) no no\n" |
+| `py-s1-match-c` | predict_output | execution (Pyodide) | key matches the stored key: "(1, [2, 3]) (7, []) no no\n" |
 | `py-s1-match-d` | short_answer | execution (Pyodide) | 2 check(s) pass |
 | `py-s1-match-e` | spot_error | execution (Pyodide) | faulty ≠ intended; line 6 fixed = intended |
-| `py-s1-match-f` | predict_output | execution (Pyodide) | key filled: "neg small int None\n" |
-| `py-s1-match-g` | predict_output | execution (Pyodide) | key filled: "3\nbad -\nbad *\n" |
-| `py-s1-match-h` | predict_output | execution (Pyodide) | key filled: "empty square 3 2x4\n" |
-| `py-s1-modules-a` | predict_output | execution (Pyodide) | key filled: "True False True\n" |
+| `py-s1-match-f` | predict_output | execution (Pyodide) | key matches the stored key: "neg small int None\n" |
+| `py-s1-match-g` | predict_output | execution (Pyodide) | key matches the stored key: "3\nbad -\nbad *\n" |
+| `py-s1-match-h` | predict_output | execution (Pyodide) | key matches the stored key: "empty square 3 2x4\n" |
+| `py-s1-modules-a` | predict_output | execution (Pyodide) | key matches the stored key: "True False True\n" |
 | `py-s1-modules-b` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-modules-c` | short_answer | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-modules-d` | predict_output | execution (Pyodide) | key filled: "True True True False\n" |
+| `py-s1-modules-d` | predict_output | execution (Pyodide) | key matches the stored key: "True True True False\n" |
 | `py-s1-modules-e` | spot_error | execution (Pyodide) | faulty ≠ intended; line 4 fixed = intended |
 | `py-s1-modules-f` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-modules-g` | multi_select | execution (Pyodide) | 2 check(s) pass |
 | `py-s1-modules-h` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-files-formats-a` | predict_output | execution (Pyodide) | key filled: "{\"x\": [1, 2], \"y\": null, \"ok\": true}\n" |
+| `py-s1-files-formats-a` | predict_output | execution (Pyodide) | key matches the stored key: "{\"x\": [1, 2], \"y\": null, \"ok\": true}\n" |
 | `py-s1-files-formats-b` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-files-formats-c` | predict_output | execution (Pyodide) | key filled: "\"a,b\",\"c\"\"d\",3\n\n" |
-| `py-s1-files-formats-d` | predict_output | execution (Pyodide) | key filled: "'x\\ny\\n'\n'x\\r\\ny\\n'\n" |
-| `py-s1-files-formats-e` | predict_output | execution (Pyodide) | key filled: "['host', 'port'] 6 True\n" |
-| `py-s1-files-formats-f` | predict_output | execution (Pyodide) | key filled: "[False, False]\n[True, True]\n" |
+| `py-s1-files-formats-c` | predict_output | execution (Pyodide) | key matches the stored key: "\"a,b\",\"c\"\"d\",3\n\n" |
+| `py-s1-files-formats-d` | predict_output | execution (Pyodide) | key matches the stored key: "'x\\ny\\n'\n'x\\r\\ny\\n'\n" |
+| `py-s1-files-formats-e` | predict_output | execution (Pyodide) | key matches the stored key: "['host', 'port'] 6 True\n" |
+| `py-s1-files-formats-f` | predict_output | execution (Pyodide) | key matches the stored key: "[False, False]\n[True, True]\n" |
 | `py-s1-files-formats-g` | fill_blank | execution (Pyodide) | filled code gives the expected result |
-| `py-s1-files-formats-h` | predict_output | execution (Pyodide) | key filled: "new False\nb'e' 2\n" |
-| `py-s1-regex-a` | predict_output | execution (Pyodide) | key filled: "None 1\n" |
+| `py-s1-files-formats-h` | predict_output | execution (Pyodide) | key matches the stored key: "new False\nb'e' 2\n" |
+| `py-s1-regex-a` | predict_output | execution (Pyodide) | key matches the stored key: "None 1\n" |
 | `py-s1-regex-b` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-regex-c` | short_answer | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-regex-d` | predict_output | execution (Pyodide) | key filled: "home at ann work at bo\n" |
-| `py-s1-regex-e` | predict_output | execution (Pyodide) | key filled: "hi 8\n" |
+| `py-s1-regex-d` | predict_output | execution (Pyodide) | key matches the stored key: "home at ann work at bo\n" |
+| `py-s1-regex-e` | predict_output | execution (Pyodide) | key matches the stored key: "hi 8\n" |
 | `py-s1-regex-f` | spot_error | execution (Pyodide) | faulty ≠ intended; line 3 fixed = intended |
-| `py-s1-regex-g` | predict_output | execution (Pyodide) | key filled: "x 1 (0, 3)\nyy 22 (5, 10)\n" |
-| `py-s1-regex-h` | predict_output | execution (Pyodide) | key filled: "09 31 True\n" |
-| `py-s1-datetime-a` | predict_output | execution (Pyodide) | key filled: "2028-02-29 2028-03-01\n" |
+| `py-s1-regex-g` | predict_output | execution (Pyodide) | key matches the stored key: "x 1 (0, 3)\nyy 22 (5, 10)\n" |
+| `py-s1-regex-h` | predict_output | execution (Pyodide) | key matches the stored key: "09 31 True\n" |
+| `py-s1-datetime-a` | predict_output | execution (Pyodide) | key matches the stored key: "2028-02-29 2028-03-01\n" |
 | `py-s1-datetime-b` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-datetime-c` | short_answer | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-datetime-d` | predict_output | execution (Pyodide) | key filled: "05/11/2026 05:45 PM 3\n" |
-| `py-s1-datetime-e` | predict_output | execution (Pyodide) | key filled: "02:03:04\n" |
+| `py-s1-datetime-d` | predict_output | execution (Pyodide) | key matches the stored key: "05/11/2026 05:45 PM 3\n" |
+| `py-s1-datetime-e` | predict_output | execution (Pyodide) | key matches the stored key: "02:03:04\n" |
 | `py-s1-datetime-f` | spot_error | execution (Pyodide) | faulty ≠ intended; line 3 fixed = intended |
 | `py-s1-datetime-g` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-datetime-h` | mcq | docs-verified (not run) | https://docs.python.org/3/library/datetime.html |
-| `py-s1-collections-a` | predict_output | execution (Pyodide) | key filled: "[('a', 2), ('b', 2), ('c', 1)]\n" |
+| `py-s1-collections-a` | predict_output | execution (Pyodide) | key matches the stored key: "[('a', 2), ('b', 2), ('c', 1)]\n" |
 | `py-s1-collections-b` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-collections-c` | short_answer | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-collections-d` | predict_output | execution (Pyodide) | key filled: "20 {'b': 20, 'c': 3} {'a': 1, 'b': 2}\n" |
-| `py-s1-collections-e` | predict_output | execution (Pyodide) | key filled: "[10, 20, 25, 30] [30, 10, 20, 25] 1\n" |
+| `py-s1-collections-d` | predict_output | execution (Pyodide) | key matches the stored key: "20 {'b': 20, 'c': 3} {'a': 1, 'b': 2}\n" |
+| `py-s1-collections-e` | predict_output | execution (Pyodide) | key matches the stored key: "[10, 20, 25, 30] [30, 10, 20, 25] 1\n" |
 | `py-s1-collections-f` | spot_error | execution (Pyodide) | faulty ≠ intended; line 4 fixed = intended |
-| `py-s1-collections-g` | predict_output | execution (Pyodide) | key filled: "[('x', 2), ('y', 2)] True [3, 2, 1]\n" |
-| `py-s1-collections-h` | predict_output | execution (Pyodide) | key filled: "('bo', 5) [(3, 2)] 3\n" |
-| `py-s1-typing-a` | predict_output | execution (Pyodide) | key filled: "hello str\n" |
+| `py-s1-collections-g` | predict_output | execution (Pyodide) | key matches the stored key: "[('x', 2), ('y', 2)] True [3, 2, 1]\n" |
+| `py-s1-collections-h` | predict_output | execution (Pyodide) | key matches the stored key: "('bo', 5) [(3, 2)] 3\n" |
+| `py-s1-typing-a` | predict_output | execution (Pyodide) | key matches the stored key: "hello str\n" |
 | `py-s1-typing-b` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-typing-c` | short_answer | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-typing-d` | predict_output | execution (Pyodide) | key filled: "2 3 1\n" |
-| `py-s1-typing-e` | predict_output | execution (Pyodide) | key filled: "True False True\n" |
+| `py-s1-typing-d` | predict_output | execution (Pyodide) | key matches the stored key: "2 3 1\n" |
+| `py-s1-typing-e` | predict_output | execution (Pyodide) | key matches the stored key: "True False True\n" |
 | `py-s1-typing-f` | multi_select | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-typing-g` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-typing-h` | predict_output | execution (Pyodide) | key filled: "4 x big ['name', 'size']\n" |
-| `py-s1-testing-a` | predict_output | execution (Pyodide) | key filled: "2 1 False\n" |
+| `py-s1-typing-h` | predict_output | execution (Pyodide) | key matches the stored key: "4 x big ['name', 'size']\n" |
+| `py-s1-testing-a` | predict_output | execution (Pyodide) | key matches the stored key: "2 1 False\n" |
 | `py-s1-testing-b` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-testing-c` | predict_output | execution (Pyodide) | key filled: "2 True\n" |
-| `py-s1-testing-d` | predict_output | execution (Pyodide) | key filled: "TestResults(failed=0, attempted=3)\n" |
+| `py-s1-testing-c` | predict_output | execution (Pyodide) | key matches the stored key: "2 True\n" |
+| `py-s1-testing-d` | predict_output | execution (Pyodide) | key matches the stored key: "TestResults(failed=0, attempted=3)\n" |
 | `py-s1-testing-e` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-testing-f` | spot_error | execution (Pyodide) | faulty ≠ intended; line 2 fixed = intended |
 | `py-s1-testing-g` | fill_blank | execution (Pyodide) | filled code gives the expected result |
-| `py-s1-testing-h` | predict_output | execution (Pyodide) | key filled: "['- cat', '?  ^', '+ cut', '?  ^']\n" |
-| `py-s1-debugging-a` | predict_output | execution (Pyodide) | key filled: "x='a b' 'a b' a b\n" |
+| `py-s1-testing-h` | predict_output | execution (Pyodide) | key matches the stored key: "['- cat', '?  ^', '+ cut', '?  ^']\n" |
+| `py-s1-debugging-a` | predict_output | execution (Pyodide) | key matches the stored key: "x='a b' 'a b' a b\n" |
 | `py-s1-debugging-b` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-debugging-c` | short_answer | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-debugging-d` | predict_output | execution (Pyodide) | key filled: "WARNING shown 2\n" |
+| `py-s1-debugging-d` | predict_output | execution (Pyodide) | key matches the stored key: "WARNING shown 2\n" |
 | `py-s1-debugging-e` | spot_error | execution (Pyodide) | faulty ≠ intended; line 4 fixed = intended |
 | `py-s1-debugging-f` | multi_select | docs-verified (not run) | https://docs.python.org/3/library/pdb.html |
 | `py-s1-debugging-g` | short_answer | execution (Pyodide) | 2 check(s) pass |
-| `py-s1-debugging-h` | predict_output | execution (Pyodide) | key filled: "['ValueError: bad port\\n', 'in config.ini\\n']\n" |
+| `py-s1-debugging-h` | predict_output | execution (Pyodide) | key matches the stored key: "['ValueError: bad port\\n', 'in config.ini\\n']\n" |
 | `py-s1-bug-patterns-a` | spot_error | execution (Pyodide) | faulty ≠ intended; line 2 fixed = intended |
 | `py-s1-bug-patterns-b` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-bug-patterns-c` | spot_error | execution (Pyodide) | faulty ≠ intended; line 2 fixed = intended |
 | `py-s1-bug-patterns-d` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-bug-patterns-e` | spot_error | execution (Pyodide) | faulty ≠ intended; line 4 fixed = intended |
-| `py-s1-bug-patterns-f` | predict_output | execution (Pyodide) | key filled: "2 True [[0, 5], [0]]\n" |
+| `py-s1-bug-patterns-f` | predict_output | execution (Pyodide) | key matches the stored key: "2 True [[0, 5], [0]]\n" |
 | `py-s1-bug-patterns-g` | multi_select | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-bug-patterns-h` | spot_error | execution (Pyodide) | faulty ≠ intended; line 2 fixed = intended |
-| `py-s1-parsers-cli-a` | predict_output | execution (Pyodide) | key filled: "2 ab 12\n" |
+| `py-s1-parsers-cli-a` | predict_output | execution (Pyodide) | key matches the stored key: "2 ab 12\n" |
 | `py-s1-parsers-cli-b` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-parsers-cli-c` | predict_output | execution (Pyodide) | key filled: "['x1', '=', '42', '+', 'y']\n" |
+| `py-s1-parsers-cli-c` | predict_output | execution (Pyodide) | key matches the stored key: "['x1', '=', '42', '+', 'y']\n" |
 | `py-s1-parsers-cli-d` | short_answer | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-parsers-cli-e` | predict_output | execution (Pyodide) | key filled: "5 2\n" |
+| `py-s1-parsers-cli-e` | predict_output | execution (Pyodide) | key matches the stored key: "5 2\n" |
 | `py-s1-parsers-cli-f` | spot_error | execution (Pyodide) | faulty ≠ intended; line 3 fixed = intended |
 | `py-s1-parsers-cli-g` | spot_error | execution (Pyodide) | faulty ≠ intended; line 3 fixed = intended |
 | `py-s1-parsers-cli-h` | fill_blank | execution (Pyodide) | filled code gives the expected result |
 | `py-s1-object-model-a` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-object-model-b` | predict_output | execution (Pyodide) | key filled: "DCBA\n" |
+| `py-s1-object-model-b` | predict_output | execution (Pyodide) | key matches the stored key: "DCBA\n" |
 | `py-s1-object-model-c` | short_answer | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-object-model-d` | predict_output | execution (Pyodide) | key filled: "up own\n" |
+| `py-s1-object-model-d` | predict_output | execution (Pyodide) | key matches the stored key: "up own\n" |
 | `py-s1-object-model-e` | multi_select | docs-verified (not run) | https://docs.python.org/3/howto/descriptor.html |
 | `py-s1-object-model-f` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-object-model-g` | predict_output | execution (Pyodide) | key filled: "11 15\n" |
-| `py-s1-object-model-h` | predict_output | execution (Pyodide) | key filled: "compute\n7 7 2 8 True\n" |
+| `py-s1-object-model-g` | predict_output | execution (Pyodide) | key matches the stored key: "11 15\n" |
+| `py-s1-object-model-h` | predict_output | execution (Pyodide) | key matches the stored key: "compute\n7 7 2 8 True\n" |
 | `py-s1-memory-gc-a` | mcq | docs-verified (not run) | https://docs.python.org/3/glossary.html#term-reference-count |
-| `py-s1-memory-gc-b` | predict_output | execution (Pyodide) | key filled: "True\nNone\n" |
+| `py-s1-memory-gc-b` | predict_output | execution (Pyodide) | key matches the stored key: "True\nNone\n" |
 | `py-s1-memory-gc-c` | short_answer | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-memory-gc-d` | predict_output | execution (Pyodide) | key filled: "{2: 'float', 3: 'three'} 2 True\n" |
+| `py-s1-memory-gc-d` | predict_output | execution (Pyodide) | key matches the stored key: "{2: 'float', 3: 'three'} 2 True\n" |
 | `py-s1-memory-gc-e` | multi_select | docs-verified (not run) | https://docs.python.org/3/reference/datamodel.html#object.__del__ |
 | `py-s1-memory-gc-f` | mcq | docs-verified (not run) | https://docs.python.org/3/whatsnew/3.14.html#garbage-collection |
-| `py-s1-memory-gc-g` | predict_output | execution (Pyodide) | key filled: "True True 1 {1: 'Y'}\n" |
-| `py-s1-memory-gc-h` | predict_output | execution (Pyodide) | key filled: "7 11 16\n'caf\\udce9'\n" |
+| `py-s1-memory-gc-g` | predict_output | execution (Pyodide) | key matches the stored key: "True True 1 {1: 'Y'}\n" |
+| `py-s1-memory-gc-h` | predict_output | execution (Pyodide) | key matches the stored key: "7 11 16\n'caf\\udce9'\n" |
 | `py-s1-bytecode-a` | mcq | execution (Pyodide) | 1 check(s) pass |
-| `py-s1-bytecode-b` | predict_output | execution (Pyodide) | key filled: "('w', 'h', 'total') ('round',) 2\n" |
+| `py-s1-bytecode-b` | predict_output | execution (Pyodide) | key matches the stored key: "('w', 'h', 'total') ('round',) 2\n" |
 | `py-s1-bytecode-c` | short_answer | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-bytecode-d` | multi_select | docs-verified (not run) | https://docs.python.org/3/library/dis.html |
-| `py-s1-bytecode-e` | predict_output | execution (Pyodide) | key filled: "outer <module>\n" |
+| `py-s1-bytecode-e` | predict_output | execution (Pyodide) | key matches the stored key: "outer <module>\n" |
 | `py-s1-bytecode-f` | mcq | execution (Pyodide) | 1 check(s) pass |
 | `py-s1-concurrency-a` | mcq | docs-verified (not run) | https://docs.python.org/3/library/threading.html |
 | `py-s1-concurrency-b` | short_answer | docs-verified (not run) | https://docs.python.org/3/glossary.html#term-global-interpreter-lock |
@@ -341,7 +343,7 @@ running the program in fresh instances under three hash seeds (src/keys.json); d
 | `py-s1-concurrency-e` | mcq | docs-verified (not run) | https://peps.python.org/pep-0779/ |
 | `py-s1-concurrency-f` | short_answer | docs-verified (not run) | https://docs.python.org/3/howto/free-threading-python.html |
 | `py-s1-concurrency-g` | multi_select | docs-verified (not run) | https://docs.python.org/3/library/concurrent.interpreters.html |
-| `py-s1-concurrency-h` | predict_output | execution (Pyodide) | key filled: "waiter stopped\ncaught 1\n" |
+| `py-s1-concurrency-h` | predict_output | execution (Pyodide) | key matches the stored key: "waiter stopped\ncaught 1\n" |
 | `py-s1-packaging-perf-a` | mcq | docs-verified (not run) | https://packaging.python.org/en/latest/guides/installing-using-pip-and-virtual-environments/ |
 | `py-s1-packaging-perf-b` | short_answer | docs-verified (not run) | https://packaging.python.org/en/latest/discussions/package-formats/ |
 | `py-s1-packaging-perf-c` | mcq | docs-verified (not run) | https://packaging.python.org/en/latest/discussions/package-formats/ |

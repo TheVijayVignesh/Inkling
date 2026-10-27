@@ -746,12 +746,12 @@
         {
           "kind": "explain",
           "title": "Big whole numbers and inexact decimals",
-          "text": "Whole numbers in Python have no size limit: `2 ** 100` is shown in full. Decimal numbers are different. A computer stores a float in binary, and most decimals such as 0.1 have no exact binary form, so tiny errors appear: `0.1 + 0.2` is `0.30000000000000004`, and comparing it with 0.3 with `==` gives False. Do not compare floats with `==`; ask `math.isclose(a, b)` instead, which allows a tiny difference. `import math` makes the maths tools available. Money is better kept as whole cents.",
-          "code": "print(2 ** 100)\nprint(10 ** 20 + 1)\nprint(0.1 + 0.2)\nprint(0.1 + 0.2 == 0.3)\nimport math\nprint(math.isclose(0.1 + 0.2, 0.3))",
+          "text": "Whole numbers in Python have no size limit: `2 ** 100` is shown in full. Decimal numbers are different. A computer stores a float in binary, and most decimals such as 0.1 have no exact binary form, so tiny errors appear: `0.1 + 0.2` is `0.30000000000000004`, and comparing it with 0.3 with `==` gives False. Do not compare floats with `==`; ask `math.isclose(a, b)` instead, which allows a tiny difference. `import math` makes the maths tools available. Money is better kept as whole cents. A float can also be written with an exponent: `1e3` is 1 times 10 to the power 3, the float 1000.0, and `2.5e-3` is 0.0025. `float('1e3')` reads the same kind of text.",
+          "code": "print(2 ** 100)\nprint(10 ** 20 + 1)\nprint(0.1 + 0.2)\nprint(0.1 + 0.2 == 0.3)\nimport math\nprint(math.isclose(0.1 + 0.2, 0.3))\nprint(1e3, float('1e3'), 2.5e-3)",
           "run": {
             "std": "python3.14",
             "exit": 0,
-            "stdout": "1267650600228229401496703205376\n100000000000000000001\n0.30000000000000004\nFalse\nTrue\n"
+            "stdout": "1267650600228229401496703205376\n100000000000000000001\n0.30000000000000004\nFalse\nTrue\n1000.0 1000.0 0.0025\n"
           }
         },
         {
@@ -2520,12 +2520,12 @@
         {
           "kind": "explain",
           "title": "The format mini-language",
-          "text": "In an f-string, a colon after the value starts a format specification. Its parts come in this order: an optional fill and alignment (`<` left, `>` right, `^` centre), a sign, `#` for a prefix, `0` to pad with zeros, a width, `,` for thousands separators, `.precision`, and a type. Types: `f` fixed decimals, `%` percent, `x` hex, `b` binary, `d` whole number. Text aligns left and numbers right by default. The first line shows 4.50, then 12 right-aligned, left-aligned and centred in fields six wide; the second shows `000012|1,234,567|25.6%|0xff|11111111`. Older code writes `'{:>5}'.format(7)`, with the same specifications, or `'%05.1f' % 3.14159`; you will read both.",
-          "code": "price, qty = 4.5, 12\nprint(f'{price:.2f}|{qty:>6}|{qty:<6}|{qty:^6}|')\nprint(f'{qty:06}|{1234567:,}|{0.256:.1%}|{255:#x}|{255:b}')\nprint('{:>5}'.format(7), '%05.1f' % 3.14159)",
+          "text": "In an f-string, a colon after the value starts a format specification. Its parts come in this order: an optional fill and alignment (`<` left, `>` right, `^` centre), a sign, `#` for a prefix, `0` to pad with zeros, a width, `,` for thousands, `.precision`, and a type. Types: `f` fixed decimals, `%` percent, `x` hex, `b` binary, `d` integer. Text aligns left, numbers right. A width or precision can be a field of its own: with `digits = 3`, `{price:.{digits}f}` gives 4.500. Line 1 shows 4.50, then 12 right-aligned, left-aligned and centred in six columns; line 2 shows `000012|1,234,567|25.6%|0xff|11111111`. Older code writes `'{:>5}'.format(7)` or `'%05.1f' % 3.14159`; you will read both.",
+          "code": "price, qty = 4.5, 12\nprint(f'{price:.2f}|{qty:>6}|{qty:<6}|{qty:^6}|')\nprint(f'{qty:06}|{1234567:,}|{0.256:.1%}|{255:#x}|{255:b}')\nprint('{:>5}'.format(7), '%05.1f' % 3.14159)\ndigits = 3\nprint(f'{price:.{digits}f}')",
           "run": {
             "std": "python3.14",
             "exit": 0,
-            "stdout": "4.50|    12|12    |  12  |\n000012|1,234,567|25.6%|0xff|11111111\n    7 003.1\n"
+            "stdout": "4.50|    12|12    |  12  |\n000012|1,234,567|25.6%|0xff|11111111\n    7 003.1\n4.500\n"
           }
         },
         {
@@ -2669,12 +2669,12 @@
         {
           "kind": "explain",
           "title": "Positional, keyword and default arguments",
-          "text": "A call can pass arguments by position or by name. `greet('Ann')` fills `name` by position and leaves `greeting` at its default. `greet('Bo', greeting='Hi')` names the second one, and keyword arguments may come in any order. They must follow the positional ones, or the call is a `SyntaxError` and nothing runs. A parameter can be filled only once: `greet('Ann', name='Bo')` raises `TypeError`. The program shows `Hello, Ann!`, then `Hi, Bo!`, then `Yo, Cy!`.",
-          "code": "def greet(name, greeting='Hello'):\n    return f'{greeting}, {name}!'\n\nprint(greet('Ann'))\nprint(greet('Bo', greeting='Hi'))\nprint(greet(greeting='Yo', name='Cy'))",
+          "text": "A call can pass arguments by position or by name. `greet('Ann')` fills `name` by position and leaves `greeting` at its default. `greet('Bo', greeting='Hi')` names the second one, and keyword arguments may come in any order. They must follow the positional ones, or the call is a `SyntaxError` and nothing runs. A parameter can be filled only once: `greet('Ann', name='Bo')` raises `TypeError`. The program shows `Hello, Ann!`, then `Hi, Bo!`, then `Yo, Cy!`. Arguments are worked out from left to right before the call itself runs, and a call inside the brackets finishes first: in the last line `tag('Ann')` runs, then `tag('Hi')`, and only then `greet`.",
+          "code": "def greet(name, greeting='Hello'):\n    return f'{greeting}, {name}!'\n\nprint(greet('Ann'))\nprint(greet('Bo', greeting='Hi'))\nprint(greet(greeting='Yo', name='Cy'))\n\ndef tag(label):\n    print('run', label)\n    return label\n\nprint(greet(tag('Ann'), tag('Hi')))",
           "run": {
             "std": "python3.14",
             "exit": 0,
-            "stdout": "Hello, Ann!\nHi, Bo!\nYo, Cy!\n"
+            "stdout": "Hello, Ann!\nHi, Bo!\nYo, Cy!\nrun Ann\nrun Hi\nHi, Ann!\n"
           }
         },
         {
@@ -2927,7 +2927,8 @@
         "py-s1-decorators-d",
         "py-s1-decorators-e",
         "py-s1-decorators-f",
-        "py-s1-decorators-g"
+        "py-s1-decorators-g",
+        "py-s1-decorators-h"
       ],
       "run": {
         "std": "python3.14",
@@ -2967,6 +2968,17 @@
             "std": "python3.14",
             "exit": 0,
             "stdout": "call add (2, 3)\n5 add\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Attributes on functions, and update_wrapper",
+          "text": "A function is an object, so it can carry attributes: `inner.tag = 'inner'` stores a value on it. Decorators use this to hang extras on a wrapper, such as a `cache_clear` function. `wraps(f)` is `update_wrapper(wrapper, f)` in decorator form. It copies `__name__` and the docstring, sets `__wrapped__`, and also merges the attributes of `f` (its `__dict__`) into the wrapper, replacing wrapper attributes of the same name. So an attribute the wrapper set before the call is lost when `f` has one of that name; one set after the call stays. The program shows `inner True 2`: the call still runs the wrapper's own code.",
+          "code": "from functools import update_wrapper\n\ndef inner():\n    return 1\n\ndef outer():\n    return 2\n\ninner.tag = 'inner'\nouter.tag = 'outer'\nupdate_wrapper(outer, inner)\nprint(outer.tag, outer.__wrapped__ is inner, outer())",
+          "run": {
+            "std": "python3.14",
+            "exit": 0,
+            "stdout": "inner True 2\n"
           }
         },
         {
@@ -3026,7 +3038,8 @@
           "points": [
             "`@d` above `def f` means `f = d(f)`, run once when the `def` is executed. The decorator returns the function that replaces `f`.",
             "Write wrappers as `(*args, **kwargs)`, return the original's result and use `@wraps(f)`. A decorator with settings has an extra outer layer: `@d(3)` is `d(3)(f)`.",
-            "Stacked decorators apply from the bottom up. `partial(f, x=1)` builds a callable with some arguments fixed."
+            "Stacked decorators apply from the bottom up. `partial(f, x=1)` builds a callable with some arguments fixed.",
+            "`wraps(f)` is `update_wrapper(wrapper, f)`: it copies the name and docstring and merges `f`'s attributes into the wrapper, replacing those it set earlier."
           ]
         }
       ],
@@ -3108,12 +3121,12 @@
         {
           "kind": "explain",
           "title": "Class attributes and instance attributes",
-          "text": "A name assigned in the class body belongs to the class and is shared; a name assigned on `self` belongs to one object. Looking up `b.tax` checks the object first, then the class. Assigning `a.tax = 0.5` creates a new attribute on `a` only (`del a.tax` removes it and uncovers the class value again), but `a.items.append(...)` changes the one shared list. The program shows `['tea'] 0.2 0.2 0.5`: `b` sees the shared list change but not the new `tax`.",
-          "code": "class Cart:\n    items = []\n    tax = 0.2\n\n    def __init__(self, owner):\n        self.owner = owner\n\na, b = Cart('x'), Cart('y')\na.items.append('tea')\na.tax = 0.5\nprint(b.items, b.tax, Cart.tax, a.tax)",
+          "text": "A name assigned in the class body belongs to the class and is shared; a name assigned on `self` belongs to one object. Looking up `b.tax` checks the object first, then the class. Assigning `a.tax = 0.5` creates a new attribute on `a` only (`del a.tax` removes it and uncovers the class value again), but `a.items.append(...)` changes the one shared list. The program shows `['tea'] 0.2 0.2 0.5`: `b` sees the shared list change but not the new `tax`. When the name is held in a string, `getattr(b, 'tax')` reads the attribute, `setattr(b, 'tax', 0.3)` sets it, `hasattr(b, 'zip')` asks whether it exists, and `vars(b)` is the object's own attributes as a dict.",
+          "code": "class Cart:\n    items = []\n    tax = 0.2\n\n    def __init__(self, owner):\n        self.owner = owner\n\na, b = Cart('x'), Cart('y')\na.items.append('tea')\na.tax = 0.5\nprint(b.items, b.tax, Cart.tax, a.tax)\nsetattr(b, 'tax', 0.3)\nprint(getattr(b, 'tax'), hasattr(b, 'zip'), vars(b))",
           "run": {
             "std": "python3.14",
             "exit": 0,
-            "stdout": "['tea'] 0.2 0.2 0.5\n"
+            "stdout": "['tea'] 0.2 0.2 0.5\n0.3 False {'owner': 'y', 'tax': 0.3}\n"
           }
         },
         {
@@ -3526,12 +3539,12 @@
         {
           "kind": "explain",
           "title": "Mutable defaults need default_factory",
-          "text": "A default of `[]` or `{}` would be one object shared by every instance, so `@dataclass` rejects it with a `ValueError` when the class is built. Write `field(default_factory=list)` instead: the factory, a function with no arguments, is called for each new instance. `field()` also takes `compare=False` and `init=False`, to leave a field out of `==` or of the constructor. The program shows `Cart(owner='x', items=['tea']) Cart(owner='y', items=[])`.",
-          "code": "from dataclasses import dataclass, field\n\n@dataclass\nclass Cart:\n    owner: str\n    items: list[str] = field(default_factory=list)\n\na, b = Cart('x'), Cart('y')\na.items.append('tea')\nprint(a, b)",
+          "text": "A default of `[]` or `{}` would be one object shared by every instance, so `@dataclass` rejects it with a `ValueError` when the class is built. Write `field(default_factory=list)` instead: the factory, a function with no arguments, is called for each new instance. `field()` also takes `compare=False` and `init=False`, to leave a field out of `==` or of the constructor. `fields(Cart)` lists the fields; each has `.name`, `.default` and `.default_factory`, and `MISSING` stands for \"none given\". The program shows `Cart(owner='x', items=['tea']) Cart(owner='y', items=[])`.",
+          "code": "from dataclasses import MISSING, dataclass, field, fields\n\n@dataclass\nclass Cart:\n    owner: str\n    items: list[str] = field(default_factory=list)\n\na, b = Cart('x'), Cart('y')\na.items.append('tea')\nprint(a, b)\nprint([(f.name, f.default_factory is MISSING) for f in fields(Cart)])",
           "run": {
             "std": "python3.14",
             "exit": 0,
-            "stdout": "Cart(owner='x', items=['tea']) Cart(owner='y', items=[])\n"
+            "stdout": "Cart(owner='x', items=['tea']) Cart(owner='y', items=[])\n[('owner', True), ('items', False)]\n"
           }
         },
         {
@@ -3602,7 +3615,8 @@
           "points": [
             "`@dataclass` writes `__init__`, `__repr__` and `__eq__` from annotated fields. Use `field(default_factory=list)` for mutable defaults and `__post_init__` to validate.",
             "Options: `frozen` (immutable, hashable), `order`, `slots`, `kw_only`. Fields without defaults cannot follow fields with defaults, including across inheritance.",
-            "`NamedTuple` is an immutable tuple record. `Enum` names fixed constants, compared by identity; `IntEnum` and `StrEnum` also act as `int` and `str`."
+            "`NamedTuple` is an immutable tuple record. `Enum` names fixed constants, compared by identity; `IntEnum` and `StrEnum` also act as `int` and `str`.",
+            "`fields(cls)` lists a dataclass's fields, each with `.name`, `.default` and `.default_factory`; `MISSING` means none was given."
           ]
         }
       ],
@@ -4046,7 +4060,8 @@
         "py-s1-context-managers-d",
         "py-s1-context-managers-e",
         "py-s1-context-managers-f",
-        "py-s1-context-managers-g"
+        "py-s1-context-managers-g",
+        "py-s1-context-managers-h"
       ],
       "run": {
         "std": "python3.14",
@@ -4122,6 +4137,17 @@
           }
         },
         {
+          "kind": "explain",
+          "title": "A connection as a manager: sqlite3",
+          "text": "Some managers do not close what they manage. A `sqlite3` connection used in `with` is a transaction: the changes of the block are committed when it ends normally and rolled back when it raises, and the connection stays open. `execute` runs one line of SQL, and each `?` in it is a placeholder filled from the tuple that follows, never pasted into the text. The first block stores 1. In the second, 2 is stored and then a second 1 breaks the `unique` rule, so `IntegrityError` is raised, the 2 is undone, and the table still holds only `[(1,)]`: `fetchall()` returns the rows as a list of tuples. The program shows `rolled back` and then that list.",
+          "code": "import sqlite3\n\ndb = sqlite3.connect(':memory:')\ndb.execute('create table t (n integer unique)')\nwith db:\n    db.execute('insert into t values (?)', (1,))\ntry:\n    with db:\n        db.execute('insert into t values (?)', (2,))\n        db.execute('insert into t values (?)', (1,))\nexcept sqlite3.IntegrityError:\n    print('rolled back')\nprint(db.execute('select n from t').fetchall())",
+          "run": {
+            "std": "python3.14",
+            "exit": 0,
+            "stdout": "rolled back\n[(1,)]\n"
+          }
+        },
+        {
           "kind": "watch",
           "text": "Run it. Each `step` prints its start, yields while the block runs and prints its end; the inner one finishes first. This version has no `try`/`finally`, so if the block raised, the `end` line would never show. Add them and predict what changes.",
           "run": {
@@ -4145,7 +4171,8 @@
           "points": [
             "`with` runs `__enter__`, your block, then `__exit__`, however the block ends. `as` gets what `__enter__` returned.",
             "A true value from `__exit__` suppresses the exception; `None` lets it through. `@contextmanager` builds a manager from a generator with one `yield`; wrap it in `try`/`finally`.",
-            "Managers exit in reverse order. Use `suppress`, `ExitStack` and `with open(...)` instead of `__del__` for cleanup."
+            "Managers exit in reverse order. Use `suppress`, `ExitStack` and `with open(...)` instead of `__del__` for cleanup.",
+            "A `sqlite3` connection in `with` commits on success and rolls back on an exception; it does not close the connection."
           ]
         }
       ],
@@ -4163,8 +4190,8 @@
           "url": "https://docs.python.org/3/library/contextlib.html"
         },
         {
-          "title": "Python docs: Context manager types",
-          "url": "https://docs.python.org/3/library/stdtypes.html#context-manager-types"
+          "title": "Python docs: sqlite3: the connection as a context manager",
+          "url": "https://docs.python.org/3/library/sqlite3.html#how-to-use-the-connection-context-manager"
         }
       ]
     },
@@ -4659,7 +4686,7 @@
         {
           "kind": "explain",
           "title": "A package is a folder with an __init__.py",
-          "text": "A folder of modules is a package when it holds `__init__.py`, which runs when the package is imported. Inside a package a dot means \"this package\": `from .core import area` in `shapes/__init__.py` loads `shapes/core.py`. `__all__` lists the names `from shapes import *` brings in. Here `shapes/core.py` defines `area` and `perimeter`; `__init__.py` re-exports only `area`, so `shapes.area` works while `perimeter` is imported from `shapes.core` by its dotted name. A folder without `__init__.py` can still be imported (a namespace package), but write the file. The program shows `12 14` and `shapes`.",
+          "text": "A folder of modules is a package when it holds `__init__.py`, which runs when the package is imported. Inside a package a dot means \"this package\": `from .core import area` in `shapes/__init__.py` loads `shapes/core.py`. `__all__` lists the names `from shapes import *` brings in. Here `__init__.py` re-exports only `area`, so `shapes.area` works while `perimeter` is imported from `shapes.core` by its dotted name. A folder without `__init__.py` can still be imported (a namespace package), but write the file. To read an unfamiliar package, start with its `__init__.py` and its tests, then follow the imports from the entry file. The program shows `12 14` and `shapes`.",
           "code": "import shapes\nfrom shapes.core import perimeter\nprint(shapes.area(3, 4), perimeter(3, 4))\nprint(shapes.__name__)",
           "run": {
             "std": "python3.14",
@@ -4942,12 +4969,12 @@
         {
           "kind": "explain",
           "title": "Raw strings, classes and word boundaries",
-          "text": "Write a pattern as a raw string, `r\"...\"`, so Python leaves backslashes alone: `len(\"\\n\")` is 1 but `len(r\"\\n\")` is 2, and the regex engine reads `\\n` itself. `\\d` is a digit, `\\w` a letter, digit or underscore, `\\s` white space, `[a-z]` one character from a set, `?` makes the last item optional, `+` means one or more, and `\\b` marks a word boundary. `findall` returns every non-overlapping match. The program shows `1 2`, `['ab1', 'cd', 'e5']` and `['cat', 'cat']`.",
-          "code": "import re\nprint(len('\\n'), len(r'\\n'))\nprint(re.findall(r'[a-z]+\\d?', 'ab1 cd e5'))\nprint(re.findall(r'\\bcat\\b', 'cat concat cat.'))",
+          "text": "Write a pattern as a raw string, `r\"...\"`, so Python leaves backslashes alone: `len(\"\\n\")` is 1 but `len(r\"\\n\")` is 2, and the regex engine reads `\\n` itself. `\\d` is a digit, `\\w` a letter, digit or underscore, `\\s` white space, `\\S` anything that is not white space, `[a-z]` one character from a set, `[^a-z]` one character not in it, `?` makes the last item optional, `+` means one or more, and `\\b` marks a word boundary. Sets can nest these: `[^\\S\\n]` is white space that is not a line break. `findall` returns every non-overlapping match. The program shows `1 2`, `['ab1', 'cd', 'e5']`, `['cat', 'cat']` and a list holding one run of a space, a tab and a space.",
+          "code": "import re\nprint(len('\\n'), len(r'\\n'))\nprint(re.findall(r'[a-z]+\\d?', 'ab1 cd e5'))\nprint(re.findall(r'\\bcat\\b', 'cat concat cat.'))\nprint(re.findall(r'[^\\S\\n]+', 'a \\t b\\nc'))",
           "run": {
             "std": "python3.14",
             "exit": 0,
-            "stdout": "1 2\n['ab1', 'cd', 'e5']\n['cat', 'cat']\n"
+            "stdout": "1 2\n['ab1', 'cd', 'e5']\n['cat', 'cat']\n[' \\t ']\n"
           }
         },
         {
@@ -4975,12 +5002,12 @@
         {
           "kind": "explain",
           "title": "Greedy or lazy, and flags",
-          "text": "`*`, `+` and `?` are greedy: they take as much as they can and give back only when the rest fails. `.*` between two tags therefore runs to the last closing tag. Add `?` (`.*?`) to take as little as possible. Flags change the whole pattern: `re.I` ignores case, `re.M` lets `^` match at each line start, `re.X` (verbose) ignores spaces and allows `#` comments. `re.compile(pattern, flags)` builds a pattern once for reuse. The program shows `['one</b><b>two']` for the greedy pattern, `['one', 'two']` for the lazy one, `['Hi', 'you'] True`, then `['12', '3']`.",
-          "code": "import re\nhtml = '<b>one</b><b>two</b>'\nprint(re.findall(r'<b>(.*)</b>', html))\nprint(re.findall(r'<b>(.*?)</b>', html))\nprint(re.findall(r'^\\w+', 'Hi\\nyou', re.M), re.search('HI', 'hi', re.I) is not None)\npat = re.compile(r'(\\d+)  # digits', re.X)\nprint(pat.findall('a12 b3'))",
+          "text": "`*`, `+` and `?` are greedy: they take as much as they can and give back only when the rest fails. `.*` between two tags therefore runs to the last closing tag. Add `?` (`.*?`) to take as little as possible. Flags change the whole pattern: `re.I` ignores case, `re.M` lets `^` match at each line start, `re.X` (verbose) ignores spaces and allows `#` comments. `re.compile(pattern, flags)` builds a pattern once for reuse, and its `match(text, 1)` starts trying at index 1 instead of at the start. The program shows `['one</b><b>two']` for the greedy pattern, `['one', 'two']` for the lazy one, `['Hi', 'you'] True`, then `['12', '3']` and the span `(1, 3)`.",
+          "code": "import re\nhtml = '<b>one</b><b>two</b>'\nprint(re.findall(r'<b>(.*)</b>', html))\nprint(re.findall(r'<b>(.*?)</b>', html))\nprint(re.findall(r'^\\w+', 'Hi\\nyou', re.M), re.search('HI', 'hi', re.I) is not None)\npat = re.compile(r'(\\d+)  # digits', re.X)\nprint(pat.findall('a12 b3'))\nprint(pat.match('a12 b3', 1).span())",
           "run": {
             "std": "python3.14",
             "exit": 0,
-            "stdout": "['one</b><b>two']\n['one', 'two']\n['Hi', 'you'] True\n['12', '3']\n"
+            "stdout": "['one</b><b>two']\n['one', 'two']\n['Hi', 'you'] True\n['12', '3']\n(1, 3)\n"
           }
         },
         {
@@ -4995,12 +5022,12 @@
         {
           "kind": "explain",
           "title": "Lookaround and tidying space",
-          "text": "A lookahead `(?=,)` requires what follows without using it up: `\\w+(?=,)` finds the words that are followed by a comma, and the comma stays out of the match. A lookbehind `(?<=\\$)` requires what comes before; it must have a fixed width. `\\s+` with `sub` collapses runs of white space, a common tidy-up. The program shows `['a', 'bb']`, then `['15']`, then `a b c`.",
-          "code": "import re\nprint(re.findall(r'\\w+(?=,)', 'a,bb,c'))\nprint(re.findall(r'(?<=\\$)\\d+', 'cost $15 or 20'))\nprint(re.sub(r'\\s+', ' ', 'a   b \\n c'))",
+          "text": "A lookahead `(?=,)` requires what follows without using it up: `\\w+(?=,)` finds the words that are followed by a comma, and the comma stays out of the match. A lookbehind `(?<=\\$)` requires what comes before; it must have a fixed width. `(?!...)` and `(?<!...)` are the negative forms: that text must not be there. A pattern made only of lookarounds matches a position, not text, so `sub` inserts its replacement there. `\\s+` with `sub` collapses runs of white space. The program shows `['a', 'bb']`, then `['15']`, then `a b c`, then `foo_Bar_Baz`, then `['dog']`.",
+          "code": "import re\nprint(re.findall(r'\\w+(?=,)', 'a,bb,c'))\nprint(re.findall(r'(?<=\\$)\\d+', 'cost $15 or 20'))\nprint(re.sub(r'\\s+', ' ', 'a   b \\n c'))\nprint(re.sub(r'(?<=[a-z])(?=[A-Z])', '_', 'fooBarBaz'))\nprint(re.findall(r'\\b(?!cat)\\w+', 'cat dog'))",
           "run": {
             "std": "python3.14",
             "exit": 0,
-            "stdout": "['a', 'bb']\n['15']\na b c\n"
+            "stdout": "['a', 'bb']\n['15']\na b c\nfoo_Bar_Baz\n['dog']\n"
           }
         },
         {
@@ -5012,7 +5039,8 @@
           "points": [
             "`match` anchors at the start, `search` looks anywhere, `fullmatch` needs the whole text; all give `None` when nothing matches.",
             "Write patterns as raw strings. Groups capture; `(?P<name>...)` names them. `findall` returns strings, `finditer` match objects with positions, `sub` can take a function.",
-            "`*`, `+` are greedy; `?` after them is lazy. Nested quantifiers can backtrack for a very long time."
+            "`*`, `+` are greedy; `?` after them is lazy. Nested quantifiers can backtrack for a very long time.",
+            "`\\S` is anything but white space and `[^...]` negates a set. A pattern of lookarounds alone matches a position, and `sub` can insert there."
           ]
         }
       ],
@@ -5357,13 +5385,13 @@
         },
         {
           "kind": "explain",
-          "title": "Generics: def f[T] and type (3.12)",
-          "text": "A generic function works for many types and keeps track of them. Since Python 3.12 you declare the type parameter in square brackets: `def first[T](items: list[T]) -> T` says the result has the type of the list's items. The `type` statement creates a named alias: `type Pair[A] = tuple[A, A]`. Before 3.12 the same needed `TypeVar` and `TypeAlias`. The program shows `a 3 (1, 2) TypeAliasType`.",
-          "code": "def first[T](items: list[T]) -> T:\n    return items[0]\n\ntype Pair[A] = tuple[A, A]\np: Pair[int] = (1, 2)\nprint(first(['a', 'b']), first([3]), p, type(Pair).__name__)",
+          "title": "Generics (3.12), and taking a hint apart",
+          "text": "A generic function works for many types and keeps track of them: since Python 3.12 the type parameter goes in square brackets, so `def first[T](items: list[T]) -> T` says the result has the type of the items. The `type` statement names an alias, `type Pair[A] = tuple[A, A]`; before 3.12 this needed `TypeVar` and `TypeAlias`. A hint is also an object a program can read: `get_origin(list[int])` is `list`, and `get_args(Height)` is the type followed by any extras. `Annotated[int, 'cm']` attaches extra data to a type for tools such as validators; `get_type_hints` drops it unless you pass `include_extras=True`. The first line shows `a 3 (1, 2) TypeAliasType`.",
+          "code": "from typing import Annotated, get_args, get_origin, get_type_hints\n\ndef first[T](items: list[T]) -> T:\n    return items[0]\n\ntype Pair[A] = tuple[A, A]\np: Pair[int] = (1, 2)\nprint(first(['a', 'b']), first([3]), p, type(Pair).__name__)\nHeight = Annotated[int, 'cm']\n\ndef grow(h: Height): ...\nprint(get_origin(list[int]), get_args(Height))\nprint(get_type_hints(grow), get_type_hints(grow, include_extras=True))",
           "run": {
             "std": "python3.14",
             "exit": 0,
-            "stdout": "a 3 (1, 2) TypeAliasType\n"
+            "stdout": "a 3 (1, 2) TypeAliasType\n<class 'list'> (<class 'int'>, 'cm')\n{'h': <class 'int'>} {'h': typing.Annotated[int, 'cm']}\n"
           }
         },
         {
@@ -5423,7 +5451,8 @@
           "points": [
             "Hints state intent: `x: int`, `list[int]`, `int | None`, `Callable[[int], str]`. Python stores them in `__annotations__` and does not enforce them; a checker reads them.",
             "`def f[T]` and `type X = …` are 3.12 syntax. `Protocol` matches by methods, `TypedDict` types dict keys, `Literal` limits values, `Self` types a returned `self`.",
-            "From 3.14, annotations are evaluated lazily, so forward references need no quotes; `typing.get_type_hints` and `annotationlib.get_annotations` read them. `X | None` does not make an argument optional."
+            "From 3.14, annotations are evaluated lazily, so forward references need no quotes; `typing.get_type_hints` and `annotationlib.get_annotations` read them. `X | None` does not make an argument optional.",
+            "`Annotated[T, extra]` carries extra data for tools; `get_origin` and `get_args` take a hint apart, and `get_type_hints(..., include_extras=True)` keeps the extras."
           ]
         }
       ],
@@ -9118,6 +9147,20 @@
       "difficulty": 4
     },
     {
+      "id": "py-s1-decorators-h",
+      "conceptIds": [
+        "py-decorators"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A function copies the attributes of another with `update_wrapper`. What does this program show?\n```python\nfrom functools import update_wrapper\ndef base():\n    return 'b'\ndef layer():\n    return 'l'\nbase.note = 'base'\nlayer.note = 'layer'\nlayer.extra = 1\nupdate_wrapper(layer, base)\nlayer.extra = 2\nprint(layer.note, layer.extra, layer(), layer.__name__)\n```",
+      "answerKey": null,
+      "hints": [
+        "`update_wrapper` copies at the moment it is called. Which attributes does it replace, which one is set after it, and whose code does `layer()` run?"
+      ],
+      "difficulty": 5
+    },
+    {
       "id": "py-s1-classes-a",
       "conceptIds": [
         "py-classes"
@@ -10200,6 +10243,20 @@
         "The value after `yield` is what `as` receives. The code after the `try` block runs when the `with` block ends, last manager first."
       ],
       "difficulty": 4
+    },
+    {
+      "id": "py-s1-context-managers-h",
+      "conceptIds": [
+        "py-context-managers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A database connection is used as a manager inside a loop. What does this program show?\n```python\nimport sqlite3\ndb = sqlite3.connect(':memory:')\ndb.execute('create table k (name text unique)')\nfor name in ['a', 'b', 'a', 'c']:\n    try:\n        with db:\n            db.execute('insert into k values (?)', (name,))\n    except sqlite3.IntegrityError:\n        print('dup', name)\nprint(db.execute('select name from k').fetchall())\n```",
+      "answerKey": null,
+      "hints": [
+        "A block that raises is rolled back and the exception goes on to the `except`; the loop then carries on with the next name."
+      ],
+      "difficulty": 5
     },
     {
       "id": "py-s1-exceptions-a",
@@ -12818,8 +12875,7 @@
     {
       "id": "py-s2-humanize-q1",
       "conceptIds": [
-        "py-variables",
-        "py-formatting"
+        "py-variables"
       ],
       "stage": 2,
       "type": "short_answer",
@@ -12901,7 +12957,7 @@
     {
       "id": "py-s2-humanize-q4",
       "conceptIds": [
-        "py-formatting",
+        "py-variables",
         "py-dict-set"
       ],
       "stage": 2,
@@ -13384,8 +13440,7 @@
     {
       "id": "py-s2-slug-q4",
       "conceptIds": [
-        "py-strings",
-        "py-formatting"
+        "py-strings"
       ],
       "stage": 2,
       "type": "click_line",
@@ -13695,7 +13750,7 @@
         "file": "jinjalite/render.py",
         "range": [
           56,
-          56
+          57
         ]
       },
       "hints": [
@@ -14355,7 +14410,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "Run `main.py` with its run arguments. List, once each and in the order each first starts, the functions defined in the `parser.py` and `actions.py` modules of `miniargs` that start before the first option of the command line has been applied to the namespace, counting the function that applies it.",
+      "prompt": "Run `main.py` with its run arguments. List, once each and in the order each first starts, the functions defined in the `parser.py` and `actions.py` modules of `miniargs` that start before the first option of the command line has been applied to the namespace, counting the function that finally changes the namespace.",
       "codeRef": {
         "repoId": "py-s3-miniargs",
         "file": "main.py"
@@ -14413,6 +14468,10 @@
           {
             "file": "miniargs/actions.py",
             "name": "wrapper"
+          },
+          {
+            "file": "miniargs/actions.py",
+            "name": "count"
           }
         ]
       },
@@ -14489,7 +14548,7 @@
       },
       "choices": [
         "A clause `except ArgumentError` also catches an `UnknownCommand`.",
-        "The conversion error is raised `from None`, so its `__suppress_context__` is true and the original `ValueError` is not shown.",
+        "The conversion error is raised `from None`, so the original `ValueError` is hidden from the traceback and its `__cause__` is `None`.",
         "`Namespace() == 3` is false and does not raise, because `__eq__` returns `NotImplemented` for other types.",
         "Parsing an empty list with a parser that has subcommands returns an empty `Namespace`.",
         "`-5` after a subcommand is rejected as an unknown option."
@@ -14848,7 +14907,7 @@
       "art": "nesting-butler",
       "title": "The Layer That Cleared the Wrong Cache",
       "text": "We put a second memoizing layer, with its own cache, in front of a function that already has one: `inner = cached(inner_cache, info=True)(square)` and then `outer = cached(outer_cache, info=True)(inner)`. Calls work, the results are right, and `outer_cache` really does fill up. But the outer layer reports on and clears the wrong cache: `outer.cache` is `inner_cache`, `outer.cache_info()` shows the inner layer's counts (0 hits, 2 misses) instead of its own (1 hit, 2 misses), and `outer.cache_clear()` empties `inner_cache` and resets the inner counters while `outer_cache` keeps both of its entries. The driver builds both layers, calls `outer` with 3, 3 and 4, clears the outer layer, and prints each value worked out by hand beside what the library reports.",
-      "tracePrompt": "Start at the driver's main function: follow how both layers are built, then the first call through the outer layer, and end at the driver's function that does the real computation. Name each function once, in the order the path first enters it. Functions defined inside other functions cannot be named; skip them. Leave out the cache classes' own methods (constructors, item lookup and storage, `__missing__`, sizes), the key's hash, and the standard library.",
+      "tracePrompt": "Start at the driver's main function: follow how both layers are built, then the first call through the outer layer, and end at the driver's function that does the real computation. Name each function once, in the order the path first enters it. Functions defined inside other functions cannot be named; skip them. Leave out the cache classes' own methods (constructors, item lookup and storage, `__missing__`, sizes), the hash method of the key tuple class, and the standard library.",
       "hints": [
         "The results are right and the outer cache fills up, so the call path works. What is wrong is the attributes: compare `outer.cache_info` with `inner.cache_info` (is it the same function object?) and ask when each was attached.",
         "Follow how the decorator builds one layer: a helper creates the wrapper function together with its `cache_info` and `cache_clear` closures, then more attributes are set, and the layer is finished by a standard-library call that makes the wrapper look like the function it wraps. Read the documentation of that call: what does it copy?",

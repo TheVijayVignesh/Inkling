@@ -31,7 +31,7 @@ export const sources = {
     pydoc('reference/compound_stmts.html#the-with-statement', 'Reference: the with statement'),
     pydoc('reference/datamodel.html#with-statement-context-managers', 'Data model: with statement context managers'),
     pydoc('library/contextlib.html', 'contextlib'),
-    pydoc('library/stdtypes.html#context-manager-types', 'Context manager types'),
+    pydoc('library/sqlite3.html#how-to-use-the-connection-context-manager', 'sqlite3: the connection as a context manager'),
   ],
   'py-exceptions': [
     pydoc('tutorial/errors.html', 'Tutorial: errors and exceptions'),
@@ -328,6 +328,21 @@ class R:
 
 with R(1), R(2):
     print('body')
+`);
+const cmSqlite = c(`
+import sqlite3
+
+db = sqlite3.connect(':memory:')
+db.execute('create table t (n integer unique)')
+with db:
+    db.execute('insert into t values (?)', (1,))
+try:
+    with db:
+        db.execute('insert into t values (?)', (2,))
+        db.execute('insert into t values (?)', (1,))
+except sqlite3.IntegrityError:
+    print('rolled back')
+print(db.execute('select n from t').fetchall())
 `);
 const cmGotcha = c(`
 class Swallow:
@@ -833,6 +848,12 @@ print(list(islice(chain('ab', 'cd'), 1, 3)))
       cmNested,
       'in 1\nin 2\nbody\nout 2\nout 1',
     ),
+    explain(
+      'A connection as a manager: sqlite3',
+      'Some managers do not close what they manage. A `sqlite3` connection used in `with` is a transaction: the changes of the block are committed when it ends normally and rolled back when it raises, and the connection stays open. `execute` runs one line of SQL, and each `?` in it is a placeholder filled from the tuple that follows, never pasted into the text. The first block stores 1. In the second, 2 is stored and then a second 1 breaks the `unique` rule, so `IntegrityError` is raised, the 2 is undone, and the table still holds only `[(1,)]`: `fetchall()` returns the rows as a list of tuples. The program shows `rolled back` and then that list.',
+      cmSqlite,
+      'rolled back\n[(1,)]',
+    ),
     watch('Run it. Each `step` prints its start, yields while the block runs and prints its end; the inner one finishes first. This version has no `try`/`finally`, so if the block raised, the `end` line would never show. Add them and predict what changes.'),
     gotcha(
       'An `__exit__` that returns `True` swallows every exception, including real bugs, and the program goes on as if nothing happened. The division by zero here vanishes: the output is only `still running`. Return a true value only for exceptions you mean to handle, and let `None` through for the rest. An `__exit__` that ends without a `return` returns `None`, which is safe.',
@@ -843,6 +864,7 @@ print(list(islice(chain('ab', 'cd'), 1, 3)))
       '`with` runs `__enter__`, your block, then `__exit__`, however the block ends. `as` gets what `__enter__` returned.',
       'A true value from `__exit__` suppresses the exception; `None` lets it through. `@contextmanager` builds a manager from a generator with one `yield`; wrap it in `try`/`finally`.',
       'Managers exit in reverse order. Use `suppress`, `ExitStack` and `with open(...)` instead of `__del__` for cleanup.',
+      'A `sqlite3` connection in `with` commits on success and rolls back on an exception; it does not close the connection.',
     ),
   ],
   'py-exceptions': [

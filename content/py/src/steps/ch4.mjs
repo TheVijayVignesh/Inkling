@@ -71,11 +71,11 @@ export const ffSnippet = L('import json', 'from pathlib import Path', "p = Path(
 
 // ---------------------------------------------------------------- py-regex
 const reMatch = L('import re', "text = 'order 66 and order 7'", "print(re.match(r'\\d+', text))", "m = re.search(r'\\d+', text)", 'print(m.group(), m.span())', "print(bool(re.fullmatch(r'order \\d+', 'order 66')))", "print(bool(re.match(r'\\d+$', '66\\n')), bool(re.fullmatch(r'\\d+', '66\\n')))");
-const reRaw = L('import re', "print(len('\\n'), len(r'\\n'))", "print(re.findall(r'[a-z]+\\d?', 'ab1 cd e5'))", "print(re.findall(r'\\bcat\\b', 'cat concat cat.'))");
+const reRaw = L('import re', "print(len('\\n'), len(r'\\n'))", "print(re.findall(r'[a-z]+\\d?', 'ab1 cd e5'))", "print(re.findall(r'\\bcat\\b', 'cat concat cat.'))", "print(re.findall(r'[^\\S\\n]+', 'a \\t b\\nc'))");
 const reGroups = L('import re', "m = re.search(r'(\\d{4})-(\\d{2})-(?P<day>\\d{2})', 'on 2026-10-27!')", "print(m.group(0), m.group(1), m.group('day'), m.groups())", "print(m.groupdict(), m.start('day'))");
 const reFind = L('import re', "s = 'a1 b22 c333'", "print(re.findall(r'[a-z](\\d+)', s))", "print([(m.start(), m.group()) for m in re.finditer(r'\\d+', s)])", "print(re.sub(r'\\d+', lambda m: str(len(m.group())), s))", "print(re.sub(r'(\\w)(\\d+)', r'\\2\\1', s))");
-const reLazy = L('import re', "html = '<b>one</b><b>two</b>'", "print(re.findall(r'<b>(.*)</b>', html))", "print(re.findall(r'<b>(.*?)</b>', html))", "print(re.findall(r'^\\w+', 'Hi\\nyou', re.M), re.search('HI', 'hi', re.I) is not None)", "pat = re.compile(r'(\\d+)  # digits', re.X)", "print(pat.findall('a12 b3'))");
-const reLook = L('import re', "print(re.findall(r'\\w+(?=,)', 'a,bb,c'))", "print(re.findall(r'(?<=\\$)\\d+', 'cost $15 or 20'))", "print(re.sub(r'\\s+', ' ', 'a   b \\n c'))");
+const reLazy = L('import re', "html = '<b>one</b><b>two</b>'", "print(re.findall(r'<b>(.*)</b>', html))", "print(re.findall(r'<b>(.*?)</b>', html))", "print(re.findall(r'^\\w+', 'Hi\\nyou', re.M), re.search('HI', 'hi', re.I) is not None)", "pat = re.compile(r'(\\d+)  # digits', re.X)", "print(pat.findall('a12 b3'))", "print(pat.match('a12 b3', 1).span())");
+const reLook = L('import re', "print(re.findall(r'\\w+(?=,)', 'a,bb,c'))", "print(re.findall(r'(?<=\\$)\\d+', 'cost $15 or 20'))", "print(re.sub(r'\\s+', ' ', 'a   b \\n c'))", "print(re.sub(r'(?<=[a-z])(?=[A-Z])', '_', 'fooBarBaz'))", "print(re.findall(r'\\b(?!cat)\\w+', 'cat dog'))");
 export const reSnippet = L('import re', "line = 'GET /users/42 HTTP/1.1'", "m = re.match(r'(?P<verb>[A-Z]+) (?P<path>\\S+)', line)", "print(m['verb'], m['path'])", "print(re.findall(r'\\d+', m['path']))");
 
 
@@ -105,7 +105,7 @@ export const coSnippet = L('from collections import Counter, deque', "words = 't
 // ---------------------------------------------------------------- py-typing
 const tyHints = L("name: str = 'Ada'", 'ids: list[int] = [1, 2]', 'lookup: dict[str, int] = {}', 'maybe: int | None = None', '', 'def greet(who: str, times: int = 1) -> str:', '    return who * times', '', 'print(greet.__annotations__)', "print(greet('ab', 2))");
 const tyUnion = L('from collections.abc import Callable', '', 'def apply(f: Callable[[int], str], n: int) -> str:', '    return f(n)', '', 'def label(x: int | None) -> str:', '    if x is None:', "        return 'none'", '    return str(x + 1)', '', 'print(apply(str, 4), label(None), label(1))');
-const tyGeneric = L('def first[T](items: list[T]) -> T:', '    return items[0]', '', 'type Pair[A] = tuple[A, A]', 'p: Pair[int] = (1, 2)', "print(first(['a', 'b']), first([3]), p, type(Pair).__name__)");
+const tyGeneric = L('from typing import Annotated, get_args, get_origin, get_type_hints', '', 'def first[T](items: list[T]) -> T:', '    return items[0]', '', 'type Pair[A] = tuple[A, A]', 'p: Pair[int] = (1, 2)', "print(first(['a', 'b']), first([3]), p, type(Pair).__name__)", "Height = Annotated[int, 'cm']", '', 'def grow(h: Height): ...', 'print(get_origin(list[int]), get_args(Height))', 'print(get_type_hints(grow), get_type_hints(grow, include_extras=True))');
 const tyProto = L('from typing import Protocol', '', 'class Speaker(Protocol):', '    def speak(self) -> str: ...', '', 'class Dog:', '    def speak(self) -> str:', "        return 'woof'", '', 'def talk(s: Speaker) -> str:', '    return s.speak()', '', 'print(talk(Dog()))');
 const tyTD = L('from typing import Literal, Self, TypedDict', 'class Movie(TypedDict):', '    title: str', '    year: int', 'class Box:', '    def __init__(self) -> None:', '        self.n = 0', '    def inc(self) -> Self:', '        self.n += 1', '        return self', "m: Movie = {'title': 'Alien', 'year': 1979}", "mode: Literal['r', 'w'] = 'x'", 'print(m[\'year\'], Box().inc().inc().n, mode)');
 const tyLazy = L('from annotationlib import Format, get_annotations', 'def g(a: Later) -> None:', '    pass', "print('defined')", 'try:', '    g.__annotations__', 'except NameError:', "    print('NameError')", 'print(get_annotations(g, format=Format.STRING))', 'class Later:', '    pass', 'print(g.__annotations__)');
@@ -139,7 +139,7 @@ export default {
     ),
     explain(
       'A package is a folder with an __init__.py',
-      'A folder of modules is a package when it holds `__init__.py`, which runs when the package is imported. Inside a package a dot means "this package": `from .core import area` in `shapes/__init__.py` loads `shapes/core.py`. `__all__` lists the names `from shapes import *` brings in. Here `shapes/core.py` defines `area` and `perimeter`; `__init__.py` re-exports only `area`, so `shapes.area` works while `perimeter` is imported from `shapes.core` by its dotted name. A folder without `__init__.py` can still be imported (a namespace package), but write the file. The program shows `12 14` and `shapes`.',
+      'A folder of modules is a package when it holds `__init__.py`, which runs when the package is imported. Inside a package a dot means "this package": `from .core import area` in `shapes/__init__.py` loads `shapes/core.py`. `__all__` lists the names `from shapes import *` brings in. Here `__init__.py` re-exports only `area`, so `shapes.area` works while `perimeter` is imported from `shapes.core` by its dotted name. A folder without `__init__.py` can still be imported (a namespace package), but write the file. To read an unfamiliar package, start with its `__init__.py` and its tests, then follow the imports from the entry file. The program shows `12 14` and `shapes`.',
       moPkg,
       { files: moPkgFiles, output: '12 14\nshapes' },
     ),
@@ -250,9 +250,9 @@ export default {
     ),
     explain(
       'Raw strings, classes and word boundaries',
-      'Write a pattern as a raw string, `r"..."`, so Python leaves backslashes alone: `len("\\n")` is 1 but `len(r"\\n")` is 2, and the regex engine reads `\\n` itself. `\\d` is a digit, `\\w` a letter, digit or underscore, `\\s` white space, `[a-z]` one character from a set, `?` makes the last item optional, `+` means one or more, and `\\b` marks a word boundary. `findall` returns every non-overlapping match. The program shows `1 2`, `[\'ab1\', \'cd\', \'e5\']` and `[\'cat\', \'cat\']`.',
+      'Write a pattern as a raw string, `r"..."`, so Python leaves backslashes alone: `len("\\n")` is 1 but `len(r"\\n")` is 2, and the regex engine reads `\\n` itself. `\\d` is a digit, `\\w` a letter, digit or underscore, `\\s` white space, `\\S` anything that is not white space, `[a-z]` one character from a set, `[^a-z]` one character not in it, `?` makes the last item optional, `+` means one or more, and `\\b` marks a word boundary. Sets can nest these: `[^\\S\\n]` is white space that is not a line break. `findall` returns every non-overlapping match. The program shows `1 2`, `[\'ab1\', \'cd\', \'e5\']`, `[\'cat\', \'cat\']` and a list holding one run of a space, a tab and a space.',
       reRaw,
-      "1 2\n['ab1', 'cd', 'e5']\n['cat', 'cat']",
+      "1 2\n['ab1', 'cd', 'e5']\n['cat', 'cat']\n[' \\t ']",
     ),
     explain(
       'Groups and named groups',
@@ -268,22 +268,23 @@ export default {
     ),
     explain(
       'Greedy or lazy, and flags',
-      '`*`, `+` and `?` are greedy: they take as much as they can and give back only when the rest fails. `.*` between two tags therefore runs to the last closing tag. Add `?` (`.*?`) to take as little as possible. Flags change the whole pattern: `re.I` ignores case, `re.M` lets `^` match at each line start, `re.X` (verbose) ignores spaces and allows `#` comments. `re.compile(pattern, flags)` builds a pattern once for reuse. The program shows `[\'one</b><b>two\']` for the greedy pattern, `[\'one\', \'two\']` for the lazy one, `[\'Hi\', \'you\'] True`, then `[\'12\', \'3\']`.',
+      '`*`, `+` and `?` are greedy: they take as much as they can and give back only when the rest fails. `.*` between two tags therefore runs to the last closing tag. Add `?` (`.*?`) to take as little as possible. Flags change the whole pattern: `re.I` ignores case, `re.M` lets `^` match at each line start, `re.X` (verbose) ignores spaces and allows `#` comments. `re.compile(pattern, flags)` builds a pattern once for reuse, and its `match(text, 1)` starts trying at index 1 instead of at the start. The program shows `[\'one</b><b>two\']` for the greedy pattern, `[\'one\', \'two\']` for the lazy one, `[\'Hi\', \'you\'] True`, then `[\'12\', \'3\']` and the span `(1, 3)`.',
       reLazy,
-      "['one</b><b>two']\n['one', 'two']\n['Hi', 'you'] True\n['12', '3']",
+      "['one</b><b>two']\n['one', 'two']\n['Hi', 'you'] True\n['12', '3']\n(1, 3)",
     ),
     watch('Run it and change `.*?` to `[^<]*`. This says "any characters except `<`", which cannot run past the end of a tag, and it also gives `[\'one\', \'two\']`. Often a character class that excludes the end is clearer than a lazy dot.'),
     explain(
       'Lookaround and tidying space',
-      'A lookahead `(?=,)` requires what follows without using it up: `\\w+(?=,)` finds the words that are followed by a comma, and the comma stays out of the match. A lookbehind `(?<=\\$)` requires what comes before; it must have a fixed width. `\\s+` with `sub` collapses runs of white space, a common tidy-up. The program shows `[\'a\', \'bb\']`, then `[\'15\']`, then `a b c`.',
+      'A lookahead `(?=,)` requires what follows without using it up: `\\w+(?=,)` finds the words that are followed by a comma, and the comma stays out of the match. A lookbehind `(?<=\\$)` requires what comes before; it must have a fixed width. `(?!...)` and `(?<!...)` are the negative forms: that text must not be there. A pattern made only of lookarounds matches a position, not text, so `sub` inserts its replacement there. `\\s+` with `sub` collapses runs of white space. The program shows `[\'a\', \'bb\']`, then `[\'15\']`, then `a b c`, then `foo_Bar_Baz`, then `[\'dog\']`.',
       reLook,
-      "['a', 'bb']\n['15']\na b c",
+      "['a', 'bb']\n['15']\na b c\nfoo_Bar_Baz\n['dog']",
     ),
     gotcha('A regex engine that backtracks can take exponential time. A pattern such as `(a+)+$` tried on thirty `a` characters followed by `b` makes the engine try an enormous number of ways to split the `a` characters before it fails. Nested quantifiers on input you do not control can hang a program. Keep patterns simple, limit repeats, and for markup such as HTML use a parser instead of a regex.'),
     recap(
       '`match` anchors at the start, `search` looks anywhere, `fullmatch` needs the whole text; all give `None` when nothing matches.',
       'Write patterns as raw strings. Groups capture; `(?P<name>...)` names them. `findall` returns strings, `finditer` match objects with positions, `sub` can take a function.',
       '`*`, `+` are greedy; `?` after them is lazy. Nested quantifiers can backtrack for a very long time.',
+      '`\\S` is anything but white space and `[^...]` negates a set. A pattern of lookarounds alone matches a position, and `sub` can insert there.',
     ),
   ],
   'py-datetime': [
@@ -410,10 +411,10 @@ export default {
       '4 none 2',
     ),
     explain(
-      'Generics: def f[T] and type (3.12)',
-      'A generic function works for many types and keeps track of them. Since Python 3.12 you declare the type parameter in square brackets: `def first[T](items: list[T]) -> T` says the result has the type of the list\'s items. The `type` statement creates a named alias: `type Pair[A] = tuple[A, A]`. Before 3.12 the same needed `TypeVar` and `TypeAlias`. The program shows `a 3 (1, 2) TypeAliasType`.',
+      'Generics (3.12), and taking a hint apart',
+      'A generic function works for many types and keeps track of them: since Python 3.12 the type parameter goes in square brackets, so `def first[T](items: list[T]) -> T` says the result has the type of the items. The `type` statement names an alias, `type Pair[A] = tuple[A, A]`; before 3.12 this needed `TypeVar` and `TypeAlias`. A hint is also an object a program can read: `get_origin(list[int])` is `list`, and `get_args(Height)` is the type followed by any extras. `Annotated[int, \'cm\']` attaches extra data to a type for tools such as validators; `get_type_hints` drops it unless you pass `include_extras=True`. The first line shows `a 3 (1, 2) TypeAliasType`.',
       tyGeneric,
-      'a 3 (1, 2) TypeAliasType',
+      "a 3 (1, 2) TypeAliasType\n<class 'list'> (<class 'int'>, 'cm')\n{'h': <class 'int'>} {'h': typing.Annotated[int, 'cm']}",
     ),
     explain(
       'Protocol: matching by shape',
@@ -443,6 +444,7 @@ export default {
       'Hints state intent: `x: int`, `list[int]`, `int | None`, `Callable[[int], str]`. Python stores them in `__annotations__` and does not enforce them; a checker reads them.',
       '`def f[T]` and `type X = …` are 3.12 syntax. `Protocol` matches by methods, `TypedDict` types dict keys, `Literal` limits values, `Self` types a returned `self`.',
       'From 3.14, annotations are evaluated lazily, so forward references need no quotes; `typing.get_type_hints` and `annotationlib.get_annotations` read them. `X | None` does not make an argument optional.',
+      '`Annotated[T, extra]` carries extra data for tools; `get_origin` and `get_args` take a hint apart, and `get_type_hints(..., include_extras=True)` keeps the extras.',
     ),
   ],
 };

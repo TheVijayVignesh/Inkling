@@ -107,7 +107,7 @@ const stJoin = L('nums = [3, 5, 8]', "print(', '.join(nums))");
 export const strSnippet = L("raw = '  Ada Lovelace, 1815  '", "name, _, year = raw.strip().partition(', ')", 'print(name.upper(), year)', 'print(name.split())');
 
 // ---------------------------------------------------------------- py-formatting
-const fmSpec = L('price, qty = 4.5, 12', "print(f'{price:.2f}|{qty:>6}|{qty:<6}|{qty:^6}|')", "print(f'{qty:06}|{1234567:,}|{0.256:.1%}|{255:#x}|{255:b}')", "print('{:>5}'.format(7), '%05.1f' % 3.14159)");
+const fmSpec = L('price, qty = 4.5, 12', "print(f'{price:.2f}|{qty:>6}|{qty:<6}|{qty:^6}|')", "print(f'{qty:06}|{1234567:,}|{0.256:.1%}|{255:#x}|{255:b}')", "print('{:>5}'.format(7), '%05.1f' % 3.14159)", 'digits = 3', "print(f'{price:.{digits}f}')");
 const fmRepr = L("name = 'Ada'", "print(f'{name} {name!r} {name=}')", "print(repr('a\\nb'), len('a\\nb'))", "d = {'k': 1}", 'print(f"value: {d["k"]}")');
 const fmTemplate = L("name = 'Ada'", "t = t'Hello {name}'", 'print(type(t).__name__)', 'print(t.strings, t.values)');
 const fmBytes = L("text = 'café'", "data = text.encode('utf-8')", 'print(len(text), len(data), data)', 'print(data[0], data[3], data[:2])', "print(data.decode('utf-8') == text)");
@@ -392,9 +392,9 @@ export default {
     guess('Formatting numbers inside text. What does this program show?', L("print(f'{3.14159:.2f} {42:>5} {0.5:.0%}')"), ['3.14    42 50%', '3.14159 42 0.5', '3.14 42 50'], 0, 'After the colon comes a format: `.2f` keeps two decimals, `>5` right-aligns in a field five wide, and `.0%` multiplies by 100 and adds a percent sign with no decimals.', '3.14    42 50%'),
     explain(
       'The format mini-language',
-      'In an f-string, a colon after the value starts a format specification. Its parts come in this order: an optional fill and alignment (`<` left, `>` right, `^` centre), a sign, `#` for a prefix, `0` to pad with zeros, a width, `,` for thousands separators, `.precision`, and a type. Types: `f` fixed decimals, `%` percent, `x` hex, `b` binary, `d` whole number. Text aligns left and numbers right by default. The first line shows 4.50, then 12 right-aligned, left-aligned and centred in fields six wide; the second shows `000012|1,234,567|25.6%|0xff|11111111`. Older code writes `\'{:>5}\'.format(7)`, with the same specifications, or `\'%05.1f\' % 3.14159`; you will read both.',
+      'In an f-string, a colon after the value starts a format specification. Its parts come in this order: an optional fill and alignment (`<` left, `>` right, `^` centre), a sign, `#` for a prefix, `0` to pad with zeros, a width, `,` for thousands, `.precision`, and a type. Types: `f` fixed decimals, `%` percent, `x` hex, `b` binary, `d` integer. Text aligns left, numbers right. A width or precision can be a field of its own: with `digits = 3`, `{price:.{digits}f}` gives 4.500. Line 1 shows 4.50, then 12 right-aligned, left-aligned and centred in six columns; line 2 shows `000012|1,234,567|25.6%|0xff|11111111`. Older code writes `\'{:>5}\'.format(7)` or `\'%05.1f\' % 3.14159`; you will read both.',
       fmSpec,
-      '4.50|    12|12    |  12  |\n000012|1,234,567|25.6%|0xff|11111111\n    7 003.1',
+      '4.50|    12|12    |  12  |\n000012|1,234,567|25.6%|0xff|11111111\n    7 003.1\n4.500',
     ),
     explain(
       '!r, = and str versus repr',

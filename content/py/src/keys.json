@@ -109,6 +109,10 @@
       "code": "a1034de04c39",
       "output": "start ab\nstart xyz\n5\nend xyz\nend ab\n"
     },
+    "py-s1-context-managers-h": {
+      "code": "5952a382c819",
+      "output": "dup a\n[('a',), ('b',), ('c',)]\n"
+    },
     "py-s1-dataclasses-enum-a": {
       "code": "56c40e22aa2b",
       "output": "V(x=1, y=5) True False\n"
@@ -160,6 +164,10 @@
     "py-s1-decorators-g": {
       "code": "3b878a78d196",
       "output": "(6, 1) (7, 2) add\n"
+    },
+    "py-s1-decorators-h": {
+      "code": "ee599d14d2af",
+      "output": "base 2 l base\n"
     },
     "py-s1-dict-set-a": {
       "code": "bcbaf4a45516",

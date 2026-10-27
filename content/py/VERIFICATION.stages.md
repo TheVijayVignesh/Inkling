@@ -58,7 +58,7 @@ Execution engine: pyodide@314.0.7 (CPython 3.14.2) (the learner's runtime).
 | `py-s3-mdlite-q5` | short_answer | execution | 1 check(s) pass |
 | `py-s3-mdlite-q6` | free_text | rubric evidence | 5 points, each cited |
 | `py-s3-miniargs` | repo | execution (Pyodide) | runs main.py -vv --tag a --tag=b --name ada sum 3 -4 to exit 0 |
-| `py-s3-miniargs-q1` | ordered_trace | execution | steps follow the probed run (102 marks) |
+| `py-s3-miniargs-q1` | ordered_trace | execution | steps follow the probed run (104 marks) |
 | `py-s3-miniargs-q2` | click_line | execution | symptom reproduced; fixing miniargs/parser.py:27 removes it |
 | `py-s3-miniargs-q3` | mcq | execution | 2 check(s) pass |
 | `py-s3-miniargs-q4` | multi_select | execution | 5 check(s) pass |

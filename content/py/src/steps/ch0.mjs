@@ -71,7 +71,7 @@ const varBox = L('age = 30', 'age = age + 1', "print('age:', age)");
 const varTypes = L('items = 3', 'price = 2.5', "name = 'tea'", 'print(type(items), type(price), type(name))', 'print(isinstance(items, int), isinstance(price, int))');
 const varOps = L('print(7 + 2, 7 - 2, 7 * 2)', 'print(7 / 2)', 'print(7 // 2, 7 % 2)', 'print(2 ** 10)', 'print(6 / 3)');
 const varRound = L('print(-7 // 2, -7 % 2)', 'print(int(-2.7), int(2.7))', 'print(round(2.5), round(3.5), round(2.567, 2))', 'print(divmod(17, 5), abs(-3))');
-const varBig = L('print(2 ** 100)', 'print(10 ** 20 + 1)', 'print(0.1 + 0.2)', 'print(0.1 + 0.2 == 0.3)', 'import math', 'print(math.isclose(0.1 + 0.2, 0.3))');
+const varBig = L('print(2 ** 100)', 'print(10 ** 20 + 1)', 'print(0.1 + 0.2)', 'print(0.1 + 0.2 == 0.3)', 'import math', 'print(math.isclose(0.1 + 0.2, 0.3))', "print(1e3, float('1e3'), 2.5e-3)");
 const varBool = L('import math', 'print(True + True, isinstance(True, int))', 'print(math.floor(-2.5), math.ceil(2.1))', 'print(int(-2.5), -5 // 2)');
 const varMix = L("count = '5'", 'print(count + 5)');
 export const varSnippet = L('apples = 4', 'weight = 1.5', 'total = apples * weight', "print('total weight:', total)", 'print(type(total))');
@@ -213,9 +213,9 @@ export default {
     ),
     explain(
       'Big whole numbers and inexact decimals',
-      'Whole numbers in Python have no size limit: `2 ** 100` is shown in full. Decimal numbers are different. A computer stores a float in binary, and most decimals such as 0.1 have no exact binary form, so tiny errors appear: `0.1 + 0.2` is `0.30000000000000004`, and comparing it with 0.3 with `==` gives False. Do not compare floats with `==`; ask `math.isclose(a, b)` instead, which allows a tiny difference. `import math` makes the maths tools available. Money is better kept as whole cents.',
+      'Whole numbers in Python have no size limit: `2 ** 100` is shown in full. Decimal numbers are different. A computer stores a float in binary, and most decimals such as 0.1 have no exact binary form, so tiny errors appear: `0.1 + 0.2` is `0.30000000000000004`, and comparing it with 0.3 with `==` gives False. Do not compare floats with `==`; ask `math.isclose(a, b)` instead, which allows a tiny difference. `import math` makes the maths tools available. Money is better kept as whole cents. A float can also be written with an exponent: `1e3` is 1 times 10 to the power 3, the float 1000.0, and `2.5e-3` is 0.0025. `float(\'1e3\')` reads the same kind of text.',
       varBig,
-      '1267650600228229401496703205376\n100000000000000000001\n0.30000000000000004\nFalse\nTrue',
+      '1267650600228229401496703205376\n100000000000000000001\n0.30000000000000004\nFalse\nTrue\n1000.0 1000.0 0.0025',
     ),
     explain(
       'True and False are numbers; floor and ceil',

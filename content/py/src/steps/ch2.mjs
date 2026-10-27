@@ -66,6 +66,12 @@ def greet(name, greeting='Hello'):
 print(greet('Ann'))
 print(greet('Bo', greeting='Hi'))
 print(greet(greeting='Yo', name='Cy'))
+
+def tag(label):
+    print('run', label)
+    return label
+
+print(greet(tag('Ann'), tag('Hi')))
 `);
 const arStars = c(`
 def show(*args, **options):
@@ -247,6 +253,20 @@ def add(a, b):
 
 print(add(2, 3), add.__name__)
 `);
+const dcUpdate = c(`
+from functools import update_wrapper
+
+def inner():
+    return 1
+
+def outer():
+    return 2
+
+inner.tag = 'inner'
+outer.tag = 'outer'
+update_wrapper(outer, inner)
+print(outer.tag, outer.__wrapped__ is inner, outer())
+`);
 const dcArgs = c(`
 def repeat(times):
     def decorate(f):
@@ -360,6 +380,8 @@ a, b = Cart('x'), Cart('y')
 a.items.append('tea')
 a.tax = 0.5
 print(b.items, b.tax, Cart.tax, a.tax)
+setattr(b, 'tax', 0.3)
+print(getattr(b, 'tax'), hasattr(b, 'zip'), vars(b))
 `);
 const clProp = c(`
 class Circle:
@@ -670,7 +692,7 @@ print(i, i == Item('tea', 2.5, 1), i.price * i.qty)
 print(asdict(i))
 `);
 const deFactory = c(`
-from dataclasses import dataclass, field
+from dataclasses import MISSING, dataclass, field, fields
 
 @dataclass
 class Cart:
@@ -680,6 +702,7 @@ class Cart:
 a, b = Cart('x'), Cart('y')
 a.items.append('tea')
 print(a, b)
+print([(f.name, f.default_factory is MISSING) for f in fields(Cart)])
 `);
 const deOptions = c(`
 from dataclasses import dataclass
@@ -758,9 +781,9 @@ export default {
     guess('A function gathers any number of arguments with `*nums`. What does this program show?', arGuess, ['6 0', '6, then an error on the empty call', '[1, 2, 3] []'], 0, '`*nums` gathers every extra positional argument into a tuple. With no arguments the tuple is empty, and `sum` of an empty tuple is 0.', '6 0'),
     explain(
       'Positional, keyword and default arguments',
-      'A call can pass arguments by position or by name. `greet(\'Ann\')` fills `name` by position and leaves `greeting` at its default. `greet(\'Bo\', greeting=\'Hi\')` names the second one, and keyword arguments may come in any order. They must follow the positional ones, or the call is a `SyntaxError` and nothing runs. A parameter can be filled only once: `greet(\'Ann\', name=\'Bo\')` raises `TypeError`. The program shows `Hello, Ann!`, then `Hi, Bo!`, then `Yo, Cy!`.',
+      'A call can pass arguments by position or by name. `greet(\'Ann\')` fills `name` by position and leaves `greeting` at its default. `greet(\'Bo\', greeting=\'Hi\')` names the second one, and keyword arguments may come in any order. They must follow the positional ones, or the call is a `SyntaxError` and nothing runs. A parameter can be filled only once: `greet(\'Ann\', name=\'Bo\')` raises `TypeError`. The program shows `Hello, Ann!`, then `Hi, Bo!`, then `Yo, Cy!`. Arguments are worked out from left to right before the call itself runs, and a call inside the brackets finishes first: in the last line `tag(\'Ann\')` runs, then `tag(\'Hi\')`, and only then `greet`.',
       arGreet,
-      'Hello, Ann!\nHi, Bo!\nYo, Cy!',
+      'Hello, Ann!\nHi, Bo!\nYo, Cy!\nrun Ann\nrun Hi\nHi, Ann!',
     ),
     explain(
       '*args and **kwargs',
@@ -863,6 +886,12 @@ export default {
       'call add (2, 3)\n5 add',
     ),
     explain(
+      'Attributes on functions, and update_wrapper',
+      'A function is an object, so it can carry attributes: `inner.tag = \'inner\'` stores a value on it. Decorators use this to hang extras on a wrapper, such as a `cache_clear` function. `wraps(f)` is `update_wrapper(wrapper, f)` in decorator form. It copies `__name__` and the docstring, sets `__wrapped__`, and also merges the attributes of `f` (its `__dict__`) into the wrapper, replacing wrapper attributes of the same name. So an attribute the wrapper set before the call is lost when `f` has one of that name; one set after the call stays. The program shows `inner True 2`: the call still runs the wrapper\'s own code.',
+      dcUpdate,
+      'inner True 2',
+    ),
+    explain(
       'Decorators that take arguments',
       '`@repeat(2)` first calls `repeat(2)`, and the result, a function waiting for the function to wrap, is then applied as the decorator. That makes three layers: the outer takes the settings, the middle takes the function, the inner is the wrapper that runs on each call. Forgetting a layer is the usual mistake: `@repeat` without parentheses would pass `say` in as `times`. The program shows `hey` twice.',
       dcArgs,
@@ -890,6 +919,7 @@ export default {
       '`@d` above `def f` means `f = d(f)`, run once when the `def` is executed. The decorator returns the function that replaces `f`.',
       'Write wrappers as `(*args, **kwargs)`, return the original\'s result and use `@wraps(f)`. A decorator with settings has an extra outer layer: `@d(3)` is `d(3)(f)`.',
       'Stacked decorators apply from the bottom up. `partial(f, x=1)` builds a callable with some arguments fixed.',
+      '`wraps(f)` is `update_wrapper(wrapper, f)`: it copies the name and docstring and merges `f`\'s attributes into the wrapper, replacing those it set earlier.',
     ),
   ],
   'py-classes': [
@@ -908,9 +938,9 @@ export default {
     ),
     explain(
       'Class attributes and instance attributes',
-      'A name assigned in the class body belongs to the class and is shared; a name assigned on `self` belongs to one object. Looking up `b.tax` checks the object first, then the class. Assigning `a.tax = 0.5` creates a new attribute on `a` only (`del a.tax` removes it and uncovers the class value again), but `a.items.append(...)` changes the one shared list. The program shows `[\'tea\'] 0.2 0.2 0.5`: `b` sees the shared list change but not the new `tax`.',
+      'A name assigned in the class body belongs to the class and is shared; a name assigned on `self` belongs to one object. Looking up `b.tax` checks the object first, then the class. Assigning `a.tax = 0.5` creates a new attribute on `a` only (`del a.tax` removes it and uncovers the class value again), but `a.items.append(...)` changes the one shared list. The program shows `[\'tea\'] 0.2 0.2 0.5`: `b` sees the shared list change but not the new `tax`. When the name is held in a string, `getattr(b, \'tax\')` reads the attribute, `setattr(b, \'tax\', 0.3)` sets it, `hasattr(b, \'zip\')` asks whether it exists, and `vars(b)` is the object\'s own attributes as a dict.',
       clAttrs,
-      "['tea'] 0.2 0.2 0.5",
+      "['tea'] 0.2 0.2 0.5\n0.3 False {'owner': 'y', 'tax': 0.3}",
     ),
     explain(
       'property: methods that read like attributes',
@@ -1046,9 +1076,9 @@ export default {
     ),
     explain(
       'Mutable defaults need default_factory',
-      'A default of `[]` or `{}` would be one object shared by every instance, so `@dataclass` rejects it with a `ValueError` when the class is built. Write `field(default_factory=list)` instead: the factory, a function with no arguments, is called for each new instance. `field()` also takes `compare=False` and `init=False`, to leave a field out of `==` or of the constructor. The program shows `Cart(owner=\'x\', items=[\'tea\']) Cart(owner=\'y\', items=[])`.',
+      'A default of `[]` or `{}` would be one object shared by every instance, so `@dataclass` rejects it with a `ValueError` when the class is built. Write `field(default_factory=list)` instead: the factory, a function with no arguments, is called for each new instance. `field()` also takes `compare=False` and `init=False`, to leave a field out of `==` or of the constructor. `fields(Cart)` lists the fields; each has `.name`, `.default` and `.default_factory`, and `MISSING` stands for "none given". The program shows `Cart(owner=\'x\', items=[\'tea\']) Cart(owner=\'y\', items=[])`.',
       deFactory,
-      "Cart(owner='x', items=['tea']) Cart(owner='y', items=[])",
+      "Cart(owner='x', items=['tea']) Cart(owner='y', items=[])\n[('owner', True), ('items', False)]",
     ),
     explain(
       'frozen, order, slots and __post_init__',
@@ -1084,6 +1114,7 @@ export default {
       '`@dataclass` writes `__init__`, `__repr__` and `__eq__` from annotated fields. Use `field(default_factory=list)` for mutable defaults and `__post_init__` to validate.',
       'Options: `frozen` (immutable, hashable), `order`, `slots`, `kw_only`. Fields without defaults cannot follow fields with defaults, including across inheritance.',
       '`NamedTuple` is an immutable tuple record. `Enum` names fixed constants, compared by identity; `IntEnum` and `StrEnum` also act as `int` and `str`.',
+      '`fields(cls)` lists a dataclass\'s fields, each with `.name`, `.default` and `.default_factory`; `MISSING` means none was given.',
     ),
   ],
 };

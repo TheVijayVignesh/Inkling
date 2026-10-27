@@ -86,7 +86,7 @@ export default {
     {
       key: 'q4',
       type: 'click_line',
-      concepts: ['py-strings', 'py-formatting'],
+      concepts: ['py-strings'],
       file: 'main.py',
       prompt: 'The last line printed by `main.py` is `4 daies`. Click the line in the package that decides the ending for a noun like that.',
       answerKey: { file: 'slug/rules.py', range: [26, 27] },

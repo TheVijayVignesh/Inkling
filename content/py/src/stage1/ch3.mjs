@@ -410,6 +410,19 @@ def section(name):
 with section('ab') as n, section('xyz') as m:
     print(n + m)
 `), ['The value after `yield` is what `as` receives. The code after the `try` block runs when the `with` block ends, last manager first.']),
+      po('h', 5, 'A database connection is used as a manager inside a loop. What does this program show?', tight(`
+import sqlite3
+
+db = sqlite3.connect(':memory:')
+db.execute('create table k (name text unique)')
+for name in ['a', 'b', 'a', 'c']:
+    try:
+        with db:
+            db.execute('insert into k values (?)', (name,))
+    except sqlite3.IntegrityError:
+        print('dup', name)
+print(db.execute('select name from k').fetchall())
+`), ['A block that raises is rolled back and the exception goes on to the `except`; the loop then carries on with the next name.']),
     ],
   },
   // ------------------------------------------------------------ py-exceptions

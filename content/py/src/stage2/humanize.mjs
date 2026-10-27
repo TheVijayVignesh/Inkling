@@ -29,7 +29,7 @@ export default {
     {
       key: 'q1',
       type: 'short_answer',
-      concepts: ['py-variables', 'py-formatting'],
+      concepts: ['py-variables'],
       file: 'humanize/number.py',
       prompt: 'Type exactly what `naturalsize(1_048_575)` returns, one byte short of a mebibyte.',
       answerKey: { accept: ['1024.0 KiB'], match: 'exact' },
@@ -85,7 +85,7 @@ export default {
     {
       key: 'q4',
       type: 'click_line',
-      concepts: ['py-formatting', 'py-dict-set'],
+      concepts: ['py-variables', 'py-dict-set'],
       file: 'main.py',
       prompt: 'The second line of output ends `11st 12nd 13rd` where `11th 12th 13th` is expected. Click the line that makes the exception for the teens.',
       answerKey: { file: 'humanize/number.py', range: [26, 26] },

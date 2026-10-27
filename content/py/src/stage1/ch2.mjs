@@ -412,6 +412,22 @@ def add(a, b):
 inc = partial(add, 1)
 print(inc(5), inc(6), add.__name__)
 `), ['`partial(add, 1)` calls `add` (the wrapper) with 1 first. How many times has the wrapper run at each print?']),
+      po('h', 5, 'A function copies the attributes of another with `update_wrapper`. What does this program show?', tight(`
+from functools import update_wrapper
+
+def base():
+    return 'b'
+
+def layer():
+    return 'l'
+
+base.note = 'base'
+layer.note = 'layer'
+layer.extra = 1
+update_wrapper(layer, base)
+layer.extra = 2
+print(layer.note, layer.extra, layer(), layer.__name__)
+`), ['`update_wrapper` copies at the moment it is called. Which attributes does it replace, which one is set after it, and whose code does `layer()` run?']),
     ],
   },
   // ------------------------------------------------------------ py-classes
