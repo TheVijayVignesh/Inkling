@@ -657,7 +657,7 @@ class P:
 print(P(1), P(1) == P(1, 0))
 `);
 const deBasic = c(`
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
 
 @dataclass
 class Item:
@@ -667,6 +667,7 @@ class Item:
 
 i = Item('tea', 2.5)
 print(i, i == Item('tea', 2.5, 1), i.price * i.qty)
+print(asdict(i))
 `);
 const deFactory = c(`
 from dataclasses import dataclass, field
@@ -722,13 +723,14 @@ from enum import Enum, IntEnum, auto
 class Color(Enum):
     RED = auto()
     GREEN = auto()
+    CRIMSON = 1
 
 class Level(IntEnum):
     LOW = 1
     HIGH = 3
 
 print(Color.RED, Color.RED.name, Color.RED.value, Color(2), Color['RED'])
-print(list(Color), Level.HIGH > 2, Color.RED is Color(1))
+print(list(Color), Level.HIGH > 2, Color.RED is Color(1), Color.CRIMSON)
 `);
 const deGotcha = c(`
 from dataclasses import dataclass
@@ -756,7 +758,7 @@ export default {
     guess('A function gathers any number of arguments with `*nums`. What does this program show?', arGuess, ['6 0', '6, then an error on the empty call', '[1, 2, 3] []'], 0, '`*nums` gathers every extra positional argument into a tuple. With no arguments the tuple is empty, and `sum` of an empty tuple is 0.', '6 0'),
     explain(
       'Positional, keyword and default arguments',
-      'A call can pass arguments by position or by name. `greet(\'Ann\')` fills `name` by position and leaves `greeting` at its default. `greet(\'Bo\', greeting=\'Hi\')` names the second one, and keyword arguments may come in any order. They must follow the positional ones, and a parameter can be filled only once; breaking either rule raises `TypeError`. The program shows `Hello, Ann!`, then `Hi, Bo!`, then `Yo, Cy!`.',
+      'A call can pass arguments by position or by name. `greet(\'Ann\')` fills `name` by position and leaves `greeting` at its default. `greet(\'Bo\', greeting=\'Hi\')` names the second one, and keyword arguments may come in any order. They must follow the positional ones, or the call is a `SyntaxError` and nothing runs. A parameter can be filled only once: `greet(\'Ann\', name=\'Bo\')` raises `TypeError`. The program shows `Hello, Ann!`, then `Hi, Bo!`, then `Yo, Cy!`.',
       arGreet,
       'Hello, Ann!\nHi, Bo!\nYo, Cy!',
     ),
@@ -792,7 +794,7 @@ export default {
     ),
     watch('Run it. `name` takes `\'ann\'` by position, `tags` collects `\'x\'` and `\'y\'` into a tuple, `upper` can only be named because it comes after `*tags`, and `extra` collects `age=30`. The result is `(\'ANN\', (\'x\', \'y\'), {\'age\': 30})`. Remove `upper=True` and predict the first item.'),
     gotcha(
-      'A default is worked out once, when `def` runs, not at every call. Here `x` was fixed at 1, so the later `n = 2` changes nothing. With a list or dict as default, that single object is shared by every call, as Chapter 1 showed. JavaScript evaluates defaults at each call, so the habit does not carry over. The Python idiom is `None` as the default and a fresh object built inside the body.',
+      'A default is worked out once, when `def` runs, not at every call. Here `x` was fixed at 1, so the later `n = 2` changes nothing. With a list or dict as default, that single object is shared by every call, as Chapter 1 showed. JavaScript evaluates defaults at each call, so the habit does not carry over. The Python idiom is `None` as the default and a fresh object built inside the body. When `None` is itself a value callers may pass, make a private marker, `MISSING = object()`, use it as the default and test `default is MISSING`: no caller passes that object by accident.',
       arDefault,
       '1',
     ),
@@ -836,7 +838,7 @@ export default {
     ),
     watch('Run it. `nonlocal msg` lets `inner` rebind the `msg` of `outer`, so `outer()` returns `changed`. The module-level `msg` is a different variable and stays `module`. Delete the `nonlocal` line and predict what `outer()` returns.'),
     gotcha(
-      'The body of a class is not a scope that methods can see. `size` is a name in the class body, but `grow` searches its own locals, the module and the built-ins, and skips the class, so the call raises `NameError`. Reach a class attribute as `self.size` or `Box.size`. Python has no `this` that finds names for you: `self` is an ordinary parameter, written out.',
+      'The body of a class is not a scope that methods can see. `size` is a name in the class body, but `grow` searches its own locals, the module and the built-ins, and skips the class, so the call raises `NameError`. Reach a class attribute as `self.size` or `Box.size`. A comprehension in a class body has the same limit: only its first `for` iterable is looked up in the class, so `[n * size for n in range(3)]` in `Box` raises `NameError` for `size`. Python has no `this` that finds names for you: `self` is an ordinary parameter, written out.',
       scClass,
       { error: 'NameError' },
     ),
@@ -856,7 +858,7 @@ export default {
     ),
     explain(
       'Wrapping any function, and functools.wraps',
-      'A general wrapper takes `*args, **kwargs` and passes them on, so it fits any function, and on a method `self` arrives as the first item of `args`. It should return the original\'s result. A bare wrapper hides the original\'s `__name__` and docstring; `@wraps(f)` from `functools` copies them across and stores the original as `__wrapped__`. The program shows `call add (2, 3)` and then `5 add`; without `wraps` the second line would end in `wrapper`.',
+      'A general wrapper takes `*args, **kwargs` and passes them on, so it fits any function, and on a method `self` arrives as the first item of `args`. It should return the original\'s result. (`from functools import wraps` brings one name out of a module.) A bare wrapper hides the original\'s `__name__` and docstring; `@wraps(f)` from `functools` copies them across and stores the original as `__wrapped__`. The program shows `call add (2, 3)` and then `5 add`; without `wraps` the second line would end in `wrapper`.',
       dcWraps,
       'call add (2, 3)\n5 add',
     ),
@@ -906,7 +908,7 @@ export default {
     ),
     explain(
       'Class attributes and instance attributes',
-      'A name assigned in the class body belongs to the class and is shared; a name assigned on `self` belongs to one object. Looking up `b.tax` checks the object first, then the class. Assigning `a.tax = 0.5` creates a new attribute on `a` only, but `a.items.append(...)` changes the one shared list. The program shows `[\'tea\'] 0.2 0.2 0.5`: `b` sees the shared list change but not the new `tax`.',
+      'A name assigned in the class body belongs to the class and is shared; a name assigned on `self` belongs to one object. Looking up `b.tax` checks the object first, then the class. Assigning `a.tax = 0.5` creates a new attribute on `a` only (`del a.tax` removes it and uncovers the class value again), but `a.items.append(...)` changes the one shared list. The program shows `[\'tea\'] 0.2 0.2 0.5`: `b` sees the shared list change but not the new `tax`.',
       clAttrs,
       "['tea'] 0.2 0.2 0.5",
     ),
@@ -924,13 +926,13 @@ export default {
     ),
     explain(
       '__repr__ and composition',
-      '`__repr__` returns the text shown by `print()`, in lists and by the debugger; without it you get an unhelpful `<__main__.Engine object at 0x…>` with a memory address. Aim for text that looks like the code that rebuilds the object. The example also shows composition: a `Car` has an `Engine` in an attribute. Prefer "has a" to inheritance when you only need to use another object\'s behaviour. The program shows `Engine(90) [Engine(90)] 90`.',
+      '`__repr__` returns the text shown inside lists and by the debugger, and by `print()` too unless the class also defines `__str__` (next lesson); without it you get an unhelpful `<__main__.Engine object at 0x…>` with a memory address. Aim for text that looks like the code that rebuilds the object. The example also shows composition: a `Car` has an `Engine` in an attribute. Prefer "has a" to inheritance when you only need to use another object\'s behaviour. The program shows `Engine(90) [Engine(90)] 90`.',
       clRepr,
       'Engine(90) [Engine(90)] 90',
     ),
     watch('Run it. `Counter.count` is one number on the class, raised each time an object is made; `self.id` is a separate value on each object. Change `Counter.count += 1` to `self.count += 1` and predict what `Counter.count` is at the end.'),
     gotcha(
-      'Python has no access modifiers. A name with one leading underscore is internal by agreement only. A name with two leading underscores, such as `__secret`, is renamed to `_Vault__secret` inside the class so subclasses do not clash with it by accident; it is not a lock. The program shows `False 42`: the plain name is gone but the renamed one is readable. If you come from Java or C++, expect to rely on naming and review, not on the language.',
+      'Python has no access modifiers. A name with one leading underscore is internal by agreement only. A name with two leading underscores, such as `__secret`, is renamed to `_Vault__secret` inside the class so subclasses do not clash with it by accident; it is not a lock. `hasattr(v, \'__secret\')` asks whether the object has an attribute of that name. The program shows `False 42`: the plain name is gone but the renamed one is readable. If you come from Java or C++, expect to rely on naming and review, not on the language.',
       clMangle,
       'False 42',
     ),
@@ -962,7 +964,7 @@ export default {
     ),
     explain(
       'Ordering and NotImplemented',
-      'When an operator does not know the other operand\'s type, return `NotImplemented` (a special value, not an exception). Python then tries the other operand\'s reflected method and, if that also declines, falls back to identity for `==` and raises `TypeError` for `<`. That is why `Money(1) == 1` is `False`, not an error. `sorted` and `min` need only `__lt__`. The program shows `True False 1`.',
+      'When an operator does not know the other operand\'s type, return `NotImplemented` (a special value, not an exception). Python then tries the other operand\'s reflected method and, if that also declines, falls back to identity for `==` and raises `TypeError` for `<`. That is why `Money(1) == 1` is `False`, not an error. `NotImplemented` is not a truth value: testing it in an `if` raises `TypeError` in 3.14 (a warning before), so return it and never test it. `sorted` and `min` need only `__lt__`. The program shows `True False 1`.',
       duNotImpl,
       'True False 1',
     ),
@@ -1000,25 +1002,25 @@ export default {
     ),
     explain(
       'Method resolution order',
-      'With several bases, Python lists the classes once in a fixed order, the method resolution order (MRO), kept in `__mro__`: each class comes before its bases and the bases keep the order you wrote them. `super()` means "the next class after this one in the MRO of the object", not "the parent". So in `D(B, C)`, `B`\'s `super().who()` reaches `C`, not `A`. The program shows `BCA [\'D\', \'B\', \'C\', \'A\', \'object\']`. Java has single inheritance plus interfaces; Python allows mixins this way.',
+      'With several bases, Python lists the classes once in a fixed order, the method resolution order (MRO), kept in `__mro__`: each class comes before its bases and the bases keep the order you wrote them. `super()` means "the next class after this one in the MRO of the object", not "the parent". So in `D(B, C)`, `B`\'s `super().who()` reaches `C`, not `A` (`pass` is a statement that does nothing, for a body with no lines). The program shows `BCA [\'D\', \'B\', \'C\', \'A\', \'object\']`. Java has single inheritance plus interfaces; Python allows mixins this way.',
       inMro,
       "BCA ['D', 'B', 'C', 'A', 'object']",
     ),
     explain(
       'Abstract base classes',
-      'An abstract base class names methods that every subclass must supply. Inherit from `abc.ABC` and mark them with `@abstractmethod`. A class that still has an unimplemented abstract method cannot be instantiated: `Shape()` raises `TypeError`, and so does a subclass that forgot (or misspelled) the method. Older code raises `NotImplementedError` in the base method, which fails only when called; this fails at creation. The program shows `9 True`.',
+      'An abstract base class names methods that every subclass must supply. Inherit from `abc.ABC` and mark them with `@abstractmethod` (the `...` after `def area(self):` is a placeholder body, like `pass`). A class that still has an unimplemented abstract method cannot be instantiated: `Shape()` raises `TypeError`, and so does a subclass that forgot (or misspelled) the method. Older code raises `NotImplementedError` in the base method, which fails only when called; this fails at creation. The program shows `9 True`.',
       inAbc,
       '9 True',
     ),
     explain(
       'Duck typing and collections.abc',
-      'Python usually does not ask what class an object has, only whether it has the method needed: "if it walks like a duck". A function that loops over its argument works for any iterable. The module `collections.abc` names these shapes (`Iterable`, `Sized`, `Mapping`, `Sequence`), and `isinstance` against them checks which methods the class has, with no inheritance needed. The program shows `True True` and then `False True`.',
+      'Python usually does not ask what class an object has, only whether it has the method needed: "if it walks like a duck". A function that loops over its argument works for any iterable. The module `collections.abc` names these shapes. For one-method shapes such as `Iterable` and `Sized`, `isinstance` only checks that the class has the method, with no inheritance needed. `Sequence` and `Mapping` ask for more, so a class must inherit from them or be registered with `Sequence.register(cls)`. The program shows `True True` and then `False True`.',
       inDuck,
       'True True\nFalse True',
     ),
     explain(
       'Protocol: duck typing for type checkers',
-      'A `typing.Protocol` class describes the methods an object must have. A type checker such as mypy accepts any class with those methods, whether or not it inherits from the protocol. Python itself ignores annotations when it runs. `isinstance` with a protocol is refused unless the protocol is marked `@runtime_checkable`, and even then it only checks that the names exist, not their signatures. The program shows `True` and then `closed`.',
+      'A `typing.Protocol` class describes the methods an object must have. A type checker such as mypy accepts any class with those methods, whether or not it inherits from the protocol. Python itself ignores annotations when it runs. `isinstance` with a protocol is refused unless the protocol is marked `@runtime_checkable`, and even then it only checks that the names exist, not their signatures. A protocol class only describes: `Closeable()` itself raises `TypeError`. The program shows `True` and then `closed`.',
       inProto,
       'True\nclosed',
     ),
@@ -1038,9 +1040,9 @@ export default {
     guess('A dataclass declares its fields as annotations. What does this program show?', deGuess, ['P(x=1, y=0) True', 'An object address and False', 'P(1) True'], 0, '`@dataclass` writes `__init__`, `__repr__` and `__eq__` from the annotated fields, in order. The repr names each field, and `==` compares the fields.', 'P(x=1, y=0) True'),
     explain(
       'What @dataclass writes for you',
-      'A class decorated with `@dataclass` gets `__init__`, `__repr__` and `__eq__` built from its annotated class variables, in the order written. Annotations are labels only: Python does not check that `price` is a float. A field with a default must not come before one without, or the class raises `TypeError`. This replaces the constructor boilerplate of Java classes and the plain-object habit of JavaScript. The program shows `Item(name=\'tea\', price=2.5, qty=1) True 2.5`.',
+      'A class decorated with `@dataclass` gets `__init__`, `__repr__` and `__eq__` built from its annotated class variables, in the order written. Annotations are labels only: Python does not check that `price` is a float. A field with a default must not come before one without, or the class raises `TypeError`. `asdict(obj)` turns an instance into a dict. This replaces the constructor boilerplate of Java classes and the plain-object habit of JavaScript. The program shows `Item(name=\'tea\', price=2.5, qty=1) True 2.5` and then the dict.',
       deBasic,
-      "Item(name='tea', price=2.5, qty=1) True 2.5",
+      "Item(name='tea', price=2.5, qty=1) True 2.5\n{'name': 'tea', 'price': 2.5, 'qty': 1}",
     ),
     explain(
       'Mutable defaults need default_factory',
@@ -1068,9 +1070,9 @@ export default {
     ),
     explain(
       'Enum',
-      'An `Enum` is a fixed set of named constants. `Color.RED` is a single object, so compare members with `is` or `==`; look one up by value with `Color(2)` or by name with `Color[\'RED\']`; `auto()` numbers the members from 1. Iterating the class gives the members in order. `IntEnum` members also behave as integers, which is convenient and easy to misuse. `StrEnum` (3.11) does the same for text, and `Flag` members combine with `|`. The program shows `Color.RED RED 1 Color.GREEN Color.RED` and then `[<Color.RED: 1>, <Color.GREEN: 2>] True True`.',
+      'An `Enum` is a fixed set of named constants. `Color.RED` is a single object, so compare members with `is` or `==`; look one up by value with `Color(2)` or by name with `Color[\'RED\']`; `auto()` numbers the members from 1. Iterating the class gives the members in order. A second name with an existing value, `CRIMSON = 1`, is an alias: the same member, which iteration skips. `IntEnum` members also behave as integers, which is convenient and easy to misuse. `StrEnum` (3.11) does the same for text, and `Flag` members combine with `|`. The program shows `Color.RED RED 1 Color.GREEN Color.RED` and then `[<Color.RED: 1>, <Color.GREEN: 2>] True True Color.RED`.',
       deEnum,
-      'Color.RED RED 1 Color.GREEN Color.RED\n[<Color.RED: 1>, <Color.GREEN: 2>] True True',
+      'Color.RED RED 1 Color.GREEN Color.RED\n[<Color.RED: 1>, <Color.GREEN: 2>] True True Color.RED',
     ),
     watch('Run it. `order=True` sorts by `priority` first, and `compare=False` removes `name` from every comparison. `sorted(tasks)[0]` is the lowest priority and `max(tasks)` the highest. Change `compare=False` to `compare=True` and predict whether the result changes.'),
     gotcha(

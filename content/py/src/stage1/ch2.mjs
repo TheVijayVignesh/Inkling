@@ -109,6 +109,77 @@ print(add(1), add(1, 2))
 nums = [3, 1, 2]
 print(sorted(nums, key=lambda n: -n), nums)
 `), ['When is y=base worked out?']),
+      mcq(
+        'h',
+        4,
+        'The function `pop` must return the caller\'s default when the key is missing, whatever that default is (`None`, `0`, `[]`), and raise `KeyError` only when the caller gave no default at all. Which pair of lines makes that work?',
+        [
+          '`default=None`, tested with `if default is None:`',
+          '`MISSING = object()`, `default=MISSING`, tested with `if default is MISSING:`',
+          '`default=0`, tested with `if default == 0:`',
+          '`default=[]`, tested with `if default == []:`',
+        ],
+        1,
+        ['The marker must be something no caller can pass by accident, and `is` tells objects apart.'],
+        {
+          checks: [
+            { code: c(`
+def pop(table, key, default=None):
+    if key in table:
+        return table.pop(key)
+    if default is None:
+        raise KeyError(key)
+    return default
+
+print(pop({}, 'k', None))
+`), error: 'KeyError' },
+            { code: c(`
+MISSING = object()
+
+def pop(table, key, default=MISSING):
+    if key in table:
+        return table.pop(key)
+    if default is MISSING:
+        raise KeyError(key)
+    return default
+
+print(pop({}, 'k', None), pop({}, 'k', 0), pop({}, 'k', []))
+`), output: 'None 0 []' },
+            { code: c(`
+MISSING = object()
+
+def pop(table, key, default=MISSING):
+    if key in table:
+        return table.pop(key)
+    if default is MISSING:
+        raise KeyError(key)
+    return default
+
+pop({}, 'k')
+`), error: 'KeyError' },
+            { code: c(`
+def pop(table, key, default=0):
+    if key in table:
+        return table.pop(key)
+    if default == 0:
+        raise KeyError(key)
+    return default
+
+print(pop({}, 'k', 0))
+`), error: 'KeyError' },
+            { code: c(`
+def pop(table, key, default=[]):
+    if key in table:
+        return table.pop(key)
+    if default == []:
+        raise KeyError(key)
+    return default
+
+print(pop({}, 'k', []))
+`), error: 'KeyError' },
+          ],
+        },
+      ),
     ],
   },
   // ------------------------------------------------------------ py-scope-closures
@@ -191,6 +262,23 @@ def outer():
 
 print(outer(), x)
 `), ['global x inside mid points at the module-level x, not at the x of outer.']),
+      fix(
+        'g',
+        4,
+        'This should show `[2, 3]`, but building the class raises `NameError`. Which line is wrong?',
+        c(`
+class Menu:
+    prices = {'tea': 2, 'jam': 3}
+    names = ['tea', 'jam']
+    costs = [prices[n] for n in names]
+
+print(Menu.costs)
+`),
+        [4],
+        { line: 4, text: '    costs = list(map(prices.get, names))' },
+        '[2, 3]',
+        ['Only the first `for` iterable of a comprehension is looked up in the class; the rest of it is not.'],
+      ),
     ],
   },
   // ------------------------------------------------------------ py-decorators
@@ -305,6 +393,25 @@ def go():
 
 go()
 `), ['Which decorator is applied first, and does the print run at decoration or at call time?']),
+      po('g', 4, 'A decorator keeps a count in a closure, and `partial` calls the decorated function. What does this program show?', tight(`
+from functools import partial, wraps
+
+def counted(f):
+    n = 0
+    @wraps(f)
+    def wrapper(*a, **k):
+        nonlocal n
+        n += 1
+        return f(*a, **k), n
+    return wrapper
+
+@counted
+def add(a, b):
+    return a + b
+
+inc = partial(add, 1)
+print(inc(5), inc(6), add.__name__)
+`), ['`partial(add, 1)` calls `add` (the wrapper) with 1 first. How many times has the wrapper run at each print?']),
     ],
   },
   // ------------------------------------------------------------ py-classes
@@ -352,15 +459,25 @@ a.add('x')
 b.add('y')
 print(len(a.members), len(b.members))
 `), ['How many lists exist?']),
-      sa(
-        'd',
-        2,
-        'Which decorator lets a method be read like an attribute, with no parentheses? Give its name.',
-        ['property', '@property'],
-        'text',
-        ['It is a built-in, not an import.'],
-        { checks: [{ code: 'class Sq:\n    def __init__(self, s):\n        self.s = s\n    @property\n    def area(self):\n        return self.s ** 2\n\nprint(Sq(3).area)', output: '9' }, { code: 'print("property")', output: 'property' }] },
-      ),
+      po('d', 3, 'A property setter runs on every assignment. What does this program show?', tight(`
+class Dial:
+    def __init__(self):
+        self._level = 0
+
+    @property
+    def level(self):
+        return self._level
+
+    @level.setter
+    def level(self, value):
+        self._level = max(0, min(value, 10))
+
+d = Dial()
+d.level = 15
+print(d.level)
+d.level -= 20
+print(d.level)
+`), ['`d.level -= 20` reads the property, subtracts, and assigns the result back through the setter.']),
       fb(
         'e',
         3,
@@ -490,28 +607,22 @@ print(sorted([Card(3), Card(1)])[0].rank)
         ['0 + a asks int first; int declines. Then Python tries the right-hand operand.'],
         { checks: [{ code: 'class V:\n    def __init__(self, n):\n        self.n = n\n    def __add__(self, o):\n        return V(self.n + o.n)\n    def __radd__(self, o):\n        return self if o == 0 else NotImplemented\n\nprint(sum([V(1), V(2)]).n)', output: '3' }, { code: 'print("__radd__")', output: '__radd__' }] },
       ),
-      fix(
-        'f',
-        3,
-        'This should show `Pair(4, 6)`, but it shows `None`. Which line is wrong?',
-        c(`
-class Pair:
-    def __init__(self, a, b):
-        self.a, self.b = a, b
+      po('f', 3, 'There is `__add__` but no `__iadd__`. What does this program show?', tight(`
+class Total:
+    def __init__(self, n):
+        self.n = n
 
     def __add__(self, other):
-        Pair(self.a + other.a, self.b + other.b)
+        return Total(self.n + other)
 
     def __repr__(self):
-        return f'Pair({self.a}, {self.b})'
+        return f'Total({self.n})'
 
-print(Pair(1, 2) + Pair(3, 4))
-`),
-        [6],
-        { line: 6, text: '        return Pair(self.a + other.a, self.b + other.b)' },
-        'Pair(4, 6)',
-        ['What does a function return when it has no return statement?'],
-      ),
+a = Total(1)
+b = a
+a += 5
+print(a, b, a is b)
+`), ['Without `__iadd__`, `a += 5` means `a = a + 5`: which name moves?']),
       po('g', 4, 'Python tries the right operand when the left one declines. What does this program show?', tight(`
 class Num:
     def __init__(self, v):
@@ -530,6 +641,64 @@ y = 2 + x
 z = x + 2
 print(y.v, z.v)
 `), ['int.__add__(2, x) declines because x is not a number.']),
+      mcq(
+        'h',
+        4,
+        'This class defines `__eq__` and nothing about hashing. Which addition makes `len({Tag(\'a\'), Tag(\'a\')})` equal 1?\n```python\nclass Tag:\n    def __init__(self, name):\n        self.name = name\n    def __eq__(self, other):\n        return self.name == other.name\n```',
+        [
+          'Nothing: equal objects are hashed alike automatically',
+          '`def __hash__(self): return id(self)`',
+          '`__hash__ = None`',
+          '`def __hash__(self): return hash(self.name)`',
+        ],
+        3,
+        ['Equal objects must have equal hashes, and the hash should come from the fields `__eq__` compares.'],
+        {
+          checks: [
+            { code: c(`
+class Tag:
+    def __init__(self, name):
+        self.name = name
+    def __eq__(self, other):
+        return self.name == other.name
+
+print(len({Tag('a'), Tag('a')}))
+`), error: 'TypeError' },
+            { code: c(`
+class Tag:
+    def __init__(self, name):
+        self.name = name
+    def __eq__(self, other):
+        return self.name == other.name
+    def __hash__(self):
+        return id(self)
+
+print(len({Tag('a'), Tag('a')}))
+`), output: '2' },
+            { code: c(`
+class Tag:
+    def __init__(self, name):
+        self.name = name
+    def __eq__(self, other):
+        return self.name == other.name
+    __hash__ = None
+
+print(len({Tag('a'), Tag('a')}))
+`), error: 'TypeError' },
+            { code: c(`
+class Tag:
+    def __init__(self, name):
+        self.name = name
+    def __eq__(self, other):
+        return self.name == other.name
+    def __hash__(self):
+        return hash(self.name)
+
+print(len({Tag('a'), Tag('a')}))
+`), output: '1' },
+          ],
+        },
+      ),
     ],
   },
   // ------------------------------------------------------------ py-inheritance
@@ -760,6 +929,18 @@ class Mood(Enum):
 
 print(Size.M < Size.L, Size.L + 1, list(Mood), Mood.GLAD is Mood.HAPPY)
 `), ['A second name for the same value is an alias for the first member.']),
+      po('h', 4, 'A frozen dataclass cannot change, so `replace` makes a changed copy. What does this program show?', c(`
+from dataclasses import dataclass, replace
+
+@dataclass(frozen=True)
+class Cfg:
+    host: str
+    port: int = 80
+
+a = Cfg('x')
+b = replace(a, port=8080)
+print(a.port, b.port, a == b, a == replace(b, port=80))
+`), ['`replace(obj, field=value)` copies every field except the ones you name.']),
     ],
   },
 ];

@@ -17,7 +17,7 @@ export default [
       mentalModel:
         'An iterable has __iter__, which returns an iterator; an iterator has __next__, ends with StopIteration, and its __iter__ returns itself. A for loop calls iter() once and next() until StopIteration. zip, map, filter, generators and files are one-shot iterators: a second pass finds nothing, while a list gives a fresh iterator each time. next(it, default) avoids the error at the end and iter(f, stop) repeats a call until the stop value.',
       snippet: iterSnippet,
-      gotcha: 'An iterator object is always true, even when it is empty, so if it: is no test for "found something". Make a list first or use next(it, None).',
+      gotcha: 'An iterator object is true by default, even when it is empty, so if it: is no test for "found something". Make a list first or use next(it, None).',
     },
     questions: [
       po('a', 1, 'An iterator remembers where it is. What does this program show?', c(`
@@ -83,6 +83,26 @@ pairs = list(zip(it, it))
 print(pairs)
 print(next(it, 'end'))
 `), ['zip asks its first argument for an item, then its second, round and round.']),
+      po('g', 4, 'With two arguments, `iter` calls the function again and again. What does this program show?', c(`
+stack = [1, 0, 2, 3]
+print(list(iter(stack.pop, 0)), stack)
+`), ['Each call of stack.pop() removes the last item. The stop value is removed too, but not given out.']),
+      po('h', 4, 'A container can make a fresh iterator each time; an iterator hands itself back. What does this program show?', tight(`
+class Bag:
+    def __init__(self, *items):
+        self.items = items
+    def __iter__(self):
+        return iter(self.items)
+
+class Once:
+    def __init__(self, *items):
+        self.it = iter(items)
+    def __iter__(self):
+        return self.it
+
+a, b = Bag(1, 2), Once(1, 2)
+print(list(a), list(a), list(b), list(b))
+`), ['`list(x)` calls `iter(x)`. Which class returns a new iterator on each call?']),
     ],
   },
   // ------------------------------------------------------------ py-generators
@@ -174,6 +194,27 @@ g = gen()
 print(next(g))
 print(g.send('p'))
 `), ['send resumes the function and makes the yield expression equal to the value.']),
+      mcq(
+        'h',
+        4,
+        'What happens when this program runs?\n```python\ndef pairs(items):\n    it = iter(items)\n    while True:\n        yield next(it), next(it)\n\nprint(list(pairs([1, 2, 3, 4])))\n```',
+        [
+          'It shows `[(1, 2), (3, 4)]`',
+          'It shows `[(1, 2), (3, 4), (None, None)]`',
+          'It ends with an uncaught `StopIteration`',
+          'It ends with an uncaught `RuntimeError`',
+        ],
+        3,
+        ['After the second pair, `next(it)` runs out. What happens to a StopIteration that escapes the body of a generator?'],
+        { checks: [{ code: c(`
+def pairs(items):
+    it = iter(items)
+    while True:
+        yield next(it), next(it)
+
+print(list(pairs([1, 2, 3, 4])))
+`), error: 'RuntimeError' }] },
+      ),
     ],
   },
   // ------------------------------------------------------------ py-itertools-functools
@@ -260,6 +301,12 @@ def sq(n):
 print(sq(3), sq(3), sq(4), calls)
 print(sq.cache_info().hits)
 `), ['Which calls reach the function body?']),
+      po('h', 4, 'Tuple keys sort by several fields, and tuples of numbers compare numerically. What does this program show?', c(`
+rows = [('b', 2), ('a', 2), ('c', 10), ('d', 9)]
+print(sorted(rows, key=lambda r: (-r[1], r[0])))
+tags = ['v1.10', 'v1.9', 'v1.2']
+print(max(tags), max(tags, key=lambda t: tuple(map(int, t[1:].split('.')))))
+`), ['The minus sign puts the larger number first; ties fall back to the letter. `max` on plain text compares character by character.']),
     ],
   },
   // ------------------------------------------------------------ py-context-managers
@@ -272,19 +319,19 @@ print(sq.cache_info().hits)
       gotcha: 'An __exit__ that returns True swallows every exception. Return a true value only for the errors you mean to handle.',
     },
     questions: [
-      po('a', 1, 'Entering is in order; leaving is in reverse. What does this program show?', c(`
-class R:
-    def __init__(self, n):
-        self.n = n
+      po('a', 1, 'Entering is in order; leaving is in reverse; `as` gets what `__enter__` returns. What does this program show?', c(`
+class Lock:
+    def __init__(self, name):
+        self.name = name
     def __enter__(self):
-        print('in', self.n)
-        return self
+        print('take', self.name)
+        return self.name.upper()
     def __exit__(self, *exc):
-        print('out', self.n)
+        print('drop', self.name)
 
-with R('a'), R('b'):
-    print('body')
-`), ['The last manager entered is the first one left.']),
+with Lock('a') as x, Lock('b') as y:
+    print(x + y)
+`), ['The last manager entered is the first one left. `x` and `y` hold the return values of `__enter__`.']),
       mcq(
         'b',
         2,
@@ -349,6 +396,20 @@ with Log('outer'):
         raise KeyError('k')
     print('after inner')
 `), ['What does the outer manager receive when the inner one returns True?']),
+      po('g', 4, 'A generator with one `yield` becomes a manager. What does this program show?', tight(`
+from contextlib import contextmanager
+
+@contextmanager
+def section(name):
+    print('start', name)
+    try:
+        yield len(name)
+    finally:
+        print('end', name)
+
+with section('ab') as n, section('xyz') as m:
+    print(n + m)
+`), ['The value after `yield` is what `as` receives. The code after the `try` block runs when the `with` block ends, last manager first.']),
     ],
   },
   // ------------------------------------------------------------ py-exceptions
@@ -411,20 +472,20 @@ print(to_int('7'), to_int('x'))
       fix(
         'e',
         3,
-        'This should show `12 -1`, but it stops with an error instead. Which line is wrong?',
+        'This should show `41 0`, but it stops with an error instead. Which line is wrong?',
         c(`
-def parse(s):
+def read_age(text):
     try:
-        return int(s)
+        return int(text)
     except KeyError:
-        return -1
+        return 0
 
-print(parse('12'), parse('x'))
+print(read_age('41'), read_age('n/a'))
 `),
         [4],
         { line: 4, text: '    except ValueError:' },
-        '12 -1',
-        ['Which exception does int("x") raise?'],
+        '41 0',
+        ['Which exception does int("n/a") raise?'],
       ),
       po('f', 3, 'Handlers are chosen by class, and the first match wins. What does this program show?', c(`
 def get(d, k):
@@ -455,6 +516,27 @@ def outer():
 
 outer()
 `), ['A bare raise throws the same error again.']),
+      mcq(
+        'h',
+        4,
+        'What does the last line of this program do?\n```python\ne = \'old\'\ntry:\n    int(\'x\')\nexcept ValueError as e:\n    pass\nprint(e)\n```',
+        [
+          'It shows `old`',
+          'It shows the message of the `ValueError`',
+          'It raises `NameError`, because `e` was deleted when the `except` block ended',
+          'It shows `None`',
+        ],
+        2,
+        ['`as e` is cleaned up when the except block ends, even if `e` existed before.'],
+        { checks: [{ code: c(`
+e = 'old'
+try:
+    int('x')
+except ValueError as e:
+    pass
+print(e)
+`), error: 'NameError' }] },
+      ),
     ],
   },
   // ------------------------------------------------------------ py-exception-design
@@ -560,6 +642,37 @@ for v in ['1', 'z']:
     finally:
         print('next')
 `), ['What is the cause of the TypeError?']),
+      po('g', 4, 'Raising inside an `except` block without `from`. What does this program show?', c(`
+try:
+    try:
+        {}['k']
+    except KeyError:
+        raise ValueError('bad')
+except ValueError as err:
+    print(err.__cause__, type(err.__context__).__name__)
+`), ['`from` sets `__cause__`. What does Python record on its own when an error is raised while another is being handled?']),
+      mcq(
+        'h',
+        4,
+        'What do the two calls do?\n```python\ndef read(d, k):\n    try:\n        return d[k]\n    finally:\n        return \'cleanup\'\n\nprint(read({\'a\': 1}, \'a\'), read({}, \'a\'))\n```',
+        [
+          'The program shows `cleanup cleanup`; the `KeyError` is lost',
+          'The first call gives `1`; the second raises `KeyError`',
+          'The first call gives `1`; the second gives `cleanup`',
+          'Both calls give `cleanup`, and the second also raises `KeyError`',
+        ],
+        0,
+        ['A `return` in `finally` replaces whatever was in flight: a pending return value or a pending error.'],
+        { checks: [{ code: c(`
+def read(d, k):
+    try:
+        return d[k]
+    finally:
+        return 'cleanup'
+
+print(read({'a': 1}, 'a'), read({}, 'a'))
+`), output: 'cleanup cleanup', stderr: 'SyntaxWarning' }] },
+      ),
     ],
   },
   // ------------------------------------------------------------ py-match
@@ -660,6 +773,25 @@ print(parse({'op': '+', 'args': [1, 2]}))
 print(parse({'op': '-', 'args': [5]}))
 print(parse({'op': '*', 'args': [1, 2]}))
 `), ['In the second call, does the list pattern [a, b] fit [5]?']),
+      po('h', 4, 'Class patterns can use positional parts, OR, a guard and `as`. What does this program show?', tight(`
+from dataclasses import dataclass
+
+@dataclass
+class Rect:
+    w: int
+    h: int
+
+def label(s):
+    match s:
+        case Rect(0, _) | Rect(_, 0):
+            return 'empty'
+        case Rect(w, h) if w == h:
+            return f'square {w}'
+        case Rect() as r:
+            return f'{r.w}x{r.h}'
+
+print(label(Rect(0, 5)), label(Rect(3, 3)), label(Rect(2, 4)))
+`), ['Positional parts follow the dataclass field order. The first case that fits wins.']),
     ],
   },
 ];

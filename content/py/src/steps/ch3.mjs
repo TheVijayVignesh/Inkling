@@ -19,7 +19,7 @@ export const sources = {
     pydoc('tutorial/classes.html#generators', 'Tutorial: generators'),
     pydoc('reference/expressions.html#yield-expressions', 'Reference: yield expressions (send, close, yield from)'),
     pep(479, 'Change StopIteration handling inside generators'),
-    pydoc('howto/functional.html#generators', 'Functional programming HOWTO: generators'),
+    pydoc('library/stdtypes.html#generator.close', 'Generator close() (returns a value since 3.13)'),
   ],
   'py-itertools-functools': [
     pydoc('library/itertools.html', 'itertools'),
@@ -199,12 +199,14 @@ for letter, group in groupby(words, key=lambda w: w[0]):
     print(letter, list(group))
 `);
 const ifMore = c(`
-from itertools import accumulate, product, pairwise, batched
+from itertools import accumulate, product, pairwise, batched, zip_longest
 
 print(list(accumulate([1, 2, 3, 4])))
+print(list(accumulate([1, 2], initial=0)))
 print(list(product('ab', [1, 2])))
 print(list(pairwise([1, 4, 9])))
 print(list(batched('abcde', 2)))
+print(list(zip_longest('ab', [1], fillvalue='-')))
 `);
 const ifCache = c(`
 from functools import reduce, lru_cache
@@ -691,7 +693,7 @@ export default {
     ),
     watch('Run it. A file-like object is an iterator over lines: `next(f)` takes the first, the comprehension continues from the second, and a third loop finds nothing left. Add `f.seek(0)` before the last line and predict the result. In JavaScript an iterator ends with `done: true`; in Python it raises `StopIteration`, and in Java you ask `hasNext()` first.'),
     gotcha(
-      'An iterator object is always true, even when it is empty, so `if evens:` is no test for "found anything". The program shows `True []`: `bool(evens)` is `True` and the list is empty. Turn it into a list first, or ask `next(it, None)` for the first item.',
+      'An iterator object is true by default, even when it is empty, so `if evens:` is no test for "found anything". The program shows `True []`: `bool(evens)` is `True` and the list is empty. Turn it into a list first, or ask `next(it, None)` for the first item.',
       itGotcha,
       'True []',
     ),
@@ -705,7 +707,7 @@ export default {
     guess('A function with `yield` is called but not advanced. What does this program show?', geGuess, ['start, made, 0', 'made, start, 0', 'made, 0'], 1, 'Calling `count_up(2)` runs no code: it returns a generator. `made` is shown first, and the body only starts, showing `start`, when `next(g)` asks for a value.', 'made\nstart\n0'),
     explain(
       'yield makes a function a generator',
-      'A function that contains `yield` is a generator function. Calling it does not run the body; it returns a generator, an iterator. Each `next` runs the body up to the next `yield`, hands that value out, and freezes the function with all its local variables until the next request. When the body ends, the generator raises `StopIteration`. The program shows `0 1` and then `[4]`, because the third value is all that is left.',
+      'A function that contains `yield` is a generator function. Calling it does not run the body; it returns a generator, an iterator. Each `next` runs the body up to the next `yield`, hands that value out, and freezes the function with all its local variables until the next request. When the body ends, the generator raises `StopIteration`. JavaScript\'s `function*` works the same way; the difference is that a Python generator is a plain iterator, so `for`, `list` and `sum` consume it directly. The program shows `0 1` and then `[4]`, because the third value is all that is left.',
       geYield,
       '0 1\n[4]',
     ),
@@ -729,7 +731,7 @@ export default {
     ),
     explain(
       'send and close',
-      '`yield` is also an expression: `g.send(5)` resumes the generator and makes the `yield` evaluate to 5. The first call must be `next(g)`, which runs the body to the first `yield`; only then can it receive a value. `g.close()` raises `GeneratorExit` at the paused `yield` so the generator can clean up. (3.13 and later: if the generator catches `GeneratorExit` and returns a value, `close()` hands it back.) The program shows `5 15`. Coroutines are built on this.',
+      '`yield` is also an expression: `g.send(5)` resumes the generator and makes the `yield` evaluate to 5. The first call must be `next(g)` (or `g.send(None)`), which runs the body to the first `yield`; only then can it receive a value. `g.close()` raises `GeneratorExit` at the paused `yield` so the generator can clean up. (3.13 and later: if the generator catches `GeneratorExit` and returns a value, `close()` hands it back.) The program shows `5 15`. Coroutines are built on this.',
       geSend,
       '5 15',
     ),
@@ -765,9 +767,9 @@ print(list(islice(chain('ab', 'cd'), 1, 3)))
     ),
     explain(
       'accumulate, product, pairwise, batched',
-      '`accumulate` gives the running totals; `product` all combinations from several iterables, like nested loops; `pairwise` (3.10) the overlapping neighbours; `batched(it, n)` (3.12) chunks of `n`, the last one shorter. In 3.13 `batched(..., strict=True)` raises `ValueError` instead of giving a short last chunk. Each returns an iterator, so wrap in `list` to see it. The program shows `[1, 3, 6, 10]`, four pairs from `product`, `[(1, 4), (4, 9)]` and `[(\'a\', \'b\'), (\'c\', \'d\'), (\'e\',)]`.',
+      '`accumulate` gives the running totals (`initial=0` puts a start value first); `product` all combinations from several iterables, like nested loops; `pairwise` (3.10) the overlapping neighbours; `batched(it, n)` (3.12) chunks of `n`, the last one shorter (3.13: `strict=True` raises `ValueError` instead); `zip_longest` pairs up to the longest input, filling gaps with `fillvalue`. Each returns an iterator, so wrap in `list` to see it. The program shows `[1, 3, 6, 10]`, `[0, 1, 3]`, four pairs from `product`, `[(1, 4), (4, 9)]`, `[(\'a\', \'b\'), (\'c\', \'d\'), (\'e\',)]` and `[(\'a\', 1), (\'b\', \'-\')]`.',
       ifMore,
-      "[1, 3, 6, 10]\n[('a', 1), ('a', 2), ('b', 1), ('b', 2)]\n[(1, 4), (4, 9)]\n[('a', 'b'), ('c', 'd'), ('e',)]",
+      "[1, 3, 6, 10]\n[0, 1, 3]\n[('a', 1), ('a', 2), ('b', 1), ('b', 2)]\n[(1, 4), (4, 9)]\n[('a', 'b'), ('c', 'd'), ('e',)]\n[('a', 1), ('b', '-')]",
     ),
     explain(
       'reduce and lru_cache',
@@ -776,10 +778,16 @@ print(list(islice(chain('ab', 'cd'), 1, 3)))
       '24\n832040 28',
     ),
     explain(
-      'cached_property and sorting tools',
-      '`@cached_property` computes a method once per object and stores the answer as an ordinary attribute, so later reads are plain lookups; it needs the object to have a `__dict__`. For sorting: `key=` can return a tuple to sort by several fields (use a minus sign to reverse a number), `itemgetter(1)` picks a field, `heapq.nsmallest` takes the few smallest, `bisect.insort` inserts into an already sorted list, `cmp_to_key` adapts an old two-argument comparison and `total_ordering` fills in the other comparisons from `==` and one ordering method. Sorting is stable. The program shows `computing` once and then `6 6`.',
+      'cached_property',
+      '`@cached_property` computes a method once per object and stores the answer as an ordinary attribute, so later reads are plain lookups; it needs the object to have a `__dict__`, and a later change to `rows` does not update the stored answer. The program shows `computing` once and then `6 6`.',
       ifProp,
       'computing\n6 6',
+    ),
+    explain(
+      'Sorting tools',
+      '`key=` may return a tuple to sort by several fields, with a minus sign to reverse a number; `itemgetter(1)` is a ready-made key that picks item 1; `heapq.nsmallest(n, items)` takes the few smallest without sorting everything; `bisect.insort(xs, x)` inserts into a list that is already sorted. `functools.cmp_to_key` adapts an old two-argument comparison, and `total_ordering` fills in the other comparisons from `==` and one ordering method. Sorting is stable. The program shows `[(\'al\', 3), (\'bo\', 3), (\'cy\', 1)]`, then `[(\'cy\', 1), (\'bo\', 3), (\'al\', 3)]`, then `[1, 2] [1, 3, 4, 5]`.',
+      ifSort,
+      "[('al', 3), ('bo', 3), ('cy', 1)]\n[('cy', 1), ('bo', 3), ('al', 3)]\n[1, 2] [1, 3, 4, 5]",
     ),
     watch('Run it. `sorted(..., key=len)` puts equal lengths together, so `groupby(data, key=len)` sees one run per length. Remove the `sorted` call (use the list as written) and predict how many groups you get.'),
     gotcha(
@@ -809,7 +817,7 @@ print(list(islice(chain('ab', 'cd'), 1, 3)))
     ),
     explain(
       '@contextmanager',
-      'Writing a class for every manager is long. `@contextmanager` turns a generator with one `yield` into one: the code before `yield` is the setup, the yielded value is what `as` receives, and the code after is the cleanup. Wrap the `yield` in `try`/`finally` (`finally` runs its block on the way out however the `try` ended) so cleanup also happens when the block raises. The program shows `<b>`, `inside B`, `</b>`.',
+      'Writing a class for every manager is long. `@contextmanager` turns a generator with one `yield` into one: the code before `yield` is the setup, the yielded value is what `as` receives, and the code after is the cleanup. Wrap the `yield` in `try`/`finally`: `try` opens a guarded block, and `finally` runs its lines on the way out however the guarded block ended, even by an error (the next lesson covers `try` in full). That way cleanup also happens when the block raises. The program shows `<b>`, `inside B`, `</b>`.',
       cmDecorator,
       '<b>\ninside B\n</b>',
     ),
@@ -847,7 +855,7 @@ print(list(islice(chain('ab', 'cd'), 1, 3)))
     ),
     explain(
       'Catching the right class',
-      'Exceptions are classes in a hierarchy. `except ValueError` catches `ValueError` and its subclasses, a tuple catches several, and `as e` names the object. Clauses are tried in order, and the first match wins. Catch the narrowest class that fits: `KeyError` and `IndexError` share the parent `LookupError`, and nearly all errors you would handle derive from `Exception`. The program shows `5`, `bad value ValueError`, then `bad type`: `int(None)` raises `TypeError`.',
+      'Exceptions are classes in a hierarchy. `except ValueError` catches `ValueError` and its subclasses, a tuple catches several, and `as e` names the object, but only inside that `except` block: Python deletes `e` when the block ends, even if the name existed before. Clauses are tried in order, and the first match wins. Catch the narrowest class that fits: `KeyError` and `IndexError` share the parent `LookupError`, and nearly all errors you would handle derive from `Exception`. The program shows `5`, `bad value ValueError`, then `bad type`: `int(None)` raises `TypeError`.',
       exClasses,
       '5\nbad value ValueError\nbad type',
     ),
