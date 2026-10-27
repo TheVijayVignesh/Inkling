@@ -1,0 +1,13 @@
+; closures and recursion
+(define n 100)
+(define make-adder (lambda (n) (lambda (x) (+ x n))))
+(define add5 (make-adder 5))
+(display (add5 1))
+(define fact (lambda (k) (if (< k 2) 1 (* k (fact (- k 1))))))
+(display (fact 10))
+(define compose (lambda (f g) (lambda (x) (f (g x)))))
+(display ((compose add5 fact) 4))
+(display (map (lambda (x) (* x x)) (list 1 2 3)))
+(display (car (cdr '(a b c))))
+(display (/ 1 0))
+(display "done")

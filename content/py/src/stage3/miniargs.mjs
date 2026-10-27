@@ -1,0 +1,188 @@
+import { drv, drvAt, probe } from '../stagelib.mjs';
+
+const PAR = 'from miniargs.parser import Parser';
+const ARGS = ['-vv', '--tag', 'a', '--tag=b', '--name', 'ada', 'sum', '3', '-4'];
+const MAKE = 'p = Parser("t")\np.add_argument("-v", "--verbose", action="count")\np.add_argument("--name", default="x")\np.add_argument("--tag", action="append")\ng = p.add_subcommand("greet")\ng.add_argument("--shout", action="store_true")';
+const NS = "Namespace(command='greet', name='ada', shout=False, tag=[], verbose=1)";
+
+export default {
+  id: 'py-s3-miniargs',
+  stage: 3,
+  sizeTier: 'medium',
+  run: { entry: 'main.py', args: ARGS },
+  briefing: {
+    about:
+      'A small command-line parser in the style of argparse, written from scratch. `Parser` knows options, positionals and subcommands; actions (store, store_true, count, append) register themselves in a dict through a decorator; `Namespace` holds the result. `main.py` builds a tool with a `sum` and a `greet` subcommand, parses the arguments given in `sys.argv`, parses again, and shows four bad command lines. `tests/test_parser.py` has ten unittest cases.',
+    files: [
+      { path: 'main.py', role: 'Builds the parser, runs a command from sys.argv, parses a second time and shows four errors.' },
+      { path: 'miniargs/__init__.py', role: 'Empty file that makes `miniargs` a package.' },
+      { path: 'miniargs/errors.py', role: 'ArgumentError, with the usage text, and its subclass for unknown commands.' },
+      { path: 'miniargs/actions.py', role: 'The registering decorator and the four actions it registers.' },
+      { path: 'miniargs/namespace.py', role: 'The result object: attributes, repr, equality, and `in`.' },
+      { path: 'miniargs/parser.py', role: 'Argument dataclass, number-aware option detection, and the Parser with its helper methods.' },
+      { path: 'tests/test_parser.py', role: 'Unit tests for options, positionals and errors.' },
+    ],
+    lessons: ['py-arguments', 'py-decorators', 'py-parsers-cli', 'py-exceptions', 'py-exception-design', 'py-mutability', 'py-modules'],
+    lookFor: [
+      'Follow one token of the command line from `sys.argv` to the attribute it sets, and note every function it passes through.',
+      'Find what runs when the module `actions.py` is imported, before any argument is parsed.',
+      'List which objects are built once with the parser and which are built again for each parse.',
+      'Read the tests and write down which situations they cover and which one they never create.',
+      'Follow `_parse_into` and note what the iterator `items` is used for in each method that receives it.',
+    ],
+  },
+  questions: [
+    {
+      key: 'q1',
+      type: 'ordered_trace',
+      concepts: ['py-decorators', 'py-parsers-cli', 'py-modules'],
+      file: 'main.py',
+      prompt: 'Run `main.py` with its run arguments. List, once each and in the order each first starts, the functions defined in the `parser.py` and `actions.py` modules of `miniargs` that start before the first option of the command line has been applied to the namespace, counting the function that applies it.',
+      answerKey: {
+        steps: [
+          { file: 'miniargs/actions.py', name: 'action' },
+          { file: 'miniargs/actions.py', name: 'decorator' },
+          { file: 'miniargs/parser.py', name: '__init__' },
+          { file: 'miniargs/parser.py', name: 'add_argument' },
+          { file: 'miniargs/parser.py', name: 'positional' },
+          { file: 'miniargs/parser.py', name: 'add_subcommand' },
+          { file: 'miniargs/parser.py', name: 'parse' },
+          { file: 'miniargs/parser.py', name: '_parse_into' },
+          { file: 'miniargs/parser.py', name: 'initial' },
+          { file: 'miniargs/parser.py', name: 'looks_like_option' },
+          { file: 'miniargs/parser.py', name: 'is_number' },
+          { file: 'miniargs/parser.py', name: '_option' },
+          { file: 'miniargs/actions.py', name: 'wrapper' },
+        ],
+      },
+      hints: ['Something in `actions.py` runs while the file is being imported, before `main.py` calls anything of its own.'],
+      difficulty: 5,
+      verify: {
+        trace: {
+          probes: [
+            probe('miniargs/actions.py', 'def action(name, *, takes_value):', 'action'),
+            probe('miniargs/actions.py', '    def decorator(func):', 'decorator'),
+            probe('miniargs/actions.py', '        def wrapper(namespace, dest, value=None):', 'wrapper'),
+            probe('miniargs/parser.py', '    def positional(self):', 'positional'),
+            probe('miniargs/parser.py', '    def initial(self):', 'initial'),
+            probe('miniargs/parser.py', 'def is_number(text):', 'is_number'),
+            probe('miniargs/parser.py', 'def looks_like_option(token):', 'looks_like_option'),
+            probe('miniargs/parser.py', '    def __init__(self, prog):', '__init__'),
+            probe('miniargs/parser.py', '    def add_subcommand(self, name):', 'add_subcommand'),
+            probe('miniargs/parser.py', '    def parse(self, argv):', 'parse'),
+            probe('miniargs/parser.py', '    def _parse_into(self, items, namespace):', '_parse_into'),
+            probe('miniargs/parser.py', '    def _option(self, token, items, namespace):', '_option'),
+            probe('miniargs/parser.py', '    def add_argument(self, *flags, action="store", default=None, type=str, help=""):', 'add_argument'),
+          ],
+        },
+      },
+    },
+    {
+      key: 'q2',
+      type: 'click_line',
+      concepts: ['py-mutability', 'py-names-objects'],
+      file: 'main.py',
+      prompt: 'The `tags:` line shows `[\'a\', \'b\', \'z\']` twice: the second command line was parsed as if the first one had already given it two tags. Click the line that hands every parse the same default list object.',
+      answerKey: { file: 'miniargs/parser.py', range: [27, 27] },
+      hints: ['Ask which parse-time value is shared between runs, and where it is first stored.'],
+      difficulty: 4,
+      verify: {
+        fix: { file: 'miniargs/parser.py', line: 27, text: '        return list(self.default) if isinstance(self.default, list) else self.default' },
+        check: drv(PAR, 'p = Parser("t")\np.add_argument("--tag", action="append")\nprint(p.parse(["--tag", "a"]).tag, p.parse([]).tag, p.parse(["--tag", "b"]).tag)', "['a'] [] ['b']"),
+      },
+    },
+    {
+      key: 'q3',
+      type: 'mcq',
+      concepts: ['py-decorators', 'py-modules'],
+      file: 'miniargs/actions.py',
+      prompt: 'What happens, and when, for the line `@action("store", takes_value=True)` above `def store`?',
+      choices: [
+        'When the module is imported, `action(...)` is called first and returns `decorator`; `decorator(store)` then registers a wrapper in `ACTIONS` and the name `store` is bound to that wrapper.',
+        'Nothing happens until an option named `store` is seen on the command line; then Python looks the function up by name.',
+        'Python calls `store` once at import with the keyword argument `takes_value=True`.',
+        'The line only attaches a comment to the function; `ACTIONS` is filled by `Parser.add_argument`.',
+      ],
+      answerKey: { correct: 0 },
+      hints: ['Print `ACTIONS`, `store.__name__` and `store.takes_value` after importing the module.'],
+      difficulty: 4,
+      verify: {
+        checks: [
+          drv('from miniargs import actions', 'print(sorted(actions.ACTIONS), actions.store is actions.ACTIONS["store"], actions.store.__name__, actions.store.takes_value)', "['append', 'count', 'store', 'store_true'] True store True"),
+          drv('', 'import miniargs.actions as a\nprint(a.count.takes_value, a.store_true.takes_value)', 'False False'),
+        ],
+      },
+    },
+    {
+      key: 'q4',
+      type: 'multi_select',
+      concepts: ['py-exception-design', 'py-exceptions', 'py-dunder'],
+      file: 'miniargs/errors.py',
+      prompt: 'Which statements about the errors and the namespace are true? Select all that apply.',
+      choices: [
+        'A clause `except ArgumentError` also catches an `UnknownCommand`.',
+        'The conversion error is raised `from None`, so its `__suppress_context__` is true and the original `ValueError` is not shown.',
+        '`Namespace() == 3` is false and does not raise, because `__eq__` returns `NotImplemented` for other types.',
+        'Parsing an empty list with a parser that has subcommands returns an empty `Namespace`.',
+        '`-5` after a subcommand is rejected as an unknown option.',
+      ],
+      answerKey: { correct: [0, 1, 2] },
+      hints: ['Run each situation in a driver and print the result or the exception.'],
+      difficulty: 4,
+      verify: {
+        checks: [
+          drv('from miniargs.errors import ArgumentError, UnknownCommand', 'try:\n    raise UnknownCommand("x")\nexcept ArgumentError as err:\n    print(type(err).__name__)', 'UnknownCommand'),
+          drv(PAR, 'p = Parser("t")\np.add_argument("n", type=int)\ntry:\n    p.parse(["x"])\nexcept Exception as err:\n    print(type(err).__name__, err.__suppress_context__, err.__cause__)', 'ArgumentError True None'),
+          drv('from miniargs.namespace import Namespace', 'print(Namespace() == 3, Namespace(a=1) == Namespace(a=1))', 'False True'),
+          drv(PAR, `${MAKE}\ntry:\n    p.parse([])\nexcept Exception as err:\n    print(err.message)\nprint(p.parse(["greet"]).command)`, 'a command is required\ngreet'),
+          drv(PAR, 'p = Parser("t")\np.add_argument("n", type=int)\nprint(p.parse(["-5"]).n)', '-5'),
+        ],
+      },
+    },
+    {
+      key: 'q5',
+      type: 'short_answer',
+      concepts: ['py-parsers-cli', 'py-dunder'],
+      file: 'main.py',
+      prompt: 'Type the repr of the `Namespace` that the parser built in `main.py` returns for the arguments `-v --name=ada greet`.',
+      answerKey: { accept: [NS], match: 'exact' },
+      hints: ['The repr lists attributes in alphabetical order; every argument has a value before parsing starts, and the subcommand adds its own.'],
+      difficulty: 4,
+      verify: { checks: [drvAt('driver.py', 'from main import build', 'print(build().parse(["-v", "--name=ada", "greet"]))', NS, { args: [] })] },
+    },
+    {
+      key: 'q6',
+      type: 'free_text',
+      concepts: ['py-parsers-cli', 'py-decorators', 'py-mutability'],
+      file: 'miniargs/parser.py',
+      task: 'data-flow',
+      prompt: 'Follow the argument `--tag=b` from the list given to `Parser.parse` until `b` is in the namespace: how the argument is recognised as an option, how the name and the value are separated, how the action is found and run, and what the list holds when the same parser parses a second time.',
+      graderContext: [
+        { file: 'miniargs/parser.py', name: 'parse' },
+        { file: 'miniargs/parser.py', name: '_parse_into' },
+        { file: 'miniargs/parser.py', name: '_option' },
+        { file: 'miniargs/parser.py', name: 'initial' },
+        { file: 'miniargs/actions.py', name: 'append' },
+        { file: 'miniargs/actions.py', name: 'action' },
+      ],
+      rubric: [
+        { id: 'detect', point: 'Explains _parse_into walks the argv iterator and looks_like_option treats a token starting with a dash as an option unless it is a lone dash or a number, so --tag=b goes to _option.', weight: 1 },
+        { id: 'split', point: 'Explains _option partitions the token at the equals sign into the flag and an inline value, finds the Argument for the flag in self.options, and uses the inline value instead of reading the next token.', weight: 2 },
+        { id: 'action', point: 'Explains the action name selects the wrapper registered in ACTIONS by the action decorator at import time; takes_value tells _option to pass a converted value, and the wrapper calls the append function on the namespace.', weight: 2 },
+        { id: 'seed', point: 'Explains every parse starts by giving each argument its initial value, and for an append option that is the very same default list object created by add_argument.', weight: 2 },
+        { id: 'shared', point: 'Explains append mutates that list in place, so the second parse starts with the values from the first (the list is shared, both namespaces show a, b and z).', weight: 3 },
+      ],
+      hints: [],
+      difficulty: 5,
+      verify: {
+        evidence: {
+          detect: 'miniargs/parser.py:30-41 (is_number, looks_like_option), 86-101',
+          split: 'miniargs/parser.py:121-139 (_option: partition, options lookup, inline value)',
+          action: 'miniargs/actions.py:8-21 (action, decorator, wrapper, takes_value) and 39-41 (append)',
+          seed: 'miniargs/parser.py:25-27 (initial), 51-65 (add_argument sets default from DEFAULTS), 86-88',
+          shared: 'miniargs/actions.py:39-41 (getattr(...).append) and main.py output "tags: [\'a\', \'b\', \'z\'] [\'a\', \'b\', \'z\']"',
+        },
+      },
+    },
+  ],
+};

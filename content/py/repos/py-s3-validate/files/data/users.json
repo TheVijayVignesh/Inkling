@@ -1,0 +1,9 @@
+[
+  {"name": "Ada", "email": "ada@example.org", "age": 36, "role": "admin", "tags": ["math", "ops"]},
+  {"name": "Grace", "email": "grace@example.org", "age": "45", "active": "false"},
+  {"name": "", "email": "nope", "age": 200},
+  {"name": "Linus", "email": "linus@example.org", "age": 29, "role": "owner"},
+  {"name": "Ada Two", "email": "ada@example.org", "age": 40},
+  {"name": "Dara O'Brien", "email": "dara@example.org", "age": 51, "tags": ["x", 3]},
+  {"name": "Edsger", "email": "edsger@example.org", "age": 72, "role": "editor", "nickname": null}
+]
