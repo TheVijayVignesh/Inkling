@@ -102,12 +102,12 @@ export default {
       file: 'validate/store.py',
       prompt: 'Why does `UserStore.add` hand the values to `execute` as a separate tuple behind `?` marks, rather than building the SQL text with an f-string?',
       choices: [
-        'The driver binds each value separately, so a quote inside a value (such as `Dara O\'Brien`) cannot change or break the statement.',
         'A tuple is faster than a string because `sqlite3` caches tuples.',
         'An f-string cannot hold more than four values.',
+        'The driver binds each value separately, so a quote inside a value (such as `Dara O\'Brien`) cannot change or break the statement.',
         'The `?` marks make `sqlite3` convert every value to text before it stores it.',
       ],
-      answerKey: { correct: 0 },
+      answerKey: { correct: 2 },
       hints: ['Insert a user whose name has an apostrophe with each version of the method.'],
       difficulty: 3,
       verify: {

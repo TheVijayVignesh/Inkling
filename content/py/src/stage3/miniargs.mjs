@@ -98,12 +98,12 @@ export default {
       file: 'miniargs/actions.py',
       prompt: 'What happens, and when, for the line `@action("store", takes_value=True)` above `def store`?',
       choices: [
-        'When the module is imported, `action(...)` is called first and returns `decorator`; `decorator(store)` then registers a wrapper in `ACTIONS` and the name `store` is bound to that wrapper.',
         'Nothing happens until an option named `store` is seen on the command line; then Python looks the function up by name.',
+        'When the module is imported, `action(...)` is called first and returns `decorator`; `decorator(store)` then registers a wrapper in `ACTIONS` and the name `store` is bound to that wrapper.',
         'Python calls `store` once at import with the keyword argument `takes_value=True`.',
         'The line only attaches a comment to the function; `ACTIONS` is filled by `Parser.add_argument`.',
       ],
-      answerKey: { correct: 0 },
+      answerKey: { correct: 1 },
       hints: ['Print `ACTIONS`, `store.__name__` and `store.takes_value` after importing the module.'],
       difficulty: 4,
       verify: {

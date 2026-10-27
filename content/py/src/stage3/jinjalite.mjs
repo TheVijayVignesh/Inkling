@@ -103,12 +103,12 @@ export default {
       file: 'jinjalite/lexer.py',
       prompt: 'In `TAG`, the variable part is `(?P<var>.*?)`. Suppose it were `(?P<var>.*)`. What would happen to the template `{{ a }}-{{ b }}`?',
       choices: [
-        'The two variables would be merged into one token whose text is `a }}-{{ b`, and rendering would fail on an undefined name.',
         'Nothing would change, because `?` only affects patterns used with `re.DOTALL`.',
         'The lexer would raise a syntax error because the second `}}` has no opening.',
         'Both variables would render, but the `-` between them would be lost.',
+        'The two variables would be merged into one token whose text is `a }}-{{ b`, and rendering would fail on an undefined name.',
       ],
-      answerKey: { correct: 0 },
+      answerKey: { correct: 3 },
       hints: ['Greedy repetition takes as much as it can and gives back only what the rest of the pattern needs.'],
       difficulty: 3,
       verify: {

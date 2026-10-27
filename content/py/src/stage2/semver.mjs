@@ -45,12 +45,12 @@ export default {
       file: 'semver/version.py',
       prompt: 'The class defines `__eq__` and `__lt__` only, yet `Version.parse("1.0.0") >= Version.parse("0.9.0")` works. What makes that possible?',
       choices: [
-        'The class decorator derives `<=`, `>` and `>=` from `__eq__` and `__lt__`.',
         'Python rewrites `a >= b` as `not a < b` for every class without asking.',
         'The `_core` helper returns a tuple, and tuples already know every comparison.',
+        'The class decorator derives `<=`, `>` and `>=` from `__eq__` and `__lt__`.',
         'Defining `__hash__` adds the missing comparison methods.',
       ],
-      answerKey: { correct: 0 },
+      answerKey: { correct: 2 },
       hints: ['Remove the decorator line in a copy and try the comparison again.'],
       difficulty: 3,
       verify: {

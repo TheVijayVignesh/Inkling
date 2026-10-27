@@ -44,12 +44,12 @@ export default {
       file: 'humanize/duration.py',
       prompt: '`precisedelta(3725)` prints `1 hour, 2 minutes`, not `1 hour, 125 minutes`. What makes the minutes come out as 2?',
       choices: [
-        '`divmod` returns the whole count and the remainder, and the loop carries the remainder into the next smaller unit.',
         'The unit table is sorted from small to large, so minutes are taken before hours.',
+        '`divmod` returns the whole count and the remainder, and the loop carries the remainder into the next smaller unit.',
         '`int(seconds)` rounds the number down to the nearest multiple of 60.',
         'The `parts` argument limits every unit to two digits.',
       ],
-      answerKey: { correct: 0 },
+      answerKey: { correct: 1 },
       hints: ['Write the pair `divmod(3725, 3600)` returns, then use its second item for the next unit.'],
       difficulty: 2,
       verify: {

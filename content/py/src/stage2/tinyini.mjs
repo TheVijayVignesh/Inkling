@@ -45,12 +45,12 @@ export default {
       file: 'tinyini/errors.py',
       prompt: '`main.py` catches the duplicate-section problem with `except IniError`. Why does that work, and what does it give the program?',
       choices: [
-        'The duplicate-section class derives from `IniError`, so one clause handles both, while a clause for the subclass would miss a plain `IniError`.',
         'Python matches an `except` clause by the message text, which both errors share.',
         'Every exception in a module is caught by the first `except` clause that names the module.',
         'The subclass copies the line number from the base class, and that is what the clause tests.',
+        'The duplicate-section class derives from `IniError`, so one clause handles both, while a clause for the subclass would miss a plain `IniError`.',
       ],
-      answerKey: { correct: 0 },
+      answerKey: { correct: 3 },
       hints: ['Raise each class inside a `try` and try each `except` clause against it.'],
       difficulty: 3,
       verify: {

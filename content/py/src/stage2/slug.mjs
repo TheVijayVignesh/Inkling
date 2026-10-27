@@ -44,12 +44,12 @@ export default {
       file: 'slug/text.py',
       prompt: 'In `slugify`, a title like `Rock & Roll -- 2024` ends up with one `-` for each run of punctuation and spaces. Which part of the code is responsible?',
       choices: [
-        'The `+` in the pattern: one match covers a whole run of characters that are not letters or digits.',
         'The `.strip(sep)` call, which removes repeated separators from the middle of the string.',
+        'The `+` in the pattern: one match covers a whole run of characters that are not letters or digits.',
         'The `.lower()` call, which makes neighbouring punctuation collapse into one character.',
         'The `encode("ascii", "ignore")` call, which deletes punctuation before the pattern runs.',
       ],
-      answerKey: { correct: 0 },
+      answerKey: { correct: 1 },
       hints: ['Compare what the same substitution gives for a pattern with and without the `+`.'],
       difficulty: 2,
       verify: {

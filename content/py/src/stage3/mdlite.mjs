@@ -89,12 +89,12 @@ export default {
       file: 'mdlite/inline.py',
       prompt: '`render_inline` replaces each code span with a numbered placeholder before the bold and italic rules run, and puts the saved HTML back at the end. What would go wrong without that step?',
       choices: [
-        'Markup characters inside a code span, such as `**x**`, would be turned into tags instead of staying literal.',
         'The code span would lose its backticks and be shown as plain text.',
         'The `saved` list would grow without limit and the program would run out of memory.',
         'The link rule would stop matching URLs that contain a question mark.',
+        'Markup characters inside a code span, such as `**x**`, would be turned into tags instead of staying literal.',
       ],
-      answerKey: { correct: 0 },
+      answerKey: { correct: 3 },
       hints: ['Run the text `**x**` in backticks through a version of the function that wraps the code span immediately.'],
       difficulty: 3,
       verify: {

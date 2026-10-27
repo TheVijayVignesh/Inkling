@@ -47,12 +47,12 @@ export default {
       file: 'iterkit/pipeline.py',
       prompt: '`main.py` prints `before: []` right after building the pipeline from three steps. Why is the log still empty?',
       choices: [
-        'Calling a generator function only creates a generator object; its body runs when the first item is requested.',
         'The `log` list is copied when `tap` is called, so the pipeline writes to a different list.',
         'The `range` source is empty until it is converted to a list.',
+        'Calling a generator function only creates a generator object; its body runs when the first item is requested.',
         'Python runs a `yield` only when the program ends, to save memory.',
       ],
-      answerKey: { correct: 0 },
+      answerKey: { correct: 2 },
       hints: ['Print the log, call `next` once on the pipeline, and print it again.'],
       difficulty: 2,
       verify: {

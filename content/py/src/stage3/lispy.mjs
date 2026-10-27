@@ -113,12 +113,12 @@ export default {
       file: 'lispy/evaluator.py',
       prompt: 'In `evaluate`, the case for `(if test then else)` stands above the general case `[function, *arguments]`. Why does the order matter?',
       choices: [
-        'Cases are tried from the top and the first match wins; a list starting with `if` would also fit the general call pattern, which would look `if` up as a variable.',
         'Python runs every matching case and keeps the last result, so the later case would overwrite the earlier one.',
+        'Cases are tried from the top and the first match wins; a list starting with `if` would also fit the general call pattern, which would look `if` up as a variable.',
         'A `match` statement sorts its cases by how many names they bind.',
         'The general case cannot match a list whose first item is a Symbol, so the order only affects speed.',
       ],
-      answerKey: { correct: 0 },
+      answerKey: { correct: 1 },
       hints: ['Put the general case first in a copy of the file and evaluate `(if #t 1 2)`.'],
       difficulty: 4,
       verify: {
