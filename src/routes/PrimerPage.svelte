@@ -37,7 +37,7 @@
 </script>
 
 <TopBar><HeaderProgress /></TopBar>
-<main>
+<main class:wide={!!primer}>
   {#if error}
     <p role="alert" class="box">Could not load the primer: {error}</p>
   {:else if !pack}
@@ -75,11 +75,17 @@
 <style>
   main {
     max-width: 860px;
+    width: 100%;
     margin: 0 auto;
     padding: 20px 16px 48px;
     display: flex;
     flex-direction: column;
     gap: 22px;
+  }
+  /* The primer is a step lesson too: on an ultra-wide viewport it reads as a comic strip and uses the screen (see LessonPage). */
+  main.wide {
+    max-width: 2800px;
+    padding-inline: clamp(16px, 2vw, 56px);
   }
   .box {
     margin: 0;
