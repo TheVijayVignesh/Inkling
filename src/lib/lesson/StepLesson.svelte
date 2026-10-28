@@ -154,10 +154,19 @@
     } else focusPart(i);
   }
 
-  /** Room for the lesson; from 1600px it reads as a comic strip. */
-  const STRIP_MIN = 1600;
-  let rootW = $state(0);
-  const strip = $derived(rootW >= STRIP_MIN);
+  /** The layout is chosen by the screen alone: a comic strip on an ultra-wide viewport (at least 1600px wide and at
+   *  least 2:1: 21:9, 32:9), the one-column page everywhere else (16:9, 16:10, phones). Not by the measured width, so
+   *  the entry route, the mount timing and the scroll position cannot change it. */
+  const STRIP_QUERY = '(min-width: 1600px) and (min-aspect-ratio: 2/1)';
+  const stripMq = typeof matchMedia === 'function' ? matchMedia(STRIP_QUERY) : null;
+  let strip = $state(stripMq?.matches ?? false);
+  $effect(() => {
+    if (!stripMq) return;
+    const on = () => (strip = stripMq.matches);
+    on();
+    stripMq.addEventListener('change', on);
+    return () => stripMq.removeEventListener('change', on);
+  });
   let stripEl = $state<HTMLElement>();
   /** The panels fully on screen (by id), and "Panels a–b of n". */
   let inview = $state(new Set<string>());
@@ -375,7 +384,7 @@
   {/each}
 {/snippet}
 
-<div class="steps" class:strip data-testid="lesson-steps" bind:clientWidth={rootW}>
+<div class="steps" class:strip data-testid="lesson-steps">
   {#if strip}
   <div class="stoolbar">
     <nav class="snav" aria-label="Lesson outline">
