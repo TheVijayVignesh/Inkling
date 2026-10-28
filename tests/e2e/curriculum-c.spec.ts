@@ -1,4 +1,4 @@
-// The REAL C and C++ curricula in the shipped app (public/content/c|cpp, app on 4174): Home lists all five tracks, a lesson deep
+// The REAL C and C++ curricula in the shipped app (public/content/c|cpp, app on 4174): Home lists all six tracks, a lesson deep
 // link runs real code through the real toolchain (clang in WebAssembly, served from node_modules by the app build), a Stage 2
 // repo opens with its briefing, and a boss arena loads with its own art. Runs in the curriculum-* projects (chromium and webkit).
 import { readFileSync } from 'node:fs';
@@ -33,12 +33,12 @@ async function seed(page: Page, ids: string[]) {
   await expect(page.getByTestId('header-stats')).toContainText('LV');
 }
 
-test('Home lists five tracks in order, each with its pack counts, and switches to C and C++', async ({ page }) => {
+test('Home lists six tracks in order, each with its pack counts, and switches to C and C++', async ({ page }) => {
   await page.goto('/#/');
   await expect(page.getByTestId('lang-js')).toBeVisible();
   const tabs = page.getByRole('group', { name: 'Choose a track' }).locator('[data-testid^="lang-"]');
-  await expect(tabs).toHaveCount(5);
-  expect(await tabs.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['lang-js', 'lang-svelte', 'lang-sql', 'lang-c', 'lang-cpp']);
+  await expect(tabs).toHaveCount(6);
+  expect(await tabs.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['lang-js', 'lang-svelte', 'lang-sql', 'lang-c', 'lang-cpp', 'lang-py']);
   for (const t of ['c', 'cpp'] as const) {
     const p = packs[t];
     await expect(page.getByTestId(`lang-${t}`)).toHaveAttribute('title', new RegExp(`${p.concepts.length} concepts · ${p.issues.length} bosses`));

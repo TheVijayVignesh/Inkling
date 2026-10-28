@@ -16,11 +16,11 @@ describe('traceLines', () => {
 describe('viewOf', () => {
   it('ok: exit code 0, timing in ms, and a start-up time only when it was noticeable', () => {
     const v = viewOf(makePyResult({ stdout: '7\n', ms: { load: 0, run: 4.2 } }));
-    expect(v).toMatchObject({ state: 'ok', headline: 'It ran and exited with code 0.', stdout: '7\n', exitText: null, timing: 'Ran in 4 ms.' });
+    expect(v).toMatchObject({ state: 'ok', headline: 'It ran and exited with code 0.', stdout: '7\n', exitText: 'Exited with code 0.', timing: 'Ran in 4 ms.' });
     expect(viewOf(makePyResult({ ms: { load: 1500, run: 10 } })).timing).toBe('Ran in 10 ms, after 1.5 s to start Python.');
   });
   it('an uncaught exception names the type and the line (and the file when it is not main.py)', () => {
-    expect(viewOf(errorPyResult('ZeroDivisionError', 'division by zero', 3))).toMatchObject({ state: 'exception', headline: 'It stopped with ZeroDivisionError on line 3.' });
+    expect(viewOf(errorPyResult('ZeroDivisionError', 'division by zero', 3))).toMatchObject({ state: 'exception', headline: 'It stopped with ZeroDivisionError on line 3.', exitText: 'Exited with code 1.' });
     expect(viewOf(errorPyResult('KeyError', "'x'", 7, 'pkg/mod.py')).headline).toBe('It stopped with KeyError on line 7 of pkg/mod.py.');
     expect(viewOf(makePyResult({ exitCode: 1, error: { type: 'SystemError', message: '' } })).headline).toBe('It stopped with SystemError.');
   });

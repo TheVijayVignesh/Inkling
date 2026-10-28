@@ -65,11 +65,11 @@ const openLesson = async (page: Page, id: string) => {
 };
 const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
 
-test('the fixture Home lists all five tracks, c and cpp last', async ({ page }) => {
+test('the fixture Home lists all six tracks, c, cpp and py last', async ({ page }) => {
   await page.goto('/#/');
   await expect(page.getByTestId('lang-svelte')).toBeVisible();
   const tabs = page.getByRole('group', { name: 'Choose a track' }).locator('[data-testid^="lang-"]');
-  expect(await tabs.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['lang-js', 'lang-svelte', 'lang-sql', 'lang-c', 'lang-cpp']);
+  expect(await tabs.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['lang-js', 'lang-svelte', 'lang-sql', 'lang-c', 'lang-cpp', 'lang-py']);
 });
 
 test('lesson Run: first run downloads the tools, shows the output, then runs again; the gotcha shows a compile error with a clickable line', async ({ page }) => {

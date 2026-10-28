@@ -86,6 +86,10 @@ describe('the Study opens the right file first', () => {
     expect(defaultEntry(['lib/index.js', 'lib/a.js'])).toBe('lib/index.js');
     expect(defaultEntry(['zeta.js', 'alpha.js'])).toBe('alpha.js');
   });
+  it('python repos open the root main.py (a stage repo) or driver.py (a boss), not README, LICENSE or a nested main.py', () => {
+    expect(defaultEntry(['README.md', 'humanize/__init__.py', 'main.py'])).toBe('main.py');
+    expect(defaultEntry(['LICENSE', 'driver.py', 'src/dotenv/main.py'])).toBe('driver.py');
+  });
 });
 
 describe('repo.build validation', () => {

@@ -42,6 +42,18 @@ test('homepage "Today": Continue hero, Today checklist, path, bosses, skill map'
   await page.screenshot({ path: shot('home.png'), fullPage: true });
 });
 
+test('the track tabs list all six tracks in order: the fixture build has js, c, cpp and py, and locks svelte and sql', async ({ page }) => {
+  await page.goto('/#/');
+  const tabs = page.getByRole('group', { name: 'Choose a track' }).locator('[data-testid^="lang-"]');
+  await expect(tabs).toHaveCount(6);
+  expect(await tabs.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['lang-js', 'lang-svelte', 'lang-sql', 'lang-c', 'lang-cpp', 'lang-py']);
+  await expect(page.getByTestId('lang-js')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('lang-py')).toContainText('Python');
+  await expect(page.getByTestId('lang-py')).toHaveAttribute('title', /Read and debug modern Python/);
+  await page.getByTestId('lang-py').click();
+  await expect(page.getByTestId('header-track')).toHaveText('Python');
+});
+
 test('Continue resumes the lesson of the latest attempt; mascot sleeps after a past-day attempt', async ({ page }) => {
   await page.goto('/#/dev/m1');
   await page.getByRole('button', { name: 'Each call to makeCounter creates a new count variable' }).click();

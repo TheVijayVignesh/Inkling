@@ -21,7 +21,7 @@ const AUDITED: Record<Track, { stage1: boolean; stage2: boolean; stage3: boolean
   sql: { stage1: true, stage2: true, stage3: true, bosses: true },
   c: { stage1: true, stage2: true, stage3: true, bosses: true },
   cpp: { stage1: true, stage2: true, stage3: true, bosses: true },
-  py: { stage1: false, stage2: false, stage3: false, bosses: false }, // switched on part by part as the Python content is audited
+  py: { stage1: true, stage2: true, stage3: true, bosses: true },
 };
 
 const NAV = new Set(['click_line', 'click_function', 'ordered_trace']);
@@ -176,7 +176,8 @@ describe.each(TRACKS)('%s pack', (t) => {
         expect(hints.get(k), `hint of ${q.id} repeats`).toBeUndefined();
         hints.set(k, q.id);
       }
-      const p = stripCode(q.prompt);
+      // The same sentence over two different repos ("list every function that runs, in order") is two questions: key by repo too.
+      const p = `${q.codeRef?.repoId ?? ''}|${stripCode(q.prompt)}`;
       expect(prompts.get(p), `prompt of ${q.id} repeats`).toBeUndefined();
       prompts.set(p, q.id);
     }
@@ -252,7 +253,7 @@ describe.each(TRACKS)('%s pack', (t) => {
           if (span.range) expect(span.range[1]).toBeLessThanOrEqual(lineCount(text!));
         }
       }
-    });
+    }, 30_000); // the first call reads and parses every repo of the stage (2 s for Python alone, 7 s on a loaded machine)
 
     it.runIf(on)('keeps every symbol range inside its file', () => {
       for (const id of new Set(qs.map((q) => q.codeRef!.repoId))) {

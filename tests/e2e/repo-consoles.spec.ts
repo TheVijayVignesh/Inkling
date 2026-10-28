@@ -6,6 +6,7 @@
 //   svelte      the repo's top component mounts and renders (sonner: its Toaster; bits-ui: the dropdown harness)
 //   sql         the database builds, `\dt` lists a table, a bad query shows an error with its line
 //   c, cpp      builds and exits 0; a compile error in each entry with symbols links to that file; a trap in main is a crash
+//   py          runs run.entry (with run.args) and exits 0; a planted exception shows a traceback line that opens the entry's file
 // Every run also checks that what the learner needs is on screen without scrolling or dragging anything: the result (and, for an
 // error, where it happened) and the input stay in the viewport at 1280×800, the smallest desktop window. That is what the bottom
 // panel's default height and the consoles' layouts are for; a real click and `innerText` (WebKit gives "" for clipped text) need it.
@@ -17,7 +18,7 @@ import type { ContentPack, Language, Question, Repo } from '../../src/lib/types'
 test.use({ viewport: { width: 1280, height: 800 } });
 test.describe.configure({ mode: 'parallel' });
 
-const TRACKS: Language[] = ['js', 'svelte', 'sql', 'c', 'cpp'];
+const TRACKS: Language[] = ['js', 'svelte', 'sql', 'c', 'cpp', 'py'];
 const pack = (t: Language) => JSON.parse(readFileSync(`public/content/${t}/pack.json`, 'utf8')) as ContentPack;
 const repos = (t: Language) =>
   readdirSync(`public/content/${t}/repos`)
@@ -314,6 +315,49 @@ async function checkNative(page: Page, repo: Repo) {
   });
 }
 
+// ---------- Python ----------
+
+async function checkPy(page: Page, repo: Repo) {
+  const panel = await openConsole(page);
+  const con = panel.getByTestId('py-console');
+  const out = con.getByTestId('py-output');
+  const run = con.getByTestId('pyc-run');
+  const code = con.getByTestId('pyc-code');
+  const entry = repo.run!.entry;
+  const resetButton = con.getByRole('button', { name: 'Reset my copy' });
+
+  await test.step('runs the entry and exits 0', async () => {
+    await expect(run).toHaveText(/^(Download Python and run|Run)$/);
+    await run.click();
+    await expect(out).toHaveAttribute('data-state', 'ok', { timeout: 120_000 }); // the first run downloads Python
+    await expect(out.getByTestId('py-headline')).toHaveText('It ran and exited with code 0.');
+    await expect(out.getByTestId('py-exit')).toHaveText('Exited with code 0.');
+    await expect(out.getByTestId('py-headline'), 'the result is on screen after a run').toBeInViewport({ ratio: 0.9 });
+    await expect(code, 'the code box stays in view').toBeInViewport({ ratio: 0.9 });
+    await expect(run, 'Run stays in view').toBeInViewport({ ratio: 0.9 });
+    await expect(con.getByTestId('pyc-stdin'), 'the input box stays in view').toBeInViewport({ ratio: 0.9 });
+  });
+
+  await test.step('a planted exception in the entry shows a traceback line that opens the entry', async () => {
+    if (await con.getByTestId('pyc-file').count()) await con.getByTestId('pyc-file').selectOption(entry);
+    await expect(code).toHaveAccessibleName(entry);
+    const original = await code.inputValue();
+    await code.fill(`raise RuntimeError("planted on purpose")\n${original}`);
+    await run.click();
+    await expect(out).toHaveAttribute('data-state', 'exception', { timeout: 30_000 });
+    await expect(out.getByTestId('py-headline')).toHaveText(/^It stopped with RuntimeError on line 1( of \S+)?\.$/);
+    await expect(out.getByTestId('py-exit')).toHaveText('Exited with code 1.');
+    const go = out.getByRole('button', { name: `Go to line 1 of ${entry}` });
+    // The headline is fully on screen; in a boss's shorter panel the traceback line below it may be partly cut, and it scrolls into view on click.
+    await expect(out.getByTestId('py-headline'), 'the error is on screen').toBeInViewport({ ratio: 0.9 });
+    await expect(go, 'the traceback line is on screen').toBeInViewport({ ratio: 0.5 });
+    await go.click();
+    await expect(selectedTab(page)).toHaveAttribute('title', entry);
+    await resetButton.click();
+    await expect(resetButton).toBeDisabled();
+  });
+}
+
 // ---------- the tests ----------
 
 for (const t of TRACKS) {
@@ -335,6 +379,7 @@ for (const t of TRACKS) {
         if (t === 'js') await checkJs(page, repo);
         else if (t === 'svelte') await checkSvelte(page, repo);
         else if (t === 'sql') await checkSql(page);
+        else if (t === 'py') await checkPy(page, repo);
         else await checkNative(page, repo);
         if (t !== 'js') errors.expectNone('while running the console'); // a JavaScript run throws on purpose
       });

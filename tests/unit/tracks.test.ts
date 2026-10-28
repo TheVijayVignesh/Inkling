@@ -36,17 +36,17 @@ describe('TRACK_META', () => {
   });
 
   it('Python is its own kind: python fence, .py, main.py, 14-line cap, a downloadable runtime but not native, no std', () => {
-    expect(TRACK_META.py).toEqual({ name: 'Python', kind: 'py', fence: 'python', ext: '.py', exts: ['.py'], entry: 'main.py', codeCap: 14, listed: false });
+    expect(TRACK_META.py).toEqual({ name: 'Python', kind: 'py', fence: 'python', ext: '.py', exts: ['.py'], entry: 'main.py', codeCap: 14, listed: true });
     expect(LANGUAGES.filter(isPython)).toEqual(['py']);
     expect(isNative('py')).toBe(false);
     expect(LANGUAGES.filter(hasRuntime)).toEqual(['c', 'cpp', 'py']);
   });
 
-  it('the five tracks are listed in display order; Python stays unlisted until it is verified', () => {
-    expect(LANGUAGES.filter(isListed)).toEqual(['js', 'svelte', 'sql', 'c', 'cpp']);
-    expect(LISTED_LANGUAGES).toEqual(['js', 'svelte', 'sql', 'c', 'cpp']);
+  it('all six tracks are listed, in display order', () => {
+    expect(LANGUAGES.filter(isListed)).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py']);
+    expect(LISTED_LANGUAGES).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py']);
     expect(isListed('c') && isListed('cpp')).toBe(true);
-    expect(isListed('py')).toBe(false);
+    expect(isListed('py')).toBe(true);
   });
 
   it('isLanguage and isCurriculumId follow LANGUAGES', () => {

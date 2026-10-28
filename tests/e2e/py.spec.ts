@@ -2,8 +2,8 @@
 // `window.__INKLING_PY_RUNNER__` (the e2e hook of getPyRunner) scripted by program text, so the tests cover the app's own work:
 // the lesson Run UI, the first-run download state, stdin, an uncaught exception with a clickable traceback line, the run recorded
 // at build time shown when no runtime exists, the predict-output states (graded run, recorded fallback, blocked), and the Study
-// console (the repo's entry and arguments, an edited copy, a traceback line that opens its file). The track is unlisted, so every
-// page is deep-linked. The pack under test is tests/fixtures/content/py (written by scripts/build-py-fixtures.mjs).
+// console (the repo's entry and arguments, an edited copy, a traceback line that opens its file). The track is listed (the fixture Home shows its tab).
+// The pack under test is tests/fixtures/content/py (written by scripts/build-py-fixtures.mjs).
 import { expect, test, type Page } from '@playwright/test';
 
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -77,10 +77,11 @@ const openLesson = async (page: Page, id: string) => {
 const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
 const LESSON = 'py-lesson-fx-values';
 
-test('Python is unlisted: Home shows no Python tab, and a deep link still opens its lesson', async ({ page }) => {
+test('Python is listed: Home shows its tab last, and a deep link opens its lesson', async ({ page }) => {
   await page.goto('/#/');
   await expect(page.getByTestId('lang-svelte')).toBeVisible();
-  await expect(page.getByTestId('lang-py')).toHaveCount(0);
+  await expect(page.getByTestId('lang-py')).toHaveText(/^Python/);
+  await expect(page.getByTestId('lang-py')).toHaveAttribute('title', /Read and debug modern Python/);
   await fakeRunner(page, { state: 'ready' });
   await page.goto(`/#/lesson?id=${LESSON}`);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

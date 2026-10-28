@@ -1,5 +1,5 @@
 // The py pack of the engine tests' fixture content (tests/fixtures/content/py, written by scripts/build-py-fixtures.mjs from the real
-// content tools): it validates like any pack, routes to its track, is unlisted, and carries what the Python paths read (recorded
+// content tools): it validates like any pack, routes to its track, is listed, and carries what the Python paths read (recorded
 // predict output, repo.run, step stdin and runs, the symbol index from Python's ast).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -15,9 +15,9 @@ const py = validatePack(read('tests/fixtures/content/py/pack.json')) as ContentP
 const tally = validateRepo(read('tests/fixtures/content/py/repos/py-s2-tally.json'), 'py-s2-tally') as Repo;
 
 describe('py fixture pack', () => {
-  it('validates, belongs to the py track, which has a runtime but is neither native nor listed yet', () => {
+  it('validates, belongs to the py track, which has a runtime but is not native, and is listed', () => {
     expect(py.language).toBe('py');
-    expect(isPython('py') && hasRuntime('py') && !isNative('py') && !isListed('py')).toBe(true);
+    expect(isPython('py') && hasRuntime('py') && !isNative('py') && isListed('py')).toBe(true);
     for (const id of [...py.questions.map((q) => q.id), ...py.lessons.map((l) => l.id), ...py.concepts.map((x) => x.id), ...py.repoIds]) expect(trackOf(id), id).toBe('py');
   });
 

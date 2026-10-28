@@ -24,13 +24,13 @@ const SHAPE: Partial<Record<Language, { counts: number[]; stages: number[]; s3: 
   sql: { counts: [32, 32, 3, 12], stages: [120, 25, 24], s3: ['sql-s3-enrollment', 'sql-s3-events', 'sql-s3-stock', 'sql-s3-subscriptions'] },
   c: { counts: [40, 40, 3, 13], stages: [299, 25, 30], s3: ['c-s3-arenalog', 'c-s3-argparse', 'c-s3-hashmap', 'c-s3-jsonlite', 'c-s3-minivm'] },
   cpp: { counts: [39, 39, 3, 13], stages: [273, 25, 30], s3: ['cpp-s3-exprcalc', 'cpp-s3-ini', 'cpp-s3-jsonlite', 'cpp-s3-lrucache', 'cpp-s3-smallvec'] },
+  py: { counts: [44, 44, 3, 13], stages: [340, 25, 30], s3: ['py-s3-jinjalite', 'py-s3-lispy', 'py-s3-mdlite', 'py-s3-miniargs', 'py-s3-validate'] },
 };
 
 const PUBLISHED = LANGUAGES.filter((l) => existsSync(`public/content/${l}/pack.json`));
 
-// Python (py) has no published pack yet: PUBLISHED is computed from disk and a py row joins SHAPE with the pack.
-it('the five listed tracks are published, each from its staging pack', () => {
-  expect(PUBLISHED.filter((l) => l !== 'py')).toEqual(['js', 'svelte', 'sql', 'c', 'cpp']);
+it('all six tracks are published, each from its staging pack', () => {
+  expect(PUBLISHED).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py']);
   expect(PUBLISHED.every((l) => existsSync(`content/${l}/pack.json`))).toBe(true);
 });
 
@@ -65,7 +65,9 @@ describe.each(PUBLISHED)('published %s curriculum', (track) => {
   });
 
   it('has a primer (reading pages, then unscored self-checks, then a recap) and, for Svelte, JavaScript chapters to do first', () => {
+    // C and C++ may lack a primer (Chapter 0 carries the beginner); Python has one like js, svelte and sql.
     if (!pack.primer) return void expect(isNative(track), 'only a native pack may lack a primer').toBe(true);
+    if (track === 'py') expect(pack.primer.id).toBe('py-primer');
     const pr = pack.primer;
     expect(pr.id).toBe(`${track}-primer`);
     const kinds = pr.steps.map((s) => s.kind);

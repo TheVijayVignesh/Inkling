@@ -1,30 +1,95 @@
-// The REAL Python runtime in the shipped app (app on 4174, runs in the curriculum-* projects: chromium and webkit): a lesson deep link
-// runs real Python through the real Pyodide (CPython 3.14 on WebAssembly, served from node_modules by the app build) and prints what
-// the content build recorded; the Study console runs a repo, `asyncio.run`, input, an uncaught exception, an infinite loop that is
-// stopped at the limit and replaced, and a reload that starts from the Cache API.
-// The Python track is unlisted and its pack may not be published yet (`public/content/py`): then the fixture pack stands in, served
-// to the page by a route (the real pack is used as soon as it exists, with no change here).
-import { existsSync, readFileSync } from 'node:fs';
-import { extname, join } from 'node:path';
+// The REAL Python curriculum in the shipped app (public/content/py, app on 4174, curriculum-* projects: chromium and webkit): Home
+// lists all six tracks and switches to Python; a Stage 1 lesson deep link runs real Python through the real Pyodide (CPython 3.14 on
+// WebAssembly, served from node_modules by the app build) and prints what the content build recorded; a Stage 2 repo opens in The
+// Study with its briefing and the console runs `main.py`; each boss arena loads with its own art. The long test also covers the
+// console: `asyncio.run`, input, an uncaught exception, an infinite loop stopped at the limit and replaced, and a reload that starts
+// from the Cache API.
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import type { ContentPack, Lesson, LessonStep, Repo } from '../../src/lib/types';
+import type { ContentPack, Lesson, LessonStep, Question, Repo } from '../../src/lib/types';
 
 test.use({ viewport: { width: 1280, height: 900 } });
 
-const REAL = existsSync('public/content/py/pack.json');
-const ROOT = REAL ? 'public/content/py' : 'tests/fixtures/content/py';
+const ROOT = 'public/content/py';
 const pack = JSON.parse(readFileSync(`${ROOT}/pack.json`, 'utf8')) as ContentPack;
+const deterministic = (q: Question) => q.type !== 'free_text';
+const solvedUpTo = (stage: number) => pack.questions.filter((q) => q.stage <= stage && deterministic(q)).map((q) => q.id);
 
-/** The fixture pack, served as /content/py/* when the real pack is not published yet. */
-async function servePack(page: Page) {
-  if (REAL) return;
-  await page.route('**/content/py/**', (route) => {
-    const rel = new URL(route.request().url()).pathname.replace(/^.*\/content\/py\//, '');
-    const file = join(ROOT, rel);
-    if (rel.includes('..') || !existsSync(file)) return route.fulfill({ status: 404, body: 'not found' });
-    return route.fulfill({ status: 200, contentType: extname(file) === '.json' ? 'application/json' : 'text/plain', body: readFileSync(file) });
-  });
+/** Stores fully correct attempts in IndexedDB, then reloads (same shape as curriculum-c.spec.ts). */
+async function seed(page: Page, ids: string[]) {
+  await page.goto('/#/');
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
+  await page.evaluate(async (ids) => {
+    const db = await new Promise<IDBDatabase>((res, rej) => {
+      const r = indexedDB.open('learning');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const tx = db.transaction(['attempts'], 'readwrite');
+    let ts = Date.now() - 60_000;
+    for (const questionId of ids) tx.objectStore('attempts').add({ questionId, answer: null, score: 1, hintsUsed: 0, timeMs: 1, gradedBy: 'deterministic', ts: ts++ });
+    await new Promise((r) => (tx.oncomplete = r));
+    db.close();
+  }, ids);
+  await page.reload();
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
 }
+
+test('Home lists six tracks in order, Python with its pack counts, and switches to Python', async ({ page }) => {
+  await page.goto('/#/');
+  await expect(page.getByTestId('lang-js')).toBeVisible();
+  const tabs = page.getByRole('group', { name: 'Choose a track' }).locator('[data-testid^="lang-"]');
+  await expect(tabs).toHaveCount(6);
+  expect(await tabs.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['lang-js', 'lang-svelte', 'lang-sql', 'lang-c', 'lang-cpp', 'lang-py']);
+  await expect(page.getByTestId('lang-py')).toHaveAttribute('title', new RegExp(`${pack.concepts.length} concepts · ${pack.issues.length} bosses`));
+  await page.getByTestId('lang-py').click();
+  await expect(page.getByTestId('lang-py')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('header-track')).toHaveText('Python');
+  await expect(page.getByTestId('continue-title')).toContainText(/Start here/);
+  const gallery = page.getByTestId('boss-gallery');
+  for (const i of pack.issues) await expect(gallery).toContainText(i.title);
+  // Remembered across a reload.
+  await page.reload();
+  await expect(page.getByTestId('lang-py')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a Python Stage 2 repo opens in The Study with its briefing, lists every file, opens main.py first and runs it in the console', async ({ page }) => {
+  test.setTimeout(240_000);
+  await seed(page, solvedUpTo(1));
+  const repoId = pack.repoIds.find((r) => r.startsWith('py-s2-'))!;
+  const repo = JSON.parse(readFileSync(`${ROOT}/repos/${repoId}.json`, 'utf8')) as Repo;
+  await page.goto(`/#/ide?repo=${repoId}`);
+  const dialog = page.getByRole('dialog', { name: 'Briefing' });
+  await expect(dialog).toBeVisible();
+  for (const h of ['What the code does', 'Files', 'Lessons it builds on', 'What to look for']) await expect(dialog.getByRole('heading', { name: h })).toBeVisible();
+  const b = pack.briefings![repoId];
+  for (const f of b.files) await expect(dialog).toContainText(f.path);
+  await page.getByRole('button', { name: 'Start the exercises' }).click();
+  await expect(page.locator('#ide-right').getByRole('list', { name: 'Questions' })).toBeVisible();
+  // The entry opens first (not README or the first file by name), highlighted by CodeMirror.
+  await expect(page.getByRole('tablist', { name: 'Open files' }).getByRole('tab', { selected: true })).toHaveAttribute('title', repo.run!.entry);
+  await expect(page.locator('.cm-content').first()).toContainText(repo.files[repo.run!.entry].split('\n').find((l) => l.trim())!.trim());
+  await page.getByRole('tab', { name: 'Console' }).click();
+  const con = page.getByTestId('py-console');
+  await con.getByTestId('pyc-run').click();
+  await expect(con.getByTestId('py-output')).toHaveAttribute('data-state', 'ok', { timeout: 200_000 });
+  await expect(con.getByTestId('py-exit')).toHaveText('Exited with code 0.');
+  await expect(con).toContainText(`Ran ${repo.run!.entry}`);
+});
+
+for (const issue of pack.issues)
+  test(`the python boss "${issue.title}" loads with its own art and arena`, async ({ page }) => {
+    await seed(page, solvedUpTo(3));
+    await page.goto(`/#/boss?id=${issue.id}`);
+    await expect(page.getByRole('heading', { name: issue.title })).toBeVisible();
+    await page.getByRole('button', { name: 'Start the fight' }).click();
+    const bar = page.getByTestId('boss-bar');
+    const arena = await bar.getAttribute('data-arena');
+    expect(arena).toBeTruthy();
+    await expect(bar.locator(`svg[data-scene="${arena}"]`)).toHaveCount(1);
+    expect(issue.art).toBeTruthy();
+    await expect(bar.locator('svg').first()).toBeVisible();
+  });
 
 type Target = { lesson: Lesson; kind: 'explain' | 'watch' | 'gotcha'; code: string; stdout: string };
 /** A step whose example runs to exit 0 with recorded output and no input, clock or randomness: the page must print the same. */
@@ -33,32 +98,27 @@ function findTarget(): Target | null {
     const steps = (lesson.steps ?? []) as LessonStep[];
     for (const s of steps) {
       if (s.kind !== 'explain' && s.kind !== 'watch' && s.kind !== 'gotcha') continue;
+      // Only a step that shows a runnable program: an explain or gotcha with its own code, or a watch (its code, else the lesson snippet).
+      if (s.code === undefined && s.kind !== 'watch') continue;
       const code = s.code ?? lesson.snippet ?? '';
-      const run = s.run ?? (s.code === undefined ? lesson.run : undefined);
+      const run = s.run;
       if (!run || run.exit !== 0 || !run.stdout || s.stdin || /input\(|import (random|time|datetime)|\bid\(|hash\(/.test(code)) continue;
       return { lesson, kind: s.kind, code, stdout: run.stdout };
     }
   }
   return null;
 }
-async function findRepo(): Promise<string | null> {
-  for (const id of pack.repoIds ?? []) {
-    const file = `${ROOT}/repos/${id}.json`;
-    if (!existsSync(file)) continue;
-    const repo = JSON.parse(readFileSync(file, 'utf8')) as Repo;
-    if (repo.run) return id;
-  }
-  return null;
-}
+/** The first Stage 2 repo: its entry is main.py. */
+const findRepo = (): string => pack.repoIds.find((r) => r.startsWith('py-s2-'))!;
 
 test.describe('the real Python runtime', () => {
   test.setTimeout(240_000);
 
   test('downloads Python on the first Run only, runs a lesson example, a repo, asyncio, input, an exception and an infinite loop, and starts from the cache on reload', async ({ page }, info) => {
     const target = findTarget();
-    const repoId = await findRepo();
-    test.skip(!target || !repoId, `the Python pack (${REAL ? 'real' : 'fixture'}) has no runnable lesson example or repo yet`);
-    console.log(`[${info.project.name}] pack: ${REAL ? 'public/content/py' : 'fixture (the real pack is not published yet)'}; lesson ${target!.lesson.id}; repo ${repoId}`);
+    const repoId = findRepo();
+    expect(target, 'the pack has a Stage 1 lesson example that runs to exit 0 with recorded output').not.toBeNull();
+    console.log(`[${info.project.name}] lesson ${target!.lesson.id}; repo ${repoId}`);
     const timings: Record<string, number> = {};
     const timed = async (name: string, f: () => Promise<void>) => {
       const t0 = Date.now();
@@ -70,7 +130,6 @@ test.describe('the real Python runtime', () => {
     const pyodideRequests: string[] = [];
     page.on('request', (r) => r.url().includes('/pyodide/') && pyodideRequests.push(r.url()));
     const fetched = () => Promise.resolve(pyodideRequests.length);
-    await servePack(page);
 
     // Nothing is downloaded on Home, and nothing on a Python page until Run is pressed.
     await page.goto('/#/');
@@ -81,8 +140,10 @@ test.describe('the real Python runtime', () => {
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const skip = page.getByTestId('lesson-steps').getByRole('button', { name: 'Skip the warm-up' });
       if (await skip.isVisible()) await skip.click();
-      const firstLine = target!.code.split('\n').find((l) => l.trim())!.trim();
-      return page.getByTestId(`step-${target!.kind}`).filter({ hasText: firstLine }).first();
+      // Several steps of a lesson start with the same line (print('Start')): the step is the one whose code starts and ends with ours.
+      const lines = target!.code.split('\n').map((l) => l.trim()).filter(Boolean);
+      const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return page.getByTestId(`step-${target!.kind}`).filter({ hasText: new RegExp(`${esc(lines[0])}[\\s\\S]*${esc(lines.at(-1)!)}`) }).first();
     };
     let step = await openLesson();
     await expect(step.getByTestId('py-run-button')).toHaveText('Download Python and run');
