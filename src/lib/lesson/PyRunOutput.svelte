@@ -3,7 +3,7 @@
   // page can show it), the exit code and the timing. The data comes from `pyOutput.ts`; nothing here decides anything.
   import type { PyView } from './pyOutput';
 
-  let { view, online, label = 'Output' }: { view: PyView; online?: (file: string, line: number) => void; label?: string } = $props();
+  let { view, online, label = 'Output panel' }: { view: PyView; online?: (file: string, line: number) => void; label?: string } = $props();
   const failed = $derived(['exception', 'crash', 'timeout', 'truncated'].includes(view.state));
 </script>
 
@@ -11,7 +11,7 @@
   <p class="headline" role={failed ? 'alert' : 'status'} data-testid="py-headline">{view.headline}</p>
   {#if view.stdout}<pre class="out" aria-label={label} data-testid="py-stdout">{view.stdout.replace(/\n$/, '')}</pre>{/if}
   {#if view.trace.length}
-    <pre class="out err" aria-label="Error output" data-testid="py-stderr">{#each view.trace as t, i (i)}{#if online && t.file && t.line}<button type="button" onclick={() => online(t.file!, t.line!)} aria-label="Go to line {t.line} of {t.file}">{t.text}</button>{:else}{t.text}{/if}{i < view.trace.length - 1 ? '\n' : ''}{/each}</pre>
+    <pre class="out err" aria-label="Error panel" data-testid="py-stderr">{#each view.trace as t, i (i)}{#if online && t.file && t.line}<button type="button" onclick={() => online(t.file!, t.line!)} aria-label="Go to line {t.line} of {t.file}">{t.text}</button>{:else}{t.text}{/if}{i < view.trace.length - 1 ? '\n' : ''}{/each}</pre>
   {/if}
   {#if view.exitText}<p class="meta" data-testid="py-exit">{view.exitText}</p>{/if}
   {#if view.timing}<p class="meta" data-testid="py-timing">{view.timing}</p>{/if}

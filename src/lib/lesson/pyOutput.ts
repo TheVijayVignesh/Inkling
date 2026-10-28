@@ -23,7 +23,7 @@ export interface PyView {
   /** `stderr` split into lines, the learner's frames carrying their position. */
   trace: TraceLine[];
   error?: PyError;
-  /** "Exited with code 3." when the program ended with a non-zero status. */
+  /** The exit code line: "Exited with code 0." / "…1." / "…3." (null when the program did not end: timeout, crash, unavailable). */
   exitText: string | null;
   /** "Ran in 12 ms." */
   timing?: string;
@@ -63,9 +63,9 @@ export function viewOf(r: PyRunResult): PyView {
   if (r.truncated && r.exitCode === null && !r.crashed) return { ...base, state: 'truncated', headline: 'The program was stopped: it printed more than the output limit (64 KB or 1,000 lines).', exitText: null };
   if (r.crashed) return { ...base, state: 'crash', headline: `The Python runtime stopped: ${r.crashed.split('\n')[0]}`, exitText: null };
   const timing = timingOf(r.ms);
-  if (r.error) return { ...base, state: 'exception', headline: `It stopped with ${r.error.type}${where(r.error)}.`, exitText: r.exitCode !== null && r.exitCode !== 1 ? `Exited with code ${r.exitCode}.` : null, timing };
+  if (r.error) return { ...base, state: 'exception', headline: `It stopped with ${r.error.type}${where(r.error)}.`, exitText: r.exitCode !== null ? `Exited with code ${r.exitCode}.` : null, timing };
   if (r.exitCode !== null && r.exitCode !== 0) return { ...base, state: 'exit', headline: `It ran and exited with code ${r.exitCode}.`, exitText: `Exited with code ${r.exitCode}.`, timing };
-  return { ...base, state: 'ok', headline: 'It ran and exited with code 0.', exitText: null, timing };
+  return { ...base, state: 'ok', headline: 'It ran and exited with code 0.', exitText: 'Exited with code 0.', timing };
 }
 
 /**
@@ -80,9 +80,9 @@ export function recordedView(run: BuildRun | undefined): PyView | null {
   const base = { stdout, stderr, trace: traceLines(stderr), notes, recorded: true as const };
   if (run.exit === null) return { ...base, state: 'crash', headline: 'This did not run to the end.', exitText: null };
   const error = run.exit === 1 ? parseTraceback(stderr) : undefined;
-  if (error) return { ...base, state: 'exception', headline: `It stopped with ${error.type}${where(error)}.`, exitText: null, error };
+  if (error) return { ...base, state: 'exception', headline: `It stopped with ${error.type}${where(error)}.`, exitText: 'Exited with code 1.', error };
   if (run.exit !== 0) return { ...base, state: 'exit', headline: `It ran and exited with code ${run.exit}.`, exitText: `Exited with code ${run.exit}.` };
-  return { ...base, state: 'ok', headline: 'It ran and exited with code 0.', exitText: null };
+  return { ...base, state: 'ok', headline: 'It ran and exited with code 0.', exitText: 'Exited with code 0.' };
 }
 
 /** What to tell the learner about the runtime before a run (null when it is ready). */

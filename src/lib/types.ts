@@ -32,7 +32,7 @@ export const TRACK_META: Record<Language, TrackMeta> = {
     name: 'C++', kind: 'native', fence: 'cpp', ext: '.cpp', exts: ['.cpp', '.cc', '.cxx', '.hpp', '.hh', '.ipp'], entry: 'main.cpp', codeCap: 20, std: 'c++23', listed: true,
   },
   // Python (Pyodide, CPython 3.14 on WebAssembly): interpreted, no compile step and no standard, but a downloadable runtime like the native tracks.
-  py: { name: 'Python', kind: 'py', fence: 'python', ext: '.py', exts: ['.py'], entry: 'main.py', codeCap: 14, listed: false },
+  py: { name: 'Python', kind: 'py', fence: 'python', ext: '.py', exts: ['.py'], entry: 'main.py', codeCap: 14, listed: true },
 };
 export const isLanguage = (v: unknown): v is Language => typeof v === 'string' && (LANGUAGES as readonly string[]).includes(v);
 /** An id named like the curriculum's (`js-…`, `svelte-…`, `sql-…`, `c-…`, `cpp-…`, `py-…`): every curriculum id starts with its track. */
