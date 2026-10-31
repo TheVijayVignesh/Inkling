@@ -13,11 +13,26 @@
   import Shoe from './base/Shoe.svelte';
   import Kerchief from './base/Kerchief.svelte';
   import Nightcap from './base/Nightcap.svelte';
+  import Pattern from './Pattern.svelte';
+  import Companion from './companions/Companion.svelte';
+  import { BODY_COLOURS } from './looks';
+  import { RED, REWARD } from './colors';
 
   let { pose = 'idle', size = 96, outfit = {} }: { pose?: MascotPose; size?: number; outfit?: Outfit } = $props();
 
   const BODY = 'M80 20 C80 20 38 64 38 98 A42 42 0 0 0 122 98 C122 64 80 20 80 20 Z';
   const rig = $derived(RIGS[pose]);
+  // Unique per instance: many mascots share a page, and gradient/clip ids must not collide.
+  const uid = $props.id();
+
+  // Looks (body colour, pattern, eyes, companion): drawn here, by id. An unknown id draws the default.
+  const colour = $derived(outfit.body ? BODY_COLOURS[outfit.body] : undefined);
+  const bodyFill = $derived(colour?.light ? `url(#${uid}-ink)` : (colour?.fill ?? INK));
+  const pattern = $derived(outfit.pattern);
+  const look = $derived(outfit.face);
+  /** Face lines (closed eyes, brows, mouth edge) are white on ink, ink on pale metallic inks. */
+  const lineW = $derived(colour?.pale ? INK : W);
+  const pupilStyle = $derived(look === 'face-hearts' || look === 'face-stars' || look === 'face-button' || look === 'face-sparkle' ? look : null);
 
   /** The equipped item's art for a slot, unless the item is hidden in this pose. */
   function art(slot: keyof Outfit) {
@@ -32,6 +47,14 @@
   const Gloves = $derived(art('gloves'));
   const Shoes = $derived(art('shoes'));
   const Held = $derived(rig.held ? art('held') : null);
+  /** Outer eye corners per pose (left x, y, right x, y), for lashes. */
+  const LASHES: Record<MascotPose, [number, number, number, number]> = {
+    idle: [56, 72, 104, 72],
+    cheering: [55, 84, 105, 84],
+    thinking: [56, 70, 104, 76],
+    sleeping: [56, 84, 104, 84],
+    fighting: [56, 78, 104, 78],
+  };
   const worn = $derived(
     Object.entries(outfit)
       .map(([, id]) => id)
@@ -48,8 +71,41 @@
 {/snippet}
 
 {#snippet pupil(cx: number, cy: number)}
-  <ellipse {cx} {cy} rx="6" ry="9.5" fill={INK} />
-  <path d="M{cx} {cy} L{cx + 7} {cy - 5} L{cx + 2} {cy - 11} Z" fill={W} />
+  {#if pupilStyle === 'face-hearts'}
+    <path d="M{cx} {cy + 7} C{cx - 10} {cy} {cx - 7} {cy - 9} {cx} {cy - 4} C{cx + 7} {cy - 9} {cx + 10} {cy} {cx} {cy + 7} Z" fill={RED} stroke={INK} stroke-width="1.6" stroke-linejoin="round" />
+    <circle cx={cx - 3} cy={cy - 3} r="1.5" fill={W} />
+  {:else if pupilStyle === 'face-stars'}
+    <path d="M{cx} {cy - 9} L{cx + 2.6} {cy - 3} L{cx + 8.5} {cy - 2.6} L{cx + 4} {cy + 1.6} L{cx + 5.3} {cy + 8} L{cx} {cy + 4.6} L{cx - 5.3} {cy + 8} L{cx - 4} {cy + 1.6} L{cx - 8.5} {cy - 2.6} L{cx - 2.6} {cy - 3} Z" fill={REWARD} stroke={INK} stroke-width="1.6" stroke-linejoin="round" />
+  {:else if pupilStyle === 'face-button'}
+    <circle {cx} {cy} r="6.5" fill={INK} />
+    <circle cx={cx + 2.5} cy={cy - 2.5} r="2.2" fill={W} />
+  {:else if pupilStyle === 'face-sparkle'}
+    <ellipse {cx} {cy} rx="7.5" ry="10.5" fill={INK} />
+    <circle cx={cx + 2.5} cy={cy - 4} r="3.2" fill={W} />
+    <circle cx={cx - 3} cy={cy + 4.5} r="1.6" fill={W} />
+    <path d="M{cx - 3} {cy - 6} l1 -2.5 l1 2.5 l2.5 1 l-2.5 1 l-1 2.5 l-1 -2.5 l-2.5 -1 Z" fill={W} />
+  {:else}
+    <ellipse {cx} {cy} rx="6" ry="9.5" fill={INK} />
+    <path d="M{cx} {cy} L{cx + 7} {cy - 5} L{cx + 2} {cy - 11} Z" fill={W} />
+  {/if}
+{/snippet}
+
+{#snippet white(cx: number, cy: number, rx: number, ry: number)}
+  <ellipse {cx} {cy} {rx} {ry} fill={W} stroke={colour?.pale ? INK : 'none'} stroke-width="2" />
+{/snippet}
+
+<!-- Face marks drawn in every pose: lashes at the outer corner of each eye (open or closed), blush on the cheeks. -->
+{#snippet marks()}
+  {#if look === 'face-blush'}
+    <ellipse cx="50" cy="104" rx="7" ry="4" fill={TONGUE} opacity="0.8" />
+    <ellipse cx="110" cy="104" rx="7" ry="4" fill={TONGUE} opacity="0.8" />
+  {:else if look === 'face-lashes'}
+    {@const at = LASHES[pose]}
+    <g stroke={lineW} stroke-width="2.6" stroke-linecap="round" fill="none">
+      <path d="M{at[0]} {at[1]} l-6 -4 M{at[0] + 1} {at[1] + 5} l-7 0" />
+      <path d="M{at[2]} {at[3]} l6 -4 M{at[2] - 1} {at[3] + 5} l7 0" />
+    </g>
+  {/if}
 {/snippet}
 
 {#snippet shoe()}
@@ -73,32 +129,32 @@
 
 {#snippet face()}
   {#if pose === 'idle'}
-    <ellipse cx="66" cy="82" rx="12" ry="16" fill={W} />
-    <ellipse cx="94" cy="82" rx="12" ry="16" fill={W} />
+    {@render white(66, 82, 12, 16)}
+    {@render white(94, 82, 12, 16)}
     {@render pupil(68, 85)}
     {@render pupil(96, 85)}
-    <path d="M62 102 Q80 126 98 102 Q80 109 62 102 Z" fill={MOUTH} stroke={W} stroke-width="2.5" stroke-linejoin="round" />
+    <path d="M62 102 Q80 126 98 102 Q80 109 62 102 Z" fill={MOUTH} stroke={lineW} stroke-width="2.5" stroke-linejoin="round" />
     <ellipse cx="80" cy="113" rx="6.5" ry="3.5" fill={TONGUE} />
   {:else if pose === 'cheering'}
-    <path d="M54 86 Q66 66 78 86" fill="none" stroke={W} stroke-width="5.5" stroke-linecap="round" />
-    <path d="M82 86 Q94 66 106 86" fill="none" stroke={W} stroke-width="5.5" stroke-linecap="round" />
-    <path d="M60 98 Q80 136 100 98 Q80 106 60 98 Z" fill={MOUTH} stroke={W} stroke-width="2.5" stroke-linejoin="round" />
+    <path d="M54 86 Q66 66 78 86" fill="none" stroke={lineW} stroke-width="5.5" stroke-linecap="round" />
+    <path d="M82 86 Q94 66 106 86" fill="none" stroke={lineW} stroke-width="5.5" stroke-linecap="round" />
+    <path d="M60 98 Q80 136 100 98 Q80 106 60 98 Z" fill={MOUTH} stroke={lineW} stroke-width="2.5" stroke-linejoin="round" />
     <ellipse cx="80" cy="114" rx="8" ry="4.5" fill={TONGUE} />
   {:else if pose === 'thinking'}
-    <ellipse cx="66" cy="80" rx="12" ry="17" fill={W} />
-    <ellipse cx="94" cy="84" rx="12" ry="14" fill={W} />
+    {@render white(66, 80, 12, 17)}
+    {@render white(94, 84, 12, 14)}
     {@render pupil(62, 72)}
     {@render pupil(92, 88)}
     <path d="M80 84 A14 14 0 0 1 108 84 Z" fill={INK} />
-    <path d="M56 58 Q66 52 77 56" fill="none" stroke={W} stroke-width="3.5" stroke-linecap="round" />
-    <path d="M62 108 q6 -5 12 0 t12 0" fill="none" stroke={W} stroke-width="3" stroke-linecap="round" />
+    <path d="M56 58 Q66 52 77 56" fill="none" stroke={lineW} stroke-width="3.5" stroke-linecap="round" />
+    <path d="M62 108 q6 -5 12 0 t12 0" fill="none" stroke={lineW} stroke-width="3" stroke-linecap="round" />
   {:else if pose === 'sleeping'}
-    <path d="M55 84 Q66 94 77 84" fill="none" stroke={W} stroke-width="4.5" stroke-linecap="round" />
-    <path d="M83 84 Q94 94 105 84" fill="none" stroke={W} stroke-width="4.5" stroke-linecap="round" />
-    <ellipse cx="80" cy="108" rx="4.5" ry="5.5" fill={MOUTH} stroke={W} stroke-width="2" />
+    <path d="M55 84 Q66 94 77 84" fill="none" stroke={lineW} stroke-width="4.5" stroke-linecap="round" />
+    <path d="M83 84 Q94 94 105 84" fill="none" stroke={lineW} stroke-width="4.5" stroke-linecap="round" />
+    <ellipse cx="80" cy="108" rx="4.5" ry="5.5" fill={MOUTH} stroke={lineW} stroke-width="2" />
   {:else}
-    <ellipse cx="66" cy="86" rx="12" ry="14" fill={W} />
-    <ellipse cx="94" cy="86" rx="12" ry="14" fill={W} />
+    {@render white(66, 86, 12, 14)}
+    {@render white(94, 86, 12, 14)}
     {@render pupil(70, 90)}
     {@render pupil(91, 90)}
     <path d="M50 70 L80 82 L80 70 Z M110 70 L80 82 L80 70 Z" fill={INK} />
@@ -170,12 +226,24 @@
 
     <!-- curl (hidden under any hat, and the nightcap), body, gloss, face -->
     {#if !Hat && pose !== 'sleeping'}
-      <path d="M80 24 C82 10 98 6 100 16 C101 24 91 26 91 19" fill="none" stroke={INK} stroke-width="5" stroke-linecap="round" />
+      <path d="M80 24 C82 10 98 6 100 16 C101 24 91 26 91 19" fill="none" stroke={INK} stroke-width={colour ? 7.5 : 5} stroke-linecap="round" />
+      {#if colour}<path d="M80 24 C82 10 98 6 100 16 C101 24 91 26 91 19" fill="none" stroke={bodyFill} stroke-width="3.5" stroke-linecap="round" />{/if}
     {/if}
-    <path d={BODY} fill={INK} />
+    {#if colour?.light}
+      <defs>
+        <linearGradient id="{uid}-ink" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color={colour.light} />
+          <stop offset="0.55" stop-color={colour.fill} />
+          <stop offset="1" stop-color={colour.fill} />
+        </linearGradient>
+      </defs>
+    {/if}
+    <path d={BODY} fill={bodyFill} stroke={colour ? INK : 'none'} stroke-width="3" />
+    {#if pattern}<Pattern id={pattern} clip={BODY} uid="{uid}-pat" />{/if}
     <path d="M44 104 C42 90 46 76 53 66" fill="none" stroke={W} stroke-width="3" stroke-linecap="round" opacity="0.35" />
     <circle cx="45" cy="113" r="1.8" fill={W} opacity="0.35" />
     {@render face()}
+    {@render marks()}
 
     <!-- slots -->
     {@render at(rig.eyes, eyewear)}
@@ -185,6 +253,8 @@
     {@render at(rig.handL, glove)}
     {@render at(rig.handR, glove)}
   </g>
+
+  {#if outfit.companion}<Companion id={outfit.companion} {pose} />{/if}
 
   <!-- effects: a light halo first (dark mode only) so they stay visible outside the spotlight -->
   <g class="halo">{@render effects()}</g>

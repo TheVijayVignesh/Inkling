@@ -4,7 +4,8 @@
 import { LISTED_LANGUAGES, type ContentPack, type Language } from '../types';
 import { createContentLoader } from '../content/loader';
 import { createProgressStore, onProgressChange, type ProgressStore } from '../store/db';
-import { computeProgress, dayNumber, streakAt, unlockAll, type ProgressSnapshot } from './engine';
+import { computeProgress, dayNumber, levelFor, streakAt, unlockAll, type ProgressSnapshot } from './engine';
+import { bestRank } from '../boss/engine';
 import { devTools } from '../dev.svelte';
 import { sound } from '../sound/sound.svelte';
 import { track, TRACK_LABELS } from '../track.svelte';
@@ -84,14 +85,29 @@ class ProgressState {
       this.snapshots = snaps;
       // The Ink Drop shop: lifetime XP of all tracks, and the achievements unlocked in any of them.
       const list = this.tracks.map((l) => snaps[l]!);
-      wardrobe.feed(
-        list.reduce((a, s) => a + s.xp.total, 0),
-        new Set(list.flatMap((s) => s.achievements.filter((x) => x.at !== null).map((x) => x.id))),
-      );
+      // Market milestones (cosmetic gates only): overall level, tracks finished, the best boss rank anywhere.
+      const totalXp = list.reduce((a, s) => a + s.xp.total, 0);
+      const done = (s: ProgressSnapshot) => s.achievements.some((x) => x.id === 'stage-3-cleared' && x.at !== null);
+      wardrobe.feed(totalXp, {
+        level: levelFor(totalXp),
+        achievements: new Set(list.flatMap((s) => s.achievements.filter((x) => x.at !== null).map((x) => x.id))),
+        tracksFinished: list.filter(done).length,
+        bestRank: await this.bestBossRank().catch(() => null),
+      });
       this.error = null;
     } catch (e) {
       this.error = e instanceof Error ? e.message : String(e);
     }
+  }
+
+  /** The best rank of any finished boss run in any listed track (null before the first). */
+  private async bestBossRank(): Promise<string | null> {
+    this.store ??= createProgressStore();
+    const runs = await this.store.allBossRuns();
+    if (!runs.length) return null;
+    const issues = new Map(Object.values(this.packs).flatMap((p) => p!.issues.map((i) => [i.id, i] as const)));
+    const ranks = [...issues.values()].map((i) => bestRank(runs.filter((r) => r.issueId === i.id), i)).filter((r): r is string => !!r);
+    return ['S', 'A', 'B', 'C'].find((r) => ranks.includes(r)) ?? null;
   }
 
   toast(text: string) {

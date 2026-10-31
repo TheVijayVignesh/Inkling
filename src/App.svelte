@@ -51,6 +51,7 @@
     '/boss': 'Boss fight',
     '/stage': 'Stage',
     '/wardrobe': 'Wardrobe',
+    '/market': 'Market',
     '/skills': 'Skill map',
     '/gallery': 'Gallery',
     '/gallery/avatar': 'Avatar gallery',
@@ -196,7 +197,7 @@
   {/key}
 {:else if router.path === '/stage'}
   {#key router.query.n}<StagePage />{/key}
-{:else if router.path === '/wardrobe'}
+{:else if router.path === '/wardrobe' || router.path === '/market'}
   <WardrobePage />
 {:else if router.path === '/skills'}
   <SkillsPage />

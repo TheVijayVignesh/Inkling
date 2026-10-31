@@ -173,7 +173,7 @@
       <tbody>
         {#each CATALOG as item (item.id)}
           <tr data-item={item.id}>
-            <th scope="row">{item.name}<br /><span class="caption">{SLOT_LABELS[item.slot].name} · {item.unlock.kind === 'shop' ? `${item.unlock.price} Ink Drops` : `earned: ${item.unlock.achievement}`}</span></th>
+            <th scope="row">{item.name}<br /><span class="caption">{SLOT_LABELS[item.slot].name} · {item.unlock.kind === 'shop' ? `${item.unlock.price} Ink Drops` : item.unlock.kind === "achievement" ? `earned: ${item.unlock.achievement}` : `set reward: ${item.unlock.set}`}</span></th>
             {#each POSES as pose}<td><Character {pose} {size} outfit={{ [item.slot]: item.id }} /></td>{/each}
           </tr>
         {/each}

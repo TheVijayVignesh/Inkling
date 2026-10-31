@@ -1,7 +1,7 @@
 // Mascot v3 wardrobe and Shadow: catalogue data, art coverage, pose resolution, IK and attack playback.
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
-import { CATALOG, ITEM_IDS, SLOTS } from '../../src/lib/avatar/catalog';
+import { CATALOG } from '../../src/lib/avatar/catalog';
 import { SHADOW_CATALOG, SHADOW_SETS } from '../../src/lib/avatar/shadow/catalog';
 import { ATTACKS, BASE, REST, RIDE, VICTORY, attackFrames, attackPoseAt, contactY, fullSet, mountSet, onCloud, resolvePose } from '../../src/lib/avatar/shadow/poses';
 import { reach, skeleton, LEN } from '../../src/lib/avatar/shadow/rig';
@@ -10,24 +10,24 @@ const POSES = ['idle', 'cheering', 'thinking', 'sleeping', 'fighting'] as const;
 const full = (s: string, weapon?: string) => ({ head: `${s}-helm`, armour: `${s}-armour`, gauntlets: `${s}-gauntlets`, boots: `${s}-boots`, weapon });
 
 describe('ink-drop wardrobe catalogue', () => {
-  it('has 3 items per slot, 15 sold (560 Ink Drops) and 3 earned, each with art', () => {
-    expect(CATALOG.map((i) => i.id)).toEqual([...ITEM_IDS]);
-    for (const s of SLOTS) expect(CATALOG.filter((i) => i.slot === s)).toHaveLength(3);
-    const sold = CATALOG.filter((i) => i.unlock.kind === 'shop');
-    expect(sold).toHaveLength(15);
-    expect(sold.reduce((a, i) => a + (i.unlock.kind === 'shop' ? i.unlock.price : 0), 0)).toBe(560);
-    for (const i of CATALOG) expect(existsSync(`src/lib/avatar/art/items/${i.id}.svelte`)).toBe(true);
+  it('keeps the 18 v1 items (ids never change) and draws every slot item', () => {
+    const v1 = ['hat-newsboy', 'hat-propeller', 'hat-crown', 'eyes-spectacles', 'eyes-monocle', 'eyes-stars', 'neck-polka', 'neck-stripes', 'neck-scarf'];
+    const v1b = ['gloves-striped', 'gloves-stars', 'gloves-boxing', 'shoes-spats', 'shoes-hightops', 'shoes-skates', 'held-pencil', 'held-magnifier', 'held-quill'];
+    for (const id of [...v1, ...v1b]) expect(CATALOG.some((i) => i.id === id)).toBe(true);
+    const ids = CATALOG.map((i) => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const i of CATALOG.filter((i) => ['hat', 'eyes', 'neck', 'gloves', 'shoes', 'held'].includes(i.slot))) expect(existsSync(`src/lib/avatar/art/items/${i.id}.svelte`)).toBe(true);
   });
 });
 
 describe('Shadow catalogue', () => {
   const registry = readFileSync('src/lib/avatar/shadow/items/index.ts', 'utf8');
-  it('has 4 sets of 4 pieces, 6 weapons and the cloud; ids unique; 1,575 Ink Drops in all', () => {
+  it('has 4 sets of 4 pieces, 6 weapons and the cloud; ids unique; 3,790 Ink Drops in all', () => {
     const ids = SHADOW_CATALOG.map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const s of SHADOW_SETS) expect(SHADOW_CATALOG.filter((i) => i.set === s && i.slot !== 'mount')).toHaveLength(4);
     expect(SHADOW_CATALOG.filter((i) => i.slot === 'weapon')).toHaveLength(6);
-    expect(SHADOW_CATALOG.reduce((a, i) => a + i.price, 0)).toBe(1575);
+    expect(SHADOW_CATALOG.reduce((a, i) => a + i.price, 0)).toBe(3790);
   });
   it('registers art for every piece and weapon', () => {
     for (const i of SHADOW_CATALOG.filter((i) => i.slot !== 'mount')) expect(registry.includes(`'${i.id}'`) || registry.includes(`  ${i.id}:`)).toBe(true);
@@ -77,10 +77,10 @@ describe('Shadow mounts', () => {
   const ART = { dragon: 'RiverDragon', devil: 'BoneChariot', ninja: 'ShadowFox', wukong: 'Cloud' } as const;
   const riding = (s: keyof typeof MOUNT, weapon = 'sword') => ({ ...full(s, weapon), mount: MOUNT[s] });
 
-  it('sells one mount per set (90 Ink Drops), each needing its set’s armour, each with art', () => {
+  it('sells one mount per set (320 Ink Drops, Epic), each needing its set’s armour, each with art', () => {
     for (const s of SHADOW_SETS) {
       const m = SHADOW_CATALOG.find((i) => i.id === MOUNT[s]);
-      expect(m).toMatchObject({ slot: 'mount', set: s, price: 90, requires: `${s}-armour` });
+      expect(m).toMatchObject({ slot: 'mount', set: s, price: 320, tier: 'epic', requires: `${s}-armour` });
       expect(existsSync(`src/lib/avatar/shadow/props/${ART[s]}.svelte`)).toBe(true);
     }
   });

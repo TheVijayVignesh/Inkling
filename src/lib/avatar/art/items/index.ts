@@ -1,7 +1,7 @@
 // Item art registry: catalogue id → component. Every component draws in its slot's local coordinates (../rig.ts) and
 // takes no props. A later per-pose tweak would add a `pose` prop here and in Character.svelte.
 import type { Component } from 'svelte';
-import type { ItemId } from '../../catalog';
+
 import HatNewsboy from './hat-newsboy.svelte';
 import HatPropeller from './hat-propeller.svelte';
 import HatCrown from './hat-crown.svelte';
@@ -21,7 +21,7 @@ import HeldPencil from './held-pencil.svelte';
 import HeldMagnifier from './held-magnifier.svelte';
 import HeldQuill from './held-quill.svelte';
 
-export const ITEM_ART: Record<ItemId, Component> = {
+export const ITEM_ART: Record<string, Component> = {
   'hat-newsboy': HatNewsboy,
   'hat-propeller': HatPropeller,
   'hat-crown': HatCrown,
