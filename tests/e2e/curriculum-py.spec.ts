@@ -17,7 +17,7 @@ const solvedUpTo = (stage: number) => pack.questions.filter((q) => q.stage <= st
 
 /** Stores fully correct attempts in IndexedDB, then reloads (same shape as curriculum-c.spec.ts). */
 async function seed(page: Page, ids: string[]) {
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('header-stats')).toContainText('LV');
   await page.evaluate(async (ids) => {
     const db = await new Promise<IDBDatabase>((res, rej) => {
@@ -35,22 +35,23 @@ async function seed(page: Page, ids: string[]) {
   await expect(page.getByTestId('header-stats')).toContainText('LV');
 }
 
-test('Home lists six tracks in order, Python with its pack counts, and switches to Python', async ({ page }) => {
+test('the world map has six islands in order, Python with its counts, and opens Python', async ({ page }) => {
   await page.goto('/#/');
-  await expect(page.getByTestId('lang-js')).toBeVisible();
-  const tabs = page.getByRole('group', { name: 'Choose a track' }).locator('[data-testid^="lang-"]');
-  await expect(tabs).toHaveCount(6);
-  expect(await tabs.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['lang-js', 'lang-svelte', 'lang-sql', 'lang-c', 'lang-cpp', 'lang-py']);
-  await expect(page.getByTestId('lang-py')).toHaveAttribute('title', new RegExp(`${pack.concepts.length} concepts · ${pack.issues.length} bosses`));
-  await page.getByTestId('lang-py').click();
-  await expect(page.getByTestId('lang-py')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('island-js')).toBeVisible();
+  const islands = page.getByTestId('world-map').locator('[data-testid^="island-"]');
+  await expect(islands).toHaveCount(6);
+  expect(await islands.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['island-js', 'island-svelte', 'island-sql', 'island-c', 'island-cpp', 'island-py']);
+  await expect(page.getByTestId('island-py')).toContainText(`${pack.concepts.length} concepts`);
+  await page.getByTestId('island-py').click();
+  await expect(page.getByTestId('track-title')).toHaveText('Python');
   await expect(page.getByTestId('header-track')).toHaveText('Python');
   await expect(page.getByTestId('continue-title')).toContainText(/Start here/);
   const gallery = page.getByTestId('boss-gallery');
   for (const i of pack.issues) await expect(gallery).toContainText(i.title);
-  // Remembered across a reload.
+  // Remembered across a reload: the mascot stands on Python.
+  await page.goto('/#/');
   await page.reload();
-  await expect(page.getByTestId('lang-py')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('island-py')).toHaveAttribute('aria-current', 'location');
 });
 
 test('a Python Stage 2 repo opens in The Study with its briefing, lists every file, opens main.py first and runs it in the console', async ({ page }) => {
@@ -133,7 +134,7 @@ test.describe('the real Python runtime', () => {
 
     // Nothing is downloaded on Home, and nothing on a Python page until Run is pressed.
     await page.goto('/#/');
-    await expect(page.getByTestId('lang-svelte')).toBeVisible();
+    await expect(page.getByTestId('island-svelte')).toBeVisible();
     expect(await fetched()).toBe(0);
     const openLesson = async () => {
       await page.goto(`/#/lesson?id=${target!.lesson.id}`);
@@ -222,7 +223,7 @@ test.describe('the real Python runtime', () => {
     console.log(`[${info.project.name}] marks after the console: ${(await marks()).join(' ')}`);
 
     // A new page load in the same browser: the runtime files come from the Cache API, not the network.
-    await page.goto('/#/');
+    await page.goto('/#/track');
     await page.reload();
     // Chromium: from here on the network may not serve any runtime file, the Cache API must. (Playwright's WebKit runs an ephemeral
     // session that drops every Cache API entry on a reload, so there the files simply download again; real Safari keeps them.)

@@ -3,9 +3,11 @@ import { shot } from './shot';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
-test('homepage "Today": Continue hero, Today checklist, path, bosses, skill map', async ({ page }) => {
-  await page.goto('/#/');
-  await expect(page).toHaveTitle('Inkling');
+test('a track "Today" page: Continue hero, Today checklist, path, bosses, skill map', async ({ page }) => {
+  await page.goto('/#/track');
+  await expect(page.getByTestId('track-title')).toHaveText('JavaScript');
+  await expect(page).toHaveTitle('JavaScript · Inkling');
+  await expect(page.getByTestId('back-to-map')).toHaveAttribute('href', '#/');
   await expect(page.getByRole('link', { name: 'Inkling' })).toBeVisible();
   await expect(page.getByRole('banner').getByRole('link', { name: 'The Study' })).toHaveCount(0); // opened from exercises instead
 
@@ -14,9 +16,8 @@ test('homepage "Today": Continue hero, Today checklist, path, bosses, skill map'
   await expect(hero.getByRole('button', { name: 'Start lesson' })).toBeEnabled();
   await expect(hero.locator('svg[data-pose="idle"]')).toHaveCount(1);
 
-  // Locked items: visible, dimmed, with lock + requirement.
-  await expect(page.getByTestId('lang-svelte')).toContainText('Locked: Not available in this build');
-  await expect(page.getByTestId('lang-sql')).toContainText('Locked: Not available in this build');
+  // Locked items: visible, dimmed, with lock + requirement. No track switcher in the top bar any more.
+  await expect(page.locator('[data-testid^="lang-"]')).toHaveCount(0);
   await expect(page.getByTestId('stage-1')).toContainText('Open');
   for (const n of [2, 3, 4]) {
     await expect(page.getByTestId(`stage-${n}`)).toContainText(`Locked: Master Stage ${n - 1} at 80%`);
@@ -42,15 +43,13 @@ test('homepage "Today": Continue hero, Today checklist, path, bosses, skill map'
   await page.screenshot({ path: shot('home.png'), fullPage: true });
 });
 
-test('the track tabs list all six tracks in order: the fixture build has js, c, cpp and py, and locks svelte and sql', async ({ page }) => {
-  await page.goto('/#/');
-  const tabs = page.getByRole('group', { name: 'Choose a track' }).locator('[data-testid^="lang-"]');
-  await expect(tabs).toHaveCount(6);
-  expect(await tabs.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['lang-js', 'lang-svelte', 'lang-sql', 'lang-c', 'lang-cpp', 'lang-py']);
-  await expect(page.getByTestId('lang-js')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('lang-py')).toContainText('Python');
-  await expect(page.getByTestId('lang-py')).toHaveAttribute('title', /Read and debug modern Python/);
-  await page.getByTestId('lang-py').click();
+test('the header names the track (a link to its page); a track page is chosen by ?track=', async ({ page }) => {
+  await page.goto('/#/track?track=py');
+  await expect(page.getByTestId('track-title')).toHaveText('Python');
+  await expect(page.getByTestId('header-track')).toHaveText('Python');
+  await expect(page.getByTestId('header-track')).toHaveAttribute('href', '#/track?track=py');
+  // The choice sticks: pages about one track without ?track= show the one used last.
+  await page.goto('/#/skills');
   await expect(page.getByTestId('header-track')).toHaveText('Python');
 });
 
@@ -58,7 +57,7 @@ test('Continue resumes the lesson of the latest attempt; mascot sleeps after a p
   await page.goto('/#/dev/m1');
   await page.getByRole('button', { name: 'Each call to makeCounter creates a new count variable' }).click();
   await expect(page.getByTestId('attempt-count')).toHaveText('1');
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('continue-title')).toHaveText('Closures');
   await expect(page.getByRole('button', { name: 'Continue lesson' })).toBeEnabled();
   // A first correct answer is an achievement: the mascot cheers for the rest of that day.

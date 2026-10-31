@@ -7,7 +7,7 @@ const bgOf = (page: import('@playwright/test').Page) =>
   page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
 
 test('color theme switches live, applies on every screen, and persists', async ({ page }) => {
-  await page.goto('/#/');
+  await page.goto('/#/track');
   expect(await bgOf(page)).toBe('#ffd84a');
 
   await page.getByRole('banner').getByRole('button', { name: 'Settings' }).click();

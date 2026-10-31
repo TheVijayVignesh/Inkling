@@ -72,7 +72,7 @@ test('XP, hint and Show-answer rules, toasts, mastery unlocking Stage 2, skill m
   await expect(toasts(page)).not.toContainText('Stage 1 cleared');
 
   // ---- Homepage, after a reload: XP, stage mastery and unlocks, celebrating mascot.
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await page.reload();
   await expect(page.getByTestId('header-stats')).toContainText('XP 247 · LV 2');
   await expect(page.getByTestId('streak')).toHaveText('Streak 1 day');
@@ -153,7 +153,7 @@ test('a missed concept comes back the next day as a review with a fresh question
   await card(page, 'q-closures-predict').getByLabel('Your prediction').fill('1 1');
   await check(page, 'q-closures-predict');
   await expect(card(page, 'q-closures-predict').getByTestId('verdict')).toContainText('Not quite');
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('reviews-due')).toHaveText('0');
   await expect(page.getByTestId('reviews')).toContainText('Nothing due. Next review');
 
@@ -178,7 +178,7 @@ test('a missed concept comes back the next day as a review with a fresh question
   await expect(page.getByTestId('review-done')).toContainText('You reviewed 1 concept.');
   await expect(page.getByTestId('review-done')).toContainText('Next review:');
 
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('reviews-due')).toHaveText('0');
   await expect(page.getByTestId('streak')).toHaveText('Streak 2 days');
 

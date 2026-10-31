@@ -133,7 +133,7 @@ test('quota panel in Settings: providers in fallback order with usage against li
   await page.goto(LESSON);
   await answer(page, `Two methods share one count +shape. ${tag()}`);
   await expect(card(page).getByTestId('grade-detail')).toBeVisible();
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('quota-card')).toHaveCount(0); // quotas moved off the home page (M10)
   await page.getByRole('banner').getByRole('button', { name: 'Settings' }).click();
   const table = page.getByRole('dialog').getByRole('table');

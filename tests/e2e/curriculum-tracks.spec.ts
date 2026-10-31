@@ -20,7 +20,7 @@ const deterministic = (q: Question) => q.type !== 'free_text';
 
 /** Stores fully correct attempts (and optional events) in IndexedDB, then reloads. */
 async function seed(page: Page, ids: string[], events: object[] = []) {
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('header-stats')).toContainText('LV');
   await page.evaluate(
     async ([ids, events]) => {
@@ -44,14 +44,14 @@ async function seed(page: Page, ids: string[], events: object[] = []) {
 }
 const solvedUpTo = (t: Language, stage: number) => packs[t].questions.filter((q) => q.stage <= stage && deterministic(q)).map((q) => q.id);
 
-test('the track picker switches the whole home page and is remembered', async ({ page }) => {
+test('islands open each track page, and the track used last is remembered on the map', async ({ page }) => {
   await page.goto('/#/');
-  await expect(page.getByTestId('lang-js')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('lang-svelte')).toHaveAttribute('title', /34 concepts · 3 bosses/);
-  await expect(page.getByTestId('lang-sql')).toHaveAttribute('title', /32 concepts · 3 bosses/);
+  await expect(page.getByTestId('island-js')).toHaveAttribute('aria-current', 'location');
+  await expect(page.getByTestId('island-svelte')).toContainText('34 concepts');
+  await expect(page.getByTestId('island-sql')).toContainText('32 concepts');
 
-  await page.getByTestId('lang-svelte').click();
-  await expect(page.getByTestId('lang-svelte')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('island-svelte').click();
+  await expect(page.getByTestId('track-title')).toHaveText('Svelte');
   await expect(page.getByTestId('continue-title')).toHaveText('Start here: How web pages work');
   await expect(page.getByTestId('home-needs')).toContainText('Svelte builds on JavaScript');
   await expect(page.getByTestId('header-track')).toHaveText('Svelte');
@@ -59,10 +59,14 @@ test('the track picker switches the whole home page and is remembered', async ({
   for (const t of ['The Missed Outside Click', 'The Toast That Vanishes', 'The Crashed Toast Stack']) await expect(gallery).toContainText(t);
   await page.screenshot({ path: shot('m9-home-svelte.png'), fullPage: true });
 
-  await page.getByTestId('lang-sql').click();
+  await page.getByTestId('back-to-map').click();
+  await expect(page.getByTestId('island-svelte')).toHaveAttribute('aria-current', 'location');
+  await page.getByTestId('island-sql').click();
   await expect(page.getByTestId('continue-title')).toHaveText('Start here: What databases do');
+  await page.goto('/#/');
   await page.reload();
-  await expect(page.getByTestId('lang-sql')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('island-sql')).toHaveAttribute('aria-current', 'location');
+  await page.goto('/#/track');
   await expect(page.getByTestId('header-track')).toHaveText('SQL');
   await page.screenshot({ path: shot('m9-home-sql.png'), fullPage: true });
 });
@@ -182,7 +186,7 @@ test('SQL Stage 2 in The Study: highlighted SQL, a locate graded, the console st
 test('daily challenge: one question a day, +25 XP for the first right answer, kept after reload', async ({ page }) => {
   // Fix today's challenge to a known question (as the home page would), then answer it.
   const q = packs.svelte.questions.find((x) => x.id === 'svelte-s1-components-a')!;
-  await page.goto('/#/');
+  await page.goto('/#/track');
   const day = await page.evaluate(() => {
     const d = new Date();
     return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
@@ -199,7 +203,7 @@ test('daily challenge: one question a day, +25 XP for the first right answer, ke
   await page.screenshot({ path: shot('m9-daily.png'), fullPage: true });
   await page.reload();
   await expect(page.getByTestId('daily-question')).toContainText('Done · +25 XP');
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('daily-card')).toContainText('Done today · +25 XP');
 });
 

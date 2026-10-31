@@ -65,11 +65,11 @@ const openLesson = async (page: Page, id: string) => {
 };
 const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
 
-test('the fixture Home lists all six tracks, c, cpp and py last', async ({ page }) => {
+test('the fixture world map has all six islands, C then C++ on one route', async ({ page }) => {
   await page.goto('/#/');
-  await expect(page.getByTestId('lang-svelte')).toBeVisible();
-  const tabs = page.getByRole('group', { name: 'Choose a track' }).locator('[data-testid^="lang-"]');
-  expect(await tabs.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['lang-js', 'lang-svelte', 'lang-sql', 'lang-c', 'lang-cpp', 'lang-py']);
+  await expect(page.getByTestId('island-svelte')).toBeVisible();
+  const islands = page.getByTestId('world-map').locator('[data-testid^="island-"]');
+  expect(await islands.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['island-js', 'island-svelte', 'island-sql', 'island-c', 'island-cpp', 'island-py']);
 });
 
 test('lesson Run: first run downloads the tools, shows the output, then runs again; the gotcha shows a compile error with a clickable line', async ({ page }) => {
@@ -298,7 +298,7 @@ test.describe('the real C and C++ runner', () => {
 
     // Nothing is downloaded on Home, and nothing on a C page until Run is pressed.
     await page.goto('/#/');
-    await expect(page.getByTestId('lang-svelte')).toBeVisible();
+    await expect(page.getByTestId('island-svelte')).toBeVisible();
     await openLesson(page, 'c-lesson-fx-basics');
     await expect(watch.getByTestId('native-run-button')).toHaveText('Download the C tools and run');
     expect(await calledTools()).toBe(0);
@@ -357,7 +357,7 @@ test.describe('the real C and C++ runner', () => {
     await expect(con.getByTestId('c-output')).toHaveAttribute('data-state', 'trap');
 
     // A new page load in the same browser: the tools come from the Cache API, not the network.
-    await page.goto('/#/');
+    await page.goto('/#/track');
     await page.reload();
     // Chromium: from here on the network may not serve any toolchain file, the Cache API must. (Playwright's WebKit runs an ephemeral
     // session that drops every Cache API entry on a reload, so there the tools simply download again; real Safari keeps them.)

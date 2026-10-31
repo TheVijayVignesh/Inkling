@@ -52,7 +52,7 @@ test('the Ink Drop count shows in the top bar; short on drops means a disabled B
   await page.getByTestId('item-hat-crown').click();
   await expect(page.getByTestId('item-card')).toContainText('Earned by clearing Stage 1');
   await page.keyboard.press('Escape');
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await page.getByTestId('home-wardrobe').click();
   await expect(page).toHaveURL(/#\/wardrobe$/);
 });
@@ -94,7 +94,7 @@ test('earn, buy and wear for both characters; they show on home and in a boss fi
   expect(after).toBe(start - 35 - 50);
 
   // Home shows the chosen character in its outfit.
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('continue').locator('svg.shadow')).toHaveAttribute('data-outfit', /sword/);
   await expect(page.getByTestId('ink-drops')).toContainText(String(after));
 
@@ -262,7 +262,7 @@ test('Reset progress keeps items and zeroes the balance; Reset wardrobe clears t
 });
 
 test('Settings: the character choice applies at once and is kept', async ({ page }) => {
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('continue').locator('svg.mascot')).toHaveCount(1);
   await openSettings(page);
   await page.getByTestId('settings-char-shadow').check({ force: true });

@@ -5,7 +5,7 @@ import { seedSolved } from './seed';
 test.use({ viewport: { width: 1280, height: 900 } });
 
 test('the path opens stage overviews: lessons, exercises, status and unlock requirements', async ({ page }) => {
-  await page.goto('/#/');
+  await page.goto('/#/track');
   // The stage you are in is open on the path; the card under the track links to its overview.
   await expect(page.getByTestId('stage-1').getByRole('button')).toHaveAttribute('aria-expanded', 'true');
   await page.getByTestId('path-card').getByRole('link', { name: 'View stage 1' }).click();
@@ -22,7 +22,7 @@ test('the path opens stage overviews: lessons, exercises, status and unlock requ
 
   // A locked stage explains how to unlock it; its questions can be read, not answered.
   // Choosing a locked stage's diamond opens it on the path, with its lock and the way to its overview.
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await page.getByTestId('stage-2').getByRole('button').click();
   await expect(page.getByTestId('path-card')).toContainText('Stage 2: Read a file is locked: master Stage 1 at 80% to open it.');
   await page.getByTestId('path-card').getByRole('link', { name: 'View stage 2' }).click();
@@ -81,7 +81,7 @@ test('Reset progress: confirmation, wipes XP, mastery, attempts, streak, achieve
   await page.getByRole('group', { name: 'Appearance' }).getByText('Dark', { exact: true }).click();
   await page.keyboard.press('Escape');
 
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('header-stats')).not.toContainText('XP 0 ·');
   await expect(page.getByTestId('stage-1')).toContainText('Cleared');
 

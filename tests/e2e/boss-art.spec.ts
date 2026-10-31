@@ -110,7 +110,7 @@ test('in a fight the boss attacks when you lose stamina, reels when hit, and glo
 });
 
 test('developer unlock: lifts every gate for testing, shows it, and switches off cleanly', async ({ page }) => {
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('stage-4')).toContainText('Locked');
   // Production build: no Developer section until the switch is on.
   await page.getByRole('banner').getByRole('button', { name: 'Settings' }).click();
@@ -129,7 +129,7 @@ test('developer unlock: lifts every gate for testing, shows it, and switches off
   await expect(page.getByRole('button', { name: 'Start the fight' })).toBeVisible();
 
   // Switch off from Settings: gates return.
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await page.getByRole('banner').getByRole('button', { name: 'Settings' }).click();
   const dev = page.getByRole('group', { name: 'Developer' });
   await dev.getByLabel('Unlock all stages and bosses (testing)').click();

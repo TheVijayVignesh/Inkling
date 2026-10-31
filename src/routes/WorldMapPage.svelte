@@ -212,7 +212,7 @@
                 {#if p}
                   <span class="meter" aria-hidden="true"><i style:width={pct(p.percent)}></i></span>
                   <span class="state" data-state={p.state}>
-                    {#if p.state === 'complete'}<span aria-hidden="true">★ </span>{/if}{STATE_WORDS[p.state]}{#if p.state !== 'not-started'}<span> · {p.percent}%</span>{/if}
+                    {#if p.state === 'complete'}<span aria-hidden="true">★ </span>{/if}{STATE_WORDS[p.state]}{#if p.state !== 'not-started'}{` · ${p.percent}%`}{/if}
                   </span>
                 {/if}
                 {#if isl.after.length}

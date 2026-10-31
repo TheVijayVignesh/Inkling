@@ -77,11 +77,11 @@ const openLesson = async (page: Page, id: string) => {
 const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
 const LESSON = 'py-lesson-fx-values';
 
-test('Python is listed: Home shows its tab last, and a deep link opens its lesson', async ({ page }) => {
+test('Python is listed: the world map has its island, and a deep link opens its lesson', async ({ page }) => {
   await page.goto('/#/');
-  await expect(page.getByTestId('lang-svelte')).toBeVisible();
-  await expect(page.getByTestId('lang-py')).toHaveText(/^Python/);
-  await expect(page.getByTestId('lang-py')).toHaveAttribute('title', /Read and debug modern Python/);
+  await expect(page.getByTestId('island-svelte')).toBeVisible();
+  await expect(page.getByTestId('island-py')).toContainText('Python');
+  await expect(page.getByTestId('island-py')).toHaveAttribute('href', '#/track?track=py');
   await fakeRunner(page, { state: 'ready' });
   await page.goto(`/#/lesson?id=${LESSON}`);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

@@ -10,7 +10,7 @@ const openSettings = (page: Page) => page.getByRole('banner').getByRole('button'
 
 test('Light / Dark / System: switches live, persists, System follows the device, works in The Study', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('/#/');
+  await page.goto('/#/track');
   expect(await mode(page)).toBe('light');
   await openSettings(page);
   const group = page.getByRole('group', { name: 'Appearance' });
@@ -47,7 +47,8 @@ test('dark mode: every visible text passes contrast on every screen, in every co
   await page.emulateMedia({ colorScheme: 'dark' });
   await unlockThroughStage3(page); // so stage pages, Study and the skill map show real progress
   const screens: [string, string, (p: Page) => Promise<void>][] = [
-    ['home', '/#/', async (p) => void (await p.getByTestId('continue-title').waitFor())],
+    ['world-map', '/#/', async (p) => void (await p.getByTestId('continue-link').waitFor())],
+    ['home', '/#/track', async (p) => void (await p.getByTestId('continue-title').waitFor())],
     ['stage', '/#/stage?n=3', async (p) => void (await p.getByTestId('stage-status').waitFor())],
     ['stage-1', '/#/stage?n=1', async (p) => void (await p.getByTestId('stage-lessons').waitFor())],
     ['lesson', '/#/lesson?id=lesson-js-closures', async (p) => void (await p.getByTestId('lesson-progress').waitFor())],
@@ -63,7 +64,7 @@ test('dark mode: every visible text passes contrast on every screen, in every co
   ];
   const themes = ['Sunday Comics', 'Pastel Green', 'Lavender', 'Sky Blue', 'Peach', 'Pink', 'Mint', 'Cream'];
   for (const t of themes) {
-    await page.goto('/#/');
+    await page.goto('/#/track');
     await openSettings(page);
     await page.getByRole('group', { name: 'Color theme' }).getByText(t, { exact: true }).click();
     if (t === 'Sunday Comics') {
@@ -83,7 +84,7 @@ test('dark mode: every visible text passes contrast on every screen, in every co
     }
   }
   // Interactive states in dark mode: answered checks (picked choice, verdicts, XP badges), toasts, quick-open, console.
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await openSettings(page);
   await page.getByRole('group', { name: 'Color theme' }).getByText('Sunday Comics', { exact: true }).click();
   await page.keyboard.press('Escape');

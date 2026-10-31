@@ -63,7 +63,7 @@ test('an answer is backed up, and a new browser restores it by itself with a toa
   await expect(page.getByTestId('backup-status')).toContainText('Backed up');
 
   const { context, page: other } = await freshBrowser(browser);
-  await other.goto('/#/');
+  await other.goto('/#/track');
   await expect(stats(other)).toContainText('XP 15');
   await expect(other.getByTestId('toasts')).toContainText(/Restored your progress from the backup of .+ \(1 answer\)\./);
   await context.close();

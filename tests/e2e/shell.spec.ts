@@ -129,7 +129,7 @@ test('route changes set the title, reset scroll and focus the new heading', asyn
 });
 
 test('settings has a header close button and closes when the route changes', async ({ page }) => {
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await page.getByRole('banner').getByRole('button', { name: 'Settings' }).click();
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await dialog.getByRole('button', { name: 'Close settings' }).click();
@@ -142,7 +142,7 @@ test('settings has a header close button and closes when the route changes', asy
 
 test('the header fits a 320px phone without sideways scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('header-stats')).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);

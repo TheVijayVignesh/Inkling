@@ -30,7 +30,7 @@ const isTest = (f: string) => /(^|\/)(tests?|__tests__)\/|\.test\.|\.spec\./.tes
 
 /** Stores fully correct attempts in IndexedDB so Stage 3 and the bosses unlock, then reloads (as curriculum-c.spec.ts does). */
 async function seed(page: Page, ids: string[]) {
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('header-stats')).toContainText('LV');
   await page.evaluate(async (ids) => {
     const db = await new Promise<IDBDatabase>((res, rej) => {

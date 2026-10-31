@@ -18,7 +18,7 @@ const gutterLine = (page: Page, n: number) => page.locator('.cm-lineNumbers .cm-
 /** Stores fully correct attempts for the chosen questions in IndexedDB, then reloads (unlocks later stages). */
 async function seedSolved(page: Page, pick: (q: Question) => boolean, extra: string[] = []) {
   const ids = [...pack.questions.filter(pick).map((q) => q.id), ...extra];
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('header-stats')).toContainText('LV');
   await page.evaluate(async (ids) => {
     const db = await new Promise<IDBDatabase>((res, rej) => {
@@ -40,10 +40,12 @@ const deterministic = (q: Question) => q.type !== 'free_text';
 
 test('home shows the JavaScript curriculum; Svelte and SQL are live tracks; Stage 1 is a chapter list', async ({ page }) => {
   await page.goto('/#/');
-  await expect(page.getByTestId('lang-js')).toHaveAttribute('title', /40 concepts · 3 bosses/);
-  await expect(page.getByTestId('lang-js')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('lang-svelte')).toHaveAttribute('title', /34 concepts/);
-  await expect(page.getByTestId('lang-sql')).toHaveAttribute('title', /32 concepts/);
+  await expect(page.getByTestId('island-js')).toContainText('40 concepts');
+  await expect(page.getByTestId('island-js')).toHaveAttribute('aria-current', 'location');
+  await expect(page.getByTestId('island-svelte')).toContainText('34 concepts');
+  await expect(page.getByTestId('island-sql')).toContainText('32 concepts');
+  await page.getByTestId('island-js').click();
+  await expect(page.getByTestId('track-title')).toHaveText('JavaScript');
   // New learners start at Chapter 0, with the primer first.
   await expect(page.getByTestId('continue-title')).toHaveText('Start here: What programming is');
   await expect(page.getByTestId('continue')).toContainText('Stage 1 · Chapter 0 · Lesson 1 of 8');
@@ -70,7 +72,7 @@ test('home shows the JavaScript curriculum; Svelte and SQL are live tracks; Stag
 });
 
 test('the primer: reading pages, unscored self-checks, then lesson 1; listed first in Chapter 0', async ({ page }) => {
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await page.getByRole('button', { name: 'Read the primer' }).click();
   await expect(page.getByRole('heading', { name: 'What programming is', level: 1 })).toBeVisible();
   await expect(page.getByTestId('step-explain').first()).toContainText('A program is a list of instructions');
@@ -89,7 +91,7 @@ test('the primer: reading pages, unscored self-checks, then lesson 1; listed fir
 });
 
 test('a step lesson: one page in phases with an outline; the warm-up gates the rest; parts count as read; resumes; checks at the end', async ({ page }) => {
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await page.getByRole('link', { name: 'lesson 1: Running code and console.log' }).click();
   await expect(page.getByRole('heading', { name: 'Running code and console.log', level: 1 })).toBeVisible();
 
@@ -144,7 +146,7 @@ test('a step lesson: one page in phases with an outline; the warm-up gates the r
   await page.goto('/#/stage?n=1&ch=0');
   await expect(page.getByTestId('chapter-0').locator('.crow:not([data-testid=primer-row])').first()).toContainText('2 of 6 checks solved');
   await expect(page.getByTestId('chapter-0').locator('.crow:not([data-testid=primer-row])').first().locator('.pips i.on')).toHaveCount(2);
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('skill-map-card').getByTestId('node-js-run').locator('.dot')).not.toHaveAttribute('style', /--fill: 0%/);
   await page.goto('/#/lesson?id=js-lesson-run');
 

@@ -10,7 +10,7 @@ export const fixturePack = JSON.parse(readFileSync('tests/fixtures/content/js/pa
  */
 export async function seedSolved(page: Page, pick: (q: Question) => boolean) {
   const ids = fixturePack.questions.filter(pick).map((q) => q.id);
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('header-stats')).toContainText('LV'); // the app has opened (and upgraded) the DB
   await page.evaluate(async (ids) => {
     const db = await new Promise<IDBDatabase>((res, rej) => {
@@ -38,7 +38,7 @@ export const unlockThroughStage3 = (page: Page) => seedSolved(page, (q) => q.sta
  * purchases at price 0, Shadow chosen and wearing `shadow`. Test data only.
  */
 export async function seedOwned(page: Page, ids: string[], shadow: Record<string, string>) {
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('header-stats')).toContainText('LV');
   await page.evaluate(
     async ([ids, shadow]) => {

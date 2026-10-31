@@ -37,7 +37,7 @@ const spyAudio = (page: Page) =>
 const played = (page: Page) => page.evaluate(() => (window as unknown as { __played: string[] }).__played);
 
 test('the boss is locked until Stage 3 is cleared', async ({ page }) => {
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('boss-gallery')).toContainText('The Phantom Fine');
   await expect(page.getByTestId('boss-gallery')).toContainText('Locked: Master Stage 3 at 80%');
   await page.goto(BOSS);
@@ -157,7 +157,7 @@ test('a full fight: wrong pin costs stamina, hints, damage with POW, trace, debr
   // Reload keeps the debrief; the homepage shows the best rank.
   await page.reload();
   await expect(page.getByTestId('rank')).toHaveText('Rank S');
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('boss-gallery')).toContainText('Best rank S');
   await expect(page.getByTestId('boss-gallery').getByRole('button', { name: 'Fight again' })).toBeVisible();
   await page.goto('/#/stage?n=4');

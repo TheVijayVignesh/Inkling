@@ -15,7 +15,7 @@ const solvedUpTo = (t: Language, stage: number) => packs[t].questions.filter((q)
 
 /** Stores fully correct attempts in IndexedDB, then reloads (same shape as curriculum-tracks.spec.ts). */
 async function seed(page: Page, ids: string[]) {
-  await page.goto('/#/');
+  await page.goto('/#/track');
   await expect(page.getByTestId('header-stats')).toContainText('LV');
   await page.evaluate(async (ids) => {
     const db = await new Promise<IDBDatabase>((res, rej) => {
@@ -33,28 +33,27 @@ async function seed(page: Page, ids: string[]) {
   await expect(page.getByTestId('header-stats')).toContainText('LV');
 }
 
-test('Home lists six tracks in order, each with its pack counts, and switches to C and C++', async ({ page }) => {
+test('the world map has six islands in order, C and C++ with their counts, and opens C and C++', async ({ page }) => {
   await page.goto('/#/');
-  await expect(page.getByTestId('lang-js')).toBeVisible();
-  const tabs = page.getByRole('group', { name: 'Choose a track' }).locator('[data-testid^="lang-"]');
-  await expect(tabs).toHaveCount(6);
-  expect(await tabs.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['lang-js', 'lang-svelte', 'lang-sql', 'lang-c', 'lang-cpp', 'lang-py']);
-  for (const t of ['c', 'cpp'] as const) {
-    const p = packs[t];
-    await expect(page.getByTestId(`lang-${t}`)).toHaveAttribute('title', new RegExp(`${p.concepts.length} concepts · ${p.issues.length} bosses`));
-  }
-  await page.getByTestId('lang-c').click();
-  await expect(page.getByTestId('lang-c')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('island-js')).toBeVisible();
+  const islands = page.getByTestId('world-map').locator('[data-testid^="island-"]');
+  await expect(islands).toHaveCount(6);
+  expect(await islands.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['island-js', 'island-svelte', 'island-sql', 'island-c', 'island-cpp', 'island-py']);
+  for (const t of ['c', 'cpp'] as const) await expect(page.getByTestId(`island-${t}`)).toContainText(`${packs[t].concepts.length} concepts`);
+  await page.getByTestId('island-c').click();
+  await expect(page.getByTestId('track-title')).toHaveText('C');
   await expect(page.getByTestId('header-track')).toHaveText('C');
   await expect(page.getByTestId('continue-title')).toContainText(/Start here|Compiling and running C/);
   const gallery = page.getByTestId('boss-gallery');
   for (const i of packs.c.issues) await expect(gallery).toContainText(i.title);
-  await page.getByTestId('lang-cpp').click();
+  await page.goto('/#/');
+  await page.getByTestId('island-cpp').click();
   await expect(page.getByTestId('header-track')).toHaveText('C++');
   for (const i of packs.cpp.issues) await expect(gallery).toContainText(i.title);
-  // Remembered across a reload.
+  // Remembered across a reload: the mascot stands on C++.
+  await page.goto('/#/');
   await page.reload();
-  await expect(page.getByTestId('lang-cpp')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('island-cpp')).toHaveAttribute('aria-current', 'location');
 });
 
 /**
