@@ -9,7 +9,7 @@
   const uid = $props.id();
 </script>
 
-<div class="portrait" class:framed={!!scene || !!frame} style:width="{width}px" style:height="{(width * 200) / 160}px" data-scene={scene} data-frame={frame}>
+<div class="portrait" class:scened={!!scene} class:framed={!!scene || !!frame} style:width="{width}px" style:height="{(width * 200) / 160}px" data-scene={scene} data-frame={frame}>
   {#if scene}<svg class="layer" viewBox="0 0 160 200" aria-hidden="true"><Scene id={scene} uid="{uid}-s" /></svg>{/if}
   <div class="who">{@render children()}</div>
   {#if frame}<svg class="layer top" viewBox="0 0 160 200" aria-hidden="true"><Frame id={frame} /></svg>{/if}
@@ -26,6 +26,10 @@
   .portrait.framed {
     overflow: hidden;
     border-radius: 4px;
+  }
+  /* The scene is the backdrop: no dark-mode spotlight disc on top of it. */
+  .scened :global(.mascot) {
+    background: none !important;
   }
   .layer {
     position: absolute;

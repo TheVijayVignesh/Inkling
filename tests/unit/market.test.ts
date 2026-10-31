@@ -75,6 +75,32 @@ describe('tiers and prices', () => {
   });
 });
 
+describe('economy targets (docs/DECISIONS.md "The Market")', () => {
+  // A finished track pays ~1,500 Ink Drops (first-try ceiling 1,350-1,630 over the six published packs).
+  const TRACK = 1500;
+  const sold = ALL_ITEMS.filter((i) => i.price !== null);
+  it('the whole catalogue costs about what the full curriculum pays (~16,000 with reviews), not one track', () => {
+    const total = sold.reduce((a, i) => a + i.price!, 0);
+    expect(total).toBe(15900);
+    expect(total / TRACK).toBeGreaterThan(9);
+  });
+  it('one finished track buys a quarter to a third of the items (cheapest first, ungated)', () => {
+    let left = TRACK;
+    let n = 0;
+    for (const i of sold.filter((i) => !i.needs && i.slot !== 'mount').sort((a, b) => a.price! - b.price!))
+      if (i.price! <= left) (left -= i.price!), n++;
+    expect(n / ALL_ITEMS.length).toBeGreaterThanOrEqual(0.25);
+    expect(n / ALL_ITEMS.length).toBeLessThanOrEqual(0.36);
+  });
+  it('the first purchase fits one session (~50 Ink Drops), with several choices', () => {
+    expect(sold.filter((i) => i.price! <= 45 && !i.needs).length).toBeGreaterThanOrEqual(20);
+  });
+  it('catalogue size: 95 Inkling items (18 in v1) and 26 Shadow items', () => {
+    expect(CATALOG).toHaveLength(95);
+    expect(SHADOW_CATALOG).toHaveLength(26);
+  });
+});
+
 describe('milestone gates', () => {
   it('reads level, stage clears, finished tracks and boss rank', () => {
     expect(meets(undefined, st())).toBe(true);

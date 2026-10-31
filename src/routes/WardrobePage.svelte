@@ -1197,10 +1197,11 @@
     border-style: double;
     border-width: 3px;
   }
+  /* Fixed night-edition gold on black in both modes (13:1), so it never flips with --ink in dark mode. */
   .badge[data-tier='legendary'] {
-    background: var(--ink);
-    color: var(--reward);
-    border-color: var(--ink);
+    background: #111111;
+    color: #ffd84a;
+    border-color: #111111;
   }
   .tile.tier-legendary:not(.locked) {
     background:

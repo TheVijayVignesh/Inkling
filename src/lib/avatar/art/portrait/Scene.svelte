@@ -81,18 +81,18 @@
     <rect y="170" width="160" height="30" fill="#1f5a40" />
     <path d="M0 170 H160" stroke={INK} stroke-width="2" />
   {:else if id === 'scene-lair'}
-    <rect width="160" height="200" fill="#5a2230" />
-    <path d="M0 0 H160 V60 Q140 40 120 64 Q100 30 80 58 Q60 26 40 62 Q20 36 0 58 Z" fill="#2e1018" />
-    <ellipse cx="80" cy="190" rx="110" ry="40" fill="#ff8a3d" opacity="0.45" />
-    <g fill="#2e1018" stroke={INK} stroke-width="1.5">
+    <rect width="160" height="200" fill="#c4586a" />
+    <path d="M0 0 H160 V60 Q140 40 120 64 Q100 30 80 58 Q60 26 40 62 Q20 36 0 58 Z" fill="#7a2a3c" />
+    <ellipse cx="80" cy="190" rx="110" ry="60" fill="#ffb15c" opacity="0.55" />
+    <g fill="#7a2a3c" stroke={INK} stroke-width="1.5">
       <path d="M12 182 L22 140 L32 182 Z M128 182 L140 132 L152 182 Z" />
     </g>
-    <g transform="translate(80 92)" opacity="0.55">
-      <ellipse rx="22" ry="16" fill="#2e1018" />
-      <path d="M-20 -6 L-34 -16 M-20 6 L-34 12 M20 -6 L34 -16 M20 6 L34 12 M-8 -16 L-14 -28 M8 -16 L14 -28" stroke="#2e1018" stroke-width="3" />
+    <g transform="translate(80 84)" opacity="0.6">
+      <ellipse rx="22" ry="16" fill="#7a2a3c" />
+      <path d="M-20 -6 L-34 -16 M-20 6 L-34 12 M20 -6 L34 -16 M20 6 L34 12 M-8 -16 L-14 -28 M8 -16 L14 -28" stroke="#7a2a3c" stroke-width="3" />
       <circle cx="-7" cy="-4" r="3" fill={RED} /><circle cx="7" cy="-4" r="3" fill={RED} />
     </g>
-    <rect y="182" width="160" height="18" fill="#2e1018" />
+    <rect y="182" width="160" height="18" fill="#7a2a3c" />
     <path d="M0 182 H160" stroke="#ff8a3d" stroke-width="2" />
   {/if}
 </g>

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Frames (portrait slot "frame"): drawn over the edge of a 160 × 200 portrait, inside a 12-unit margin so the
   // character is never covered. Ink, white and theme tokens only. Static, decorative.
-  import { INFO, INK, PAPER, RED, REWARD, W, WOOD } from '../colors';
+  import { INK, PAPER, RED, REWARD, W, WOOD } from '../colors';
 
   let { id }: { id: string } = $props();
   const perfs = (n: number, len: number) => Array.from({ length: n }, (_, i) => ((i + 0.5) * len) / n);
@@ -59,7 +59,5 @@
       </g>
     {/each}
     <path d="M50 186 L80 176 L110 186 L104 196 L80 188 L56 196 Z" fill={RED} stroke={INK} stroke-width="2" />
-    <path d="M70 12 l10 -8 l10 8 l-4 10 h-12 Z" fill={REWARD} stroke={INK} stroke-width="2" />
-    <rect x="68" y="6" width="24" height="0" stroke={INFO} />
   {/if}
 </g>

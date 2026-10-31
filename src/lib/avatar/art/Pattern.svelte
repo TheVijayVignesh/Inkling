@@ -46,9 +46,11 @@
     <path d="M118 52 L100 88 L112 90 L92 132 L124 82 L111 80 L126 52 Z" fill={REWARD} opacity="0.9" />
     <path d="M44 64 L38 80 L44 80 L39 94" fill="none" stroke={REWARD} stroke-width="3" stroke-linejoin="round" opacity="0.7" />
   {:else if id === 'pattern-galaxy'}
-    <ellipse cx="60" cy="118" rx="34" ry="14" fill={INFO} opacity="0.35" transform="rotate(-20 60 118)" />
-    <ellipse cx="104" cy="60" rx="22" ry="9" fill={REWARD} opacity="0.3" transform="rotate(30 104 60)" />
-    <g fill={W}>{#each STARS as [x, y, r]}<circle cx={x} cy={y} r={r * 0.45} opacity="0.85" />{/each}</g>
-    <path d={star(100, 128, 2.6)} fill={W} />
+    <ellipse cx="62" cy="116" rx="40" ry="16" fill={INFO} opacity="0.6" transform="rotate(-24 62 116)" />
+    <ellipse cx="66" cy="114" rx="22" ry="7" fill={W} opacity="0.35" transform="rotate(-24 66 114)" />
+    <ellipse cx="104" cy="62" rx="24" ry="10" fill={REWARD} opacity="0.55" transform="rotate(32 104 62)" />
+    <ellipse cx="118" cy="128" rx="12" ry="6" fill="#d36bd8" opacity="0.6" />
+    <g fill={W}>{#each STARS as [x, y, r]}<circle cx={x} cy={y} r={r * 0.55} />{/each}</g>
+    <path d={star(100, 128, 3)} fill={W} /><path d={star(52, 70, 2.4)} fill={W} /><path d={star(86, 142, 2)} fill={REWARD} />
   {/if}
 </g>

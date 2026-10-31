@@ -9,7 +9,8 @@
   import { attackFrames, attackPoseAt } from '../lib/avatar/shadow/poses';
   import type { ShadowPose } from '../lib/avatar/shadow/rig';
   import { POSES } from '../lib/avatar/art/rig';
-  import { CATALOG, SLOT_LABELS, type Outfit } from '../lib/avatar/catalog';
+  import { CATALOG, SLOT_LABELS, isPortraitSlot, type Outfit } from '../lib/avatar/catalog';
+  import Portrait from '../lib/avatar/art/portrait/Portrait.svelte';
   import { PALETTES } from '../lib/theme/palettes';
   import { theme, MODE_PREFS } from '../lib/theme/theme.svelte';
   import { router } from '../lib/router.svelte';
@@ -18,6 +19,8 @@
   // `?only=mounts` shows just the mount panel (fast to load for screenshots); `&mount=dragon` narrows it to one mount,
   // `&size=280` sets the pose row's size.
   const only = $derived(router.query.only);
+  // `?only=items&slot=hat` shows just one slot's rows of the item table.
+  const slotFilter = $derived(router.query.slot);
   const mountFilter = $derived(router.query.mount as ShadowSet | undefined);
   let size = $state(96);
   const mountSize = $derived(Number(router.query.size) || 160);
@@ -88,6 +91,7 @@
     <label>Mode <select value={theme.modePref} onchange={(e) => theme.setMode(e.currentTarget.value as (typeof MODE_PREFS)[number])}>{#each MODE_PREFS as m}<option value={m}>{m}</option>{/each}</select></label>
   </div>
 
+  {#if !only || only === 'mounts'}
   <PaperPanel title="Shadow: mounts (every pose, every weapon, sizes)">
     {#each MOUNT_SETS as s (s)}
       <section class="mount" data-mount={s} data-testid="mount-{s}">
@@ -101,6 +105,8 @@
       </section>
     {/each}
   </PaperPanel>
+
+  {/if}
 
   {#if !only}
   <PaperPanel title="Shadow">
@@ -167,14 +173,22 @@
     </table>
   </PaperPanel>
 
+  {/if}
+  {#if !only || only === 'items'}
   <PaperPanel title="Every item on every pose">
     <table>
       <thead><tr><th scope="col">Item</th>{#each POSES as pose}<th scope="col">{pose}</th>{/each}</tr></thead>
       <tbody>
-        {#each CATALOG as item (item.id)}
+        {#each CATALOG.filter((i) => !slotFilter || i.slot === slotFilter) as item (item.id)}
           <tr data-item={item.id}>
             <th scope="row">{item.name}<br /><span class="caption">{SLOT_LABELS[item.slot].name} · {item.unlock.kind === 'shop' ? `${item.unlock.price} Ink Drops` : item.unlock.kind === "achievement" ? `earned: ${item.unlock.achievement}` : `set reward: ${item.unlock.set}`}</span></th>
-            {#each POSES as pose}<td><Character {pose} {size} outfit={{ [item.slot]: item.id }} /></td>{/each}
+            {#each POSES as pose}
+              <td>
+                {#if isPortraitSlot(item.slot)}
+                  <Portrait scene={item.slot === 'scene' ? item.id : undefined} frame={item.slot === 'frame' ? item.id : undefined} width={size}><Character {pose} size={size * 0.78} /></Portrait>
+                {:else}<Character {pose} {size} outfit={{ [item.slot]: item.id }} />{/if}
+              </td>
+            {/each}
           </tr>
         {/each}
       </tbody>
