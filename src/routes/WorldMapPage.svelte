@@ -76,7 +76,7 @@
   const metaText = (id: string) => {
     const p = prog[id];
     if (!p) return available(id) ? 'Checking…' : 'Not available in this build';
-    if (p.state === 'not-started') return `${p.concepts} concepts`;
+    if (p.state === 'not-started') return `${p.concepts} ${p.concepts === 1 ? 'concept' : 'concepts'}`;
     return `Level ${p.level} · Stage ${p.stage}`;
   };
   const pct = (n: number) => `${n}%`;
@@ -224,7 +224,7 @@
         {/each}
       </ol>
     </div>
-    <p class="legend">Dotted routes show a suggested order (JavaScript before Svelte, C before C++). Nothing is locked.</p>
+    <p class="legend">Dotted routes show a suggested order: start at the tail of a route. Nothing is locked.</p>
   </section>
 </main>
 

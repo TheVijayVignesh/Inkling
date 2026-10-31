@@ -124,6 +124,13 @@ test('narrow screens: a vertical trail of the same islands, no sideways scroll; 
   await expect(page.getByTestId('continue-link')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: shot('world-map-dark.png'), fullPage: true });
+
+  // Another colour theme (light): the sea and sand follow the theme.
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.getByRole('banner').getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('group', { name: 'Color theme' }).getByText('Lavender', { exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.screenshot({ path: shot('world-map-lavender.png'), fullPage: true });
 });
 
 test('reduced motion: islands do not move on hover', async ({ page }) => {
