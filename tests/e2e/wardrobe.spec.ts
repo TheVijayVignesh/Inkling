@@ -239,7 +239,7 @@ test('Reset progress keeps items and zeroes the balance; Reset wardrobe clears t
   await expect(page.getByRole('group', { name: 'Character' }).getByRole('radio', { name: 'Inkling' })).toBeChecked();
   await page.getByRole('button', { name: 'Reset progress…' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Yes, reset progress' }).click();
-  await expect(page.getByTestId('header-stats')).toContainText('XP 0 · LV 1'); // reset done, page reloaded
+  await expect(page.getByTestId('streak')).toHaveText('Streak 0 days'); // reset done, page reloaded (the Wardrobe header shows no track XP)
   await page.goto(WARDROBE);
   expect(await balance(page)).toBe(0);
   await expect(page.getByTestId('item-hat-propeller')).toHaveAttribute('data-state', 'equipped');
