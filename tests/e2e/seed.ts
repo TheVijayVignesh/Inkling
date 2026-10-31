@@ -59,3 +59,49 @@ export async function seedOwned(page: Page, ids: string[], shadow: Record<string
   await page.reload();
   await expect(page.getByTestId('header-stats')).toContainText('LV');
 }
+
+/**
+ * Extra Ink Drops for tests that buy Epic items (the fixture pack pays only ~99): one purchase record of an unknown
+ * id with a negative price, which the derived balance adds back. Unknown ids are never shown or worn. Test data only.
+ */
+export async function seedDrops(page: Page, drops: number) {
+  await page.goto('/#/');
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
+  await page.evaluate(async (drops) => {
+    const db = await new Promise<IDBDatabase>((res, rej) => {
+      const r = indexedDB.open('learning');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const tx = db.transaction('purchases', 'readwrite');
+    tx.objectStore('purchases').add({ itemId: 'test-only-drops', character: 'inkling', price: -drops, ts: Date.now() - 30_000 });
+    await new Promise((r) => (tx.oncomplete = r));
+    db.close();
+  }, drops);
+  await page.reload();
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
+}
+
+/** A wardrobe state as written before the Market (v1): no saved outfits; may name ids the catalogue no longer has. */
+export async function seedLegacyWardrobe(page: Page, purchases: { itemId: string; character: string; price: number }[], equipped: Record<string, string>) {
+  await page.goto('/#/');
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
+  await page.evaluate(
+    async ([purchases, equipped]) => {
+      const db = await new Promise<IDBDatabase>((res, rej) => {
+        const r = indexedDB.open('learning');
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+      const tx = db.transaction(['purchases', 'wardrobe'], 'readwrite');
+      let ts = Date.now() - 60_000;
+      for (const p of purchases as { itemId: string; character: string; price: number }[]) tx.objectStore('purchases').add({ ...p, ts: ts++ });
+      tx.objectStore('wardrobe').put({ active: 'inkling', earned: [], equipped: { inkling: equipped, shadow: {} }, resetAt: 0 }, 'state');
+      await new Promise((r) => (tx.oncomplete = r));
+      db.close();
+    },
+    [purchases, equipped] as const,
+  );
+  await page.reload();
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
+}

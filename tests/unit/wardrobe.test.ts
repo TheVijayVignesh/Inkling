@@ -46,12 +46,12 @@ describe('balance', () => {
 describe('buying', () => {
   const none = new Set<string>();
   it('succeeds with enough Ink Drops and records the price and character', () => {
-    const r = buy('hat-propeller', 55, none, 42);
-    expect(r).toEqual({ ok: true, purchase: { itemId: 'hat-propeller', character: 'inkling', price: 55, ts: 42 } });
-    expect(buy('sword', 50, none, 1)).toMatchObject({ ok: true, purchase: { character: 'shadow', price: 50 } });
+    const r = buy('hat-propeller', 90, none, 42);
+    expect(r).toEqual({ ok: true, purchase: { itemId: 'hat-propeller', character: 'inkling', price: 90, ts: 42 } });
+    expect(buy('sword', 50, none, 1)).toMatchObject({ ok: true, purchase: { character: 'shadow', price: 40 } });
   });
   it('fails when short, when owned, for earned items and for unknown ids', () => {
-    expect(buy('hat-propeller', 54, none, 1)).toEqual({ ok: false, reason: 'poor' });
+    expect(buy('hat-propeller', 89, none, 1)).toEqual({ ok: false, reason: 'poor' });
     expect(buy('hat-propeller', 99, new Set(['hat-propeller']), 1)).toEqual({ ok: false, reason: 'owned' });
     expect(buy('hat-crown', 999, none, 1)).toEqual({ ok: false, reason: 'not-for-sale' });
     expect(buy('nope', 999, none, 1)).toEqual({ ok: false, reason: 'unknown' });
@@ -112,6 +112,7 @@ describe('resets', () => {
     w = await store.wardrobe();
     expect(w.purchases).toEqual([]);
     expect(state).toEqual({ ...clearedWardrobe(w.state) });
+    expect(w.state.saved).toEqual({ inkling: [], shadow: [] });
     expect(w.state.equipped).toEqual({ inkling: {}, shadow: {} });
     expect(w.state.earned).toEqual([]);
     await store.close();
@@ -126,10 +127,10 @@ describe('resets', () => {
 
 describe('Somersault', () => {
   it('can be bought once the Heavenbreaker set is owned, and only shows with the Wukong armour', () => {
-    expect(buy('wukong-cloud', 90, new Set(), 1)).toEqual({ ok: false, reason: 'needs-set' });
-    expect(buy('wukong-cloud', 90, new Set(['wukong-helm', 'wukong-armour', 'wukong-gauntlets']), 1)).toEqual({ ok: false, reason: 'needs-set' });
-    expect(buy('wukong-cloud', 90, new Set(['wukong-helm', 'wukong-armour', 'wukong-gauntlets', 'wukong-boots']), 1).ok).toBe(true);
-    expect(buy('wukong-cloud', 90, new Set(['dragon-helm', 'dragon-armour', 'dragon-gauntlets', 'dragon-boots']), 1)).toEqual({ ok: false, reason: 'needs-set' });
+    expect(buy('wukong-cloud', 320, new Set(), 1)).toEqual({ ok: false, reason: 'needs-set' });
+    expect(buy('wukong-cloud', 320, new Set(['wukong-helm', 'wukong-armour', 'wukong-gauntlets']), 1)).toEqual({ ok: false, reason: 'needs-set' });
+    expect(buy('wukong-cloud', 320, new Set(['wukong-helm', 'wukong-armour', 'wukong-gauntlets', 'wukong-boots']), 1).ok).toBe(true);
+    expect(buy('wukong-cloud', 320, new Set(['dragon-helm', 'dragon-armour', 'dragon-gauntlets', 'dragon-boots']), 1)).toEqual({ ok: false, reason: 'needs-set' });
     const owned = new Set(['wukong-cloud', 'wukong-armour', 'dragon-armour']);
     const s = equip(emptyWardrobe(), 'wukong-cloud', owned);
     expect(s.equipped.shadow).toEqual({ mount: 'wukong-cloud' });

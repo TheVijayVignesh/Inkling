@@ -1,6 +1,7 @@
 // Shadow's store (docs/DECISIONS.md, "Shadow"): four matching sets (head, armour, gauntlets, boots) and six weapons,
 // all cosmetic. A weapon changes only the look and its boss attack animation (`attack`), never damage or grading.
-// Data only; art is keyed by id in `items/index.ts`. The whole store costs 1,575 Ink Drops.
+// Data only; art is keyed by id in `items/index.ts`. Repriced into tiers in the Market (docs/DECISIONS.md "The Market"):
+// the whole store costs 3,790 Ink Drops; purchases made before keep the price that was paid.
 /** `mount` holds each set's mount (River Dragon, Bone Chariot, Nine-Tailed Shadow Fox, Somersault), shown only with that set's armour. */
 export const SHADOW_SLOTS = ['head', 'armour', 'gauntlets', 'boots', 'weapon', 'mount'] as const;
 export type ShadowSlot = (typeof SHADOW_SLOTS)[number];
@@ -24,9 +25,12 @@ export const AURA: Record<ShadowSet, string> = {
 /** Boss-bar strike drawn for the weapon (fists when none). Built in the build session; cosmetic only. */
 export type Attack = 'punch' | 'slash' | 'thrust' | 'smash' | 'cleave' | 'double-stab' | 'sweep';
 
+import type { Tier } from '../catalog';
+
 export interface ShadowItem {
   id: string;
   slot: ShadowSlot;
+  tier: Tier;
   set?: ShadowSet;
   name: string;
   description: string;
@@ -43,7 +47,7 @@ export interface ShadowItem {
   requires?: string;
 }
 
-const set = (s: ShadowSet, prices: [number, number, number, number], names: [string, string, string, string], descs: [string, string, string, string]): ShadowItem[] =>
+const set = (s: ShadowSet, prices: [number, number, number, number], tiers: [Tier, Tier, Tier, Tier], names: [string, string, string, string], descs: [string, string, string, string]): ShadowItem[] =>
   (['head', 'armour', 'gauntlets', 'boots'] as const).map((slot, i) => ({
     id: `${s}-${['helm', 'armour', 'gauntlets', 'boots'][i]}`,
     slot,
@@ -51,44 +55,45 @@ const set = (s: ShadowSet, prices: [number, number, number, number], names: [str
     name: names[i],
     description: descs[i],
     price: prices[i],
+    tier: tiers[i],
     ...(s === 'wukong' && slot === 'head' ? { showsHair: true } : {}),
   }));
 
 export const SHADOW_CATALOG: readonly ShadowItem[] = [
-  ...set('dragon', [55, 70, 45, 45], ['Dragon helm', 'Dragon scale armour', 'Dragon claw gauntlets', 'Dragon greaves'], [
+  ...set('dragon', [150, 200, 90, 90], ['rare', 'rare', 'uncommon', 'uncommon'], ['Dragon helm', 'Dragon scale armour', 'Dragon claw gauntlets', 'Dragon greaves'], [
     'A dragon’s head: back-swept horns, fangs, a burning amber eye.',
     'Azure scales, gold filigree, folded dragon wings.',
     'Scaled vambraces with gold claw tips.',
     'Scaled greaves with gold knee guards.',
   ]),
-  ...set('devil', [55, 70, 45, 45], ['Devil horns', 'Ember plate', 'Devil talons', 'Devil greaves'], [
+  ...set('devil', [150, 200, 90, 90], ['rare', 'rare', 'uncommon', 'uncommon'], ['Devil horns', 'Ember plate', 'Devil talons', 'Devil greaves'], [
     'Black iron skull helm, great horns, a red burning eye.',
     'Ember-cracked black plate, spiked pauldrons, a barbed tail.',
     'Bladed vambraces and long red talons.',
     'Horn-spiked knees and taloned feet.',
   ]),
-  ...set('wukong', [60, 75, 50, 50], ['Golden circlet', 'Monkey King mail', 'Cloud bracers', 'Cloud-stepping boots'], [
+  ...set('wukong', [160, 220, 100, 100], ['rare', 'rare', 'uncommon', 'uncommon'], ['Golden circlet', 'Monkey King mail', 'Cloud bracers', 'Cloud-stepping boots'], [
     'The golden headband with two pheasant plumes.',
     'Gold chain mail, a tiger-pelt kilt and a red silk scarf.',
     'Gold bracers engraved with clouds.',
     'Curled-toe boots with a cloud at each ankle.',
   ]),
-  ...set('ninja', [40, 55, 35, 35], ['Ninja hood', 'Shadow gi', 'Wrapped bracers', 'Tabi wraps'], [
+  ...set('ninja', [70, 100, 60, 60], ['uncommon', 'uncommon', 'uncommon', 'uncommon'], ['Ninja hood', 'Shadow gi', 'Wrapped bracers', 'Tabi wraps'], [
     'Violet hood and mask, headband tails streaming back.',
     'Violet gi, lacquered chest plate, a trailing sash.',
     'Bound forearms under lacquer bracers.',
     'Split-toe tabi and wrapped shins.',
   ]),
-  { id: 'sword', slot: 'weapon', name: 'Longsword', description: 'Steel blade, gold guard. Strikes with a slash.', price: 50, attack: 'slash', plant: { end: 'tip', reach: 65 } },
-  { id: 'daggers', slot: 'weapon', name: 'Twin daggers', description: 'One in each hand. A fast double stab.', price: 55, attack: 'double-stab', paired: true, plant: { end: 'tip', reach: 28 } },
-  { id: 'staff', slot: 'weapon', name: 'Iron staff', description: 'Red lacquer, gold bands. A long thrust.', price: 60, attack: 'thrust', plant: { end: 'butt', reach: 57 } },
-  { id: 'hammer', slot: 'weapon', name: 'War hammer', description: 'A massive steel head. An overhead smash.', price: 70, attack: 'smash', plant: { end: 'butt', reach: 17 } },
-  { id: 'halberd', slot: 'weapon', name: 'Halberd', description: 'Spear point and axe blade. A chopping cleave.', price: 70, attack: 'cleave', plant: { end: 'butt', reach: 31 } },
-  { id: 'dragon-mount', slot: 'mount', set: 'dragon', name: 'River Dragon', description: 'A coiling azure river dragon carries Azure Sovereign. Needs the Dragon scale armour.', price: 90, requires: 'dragon-armour' },
-  { id: 'devil-mount', slot: 'mount', set: 'devil', name: 'Bone Chariot', description: 'A skeletal chariot on hellish ground. Needs the Ember plate.', price: 90, requires: 'devil-armour' },
-  { id: 'ninja-mount', slot: 'mount', set: 'ninja', name: 'Nine-Tailed Shadow Fox', description: 'A shadow fox with nine tails. Needs the Shadow gi.', price: 90, requires: 'ninja-armour' },
-  { id: 'wukong-cloud', slot: 'mount', set: 'wukong', name: 'Somersault', description: 'Wukong rides a golden cloud. Needs the Monkey King mail.', price: 90, requires: 'wukong-armour' },
-  { id: 'scythe', slot: 'weapon', name: 'Scythe', description: 'A great curved blade. A wide sweep.', price: 80, attack: 'sweep', plant: { end: 'butt', reach: 28 } },
+  { id: 'sword', slot: 'weapon', name: 'Longsword', description: 'Steel blade, gold guard. Strikes with a slash.', price: 40, tier: 'common', attack: 'slash', plant: { end: 'tip', reach: 65 } },
+  { id: 'daggers', slot: 'weapon', name: 'Twin daggers', description: 'One in each hand. A fast double stab.', price: 70, tier: 'uncommon', attack: 'double-stab', paired: true, plant: { end: 'tip', reach: 28 } },
+  { id: 'staff', slot: 'weapon', name: 'Iron staff', description: 'Red lacquer, gold bands. A long thrust.', price: 80, tier: 'uncommon', attack: 'thrust', plant: { end: 'butt', reach: 57 } },
+  { id: 'hammer', slot: 'weapon', name: 'War hammer', description: 'A massive steel head. An overhead smash.', price: 100, tier: 'uncommon', attack: 'smash', plant: { end: 'butt', reach: 17 } },
+  { id: 'halberd', slot: 'weapon', name: 'Halberd', description: 'Spear point and axe blade. A chopping cleave.', price: 110, tier: 'uncommon', attack: 'cleave', plant: { end: 'butt', reach: 31 } },
+  { id: 'dragon-mount', slot: 'mount', set: 'dragon', name: 'River Dragon', description: 'A coiling azure river dragon carries Azure Sovereign. Needs the Dragon scale armour.', price: 320, tier: 'epic', requires: 'dragon-armour' },
+  { id: 'devil-mount', slot: 'mount', set: 'devil', name: 'Bone Chariot', description: 'A skeletal chariot on hellish ground. Needs the Ember plate.', price: 320, tier: 'epic', requires: 'devil-armour' },
+  { id: 'ninja-mount', slot: 'mount', set: 'ninja', name: 'Nine-Tailed Shadow Fox', description: 'A shadow fox with nine tails. Needs the Shadow gi.', price: 320, tier: 'epic', requires: 'ninja-armour' },
+  { id: 'wukong-cloud', slot: 'mount', set: 'wukong', name: 'Somersault', description: 'Wukong rides a golden cloud. Needs the Monkey King mail.', price: 320, tier: 'epic', requires: 'wukong-armour' },
+  { id: 'scythe', slot: 'weapon', name: 'Scythe', description: 'A great curved blade. A wide sweep.', price: 180, tier: 'rare', attack: 'sweep', plant: { end: 'butt', reach: 28 } },
 ];
 
 export type ShadowOutfit = Partial<Record<ShadowSlot, string>>;

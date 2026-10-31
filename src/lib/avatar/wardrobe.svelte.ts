@@ -7,15 +7,20 @@ import type { ShadowOutfit } from './shadow/catalog';
 import {
   balanceOf,
   buy,
+  deleteSaved,
   emptyWardrobe,
   equip,
   newlyEarned,
+  noStanding,
   ownedIds,
+  saveOutfit,
   shopItem,
   unequip,
+  wearSaved,
   type BuyResult,
   type Character,
   type Purchase,
+  type Standing,
   type WardrobeState,
 } from './wardrobe';
 
@@ -28,7 +33,8 @@ class Wardrobe {
   error = $state<string | null>(null);
   private store: ProgressStore | null = null;
   private loading: Promise<void> | null = null;
-  private unlocked = new Set<string>();
+  /** Milestones read from progress (level, achievements, tracks finished, best boss rank): gates only. */
+  standing = $state.raw<Standing>(noStanding());
 
   get active(): Character {
     return this.state.active;
@@ -70,19 +76,25 @@ class Wardrobe {
     }
   }
 
-  /** The progress state calls this after every refresh: total XP and the achievements unlocked in any track. */
-  feed(totalXp: number, unlockedAchievements: ReadonlySet<string>) {
+  /**
+   * The progress state calls this after every refresh: total XP and where the learner stands (achievements unlocked
+   * in any track, overall level, tracks finished, best boss rank).
+   */
+  feed(totalXp: number, standing: Standing) {
     this.totalXp = totalXp;
-    this.unlocked = new Set(unlockedAchievements);
+    this.standing = standing;
     void this.ensure().then(() => this.earn());
   }
 
-  /** Records earned items the first time their achievement is seen. */
+  /** Records earned items (achievement items, set rewards) the first time they are earned. */
   private async earn() {
-    const fresh = newlyEarned(this.unlocked, this.state.earned);
+    const fresh = newlyEarned(this.standing.achievements, this.state.earned, this.owned);
     if (!fresh.length) return;
+    this.lastEarned = fresh;
     await this.save({ ...this.state, earned: [...this.state.earned, ...fresh] });
   }
+  /** The items earned by the latest set completion or achievement (the page announces them). */
+  lastEarned = $state.raw<string[]>([]);
 
   private async save(next: WardrobeState) {
     this.state = next;
@@ -100,6 +112,21 @@ class Wardrobe {
     await this.save(equip(this.state, itemId, this.owned));
   }
 
+  async saveOutfit(index: number, name: string) {
+    await this.ensure();
+    await this.save(saveOutfit(this.state, this.active, index, name));
+  }
+
+  async wearOutfit(index: number) {
+    await this.ensure();
+    await this.save(wearSaved(this.state, this.active, index, this.owned));
+  }
+
+  async deleteOutfit(index: number) {
+    await this.ensure();
+    await this.save(deleteSaved(this.state, this.active, index));
+  }
+
   async takeOff(character: Character, slot: string) {
     await this.ensure();
     await this.save(unequip(this.state, character, slot));
@@ -108,11 +135,12 @@ class Wardrobe {
   /** Buys (never wears) an item; the card then offers Wear. */
   async buy(itemId: string): Promise<BuyResult> {
     await this.ensure();
-    const result = buy(itemId, this.balance, this.owned, Date.now());
+    const result = buy(itemId, this.balance, this.owned, Date.now(), this.standing, this.active);
     if (!result.ok) return result;
     this.store ??= createProgressStore();
     const stored = await this.store.recordPurchase(result.purchase, this.state);
     this.purchases = [...this.purchases, stored];
+    await this.earn(); // the last piece of a set brings its reward
     return result;
   }
 
