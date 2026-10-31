@@ -254,7 +254,7 @@
     const order = (i: ShopItem) => (sort === 'tier' ? TIERS.indexOf(i.tier) * 10000 + (i.price ?? 5000) : sort === 'price-up' ? (i.price ?? 1e6) : -(i.price ?? -1));
     return base
       .map((s) => ({ ...s, items: s.inkSet || s.shadowSet ? s.items.filter((i) => passes(i, filter)) : s.items.filter((i) => passes(i, filter)).sort((a, b) => order(a) - order(b)) }))
-      .filter((s) => s.items.length || s.inkSet || s.shadowSet);
+      .filter((s) => s.items.length || ((s.inkSet || s.shadowSet) && filter === 'all'));
   });
   const countFor = (f: FilterKey) => forChar(active).filter((i) => passes(i, f)).length;
   const ownedCount = $derived(forChar(active).filter((i) => owned.has(i.id)).length);
@@ -402,7 +402,7 @@
 <TopBar><HeaderProgress /></TopBar>
 <main data-testid="wardrobe">
   <h1 class="display">Wardrobe</h1>
-  <p class="lead">Dress up on the left; shop in the Market on the right. Earn 1 Ink Drop for every 10 XP, in any track. Looks only: XP, levels, unlocks and grading never change.</p>
+  <p class="lead">Dress up your character, save outfits, and shop in the Market. Earn 1 Ink Drop for every 10 XP, in any track. Looks only: XP, levels, unlocks and grading never change.</p>
 
   <div class="layout">
     <div class="aside">
