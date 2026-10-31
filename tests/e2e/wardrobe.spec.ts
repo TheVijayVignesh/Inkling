@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { shot } from './shot';
-import { seedOwned, seedSolved } from './seed';
+import { seedDrops, seedLegacyWardrobe, seedOwned, seedSolved } from './seed';
 import { lowContrast } from './contrast';
 
 test.use({ viewport: { width: 1280, height: 860 } });
@@ -40,8 +40,10 @@ test('the Ink Drop count shows in the top bar; short on drops means a disabled B
   await page.goto(WARDROBE);
   await expect(page.getByTestId('ink-drops')).toHaveAccessibleName('Ink Drops: 0. Open the wardrobe');
   await expect(page.getByTestId('item-hat-newsboy')).toHaveAttribute('data-state', 'short');
-  await expect(page.getByTestId('item-hat-newsboy')).toContainText('35 Ink Drops');
-  await expect(page.getByTestId('item-hat-newsboy')).toContainText('Need 35 more');
+  await expect(page.getByTestId('item-hat-newsboy')).toContainText('40 Ink Drops');
+  await expect(page.getByTestId('item-hat-newsboy')).toContainText('Need 40 more');
+  await expect(page.getByTestId('item-hat-newsboy')).toHaveAttribute('data-tier', 'common');
+  await expect(page.getByTestId('item-hat-newsboy')).toContainText('Common');
   await page.getByTestId('item-hat-newsboy').click();
   await expect(page.getByTestId('card-buy')).toBeDisabled();
   await expect(page.getByTestId('card-try')).toBeEnabled();
@@ -70,7 +72,7 @@ test('earn, buy and wear for both characters; they show on home and in a boss fi
   await expect(page.getByTestId('item-neck-scarf')).toHaveAttribute('data-state', 'locked');
 
   // Inkling.
-  await buy(page, 'hat-newsboy', 35);
+  await buy(page, 'hat-newsboy', 40);
   await wear(page, 'hat-newsboy');
   await wear(page, 'hat-crown'); // one item per slot: the crown replaces the cap
   await expect(page.getByTestId('item-hat-newsboy')).toHaveAttribute('data-state', 'owned');
@@ -82,7 +84,7 @@ test('earn, buy and wear for both characters; they show on home and in a boss fi
   // Shadow: the cloud can be bought any time but needs the Monkey King mail.
   await choose(page, 'shadow');
   await expect(page.getByTestId('wardrobe-preview').locator('svg.shadow')).toBeVisible();
-  await buy(page, 'sword', 50);
+  await buy(page, 'sword', 40);
   await wear(page, 'sword');
   await tile(page, 'sword').click();
   await expect(page.getByTestId('item-card')).toContainText('Attack: slash');
@@ -91,7 +93,7 @@ test('earn, buy and wear for both characters; they show on home and in a boss fi
   await expect(page.getByRole('button', { name: 'Rest' })).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: shot('wardrobe-shadow.png'), fullPage: true });
   const after = await balance(page);
-  expect(after).toBe(start - 35 - 50);
+  expect(after).toBe(start - 40 - 40);
 
   // Home shows the chosen character in its outfit.
   await page.goto('/#/');
@@ -131,9 +133,10 @@ test('the Somersault is sold once the whole Heavenbreaker set is owned', async (
   await expect(page.getByTestId('card-buy')).toBeDisabled();
   await closeCard(page);
   await seedOwned(page, setIds('wukong'), {});
+  await seedDrops(page, 400);
   await page.goto(WARDROBE);
   await choose(page, 'shadow');
-  await buy(page, 'wukong-cloud', 90);
+  await buy(page, 'wukong-cloud', 320);
   await wear(page, 'wukong-cloud');
   await expect(page.getByTestId('wearing').locator('[data-slot="mount"]')).toContainText('Somersault');
 });
@@ -145,7 +148,8 @@ test('Try: one item or a whole set on the pedestal, without buying or wearing; S
   await expect(page.getByTestId('trying')).toHaveCount(0);
   await tile(page, 'hat-propeller').click();
   await page.getByTestId('card-try').click();
-  await closeCard(page);
+  await expect(page.getByTestId('item-card')).toBeHidden(); // Try closes the card so the preview is in view
+  await expect(page.getByTestId('wardrobe-status')).toContainText('Trying on Propeller beanie');
   await expect(figure).toHaveAttribute('data-outfit', 'hat-propeller');
   await expect(page.getByTestId('trying')).toContainText('Propeller beanie');
   await expect(tile(page, 'hat-propeller')).toHaveAttribute('data-state', 'buyable'); // still not bought or worn
@@ -165,7 +169,6 @@ test('Try: one item or a whole set on the pedestal, without buying or wearing; S
   await page.getByTestId('tryset-dragon').click();
   await tile(page, 'scythe').click();
   await page.getByTestId('card-try').click();
-  await closeCard(page);
   await expect(page.getByTestId('trying')).toContainText('Scythe');
   await expect(page.getByTestId('wearing').locator('[data-slot="weapon"]')).toContainText('Scythe');
   await expect(page.getByTestId('wearing').locator('[data-slot="armour"]')).toContainText('Dragon scale armour');
@@ -173,7 +176,6 @@ test('Try: one item or a whole set on the pedestal, without buying or wearing; S
   await expect(page.getByTestId('wearing').locator('[data-slot="weapon"]')).toContainText('Fists');
   await tile(page, 'scythe').click();
   await page.getByTestId('card-try').click();
-  await closeCard(page);
   await page.screenshot({ path: shot('wardrobe-try-set.png'), fullPage: true });
   await choose(page, 'inkling'); // switching character drops the trial
   await expect(page.getByTestId('trying')).toHaveCount(0);
@@ -181,9 +183,10 @@ test('Try: one item or a whole set on the pedestal, without buying or wearing; S
 
 test('Fight plays the whole attack animation (Shadow with its weapon, Inkling a punch), not one frame', async ({ page }) => {
   await earn(page);
+  await seedDrops(page, 200); // the hammer (100) costs more than the fixture pack pays
   await page.goto(WARDROBE);
   await choose(page, 'shadow');
-  await buy(page, 'hammer', 70);
+  await buy(page, 'hammer', 100);
   await wear(page, 'hammer');
   // Inkling: the punch animation runs on the figure.
   await choose(page, 'inkling');
@@ -211,9 +214,10 @@ test('Fight plays the whole attack animation (Shadow with its weapon, Inkling a 
 test('reduced motion: the strike frame shows without playback, then the stance', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await earn(page);
+  await seedDrops(page, 200); // the hammer (100) costs more than the fixture pack pays
   await page.goto(WARDROBE);
   await choose(page, 'shadow');
-  await buy(page, 'hammer', 70);
+  await buy(page, 'hammer', 100);
   await wear(page, 'hammer');
   await page.goto(BOSS);
   await page.getByRole('button', { name: /Start the fight|Fight again/ }).click();
@@ -228,11 +232,11 @@ test('reduced motion: the strike frame shows without playback, then the stance',
 test('Reset progress keeps items and zeroes the balance; Reset wardrobe clears them', async ({ page }) => {
   await earn(page);
   await page.goto(WARDROBE);
-  await buy(page, 'hat-propeller', 55);
-  await wear(page, 'hat-propeller');
+  await buy(page, 'hat-beret', 35);
+  await wear(page, 'hat-beret');
   await choose(page, 'shadow');
-  await buy(page, 'ninja-helm', 40);
-  await wear(page, 'ninja-helm');
+  await buy(page, 'sword', 40);
+  await wear(page, 'sword');
   await choose(page, 'inkling');
 
   await openSettings(page);
@@ -242,23 +246,23 @@ test('Reset progress keeps items and zeroes the balance; Reset wardrobe clears t
   await expect(page.getByTestId('header-stats')).toContainText('XP 0 · LV 1'); // reset done, page reloaded
   await page.goto(WARDROBE);
   expect(await balance(page)).toBe(0);
-  await expect(page.getByTestId('item-hat-propeller')).toHaveAttribute('data-state', 'equipped');
+  await expect(page.getByTestId('item-hat-beret')).toHaveAttribute('data-state', 'equipped');
   await expect(page.getByTestId('item-hat-crown')).toHaveAttribute('data-state', 'owned'); // earned items stay
   await choose(page, 'shadow');
-  await expect(page.getByTestId('item-ninja-helm')).toHaveAttribute('data-state', 'equipped');
+  await expect(page.getByTestId('item-sword')).toHaveAttribute('data-state', 'equipped');
 
   await openSettings(page);
   await page.getByTestId('reset-wardrobe').click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Yes, reset wardrobe' }).click();
   await expect(page.getByRole('alertdialog')).toBeHidden();
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId('item-ninja-helm')).toHaveAttribute('data-state', 'short');
+  await expect(page.getByTestId('item-sword')).toHaveAttribute('data-state', 'short');
   await choose(page, 'inkling');
-  await expect(page.getByTestId('item-hat-propeller')).toHaveAttribute('data-state', 'short');
+  await expect(page.getByTestId('item-hat-beret')).toHaveAttribute('data-state', 'short');
   await expect(page.getByTestId('item-hat-crown')).toHaveAttribute('data-state', 'locked'); // no achievements after the reset
   await expect(page.getByTestId('wearing').locator('[data-slot="hat"]')).toContainText('No hat');
   await page.reload();
-  await expect(page.getByTestId('item-hat-propeller')).toHaveAttribute('data-state', 'short');
+  await expect(page.getByTestId('item-hat-beret')).toHaveAttribute('data-state', 'short');
 });
 
 test('Settings: the character choice applies at once and is kept', async ({ page }) => {
@@ -331,6 +335,7 @@ const figure = (page: Page) => page.getByTestId('wardrobe-preview').locator('svg
 test('mounts: buy one, the card says what it needs, it shows only with its armour; Try the whole set rides every mount', async ({ page }) => {
   await earn(page);
   await seedOwned(page, setIds('ninja'), {}); // the ninja set is owned (not worn), so only its mount can be bought
+  await seedDrops(page, 400); // a mount is Epic (320); the fixture pack pays ~99
   await page.goto(WARDROBE);
   await choose(page, 'shadow');
   for (const [s, id] of Object.entries(MOUNTS)) {
@@ -347,7 +352,7 @@ test('mounts: buy one, the card says what it needs, it shows only with its armou
     await expect(page.getByTestId('card-lore')).not.toBeEmpty();
     await closeCard(page);
   }
-  await buy(page, 'ninja-mount', 90);
+  await buy(page, 'ninja-mount', 320);
   await wear(page, 'ninja-mount');
   await expect(figure(page)).toHaveAttribute('data-outfit', /ninja-mount/);
   await expect(figure(page)).not.toHaveAttribute('data-ride', /./); // no Shadow gi yet: not riding

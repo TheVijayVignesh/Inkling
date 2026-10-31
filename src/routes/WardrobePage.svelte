@@ -593,7 +593,7 @@
     {#if card.slot === 'mount'}
       <p class="req" id="mount-note" data-testid="card-mount-note">Own all four {SET_NAMES[setOf(card)!]} pieces (head piece, armour, gauntlets and boots) to buy this mount. To preview it, wear or try the whole set first.</p>
     {:else if card.requires}<p class="req" data-testid="card-needs">Needs the {shadowItem(card.requires)?.name} to show.</p>{/if}
-    {#if cardState === 'locked'}<p class="req lockline" data-testid="card-lock">Locked: {lockReason(card)}.{#if card.needs} You can still try it on.{/if}</p>{/if}
+    {#if cardState === 'locked'}<p class="req lockline" data-testid="card-lock">Locked: {lockReason(card)}.{#if card.needs}{' '}You can still try it on.{/if}</p>{/if}
 
     {#if bought}
       <div class="bought" role="status" data-testid="bought">
