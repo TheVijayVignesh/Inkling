@@ -1,18 +1,25 @@
 <script lang="ts">
-  // Header stats on every main screen: the active track's level and XP (named when there are several tracks), and the
-  // streak, which counts answers in any track.
+  // Header stats on every main screen: the active track's level and XP (named, and a link to its Today page, when there
+  // are several tracks), and the streak, which counts answers in any track. Pages about every track (the world map, the
+  // Wardrobe) show the streak only: no one track's level belongs there.
   import XPBar from '../ui/XPBar.svelte';
   import { progress } from './progress.svelte';
   import { track, TRACK_LABELS } from '../track.svelte';
+  import { router } from '../router.svelte';
+
+  const ALL_TRACKS = new Set(['/', '/wardrobe']);
 
   progress.ensure();
   const s = $derived(progress.snapshot);
+  const trackless = $derived(ALL_TRACKS.has(router.path));
 </script>
 
 <div class="stats" data-testid="header-stats">
   {#if s}
-    {#if progress.tracks.length > 1}<span class="track" data-testid="header-track">{TRACK_LABELS[track.current]}</span>{/if}
-    <XPBar level={s.xp.level} xp={s.xp.intoLevel} xpForLevel={s.xp.forLevel} totalXp={s.xp.total} width="120px" />
+    {#if !trackless}
+      {#if progress.tracks.length > 1}<a class="track" href="#/track?track={track.current}" data-testid="header-track">{TRACK_LABELS[track.current]}</a>{/if}
+      <XPBar level={s.xp.level} xp={s.xp.intoLevel} xpForLevel={s.xp.forLevel} totalXp={s.xp.total} width="120px" />
+    {/if}
     <span class="streak" data-testid="streak">{`Streak ${s.streak.days} ${s.streak.days === 1 ? 'day' : 'days'}`}</span>
     {#if s.streak.freezeUsedThisWeek}<span class="streak" data-testid="freeze">Freeze used this week</span>{/if}
   {:else if progress.error}
@@ -42,5 +49,6 @@
   .track {
     font-size: 14px;
     font-weight: 700;
+    color: var(--ink);
   }
 </style>

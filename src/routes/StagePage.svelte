@@ -326,7 +326,7 @@
 
     <nav class="pager" aria-label="Stages">
       {#if n > 1}<a href="#/stage?n={n - 1}">← Stage {n - 1}: {STAGE_TITLES[(n - 1) as Stage]}</a>{:else}<span></span>{/if}
-      <a href="#/">Start page</a>
+      <a href="#/track?track={track.current}">{TRACK_LABELS[track.current]} home</a>
       {#if n < 4}<a href="#/stage?n={n + 1}">Stage {n + 1}: {STAGE_TITLES[(n + 1) as Stage]} →</a>{:else}<span></span>{/if}
     </nav>
   {/if}

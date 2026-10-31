@@ -7,6 +7,8 @@
   import TopBar from './lib/ui/TopBar.svelte';
   import HeaderProgress from './lib/progress/HeaderProgress.svelte';
   import HomePage from './routes/HomePage.svelte';
+  import WorldMapPage from './routes/WorldMapPage.svelte';
+  import { trackFromQuery, track } from './lib/track.svelte';
   import GalleryPage from './routes/GalleryPage.svelte';
   import BossGalleryPage from './routes/BossGalleryPage.svelte';
   import AvatarGalleryPage from './routes/AvatarGalleryPage.svelte';
@@ -42,6 +44,7 @@
   // keeps its place when only the open file or question changes (its query), so it counts by path alone.
   const TITLES: Record<string, string> = {
     '/': 'Inkling',
+    '/track': 'Today',
     '/ide': 'The Study',
     '/lesson': 'Lesson',
     '/primer': 'Primer',
@@ -58,7 +61,16 @@
     '/dev/m1': 'Dev',
   };
   // Pages whose own heading (the lesson's or boss's name) makes a better title than the generic one.
-  const HEADING_TITLES = new Set(['/lesson', '/primer', '/checkpoint', '/boss', '/stage']);
+  const HEADING_TITLES = new Set(['/lesson', '/primer', '/checkpoint', '/boss', '/stage', '/track']);
+
+  // Pages about one track (its Today page, stages, skill map, review, checkpoints) take `?track=<id>`, so links from the
+  // world map and old deep links both land in the right track. Without it they show the track used last.
+  const syncTrack = () => {
+    const t = trackFromQuery(router.path, router.query);
+    if (t && t !== untrack(() => track.current)) track.set(t);
+  };
+  syncTrack(); // before the first page renders
+  $effect.pre(syncTrack);
   const titleOf = (path: string) => {
     const t = TITLES[path] ?? 'Page not found';
     return t === 'Inkling' ? t : `${t} · Inkling`;
@@ -123,6 +135,8 @@
 
 
 {#if router.path === '/'}
+  <WorldMapPage />
+{:else if router.path === '/track'}
   <HomePage />
 {:else if router.path === '/ide'}
   {#key attempt}

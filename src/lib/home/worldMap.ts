@@ -27,22 +27,22 @@ export const MIN_GAP = 170;
  * now and appear by themselves once they are in TRACK_META and listed.
  */
 export const ISLAND_LAYOUT: Readonly<Record<string, IslandLayout>> = {
-  js: { x: 120, y: 120, art: 'palms' },
+  js: { x: 120, y: 115, art: 'palms' },
   svelte: { x: 370, y: 95, art: 'lighthouse', after: ['js'] },
-  react: { x: 380, y: 300, art: 'windmill', after: ['js'] },
+  react: { x: 380, y: 290, art: 'windmill', after: ['js'] },
   py: { x: 640, y: 110, art: 'jungle' },
   sql: { x: 880, y: 150, art: 'library' },
-  c: { x: 120, y: 480, art: 'mountain' },
-  cpp: { x: 400, y: 490, art: 'castle', after: ['c'] },
-  rust: { x: 680, y: 470, art: 'volcano', after: ['cpp'] },
+  c: { x: 120, y: 460, art: 'mountain' },
+  cpp: { x: 400, y: 465, art: 'castle', after: ['c'] },
+  rust: { x: 680, y: 455, art: 'volcano', after: ['cpp'] },
 };
 
 /** Free spots for listed tracks without a layout entry, in the order they are used. */
 export const AUTO_SLOTS: readonly { x: number; y: number }[] = [
-  { x: 120, y: 300 },
-  { x: 650, y: 290 },
+  { x: 125, y: 288 },
+  { x: 640, y: 282 },
   { x: 880, y: 330 },
-  { x: 880, y: 510 },
+  { x: 880, y: 500 },
 ];
 
 export interface PlacedIsland {

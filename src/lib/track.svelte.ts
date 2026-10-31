@@ -3,6 +3,15 @@
 // read from its id prefix (every curriculum id starts with its track: js-…, svelte-…, sql-…, c-…, cpp-…, py-…).
 import { isLanguage, isListed, type Language } from './types';
 
+/** Pages about one track: they honour `?track=<id>` (the world map's island links, and links into a track). */
+const TRACK_PAGES = new Set(['/track', '/stage', '/skills', '/review', '/checkpoint', '/primer']);
+
+/** The listed track a track page's `?track=` names, if any. */
+export function trackFromQuery(path: string, query: Record<string, string>): Language | null {
+  const t = query.track;
+  return TRACK_PAGES.has(path) && isLanguage(t) && isListed(t) ? t : null;
+}
+
 export const TRACK_LABELS: Record<Language, string> = { js: 'JavaScript', svelte: 'Svelte', sql: 'SQL', c: 'C', cpp: 'C++', py: 'Python' };
 export const TRACK_BLURBS: Record<Language, string> = {
   js: 'Read and debug modern JavaScript: values, closures, async code and real repos.',

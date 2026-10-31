@@ -1,18 +1,17 @@
 <script lang="ts">
-  // Home "Today" (M10 option A): the next lesson as the hero, today's checklist with the week strip, recent activity and
+  // A track's "Today" page (#/track?track=<id>, opened from an island of the world map; M10 option A): the next lesson as the hero, today's checklist with the week strip, recent activity and
   // the bosses; "Your path" (stage diamonds with their chapters, repos or bosses) and the skill map. The layout fills
   // the screen: one column, then two, then a side column beside a main one. Quotas and dev links live in Settings.
   import { InkButton, PaperPanel, ComicBadge, Mascot } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
-  import TrackTabs from '../lib/home/TrackTabs.svelte';
   import { progress } from '../lib/progress/progress.svelte';
   import BossList from '../lib/boss/BossList.svelte';
   import MetroMap from '../lib/skills/MetroMap.svelte';
   import PathTrack from '../lib/home/PathTrack.svelte';
   import { createProgressStore, type StoredAttempt } from '../lib/store/db';
   import { chapterCards, continueTarget, mascotPose, sameLocalDay, weekActivity } from '../lib/home/model';
-  import { track, trackOf, TRACK_LABELS } from '../lib/track.svelte';
+  import { track, trackOf, TRACK_LABELS, TRACK_BLURBS } from '../lib/track.svelte';
   import { todayDaily, type TodayDaily } from '../lib/progress/dailyChallenge';
   import { RULES } from '../lib/progress/rules';
   import { partsDone } from '../lib/lesson/stepProgress';
@@ -101,12 +100,15 @@
 </script>
 
 <TopBar>
-  <TrackTabs />
   <HeaderProgress />
 </TopBar>
 
 <main>
-  <h1 class="visually-hidden">Inkling home</h1>
+  <div class="track-head">
+    <a class="back" href="#/" data-testid="back-to-map"><span aria-hidden="true">←</span> World map</a>
+    <h1 class="display" data-testid="track-title">{TRACK_LABELS[track.current]}</h1>
+    <p class="blurb">{TRACK_BLURBS[track.current]}</p>
+  </div>
 
   {#if error}
     <p role="alert" class="error">Could not load content: {error}</p>
@@ -132,7 +134,7 @@
                 {#if needs}
                   <p class="prose needs" data-testid="home-needs">
                     {TRACK_LABELS[track.current]} builds on {TRACK_LABELS[needs.language]}: if you are new to programming, start with
-                    <a href="#/" onclick={() => track.set(needs!.language)}>{TRACK_LABELS[needs.language]} Chapter{needs.upTo ? `s 0–${needs.upTo}` : ' 0'}</a>.
+                    <a href="#/track?track={needs.language}">{TRACK_LABELS[needs.language]} Chapter{needs.upTo ? `s 0–${needs.upTo}` : ' 0'}</a>.
                   </p>
                 {/if}
                 {#if primerFirst}
@@ -261,6 +263,34 @@
     display: flex;
     flex-direction: column;
     gap: 24px;
+  }
+  .track-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+  }
+  .track-head h1 {
+    margin: 0;
+    font-size: 40px;
+    line-height: 1;
+  }
+  .back,
+  .blurb {
+    margin: 0;
+    padding: 4px 10px;
+    color: var(--ink);
+    background: var(--panel);
+    border: var(--border-thin) solid var(--ink);
+    border-radius: var(--radius);
+    font-size: 15px;
+  }
+  .back {
+    box-shadow: var(--shadow-small);
+    text-decoration: none;
+  }
+  .back:hover {
+    text-decoration: underline;
   }
   .error {
     color: var(--ink);

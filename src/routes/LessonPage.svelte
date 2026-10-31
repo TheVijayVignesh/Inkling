@@ -228,7 +228,7 @@
         <ComicBadge tone={solvedCount === questions.length ? 'reward' : 'plain'}>{solvedCount} of {questions.length} solved</ComicBadge>
         {#if nextLesson}<a href="#/lesson?id={nextLesson.id}" data-testid="next-lesson">Next lesson: {nextLesson.title} →</a>{/if}
         <a href="#/stage?n={concept.stage}">Stage overview</a>
-        <a href="#/">Home</a>
+        <a href="#/track?track={lang}">{TRACK_LABELS[lang]} home</a>
       </p>
     </PaperPanel>
   {/if}
