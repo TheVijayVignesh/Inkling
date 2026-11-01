@@ -103,7 +103,9 @@ export async function mountReact(files, entry, { props = {}, actions = [], place
   const uncaught = (e, prefix = 'Uncaught ') => push('error', prefix + describe(e));
   const saved = globalThis.console;
   const patched = Object.create(saved);
-  for (const level of ['log', 'info', 'debug', 'warn', 'error']) patched[level] = (...a) => push(level, level === 'warn' || level === 'error' ? cleanReactMessage(formatArgs(a)) : formatArgs(a));
+  // Like the real console (and the frame's), these return undefined: `useEffect(() => console.log(x))` returns no cleanup.
+  for (const level of ['log', 'info', 'debug', 'warn', 'error'])
+    patched[level] = (...a) => void push(level, level === 'warn' || level === 'error' ? cleanReactMessage(formatArgs(a)) : formatArgs(a));
   globalThis.console = patched;
   const onError = (ev) => {
     ev.preventDefault();

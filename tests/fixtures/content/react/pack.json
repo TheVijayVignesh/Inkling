@@ -1,0 +1,343 @@
+{
+  "language": "react",
+  "concepts": [
+    {
+      "id": "react-fx-render",
+      "language": "react",
+      "title": "Rendering a component",
+      "prerequisites": [],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "react-fx-state",
+      "language": "react",
+      "title": "State and effects",
+      "prerequisites": [
+        "react-fx-render"
+      ],
+      "stage": 1,
+      "chapter": 0
+    }
+  ],
+  "lessons": [
+    {
+      "id": "react-lesson-fx-render",
+      "conceptId": "react-fx-render",
+      "mentalModel": "A component is a function that returns JSX.",
+      "snippet": "export default function App() {\n  const name = 'Ada';\n  return <h1>Hello, {name}</h1>;\n}",
+      "gotcha": "A component name starts with a capital letter.",
+      "questionIds": [
+        "react-s1-fx-render-a",
+        "react-s1-fx-render-b",
+        "react-s1-fx-render-c",
+        "react-s1-fx-render-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this show?",
+          "code": "export default function App() {\n  return <p>{'hi'.toUpperCase()}</p>;\n}",
+          "choices": [
+            "hi",
+            "HI"
+          ],
+          "correct": 1,
+          "reveal": "Curly braces run JavaScript."
+        },
+        {
+          "kind": "explain",
+          "title": "Components",
+          "text": "A component returns JSX.",
+          "code": "export default function App() {\n  return <p>{'hi'.toUpperCase()}</p>;\n}"
+        },
+        {
+          "kind": "watch",
+          "text": "Render it."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Lower-case tags are HTML elements."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Components are functions.",
+            "JSX describes the screen."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "react-lesson-fx-state",
+      "conceptId": "react-fx-state",
+      "mentalModel": "State lives in React; setting it renders again.",
+      "snippet": "import { useState, useEffect } from 'react';\nexport default function App() {\n  const [n, setN] = useState(0);\n  console.log('render', n);\n  useEffect(() => { console.log('effect', n); }, [n]);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}",
+      "gotcha": "Effects run after the render they belong to.",
+      "questionIds": [
+        "react-s1-fx-state-a",
+        "react-s1-fx-state-b",
+        "react-s1-fx-state-c",
+        "react-s1-fx-state-d"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Does setting state render again?",
+          "choices": [
+            "Yes",
+            "No"
+          ],
+          "correct": 0,
+          "reveal": "Setting state schedules a render."
+        },
+        {
+          "kind": "explain",
+          "title": "Two lists",
+          "text": "Child components render too.",
+          "code": "import Row from './Row';\nexport default function App() {\n  return <Row label=\"x\" />;\n}",
+          "files": {
+            "Row.jsx": "export default function Row({ label }) { return <b>{label}</b>; }"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Click the button."
+        },
+        {
+          "kind": "gotcha",
+          "text": "A missing key makes React warn.",
+          "code": "export default function App() {\n  return <ul>{[1, 2].map((n) => <li>{n}</li>)}</ul>;\n}"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "State is per component.",
+            "Effects run after commit."
+          ]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "react-s1-fx-render-a",
+      "conceptIds": [
+        "react-fx-render"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does this component show?\n```jsx\nexport default function App() {\n  const name = 'Ada';\n  return <h1>Hello, {name}</h1>;\n}\n```",
+      "choices": [
+        "Hello, name",
+        "Hello, Ada",
+        "Nothing"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-fx-render-b",
+      "conceptIds": [
+        "react-fx-render"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the list renders without a React warning.\n```jsx\nconst items = ['a', 'b'];\nexport default function App() {\n  return <ul>{items.map((x) => <li ___={x}>{x}</li>)}</ul>;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "key"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-fx-render-c",
+      "conceptIds": [
+        "react-fx-render"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Which line makes React warn?\n```jsx\nconst items = ['a', 'b'];\nexport default function App() {\n  return <ul>{items.map((x) => <li>{x}</li>)}</ul>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-fx-render-d",
+      "conceptIds": [
+        "react-fx-render"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which prop does React use to match list items between renders?",
+      "answerKey": {
+        "accept": [
+          "key"
+        ],
+        "match": "text"
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-fx-state-a",
+      "conceptIds": [
+        "react-fx-state"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "What does this component log when it first appears?\n```jsx\nimport { useState, useEffect } from 'react';\nexport default function App() {\n  const [n, setN] = useState(0);\n  console.log('render', n);\n  useEffect(() => { console.log('effect', n); }, [n]);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}\n```",
+      "answerKey": null,
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-fx-state-b",
+      "conceptIds": [
+        "react-fx-state"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The button is clicked once. What does it show?",
+      "choices": [
+        "0",
+        "1",
+        "2"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-fx-state-c",
+      "conceptIds": [
+        "react-fx-state"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which hooks does the lesson snippet call?",
+      "choices": [
+        "useState",
+        "useEffect",
+        "useRef",
+        "useMemo"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-fx-state-d",
+      "conceptIds": [
+        "react-fx-state"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "What does this log?\n```jsx\nimport { useLayoutEffect, useEffect } from 'react';\nexport default function App() {\n  useEffect(() => console.log('effect'));\n  useLayoutEffect(() => console.log('layout'));\n  console.log('render');\n  return null;\n}\n```",
+      "answerKey": null,
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s2-tally-q1",
+      "conceptIds": [
+        "react-fx-state"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Clicking More never changes the total on screen. Click the line that causes it.",
+      "codeRef": {
+        "repoId": "react-s2-tally",
+        "file": "src/main.jsx"
+      },
+      "answerKey": {
+        "file": "src/Tally.jsx",
+        "range": [
+          7,
+          7
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s2-tally-q2",
+      "conceptIds": [
+        "react-fx-render"
+      ],
+      "stage": 2,
+      "type": "click_function",
+      "prompt": "Which function sums the numbers?",
+      "codeRef": {
+        "repoId": "react-s2-tally",
+        "file": "src/Tally.jsx"
+      },
+      "answerKey": {
+        "file": "src/total.js",
+        "name": "total"
+      },
+      "hints": [],
+      "difficulty": 1
+    }
+  ],
+  "issues": [],
+  "repoIds": [
+    "react-s2-tally"
+  ],
+  "chapters": [
+    {
+      "stage": 1,
+      "n": 0,
+      "title": "Fixture chapter",
+      "blurb": "Two lessons for the engine tests.",
+      "needs": {
+        "language": "js",
+        "upTo": 0
+      }
+    }
+  ],
+  "briefings": {
+    "react-s2-tally": {
+      "about": "A tiny tally: a list of numbers and a button that appends the next number.",
+      "files": [
+        {
+          "path": "src/Tally.jsx",
+          "role": "The component: state and the More button."
+        },
+        {
+          "path": "src/total.js",
+          "role": "Sums the list."
+        },
+        {
+          "path": "src/main.jsx",
+          "role": "Renders the tally into #root."
+        }
+      ],
+      "lessons": [
+        "react-fx-state"
+      ],
+      "lookFor": [
+        "How the list changes when More is clicked.",
+        "What React compares to decide to render again."
+      ]
+    }
+  }
+}

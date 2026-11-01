@@ -13,7 +13,7 @@ export const isReact = (track) => REACT_TRACKS.includes(track);
 /** Tracks whose predict_output keys are filled from a real run of the code (src/keys.json): native and Python. Mirrors `hasRuntime` in src/lib/types.ts. */
 export const hasRuntime = (track) => isNative(track) || isPython(track);
 
-/** The interpreter-backed tracks (js, svelte, sql, react). Since E9 every build script takes all of TRACKS; this is kept for tests that check the unchanged tracks. */
+/** The tracks without a downloadable runtime (js, svelte, sql, react). Since E9 every build script takes all of TRACKS; this is kept for tests that check the unchanged tracks. */
 export const TOOLED_TRACKS = TRACKS.filter((t) => !hasRuntime(t));
 /** Tracks build-stage1.mjs supports (E8: the native tracks run on the WebAssembly clang, content/tools/crun.mjs). */
 export const STAGE1_TRACKS = TRACKS;
