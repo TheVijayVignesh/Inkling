@@ -2,14 +2,16 @@
   // "Run it" for Svelte and SQL lessons (M9); C, C++ and Python lessons delegate to NativeRun / PyRun. SQL: the snippet runs in a fresh PostgreSQL database and each statement's
   // result shows. Svelte: the snippet is mounted live (a child component the lesson doesn't show becomes a labelled
   // placeholder). SvelteKit snippets (route and server files) only run inside a SvelteKit app, so they say so and
-  // count as run. `onran` fires once the learner has seen the result.
+  // count as run. React: the snippet is rendered live in the same kind of sandboxed frame (src/lib/runner/react.ts), a child
+  // component the lesson doesn't show becomes a labelled placeholder. `onran` fires once the learner has seen the result.
   import { onDestroy } from 'svelte';
   import { InkButton } from '../ui';
   import { SqlSession, type SqlRun } from '../runner/sql';
   import SqlResults from '../ide/SqlResults.svelte';
   import { compileApp, mountApp, svelteRuntime, SvelteCompileError, type MountHandle } from '../runner/svelte';
   import type { RunLine } from '../runner/sandbox';
-  import { isNative, isPython, type BuildRun, type Language } from '../types';
+  import { compileReactApp, mountReactApp, reactRuntime, ReactCompileError, type ReactMountHandle } from '../runner/react';
+  import { isNative, isPython, isReact, type BuildRun, type Language } from '../types';
   import NativeRun from './NativeRun.svelte';
   import PyRun from './PyRun.svelte';
 
@@ -51,7 +53,9 @@
   let lines = $state<RunLine[]>([]);
   let note = $state<string | null>(null);
   let preview = $state<HTMLDivElement>();
-  let handle: MountHandle | null = null;
+  let handle: MountHandle | ReactMountHandle | null = null;
+  /** React snippets render like Svelte ones: in a live preview frame. */
+  const react = $derived(isReact(language));
   let session: SqlSession | null = null;
   onDestroy(() => {
     handle?.stop();
@@ -67,6 +71,13 @@
         session?.dispose();
         session = new SqlSession();
         sqlRun = await session.run(snippet);
+      } else if (react) {
+        handle?.stop();
+        lines = [];
+        const [runtime, app] = await Promise.all([reactRuntime(), compileReactApp({ files, entry: { path: 'App.jsx', source: snippet }, placeholders: true })]);
+        note = app.placeholders.length ? `${app.placeholders.join(', ')} is not part of the lesson, so a labelled placeholder stands in for it.` : null;
+        handle = mountReactApp(preview!, app, runtime.modules, undefined, (l) => (lines = [...lines, l]), (why) => (note = why));
+        await handle.ready;
       } else {
         handle?.stop();
         lines = [];
@@ -85,7 +96,7 @@
         console.error('SQL snippet failed:', e);
         lines = [{ level: 'error', text: "The database in your browser couldn't run this snippet. Try again, or reload the page if it keeps happening." }];
       } else {
-        const where = e instanceof SvelteCompileError && e.line ? ` (line ${e.line})` : '';
+        const where = (e instanceof SvelteCompileError || e instanceof ReactCompileError) && e.line ? ` (line ${e.line})` : '';
         lines = [{ level: 'error', text: `${e instanceof Error ? e.message : String(e)}${where}` }];
       }
     } finally {
@@ -106,15 +117,15 @@
 {:else if python}
   <PyRun {snippet} {onran} {stdin} {build} {online} />
 {:else}
-  <div><InkButton onclick={run} disabled={busy}>{busy ? 'Running…' : language === 'svelte' ? 'Render the snippet' : 'Run the snippet'}</InkButton></div>
+  <div><InkButton onclick={run} disabled={busy}>{busy ? 'Running…' : language === 'svelte' || react ? 'Render the snippet' : 'Run the snippet'}</InkButton></div>
   {#if language === 'sql' && sqlRun}
     <SqlResults run={sqlRun} label="Snippet results" />
-  {:else if language === 'svelte'}
+  {:else if language === 'svelte' || react}
     <div class="preview" bind:this={preview} data-testid="snippet-preview"></div>
     {#if note}<p class="note" role="status">{note}</p>{/if}
   {/if}
   {#if lines.length}
-    <pre class="out" role={lines.some((l) => l.level === 'error') ? 'alert' : undefined} data-testid="run-output">{#each lines as l, i (i)}{l.level === 'error' ? 'error ' : ''}{l.text}{i < lines.length - 1 ? '\n' : ''}{/each}</pre>
+    <pre class="out" role={lines.some((l) => l.level === 'error') ? 'alert' : undefined} data-testid="run-output">{#each lines as l, i (i)}{l.level === 'error' ? 'error ' : l.level === 'warn' ? 'warning ' : ''}{l.text}{i < lines.length - 1 ? '\n' : ''}{/each}</pre>
   {/if}
 {/if}
 

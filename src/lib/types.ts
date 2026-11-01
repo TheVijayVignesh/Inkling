@@ -1,10 +1,10 @@
 // Content and progress schema. Source: Spec v1 §4, plus SymbolIndex (agreed 2026-10-12).
 
-export type Language = 'js' | 'svelte' | 'sql' | 'c' | 'cpp' | 'py';
-export const LANGUAGES: readonly Language[] = ['js', 'svelte', 'sql', 'c', 'cpp', 'py'];
+export type Language = 'js' | 'svelte' | 'sql' | 'c' | 'cpp' | 'py' | 'react';
+export const LANGUAGES: readonly Language[] = ['js', 'svelte', 'sql', 'c', 'cpp', 'py', 'react'];
 
-/** Which runner family a track uses: the browser JS sandbox, the Svelte compiler, PGlite, the C/C++ toolchain, or Pyodide (Python). */
-export type TrackKind = 'js' | 'svelte' | 'sql' | 'native' | 'py';
+/** Which runner family a track uses: the browser JS sandbox, the Svelte compiler, PGlite, the C/C++ toolchain, Pyodide (Python), or React in the sandbox frame. */
+export type TrackKind = 'js' | 'svelte' | 'sql' | 'native' | 'py' | 'react';
 export interface TrackMeta {
   /** Display name (matches TRACK_LABELS in track.svelte.ts). */
   name: string;
@@ -33,18 +33,22 @@ export const TRACK_META: Record<Language, TrackMeta> = {
   },
   // Python (Pyodide, CPython 3.14 on WebAssembly): interpreted, no compile step and no standard, but a downloadable runtime like the native tracks.
   py: { name: 'Python', kind: 'py', fence: 'python', ext: '.py', exts: ['.py'], entry: 'main.py', codeCap: 14, listed: true },
+  // React (19.3, development build in the sandbox frame, src/lib/runner/react.ts): JSX and TSX through sucrase; ```jsx fences (```tsx
+  // for TypeScript). Unlisted until the track's content is finished and audited.
+  react: { name: 'React', kind: 'react', fence: 'jsx', ext: '.jsx', exts: ['.jsx', '.tsx', '.js', '.ts'], entry: 'App.jsx', codeCap: 16, listed: false },
 };
 export const isLanguage = (v: unknown): v is Language => typeof v === 'string' && (LANGUAGES as readonly string[]).includes(v);
-/** An id named like the curriculum's (`js-…`, `svelte-…`, `sql-…`, `c-…`, `cpp-…`, `py-…`): every curriculum id starts with its track. */
+/** An id named like the curriculum's (`js-…`, `svelte-…`, `sql-…`, `c-…`, `cpp-…`, `py-…`, `react-…`): every curriculum id starts with its track. */
 export const isCurriculumId = (id: string) => isLanguage(id.split('-')[0]);
 export const isNative = (l: Language) => TRACK_META[l].kind === 'native';
 export const isPython = (l: Language) => TRACK_META[l].kind === 'py';
+export const isReact = (l: Language) => TRACK_META[l].kind === 'react';
 /** The track runs on a downloadable runtime that may be absent (clang for C/C++, Pyodide for Python): predict_output keys are graded by a real run, with the recorded output as the fallback. */
 export const hasRuntime = (l: Language) => isNative(l) || isPython(l);
 export const isListed = (l: Language) => TRACK_META[l].listed;
 /** Tracks the app shows, in display order. */
 export const LISTED_LANGUAGES: readonly Language[] = LANGUAGES.filter(isListed);
-/** Code-line cap per lesson part for a track (14 for JavaScript, Svelte, SQL and Python; 20 for C and C++). */
+/** Code-line cap per lesson part for a track (14 for JavaScript, Svelte, SQL and Python; 16 for React; 20 for C and C++). */
 export const codeLineLimit = (l: Language) => TRACK_META[l].codeCap;
 export type Stage = 1 | 2 | 3 | 4;
 export type LineRange = [start: number, end: number]; // 1-based, inclusive

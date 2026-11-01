@@ -5,11 +5,12 @@
 // shows its diagnostics: the code is read-only, so the learner could not fix it anyway. Python behaves the same way, with an
 // uncaught exception in the place of a compile error: the traceback is shown and the answer is blocked.
 import type { Language } from '../types';
-import { hasRuntime, isPython } from '../types';
+import { hasRuntime, isPython, isReact } from '../types';
 import { runCode, type RunResult } from './sandbox';
 import { runnerFor, runNative, runPython } from './registry';
 import { UNAVAILABLE_MESSAGE } from './cSupport';
 import { PY_UNAVAILABLE_MESSAGE } from './pySupport';
+import { runReactSnippet } from './react';
 
 export interface PredictRun {
   /** What to show as the real output. */
@@ -44,6 +45,13 @@ const recorded = (opts: PredictOptions, why: string): PredictRun =>
 /** Run `code` for the track's predict_output grading. Never rejects. */
 export async function runForTrack(lang: Language, code: string, opts: PredictOptions = {}): Promise<PredictRun> {
   if (isPython(lang)) return runForPython(code, opts);
+  if (isReact(lang)) {
+    // React: the component is rendered in a hidden sandbox frame; the console.log lines it printed by the time it went quiet are the output.
+    const result = await runReactSnippet(code);
+    if (result.status !== 'ok')
+      return { result, actual: null, source: 'run', blocked: result.status === 'timeout' ? 'The component stopped responding, so there is no output to predict.' : 'This component throws an error, so there is no complete output to predict. The error is shown below.' };
+    return { result, actual: result.output, source: 'run' };
+  }
   if (!hasRuntime(lang)) {
     const result = await runCode(code, opts.modules ? { modules: opts.modules } : {});
     return { result, actual: result.output, source: 'run' };

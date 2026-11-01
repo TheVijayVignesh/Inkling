@@ -1,5 +1,7 @@
 // The app's symbol index (SymbolIndex in src/lib/types.ts) for any track, without new dependencies:
 //   .js/.mjs/.cjs/.ts   scripts/js-index.mjs (TypeScript compiler; .ts parsed as TypeScript)
+//   .jsx/.tsx           the same indexer in JSX/TSX mode (React track): components are functions, <Row /> is a reference to Row,
+//                       extensionless imports ('./Row') resolve to .jsx/.tsx/.js/.ts files
 //   .svelte             each <script> block through the same indexer (line-offset), plus references in the markup
 //   .c .h .cpp .cc .cxx .hpp .hh .ipp   scripts/c-index.mjs (declaration scanner: functions, structs, enums, typedefs, macros, classes,
 //                       namespaces, templates; #include resolution; references to repo-defined names)
@@ -142,6 +144,8 @@ export function buildContentIndex(files, hand = []) {
   for (const [file, text] of Object.entries(files)) {
     if (/\.(m?js|cjs)$/.test(file)) index.files[file] = indexScript(file, text, files);
     else if (/\.ts$/.test(file) && !/\.d\.ts$/.test(file)) index.files[file] = indexScript(file, text, files, { typescript: true });
+    else if (/\.jsx$/.test(file)) index.files[file] = indexScript(file, text, files, { jsx: true });
+    else if (/\.tsx$/.test(file)) index.files[file] = indexScript(file, text, files, { jsx: true, typescript: true });
     else if (/\.svelte$/.test(file)) index.files[file] = indexSvelte(file, text, files);
     else if (/\.sql$/.test(file)) index.files[file] = indexSql(file, text);
   }

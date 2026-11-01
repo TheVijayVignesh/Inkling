@@ -25,9 +25,11 @@ export function buildSymbolIndex(files) {
  * @param {string} file @param {string} text @param {Record<string, string>} files
  * @param {{ typescript?: boolean, lineOffset?: number }} [opts]
  */
-export function indexScript(file, text, files, { typescript = false, lineOffset = 0 } = {}) {
+export function indexScript(file, text, files, { typescript = false, lineOffset = 0, jsx = false } = {}) {
   {
-    const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, typescript ? ts.ScriptKind.TS : ts.ScriptKind.JS);
+    // React files: .jsx parses as JSX, .tsx as TSX (JSX element names are identifiers, so <Row /> counts as a reference to Row).
+    const kind = jsx ? (typescript ? ts.ScriptKind.TSX : ts.ScriptKind.JSX) : typescript ? ts.ScriptKind.TS : ts.ScriptKind.JS;
+    const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
     const line = (pos) => sf.getLineAndCharacterOfPosition(pos).line + 1 + lineOffset;
     const range = (node) => [line(node.getStart(sf)), line(node.end)];
     const isExported = (node) => !!node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
@@ -82,7 +84,10 @@ export function indexScript(file, text, files, { typescript = false, lineOffset 
           if (clause?.namedBindings && ts.isNamespaceImport(clause.namedBindings)) names.push(clause.namedBindings.name.text);
           const resolved = source.startsWith('.') ? posix.normalize(posix.join(posix.dirname(file), source)) : undefined;
           // TypeScript sources import './x.js' meaning './x.ts' (or leave the extension out).
-          const target = !resolved ? undefined : !typescript ? (files[resolved] !== undefined ? resolved : undefined)
+          // React projects (Vite) leave the extension out: './Row' means './Row.jsx' or './Row.tsx'.
+          const target = !resolved ? undefined
+            : jsx ? [resolved, ...['.jsx', '.tsx', '.js', '.ts'].map((e) => resolved + e), resolved.replace(/\.js$/, '.ts'), resolved.replace(/\.js$/, '.tsx'), ...['.jsx', '.tsx', '.js', '.ts'].map((e) => `${resolved}/index${e}`)].find((p) => files[p] !== undefined)
+            : !typescript ? (files[resolved] !== undefined ? resolved : undefined)
             : [resolved, resolved.replace(/\.js$/, '.ts'), resolved + '.ts', resolved + '.js', resolved + '/index.ts'].find((p) => files[p] !== undefined);
           imports.push({ source, names, ...(target && { resolvedFile: target }) });
         }

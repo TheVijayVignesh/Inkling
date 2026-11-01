@@ -324,7 +324,7 @@
         />
       {:else}
         <SnippetView code={s.code ?? lesson.snippet ?? ''} label="Lesson snippet" {lang} />
-        <SnippetRun language={lang === 'svelte' ? 'svelte' : 'sql'} snippet={s.code ?? lesson.snippet ?? ''} onran={() => {}} />
+        <SnippetRun language={lang === 'svelte' || lang === 'react' ? lang : 'sql'} snippet={s.code ?? lesson.snippet ?? ''} onran={() => {}} />
       {/if}
     {:else if s.kind === 'gotcha'}
       <p class="prose text big"><InlineText text={s.text} /></p>
