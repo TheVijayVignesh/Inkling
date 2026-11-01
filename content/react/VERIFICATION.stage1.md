@@ -5,7 +5,7 @@ checked when the pack was built; the build fails on any mismatch.
 
 Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, the same transform and React build the learner's browser runs.
 
-53 questions over 8 concepts. mcq correct positions: {"0":3,"1":4,"2":3,"3":3}.
+98 questions over 15 concepts. mcq correct positions: {"0":6,"1":9,"2":6,"3":7}.
 
 | Question | Type | Verified by | Result |
 |---|---|---|---|
@@ -55,6 +55,51 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 | `react-s1-state-intro-d` | mcq | execution (React, jsdom) | 1 check(s) pass |
 | `react-s1-state-intro-e` | mcq | execution (React, jsdom) | 1 check(s) pass |
 | `react-s1-state-intro-f` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 5 fixed = intended |
+| `react-s1-render-commit-a` | mcq | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-render-commit-b` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-render-commit-c` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 7 fixed = intended |
+| `react-s1-render-commit-d` | mcq | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-render-commit-e` | multi_select | execution (React, jsdom) + reasoning | 3 check(s) pass |
+| `react-s1-render-commit-f` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-state-snapshot-a` | mcq | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-state-snapshot-b` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-state-snapshot-c` | fill_blank | execution (React, jsdom) | filled code gives the expected result (+12 alternative answers) |
+| `react-s1-state-snapshot-d` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 6 fixed = intended |
+| `react-s1-state-snapshot-e` | mcq | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-state-snapshot-f` | multi_select | execution (React, jsdom) | 5 check(s) pass |
+| `react-s1-state-snapshot-g` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-state-objects-a` | mcq | execution (React, jsdom) | 4 check(s) pass |
+| `react-s1-state-objects-b` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-state-objects-c` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
+| `react-s1-state-objects-d` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 6 fixed = intended |
+| `react-s1-state-objects-e` | mcq | execution (React, jsdom) | 4 check(s) pass |
+| `react-s1-state-objects-f` | multi_select | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-state-objects-g` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-state-structure-a` | mcq | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-state-structure-b` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
+| `react-s1-state-structure-c` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 8 fixed = intended |
+| `react-s1-state-structure-d` | mcq | execution (React, jsdom) + reasoning | 1 check(s) pass |
+| `react-s1-state-structure-e` | multi_select | reasoning | see reasoning |
+| `react-s1-state-structure-f` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 7 fixed = intended |
+| `react-s1-reconciliation-a` | mcq | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-reconciliation-b` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
+| `react-s1-reconciliation-c` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 9 fixed = intended |
+| `react-s1-reconciliation-d` | mcq | execution (React, jsdom) | 2 check(s) pass |
+| `react-s1-reconciliation-e` | multi_select | execution (React, jsdom) | 4 check(s) pass |
+| `react-s1-reconciliation-f` | mcq | execution (React, jsdom) | 2 check(s) pass |
+| `react-s1-keys-deep-a` | mcq | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-keys-deep-b` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 9 fixed = intended |
+| `react-s1-keys-deep-c` | mcq | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-keys-deep-d` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-keys-deep-e` | multi_select | reasoning | see reasoning |
+| `react-s1-keys-deep-f` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 10 fixed = intended |
+| `react-s1-keys-deep-g` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-purity-strict-a` | mcq | execution (React, jsdom) | 2 check(s) pass |
+| `react-s1-purity-strict-b` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-purity-strict-c` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 5 fixed = intended |
+| `react-s1-purity-strict-d` | mcq | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-purity-strict-e` | multi_select | execution (React, jsdom) + reasoning | 1 check(s) pass |
+| `react-s1-purity-strict-f` | predict_output | execution (React, jsdom) | output matches the run |
 | `react-s1-effects-a` | predict_output | execution (React, jsdom) | output matches the run |
 | `react-s1-effects-b` | mcq | execution (React, jsdom) | 3 check(s) pass |
 | `react-s1-effects-c` | predict_output | execution (React, jsdom) | output matches the run |
@@ -72,6 +117,13 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 - react-lists guess: execution (React, jsdom)
 - react-events guess: execution (React, jsdom)
 - react-state-intro guess: execution (React, jsdom)
+- react-render-commit guess: execution (React, jsdom)
+- react-state-snapshot guess: execution (React, jsdom)
+- react-state-objects guess: execution (React, jsdom)
+- react-state-structure guess: execution (React, jsdom)
+- react-reconciliation guess: execution (React, jsdom)
+- react-keys-deep guess: execution (React, jsdom)
+- react-purity-strict guess: execution (React, jsdom)
 - react-effects guess: execution (React, jsdom)
 - primer selfcheck 6: reasoning
 - primer selfcheck 7: execution (React, jsdom)
@@ -83,6 +135,11 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 - `react-s1-jsx-f`: react.dev JavaScript in JSX with Curly Braces: "you can only use curly braces in two ways" and only JavaScript expressions go inside; statements such as if and for are not expressions (MDN: Expressions and operators).
 - `react-s1-conditional-a`: react.dev Conditional Rendering; `{if (open) ...}` and `{open ? <Alert />}` are syntax errors (statements are not allowed in braces; a ternary needs both branches), which the build cannot run.
 - `react-s1-lists-b`: react.dev Rendering Lists, "Rules of keys": keys must be unique among siblings and must not change; do not generate them while rendering (Math.random()); the index is only safe for static lists (react.dev: "Why does React need keys?").
+- `react-s1-render-commit-e`: react.dev Keeping Components Pure: "Where you can cause side effects": changing the page (document.title) and reading Math.random() are impure; local mutation (creating and filling an array during the same render) is allowed.
+- `react-s1-state-structure-d`: react.dev Sharing State Between Components: lifting state up to the closest common parent; passing the value and the setter down as props.
+- `react-s1-state-structure-e`: react.dev Choosing the State Structure: "Avoid redundant state" and "Avoid duplication in state": values computable from other state or props are derived during render; store an id instead of a copy. The query and the edited list are sources of truth.
+- `react-s1-keys-deep-e`: react.dev Rendering Lists, "Rules of keys": keys must be unique among siblings, must not change, and must not be generated during render; an index (alone or mixed into a string) changes when items move.
+- `react-s1-purity-strict-e`: react.dev StrictMode reference: "Strict Mode enables the following development-only behaviors" (double render, double effects, double ref callbacks); "The behaviors do not affect production"; it does not catch errors in event handlers (error boundaries do not either, lesson 36).
 - `react-primer-6`: react.dev, Render and Commit: React re-renders the component whose state updated, then commits only the differences to the DOM.
 
 ## Warnings

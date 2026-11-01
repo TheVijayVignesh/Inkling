@@ -22,6 +22,14 @@ export const concepts = [
   { id: 'react-lists', chapter: 0, new: true, title: 'Rendering lists and keys', prerequisites: ['react-conditional'] },
   { id: 'react-events', chapter: 0, new: true, title: 'Handling events', prerequisites: ['react-props'] },
   { id: 'react-state-intro', chapter: 0, new: true, title: 'State: a component\'s memory', prerequisites: ['react-events'] },
-  // WORKED EXAMPLE (overnight engine worker, 2026-11-10). Chapter 2.
-  { id: 'react-effects', chapter: 2, new: true, title: 'Effects and when they run', prerequisites: [] },
+  // Chapter 1 · The rendering model
+  { id: 'react-render-commit', chapter: 1, new: true, title: 'Trigger, render, commit', prerequisites: ['react-state-intro'] },
+  { id: 'react-state-snapshot', chapter: 1, new: true, title: 'State as a snapshot', prerequisites: ['react-render-commit'] },
+  { id: 'react-state-objects', chapter: 1, new: true, title: 'Updating objects and arrays in state', prerequisites: ['react-state-snapshot'] },
+  { id: 'react-state-structure', chapter: 1, new: true, title: 'Choosing the state structure', prerequisites: ['react-state-objects'] },
+  { id: 'react-reconciliation', chapter: 1, new: true, title: 'Identity and reconciliation', prerequisites: ['react-state-structure'] },
+  { id: 'react-keys-deep', chapter: 1, new: true, title: 'Keys in depth', prerequisites: ['react-reconciliation'] },
+  { id: 'react-purity-strict', chapter: 1, new: true, title: 'Purity and Strict Mode', prerequisites: ['react-keys-deep'] },
+  // Chapter 2 · Effects and refs
+  { id: 'react-effects', chapter: 2, new: true, title: 'Effects and when they run', prerequisites: ['react-purity-strict'], buildsOn: ['react-state-intro'] },
 ];

@@ -70,12 +70,87 @@
       "chapter": 0
     },
     {
+      "id": "react-render-commit",
+      "language": "react",
+      "title": "Trigger, render, commit",
+      "prerequisites": [
+        "react-state-intro"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "react-state-snapshot",
+      "language": "react",
+      "title": "State as a snapshot",
+      "prerequisites": [
+        "react-render-commit"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "react-state-objects",
+      "language": "react",
+      "title": "Updating objects and arrays in state",
+      "prerequisites": [
+        "react-state-snapshot"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "react-state-structure",
+      "language": "react",
+      "title": "Choosing the state structure",
+      "prerequisites": [
+        "react-state-objects"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "react-reconciliation",
+      "language": "react",
+      "title": "Identity and reconciliation",
+      "prerequisites": [
+        "react-state-structure"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "react-keys-deep",
+      "language": "react",
+      "title": "Keys in depth",
+      "prerequisites": [
+        "react-reconciliation"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "react-purity-strict",
+      "language": "react",
+      "title": "Purity and Strict Mode",
+      "prerequisites": [
+        "react-keys-deep"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
       "id": "react-effects",
       "language": "react",
       "title": "Effects and when they run",
-      "prerequisites": [],
+      "prerequisites": [
+        "react-purity-strict"
+      ],
       "stage": 1,
-      "chapter": 2
+      "chapter": 2,
+      "buildsOn": [
+        "react-state-intro"
+      ]
     }
   ],
   "lessons": [
@@ -638,6 +713,570 @@
         {
           "title": "react.dev reference: useState",
           "url": "https://react.dev/reference/react/useState"
+        }
+      ]
+    },
+    {
+      "id": "react-lesson-render-commit",
+      "conceptId": "react-render-commit",
+      "mentalModel": "Showing a component takes three steps. A trigger starts it (the first render, or a state setter). Render: React calls your component functions to work out the JSX, for the component and every component below it. Commit: React compares the new JSX with the old and writes only the differences to the page. Rendering must be pure: the same props and state give the same JSX, and nothing that existed before the call is changed; local variables you create in the call are fine.",
+      "snippet": "import { useState } from 'react';\n\nfunction Label({ n }) {\n  console.log('Label renders');\n  return <b>{n}</b>;\n}\n\nexport default function Counter() {\n  const [n, setN] = useState(0);\n  console.log('Counter renders');\n  return <button onClick={() => setN(n + 1)}>Clicked <Label n={n} /></button>;\n}",
+      "gotcha": "Changing an outside variable, the page or the network from the body breaks purity: the component then shows different things for the same input. Do that work in event handlers or effects instead.",
+      "questionIds": [
+        "react-s1-render-commit-a",
+        "react-s1-render-commit-b",
+        "react-s1-render-commit-c",
+        "react-s1-render-commit-d",
+        "react-s1-render-commit-e",
+        "react-s1-render-commit-f"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "The button is clicked once. How many times has `Child` printed in total, counting the first render?",
+          "code": "import { useState } from 'react';\n\nfunction Child() { console.log('child'); return <i>child</i>; }\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  console.log('app');\n  return <><button onClick={() => setN(n + 1)}>{n}</button><Child /></>;\n}",
+          "choices": [
+            "Once: its props did not change",
+            "Twice: it renders again with its parent",
+            "Never: it has no state"
+          ],
+          "correct": 1,
+          "reveal": "A render of a component renders everything below it, whether or not the props changed. `Child` runs on the first render and again after the click. (Lesson 32 shows how to skip it on purpose.)"
+        },
+        {
+          "kind": "explain",
+          "title": "Trigger, render, commit",
+          "text": "Showing something takes three steps. A trigger starts it: the first render of the app, or a state setter being called. Render: React calls your component functions to work out what the screen should show. Commit: React writes the result to the page. If the result is the same as before, it writes nothing. The browser paints after the commit. Rendering is only calling functions: no page has changed yet. The example logs in the body, so each click prints a line for one render.",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  console.log('render', n);\n  return <button onClick={() => setN(n + 1)}>Clicked {n}</button>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "A render renders the children",
+          "text": "When a component renders, React renders every component it returns, and theirs, down the tree. The trigger is the state of one component; what re-runs is that component and everything below it. Components above it, and siblings next to it, do not run again. In the example, a click in `Counter` runs `Counter` and `Label`, but not `Footer`: it is a sibling, not a child. Props do not matter for this rule: a child renders again even with the same props.",
+          "code": "import { useState } from 'react';\n\nfunction Label({ n }) { console.log('label'); return <b>{n}</b>; }\nfunction Footer() { console.log('footer'); return <small>end</small>; }\nfunction Counter() {\n  const [n, setN] = useState(0);\n  console.log('counter');\n  return <button onClick={() => setN(n + 1)}><Label n={n} /></button>;\n}\nexport default function App() { return <><Counter /><Footer /></>; }"
+        },
+        {
+          "kind": "explain",
+          "title": "Rendering must be pure",
+          "text": "React may call a component function several times, and may throw a result away, so the function must be pure like a math function: the same props and state give the same JSX, and it changes nothing that existed before the call. Local changes are fine: the `cups` array below is created during this call, filled and returned. Changing a variable outside the function, writing to the page, or starting a request while rendering is not fine; that work belongs in event handlers and effects. React Chapter 2 covers effects.",
+          "code": "function Cups({ count }) {\n  const cups = [];\n  for (let i = 1; i <= count; i++) {\n    cups.push(<li key={i}>Cup {i}</li>);\n  }\n  return <ul>{cups}</ul>;\n}\n\nexport default function App() {\n  return <Cups count={3} />;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Commit: only the differences reach the page",
+          "text": "After render, React compares the new JSX with the previous JSX and changes only the DOM nodes whose output differs. The heading and the input below are the same in both renders, so React keeps the same DOM elements: the typed text stays, and `heading` is still the same node. Only the button's text changes. In the example, type in the input and click twice: the second click logs that nothing was recreated, because by then a render has happened.",
+          "code": "import { useState } from 'react';\nlet heading;\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  function handleClick() {\n    heading ??= document.querySelector('h1');\n    console.log('same h1:', heading === document.querySelector('h1'), 'typed:', document.querySelector('input').value);\n    setN(n + 1);\n  }\n  return <><h1>Title</h1><input /><button onClick={handleClick}>Clicked {n}</button></>;\n}"
+        },
+        {
+          "kind": "watch",
+          "text": "Render the snippet and click the button. Each click is a trigger, then a render (the console line from the body), then a commit that changes only the button text. The preview is the page React committed."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Changing something outside the component while rendering breaks the \"same input, same output\" rule. Here a module variable grows on every render, so an unrelated click makes the total jump: the component shows 30 and then 60. The same bug appears with an array pushed to from the body, or a variable read from elsewhere.",
+          "code": "import { useState } from 'react';\nlet total = 0;\n\nexport default function Cart() {\n  const [coupon, setCoupon] = useState(false);\n  total += 30;\n  return <button onClick={() => setCoupon(!coupon)}>Total: {total}</button>;\n}"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Trigger (first render or a state setter), render (call the components), commit (write the page).",
+            "A render renders the component and everything below it; its siblings and parents do not run.",
+            "Rendering must be pure: no changes to outside variables, the page or the network in the body. A local array you build and return is fine.",
+            "React commits only the differences, so unchanged DOM nodes (and what you typed into them) are kept."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "react.dev: Render and Commit",
+          "url": "https://react.dev/learn/render-and-commit"
+        },
+        {
+          "title": "react.dev: Keeping Components Pure",
+          "url": "https://react.dev/learn/keeping-components-pure"
+        },
+        {
+          "title": "react.dev: Responding to Events",
+          "url": "https://react.dev/learn/responding-to-events"
+        }
+      ]
+    },
+    {
+      "id": "react-lesson-state-snapshot",
+      "conceptId": "react-state-snapshot",
+      "mentalModel": "Every render has its own snapshot of state: inside it, a state variable never changes, and the handlers and JSX created in it keep those values. A setter does not change the current variable; it schedules the next render, so reading state right after a setter gives the old value. When the next value depends on the previous one, pass an updater (`n => n + 1`): React queues the updates and runs them in order on the latest value. Updates made in one handler, even after an `await`, are batched into one render.",
+      "snippet": "import { useState } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  function handleClick() {\n    setN(n + 1);\n    console.log('handler saw', n, 'and asked for', n + 1);\n  }\n  return <button onClick={handleClick}>n is {n}</button>;\n}",
+      "gotcha": "Three `setN(n + 1)` calls add 1, not 3, because they all read the same snapshot: use `setN(x => x + 1)`. A timer or async callback also sees the state of the render that started it.",
+      "questionIds": [
+        "react-s1-state-snapshot-a",
+        "react-s1-state-snapshot-b",
+        "react-s1-state-snapshot-c",
+        "react-s1-state-snapshot-d",
+        "react-s1-state-snapshot-e",
+        "react-s1-state-snapshot-f",
+        "react-s1-state-snapshot-g"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "One click. What does the button show?",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  function handleClick() { setN(n + 1); setN(n + 1); setN(n + 1); }\n  return <button onClick={handleClick}>n is {n}</button>;\n}",
+          "choices": [
+            "n is 3",
+            "n is 1",
+            "n is 0"
+          ],
+          "correct": 1,
+          "reveal": "In this render `n` is 0, and each line says \"set it to 0 + 1\". Three times \"set to 1\" ends at 1. A state variable is fixed for the whole render and does not change while the handler runs."
+        },
+        {
+          "kind": "explain",
+          "title": "State is a snapshot",
+          "text": "Each render has its own copy of the state, like a photograph. The values in your handlers, effects and JSX are the ones from that render, and they do not change when you call a setter. `setN(n + 1)` asks React for the next render; it does not change `n` in the current one. So a line right after the setter still reads the old value. In the example, the click logs 0 and then 1 on the second click: each handler is the one created by the render before it.",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  function handleClick() {\n    setN(n + 1);\n    console.log('after set, n is still', n);\n  }\n  return <button onClick={handleClick}>n is {n}</button>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Updater functions",
+          "text": "To make several changes from the latest value, pass a function: `setN(n => n + 1)`. React keeps the updates in a queue and, when it renders, runs them in order, each one receiving the result of the previous. Three updaters add 3. A plain value replaces the state, and an updater changes whatever came before it, so with `n` at 3, `setN(n + 5); setN(n => n + 1)` replaces it with 8, then adds 1: 9. Name the parameter after the state (`n => n + 1`, `items => [...items, x]`).",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  return <>\n    <button onClick={() => { setN((x) => x + 1); setN((x) => x + 1); setN((x) => x + 1); }}>three updaters</button>\n    <button onClick={() => { setN(n + 5); setN((x) => x + 1); }}>replace, then add</button>\n    <p>n is {n}</p>\n  </>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Batching: one render for many updates",
+          "text": "React waits until the handler has finished, then processes all its updates together and renders once. This is batching. It means that a handler that sets two state values causes one render, not two, and the screen never shows a half-updated mix. Since React 18 this holds everywhere: in handlers, in promise callbacks and after an `await`. In the example, two setters run after an `await`, and the component still renders once for them.",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [a, setA] = useState(0);\n  const [b, setB] = useState(0);\n  console.log('render', a, b);\n  async function handleClick() {\n    await Promise.resolve();\n    setA(a + 1);\n    setB(b + 1);\n  }\n  return <button onClick={handleClick}>{a} {b}</button>;\n}"
+        },
+        {
+          "kind": "watch",
+          "text": "Render the snippet and click once: the console shows what the handler read (the old value) and the next render (the new one). Then click again: each handler works with the snapshot of the render that created it."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Calling `setCount(count + 1)` three times adds 1, not 3, because all three read the same snapshot. If the next value depends on the previous one, use the updater form. Likewise a timer started in a handler still sees the value from the render that started it, even if the state changed since: that is a snapshot too, and Chapter 2 returns to it.",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [count, setCount] = useState(0);\n  function add3() {\n    setCount(count + 1);\n    setCount(count + 1);\n    setCount(count + 1);\n  }\n  return <button onClick={add3}>Count {count}</button>;\n}"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "State is a snapshot: within one render, the value never changes; a setter only schedules the next render.",
+            "Reading state right after a setter gives the old value.",
+            "`setN(n => n + 1)` queues an update on the latest value; plain values replace, updaters transform, in order.",
+            "Updates in one handler (even after an `await`) are batched into one render."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "react.dev: State as a Snapshot",
+          "url": "https://react.dev/learn/state-as-a-snapshot"
+        },
+        {
+          "title": "react.dev: Queueing a Series of State Updates",
+          "url": "https://react.dev/learn/queueing-a-series-of-state-updates"
+        },
+        {
+          "title": "react.dev reference: useState (the updater function, batching)",
+          "url": "https://react.dev/reference/react/useState"
+        }
+      ]
+    },
+    {
+      "id": "react-lesson-state-objects",
+      "conceptId": "react-state-objects",
+      "mentalModel": "React decides whether state changed with `Object.is`: a new object or array counts as a change, the same one edited in place does not, so state is treated as read-only. To change an object, build a copy with spread and the new field (`{ ...user, age: 31 }`), copying every level on the path to a nested value. To change an array, use the methods that return a new one: `[...items, x]`, `filter`, `map`, `toSorted`; never `push`, `splice`, `sort`, `reverse` or assignment by index.",
+      "snippet": "import { useState } from 'react';\n\nexport default function Profile() {\n  const [user, setUser] = useState({ name: 'Ada', age: 30 });\n  console.log('render', user.age);\n  return <button onClick={() => setUser({ ...user, age: user.age + 1 })}>\n    {user.name} is {user.age}\n  </button>;\n}",
+      "gotcha": "`items.push(x); setItems(items)` edits the array in place and hands React the same array: nothing looks changed, so there is no render. Use `setItems([...items, x])`.",
+      "questionIds": [
+        "react-s1-state-objects-a",
+        "react-s1-state-objects-b",
+        "react-s1-state-objects-c",
+        "react-s1-state-objects-d",
+        "react-s1-state-objects-e",
+        "react-s1-state-objects-f",
+        "react-s1-state-objects-g"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "One click. What does the screen show?",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [user, setUser] = useState({ name: 'Ada', age: 30 });\n  function birthday() { user.age = user.age + 1; setUser(user); }\n  return <button onClick={birthday}>{user.name} is {user.age}</button>;\n}",
+          "choices": [
+            "Ada is 31",
+            "Ada is 30",
+            "An error"
+          ],
+          "correct": 1,
+          "reveal": "The object was changed in place and the same object was passed back. React compares old and new state with `Object.is`: same object, nothing changed, so it does not render again. The screen stays on 30."
+        },
+        {
+          "kind": "explain",
+          "title": "State is replaced, not edited",
+          "text": "React decides whether state changed by comparing the new value with the old one using `Object.is` (JavaScript: reference equality for objects). A new object is a change; the same object, even with different contents, is not. So treat state objects and arrays as read-only: to change one, build a copy with the change and give React the copy. Numbers and strings are already replaced when you set them. The example logs how many renders happen: the in-place edit does not trigger one.",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [user, setUser] = useState({ age: 30 });\n  console.log('render', user.age);\n  return <>\n    <button onClick={() => { user.age = 99; setUser(user); }}>mutate</button>\n    <button onClick={() => setUser({ ...user, age: 31 })}>replace</button>\n  </>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Copy objects with spread",
+          "text": "Spread makes the copy: `{ ...user, age: 31 }` copies every property of `user` and then overrides `age`. Only one level is copied. When the object holds another object, copy that level too, or the new object still shares the inner one with the old state: `{ ...user, address: { ...user.address, city: \"Oslo\" } }`. Each level on the path to the changed value is copied; everything else is shared, which is cheap and safe because nothing is edited in place.",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [user, setUser] = useState({ name: 'Ada', address: { city: 'Rome', zip: '001' } });\n  function move() {\n    setUser({ ...user, address: { ...user.address, city: 'Oslo' } });\n  }\n  return <button onClick={move}>{user.name}, {user.address.city} {user.address.zip}</button>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Arrays: add, remove, change",
+          "text": "The array methods that edit in place (`push`, `pop`, `splice`, `sort`, `reverse`, index assignment) are off limits for state. Use the ones that return a new array: add with `[...items, x]`, remove with `filter`, change one with `map` (return a copy of the matching item, the others as they are), sort with `toSorted`. Each handler builds the next array from the current one and hands it to the setter. The example adds a task, toggles one and removes one.",
+          "code": "import { useState } from 'react';\n\nconst next = (items) => items.map((t) => (t.id === 1 ? { ...t, done: !t.done } : t));\nexport default function App() {\n  const [items, setItems] = useState([{ id: 1, text: 'Tea', done: false }]);\n  return <>\n    <button onClick={() => setItems([...items, { id: items.length + 1, text: 'Cake', done: false }])}>add</button>\n    <button onClick={() => setItems(next(items))}>toggle first</button>\n    <button onClick={() => setItems(items.filter((t) => t.id !== 1))}>remove first</button>\n    <ul>{items.map((t) => <li key={t.id}>{t.text} {String(t.done)}</li>)}</ul>\n  </>;\n}"
+        },
+        {
+          "kind": "watch",
+          "text": "Render the snippet. The Edit button builds a new object with spread; compare it with the console output of the render counter. Try replacing the spread with an in-place edit in the Experiment console to see the screen stop updating."
+        },
+        {
+          "kind": "gotcha",
+          "text": "`items.push(x); setItems(items)` is the classic: the array is edited in place and the same array is handed back, so `Object.is` says nothing changed and React skips the render. (Worse, it sometimes seems to work because something else triggers a render later.) Always build a new array: `setItems([...items, x])`.",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [items, setItems] = useState(['a']);\n  function add() {\n    items.push('x');\n    setItems(items);\n  }\n  return <button onClick={add}>{items.join(',')}</button>;\n}"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "React compares state with `Object.is`: a new object or array is a change, the same one edited in place is not.",
+            "Objects: `{ ...old, field: value }`, and copy every level on the path to a nested value.",
+            "Arrays: `[...items, x]`, `filter`, `map`, `toSorted`; never `push`, `splice`, `sort`, `reverse` or index assignment on state.",
+            "Everything not on the path is shared with the old state, which is cheap."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "react.dev: Updating Objects in State",
+          "url": "https://react.dev/learn/updating-objects-in-state"
+        },
+        {
+          "title": "react.dev: Updating Arrays in State",
+          "url": "https://react.dev/learn/updating-arrays-in-state"
+        },
+        {
+          "title": "MDN: Object.is()",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/is"
+        }
+      ]
+    },
+    {
+      "id": "react-lesson-state-structure",
+      "conceptId": "react-state-structure",
+      "mentalModel": "Keep the smallest state that describes the screen and compute everything else in the body: a count, a full name or a filtered list is a plain variable, always in step with its source. Never copy an object into a second state; store its id and look it up. Prefer one `status` value to booleans that can contradict each other. When two components need the same value, keep it in their closest common parent and pass the value and a handler down as props.",
+      "snippet": "import { useState } from 'react';\nconst all = ['apple', 'banana', 'cherry'];\n\nexport default function App() {\n  const [query, setQuery] = useState('');\n  const visible = all.filter((f) => f.includes(query));\n  return <>\n    <input value={query} onChange={(e) => setQuery(e.target.value)} />\n    <p>{visible.length} of {all.length}: {visible.join(', ')}</p>\n  </>;\n}",
+      "gotcha": "A copy in state goes stale: `useState(items[0])` or `useState(props.value)` copies once, and later changes to the source never reach it. Store an id, or compute the value during render.",
+      "questionIds": [
+        "react-s1-state-structure-a",
+        "react-s1-state-structure-b",
+        "react-s1-state-structure-c",
+        "react-s1-state-structure-d",
+        "react-s1-state-structure-e",
+        "react-s1-state-structure-f"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Click add, then click remove. What does the screen show?",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [items, setItems] = useState(['a']);\n  const [count, setCount] = useState(1);\n  const add = () => { setItems([...items, 'x']); setCount(count + 1); };\n  const remove = () => setItems(items.slice(1));\n  return <><button onClick={add}>add</button><button onClick={remove}>remove</button><p>{items.length} items, count {count}</p></>;\n}",
+          "choices": [
+            "1 items, count 1",
+            "1 items, count 2",
+            "2 items, count 2"
+          ],
+          "correct": 1,
+          "reveal": "The count was kept in a second state and `remove` forgot to update it, so the two disagree. Duplicated state has to be updated in every place; a value computed from `items` cannot be wrong."
+        },
+        {
+          "kind": "explain",
+          "title": "Derive what you can compute",
+          "text": "The smallest state that describes the screen is the right state. Anything that can be computed from state or props is not state: compute it in the body on every render. A full name from `first` and `last`, a count from `items.length`, the visible rows from `items` and a filter text: all plain JavaScript variables. They are always in step with their source, because they are recomputed whenever it changes. There is no \"derived state\" feature to learn: it is a `const` in the body.",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [first, setFirst] = useState('Ada');\n  const [last, setLast] = useState('Lovelace');\n  const full = first + ' ' + last;\n  return <>\n    <input value={first} onChange={(e) => setFirst(e.target.value)} />\n    <input value={last} onChange={(e) => setLast(e.target.value)} />\n    <p>{full} ({full.length} letters)</p>\n  </>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Store ids, not copies",
+          "text": "Do not copy an object from one state into another. The copy is a second object that no longer follows the first: edit the item in the list and the copy is stale. Keep one list, and store the identity of the chosen item (an id); find the item in the list when you render. Then there is one object per fact, and the selected row is always the current version of the item.",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [items, setItems] = useState([{ id: 1, name: 'Tea' }, { id: 2, name: 'Cake' }]);\n  const [selectedId, setSelectedId] = useState(1);\n  const selected = items.find((i) => i.id === selectedId);\n  const rename = () => setItems(items.map((i) => (i.id === selectedId ? { ...i, name: 'Chai' } : i)));\n  return <><button onClick={rename}>rename</button><p>Selected: {selected.name}</p></>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "No contradictions; lift state up",
+          "text": "State that can hold impossible combinations will, sooner or later. Two booleans `isLoading` and `isDone` allow both to be true; one `status` string that is `\"idle\"`, `\"loading\"` or `\"done\"` cannot. And when two components need the same value, keep it in their closest common parent and pass it down as props, with the setter (or a handler) passed down too. The two children then show one value, because they get it from one place. This is called lifting state up.",
+          "code": "import { useState } from 'react';\n\nfunction Field({ value, onChange }) { return <input value={value} onChange={(e) => onChange(e.target.value)} />; }\nfunction Preview({ value }) { return <p>You typed: {value}</p>; }\n\nexport default function App() {\n  const [text, setText] = useState('hi');\n  return <><Field value={text} onChange={setText} /><Preview value={text} /></>;\n}"
+        },
+        {
+          "kind": "watch",
+          "text": "Render the snippet and edit the input: both components show one value, because it lives in `App`. In the Experiment console, give `Preview` its own `useState` copy and watch it stop following."
+        },
+        {
+          "kind": "gotcha",
+          "text": "A copy kept in state goes stale. `useState(items[0])` takes a copy once; later edits to `items` create new objects and the copy still shows the old name. The same happens with `useState(props.value)` when the prop changes later: the initial value is used only on the first render. Store ids, or derive.",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [items, setItems] = useState([{ id: 1, name: 'Tea' }]);\n  const [selected] = useState(items[0]);\n  const rename = () => setItems(items.map((i) => ({ ...i, name: 'Chai' })));\n  return <><button onClick={rename}>rename</button><p>{items[0].name} / {selected.name}</p></>;\n}"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Keep the smallest state that describes the screen; compute everything else in the body with plain variables.",
+            "Never copy an object into a second state: store its id and look it up.",
+            "Prefer one `status` over booleans that can contradict each other.",
+            "Shared state lives in the closest common parent, passed down with props and handlers."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "react.dev: Choosing the State Structure",
+          "url": "https://react.dev/learn/choosing-the-state-structure"
+        },
+        {
+          "title": "react.dev: Sharing State Between Components",
+          "url": "https://react.dev/learn/sharing-state-between-components"
+        },
+        {
+          "title": "react.dev: Thinking in React",
+          "url": "https://react.dev/learn/thinking-in-react"
+        }
+      ]
+    },
+    {
+      "id": "react-lesson-reconciliation",
+      "conceptId": "react-reconciliation",
+      "mentalModel": "React keeps a tree of what it rendered and compares new and old at each position: the same component type at the same position is the same component, so its state is kept and its props updated; a different type, or nothing, there removes the old one with its state and starts a new one. State hangs on the position in the tree, not on your function. A `key` is part of the identity, so changing it resets a component on purpose. A component defined inside another is a new type on every render and is rebuilt every time.",
+      "snippet": "import { useState } from 'react';\n\nfunction Chat({ to }) {\n  const [draft, setDraft] = useState('');\n  return <><h2>To {to}</h2><input value={draft} onChange={(e) => setDraft(e.target.value)} /><p>Draft: {draft}</p></>;\n}\nexport default function App() {\n  const [to, setTo] = useState('Ada');\n  return <><button onClick={() => setTo('Bo')}>Bo</button><Chat key={to} to={to} /></>;\n}",
+      "gotcha": "Without the `key`, the draft typed for Ada is still there for Bo: the same type at the same position keeps its state. That is how React works; the bug is a missing `key={to}`.",
+      "questionIds": [
+        "react-s1-reconciliation-a",
+        "react-s1-reconciliation-b",
+        "react-s1-reconciliation-c",
+        "react-s1-reconciliation-d",
+        "react-s1-reconciliation-e",
+        "react-s1-reconciliation-f"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Click the counter twice, then click toggle. What does the counter show?",
+          "code": "import { useState } from 'react';\n\nfunction Counter({ label }) {\n  const [n, setN] = useState(0);\n  return <button id=\"c\" onClick={() => setN(n + 1)}>{label} {n}</button>;\n}\nexport default function App() {\n  const [a, setA] = useState(true);\n  return <><button id=\"t\" onClick={() => setA(!a)}>toggle</button>{a ? <Counter label=\"A\" /> : <Counter label=\"B\" />}</>;\n}",
+          "choices": [
+            "B 0: it is a different counter",
+            "B 2: it is the same counter, with a new label",
+            "Nothing: it disappears"
+          ],
+          "correct": 1,
+          "reveal": "Both branches put a `Counter` in the same place, so React keeps the one it has and only changes its props. The state (2) survives; the label changes."
+        },
+        {
+          "kind": "explain",
+          "title": "Identity is position and type",
+          "text": "React does not know which component you \"meant\". It keeps a tree of what it rendered, and on the next render it compares new and old at each position: the same type in the same place is the same component, so its state is kept and its props are updated; a different type, or nothing, in that place means the old one is removed with its state and a new one starts. State is not stored in your function; it hangs on that place in the tree.",
+          "code": "import { useState } from 'react';\n\nfunction Counter() {\n  const [n, setN] = useState(0);\n  return <button id=\"c\" onClick={() => setN(n + 1)}>n {n}</button>;\n}\nexport default function App() {\n  const [flag, setFlag] = useState(true);\n  return <><button id=\"t\" onClick={() => setFlag(!flag)}>swap</button>{flag ? <Counter /> : <p>other</p>}</>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Slots are positions",
+          "text": "Position means the slot in the parent's list of children. A ternary is one slot, whatever branch is chosen. `{a && <X />}{!a && <X />}` are two slots, so switching moves the component from one slot to another, and state is lost. Change the type at a position (a `div` to a `section`) and everything inside is rebuilt. This is why the same code can keep or lose state depending on how the condition is written, and why layout changes that wrap or unwrap a component can reset it.",
+          "code": "import { useState } from 'react';\n\nfunction Counter() {\n  const [n, setN] = useState(0);\n  return <button id=\"c\" onClick={() => setN(n + 1)}>n {n}</button>;\n}\nexport default function App() {\n  const [a, setA] = useState(true);\n  return <><button id=\"t\" onClick={() => setA(!a)}>swap</button>{a && <Counter />}{!a && <Counter />}</>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "A key resets on purpose",
+          "text": "A `key` is part of a component's identity. Give the same component a different key and React treats it as a different one: the old is removed with its state, a new one starts. This is the tool for resetting state. A chat form that should start empty for each recipient: `<Chat key={to} to={to} />`. The key goes on the component, and its value is whatever identifies the thing. The example keeps the draft with the same key and drops it when the key changes.",
+          "code": "import { useState } from 'react';\n\nfunction Chat({ to }) {\n  const [draft, setDraft] = useState('');\n  return <><h2>To {to}</h2><input value={draft} onChange={(e) => setDraft(e.target.value)} /><p>Draft: {draft}</p></>;\n}\nexport default function App() {\n  const [to, setTo] = useState('Ada');\n  return <><button onClick={() => setTo('Bo')}>Bo</button><Chat key={to} to={to} /></>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Never define a component inside another",
+          "text": "A function declared inside a component is a new function on every render. The element's type is that function, so every render React compares a new type with the old one, decides they differ, and rebuilds the component and its state. The symptom: a counter that resets, or an input that loses focus, whenever the parent updates. Define components at the top level of a file and pass what they need as props. In the example, a click on \"tick\" resets the counter, though `tick` is unrelated to it.",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [tick, setTick] = useState(0);\n  function Counter() {\n    const [n, setN] = useState(0);\n    return <button id=\"c\" onClick={() => setN(n + 1)}>n {n}</button>;\n  }\n  return <><button id=\"t\" onClick={() => setTick(tick + 1)}>tick {tick}</button><Counter /></>;\n}"
+        },
+        {
+          "kind": "watch",
+          "text": "Render the snippet, click the counter a few times and then click \"tick\": the counter goes back to 0 although `tick` has nothing to do with it. Move `Counter` out of `App` in the Experiment console and render again to see the state survive."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Two different things rendered at the same position with the same type share state. Switch a chat from Ada to Bo with the same `<Chat to={to} />` and the draft you typed for Ada is still in the box for Bo. That is correct React behaviour, and the bug is in the code that wanted a fresh form: give it `key={to}`.",
+          "code": "import { useState } from 'react';\n\nfunction Chat({ to }) {\n  const [draft, setDraft] = useState('');\n  return <><h2>To {to}</h2><input value={draft} onChange={(e) => setDraft(e.target.value)} /><p>Draft: {draft}</p></>;\n}\nexport default function App() {\n  const [to, setTo] = useState('Ada');\n  return <><button onClick={() => setTo('Bo')}>Bo</button><Chat to={to} /></>;\n}"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "React keeps a tree of what it rendered; the same type at the same position is the same component and keeps its state.",
+            "A different type, or nothing, at a position removes the old one with its state; two conditional slots are two positions.",
+            "A `key` is part of identity: change it to reset state on purpose.",
+            "Never define a component inside another: it is a new type on every render, so it is rebuilt every time."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "react.dev: Preserving and Resetting State",
+          "url": "https://react.dev/learn/preserving-and-resetting-state"
+        },
+        {
+          "title": "react.dev: Rendering Lists: keeping items in order with key",
+          "url": "https://react.dev/learn/rendering-lists#keeping-list-items-in-order-with-key"
+        }
+      ]
+    },
+    {
+      "id": "react-lesson-keys-deep",
+      "conceptId": "react-keys-deep",
+      "mentalModel": "State follows the key. With `key={index}` the key is the position, so when items are inserted, deleted or sorted the state of a row stays at its position instead of moving with its item. Use a stable id from the data, created when the item is created, never during render. A random key (`Math.random()`) is different on every render, so React removes and rebuilds every row each time, losing state and focus. Keys only have to be unique among siblings.",
+      "snippet": "import { useState } from 'react';\n\nfunction Row({ name }) {\n  const [n, setN] = useState(0);\n  return <li><button onClick={() => setN(n + 1)}>{name}: {n}</button></li>;\n}\nexport default function App() {\n  const [names, setNames] = useState(['Tea', 'Cake', 'Jam']);\n  return <><button id=\"d\" onClick={() => setNames(names.slice(1))}>delete first</button><ul>{names.map((t) => <Row key={t} name={t} />)}</ul></>;\n}",
+      "gotcha": "The index key hides until the list changes: after a sort, delete or insert, rows show the right text but carry the state of another item. Replace it with an id.",
+      "questionIds": [
+        "react-s1-keys-deep-a",
+        "react-s1-keys-deep-b",
+        "react-s1-keys-deep-c",
+        "react-s1-keys-deep-d",
+        "react-s1-keys-deep-e",
+        "react-s1-keys-deep-f",
+        "react-s1-keys-deep-g"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Click the counter of B once, then click \"delete first\". What does the screen show?",
+          "code": "import { useState } from 'react';\n\nfunction Row({ name }) {\n  const [n, setN] = useState(0);\n  return <li><button onClick={() => setN(n + 1)}>{name}: {n}</button></li>;\n}\nexport default function App() {\n  const [names, setNames] = useState(['A', 'B', 'C']);\n  return <><button id=\"d\" onClick={() => setNames(names.slice(1))}>delete first</button><ul>{names.map((t, i) => <Row key={i} name={t} />)}</ul></>;\n}",
+          "choices": [
+            "B: 1 and C: 0",
+            "B: 0 and C: 1",
+            "B: 0 and C: 0"
+          ],
+          "correct": 1,
+          "reveal": "The key is the index, so the row in slot 0 stays the same instance and just gets a new name; the 1 that was in slot 1 stays in slot 1, and now sits next to C. State follows the key, not the name."
+        },
+        {
+          "kind": "explain",
+          "title": "Index keys follow positions, not items",
+          "text": "A key tells React which item is which between renders. With `key={index}`, key 0 always means \"the first row\" whichever item that is. When items are inserted, deleted or sorted, the item in a slot changes but the key does not, so React reuses the instance (and its state) for the wrong item: a checked box, a typed text or a counter stays at its position instead of moving with the item. The index is only safe for a list that is never reordered, inserted into or deleted from.",
+          "code": "import { useState } from 'react';\n\nfunction Row({ name }) {\n  const [n, setN] = useState(0);\n  return <li><button onClick={() => setN(n + 1)}>{name}: {n}</button></li>;\n}\nexport default function App() {\n  const [names, setNames] = useState(['A', 'B', 'C']);\n  return <><button id=\"d\" onClick={() => setNames(names.slice(1))}>delete first</button><ul>{names.map((t) => <Row key={t} name={t} />)}</ul></>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Use a stable id from the data",
+          "text": "The right key belongs to the item and never changes: a database id, a slug, a unique name. Then deleting A removes A's instance, and B keeps its own state, as the example shows. If the data has no id, create one when the item is created (in the handler that adds it, not in render) and store it with the item. A key made from the index and the name still breaks on reordering. Keys only need to be unique among siblings: two lists can use the same ids.",
+          "code": "import { useState } from 'react';\n\nlet nextId = 3;\nexport default function App() {\n  const [tags, setTags] = useState([{ id: 1, text: 'red' }, { id: 2, text: 'blue' }]);\n  function add() {\n    const id = nextId++;\n    setTags([...tags, { id, text: 'new' + id }]);\n  }\n  return <>\n    <button onClick={add}>add</button>\n    <ul>{tags.map((t) => <li key={t.id}>{t.id}:{t.text}</li>)}</ul>\n  </>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Random keys destroy state on every render",
+          "text": "A key from `Math.random()` or `Date.now()` is different on every render, so React sees a new component every time, removes the old and builds a new one. Every render loses state, input focus and any DOM state, and everything remounts: slow and surprising. Keys must be stable between renders. The other direction is useful on purpose: one key for one thing, changed only when you want a fresh start (lesson 12).",
+          "code": "import { useState } from 'react';\n\nfunction Counter() {\n  const [n, setN] = useState(0);\n  return <button id=\"c\" onClick={() => setN(n + 1)}>n {n}</button>;\n}\nexport default function App() {\n  const [tick, setTick] = useState(0);\n  return <><button id=\"t\" onClick={() => setTick(tick + 1)}>tick {tick}</button><Counter key={Math.random()} /></>;\n}"
+        },
+        {
+          "kind": "watch",
+          "text": "Render the snippet. Click the second counter, then \"tick\": the counter resets because its key is new on every render. Change the key to a constant in the Experiment console and render again."
+        },
+        {
+          "kind": "gotcha",
+          "text": "The bug that shows up in real apps: a sortable list keyed by index where each row has its own state or an uncontrolled input. After sorting, the rows come out in the right order but the typed text or checked state sits at the old position. A key by id fixes it. If a key is missing at the item level, React warns (lesson 5); a key at the wrong level, such as inside the component, warns as well.",
+          "code": "import { useState } from 'react';\n\nfunction Row({ name }) {\n  const [n, setN] = useState(0);\n  return <li><button onClick={() => setN(n + 1)}>{name}: {n}</button></li>;\n}\nexport default function App() {\n  const [names, setNames] = useState(['A', 'B']);\n  return <><button id=\"s\" onClick={() => setNames(names.toReversed())}>reverse</button><ul>{names.map((t, i) => <Row key={i} name={t} />)}</ul></>;\n}"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "State follows the key: with `key={index}` it follows the position, so inserts, deletes and sorts put state on the wrong item.",
+            "Use a stable id from the data; create it when the item is created, never during render.",
+            "`Math.random()` and `Date.now()` as keys remount everything on every render.",
+            "Keys only need to be unique among siblings. A changed key deliberately resets a component."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "react.dev: Rendering Lists",
+          "url": "https://react.dev/learn/rendering-lists"
+        },
+        {
+          "title": "react.dev: Resetting state with a key",
+          "url": "https://react.dev/learn/preserving-and-resetting-state#option-2-resetting-state-with-a-key"
+        },
+        {
+          "title": "react.dev reference: Fragment",
+          "url": "https://react.dev/reference/react/Fragment"
+        }
+      ]
+    },
+    {
+      "id": "react-lesson-purity-strict",
+      "conceptId": "react-purity-strict",
+      "mentalModel": "`<StrictMode>` adds development-only checks to its subtree: it calls component bodies, state initializers and updaters twice, and runs every effect as mount, cleanup, mount again when a component first appears. Nothing changes in production, and a pure component with a matching effect and cleanup does not notice. It exists to expose impure renders (an outside variable changed in the body) and missing cleanups while you develop. Fix the code, not the wrapper.",
+      "snippet": "import { StrictMode, useEffect } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nfunction Clock({ name }) {\n  console.log('render', name);\n  useEffect(() => {\n    console.log('start', name);\n    return () => console.log('stop', name);\n  }, [name]);\n  return <p>{name}</p>;\n}\ncreateRoot(document.getElementById('root')).render(<StrictMode><Clock name=\"A\" /></StrictMode>);",
+      "gotcha": "A module-level counter or list changed while rendering doubles under Strict Mode. Do not remove Strict Mode or guard with a flag: pass the value in as a prop, derive it from state, or move the change into a handler or effect.",
+      "questionIds": [
+        "react-s1-purity-strict-a",
+        "react-s1-purity-strict-b",
+        "react-s1-purity-strict-c",
+        "react-s1-purity-strict-d",
+        "react-s1-purity-strict-e",
+        "react-s1-purity-strict-f"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "The tree is wrapped in `<StrictMode>`. How many times does \"render\" print on the first render?",
+          "code": "import { StrictMode } from 'react';\n\nfunction Hello() {\n  console.log('render');\n  return <p>Hello</p>;\n}\nexport default function App() {\n  return <StrictMode><Hello /></StrictMode>;\n}",
+          "choices": [
+            "Once",
+            "Twice",
+            "Never"
+          ],
+          "correct": 1,
+          "reveal": "In development, Strict Mode calls each component function twice and uses one result, to expose code that is not pure. A pure component gives the same result both times, so you cannot see the difference; a component with a side effect in the body can."
+        },
+        {
+          "kind": "explain",
+          "title": "What Strict Mode does",
+          "text": "`<StrictMode>` is a wrapper that adds extra checks to its subtree, in development only: it calls component bodies, state initializers and updater functions twice, and it runs every effect one extra time (mount, cleanup, mount again) when a component first appears. Nothing happens in a production build. It does not change what your app shows; it makes impure code and missing cleanups fail while you develop, instead of rarely in production. Most projects wrap the whole app in it. The lessons do not, unless a lesson says so.",
+          "code": "import { StrictMode, useState } from 'react';\n\nfunction Row() {\n  const [n] = useState(() => { console.log('init'); return 0; });\n  console.log('render', n);\n  return <i>{n}</i>;\n}\nexport default function App() {\n  return <StrictMode><Row /></StrictMode>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Why: it finds impurity",
+          "text": "A pure function gives the same output for the same input, so calling it twice is harmless. If a component changes something outside itself while rendering, the second call changes it again and the result is visibly wrong. That is the point: the double call turns a rare, hard-to-see bug into one you see at once. Below, the module variable `calls` is updated in the body. The page shows 2 instead of 1, and the count does not mean what the author thought. React is not wrong: the component is.",
+          "code": "import { StrictMode } from 'react';\n\nlet calls = 0;\nfunction Card() {\n  calls = calls + 1;\n  return <p>Rendered {calls} time(s)</p>;\n}\nexport default function App() {\n  return <StrictMode><Card /></StrictMode>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Effects run an extra time: mount, cleanup, mount",
+          "text": "The second check is for effects (code React runs after the screen is updated; Chapter 2). In development, Strict Mode runs the effect, runs its cleanup, and runs the effect again, as if the component had left the screen and come back. If your effect and cleanup are a matching pair (connect and disconnect), nothing is visible. If the cleanup is missing, you see two connections. This is how the `main.jsx` of a real project wraps the whole app. The extra cycle is development only; the fix is a cleanup, not removing Strict Mode.",
+          "code": "import { StrictMode, useEffect } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nfunction Chat() {\n  useEffect(() => {\n    console.log('connect');\n    return () => console.log('disconnect');\n  }, []);\n  return <p>chat</p>;\n}\ncreateRoot(document.getElementById('root')).render(<StrictMode><Chat /></StrictMode>);"
+        },
+        {
+          "kind": "watch",
+          "text": "Render the snippet and read the console: with Strict Mode on, the body runs twice and the effect runs as connect, disconnect, connect. Remove the wrapper in the Experiment console to see the single calls a production build makes."
+        },
+        {
+          "kind": "gotcha",
+          "text": "A module-level counter (or list) mutated while rendering is the classic Strict Mode failure: ids that skip numbers, a \"render count\" that doubles, an array that fills twice. Do not \"fix\" it by removing Strict Mode or by checking a flag: make the render pure by passing the value in as a prop, deriving it from state, or moving the change into an event handler or effect.",
+          "code": "import { StrictMode } from 'react';\n\nlet nextId = 1;\nfunction Item({ text }) {\n  const id = nextId++;\n  return <li>#{id} {text}</li>;\n}\nexport default function App() {\n  return <StrictMode><ul><Item text=\"a\" /><Item text=\"b\" /></ul></StrictMode>;\n}"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Strict Mode runs only in development: it renders everything twice and runs each effect as mount, cleanup, mount.",
+            "It exposes impure renders (outside variables changed in the body) and missing cleanups.",
+            "A pure component and a matching effect and cleanup are unaffected.",
+            "Fix the code, not the wrapper: derive from props and state, and write the cleanup."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "react.dev reference: StrictMode",
+          "url": "https://react.dev/reference/react/StrictMode"
+        },
+        {
+          "title": "react.dev: Keeping Components Pure",
+          "url": "https://react.dev/learn/keeping-components-pure"
+        },
+        {
+          "title": "react.dev: The Effect firing twice in development",
+          "url": "https://react.dev/learn/you-might-not-need-an-effect#how-to-handle-the-effect-firing-twice-in-development"
         }
       ]
     },
@@ -1636,6 +2275,924 @@
         "What does the setter do each time that line runs?"
       ],
       "difficulty": 3
+    },
+    {
+      "id": "react-s1-render-commit-a",
+      "conceptIds": [
+        "react-render-commit"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "After the first render the button is clicked once. Which lines does the click add to the console?\n```jsx\nfunction Icon() { console.log('icon'); return <i>*</i>; }\nfunction Toolbar() { console.log('toolbar'); return <b><Icon /></b>; }\nfunction Editor() {\n  const [n, setN] = useState(0);\n  console.log('editor');\n  return <button onClick={() => setN(n + 1)}>save {n}<Toolbar /></button>;\n}\nfunction Preview() { console.log('preview'); return <p>preview</p>; }\nexport default function App() { console.log('app'); return <><Editor /><Preview /></>; }\n```",
+      "choices": [
+        "`editor`",
+        "`editor` and `toolbar`",
+        "`editor`, `toolbar` and `icon`",
+        "`app`, `editor`, `toolbar`, `icon` and `preview`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Which component owns the state that changed, and what lies below it?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-render-commit-b",
+      "conceptIds": [
+        "react-render-commit"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "In which order do the components print on the first render?\n```jsx\nfunction Header() { console.log('Header'); return <h1>Hi</h1>; }\nfunction Sidebar() { console.log('Sidebar'); return <nav>nav</nav>; }\nfunction Main() { console.log('Main'); return <main><Sidebar /></main>; }\n\nexport default function App() {\n  console.log('App');\n  return <><Header /><Main /></>;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "React renders a component, then the components it returned, top to bottom."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-render-commit-c",
+      "conceptIds": [
+        "react-render-commit"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The total should stay 30 whenever the coupon button is clicked, but it grows. Which line is wrong?\n```jsx\nimport { useState } from 'react';\nconst prices = [10, 20];\nlet total = 0;\n\nexport default function Cart() {\n  const [coupon, setCoupon] = useState(false);\n  prices.forEach((p) => { total += p; });\n  return <button onClick={() => setCoupon(!coupon)}>Total: {total}</button>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "What happens to `total` each time the function runs?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-render-commit-d",
+      "conceptIds": [
+        "react-render-commit"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "You type `hello` into the input, then click the button twice. The handler logs the input's text each time. What does the second log line say?\n```jsx\nfunction Form() {\n  const [saved, setSaved] = useState(0);\n  function handleClick() {\n    console.log(document.querySelector('input').value);\n    setSaved(saved + 1);\n  }\n  return <><input /><button onClick={handleClick}>saved {saved}</button></>;\n}\n```",
+      "choices": [
+        "`hello`: React changed only the button text and kept the input",
+        "An empty line: the whole form is rebuilt",
+        "`undefined`: the input is not in the page",
+        "`saved 1`"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "The second click happens after a render. What did that render change?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-render-commit-e",
+      "conceptIds": [
+        "react-render-commit"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these are fine inside a component body, because they keep rendering pure? Pick every one.",
+      "choices": [
+        "Building an array with `push` and returning it as JSX",
+        "Computing a total from props with `reduce`",
+        "Adding 1 to a variable declared outside the component",
+        "Setting `document.title`",
+        "Showing `Math.random()` on the page"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "A pure body gives the same result when React calls it twice with the same inputs."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-render-commit-f",
+      "conceptIds": [
+        "react-render-commit"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A component can return early. In which order do the lines print?\n```jsx\nfunction Row({ label }) {\n  console.log('row', label);\n  return <li>{label}</li>;\n}\nfunction List({ items }) {\n  console.log('list', items.length);\n  if (items.length === 0) return <p>empty</p>;\n  return <ul>{items.map((t) => <Row key={t} label={t} />)}</ul>;\n}\n\nexport default function App() {\n  console.log('app');\n  return <><List items={['a', 'b']} /><List items={[]} /></>;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Rows exist only for lists that have items."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-state-snapshot-a",
+      "conceptIds": [
+        "react-state-snapshot"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The score starts at 0. Click A once, then click B once. What is the score?\n```jsx\nfunction Game() {\n  const [score, setScore] = useState(0);\n  const a = () => { setScore(score + 2); setScore(score + 2); };\n  const b = () => { setScore((s) => s + 2); setScore((s) => s + 2); };\n  return <><button onClick={a}>A</button><button onClick={b}>B</button><p>{score}</p></>;\n}\n```",
+      "choices": [
+        "4",
+        "6",
+        "8",
+        "2"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Work out what each button adds when it starts from the score it is given."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-state-snapshot-b",
+      "conceptIds": [
+        "react-state-snapshot"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two setters run in one effect. What is printed? (`useEffect(fn, [])` runs `fn` once, after the first render.)\n```jsx\nimport { useState, useEffect } from 'react';\n\nexport default function App() {\n  const [a, setA] = useState(0);\n  const [b, setB] = useState(0);\n  console.log('render', a, b);\n  useEffect(() => {\n    setA(a + 1);\n    setB(b + 2);\n  }, []);\n  return <p>{a} {b}</p>;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "React waits until the effect has finished before it renders again."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-state-snapshot-c",
+      "conceptIds": [
+        "react-state-snapshot"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the three blanks so that one click adds 3 to the count.\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  function addThree() {\n    setN(___);\n    setN(___);\n    setN(___);\n  }\n  return <button onClick={addThree}>{n}</button>;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "n => n + 1",
+            "(n) => n + 1",
+            "x => x + 1",
+            "(x) => x + 1",
+            "c => c + 1"
+          ],
+          [
+            "n => n + 1",
+            "(n) => n + 1",
+            "x => x + 1",
+            "(x) => x + 1",
+            "c => c + 1"
+          ],
+          [
+            "n => n + 1",
+            "(n) => n + 1",
+            "x => x + 1",
+            "(x) => x + 1",
+            "c => c + 1"
+          ]
+        ]
+      },
+      "hints": [
+        "Each call must start from the result of the one before it."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-state-snapshot-d",
+      "conceptIds": [
+        "react-state-snapshot"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "After one click the page says 1, but the console says `saved 0`. Which line is wrong?\n```jsx\nimport { useState } from 'react';\nfunction save(v) { console.log('saved', v); }\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => { setN(n + 1); save(n); }}>{n}</button>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "What is the value of `n` in the line after `setN`?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-state-snapshot-e",
+      "conceptIds": [
+        "react-state-snapshot"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The button is clicked twice in a row, before the first timer fires. What is printed?\n```jsx\nfunction Timer() {\n  const [n, setN] = useState(0);\n  function handleClick() {\n    setTimeout(() => console.log('later:', n), 100);\n    setN(n + 5);\n  }\n  return <button onClick={handleClick}>{n}</button>;\n}\n```",
+      "choices": [
+        "`later: 5` and `later: 5`",
+        "`later: 0` and `later: 0`",
+        "`later: 0` and `later: 10`",
+        "`later: 0` and `later: 5`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Each timer remembers the render in which its click happened."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-state-snapshot-f",
+      "conceptIds": [
+        "react-state-snapshot"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements are true? Pick every one.",
+      "choices": [
+        "After `setN(n + 1)`, the variable `n` in the same handler still holds the old value",
+        "`setN(n + 1)` called three times adds 3",
+        "Two setters in one handler cause two renders",
+        "An updater `setN(x => x + 1)` receives the latest queued value",
+        "A handler from an earlier render still sees that render's state"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "Think about what a snapshot is, and what React does with a queue."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-state-snapshot-g",
+      "conceptIds": [
+        "react-state-snapshot"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Updates run in order on a queue. What is printed? (`useEffect(fn, [])` runs `fn` once, after the first render.)\n```jsx\nimport { useState, useEffect } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  console.log('render', n);\n  useEffect(() => {\n    setN(n + 1);\n    setN(n + 1);\n    setN((x) => x + 10);\n    console.log('effect sees', n);\n  }, []);\n  return <p>{n}</p>;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A plain value replaces the state; an updater transforms what came before it."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s1-state-objects-a",
+      "conceptIds": [
+        "react-state-objects"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which button shows `Ada is 31` after one click?\n```jsx\nconst [user, setUser] = useState({ name: 'Ada', age: 30 });\n// A: onClick={() => { user.age = 31; }}\n// B: onClick={() => setUser({ ...user, age: 31 })}\n// C: onClick={() => setUser(user.age = 31)}\n// D: onClick={() => { user.age++; setUser(user); }}\n```",
+      "choices": [
+        "A, `user.age = 31`",
+        "B, `setUser({ ...user, age: 31 })`",
+        "C, `setUser(user.age = 31)`",
+        "D, `user.age++; setUser(user)`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Which options give React a new object?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-state-objects-b",
+      "conceptIds": [
+        "react-state-objects"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Which comparisons are true? (JavaScript: objects are compared by reference.)\n```jsx\nconst a = { n: 1 };\nconst b = { ...a };\nconst c = a;\nconsole.log(a === b, a === c, Object.is(a, b), Object.is(a.n, b.n));\n\nexport default function App() {\n  return null;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Spread creates a new object; assignment copies a reference."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-state-objects-c",
+      "conceptIds": [
+        "react-state-objects"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that clicking removes the item with id 1.\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [todos, setTodos] = useState([{ id: 1, text: 'Tea' }, { id: 2, text: 'Cake' }]);\n  return <>\n    <button onClick={() => setTodos(todos.___((t) => t.id !== 1))}>remove</button>\n    <p>{todos.map((t) => t.text).join()}</p>\n  </>;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "filter"
+          ]
+        ]
+      },
+      "hints": [
+        "Which array method keeps only the items that pass a test, and returns a new array?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-state-objects-d",
+      "conceptIds": [
+        "react-state-objects"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Clicking add does nothing on screen, although the array does grow. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [items, setItems] = useState(['a']);\n  return <>\n    <button onClick={() => { items.push('x'); setItems(items); }}>add</button>\n    <p>{items.join(',')}</p>\n  </>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "Does React see a different array after the click, or the same one?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-state-objects-e",
+      "conceptIds": [
+        "react-state-objects"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Only the city should change; the street must stay. Which update does that?\n```jsx\nconst [user, setUser] = useState({ name: 'Ada', address: { city: 'Rome', street: 'Via 1' } });\n// A: setUser({ ...user, city: 'Oslo' })\n// B: setUser({ ...user, address: { city: 'Oslo' } })\n// C: setUser({ ...user, address: { ...user.address, city: 'Oslo' } })\n// D: user.address.city = 'Oslo'; setUser(user)\n```",
+      "choices": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Which option copies the inner object and keeps its other fields?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-state-objects-f",
+      "conceptIds": [
+        "react-state-objects"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "`items` is `[\"a\", \"b\"]`. Which expressions give the setter a new array and leave `items` unchanged? Pick every one.",
+      "choices": [
+        "`[...items, \"x\"]`",
+        "`items.concat(\"x\")`",
+        "`items.filter((t) => t !== \"a\")`",
+        "`items.splice(0, 1)`",
+        "`items.sort()`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Which of these change the array they are called on?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-state-objects-g",
+      "conceptIds": [
+        "react-state-objects"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Which methods return a new array, and which edit it in place? What is printed?\n```jsx\nconst a = [3, 1, 2];\nconsole.log(a.sort() === a, a.toSorted() === a, a.reverse() === a);\nconsole.log(a.concat() === a, a.with(0, 9) === a, a.toReversed().join());\n\nexport default function App() {\n  return null;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`sort` and `reverse` change `a`; remember its order before the later lines."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s1-state-structure-a",
+      "conceptIds": [
+        "react-state-structure"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A form keeps `firstName` and `lastName` in state. Which of these should NOT be a third `useState`?",
+      "choices": [
+        "The text typed in a search box",
+        "Whether a dialog is open",
+        "The list of todos",
+        "`fullName`, the two names joined"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Can the value be worked out from state that already exists?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-state-structure-b",
+      "conceptIds": [
+        "react-state-structure"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that the number of finished todos is computed in the body, not stored.\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [todos] = useState([{ t: 'a', done: true }, { t: 'b', done: false }, { t: 'c', done: false }]);\n  const done = todos.___((x) => x.done).length;\n  return <p>{done} of {todos.length} done</p>;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "filter"
+          ]
+        ]
+      },
+      "hints": [
+        "Which method keeps only some items?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-state-structure-c",
+      "conceptIds": [
+        "react-state-structure"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "After add and then remove the page should say `2 items`, but it still says `3 items`. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [items, setItems] = useState(['a', 'b']);\n  const [count, setCount] = useState(2);\n  const add = () => { setItems([...items, 'x']); setCount(count + 1); };\n  const remove = () => setItems(items.slice(1));\n  return <><button onClick={add}>add</button><button onClick={remove}>remove</button><p>{count} items</p></>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          5,
+          8
+        ]
+      },
+      "hints": [
+        "How many places must change whenever the list changes?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-state-structure-d",
+      "conceptIds": [
+        "react-state-structure"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "`Filter` (a search input) and `List` (the matching rows) are siblings and both need the search text. Where should `useState` for the text go?",
+      "choices": [
+        "In `Filter`, and `List` reads it from the DOM",
+        "In `App`, their closest common parent, passed down as props",
+        "In both, kept in sync by hand",
+        "In a variable at the top of the file"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Who is the nearest component that contains both?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-state-structure-e",
+      "conceptIds": [
+        "react-state-structure"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "A shop page keeps these in state. Which should be computed during render instead? Pick every one.",
+      "choices": [
+        "`isEmpty`, true when `items` is empty",
+        "`total`, the sum of the prices in `items`",
+        "`selectedItem`, a copy of one of the items",
+        "`query`, the text typed by the user",
+        "`items`, the list the user edits"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Which values can be recomputed from other state at any time?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-state-structure-f",
+      "conceptIds": [
+        "react-state-structure"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "After Start and then Finish the page shows `Loading...Done` together. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [loading, setLoading] = useState(false);\n  const [done, setDone] = useState(false);\n  const start = () => setLoading(true);\n  const finish = () => setDone(true);\n  return <><button onClick={start}>Start</button><button onClick={finish}>Finish</button><p>{loading && 'Loading...'}{done && 'Done'}</p></>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "Which combinations of the two booleans are meaningful?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-reconciliation-a",
+      "conceptIds": [
+        "react-reconciliation"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Click the counter twice, then click `box`. What does the counter show?\n```jsx\nfunction Counter() {\n  const [n, setN] = useState(0);\n  return <button id=\"c\" onClick={() => setN(n + 1)}>n {n}</button>;\n}\nexport default function App() {\n  const [boxed, setBoxed] = useState(false);\n  return <><button id=\"t\" onClick={() => setBoxed(!boxed)}>box</button>{boxed ? <div><Counter /></div> : <Counter />}</>;\n}\n```",
+      "choices": [
+        "`n 0`: the wrapper puts it at a different place in the tree",
+        "`n 2`: it is the same component",
+        "`n 1`",
+        "The counter disappears"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Is the `Counter` in the same position in both branches?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-reconciliation-b",
+      "conceptIds": [
+        "react-reconciliation"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that the quiz starts fresh for each question.\n```jsx\nimport { useState } from 'react';\n\nfunction Quiz({ q }) {\n  const [answer, setAnswer] = useState('');\n  return <><p>{q}</p><input value={answer} onChange={(e) => setAnswer(e.target.value)} /><p>Answer: {answer}</p></>;\n}\nexport default function App() {\n  const [q, setQ] = useState('2+2');\n  return <><button onClick={() => setQ('3+3')}>next</button><Quiz key={___} q={q} /></>;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "q"
+          ]
+        ]
+      },
+      "hints": [
+        "What identifies the question the form belongs to?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-reconciliation-c",
+      "conceptIds": [
+        "react-reconciliation"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Switching from Ada to Bo keeps the note that was typed for Ada. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nfunction Note({ who }) {\n  const [text, setText] = useState('');\n  return <label>{who}: <input value={text} onChange={(e) => setText(e.target.value)} /> [{text}]</label>;\n}\nexport default function App() {\n  const [who, setWho] = useState('Ada');\n  return <><button onClick={() => setWho('Bo')}>switch</button><Note who={who} /></>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          9
+        ]
+      },
+      "hints": [
+        "The same component type at the same position keeps its state. What can make it a different component?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-reconciliation-d",
+      "conceptIds": [
+        "react-reconciliation"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Clicking `like` works, but after clicking `theme` the like count goes back to 0. Why?\n```jsx\nexport default function App() {\n  const [dark, setDark] = useState(false);\n  function Likes() {\n    const [n, setN] = useState(0);\n    return <button id=\"like\" onClick={() => setN(n + 1)}>like {n}</button>;\n  }\n  return <><button id=\"theme\" onClick={() => setDark(!dark)}>theme</button><Likes /></>;\n}\n```",
+      "choices": [
+        "`useState` does not work inside a nested function",
+        "State is lost whenever the parent renders",
+        "`Likes` is a new function on every render of `App`, so React sees a new component type and rebuilds it",
+        "The click handler of `theme` resets every counter"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "What does React compare to decide it is the same component?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-reconciliation-e",
+      "conceptIds": [
+        "react-reconciliation"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these reset the state of a `Counter`? Pick every one.",
+      "choices": [
+        "Giving it a different `key`",
+        "The parent re-rendering",
+        "Rendering `<p>` in its place and later `<Counter />` again",
+        "Passing it a different prop",
+        "Moving it into a `<div>` it was not in before"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "Does React still think it is the same component in the same place?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-reconciliation-f",
+      "conceptIds": [
+        "react-reconciliation"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Click the counter, then click `swap` in each version. In which version does the counter keep its count?\n```jsx\n// Version 1\n{a ? <Counter /> : <Counter />}\n// Version 2\n{a && <Counter />}\n{!a && <Counter />}\n```",
+      "choices": [
+        "Neither version",
+        "Both versions",
+        "Version 2 only",
+        "Version 1 only"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Count the slots each version has among its parent's children."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s1-keys-deep-a",
+      "conceptIds": [
+        "react-keys-deep"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Click the counter of Z once, then click `delete first`. What do the rows show?\n```jsx\nfunction Row({ name }) {\n  const [n, setN] = useState(0);\n  return <li><button onClick={() => setN(n + 1)}>{name}: {n}</button></li>;\n}\nexport default function App() {\n  const [names, setNames] = useState(['X', 'Y', 'Z']);\n  return <><button id=\"d\" onClick={() => setNames(names.slice(1))}>delete first</button><ul>{names.map((t, i) => <Row key={i} name={t} />)}</ul></>;\n}\n```",
+      "choices": [
+        "`Y: 0` and `Z: 1`",
+        "`Y: 0` and `Z: 0`",
+        "`Y: 1` and `Z: 0`",
+        "Only `Z` is left"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "With index keys, which instance does React remove when the list gets shorter?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-keys-deep-b",
+      "conceptIds": [
+        "react-keys-deep"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Liking Ada and then deleting Ada leaves the like on Bo instead. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nfunction Person({ name }) {\n  const [likes, setLikes] = useState(0);\n  return <li><button onClick={() => setLikes(likes + 1)}>{name} {likes}</button></li>;\n}\nexport default function App() {\n  const [people, setPeople] = useState(['Ada', 'Bo']);\n  return <><button id=\"d\" onClick={() => setPeople(people.slice(1))}>delete first</button><ul>{people.map((p, i) => <Person key={i} name={p} />)}</ul></>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          9
+        ]
+      },
+      "hints": [
+        "Which row's instance does React remove when the list gets shorter, and which item is that?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-keys-deep-c",
+      "conceptIds": [
+        "react-keys-deep"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Why is `key={Math.random()}` worse than leaving the key out?",
+      "choices": [
+        "It gives a new key on every render, so every row is destroyed and rebuilt: state and focus are lost",
+        "It makes React sort the list randomly",
+        "Random numbers are not allowed as keys",
+        "It only breaks the first render"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "What does React do when a key it saw last time is gone?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-keys-deep-d",
+      "conceptIds": [
+        "react-keys-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A component logs when it is created, and the key changes after the first render. What is printed? (`useEffect(fn, [])` runs `fn` once, after the first render.)\n```jsx\nimport { useState, useEffect } from 'react';\n\nfunction Row() {\n  useState(() => console.log('created'));\n  return <i>row</i>;\n}\nexport default function App() {\n  const [version, setVersion] = useState(1);\n  useEffect(() => setVersion(2), []);\n  return <Row key={version} />;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A different key makes it a different component."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-keys-deep-e",
+      "conceptIds": [
+        "react-keys-deep"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "The list can be reordered, and items added and deleted. Which keys are safe? Pick every one.",
+      "choices": [
+        "A database id such as `item.id`",
+        "A slug or code that is unique and never changes",
+        "The array index",
+        "`Math.random()`",
+        "`item.name + index`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "A safe key stays attached to the same item whatever happens to the list."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-keys-deep-f",
+      "conceptIds": [
+        "react-keys-deep"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Typing in the counter, then clicking `tick`, resets the counter. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nfunction Counter() {\n  const [n, setN] = useState(0);\n  return <li><button id=\"c\" onClick={() => setN(n + 1)}>n {n}</button></li>;\n}\nexport default function App() {\n  const [tick, setTick] = useState(0);\n  const items = [{ id: 'a' }];\n  return <><button id=\"t\" onClick={() => setTick(tick + 1)}>t {tick}</button><ul>{items.map((x) => <Counter key={Math.random()} />)}</ul></>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          10
+        ]
+      },
+      "hints": [
+        "What should identify a row between renders?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-keys-deep-g",
+      "conceptIds": [
+        "react-keys-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The first item is removed after the first render, and the list is keyed by index. What is printed? (`useEffect(fn, [])` runs `fn` once, after the first render.)\n```jsx\nimport { useState, useEffect } from 'react';\n\nfunction Row({ name }) {\n  useEffect(() => {\n    console.log('mount', name);\n    return () => console.log('unmount', name);\n  }, []);\n  return <li>{name}</li>;\n}\nexport default function App() {\n  const [names, setNames] = useState(['A', 'B', 'C']);\n  useEffect(() => setNames((n) => n.slice(1)), []);\n  return <ul>{names.map((t, i) => <Row key={i} name={t} />)}</ul>;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Which instance disappears when a list keyed by index gets shorter?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s1-purity-strict-a",
+      "conceptIds": [
+        "react-purity-strict"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Why does `render` print twice on the first render?\n```jsx\nfunction Hello() {\n  console.log('render');\n  return <p>Hello</p>;\n}\nexport default function App() {\n  return <StrictMode><Hello /></StrictMode>;\n}\n```",
+      "choices": [
+        "The parent rendered twice because of a state change",
+        "Strict Mode calls components twice in development to expose impure code",
+        "The effect ran and rendered again",
+        "React retried because the first render failed"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "What does the wrapper in the code do?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-purity-strict-b",
+      "conceptIds": [
+        "react-purity-strict"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two sibling components are inside Strict Mode. In which order do the lines print?\n```jsx\nimport { StrictMode } from 'react';\n\nfunction A() { console.log('A'); return <i>a</i>; }\nfunction B() { console.log('B'); return <i>b</i>; }\n\nexport default function App() {\n  return <StrictMode><A /><B /></StrictMode>;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Does React render both components once, and then both again, or each one twice?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-purity-strict-c",
+      "conceptIds": [
+        "react-purity-strict"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Under Strict Mode the two items are numbered #2 and #3, but they should be #0 and #1. Which line is wrong?\n```jsx\nimport { StrictMode } from 'react';\n\nlet nextId = 0;\nfunction Item({ i, text }) {\n  const id = nextId++;\n  return <li>#{id} {text}</li>;\n}\nexport default function App() {\n  return <StrictMode><ul><Item i={0} text=\"a\" /><Item i={1} text=\"b\" /></ul></StrictMode>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Which of the two numbers does not depend on how often React calls the function?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-purity-strict-d",
+      "conceptIds": [
+        "react-purity-strict"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The effect opens and closes a connection. What does this print in Strict Mode?\n```jsx\nfunction Socket() {\n  useEffect(() => {\n    console.log('open');\n    return () => console.log('close');\n  }, []);\n  return <p>socket</p>;\n}\n// main.jsx: createRoot(root).render(<StrictMode><Socket /></StrictMode>)\n```",
+      "choices": [
+        "`open`",
+        "`open`, `open`",
+        "`open`, `close`",
+        "`open`, `close`, `open`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Strict Mode simulates the component leaving the screen and coming back."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-purity-strict-e",
+      "conceptIds": [
+        "react-purity-strict"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which things does Strict Mode do? Pick every one.",
+      "choices": [
+        "Calls component bodies twice in development",
+        "Runs effects as mount, cleanup, mount when a component first appears",
+        "Does both of these in a production build too",
+        "Catches errors thrown in event handlers",
+        "Calls state initializers and updater functions twice in development"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          4
+        ]
+      },
+      "hints": [
+        "Which of these only exist while you develop?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-purity-strict-f",
+      "conceptIds": [
+        "react-purity-strict"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The whole app is wrapped in Strict Mode, as in a real `main.jsx`, and the component has an effect with a cleanup. What is printed, in order?\n```jsx\nimport { StrictMode, useEffect } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nfunction Timer() {\n  console.log('render');\n  useEffect(() => {\n    console.log('mount');\n    return () => console.log('cleanup');\n  }, []);\n  return <p>timer</p>;\n}\ncreateRoot(document.getElementById('root')).render(<StrictMode><Timer /></StrictMode>);\n```",
+      "answerKey": null,
+      "hints": [
+        "The double render comes first; the extra effect cycle comes after the commit."
+      ],
+      "difficulty": 4
     },
     {
       "id": "react-s1-effects-a",
