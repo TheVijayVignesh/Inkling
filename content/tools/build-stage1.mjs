@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds Stage 1 of a track from hand-written sources and verifies every answer key by execution.
 //
-//   node content/tools/build-stage1.mjs <js|svelte|sql|c|cpp|py>            verify all groups, write pack.json + report
+//   node content/tools/build-stage1.mjs <js|svelte|sql|c|cpp|py|react>      verify all groups, write pack.json + report
 //   node content/tools/build-stage1.mjs <track> --only <group> [--dry-run]  verify one group file, write nothing
 //   node content/tools/build-stage1.mjs <track> --dry-run                   verify all groups, write nothing
 //   node content/tools/build-stage1.mjs <c|cpp|py> --reverify               recompute every filled predict-output key on the WASM engine
@@ -17,6 +17,11 @@
 // runs, in a fresh instance: exit 0 and silent on stderr unless the spec says otherwise (`verify: { output, exit, error: { type },
 // stderr, stdin, args }`, see verify.mjs). A predict_output question carries `verify: {}`; the build runs it under three hash
 // seeds, requires identical output, and records it in content/py/src/keys.json (pack answerKey stays null, as for c/cpp).
+// react: every code example (lesson snippet, explain/watch/gotcha code) is rendered on React's development build in jsdom
+// (content/tools/reactrun.mjs, the same transform and mount contract as the browser frame) and must run without an uncaught
+// error or a React warning unless its `verify` says so (`verify: { texts, output, error, warns, allowWarnings, actions, files }`,
+// see verify.mjs). predict_output states its key in `verify.output` (the console.log lines), like JS, and is graded in the app
+// by a real run in the learner's browser.
 // INKLING_CONTENT_ROOT=<dir> builds from <dir>/<track>/ instead of content/<track>/ (the content vitest uses fixtures).
 //
 // Sources: content/<track>/src/stage1/<group>.mjs, each `export default [{ concept, lesson?, questions: [4–8] }]`.
@@ -37,7 +42,9 @@ import { runSql, stopCluster } from './sqlrun.mjs';
 import { runSnippet } from './jsrun.mjs';
 import { recordTrace } from './trace.mjs';
 import { CHECK_KEYS, checkCountProblem } from './checkcap.mjs';
-import { FENCE, STAGE1_TRACKS, TRACKS, codeLineLimit, hasRuntime, isNative, isPython, usageTracks } from './tracks.mjs';
+import { FENCE, REACT_FENCES, STAGE1_TRACKS, TRACKS, codeLineLimit, hasRuntime, isNative, isPython, isReact, usageTracks } from './tracks.mjs';
+import { outcomeOf } from './verify.mjs';
+import { toolchain as reactToolchain } from './reactrun.mjs';
 
 const root = process.env.INKLING_CONTENT_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -58,6 +65,7 @@ if ((reverify || refill) && !hasRuntime(track)) {
 // `native`: the track runs code on a downloadable runtime (c, cpp: clang; py: Pyodide), so keys are filled by real runs and every example runs.
 const native = hasRuntime(track);
 const py = isPython(track);
+const react = isReact(track);
 const tool = py ? pyToolchain : toolchain;
 if (py) prewarmPy();
 const LINE_CAP = codeLineLimit(track);
@@ -181,6 +189,25 @@ const TRACEBACK_WORDING = /Traceback \(most recent call last\)|File ".+", line \
 // py: nothing a predict_output program prints may depend on the run (clock, randomness, addresses, hash seed, environment).
 const PY_NONDETERMINISTIC =
   /\b(?:import\s+(?:random|secrets|uuid)\b|from\s+(?:random|secrets|uuid|time)\s+import\b|random\.|secrets\.|uuid\d\s*\(|time\.(?:time|time_ns|perf_counter|perf_counter_ns|monotonic|process_time|localtime|gmtime|ctime|strftime|asctime)\b|datetime\.(?:now|today|utcnow)|date\.today|time\.(?:timezone|altzone|tzname|mktime)\b|\.astimezone\(\s*\)|fromtimestamp\((?![^)]*tz)|os\.(?:environ|getenv|urandom|getpid|getcwd|listdir|getlogin)|object\s*\(\s*\)|(?<![\w.])id\s*\(|(?<![\w.])hash\s*\()/;
+// react: nothing a predict_output program prints may depend on the run (time, randomness, timers racing React's scheduler).
+const REACT_NONDETERMINISTIC = /\bMath\.random\b|\bDate\.now\b|\bnew Date\s*\(\s*\)|\bperformance\.now\b|\bcrypto\.|\bsetInterval\s*\(|\brequestAnimationFrame\s*\(/;
+/** react: fence tags, React's warning wording in short answers, blank-marker collisions, nondeterminism in predict code. */
+function reactLint(q, at) {
+  const prompt = q.prompt ?? '';
+  for (const m of prompt.matchAll(/```([^\n]*)\n/g))
+    if (m[1] !== '' && !REACT_FENCES.includes(m[1])) problem(at, `fence tag \`${m[1]}\`: write \`\`\`jsx (or \`\`\`tsx for TypeScript)`);
+  if (q.type === 'short_answer' && (q.answerKey?.accept ?? []).some((a) => /Each child in a list|Uncaught|react\.dev\/(?:link|errors)/i.test(a)))
+    problem(at, 'accepted answers must not be React warning or error text (it changes between React versions): ask for the prop, the line or the hook, or use mcq');
+  const code = codeOf(prompt) ?? '';
+  if (q.type === 'fill_blank' && /\w_{3,}|_{3,}\w/.test(code)) problem(at, 'an identifier with 3+ underscores touches a blank marker (___): rename it');
+  if (q.type === 'predict_output') {
+    const bad = REACT_NONDETERMINISTIC.exec(code);
+    if (bad) problem(at, `predict_output code must be deterministic: no ${bad[0].trim()} (time, randomness and repeating timers change between runs)`);
+    if (/\bsetTimeout\s*\(/.test(code)) warnings.push(`${at}: predict_output uses setTimeout: the browser waits for ${'400'} ms of quiet, so a timer longer than that may print after the run is graded`);
+    if (/\buseId\s*\(/.test(code)) warnings.push(`${at}: predict_output prints useId()? its format changes between React versions`);
+  }
+}
+
 /** py: fence tag, traceback wording in short answers, blank-marker collisions, nondeterminism and stdin in predict code. */
 function pyLint(q, at) {
   const prompt = q.prompt ?? '';
@@ -203,8 +230,9 @@ function pyLint(q, at) {
 function lint(e, q, lesson, at) {
   if (!KEYS.includes(q.key)) problem(at, `key must be one of ${KEYS.join(', ')}`);
   if (!EDITOR_FREE.includes(q.type)) problem(at, `type ${q.type} is not allowed in Stage 1`);
-  if (q.type === 'predict_output' && !native && track !== 'js') problem(at, `predict_output needs a runner (${track} has none in the app)`);
-  if (py) pyLint(q, at);
+  if (q.type === 'predict_output' && !native && track !== 'js' && !react) problem(at, `predict_output needs a runner (${track} has none in the app)`);
+  if (react) reactLint(q, at);
+  else if (py) pyLint(q, at);
   else if (native) nativeLint(q, at);
   if (typeof q.prompt !== 'string' || q.prompt.trim().length < 10) problem(at, 'prompt missing');
   for (const re of BANNED) if (re.test(q.prompt ?? '') || (q.choices ?? []).some((c) => re.test(c))) problem(at, `banned wording ${re}`);
@@ -283,7 +311,7 @@ function statesOutput(at, text, n, spec) {
 }
 
 // ---- verification ----
-const EXEC = py ? 'execution (Pyodide)' : native ? 'execution (wasm32)' : 'execution';
+const EXEC = py ? 'execution (Pyodide)' : native ? 'execution (wasm32)' : react ? 'execution (React, jsdom)' : 'execution';
 function countRun(r) {
   const n = r?.got?.native;
   if (!n) return;
@@ -347,6 +375,14 @@ async function verify(q, lesson, at) {
     return { method: 'docs-verified (not run)', detail: v.docs };
   }
   if (q.type === 'predict_output' && native) return fillOrCheckKey(q, v, code, at);
+  if (q.type === 'predict_output' && react) {
+    // React: the key is the console.log lines of a real render (the learner's browser runs the same code); it must print something.
+    if (typeof v.output !== 'string') return problem(at, 'verify.output (the exact console.log lines) required');
+    if (v.output.trim() === '') return problem(at, 'the program prints nothing: nothing to predict');
+    const { output, reasoning: _r, ...ctx } = v;
+    await run('predicted output', withCode(track, { ...ctx, output }, code));
+    return { method: EXEC, detail: 'output matches the run' };
+  }
   if (q.type === 'predict_output') {
     if (typeof v.output !== 'string') return problem(at, 'verify.output (the exact printed output) required');
     await run('predicted output', { code, output: v.output });
@@ -387,11 +423,11 @@ async function verify(q, lesson, at) {
   }
   const checks = v.checks ?? [];
   if (!checks.length && !v.reasoning) return problem(at, 'verify.checks (executable) or verify.reasoning required');
-  const defaults = track === 'sql' ? { setup: v.setup } : track === 'svelte' ? { files: v.files } : {};
+  const defaults = track === 'sql' ? { setup: v.setup } : track === 'svelte' || react ? { files: v.files } : {};
   const outs = [];
   for (const [i, c] of checks.entries()) {
     const spec = { ...Object.fromEntries(Object.entries(defaults).filter(([, x]) => x !== undefined)), ...c };
-    if (track === 'svelte' && c.files && v.files) spec.files = { ...v.files, ...c.files };
+    if ((track === 'svelte' || react) && c.files && v.files) spec.files = { ...v.files, ...c.files };
     const r = await run(`check ${i + 1}`, spec);
     outs.push(...['output', 'text', 'html', 'error', 'logs'].filter((k) => k in c).map((k) => String(c[k]?.type ?? c[k]?.contains ?? c[k])), ...(c.texts ?? []));
   }
@@ -449,6 +485,10 @@ for (const e of entries) {
       lesson.run = runInfo(r.got.native);
       statesOutput(`${e.concept} lesson`, `${lesson.mentalModel} ${lesson.gotcha}`, r.got.native, override.verify);
     }
+  } else if (react) {
+    // A React lesson snippet always renders: no uncaught error and no React warning, unless lesson.verify says otherwise.
+    const why = await reactRuns(lesson.snippet, override.verify);
+    if (why) problem(`${e.concept} lesson`, `snippet check: ${why}`);
   } else if (override.verify) {
     const r = await check(track, withCode(track, override.verify, lesson.snippet));
     if (!r.ok) problem(`${e.concept} lesson`, `snippet check: ${r.why}`);
@@ -533,8 +573,26 @@ for (const id of stepSources.keys()) if (!conceptIds.has(id)) problem('steps', `
 /** c / cpp: a step whose example reads input carries it (`verify.stdin`) so the Run UI starts its stdin box with the same text. */
 const stdinOf = (st) => (native && typeof st.verify?.stdin === 'string' && st.verify.stdin !== '' ? { stdin: st.verify.stdin } : {});
 
+/** react: null when `code` renders as `spec` says (no spec: without an uncaught error or a React warning), else why not. */
+async function reactRuns(code, spec) {
+  if (spec) {
+    const r = await check(track, withCode(track, spec, code));
+    return r.ok ? null : r.why;
+  }
+  const got = await outcomeOf(track, withCode(track, {}, code));
+  if (got.crashed) return `the run failed: ${got.crashed}`;
+  if (got.error) return `uncaught error: ${got.error} (give the step verify: { error: '…' } if it is meant to fail)`;
+  if (got.warnings?.length) return `React warns: ${JSON.stringify(got.warnings[0].split('\n')[0])} (give the step verify: { warns: '…' } if it is meant to)`;
+  return null;
+}
+
 /** Code in an explain step runs without an error (or gives its verify spec's result). */
 async function stepCodeRuns(at, st) {
+  if (react) {
+    const why = await reactRuns(st.code, st.verify);
+    if (why) problem(at, `code: ${why}`);
+    return;
+  }
   if (native) {
     // Every native example runs: warning-free, exit 0, unless the step says otherwise (verify: { output, exit, stdin … }) or is
     // meant not to compile (expectCompileError: { line, contains? }).
@@ -617,7 +675,8 @@ for (const e of entries) {
         if (!st.title || !st.text) problem(sat, 'explain: title and text');
         const runN = st.code ? await stepCodeRuns(sat, st) : undefined;
         // Svelte examples that import other components keep those files, so the lesson preview can mount them.
-        const extra = track === 'svelte' && st.verify?.files ? Object.fromEntries(Object.entries(st.verify.files).filter(([n]) => n !== (st.verify.as ?? st.verify.entry ?? 'App.svelte') && !(st.verify.as && n === st.verify.entry))) : null;
+        const mainFile = st.verify?.as ?? st.verify?.entry ?? (react ? 'App.jsx' : 'App.svelte');
+        const extra = (track === 'svelte' || react) && st.verify?.files ? Object.fromEntries(Object.entries(st.verify.files).filter(([n]) => n !== mainFile && !(st.verify.as && n === st.verify.entry))) : null;
         out.push({ kind: 'explain', title: st.title, text: st.text, ...(st.code ? { code: st.code } : {}), ...(extra && Object.keys(extra).length ? { files: extra } : {}), ...(runN ? { run: runInfo(runN) } : {}), ...stdinOf(st) });
         break;
       case 'watch': {
@@ -742,6 +801,7 @@ const md = [
   '',
   `Generated by \`node content/tools/build-stage1.mjs ${track}\` from \`content/${track}/src/stage1/*.mjs\`. Every key below was`,
   `checked when the pack was built; the build fails on any mismatch.`,
+  ...(react ? ['', `Execution engine: ${reactToolchain.label}, the same transform and React build the learner's browser runs.`] : []),
   ...(native
     ? [
         '',
