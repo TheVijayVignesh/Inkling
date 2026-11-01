@@ -1,8 +1,8 @@
 // (child process) Runs React track code for the content tools, the way the browser frame does (src/lib/runner/react.ts): the
 // files are transformed by the app's own reactCompile.js (sucrase, development JSX), React's DEVELOPMENT build runs in jsdom,
 // and the entry's default export (a component) is rendered with createRoot into #root, or the entry runs as a script.
-// Everything runs inside React's act(), so renders, effects and state updates are flushed before anything is read; then the
-// run waits (in act) until nothing changes for three 20 ms rounds (at most 3 s), like the browser's "quiet" wait.
+// React runs on its real scheduler (no act(), which changes Suspense and transition timing); a run ends when no timer is due within
+// 400 ms and nothing has changed for a few turns (at most 3 s), the Node twin of the browser's "quiet for 400 ms" rule.
 //   node content/tools/react-client.mjs <request.json>     → stdout: { ok, result } | { ok: false, error }
 // request: { kind: 'mount', files, entry, options: { props, actions } } | { kind: 'ssr', files, entry, props }
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -89,14 +89,63 @@ function ensureDom() {
       if (w[k] !== undefined) Object.defineProperty(globalThis, k, { value: k === 'window' ? w : typeof w[k] === 'function' ? w[k].bind(w) : w[k], configurable: true, writable: true });
     for (const k of ['Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'InputEvent', 'FocusEvent', 'EventTarget', 'Node', 'Element', 'HTMLElement', 'Text', 'DocumentFragment', 'AbortController', 'AbortSignal'])
       globalThis[k] = w[k];
-    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     return dom;
   })();
 }
 
-/** Mounts (or runs) the entry, runs the actions, and reports what the frame would have shown. */
+// Timers, tracked so a run can tell when React (whose scheduler uses setImmediate in Node) and the code have nothing left to do
+// soon. Installed before React is first imported: the scheduler keeps the timer functions it finds at import time.
+const realSetTimeout = globalThis.setTimeout;
+const realClearTimeout = globalThis.clearTimeout;
+const realSetImmediate = globalThis.setImmediate;
+const realClearImmediate = globalThis.clearImmediate;
+const pending = new Map(); // handle -> when it is due (ms since epoch)
+let onTimerError = (e) => {
+  throw e;
+};
+const guard = (fn, args) => {
+  try {
+    fn(...args);
+  } catch (e) {
+    onTimerError(e);
+  }
+};
+globalThis.setTimeout = (fn, ms = 0, ...args) => {
+  const h = realSetTimeout(() => {
+    pending.delete(h);
+    if (typeof fn === 'function') guard(fn, args);
+  }, ms);
+  pending.set(h, Date.now() + (Number(ms) || 0));
+  return h;
+};
+globalThis.clearTimeout = (h) => {
+  pending.delete(h);
+  realClearTimeout(h);
+};
+globalThis.setImmediate = (fn, ...args) => {
+  const h = realSetImmediate(() => {
+    pending.delete(h);
+    guard(fn, args);
+  });
+  pending.set(h, Date.now());
+  return h;
+};
+globalThis.clearImmediate = (h) => {
+  pending.delete(h);
+  realClearImmediate(h);
+};
+/** The browser's rule (src/lib/runner/react.ts): a run is over once nothing has printed for this long, or at the cap. */
+const QUIET_MS = 400;
+const SETTLE_MAX_MS = 3000;
+
+/**
+ * Mounts (or runs) the entry, runs the actions, and reports what the frame would have shown. No act(): React runs on its real
+ * scheduler as in the browser (act() changes Suspense and transition timing), and a run settles when no timer is due within
+ * QUIET_MS and nothing has changed for a few turns, or after SETTLE_MAX_MS.
+ */
 export async function mountReact(files, entry, { props = {}, actions = [], placeholders = false } = {}) {
   await ensureDom();
+  globalThis.IS_REACT_ACT_ENVIRONMENT = false;
   const lines = [];
   const describe = describeError;
   const push = (level, text) => lines.push({ level, text });
@@ -107,58 +156,52 @@ export async function mountReact(files, entry, { props = {}, actions = [], place
   for (const level of ['log', 'info', 'debug', 'warn', 'error'])
     patched[level] = (...a) => void push(level, level === 'warn' || level === 'error' ? cleanReactMessage(formatArgs(a)) : formatArgs(a));
   globalThis.console = patched;
+  onTimerError = (e) => uncaught(e);
   const onError = (ev) => {
     ev.preventDefault();
     uncaught(ev.error ?? ev.message);
   };
   const onRejection = (e) => uncaught(e, 'Uncaught (in promise) ');
+  const onException = (e) => uncaught(e);
   window.addEventListener('error', onError);
   process.on('unhandledRejection', onRejection);
+  process.on('uncaughtException', onException);
   document.body.innerHTML = '<div id="root"></div>';
   const { dir, url } = buildReact(files, entry, { placeholders });
   let root;
   try {
     const React = await import('react');
     const { createRoot } = await import('react-dom/client');
-    const act = React.act;
-    const safeAct = async (fn) => {
-      try {
-        await act(fn);
-      } catch (e) {
-        uncaught(e);
-      }
-    };
-    const snapshot = () => `${lines.length}|${document.body.innerHTML}`;
+    const turn = () => new Promise((r) => realSetTimeout(r, 5));
+    // The browser stops once no line has printed for QUIET_MS. Here: stop as soon as no timer is due before that moment (the
+    // browser would print nothing more), or once the moment has passed.
     const settle = async () => {
-      let still = 0;
-      let before = snapshot();
-      for (let t = 0; t < 150 && still < 3; t++) {
-        await safeAct(() => new Promise((r) => setTimeout(r, 20)));
-        const now = snapshot();
-        still = now === before ? still + 1 : 0;
-        before = now;
+      const t0 = Date.now();
+      let count = lines.length;
+      let changed = Date.now();
+      while (Date.now() - t0 < SETTLE_MAX_MS) {
+        await turn();
+        if (lines.length !== count) (count = lines.length), (changed = Date.now());
+        if (Date.now() - changed >= QUIET_MS) break;
+        const dueInWindow = [...pending.values()].some((due) => due <= changed + QUIET_MS);
+        if (!dueInWindow && Date.now() - changed >= 25) break;
       }
     };
-    // The module itself runs outside act(), as in the browser: a Testing Library render() inside it uses its own act() and
-    // must flush at once; a script's own createRoot().render() goes through React's scheduler and is flushed by settle().
-    globalThis.IS_REACT_ACT_ENVIRONMENT = false;
     let mod;
     try {
       mod = await import(url);
     } catch (e) {
       uncaught(e);
     }
-    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     const C = mod?.default;
-    if (typeof C === 'function' || (C && typeof C === 'object' && C.$$typeof))
-      await safeAct(async () => {
-        root = createRoot(document.getElementById('root'), {
-          onUncaughtError: (e) => uncaught(e),
-          onCaughtError: (e) => push('warn', 'Caught by an error boundary: ' + describe(e)),
-          onRecoverableError: (e) => push('warn', 'Recoverable error: ' + describe(e)),
-        });
-        root.render(React.createElement(C, props));
+    if (typeof C === 'function' || (C && typeof C === 'object' && C.$$typeof)) {
+      root = createRoot(document.getElementById('root'), {
+        onUncaughtError: (e) => uncaught(e),
+        onCaughtError: (e) => push('warn', 'Caught by an error boundary: ' + describe(e)),
+        onRecoverableError: (e) => push('warn', 'Recoverable error: ' + describe(e)),
       });
+      root.render(React.createElement(C, props));
+    }
     await settle();
     const text = () => norm(document.body.textContent ?? '');
     const texts = [text()];
@@ -170,7 +213,7 @@ export async function mountReact(files, entry, { props = {}, actions = [], place
       const sel = a.click ?? a.input ?? a.select ?? a.check ?? a.submit ?? a.key ?? a.focus ?? a.blur;
       const el = sel !== undefined ? document.querySelector(sel) : null;
       if (sel !== undefined && !el) throw new Error(`no element ${sel}`);
-      await safeAct(async () => {
+      try {
         if (a.click) el.click();
         else if (a.input) {
           nativeSet(el, 'value', a.value);
@@ -186,19 +229,27 @@ export async function mountReact(files, entry, { props = {}, actions = [], place
           el.dispatchEvent(new window.KeyboardEvent('keyup', { key: a.value, bubbles: true }));
         } else if (a.focus) el.focus();
         else if (a.blur) el.blur();
-        if (a.wait) await new Promise((r) => setTimeout(r, a.wait));
-      });
+        if (a.wait) await new Promise((r) => realSetTimeout(r, a.wait));
+      } catch (e) {
+        uncaught(e);
+      }
       await settle();
       texts.push(text());
     }
     const html = cleanHtml(document.body.innerHTML);
     const res = result([...lines], texts, html); // before unmounting: the browser frame is never unmounted
-    if (root) await safeAct(() => root.unmount());
+    try {
+      root?.unmount();
+    } catch {}
     return res;
   } finally {
     globalThis.console = saved;
+    onTimerError = (e) => {
+      throw e;
+    };
     window.removeEventListener('error', onError);
     process.off('unhandledRejection', onRejection);
+    process.off('uncaughtException', onException);
     rmSync(dir, { recursive: true, force: true });
   }
 }

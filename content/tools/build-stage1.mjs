@@ -203,6 +203,11 @@ function reactLint(q, at) {
   if (q.type === 'predict_output') {
     const bad = REACT_NONDETERMINISTIC.exec(code);
     if (bad) problem(at, `predict_output code must be deterministic: no ${bad[0].trim()} (time, randomness and repeating timers change between runs)`);
+    // Suspense and transitions: how many times a component renders while it suspends or yields differs between the browser's
+    // scheduler and Node's (measured 2026-11-10: a component that suspends on a 30 ms promise logs twice in Chromium, once in Node).
+    // What they finally show is the same, so teach them with `texts` checks, never with predicted console lines.
+    const conc = /\b(?:Suspense|use\s*\(|lazy\s*\(|useTransition|startTransition|useDeferredValue|useOptimistic|useActionState|Activity|ViewTransition)\b/.exec(code);
+    if (conc) problem(at, `predict_output must not use ${conc[0].replace(/\s*\($/, '')}: render counts around Suspense and transitions differ between the browser and the build; check what is shown (verify texts) instead`);
     if (/\bsetTimeout\s*\(/.test(code)) warnings.push(`${at}: predict_output uses setTimeout: the browser waits for ${'400'} ms of quiet, so a timer longer than that may print after the run is graded`);
     if (/\buseId\s*\(/.test(code)) warnings.push(`${at}: predict_output prints useId()? its format changes between React versions`);
   }

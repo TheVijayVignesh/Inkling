@@ -18,6 +18,11 @@ describe('react runtime bundle', () => {
     for (const s of REACT_SPECIFIERS) expect(Object.keys(runtime.modules), s).toContain(s);
     expect(Object.values(runtime.modules).join('\n')).toContain('Each child in a list should have a unique');
   });
+  it('the CommonJS packages export their names, not only a default (import { useState } from "react" must link in the frame)', () => {
+    const exported = (spec: string) => /export\s*\{([^}]*)\}\s*;?\s*$/.exec(runtime.modules[spec as keyof typeof runtime.modules])?.[1] ?? '';
+    for (const [spec, names] of [['react', ['useState', 'useEffect', 'Suspense', 'act']], ['react/jsx-dev-runtime', ['jsxDEV', 'Fragment']], ['react/jsx-runtime', ['jsx', 'jsxs']], ['react-dom/client', ['createRoot', 'hydrateRoot']], ['react-dom', ['createPortal', 'flushSync']], ['react-dom/server', ['renderToString']]] as const)
+      for (const n of names) expect(exported(spec), `${spec} ${n}`).toMatch(new RegExp(`\\bas ${n}\\b|\\b${n}\\b`));
+  });
 });
 
 describe('transformReact', () => {

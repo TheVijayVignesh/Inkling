@@ -1,0 +1,305 @@
+{
+  "language": "react",
+  "concepts": [
+    {
+      "id": "react-effects",
+      "language": "react",
+      "title": "Effects and when they run",
+      "prerequisites": [],
+      "stage": 1,
+      "chapter": 2
+    }
+  ],
+  "lessons": [
+    {
+      "id": "react-lesson-effects",
+      "conceptId": "react-effects",
+      "mentalModel": "A component renders by running its body, which only works out the JSX; then React commits the result to the page. `useEffect(fn, deps)` runs `fn` after that commit, so effects are where code reaches outside React: subscriptions, timers, `document.title`, logging. The dependency array decides when it runs again: no array after every render, `[]` after the first only, `[a, b]` after the first and whenever `a` or `b` changed, compared with `Object.is`. An effect may return a cleanup, which React runs before the next run and when the component is removed.",
+      "snippet": "import { useState, useEffect } from 'react';\n\nexport default function TitleCounter() {\n  const [count, setCount] = useState(0);\n  console.log('render', count);\n  useEffect(() => {\n    document.title = `Clicked ${count} times`;\n    console.log('effect: title is', document.title);\n  }, [count]);\n  return <button onClick={() => setCount(count + 1)}>Clicked {count} times</button>;\n}",
+      "gotcha": "The array must list every value from the component that the effect reads. Leave one out and the effect keeps the values of the render it last ran in: the page moves on, the effect does not. The React linter rule `react-hooks/exhaustive-deps` catches it.",
+      "questionIds": [
+        "react-s1-effects-a",
+        "react-s1-effects-b",
+        "react-s1-effects-c",
+        "react-s1-effects-d",
+        "react-s1-effects-e",
+        "react-s1-effects-f",
+        "react-s1-effects-g"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Both lines print when the component first appears. In which order?",
+          "code": "import { useEffect } from 'react';\n\nexport default function App() {\n  useEffect(() => { console.log('B'); });\n  console.log('A');\n  return <p>Hello</p>;\n}",
+          "choices": [
+            "A, then B",
+            "B, then A",
+            "Only A: the effect waits for a click"
+          ],
+          "correct": 0,
+          "reveal": "A comes first. The body of a component runs while React renders it; React runs the effect only after it has put the result on the screen, so B comes second. An effect needs no click: it runs after the first render too."
+        },
+        {
+          "kind": "explain",
+          "title": "Render first, effect after the commit",
+          "text": "React shows a component in two phases. Render: React calls your function, which only works out the JSX. Commit: React changes the page to match. `useEffect(fn)` asks React to call `fn` after the commit. That is why the effect can read the finished page: the `<p>` exists when the effect runs, but not while the body is still running. Rendering must stay pure (no timers, network calls or page changes in the body), so code that reaches outside React, such as a subscription, a timer or `document.title`, belongs in an effect.",
+          "code": "import { useEffect } from 'react';\n\nexport default function App() {\n  console.log('render: no <p> on screen yet');\n  useEffect(() => {\n    console.log('effect: the screen shows', document.querySelector('p').textContent);\n  });\n  return <p>Saved</p>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "The dependency array",
+          "text": "The second argument decides when the effect runs again. No array: after every render. `[]`: after the first render only. `[n]`: after the first render, then after any render in which `n` changed; React compares each value with the one from the last render using `Object.is`. Click \"other\" in this example: only \"every render\" prints, because `n` did not change. Click \"n\": \"every render\" and \"n changed: 1\" print. The array lists the values from the component that the effect reads; it is not a list of events to react to.",
+          "code": "import { useState, useEffect } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  const [other, setOther] = useState(0);\n  useEffect(() => { console.log('every render'); });\n  useEffect(() => { console.log('first render only'); }, []);\n  useEffect(() => { console.log('n changed:', n); }, [n]);\n  return <>\n    <button onClick={() => setN(n + 1)}>n is {n}</button>\n    <button onClick={() => setOther(other + 1)}>other is {other}</button>\n  </>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Cleanup: undoing what the effect did",
+          "text": "An effect may return a function: the cleanup. React calls it before it runs the effect again with new values, and once more when the component leaves the screen. Here, switching rooms prints \"disconnect from general\" and then \"connect to music\": the old connection is closed before the new one opens. Closing the chat prints \"disconnect from music\". Every subscription, timer or listener an effect starts needs a cleanup that stops it, or the old one keeps running alongside the new one.",
+          "code": "import { useState, useEffect } from 'react';\nfunction Chat({ room }) {\n  useEffect(() => {\n    console.log('connect to', room);\n    return () => console.log('disconnect from', room);\n  }, [room]);\n  return <p>Room: {room}</p>;\n}\nexport default function App() {\n  const [room, setRoom] = useState('general');\n  const [open, setOpen] = useState(true);\n  return <>\n    <button onClick={() => setRoom('music')}>Switch</button> <button onClick={() => setOpen(false)}>Close</button>\n    {open && <Chat room={room} />}\n  </>;\n}"
+        },
+        {
+          "kind": "watch",
+          "text": "Render the snippet and click the button twice. Each click prints \"render\" first and the effect line second, and the tab title (set by the effect) follows the count."
+        },
+        {
+          "kind": "gotcha",
+          "text": "A value missing from the dependency array is a classic bug. Click Switch: the page says \"Hello, Bo\", but no greeting goes to Bo, because the effect ran once with the first render's `name` and the empty list tells React never to run it again. List every value from the component that the effect reads (`[name]`); the React linter rule `react-hooks/exhaustive-deps` flags the missing one.",
+          "code": "import { useState, useEffect } from 'react';\nfunction Greeting({ name }) {\n  useEffect(() => {\n    console.log('sending a greeting to', name);\n  }, []); // name is missing from the list\n  return <p>Hello, {name}</p>;\n}\nexport default function App() {\n  const [name, setName] = useState('Ada');\n  return <>\n    <button onClick={() => setName('Bo')}>Switch</button>\n    <Greeting name={name} />\n  </>;\n}"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "The component body renders; React commits the result to the page and then runs the effects.",
+            "No array: after every render. `[]`: after the first. `[a, b]`: after the first and whenever `a` or `b` changed (`Object.is`).",
+            "The cleanup runs before the next run of the effect and when the component is removed.",
+            "List every value the effect reads in its array; a missing one leaves the effect working with old values."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "react.dev: Synchronizing with Effects",
+          "url": "https://react.dev/learn/synchronizing-with-effects"
+        },
+        {
+          "title": "react.dev reference: useEffect",
+          "url": "https://react.dev/reference/react/useEffect"
+        },
+        {
+          "title": "react.dev: Lifecycle of Reactive Effects",
+          "url": "https://react.dev/learn/lifecycle-of-reactive-effects"
+        },
+        {
+          "title": "react.dev: You Might Not Need an Effect",
+          "url": "https://react.dev/learn/you-might-not-need-an-effect"
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "react-s1-effects-a",
+      "conceptIds": [
+        "react-effects"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "What does this component print when it first appears?\n```jsx\nimport { useEffect } from 'react';\nexport default function App() {\n  console.log('body start');\n  useEffect(() => { console.log('effect'); }, []);\n  console.log('body end');\n  return <h1>Ready</h1>;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The whole body runs before React touches the page."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-effects-b",
+      "conceptIds": [
+        "react-effects"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A component must connect to a chat server once, when it first appears, and never again while it stays on screen, even when it re-renders. Which call does that?",
+      "choices": [
+        "`useEffect(() => connect())`",
+        "`useEffect(() => connect(), [])`",
+        "`connect()` at the top of the component body",
+        "`useEffect(() => connect(), [count])`, where count changes on every click"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Which form of the second argument means \"after the first render only\"?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-effects-c",
+      "conceptIds": [
+        "react-effects"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The effect below sets state. What does the component print before it settles?\n```jsx\nimport { useState, useEffect } from 'react';\nexport default function App() {\n  const [n, setN] = useState(0);\n  console.log('render', n);\n  useEffect(() => {\n    console.log('effect', n);\n    if (n < 2) setN(n + 1);\n  }, [n]);\n  return <p>{n}</p>;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Setting state in an effect causes another render, and then the effect may run again.",
+        "The effect stops changing n once n is 2."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-effects-d",
+      "conceptIds": [
+        "react-effects"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "After one click the tab title should read `Inbox (2)`, but it stays `Inbox (3)`. Which line is wrong?\n```jsx\nimport { useState, useEffect } from 'react';\nexport default function Inbox() {\n  const [unread, setUnread] = useState(3);\n  useEffect(() => {\n    document.title = `Inbox (${unread})`;\n    console.log('title:', document.title);\n  }, []);\n  return <button onClick={() => setUnread(unread - 1)}>Read one</button>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "Does the effect run again after unread changes?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-effects-e",
+      "conceptIds": [
+        "react-effects"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the search runs when the query changes, and not when only the theme changes.\n```jsx\nimport { useState, useEffect } from 'react';\nexport default function Search() {\n  const [query, setQuery] = useState('');\n  const [theme, setTheme] = useState('light');\n  useEffect(() => {\n    console.log('searching for', JSON.stringify(query));\n  }, [___]);\n  return <div className={theme}>\n    <input value={query} onChange={(e) => setQuery(e.target.value)} />\n    <button onClick={() => setTheme('dark')}>Dark</button>\n  </div>;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "query"
+          ]
+        ]
+      },
+      "hints": [
+        "List what the effect reads, and nothing it does not read."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-effects-f",
+      "conceptIds": [
+        "react-effects"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "When does React call the cleanup function (`sub.cancel()`) of this effect? Pick every case.\n```jsx\nfunction Profile({ userId }) {\n  useEffect(() => {\n    const sub = subscribe(userId);\n    return () => sub.cancel();\n  }, [userId]);\n  return <Feed userId={userId} />;\n}\n```",
+      "choices": [
+        "When Profile is removed from the screen",
+        "When the parent passes a different userId",
+        "When the parent re-renders and passes the same userId",
+        "When Profile re-renders because some other state of its own changed",
+        "Before React runs the effect for the very first time"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "Cleanup runs only when the effect is about to run again, or when the component goes away."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s1-effects-g",
+      "conceptIds": [
+        "react-effects"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A parent hides its child from inside its own effect. What is printed?\n```jsx\nimport { useState, useEffect } from 'react';\nfunction Child() {\n  useEffect(() => {\n    console.log('child effect');\n    return () => console.log('child cleanup');\n  }, []);\n  return <p>child</p>;\n}\nexport default function App() {\n  const [show, setShow] = useState(true);\n  useEffect(() => {\n    console.log('app effect');\n    setShow(false);\n  }, []);\n  return show ? <Child /> : <p>gone</p>;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "After a commit, React runs the effects of children before the effects of their parent.",
+        "Removing a component runs its cleanup."
+      ],
+      "difficulty": 4
+    }
+  ],
+  "issues": [],
+  "repoIds": [],
+  "chapters": [
+    {
+      "stage": 1,
+      "n": 0,
+      "title": "Your first components",
+      "blurb": "JSX, components, props, lists, events and a first piece of state. Assumes JavaScript up to objects and arrays.",
+      "needs": {
+        "language": "js",
+        "upTo": 3
+      }
+    },
+    {
+      "stage": 1,
+      "n": 1,
+      "title": "The rendering model",
+      "blurb": "What a render is, state as a snapshot, immutable updates, and how React decides what to keep.",
+      "needs": {
+        "language": "js",
+        "upTo": 3
+      }
+    },
+    {
+      "stage": 1,
+      "n": 2,
+      "title": "Effects and refs",
+      "blurb": "Reaching outside React: effects, cleanup, dependencies, stale closures, data fetching and refs.",
+      "needs": {
+        "language": "js",
+        "upTo": 4
+      }
+    },
+    {
+      "stage": 1,
+      "n": 3,
+      "title": "Sharing state and composition",
+      "blurb": "Lifting state, context, reducers, custom hooks and composition patterns.",
+      "needs": {
+        "language": "js",
+        "upTo": 3
+      }
+    },
+    {
+      "stage": 1,
+      "n": 4,
+      "title": "Forms and accessibility",
+      "blurb": "Controlled inputs, form actions and building for every user.",
+      "needs": {
+        "language": "js",
+        "upTo": 4
+      }
+    },
+    {
+      "stage": 1,
+      "n": 5,
+      "title": "Performance and concurrency",
+      "blurb": "Memoisation, measuring renders, Suspense, transitions, error boundaries and the concurrent renderer.",
+      "needs": {
+        "language": "js",
+        "upTo": 4
+      }
+    },
+    {
+      "stage": 1,
+      "n": 6,
+      "title": "React in real codebases",
+      "blurb": "TypeScript, testing, server rendering, project structure and the bugs you will meet. The last lesson is optional reading.",
+      "needs": {
+        "language": "js",
+        "upTo": 5
+      }
+    }
+  ]
+}
