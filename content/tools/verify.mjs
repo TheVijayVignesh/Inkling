@@ -19,6 +19,9 @@
 //           errors labelled; error = substring of the first uncaught error; warns = substring of a React warning (console.error/
 //           warn or an error boundary's catch). A warning or uncaught error nobody asked for fails the check (allowWarnings: true
 //           accepts warnings).
+//           types: true (the files type-check) | 'TS2322' or a message substring (some error has it): TypeScript with
+//           @types/react in memory (content/tools/reacttypes.mjs), strict, as a Vite React + TS project; may stand alone or
+//           go with run expectations. Only the type check runs when it is the only expectation.
 //           { ssr: true, files, entry?, props?, html }   react-dom/server renderToString
 //           { js, output }                              plain JS as a snippet
 //   py      { code | files + entry?, stdin?, args?, runFiles?, output?, error?, exit?, stderr?, allowWarnings? }   run on Pyodide
@@ -34,13 +37,14 @@ import { runSql } from './sqlrun.mjs';
 import { formatDiagnostic, runC } from './crun.mjs';
 import { runPy } from './pyrun.mjs';
 import { mountRun as reactMount, ssr as reactSsr, cleanHtml as reactHtml } from './reactrun.mjs';
+import { typeErrors } from './reacttypes.mjs';
 import { isNative, isPython, isReact } from './tracks.mjs';
 
 /** The first fenced code block of a prompt, exactly as the app's validator reads it. */
 export const codeOf = (prompt) => /```[a-z]*\n([\s\S]*?)```/.exec(prompt)?.[1];
 export const codeLines = (code) => code.replace(/\n$/, '').split('\n');
 
-const EXPECT = { js: ['output'], svelte: ['texts', 'text', 'html', 'logs', 'output', 'error'], sql: ['output', 'error'], c: ['output', 'error', 'exit', 'stderr', 'trap'], cpp: ['output', 'error', 'exit', 'stderr', 'trap'], py: ['output', 'error', 'exit', 'stderr'], react: ['texts', 'text', 'html', 'output', 'logs', 'error', 'warns'] };
+const EXPECT = { js: ['output'], svelte: ['texts', 'text', 'html', 'logs', 'output', 'error'], sql: ['output', 'error'], c: ['output', 'error', 'exit', 'stderr', 'trap'], cpp: ['output', 'error', 'exit', 'stderr', 'trap'], py: ['output', 'error', 'exit', 'stderr'], react: ['texts', 'text', 'html', 'output', 'logs', 'error', 'warns', 'types'] };
 
 /** Puts question code into a check spec: the snippet (js), the entry component or module (svelte), the query (sql). */
 export function withCode(track, spec, code) {
@@ -78,9 +82,11 @@ export async function outcomeOf(track, spec) {
       if (spec.js !== undefined) return { output: await runSnippet(spec.js) };
       const entry = spec.entry ?? 'App.jsx';
       if (!spec.files?.[entry]) throw new Error(`react check needs files['${entry}']`);
+      const types = spec.types !== undefined ? typeErrors(spec.files) : undefined;
+      if (types && !EXPECT.react.some((k) => k !== 'types' && k in spec)) return { types };
       if (spec.ssr) return { html: await reactSsr(spec.files, entry, spec.props ?? {}) };
       const r = await reactMount(spec.files, entry, { props: spec.props ?? {}, actions: spec.actions ?? [], placeholders: !!spec.placeholders });
-      return { react: r, texts: r.texts, text: r.text, html: r.html, output: r.output, logs: r.logs, error: r.error, warnings: r.warnings };
+      return { react: r, texts: r.texts, text: r.text, html: r.html, output: r.output, logs: r.logs, error: r.error, warnings: r.warnings, types };
     } catch (e) {
       return { crashed: e instanceof Error ? e.message : String(e) };
     }
@@ -214,7 +220,12 @@ function reactMismatch(spec, got) {
   for (const k of keys) {
     const want = spec[k];
     const have = got[k];
-    if (k === 'error') {
+    if (k === 'types') {
+      const errs = have ?? [];
+      const brief = errs.slice(0, 3).map((e) => `${e.file}:${e.line} ${e.code} ${e.message}`).join(' | ');
+      if (want === true && errs.length) return `does not type-check: ${brief}`;
+      if (want !== true && !errs.some((e) => e.code === want || e.message.includes(want))) return `no type error ${JSON.stringify(want)} (${errs.length ? brief : 'it type-checks'})`;
+    } else if (k === 'error') {
       if (!have) return 'expected an uncaught error, got none';
       if (want !== true && !String(have).includes(want)) return `error ${JSON.stringify(have)} lacks ${JSON.stringify(want)}`;
     } else if (k === 'warns') {

@@ -117,6 +117,15 @@ describe('reactrun (React 19 development build in jsdom)', () => {
     expect(await ssr({ 'App.tsx': 'export default function A({ n }: { n: number }) { return <p>n is {n}</p>; }' }, 'App.tsx', { n: 3 })).toBe('<p>n is 3</p>'); // React's text separators (<!-- -->) are dropped
   }, T);
 
+  it('type-checks TSX against @types/react: a wrong prop type renders fine but fails `types: true` and matches its TS code', async () => {
+    const files = { 'App.tsx': "function Row({ n }: { n: number }) { return <li>{n}</li>; }\nexport default function App() { return <ul><Row n='3' /></ul>; }\n" };
+    expect((await check('react', { files, entry: 'App.tsx', text: '3' })).ok).toBe(true);
+    expect((await check('react', { files, entry: 'App.tsx', types: true })).why).toMatch(/does not type-check: App\.tsx:2 TS2322/);
+    expect((await check('react', { files, entry: 'App.tsx', types: 'TS2322', text: '3' })).ok).toBe(true);
+    const fixed = { 'App.tsx': files['App.tsx'].replace("n='3'", 'n={3}') };
+    expect((await check('react', { files: fixed, entry: 'App.tsx', types: true })).ok).toBe(true);
+  }, T);
+
   it('verify.mjs fails an unexpected warning or error and accepts one the spec names', async () => {
     const keys = { 'App.jsx': 'export default () => <ul>{[1, 2].map((n) => <li>{n}</li>)}</ul>;\n' };
     expect((await check('react', { files: keys, text: '12' })).why).toMatch(/React warns: "Each child in a list/);
