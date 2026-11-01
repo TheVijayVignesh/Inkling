@@ -2,6 +2,74 @@
   "language": "react",
   "concepts": [
     {
+      "id": "react-jsx",
+      "language": "react",
+      "title": "JSX",
+      "prerequisites": [],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "react-components",
+      "language": "react",
+      "title": "Components",
+      "prerequisites": [
+        "react-jsx"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "react-props",
+      "language": "react",
+      "title": "Props",
+      "prerequisites": [
+        "react-components"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "react-conditional",
+      "language": "react",
+      "title": "Conditional rendering",
+      "prerequisites": [
+        "react-props"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "react-lists",
+      "language": "react",
+      "title": "Rendering lists and keys",
+      "prerequisites": [
+        "react-conditional"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "react-events",
+      "language": "react",
+      "title": "Handling events",
+      "prerequisites": [
+        "react-props"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "react-state-intro",
+      "language": "react",
+      "title": "State: a component's memory",
+      "prerequisites": [
+        "react-events"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
       "id": "react-effects",
       "language": "react",
       "title": "Effects and when they run",
@@ -11,6 +79,568 @@
     }
   ],
   "lessons": [
+    {
+      "id": "react-lesson-jsx",
+      "conceptId": "react-jsx",
+      "mentalModel": "JSX is JavaScript written like markup. Braces switch back to JavaScript and hold any expression, as content or as an attribute value. Attribute names follow JavaScript (`className`, `htmlFor`, camelCase), `style` takes an object, and a component returns one root (or a fragment) with every tag closed. Each JSX element is an ordinary object created where it is written, so it can be stored, passed and returned like any other value.",
+      "snippet": "export default function Profile() {\n  const user = { name: 'Ada Lovelace', born: 1815 };\n  const style = { color: 'teal', fontWeight: 'bold' };\n  return (\n    <section className=\"card\">\n      <h2 style={style}>{user.name}</h2>\n      <p>Born in {user.born}, {2026 - user.born} years ago</p>\n      <label htmlFor=\"note\">Note</label> <input id=\"note\" />\n    </section>\n  );\n}",
+      "gotcha": "Quotes around braces make a plain string: `href=\"{url}\"` is the text `{url}`, not the variable. Write `href={url}`. `class=` is also wrong (React warns and wants `className`), and a second root next to the first is a syntax error.",
+      "questionIds": [
+        "react-s1-jsx-a",
+        "react-s1-jsx-b",
+        "react-s1-jsx-c",
+        "react-s1-jsx-d",
+        "react-s1-jsx-e",
+        "react-s1-jsx-f",
+        "react-s1-jsx-g",
+        "react-s1-jsx-h"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this component show?",
+          "code": "export default function App() {\n  return <p>{2 + 3} apples</p>;\n}",
+          "choices": [
+            "5 apples",
+            "2 + 3 apples",
+            "An error"
+          ],
+          "correct": 0,
+          "reveal": "Curly braces run JavaScript: React shows the value of `2 + 3`, which is 5. Anything outside braces is plain text."
+        },
+        {
+          "kind": "explain",
+          "title": "Braces hold JavaScript expressions",
+          "text": "Inside JSX, `{ }` switches back to JavaScript. It takes any expression, meaning anything that has a value: a variable, arithmetic, a method call, a ternary. It cannot take a statement such as `if` or `for`. Braces work in two places: as the content of an element (`<h1>{name}</h1>`) and as the value of an attribute (`title={name}`). In both, React shows or uses the value the expression gives. This is how a component puts its data on the screen.",
+          "code": "export default function App() {\n  const name = 'Ada';\n  return <>\n    <h1>{name.toUpperCase()}</h1>\n    <p>Two plus two is {2 + 2}</p>\n    <p title={name}>Name is {name.length > 5 ? 'long' : 'short'}</p>\n  </>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Attributes: names and values",
+          "text": "Attribute names follow JavaScript, so a few differ from HTML: `className` (because `class` is a reserved word), `htmlFor` for a label's `for`, and camelCase for the rest (`tabIndex`, `maxLength`, `onClick`). Quotes make a literal string (`id=\"n\"`); braces pass any value (`tabIndex={0}`). `style` takes an object, so it needs two pairs of braces: the outer pair is JSX, the inner pair is the object, with camelCase keys. A number such as `20` becomes `20px`.",
+          "code": "export default function App() {\n  return <div className=\"card\" style={{ color: 'green', fontSize: 20 }}>\n    <label htmlFor=\"n\">Name</label> <input id=\"n\" tabIndex={0} />\n  </div>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "One root, and every tag closed",
+          "text": "A component returns one value, so JSX needs one root element. To return siblings without adding an extra element to the page, wrap them in a fragment, `<>...</>`. Every tag must be closed, and a tag with no content closes itself: `<input />`, `<br />`. Comments inside JSX are JavaScript comments in braces. When the JSX spans several lines, wrap it in parentheses after `return`: JavaScript ends a statement at a line break right after `return`, and the JSX on the next line would be lost.",
+          "code": "export default function App() {\n  return (\n    <>\n      <h1>Title</h1>\n      {/* a comment: not shown */}\n      <input /><br />\n      <p>Body</p>\n    </>\n  );\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "JSX is a value",
+          "text": "Each JSX element is an expression that produces an object, so you can store it in a variable, put it in an array, pass it to a function or return it. The object has a `type` (`\"h1\"`) and `props` (its attributes and `children`). A build step turns `<h1>Title</h1>` into a call such as `jsx(\"h1\", { children: \"Title\" })`, and that call runs at the place where the JSX is written, not where it ends up on the screen. In the example, `console.log` shows the object that `<h1>` became.",
+          "code": "export default function App() {\n  const title = <h1>Title</h1>;\n  const items = [<li key=\"a\">A</li>, <li key=\"b\">B</li>];\n  console.log(typeof title, title.type, title.props.children);\n  return <>{title}<ul>{items}</ul></>;\n}"
+        },
+        {
+          "kind": "watch",
+          "text": "Render the snippet. The title is styled by an object, the age is computed inside braces, and the label is linked to its input with `htmlFor`: click the word \"Note\" and the input gets focus."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Quotes around braces make a string, not a value. `<a href=\"{url}\">` gives the link the text `{url}` itself, not the web address in the variable, and React shows no warning because a string is a valid value. Write `href={url}`. The other classic slips are `class=` (React warns and suggests `className`) and a second root element next to the first.",
+          "code": "export default function App() {\n  const url = 'https://react.dev';\n  return <a href=\"{url}\">Docs</a>;\n}"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`{ }` in JSX holds a JavaScript expression, as content or as an attribute value; never a statement.",
+            "Attributes: `className`, `htmlFor`, camelCase names; quotes for strings, braces for values; `style={{ ... }}` takes an object.",
+            "A component returns one root; use `<>...</>` for siblings. Close every tag.",
+            "A JSX element is an ordinary value (an object with `type` and `props`) created where it is written."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "react.dev: Writing Markup with JSX",
+          "url": "https://react.dev/learn/writing-markup-with-jsx"
+        },
+        {
+          "title": "react.dev: JavaScript in JSX with Curly Braces",
+          "url": "https://react.dev/learn/javascript-in-jsx-with-curly-braces"
+        },
+        {
+          "title": "react.dev: React Components",
+          "url": "https://react.dev/learn/react-components"
+        },
+        {
+          "title": "react.dev reference: Fragment",
+          "url": "https://react.dev/reference/react/Fragment"
+        }
+      ]
+    },
+    {
+      "id": "react-lesson-components",
+      "conceptId": "react-components",
+      "mentalModel": "A component is a function with a capital-letter name that returns JSX (or `null`). You never call it yourself: you write it as a tag, and React calls it once for each use, so one definition can appear in many places. Components contain other components and form a tree whose root is the default export. The capital letter is how React tells your component from an HTML element, and every component belongs at the top level of a file, never inside another component.",
+      "snippet": "function Star() { return <b>*</b>; }\n\nfunction Rating() {\n  return <span><Star /><Star /><Star /></span>;\n}\n\nexport default function App() {\n  return <div>\n    <p>Pasta <Rating /></p>\n    <p>Soup <Rating /></p>\n  </div>;\n}",
+      "gotcha": "A lower-case tag is an HTML element: `<badge />` never calls your `badge` function. And a component defined inside another component is a new function on every render, so React treats it as a different component each time and rebuilds it, losing its state.",
+      "questionIds": [
+        "react-s1-components-a",
+        "react-s1-components-b",
+        "react-s1-components-c",
+        "react-s1-components-d",
+        "react-s1-components-e",
+        "react-s1-components-f"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "How many times does \"badge\" print?",
+          "code": "function Badge() {\n  console.log('badge');\n  return <b>*</b>;\n}\nexport default function App() {\n  return <p><Badge /><Badge /><Badge /></p>;\n}",
+          "choices": [
+            "Once",
+            "Three times",
+            "Never: only the browser calls it"
+          ],
+          "correct": 1,
+          "reveal": "React calls `Badge` once for every `<Badge />` in the output, so three times. A component is a recipe, and each use is a separate call with its own result."
+        },
+        {
+          "kind": "explain",
+          "title": "A function that returns JSX",
+          "text": "A React component is a JavaScript function that returns what to show: JSX, or `null` for nothing. Its name starts with a capital letter. You never call it yourself: you write it as a tag, and React calls it when it draws that place. Here `Greeting` is defined once and used twice. Each use gets its own call and its own output. Changing the function changes every place that uses it, which is the reason to make a component: one definition, many places.",
+          "code": "function Greeting() {\n  return <p>Hello from a component</p>;\n}\n\nexport default function App() {\n  return <>\n    <Greeting />\n    <Greeting />\n  </>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Components inside components",
+          "text": "Components use other components, so an app is a tree: `Page` uses `Header` and `Profile`, `Profile` uses `Avatar`. Splitting a screen along its natural pieces keeps each function small enough to read. The root, here `App`, is the component the file exports as default; it is the one the lesson renders. A component can contain plain elements and other components in any mix. Order in the JSX is order on the screen.",
+          "code": "function Avatar() { return <span>[face]</span>; }\nfunction Profile() { return <div><Avatar /> Ada</div>; }\nfunction Header() { return <h1>Team</h1>; }\n\nexport default function App() {\n  return <>\n    <Header />\n    <Profile />\n    <Profile />\n  </>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "The capital letter decides",
+          "text": "React tells a component from an HTML element by the first letter. `<Badge />` calls your function `Badge`. `<badge />` is a lower-case tag, so React treats it as an HTML element called \"badge\", ignores your function, and React warns that the tag is unrecognized. The browser then shows an unknown element with no content. The rule has a reason: JSX must know whether `b` means the bold tag or a variable named `b`. In this example the function exists but is never called.",
+          "code": "function badge() {\n  return <b>Gold</b>;\n}\n\nexport default function App() {\n  return <p>Rank: <badge /></p>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Exports and imports",
+          "text": "Real projects keep one component per file. `export default function Card()` makes the file's main component; another file imports it with any name: `import Card from \"./Card\"`. A named export, `export function Tag()`, is imported by its own name in braces: `import { Tag } from \"./Tag\"`. Here `Card.jsx` has the default export and `Tag.jsx` the named one. A file may have one default export and many named ones. Define a component at the top level of a file, never inside another component.",
+          "code": "import Card from './Card';\nimport { Tag } from './Tag';\n\nexport default function App() {\n  return <Card title=\"Notes\">\n    <Tag />\n  </Card>;\n}",
+          "files": {
+            "Card.jsx": "export default function Card({ title, children }) { return <section><h2>{title}</h2>{children}</section>; }",
+            "Tag.jsx": "export function Tag() { return <em>new</em>; }"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Render the snippet: `Star` is used three times by `Rating`, and `App` uses `Rating` twice, so one small function appears six times on the screen. Change `Star` in the Experiment console and render again to see every use change."
+        },
+        {
+          "kind": "gotcha",
+          "text": "Do not define a component inside another component. The inner function is a new function on every render, so React sees a different component each time, throws away its state and builds it again from scratch. Define it at the top level of the file and pass what it needs as props (next lesson). Lesson 12 shows this bug running."
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A component is a function with a capital-letter name that returns JSX or `null`.",
+            "Use it as a tag: React calls it, once per use; components nest into a tree rooted at the default export.",
+            "`<badge />` (lower case) is an HTML element, not your function.",
+            "One component per file; default export imported by any name, named export imported with braces; never define a component inside another."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "react.dev: Your First Component",
+          "url": "https://react.dev/learn/your-first-component"
+        },
+        {
+          "title": "react.dev: Importing and Exporting Components",
+          "url": "https://react.dev/learn/importing-and-exporting-components"
+        },
+        {
+          "title": "react.dev: Nesting and organizing components",
+          "url": "https://react.dev/learn/your-first-component#nesting-and-organizing-components"
+        }
+      ]
+    },
+    {
+      "id": "react-lesson-props",
+      "conceptId": "react-props",
+      "mentalModel": "Props are the arguments of a component: the attributes on its tag arrive as one object, usually destructured in the parameter list, with defaults for missing ones. Quotes pass a string, braces pass any value, a bare name passes `true`, and the content between the tags arrives as `children`. Data flows one way, parent to child, and a component must never assign to its props: a value it changes belongs in state.",
+      "snippet": "function Product({ name, price, onSale = false }) {\n  return <li>{name}: ${price}{onSale && ' (sale)'}</li>;\n}\n\nexport default function App() {\n  return <ul>\n    <Product name=\"Tea\" price={4} />\n    <Product name=\"Cake\" price={9} onSale />\n    <Product name=\"Jam\" price={6} />\n  </ul>;\n}",
+      "gotcha": "Quotes make strings: `count=\"5\"` is the text 5, so `count + 1` is `\"51\"`. Use `count={5}`. And never write to a prop, or to an array or object that arrived as a prop: it changes the parent's data behind its back.",
+      "questionIds": [
+        "react-s1-props-a",
+        "react-s1-props-b",
+        "react-s1-props-c",
+        "react-s1-props-d",
+        "react-s1-props-e",
+        "react-s1-props-f"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this show?",
+          "code": "function Tag({ label }) {\n  return <b>[{label}]</b>;\n}\nexport default function App() {\n  return <Tag label=\"new\" />;\n}",
+          "choices": [
+            "[new]",
+            "[label]",
+            "[]"
+          ],
+          "correct": 0,
+          "reveal": "The attribute `label=\"new\"` becomes a property of the props object, and `{ label }` takes it out. Props are how a parent hands data to a child."
+        },
+        {
+          "kind": "explain",
+          "title": "Props are the component's arguments",
+          "text": "Attributes on a component tag become one object, the props, which React passes as the first and only argument. Destructuring in the parameter list (`{ name, role }`) picks values out of it. A default value applies when the prop is missing or `undefined`, not when it is `null`. Props flow one way, from parent to child: the child cannot reach back and change what the parent passed. Different props give different output from the same function.",
+          "code": "function Card({ name, role = 'guest' }) {\n  return <p>{name} ({role})</p>;\n}\n\nexport default function App() {\n  return <>\n    <Card name=\"Ada\" role=\"admin\" />\n    <Card name=\"Bo\" />\n  </>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Strings, numbers and other values",
+          "text": "Quotes pass a string; braces pass any JavaScript value: a number, boolean, array, object or function. `start=\"5\"` is the string \"5\", and `start={5}` is the number 5, which matters when the child does arithmetic: `\"5\" + 1` is \"51\". A prop written with no value, such as `<Switch on />`, is `true`. Several props can come from an object with a spread: `<Card {...person} />`. Here the child logs what it received.",
+          "code": "function Probe({ a, b, on }) {\n  console.log(typeof a, typeof b, on);\n  return <p>{a + 1} {b + 1}</p>;\n}\n\nexport default function App() {\n  return <Probe a=\"5\" b={5} on />;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Children: content between the tags",
+          "text": "Whatever you put between a component's opening and closing tag arrives as the special prop `children`. It can be text, elements, components or an array. This lets one component supply a frame (a card, a panel, a button) while the parent decides what goes inside. A component that draws `{children}` somewhere in its output is a wrapper. A child component can also receive other props at the same time, as `title` does here.",
+          "code": "function Panel({ title, children }) {\n  return <section>\n    <h2>{title}</h2>\n    {children}\n  </section>;\n}\n\nexport default function App() {\n  return <Panel title=\"Today\"><p>Two meetings.</p></Panel>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Props are read-only",
+          "text": "A component must treat its props as read-only, like the arguments of a pure function: it may read them, compute from them, and never assign to them. React freezes the props object in development, so `props.name = \"x\"` throws an error in the strict mode that modules use. If a component needs a value it can change, it keeps that value in state (lesson 7) and starts from the prop. The data a parent passed stays exactly as the parent has it.",
+          "code": "function Shout(props) {\n  props.name = props.name.toUpperCase();\n  return <p>{props.name}</p>;\n}\n\nexport default function App() {\n  return <Shout name=\"ada\" />;\n}"
+        },
+        {
+          "kind": "watch",
+          "text": "Render the snippet. The same `Product` function draws three different rows, because each use passes different props. Change a price in the Experiment console and render again."
+        },
+        {
+          "kind": "gotcha",
+          "text": "`count=\"5\"` is a string, `count={5}` is a number. Pass a number in quotes and the child's arithmetic quietly turns into string joining: `\"5\" + 1` is `\"51\"`, and `\"5\" > 3` is true only by coercion. React does not warn, so when a number prop shows strange sums, look at the call site for quotes around the value.",
+          "code": "function Total({ count, price }) {\n  return <p>{count + 1} items, {price * 2} total</p>;\n}\n\nexport default function App() {\n  return <Total count=\"5\" price={3} />;\n}"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Attributes become the props object; destructure it in the parameter list; a default fills in a missing prop.",
+            "Quotes pass a string, braces pass any value; a bare `on` means `true`; `{...obj}` spreads an object into props.",
+            "Content between the tags arrives as `children`.",
+            "Props are read-only: never assign to them. A value the component changes belongs in state."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "react.dev: Passing Props to a Component",
+          "url": "https://react.dev/learn/passing-props-to-a-component"
+        },
+        {
+          "title": "react.dev: Keeping Components Pure",
+          "url": "https://react.dev/learn/keeping-components-pure#local-mutation-your-components-little-secret"
+        }
+      ]
+    },
+    {
+      "id": "react-lesson-conditional",
+      "conceptId": "react-conditional",
+      "mentalModel": "JSX has no `if`, so conditions are JavaScript expressions: `cond && <X />` shows X when cond is truthy, `cond ? <A /> : <B />` picks one, an `if` before `return` can return early or return `null`, and a variable can hold JSX you assemble first. React draws nothing for `false`, `null`, `undefined` and `true`, but it does draw `0` and `NaN`, which is why the left side of `&&` should be a real boolean.",
+      "snippet": "function Notice({ user, unread }) {\n  if (!user) return <p>Please sign in</p>;\n  return <p>\n    Hi {user}\n    {unread > 0 && <b> ({unread} new)</b>}\n    {unread === 0 ? ' - all read' : ''}\n  </p>;\n}\n\nexport default function App() {\n  return <><Notice /><Notice user=\"Ada\" unread={3} /><Notice user=\"Bo\" unread={0} /></>;\n}",
+      "gotcha": "`{items.length && <List />}` draws a 0 when the list is empty, because `0 && x` is `0` and React shows numbers. Compare to make a boolean: `{items.length > 0 && <List />}`.",
+      "questionIds": [
+        "react-s1-conditional-a",
+        "react-s1-conditional-b",
+        "react-s1-conditional-c",
+        "react-s1-conditional-d",
+        "react-s1-conditional-e",
+        "react-s1-conditional-f"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this show?",
+          "code": "export default function App() {\n  const count = 0;\n  return <p>Items: {count && <b>some</b>}</p>;\n}",
+          "choices": [
+            "Items: 0",
+            "Items: (nothing)",
+            "Items: some"
+          ],
+          "correct": 0,
+          "reveal": "In JavaScript `0 && x` is `0`, and React shows the number 0. The next lessons come back to this: `&&` hands back its left side when that side is falsy."
+        },
+        {
+          "kind": "explain",
+          "title": "Show something only when true",
+          "text": "JSX has no `if`, but JavaScript expressions do the job. `{cond && <p>...</p>}` is `<p>...</p>` when `cond` is truthy, and `cond` itself when it is falsy. React draws nothing for `false`, `null`, `undefined` and `true`, so `isAdmin && <Panel />` shows the panel for an admin and nothing otherwise. For a choice between two things, the ternary `cond ? <A /> : <B />` picks exactly one. Both forms are expressions, so they fit inside braces.",
+          "code": "function Status({ online }) {\n  return <p>\n    {online && <b>Online </b>}\n    {online ? 'Ready to chat' : 'Away'}\n  </p>;\n}\n\nexport default function App() {\n  return <><Status online /><Status online={false} /></>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Return early, or return nothing",
+          "text": "A component can decide before it builds any JSX: an `if` before `return` can return something else, or `null`, which draws nothing. This keeps the main JSX free of conditions and reads top to bottom: first the cases that end early, then the normal output. Returning `null` is not an error. The component is still called, but it contributes nothing to the page, and a parent can keep using it without a check.",
+          "code": "function Greeting({ name }) {\n  if (!name) return null;\n  return <p>Hello, {name}</p>;\n}\n\nexport default function App() {\n  return <><Greeting name=\"Ada\" /><Greeting /></>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Keep JSX in a variable",
+          "text": "For bigger choices, build the JSX in a variable with ordinary `let` and `if`, then return it. Because JSX is a value (lesson 1), it can be assigned, replaced and returned like a string. This avoids nesting several ternaries inside the markup, which becomes unreadable fast. Choose the style by size: `&&` for show-or-hide, the ternary for either-or, a variable or early return when there are three or more cases.",
+          "code": "function Light({ level }) {\n  let icon = <span>OK</span>;\n  if (level > 90) icon = <span>HOT</span>;\n  else if (level < 10) icon = <span>COLD</span>;\n  return <p>Temperature: {icon}</p>;\n}\n\nexport default function App() {\n  return <><Light level={95} /><Light level={50} /><Light level={3} /></>;\n}"
+        },
+        {
+          "kind": "watch",
+          "text": "Render the snippet and read how each of the three styles is used. In the Experiment console, change a prop and render again to see a branch appear or vanish."
+        },
+        {
+          "kind": "gotcha",
+          "text": "`{items.length && <List />}` shows a 0 on the page when the list is empty, because `0 && x` is `0` and React draws the number 0 (it hides `false` and `null`, not `0`). Make the left side a real boolean: `{items.length > 0 && <List />}`, or use a ternary with `null`. The same trap exists for any number or empty string on the left of `&&`; NaN is drawn as well.",
+          "code": "export default function App() {\n  const items = [];\n  return <div>\n    {items.length && <ul><li>row</li></ul>}\n    {items.length > 0 && <ul><li>row</li></ul>}\n  </div>;\n}"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`cond && <X />` shows X when cond is truthy; `cond ? <A /> : <B />` picks one; `if` before `return` can return `null`.",
+            "React draws nothing for `false`, `null`, `undefined`, `true`, but it does draw `0` and `NaN`.",
+            "Use a real boolean on the left of `&&` (`n > 0 &&`), not a count.",
+            "For three or more cases, put the JSX in a variable or return early."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "react.dev: Conditional Rendering",
+          "url": "https://react.dev/learn/conditional-rendering"
+        },
+        {
+          "title": "MDN: Logical AND (&&)",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Logical_AND"
+        }
+      ]
+    },
+    {
+      "id": "react-lesson-lists",
+      "conceptId": "react-lists",
+      "mentalModel": "A list on the screen is an array of elements built from an array of data with `map`. Every element in the array needs a `key`: a string or number, unique among its siblings, taken from the data (an id), which React uses to tell the rows apart when the list changes. Shape the data first with `filter` and `toSorted` (copies), then map. The key goes on the outermost element the callback returns, and a missing key is a warning in the console.",
+      "snippet": "const books = [\n  { id: 'b1', title: 'Dune', year: 1965 },\n  { id: 'b2', title: 'Emma', year: 1815 },\n  { id: 'b3', title: 'Ulysses', year: 1922 },\n];\n\nexport default function App() {\n  const old = books.filter((b) => b.year < 1950);\n  return <ul>\n    {old.map((b) => <li key={b.id}>{b.title} ({b.year})</li>)}\n  </ul>;\n}",
+      "gotcha": "Without a key React warns and cannot follow the rows when the list changes. A key on the wrong element does not count, and the array index is only safe for a list that never reorders, inserts or deletes (lessons 12 and 13).",
+      "questionIds": [
+        "react-s1-lists-a",
+        "react-s1-lists-b",
+        "react-s1-lists-c",
+        "react-s1-lists-d",
+        "react-s1-lists-e",
+        "react-s1-lists-f",
+        "react-s1-lists-g"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "How many list items does this render?",
+          "code": "const names = ['Ada', 'Bo', 'Cy'];\nexport default function App() {\n  return <ul>{names.map((n) => <li>{n}</li>)}</ul>;\n}",
+          "choices": [
+            "3",
+            "1",
+            "0"
+          ],
+          "correct": 0,
+          "reveal": "An array of elements is drawn in order, so there are three items. The code also triggers a React warning about keys: it is the subject of this lesson, and the warning is visible in the console."
+        },
+        {
+          "kind": "explain",
+          "title": "map turns data into elements",
+          "text": "To show a list, turn an array of data into an array of elements with `map` (JavaScript: array methods). React draws an array of elements in order. The callback returns JSX, and braces hold the whole expression. The array is data, the list on the screen follows from it, and adding an item to the data adds a row. Each row here is an element built from one object, which makes the data the single source of the list.",
+          "code": "const people = [\n  { id: 1, name: 'Ada', born: 1815 },\n  { id: 2, name: 'Bo', born: 1990 },\n];\n\nexport default function App() {\n  return <ul>\n    {people.map((p) => <li key={p.id}>{p.name}, {p.born}</li>)}\n  </ul>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "The key identifies each row",
+          "text": "Each element in a list needs a `key`: a string or number that is unique among its siblings and stays with the item. React uses it to know which row is which when the list changes, so it can keep, move or remove the right one instead of rebuilding everything. Take the key from the data (an id), not from the position. The key is read by React and is not passed to the component as a prop. Lessons 12 and 13 show what goes wrong with keys taken from the index.",
+          "code": "function Row({ name }) {\n  return <li>{name}</li>;\n}\n\nexport default function App() {\n  const users = [{ id: 'u7', name: 'Ada' }, { id: 'u9', name: 'Bo' }];\n  return <ul>{users.map((u) => <Row key={u.id} name={u.name} />)}</ul>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "filter and sort before map",
+          "text": "Derive the rows you want to show with ordinary array methods, then `map` them. `filter` keeps some items; `toSorted` returns a sorted copy (plain `sort` changes the original array in place, which must never happen to props or state). The data stays as it is and the screen shows a view of it. A group of elements per item, with no wrapper, needs `<Fragment key={id}>`: the short form `<>` cannot take a key.",
+          "code": "const todos = [\n  { id: 1, text: 'Pay rent', done: true },\n  { id: 2, text: 'Call Bo', done: false },\n  { id: 3, text: 'Buy milk', done: false },\n];\n\nexport default function App() {\n  const open = todos.filter((t) => !t.done).toSorted((a, b) => a.text.localeCompare(b.text));\n  return <ul>{open.map((t) => <li key={t.id}>{t.text}</li>)}</ul>;\n}"
+        },
+        {
+          "kind": "watch",
+          "text": "Render the snippet and compare the data array with the list on the screen. In the Experiment console add an object to the array and render again; the new row appears with no other change."
+        },
+        {
+          "kind": "gotcha",
+          "text": "A list without keys still draws, but React warns `Each child in a list should have a unique \"key\" prop`, because it cannot track the rows when the list changes. Putting the key on the wrong element is the same mistake: it goes on the outermost element returned by `map`, not on something inside it. A key of `Math.random()` is worse than none, and the index only works for lists that never change order.",
+          "code": "const names = ['Ada', 'Bo'];\n\nexport default function App() {\n  return <ul>\n    {names.map((n) => <li>{n}</li>)}\n  </ul>;\n}"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`array.map(x => <El key={x.id} />)` turns data into rows; React draws an array of elements in order.",
+            "The key is unique among siblings, comes from the data, and sits on the outermost element of the callback.",
+            "Prepare the rows with `filter` and `toSorted` (copies) before `map`; never sort props or state in place.",
+            "A missing key is a warning, not an error: read the console."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "react.dev: Rendering Lists",
+          "url": "https://react.dev/learn/rendering-lists"
+        },
+        {
+          "title": "react.dev reference: Fragment (keyed fragments)",
+          "url": "https://react.dev/reference/react/Fragment"
+        }
+      ]
+    },
+    {
+      "id": "react-lesson-events",
+      "conceptId": "react-events",
+      "mentalModel": "An event prop such as `onClick` takes a function, and React calls it with an event object when the event happens. Pass the function itself (`onClick={handle}`) or an arrow that calls it with arguments (`onClick={() => remove(id)}`); writing `onClick={handle()}` calls it during rendering instead. The event object carries `target`, `preventDefault()` and `stopPropagation()`, events bubble from the element up through its parents, and a parent hands its handlers to children as `onSomething` props.",
+      "snippet": "export default function Form() {\n  function handleSubmit(e) {\n    e.preventDefault();\n    console.log('sent', e.target.elements.who.value);\n  }\n  return <form onSubmit={handleSubmit}>\n    <input name=\"who\" defaultValue=\"Ada\" />\n    <button>Send</button>\n  </form>;\n}",
+      "gotcha": "`onClick={save()}` runs `save` while rendering, on every render, and passes its result as the handler. Pass `save`, or `() => save(id)`. And a custom component only reacts to `onClick` if it passes the prop on to a real element.",
+      "questionIds": [
+        "react-s1-events-a",
+        "react-s1-events-b",
+        "react-s1-events-c",
+        "react-s1-events-d",
+        "react-s1-events-e",
+        "react-s1-events-f",
+        "react-s1-events-g"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "The button is clicked once. What does the console show after the page has loaded?",
+          "code": "export default function App() {\n  return <button onClick={() => console.log('clicked')}>Go</button>;\n}",
+          "choices": [
+            "Nothing before the click, then \"clicked\"",
+            "\"clicked\" printed on load",
+            "An error"
+          ],
+          "correct": 0,
+          "reveal": "The handler is a function that React stores and calls later, when the click happens. Writing it does not run it."
+        },
+        {
+          "kind": "explain",
+          "title": "Pass the function, do not call it",
+          "text": "An event prop such as `onClick` takes a function, and React calls it when the event happens. `onClick={handle}` passes the function `handle`. `onClick={handle()}` calls `handle` while the component renders and passes its result, which is usually `undefined`. A handler declared inside the component, as here, can read the component's values. By convention handler names start with `handle` and event props with `on`: `onClick`, `onChange`, `onSubmit`, `onKeyDown`, `onMouseEnter`.",
+          "code": "export default function App() {\n  function handleSave() {\n    console.log('saved');\n  }\n  return <>\n    <button onClick={handleSave}>Save</button>\n    <button onClick={() => console.log('inline')}>Inline</button>\n  </>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "The event object",
+          "text": "React calls the handler with an event object. It has the DOM event's fields: `target` (the element), `type`, `key` for keyboard events, and the methods `preventDefault()` and `stopPropagation()`. `preventDefault()` stops the browser's own action: a form's submit reloads the page unless the handler cancels it. React's `onChange` fires for every edit of an input, as the user types; `e.target.value` is the current text, always a string.",
+          "code": "export default function App() {\n  function handleSubmit(e) {\n    e.preventDefault();\n    console.log('submit prevented:', e.defaultPrevented);\n  }\n  return <form onSubmit={handleSubmit}>\n    <input onChange={(e) => console.log('typed', e.target.value)} />\n    <button>Send</button>\n  </form>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Handlers with arguments, handlers as props",
+          "text": "To give a handler extra information, wrap the call in an arrow function: `onClick={() => remove(id)}`. React calls the arrow on click, and the arrow calls `remove(id)`. A parent can pass its handler to a child as an ordinary prop, so the child decides when and the parent decides what. By convention the prop is named `onSomething`. Events bubble from the element up through its parents: a click on the button also reaches `onClick` on the `div`, until a handler calls `e.stopPropagation()`.",
+          "code": "function Item({ id, onRemove }) {\n  return <button onClick={() => onRemove(id)}>remove {id}</button>;\n}\n\nexport default function App() {\n  return <div onClick={() => console.log('div saw it')}>\n    <Item id={7} onRemove={(id) => console.log('removing', id)} />\n  </div>;\n}"
+        },
+        {
+          "kind": "watch",
+          "text": "Render the snippet and click each control. The console prints in the order React calls the handlers: the innermost element first."
+        },
+        {
+          "kind": "gotcha",
+          "text": "`onClick={save()}` runs `save` during rendering, once on every render, instead of on a click, and passes its return value (usually `undefined`) as the handler, so a click then does nothing. The usual symptom is an action firing on page load. Write `onClick={save}` or `onClick={() => save(id)}`. The same applies to `onChange={update(id)}` and to every other event prop.",
+          "code": "function save() {\n  console.log('saving...');\n}\n\nexport default function App() {\n  return <button onClick={save()}>Save</button>;\n}"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "An event prop takes a function; React calls it with an event object when the event happens.",
+            "`onClick={fn}` passes it; `onClick={fn()}` calls it during render. Use `() => fn(id)` to add arguments.",
+            "`e.preventDefault()` cancels the browser's action; `e.stopPropagation()` stops bubbling; `e.target.value` is a string.",
+            "A parent passes handlers down as `onSomething` props."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "react.dev: Responding to Events",
+          "url": "https://react.dev/learn/responding-to-events"
+        },
+        {
+          "title": "react.dev reference: Common components (event props)",
+          "url": "https://react.dev/reference/react-dom/components/common"
+        }
+      ]
+    },
+    {
+      "id": "react-lesson-state-intro",
+      "conceptId": "react-state-intro",
+      "mentalModel": "A component function runs again on every render, so a local variable starts over each time and changing it never asks for a new render. State is the value React keeps between renders: `const [value, setValue] = useState(start)` returns the stored value (the start value only on the first render) and a setter whose call stores a new value and asks React to render again. State belongs to one use of a component, so three tags have three separate states, and a removed component loses its state.",
+      "snippet": "import { useState } from 'react';\n\nexport default function Likes() {\n  const [likes, setLikes] = useState(0);\n  console.log('render with', likes);\n  return <button onClick={() => setLikes(likes + 1)}>{likes} likes</button>;\n}",
+      "gotcha": "Changing a plain `let` (or assigning to the state variable) does not reach the screen: only the setter does. A value that changes and appears on screen belongs in `useState`; one that can be computed from other values is computed in the body instead.",
+      "questionIds": [
+        "react-s1-state-intro-a",
+        "react-s1-state-intro-b",
+        "react-s1-state-intro-c",
+        "react-s1-state-intro-d",
+        "react-s1-state-intro-e",
+        "react-s1-state-intro-f"
+      ],
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "The button is clicked twice. What does it show?",
+          "code": "export default function App() {\n  let count = 0;\n  return <button onClick={() => { count = count + 1; }}>Clicked {count}</button>;\n}",
+          "choices": [
+            "Clicked 2",
+            "Clicked 0",
+            "Clicked 1"
+          ],
+          "correct": 1,
+          "reveal": "The handler changes a local variable, but React is never told, so it never renders again and the screen keeps showing 0. (Even after a render, a new call of the function would start with `count = 0` again.)"
+        },
+        {
+          "kind": "explain",
+          "title": "Why a variable is not enough",
+          "text": "Two things stop a plain variable from working. First, changing it does not tell React to render again, so the screen stays as it was. Second, each render is a fresh call of the function, so a local variable starts over every time. A component needs a place for a value that React keeps between renders and that asks for a render when it changes. That place is state. The example logs the variable: it changes, but the button text does not, and a render would show it reset.",
+          "code": "export default function App() {\n  let count = 0;\n  function handleClick() {\n    count = count + 1;\n    console.log('count is now', count);\n  }\n  return <button onClick={handleClick}>Clicked {count}</button>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "useState",
+          "text": "`const [count, setCount] = useState(0)` gives you two things: the current value and a setter. The `0` is the starting value, used on the first render only (the expression is evaluated on every render, though React ignores it after the first; `useState(() => compute())` runs `compute` once). Calling `setCount(next)` stores the new value and asks React to render the component again; in that new call, `useState` returns the stored value. The function name begins with `use` because it is a hook: a function that lets a component use a React feature. Hooks are called at the top of the component, never inside conditions or loops.",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [count, setCount] = useState(0);\n  console.log('render with', count);\n  return <button onClick={() => setCount(count + 1)}>Clicked {count}</button>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Each component keeps its own state",
+          "text": "State belongs to one use of a component, not to the function. Three `<Counter />` tags are three separate instances, each with its own count, so clicking one leaves the others alone. If the component is removed from the screen and later comes back, its state starts again from the initial value. State can hold any value: a number, string, boolean, object or array. The setter's argument replaces the whole value.",
+          "code": "import { useState } from 'react';\n\nfunction Counter({ label }) {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}>{label}: {n}</button>;\n}\n\nexport default function App() {\n  return <><Counter label=\"A\" /><Counter label=\"B\" /></>;\n}"
+        },
+        {
+          "kind": "watch",
+          "text": "Render the snippet and click the button. The console prints \"render\" each time: the click set state, React called the component again, and the new value is on the screen. Check the console to see every call."
+        },
+        {
+          "kind": "gotcha",
+          "text": "The most common first bug: updating a plain `let` (or mutating state directly, `count = count + 1`) and wondering why the screen did not change. A change only reaches the screen through the setter. If a value changes while the page is running and shows on the screen, it belongs in `useState`; if it is computed from other values, compute it in the body instead (lesson 11). The setter also must not be called during rendering.",
+          "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [count, setCount] = useState(0);\n  return <button onClick={() => { count++; }}>Clicked {count}</button>;\n}"
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A plain variable is reset on every render and changing it never triggers one.",
+            "`const [value, setValue] = useState(start)`: the value React keeps, and the setter that stores a new one and renders again.",
+            "State belongs to each use of a component; three tags, three separate states.",
+            "Hooks go at the top of a component, never in conditions or loops."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "react.dev: State: A Component's Memory",
+          "url": "https://react.dev/learn/state-a-components-memory"
+        },
+        {
+          "title": "react.dev reference: useState",
+          "url": "https://react.dev/reference/react/useState"
+        }
+      ]
+    },
     {
       "id": "react-lesson-effects",
       "conceptId": "react-effects",
@@ -97,6 +727,916 @@
     }
   ],
   "questions": [
+    {
+      "id": "react-s1-jsx-a",
+      "conceptIds": [
+        "react-jsx"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which opening tag gives the paragraph the CSS class `note`?",
+      "choices": [
+        "`<p class=\"note\">`",
+        "`<p css=\"note\">`",
+        "`<p classes={note}>`",
+        "`<p className=\"note\">`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "JSX is JavaScript, and `class` is already a word in JavaScript."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-jsx-b",
+      "conceptIds": [
+        "react-jsx"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that clicking the label text focuses the input.\n```jsx\nexport default function App() {\n  return <>\n    <label ___=\"email\">Email</label>\n    <input id=\"email\" />\n  </>;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "htmlFor"
+          ]
+        ]
+      },
+      "hints": [
+        "The label points at the input by its id. `for` is a reserved word in JavaScript."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-jsx-c",
+      "conceptIds": [
+        "react-jsx"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "What does this print?\n```jsx\nconst el = <h1>Hi</h1>;\nconsole.log(typeof el, el.type, el.props.children);\n\nexport default function App() {\n  return el;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A JSX element is a value like any other."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-jsx-d",
+      "conceptIds": [
+        "react-jsx"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which `return` statement puts both headings on the page?",
+      "choices": [
+        "`return <><h1>A</h1><h2>B</h2></>;`",
+        "`return <h1>A</h1><h2>B</h2>;`",
+        "`return <h1>A</h1>, <h2>B</h2>;`",
+        "`return <h1>A</h1>; <h2>B</h2>;`"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "A function returns one value. Which options return one value that holds both?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-jsx-e",
+      "conceptIds": [
+        "react-jsx"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The avatar image is broken: its `src` is the text `{user.photo}`, not the address. Which line is wrong?\n```jsx\nexport default function Avatar() {\n  const user = { name: 'Bo', photo: '/bo.png' };\n  return (\n    <img src=\"{user.photo}\" alt={user.name} />\n  );\n}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "Compare how the two attributes pass their values."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-jsx-f",
+      "conceptIds": [
+        "react-jsx"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these can go inside braces `{ }` in JSX? Pick every one.",
+      "choices": [
+        "A variable name such as `title`",
+        "A ternary such as `ok ? \"yes\" : \"no\"`",
+        "A method call such as `tags.join(\", \")`",
+        "An `if` statement",
+        "A `for` loop"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Braces take an expression: something that has a value."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-jsx-g",
+      "conceptIds": [
+        "react-jsx"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This component crashes when it renders. Which line is wrong?\n```jsx\nexport default function Banner() {\n  const size = 32;\n  return (\n    <h1 style=\"font-size: 32px\">Sale</h1>\n  );\n}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "In JSX, what kind of value does `style` take?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-jsx-h",
+      "conceptIds": [
+        "react-jsx"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "JSX is evaluated where it is written. What is printed?\n```jsx\nfunction label(n) {\n  console.log('label', n);\n  return 'L' + n;\n}\n\nexport default function App() {\n  console.log('start');\n  const a = <p>{label(1)}</p>;\n  console.log('middle');\n  const b = <p>{label(2)}</p>;\n  return <>{b}{a}</>;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Where does the braces expression run: when the element is written, or when it reaches the screen?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s1-components-a",
+      "conceptIds": [
+        "react-components"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The file defines `function Hello() { return <b>Hi</b>; }`. Which line of JSX shows the text Hi on the page?",
+      "choices": [
+        "`<hello />`",
+        "`{Hello}`",
+        "`<Hello />`",
+        "`Hello`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "A component is used like a tag, and the first letter matters."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-components-b",
+      "conceptIds": [
+        "react-components"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "In which order do the components print?\n```jsx\nfunction Dot() { console.log('dot'); return <i>.</i>; }\n\nfunction Line() {\n  console.log('line');\n  return <p><Dot /><Dot /></p>;\n}\n\nexport default function App() {\n  console.log('app');\n  return <Line />;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "React calls a component when it reaches its tag, starting from the root."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-components-c",
+      "conceptIds": [
+        "react-components"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill both blanks so that the rating shows two stars.\n```jsx\nfunction Star() { return <b>*</b>; }\n\nexport default function App() {\n  return <p>Rating: <___ /><___ /></p>;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "Star"
+          ],
+          [
+            "Star"
+          ]
+        ]
+      },
+      "hints": [
+        "Use the name of the component, with its capital letter."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-components-d",
+      "conceptIds": [
+        "react-components"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The list should show Tea and Milk, but nothing appears. Which line is wrong?\n```jsx\nfunction ListItem({ text }) {\n  return <li>{text}</li>;\n}\n\nexport default function App() {\n  return <ul><listItem text=\"Tea\" /><listItem text=\"Milk\" /></ul>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "Is the function itself defined correctly? Look at how the tags name it."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-components-e",
+      "conceptIds": [
+        "react-components"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "`Card.jsx` has `export default function Card`; `Row.jsx` has `export function Row`. Which imports in `App.jsx` give you the working components? Pick every one.",
+      "choices": [
+        "`import Card from './Card'`",
+        "`import Panel from './Card'`",
+        "`import { Card } from './Card'`",
+        "`import { Row } from './Row'`",
+        "`import Row from './Row'`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "A default export is imported without braces, under any name you like. A named export keeps its name, in braces."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-components-f",
+      "conceptIds": [
+        "react-components"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Elements are created in one order and drawn in another. What is printed?\n```jsx\nfunction Child({ n }) {\n  console.log('child', n);\n  return <i>{n}</i>;\n}\n\nexport default function App() {\n  console.log('app');\n  const a = <Child n={1} />;\n  const b = <Child n={2} />;\n  console.log('built');\n  return <p>{b}{a}</p>;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Writing `<Child />` makes an element; when does React call the function?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-props-a",
+      "conceptIds": [
+        "react-props"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that `Welcome` says `Hello, friend` when it gets no name.\n```jsx\nfunction Welcome({ name = ___ }) {\n  return <p>Hello, {name}</p>;\n}\n\nexport default function App() {\n  return <Welcome />;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "'friend'",
+            "\"friend\""
+          ]
+        ]
+      },
+      "hints": [
+        "A default value is a JavaScript expression, so text needs quotes."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-props-b",
+      "conceptIds": [
+        "react-props"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "What does `Show` print?\n```jsx\nfunction Show({ a, b, c, d }) {\n  console.log(typeof a, typeof b, c, Array.isArray(d));\n  return null;\n}\n\nexport default function App() {\n  return <Show a={'1'} b=\"true\" c={false} d={[1]} />;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Quotes always give a string, even around the word true."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-props-c",
+      "conceptIds": [
+        "react-props"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does `Frame` draw here?\n```jsx\nfunction Frame({ children }) {\n  return <div>[{children}]</div>;\n}\n// used as:\n<Frame><b>x</b><i>y</i></Frame>\n```",
+      "choices": [
+        "`[xy]`",
+        "`[]`",
+        "`[children]`",
+        "An error: `children` is not declared"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "What arrives in `children` when a tag has content between its opening and closing tag?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-props-d",
+      "conceptIds": [
+        "react-props"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Given `function Row({ id, label = \"none\", ...rest })`, which statements are true? Pick every one.",
+      "choices": [
+        "Omitting `label` gives `none`",
+        "Passing `label={undefined}` gives `none`",
+        "Passing `label={null}` gives `none`",
+        "`rest` holds every prop except `id` and `label`",
+        "`rest` is an array of the extra prop values"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Is `null` the same as a missing value in JavaScript?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-props-e",
+      "conceptIds": [
+        "react-props"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Two `Tags` are shown, and both should say `2 tags`, but the second says `3 tags`. Which line is wrong?\n```jsx\nconst tags = ['red'];\n\nfunction Tags({ list }) {\n  const all = list;\n  all.push('new');\n  return <p>{all.length} tags</p>;\n}\n\nexport default function App() {\n  return <><Tags list={tags} /><Tags list={tags} /></>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          4,
+          5
+        ]
+      },
+      "hints": [
+        "Where does the array that `list` points to live?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-props-f",
+      "conceptIds": [
+        "react-props"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Props are built left to right, and `children` is added last. What is printed?\n```jsx\nfunction Box(props) {\n  console.log(props.size, Object.keys(props).join());\n  return <div>{props.children}</div>;\n}\n\nexport default function App() {\n  return <Box size={2} {...{ color: 'red', size: 3 }}>text</Box>;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "In a JavaScript object, what happens to a key that is assigned twice?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s1-conditional-a",
+      "conceptIds": [
+        "react-conditional"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which expression shows `<Alert />` only when `open` is true?",
+      "choices": [
+        "`{open || <Alert />}`",
+        "`{open && <Alert />}`",
+        "`{if (open) <Alert />}`",
+        "`{open ? <Alert />}`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "`&&` returns its right side only when the left side is truthy."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-conditional-b",
+      "conceptIds": [
+        "react-conditional"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that `Empty` shows when the list has no items, and nothing shows otherwise.\n```jsx\nexport default function App() {\n  const items = [];\n  return <div>{items.___ === 0 && <p>Empty</p>}</div>;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "length"
+          ]
+        ]
+      },
+      "hints": [
+        "Which property tells how many items an array holds?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-conditional-c",
+      "conceptIds": [
+        "react-conditional"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these values make React draw nothing visible? Pick every one.",
+      "choices": [
+        "`false`",
+        "`0`",
+        "`null`",
+        "`NaN`",
+        "`undefined`",
+        "`\"\"` (an empty string)"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4,
+          5
+        ]
+      },
+      "hints": [
+        "Think about which of them are numbers."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-conditional-d",
+      "conceptIds": [
+        "react-conditional"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "With nothing unread the heading reads `Inbox 0`, but it should read just `Inbox`. Which line is wrong?\n```jsx\nexport default function Inbox() {\n  const unread = 0;\n  return (\n    <h2>\n      Inbox {unread && <span>({unread} new)</span>}\n    </h2>\n  );\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "What does `0 && something` evaluate to?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-conditional-e",
+      "conceptIds": [
+        "react-conditional"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "An early return skips the rest of the body. What is printed?\n```jsx\nfunction Panel({ user }) {\n  console.log('panel', user ?? 'nobody');\n  if (!user) return null;\n  console.log('has user');\n  return <p>{user}</p>;\n}\n\nexport default function App() {\n  return <><Panel /><Panel user=\"Ada\" /></>;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`null` is a valid return value: the function still ran."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-conditional-f",
+      "conceptIds": [
+        "react-conditional"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "With `loggedIn` false and `admin` true, what does this show?\n```jsx\n<p>[{loggedIn && admin ? \"Admin\" : \"Member\"}] [{loggedIn && (admin ? \"Admin\" : \"Member\")}]</p>\n```",
+      "choices": [
+        "`[Admin] [Admin]`",
+        "`[Member] [Member]`",
+        "`[Member] []`",
+        "`[] []`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "`&&` binds tighter than `? :`, so the first expression is `(loggedIn && admin) ? ... : ...`."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s1-lists-a",
+      "conceptIds": [
+        "react-lists"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that every name becomes a list item.\n```jsx\nconst names = ['Ada', 'Bo', 'Cy'];\n\nexport default function App() {\n  return <ul>{names.___((n) => <li key={n}>{n}</li>)}</ul>;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "map"
+          ]
+        ]
+      },
+      "hints": [
+        "Which array method returns a new array with one result per item?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-lists-b",
+      "conceptIds": [
+        "react-lists"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Each user has an `id` and a `name`, and users can be added and removed. Which key is best for `<li>`?",
+      "choices": [
+        "`key={index}`",
+        "`key={Math.random()}`",
+        "`key={user}`",
+        "`key={user.id}`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "A good key belongs to the item and does not change when the list does."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-lists-c",
+      "conceptIds": [
+        "react-lists"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The list is filtered before it is drawn. What does this print?\n```jsx\nconst nums = [1, 2, 3, 4];\n\nfunction Item({ n }) {\n  console.log('item', n);\n  return <li>{n}</li>;\n}\n\nexport default function App() {\n  const evens = nums.filter((n) => n % 2 === 0);\n  console.log('evens', evens.length);\n  return <ul>{evens.map((n) => <Item key={n} n={n} />)}</ul>;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Which items survive the filter, and which line runs first?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-lists-d",
+      "conceptIds": [
+        "react-lists"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "React warns about a missing key, although `Row` has one. Which line is wrong?\n```jsx\nfunction Row({ city }) {\n  return <li key={city}>{city}</li>;\n}\n\nexport default function App() {\n  const cities = ['Oslo', 'Rome'];\n  return <ul>{cities.map((c) => <Row city={c} />)}</ul>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "React looks for the key on the element that `map` returns."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-lists-e",
+      "conceptIds": [
+        "react-lists"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about keys are true? Pick every one.",
+      "choices": [
+        "Two different lists on a page may use the same keys",
+        "A key must be a number",
+        "A key can be a string such as an id",
+        "A component can read its key as `props.key`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [
+        "Keys only have to be distinguishable among siblings."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-lists-f",
+      "conceptIds": [
+        "react-lists"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Each item needs two sibling elements and no wrapper. Fill the blank with the component that can take a key.\n```jsx\nimport { Fragment } from 'react';\n\nconst items = [{ id: 1, term: 'HTML', def: 'markup' }, { id: 2, term: 'CSS', def: 'style' }];\n\nexport default function App() {\n  return <dl>{items.map((i) => <___ key={i.id}><dt>{i.term}</dt><dd>{i.def}</dd></___>)}</dl>;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "Fragment"
+          ],
+          [
+            "Fragment"
+          ]
+        ]
+      },
+      "hints": [
+        "The short form `<>` has no place for a key."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-lists-g",
+      "conceptIds": [
+        "react-lists"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Sorting in place changes the original array. What is printed?\n```jsx\nconst names = ['Cy', 'Ada', 'Bo'];\n\nexport default function App() {\n  const sorted = names.sort();\n  console.log(sorted === names, names.join());\n  const copy = names.toSorted().reverse();\n  console.log(copy.join(), names.join());\n  return null;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Does `sort` copy the array first?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s1-events-a",
+      "conceptIds": [
+        "react-events"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which button runs `save` when it is clicked, and not before?",
+      "choices": [
+        "`<button onClick={save}>`",
+        "`<button onClick={save()}>`",
+        "`<button click={save}>`",
+        "`<button onclick={save}>`"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Do you hand React the function, or the result of calling it?"
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-events-b",
+      "conceptIds": [
+        "react-events"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that submitting the form does not reload the page.\n```jsx\nexport default function App() {\n  function handleSubmit(e) {\n    e.___();\n    console.log('defaultPrevented:', e.defaultPrevented);\n  }\n  return <form onSubmit={handleSubmit}><button>Go</button></form>;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "preventDefault"
+          ]
+        ]
+      },
+      "hints": [
+        "The browser has its own default action for a submit."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-events-c",
+      "conceptIds": [
+        "react-events"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Nobody clicks anything. What is printed?\n```jsx\nfunction log(m) {\n  console.log(m);\n  return () => console.log('handler ' + m);\n}\n\nexport default function App() {\n  return <>\n    <button onClick={log('a')}>A</button>\n    <button onClick={log('b')}>B</button>\n  </>;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Which part of `log('a')` runs while the JSX is being worked out?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-events-d",
+      "conceptIds": [
+        "react-events"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Both rows report themselves as removed as soon as the page loads, and the buttons do nothing. Which line is wrong?\n```jsx\nfunction Row({ id, onRemove }) {\n  return <li>Item {id} <button onClick={onRemove(id)}>x</button></li>;\n}\n\nexport default function App() {\n  const remove = (id) => console.log('removed', id);\n  return <ul><Row id={1} onRemove={remove} /><Row id={2} onRemove={remove} /></ul>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "When does `onRemove(id)` run in this line?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-events-e",
+      "conceptIds": [
+        "react-events"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "`log` is `(n) => console.log(n)`. Which of these print 42 when the button is clicked, and nothing before? Pick every one.",
+      "choices": [
+        "`onClick={log(42)}`",
+        "`onClick={() => log(42)}`",
+        "`onClick={log.bind(null, 42)}`",
+        "`onClick={() => () => log(42)}`",
+        "`onClick={function () { log(42); }}`"
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "A handler must be a function that, when called, prints."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-events-f",
+      "conceptIds": [
+        "react-events"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Clicking a row opens it. The Delete button inside the row must delete without also opening the row. What goes in the Delete handler?",
+      "choices": [
+        "`e.preventDefault()`",
+        "`return false`",
+        "`e.target.remove()`",
+        "`e.stopPropagation()`"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "The click travels from the button up through its parents. What stops that trip?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-events-g",
+      "conceptIds": [
+        "react-events"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The Save button does nothing when clicked, although `App` gives it a handler. Which line is wrong?\n```jsx\nfunction Button({ label, onClick }) {\n  return <button>{label}</button>;\n}\n\nexport default function App() {\n  return <Button label=\"Save\" onClick={() => console.log('saved')} />;\n}\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "A prop on your own component is only a value until you give it to something."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s1-state-intro-a",
+      "conceptIds": [
+        "react-state-intro"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which line makes a value that React keeps between renders and re-renders when it changes?",
+      "choices": [
+        "`let count = 0;`",
+        "`const count = useState(0);`",
+        "`const [count, setCount] = useState(0);`",
+        "`const { count, setCount } = useState(0);`"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The hook returns two things, in a fixed order."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-state-intro-b",
+      "conceptIds": [
+        "react-state-intro"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "What does this print when it first appears?\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(10);\n  const [label] = useState('ten');\n  console.log(n, label, typeof setN);\n  return <p>{label}</p>;\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The first element is the value, the second is the setter."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "react-s1-state-intro-c",
+      "conceptIds": [
+        "react-state-intro"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the setter, so that each click adds one.\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [count, setCount] = useState(0);\n  return <button onClick={() => ___(count + 1)}>{count}</button>;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "setCount"
+          ]
+        ]
+      },
+      "hints": [
+        "Use the name from the left of the `useState` line."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-state-intro-d",
+      "conceptIds": [
+        "react-state-intro"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Click the counter three times, then click `toggle` twice (it hides the counter, then shows it again). What does the counter show?\n```jsx\nfunction Counter() {\n  const [n, setN] = useState(0);\n  return <button id=\"c\" onClick={() => setN(n + 1)}>n = {n}</button>;\n}\n// App: <button id=\"t\" onClick={() => setShow(!show)}>toggle</button> {show && <Counter />}\n```",
+      "choices": [
+        "`n = 3`",
+        "`n = 0`",
+        "`n = 2`",
+        "The counter is gone for good"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "When a component leaves the screen, what happens to the state it kept?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s1-state-intro-e",
+      "conceptIds": [
+        "react-state-intro"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The button is clicked twice. How many times has `expensive()` been called in total, counting the first render?\n```jsx\nconst [list] = useState(expensive());\nconst [n, setN] = useState(0);\n// <button onClick={() => setN(n + 1)}>{n}</button>\n```",
+      "choices": [
+        "1",
+        "3",
+        "2",
+        "0"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The argument is an expression like any other: it is evaluated each time the line runs."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-state-intro-f",
+      "conceptIds": [
+        "react-state-intro"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "The page crashes with \"Too many re-renders\" as soon as it loads. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  return <button onClick={setN(n + 1)}>{n}</button>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "What does the setter do each time that line runs?"
+      ],
+      "difficulty": 3
+    },
     {
       "id": "react-s1-effects-a",
       "conceptIds": [
@@ -301,5 +1841,89 @@
         "upTo": 5
       }
     }
-  ]
+  ],
+  "primer": {
+    "id": "react-primer",
+    "title": "What React is",
+    "blurb": "Before the first lesson: a page as a function of data, JSX, components and where each piece of code runs. Assumes JavaScript Chapters 0 to 3.",
+    "minutes": 15,
+    "steps": [
+      {
+        "kind": "explain",
+        "title": "A page as a function of data",
+        "text": "React is a JavaScript library for building user interfaces. Its one big idea: you write a function that takes data and returns a description of the screen for that data. When the data changes, React calls the function again, compares the new description with the old one, and changes only what differs. You never write \"find that element and update it\"; you write what the screen should look like for the current data. Everything in this track follows from that one idea."
+      },
+      {
+        "kind": "explain",
+        "title": "JSX is JavaScript",
+        "text": "The screen description is written in JSX, which looks like HTML inside JavaScript. It is not a string and not a template language: a build step turns `<p>{x}</p>` into the plain function call `jsx(\"p\", { children: x })`, which returns a small object describing a paragraph. Because it is only JavaScript, `{ }` can hold any expression, and JSX can sit in variables, arrays, `if` branches and return values. Lesson 1 teaches the rules; the console here does the same translation as a real project."
+      },
+      {
+        "kind": "explain",
+        "title": "A component is a function",
+        "text": "A component is a JavaScript function that returns JSX, and its name starts with a capital letter. You use it like a tag: `<Greeting name=\"Ada\" />` calls `Greeting({ name: \"Ada\" })` and puts what it returns in that place. Components contain other components, so an app is a tree of them with one component at the root. Here `App` is the root and it uses `Greeting` once. The first-letter rule matters: a lower-case tag such as `<greeting>` is treated as an HTML element, not as your function.",
+        "code": "function Greeting({ name }) {\n  return <p>Hello, {name}!</p>;\n}\n\nexport default function App() {\n  return <Greeting name=\"Ada\" />;\n}"
+      },
+      {
+        "kind": "explain",
+        "title": "The body runs on every render",
+        "text": "Calling the component function is called rendering. The body runs once when the component first appears and again every time its data changes, from the top, with the new values. `useState` is how a component keeps a value between those calls. In this example the body prints a line each time it runs: once on the first render, and once more after each click, because setting state asks React to render again. Do not treat the body as a place that runs once, like a script.",
+        "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [count, setCount] = useState(0);\n  console.log('body runs, count is', count);\n  return <button onClick={() => setCount(count + 1)}>Clicked {count}</button>;\n}"
+      },
+      {
+        "kind": "explain",
+        "title": "Where each piece of code runs",
+        "text": "There are three places. The body runs during rendering, and it must only work out the JSX. A handler such as `onClick` runs later, when the user acts. An effect, from `useEffect`, runs after React has put the result on the screen. In this example, the body prints 1 on mount and the effect prints 3; the handler prints 4 only when you click, after the page has been shown. Knowing which of the three a line belongs to is the first skill of reading React.",
+        "code": "import { useEffect } from 'react';\n\nexport default function App() {\n  console.log('1 body');\n  useEffect(() => { console.log('3 effect'); }, []);\n  return <button onClick={() => console.log('4 handler')}>Go</button>;\n}"
+      },
+      {
+        "kind": "explain",
+        "title": "How lessons here work",
+        "text": "Each lesson follows the same parts: a warm-up guess (not scored), explanations, Watch it run, Watch out, a recap, then the checks. Press \"Render the snippet\" to see a lesson's component live in a preview, click and type in it, and read what it prints with `console.log` in the console below. In predict checks you type the lines a component prints; the answer is graded against a real run. Examples use React 19 and run on its development build, so React's own warnings appear as they would in a real project."
+      },
+      {
+        "kind": "selfcheck",
+        "prompt": "A component's data changes. What does React do?",
+        "choices": [
+          "Calls the component function again and updates only what differs",
+          "Reloads the page",
+          "Does nothing until a handler calls a render method yourself"
+        ],
+        "correct": 0,
+        "reveal": "React calls the function again with the new data, compares the new description with the old one and changes only the differences. You never call a render method yourself."
+      },
+      {
+        "kind": "selfcheck",
+        "prompt": "What does this print on first render?",
+        "code": "export default function App() {\n  console.log('A');\n  return <p>{console.log('B')}</p>;\n}",
+        "choices": [
+          "A then B",
+          "B then A",
+          "Only A"
+        ],
+        "correct": 0,
+        "reveal": "The body runs top to bottom: line 2 prints A, then the JSX is worked out and the expression in braces prints B. (The empty paragraph is what is left.)"
+      },
+      {
+        "kind": "selfcheck",
+        "prompt": "Which of these is a component you could write as <Card />?",
+        "choices": [
+          "function card() { return <div /> }",
+          "function Card() { return <div /> }",
+          "const Card = <div />"
+        ],
+        "correct": 1,
+        "reveal": "A component is a function whose name starts with a capital letter. A lower-case name would be read as an HTML tag, and `<div />` alone is an element, not a function."
+      },
+      {
+        "kind": "recap",
+        "points": [
+          "A component is a function from data to a description of the screen, written in JSX.",
+          "JSX is JavaScript: `{ }` holds an expression, and tags with capitals call your functions.",
+          "The body renders on every update; handlers run on events; effects run after the screen is updated.",
+          "The next lesson starts with the JSX rules, and from then on every lesson has code you can render."
+        ]
+      }
+    ]
+  }
 }

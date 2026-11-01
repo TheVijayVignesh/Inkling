@@ -5,10 +5,56 @@ checked when the pack was built; the build fails on any mismatch.
 
 Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, the same transform and React build the learner's browser runs.
 
-7 questions over 1 concepts. mcq correct positions: {"1":1}.
+53 questions over 8 concepts. mcq correct positions: {"0":3,"1":4,"2":3,"3":3}.
 
 | Question | Type | Verified by | Result |
 |---|---|---|---|
+| `react-s1-jsx-a` | mcq | execution (React, jsdom) | 2 check(s) pass |
+| `react-s1-jsx-b` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
+| `react-s1-jsx-c` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-jsx-d` | mcq | execution (React, jsdom) + reasoning | 3 check(s) pass |
+| `react-s1-jsx-e` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 4 fixed = intended |
+| `react-s1-jsx-f` | multi_select | reasoning | see reasoning |
+| `react-s1-jsx-g` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 4 fixed = intended |
+| `react-s1-jsx-h` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-components-a` | mcq | execution (React, jsdom) | 4 check(s) pass |
+| `react-s1-components-b` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-components-c` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
+| `react-s1-components-d` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 6 fixed = intended |
+| `react-s1-components-e` | multi_select | execution (React, jsdom) | 5 check(s) pass |
+| `react-s1-components-f` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-props-a` | fill_blank | execution (React, jsdom) | filled code gives the expected result (+1 alternative answers) |
+| `react-s1-props-b` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-props-c` | mcq | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-props-d` | multi_select | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-props-e` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 4 fixed = intended |
+| `react-s1-props-f` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-conditional-a` | mcq | execution (React, jsdom) + reasoning | 3 check(s) pass |
+| `react-s1-conditional-b` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
+| `react-s1-conditional-c` | multi_select | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-conditional-d` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 5 fixed = intended |
+| `react-s1-conditional-e` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-conditional-f` | mcq | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-lists-a` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
+| `react-s1-lists-b` | mcq | execution (React, jsdom) + reasoning | 2 check(s) pass |
+| `react-s1-lists-c` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-lists-d` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 7 fixed = intended |
+| `react-s1-lists-e` | multi_select | execution (React, jsdom) | 3 check(s) pass |
+| `react-s1-lists-f` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
+| `react-s1-lists-g` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-events-a` | mcq | execution (React, jsdom) | 3 check(s) pass |
+| `react-s1-events-b` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
+| `react-s1-events-c` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-events-d` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 2 fixed = intended |
+| `react-s1-events-e` | multi_select | execution (React, jsdom) | 8 check(s) pass |
+| `react-s1-events-f` | mcq | execution (React, jsdom) | 3 check(s) pass |
+| `react-s1-events-g` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 2 fixed = intended |
+| `react-s1-state-intro-a` | mcq | execution (React, jsdom) | 2 check(s) pass |
+| `react-s1-state-intro-b` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-state-intro-c` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
+| `react-s1-state-intro-d` | mcq | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-state-intro-e` | mcq | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-state-intro-f` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 5 fixed = intended |
 | `react-s1-effects-a` | predict_output | execution (React, jsdom) | output matches the run |
 | `react-s1-effects-b` | mcq | execution (React, jsdom) | 3 check(s) pass |
 | `react-s1-effects-c` | predict_output | execution (React, jsdom) | output matches the run |
@@ -19,11 +65,25 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 
 ## Lesson steps
 
+- react-jsx guess: execution (React, jsdom)
+- react-components guess: execution (React, jsdom)
+- react-props guess: execution (React, jsdom)
+- react-conditional guess: execution (React, jsdom)
+- react-lists guess: execution (React, jsdom)
+- react-events guess: execution (React, jsdom)
+- react-state-intro guess: execution (React, jsdom)
 - react-effects guess: execution (React, jsdom)
+- primer selfcheck 6: reasoning
+- primer selfcheck 7: execution (React, jsdom)
+- primer selfcheck 8: execution (React, jsdom)
 
 ## Verified by reasoning (not executable)
 
-None.
+- `react-s1-jsx-d`: react.dev Writing Markup with JSX, rule 1 "Return a single root element": two sibling elements need a parent or a fragment; the first option is a syntax error ("Adjacent JSX elements must be wrapped"), which the build cannot run, the other three were run.
+- `react-s1-jsx-f`: react.dev JavaScript in JSX with Curly Braces: "you can only use curly braces in two ways" and only JavaScript expressions go inside; statements such as if and for are not expressions (MDN: Expressions and operators).
+- `react-s1-conditional-a`: react.dev Conditional Rendering; `{if (open) ...}` and `{open ? <Alert />}` are syntax errors (statements are not allowed in braces; a ternary needs both branches), which the build cannot run.
+- `react-s1-lists-b`: react.dev Rendering Lists, "Rules of keys": keys must be unique among siblings and must not change; do not generate them while rendering (Math.random()); the index is only safe for static lists (react.dev: "Why does React need keys?").
+- `react-primer-6`: react.dev, Render and Commit: React re-renders the component whose state updated, then commits only the differences to the DOM.
 
 ## Warnings
 

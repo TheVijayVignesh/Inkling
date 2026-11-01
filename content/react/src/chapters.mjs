@@ -14,7 +14,14 @@ export const chapters = [
   { n: 6, title: 'React in real codebases', blurb: 'TypeScript, testing, server rendering, project structure and the bugs you will meet. The last lesson is optional reading.', needs: { language: 'js', upTo: 5 } },
 ];
 export const concepts = [
-  // WORKED EXAMPLE (overnight engine worker, 2026-11-10). In the plan it comes after react-keys-deep and react-purity-strict; give it
-  // prerequisites: ['react-purity-strict'] and buildsOn: ['react-state-intro'] once those exist.
+  // Chapter 0 · Your first components
+  { id: 'react-jsx', chapter: 0, new: true, title: 'JSX', prerequisites: [] },
+  { id: 'react-components', chapter: 0, new: true, title: 'Components', prerequisites: ['react-jsx'] },
+  { id: 'react-props', chapter: 0, new: true, title: 'Props', prerequisites: ['react-components'] },
+  { id: 'react-conditional', chapter: 0, new: true, title: 'Conditional rendering', prerequisites: ['react-props'] },
+  { id: 'react-lists', chapter: 0, new: true, title: 'Rendering lists and keys', prerequisites: ['react-conditional'] },
+  { id: 'react-events', chapter: 0, new: true, title: 'Handling events', prerequisites: ['react-props'] },
+  { id: 'react-state-intro', chapter: 0, new: true, title: 'State: a component\'s memory', prerequisites: ['react-events'] },
+  // WORKED EXAMPLE (overnight engine worker, 2026-11-10). Chapter 2.
   { id: 'react-effects', chapter: 2, new: true, title: 'Effects and when they run', prerequisites: [] },
 ];

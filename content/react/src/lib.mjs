@@ -45,3 +45,5 @@ export const sa = (key, difficulty, prompt, accept, match, hints, verify) => ({ 
 export const fb = (key, difficulty, ask, code, blanks, spec, hints = []) => ({ key, type: 'fill_blank', difficulty, prompt: `${ask}\n${F(code)}`, answerKey: { blanks }, hints, verify: spec });
 /** spot_error: `lines` the faulty line(s); `fix` { line, text } must give `intended` (a react spec), the original must not. */
 export const spot = (key, difficulty, ask, code, lines, fix, intended, hints = []) => ({ key, type: 'spot_error', difficulty, prompt: `${ask}\n${F(code)}`, answerKey: { lines }, hints, verify: { fix, intended } });
+/** Code from a template literal, dedented by nothing: write it at column 0 and escape backticks and dollar-braces. J`...` */
+export const J = (s) => String(s[0]).replace(/^\n/, '').replace(/\s+$/, '');
