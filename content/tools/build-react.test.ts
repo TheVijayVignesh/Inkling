@@ -117,6 +117,13 @@ describe('reactrun (React 19 development build in jsdom)', () => {
     expect(await ssr({ 'App.tsx': 'export default function A({ n }: { n: number }) { return <p>n is {n}</p>; }' }, 'App.tsx', { n: 3 })).toBe('<p>n is 3</p>'); // React's text separators (<!-- -->) are dropped
   }, T);
 
+  it('runs a form action: React builds the FormData with the window’s FormData (jsdom), not Node’s', async () => {
+    const files = { 'App.jsx': "export default function App() { return <form action={(fd) => console.log('got', fd.get('name'))}><input name=\"name\" defaultValue=\"Ada\" /><button>Go</button></form>; }" };
+    const r = await mountRun(files, 'App.jsx', { actions: [{ submit: 'form' }] });
+    expect(r.error).toBeUndefined();
+    expect(r.output).toBe('got Ada');
+  });
+
   it('type-checks TSX against @types/react: a wrong prop type renders fine but fails `types: true` and matches its TS code', async () => {
     const files = { 'App.tsx': "function Row({ n }: { n: number }) { return <li>{n}</li>; }\nexport default function App() { return <ul><Row n='3' /></ul>; }\n" };
     expect((await check('react', { files, entry: 'App.tsx', text: '3' })).ok).toBe(true);
