@@ -11,6 +11,8 @@ import { validatePack, validateRepo } from '../../src/lib/content/validate';
 import { mountRun, ssr, toolchain } from './reactrun.mjs';
 // @ts-expect-error plain .mjs tool
 import { check } from './verify.mjs';
+// @ts-expect-error plain .mjs fixture generator
+import { writeBossFixtures } from './fixtures/boss-fixture.mjs';
 
 const HERE = resolve(__dirname);
 const REPO = resolve(HERE, '..', '..');
@@ -160,6 +162,27 @@ describe('the React content pipeline on fixtures', () => {
     expect(stages(root, ['--dry-run']).out).toMatch(/react-s2-tally: the repo does not render from src\/main\.jsx: it shows "Total: 3More"/);
     edit(root, 'src/stage2/tally.mjs', (t) => t.replace("text: 'Total: 4More'", "text: 'Total: 3More'").replace('setItems([...items, items.length + 1]); return;', 'setItems(items); return;'));
     expect(stages(root, ['--dry-run']).out).toMatch(/react-s2-tally-q1: fixed src\/Tally\.jsx:7: texts/);
+  }, T);
+
+  it('verifies three bosses by rendering the driver before and after the reference diff, and fails one that shows no bug', () => {
+    const root = sandbox();
+    const pub = join(root, 'pub');
+    expect(stage1(root).status).toBe(0);
+    writeBossFixtures(root, 'react');
+    const r = node([tool('build-bosses.mjs'), 'react'], root);
+    expect(r.out).not.toMatch(/FAIL|problem/i);
+    expect(r.status).toBe(0);
+    const log = readFileSync(join(root, 'react', 'bosses', 'react-boss-mini-a-01', 'verification', 'log.txt'), 'utf8');
+    expect(log).toMatch(/engine: react@19\.3\.1/);
+    expect(log).toMatch(/--- before [^\n]*\ntexts: \["sum=7"\]/);
+    expect(log).toMatch(/--- after [^\n]*\ntexts: \["sum=12"\]/);
+    expect(publish(root, pub).status).toBe(0);
+    const boss = validateRepo(json(join(pub, 'content', 'react', 'repos', 'react-boss-mini-a.json')), 'react-boss-mini-a');
+    expect(boss.symbolIndex.files['mini.jsx'].symbols.filter((s) => !s.parent).map((s) => s.name)).toEqual(['load', 'addUp', 'Sum']);
+    writeBossFixtures(root, 'react', (_issue: unknown, b: { after: { text: string } }) => (b.after = { text: 'sum=7' }));
+    const bad = node([tool('build-bosses.mjs'), 'react'], root);
+    expect(bad.status).toBe(1);
+    expect(bad.out).toMatch(/react-boss-mini-a-01: after: text "sum=12" ≠ "sum=7"|react-boss-mini-a-01: after: .*sum=12/);
   }, T);
 
   it('new-track.mjs scaffolds an empty react track that publishes nothing', () => {
