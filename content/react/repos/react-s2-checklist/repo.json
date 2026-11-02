@@ -1,0 +1,320 @@
+{
+  "id": "react-s2-checklist",
+  "language": "react",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "src/Checklist.jsx",
+      "name": "Checklist",
+      "kind": "function",
+      "range": [
+        18,
+        78
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/Checklist.jsx",
+      "name": "shown",
+      "kind": "variable",
+      "range": [
+        23,
+        23
+      ],
+      "exported": false,
+      "parent": "Checklist"
+    },
+    {
+      "file": "src/Checklist.jsx",
+      "name": "stats",
+      "kind": "variable",
+      "range": [
+        24,
+        24
+      ],
+      "exported": false,
+      "parent": "Checklist"
+    },
+    {
+      "file": "src/Checklist.jsx",
+      "name": "handleAdd",
+      "kind": "function",
+      "range": [
+        26,
+        32
+      ],
+      "exported": false,
+      "parent": "Checklist"
+    },
+    {
+      "file": "src/ChecklistItem.jsx",
+      "name": "MAX_TITLE",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/ChecklistItem.jsx",
+      "name": "ChecklistItem",
+      "kind": "function",
+      "range": [
+        5,
+        65
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/ChecklistItem.jsx",
+      "name": "startEditing",
+      "kind": "function",
+      "range": [
+        9,
+        12
+      ],
+      "exported": false,
+      "parent": "ChecklistItem"
+    },
+    {
+      "file": "src/ChecklistItem.jsx",
+      "name": "save",
+      "kind": "function",
+      "range": [
+        14,
+        18
+      ],
+      "exported": false,
+      "parent": "ChecklistItem"
+    },
+    {
+      "file": "src/ChecklistItem.jsx",
+      "name": "handleKeyDown",
+      "kind": "function",
+      "range": [
+        20,
+        23
+      ],
+      "exported": false,
+      "parent": "ChecklistItem"
+    },
+    {
+      "file": "src/ProgressBar.jsx",
+      "name": "ProgressBar",
+      "kind": "function",
+      "range": [
+        1,
+        10
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "INITIAL_ITEMS",
+      "kind": "variable",
+      "range": [
+        1,
+        6
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "FILTERS",
+      "kind": "variable",
+      "range": [
+        8,
+        8
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "EMPTY_MESSAGES",
+      "kind": "variable",
+      "range": [
+        10,
+        14
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "emptyMessage",
+      "kind": "function",
+      "range": [
+        16,
+        16
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "nextId",
+      "kind": "function",
+      "range": [
+        18,
+        20
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "addItem",
+      "kind": "function",
+      "range": [
+        23,
+        29
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "title",
+      "kind": "variable",
+      "range": [
+        24,
+        24
+      ],
+      "exported": false,
+      "parent": "addItem"
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "taken",
+      "kind": "variable",
+      "range": [
+        26,
+        26
+      ],
+      "exported": false,
+      "parent": "addItem"
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "toggleItem",
+      "kind": "function",
+      "range": [
+        31,
+        31
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "renameItem",
+      "kind": "function",
+      "range": [
+        33,
+        33
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "removeItem",
+      "kind": "function",
+      "range": [
+        35,
+        35
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "clearDone",
+      "kind": "function",
+      "range": [
+        37,
+        37
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "moveItem",
+      "kind": "function",
+      "range": [
+        40,
+        47
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "from",
+      "kind": "variable",
+      "range": [
+        41,
+        41
+      ],
+      "exported": false,
+      "parent": "moveItem"
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "to",
+      "kind": "variable",
+      "range": [
+        42,
+        42
+      ],
+      "exported": false,
+      "parent": "moveItem"
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "next",
+      "kind": "variable",
+      "range": [
+        44,
+        44
+      ],
+      "exported": false,
+      "parent": "moveItem"
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "visibleItems",
+      "kind": "function",
+      "range": [
+        49,
+        53
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "progress",
+      "kind": "function",
+      "range": [
+        55,
+        59
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "done",
+      "kind": "variable",
+      "range": [
+        56,
+        56
+      ],
+      "exported": false,
+      "parent": "progress"
+    },
+    {
+      "file": "src/checklist.js",
+      "name": "percent",
+      "kind": "variable",
+      "range": [
+        57,
+        57
+      ],
+      "exported": false,
+      "parent": "progress"
+    }
+  ]
+}
