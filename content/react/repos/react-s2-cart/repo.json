@@ -1,0 +1,211 @@
+{
+  "id": "react-s2-cart",
+  "language": "react",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "src/Cart.jsx",
+      "name": "Cart",
+      "kind": "function",
+      "range": [
+        7,
+        54
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/CartLine.jsx",
+      "name": "CartLine",
+      "kind": "function",
+      "range": [
+        3,
+        21
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/cartReducer.js",
+      "name": "MAX_HISTORY",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/cartReducer.js",
+      "name": "createInitialState",
+      "kind": "function",
+      "range": [
+        5,
+        8
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/cartReducer.js",
+      "name": "tea",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ],
+      "exported": false,
+      "parent": "createInitialState"
+    },
+    {
+      "file": "src/cartReducer.js",
+      "name": "commit",
+      "kind": "function",
+      "range": [
+        11,
+        13
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/cartReducer.js",
+      "name": "changeQty",
+      "kind": "function",
+      "range": [
+        15,
+        24
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/cartReducer.js",
+      "name": "lines",
+      "kind": "variable",
+      "range": [
+        16,
+        22
+      ],
+      "exported": false,
+      "parent": "changeQty"
+    },
+    {
+      "file": "src/cartReducer.js",
+      "name": "cartReducer",
+      "kind": "function",
+      "range": [
+        26,
+        49
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/pricing.js",
+      "name": "FREE_SHIPPING_FROM",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/pricing.js",
+      "name": "SHIPPING_FEE",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/pricing.js",
+      "name": "dollars",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/pricing.js",
+      "name": "formatMoney",
+      "kind": "function",
+      "range": [
+        7,
+        7
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/pricing.js",
+      "name": "lineTotal",
+      "kind": "function",
+      "range": [
+        9,
+        9
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/pricing.js",
+      "name": "itemCount",
+      "kind": "function",
+      "range": [
+        11,
+        11
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/pricing.js",
+      "name": "shippingFor",
+      "kind": "function",
+      "range": [
+        14,
+        17
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/pricing.js",
+      "name": "summarize",
+      "kind": "function",
+      "range": [
+        19,
+        23
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/pricing.js",
+      "name": "subtotal",
+      "kind": "variable",
+      "range": [
+        20,
+        20
+      ],
+      "exported": false,
+      "parent": "summarize"
+    },
+    {
+      "file": "src/pricing.js",
+      "name": "shipping",
+      "kind": "variable",
+      "range": [
+        21,
+        21
+      ],
+      "exported": false,
+      "parent": "summarize"
+    },
+    {
+      "file": "src/products.js",
+      "name": "PRODUCTS",
+      "kind": "variable",
+      "range": [
+        2,
+        7
+      ],
+      "exported": true
+    }
+  ]
+}
