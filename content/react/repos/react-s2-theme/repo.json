@@ -1,0 +1,212 @@
+{
+  "id": "react-s2-theme",
+  "language": "react",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "src/App.jsx",
+      "name": "App",
+      "kind": "function",
+      "range": [
+        8,
+        21
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/Article.jsx",
+      "name": "Article",
+      "kind": "function",
+      "range": [
+        5,
+        20
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/Footer.jsx",
+      "name": "Footer",
+      "kind": "function",
+      "range": [
+        3,
+        6
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/Header.jsx",
+      "name": "Header",
+      "kind": "function",
+      "range": [
+        4,
+        17
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/Header.jsx",
+      "name": "dark",
+      "kind": "variable",
+      "range": [
+        8,
+        8
+      ],
+      "exported": false,
+      "parent": "Header"
+    },
+    {
+      "file": "src/PreferencesContext.jsx",
+      "name": "PreferencesContext",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/PreferencesContext.jsx",
+      "name": "usePreferences",
+      "kind": "function",
+      "range": [
+        6,
+        10
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/PreferencesContext.jsx",
+      "name": "value",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ],
+      "exported": false,
+      "parent": "usePreferences"
+    },
+    {
+      "file": "src/PreferencesContext.jsx",
+      "name": "PreferencesProvider",
+      "kind": "function",
+      "range": [
+        13,
+        39
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/PreferencesContext.jsx",
+      "name": "update",
+      "kind": "variable",
+      "range": [
+        23,
+        26
+      ],
+      "exported": false,
+      "parent": "PreferencesProvider"
+    },
+    {
+      "file": "src/PreferencesContext.jsx",
+      "name": "style",
+      "kind": "variable",
+      "range": [
+        28,
+        28
+      ],
+      "exported": false,
+      "parent": "PreferencesProvider"
+    },
+    {
+      "file": "src/PreferencesContext.jsx",
+      "name": "value",
+      "kind": "variable",
+      "range": [
+        29,
+        29
+      ],
+      "exported": false,
+      "parent": "PreferencesProvider"
+    },
+    {
+      "file": "src/Sidebar.jsx",
+      "name": "DENSITY_NAMES",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/Sidebar.jsx",
+      "name": "Sidebar",
+      "kind": "function",
+      "range": [
+        6,
+        22
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/articles.js",
+      "name": "ARTICLES",
+      "kind": "variable",
+      "range": [
+        1,
+        5
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/articles.js",
+      "name": "readTime",
+      "kind": "function",
+      "range": [
+        8,
+        10
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/debug.js",
+      "name": "DEBUG",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/debug.js",
+      "name": "logRender",
+      "kind": "function",
+      "range": [
+        4,
+        6
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/palettes.js",
+      "name": "PALETTES",
+      "kind": "variable",
+      "range": [
+        1,
+        4
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/palettes.js",
+      "name": "DENSITIES",
+      "kind": "variable",
+      "range": [
+        7,
+        10
+      ],
+      "exported": true
+    }
+  ]
+}
