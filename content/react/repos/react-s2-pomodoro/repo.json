@@ -1,0 +1,186 @@
+{
+  "id": "react-s2-pomodoro",
+  "language": "react",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "src/Pomodoro.jsx",
+      "name": "Pomodoro",
+      "kind": "function",
+      "range": [
+        7,
+        80
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/Pomodoro.jsx",
+      "name": "enterPhase",
+      "kind": "function",
+      "range": [
+        20,
+        24
+      ],
+      "exported": false,
+      "parent": "Pomodoro"
+    },
+    {
+      "file": "src/Pomodoro.jsx",
+      "name": "finishPhase",
+      "kind": "function",
+      "range": [
+        26,
+        31
+      ],
+      "exported": false,
+      "parent": "Pomodoro"
+    },
+    {
+      "file": "src/Pomodoro.jsx",
+      "name": "skip",
+      "kind": "function",
+      "range": [
+        33,
+        35
+      ],
+      "exported": false,
+      "parent": "Pomodoro"
+    },
+    {
+      "file": "src/Pomodoro.jsx",
+      "name": "reset",
+      "kind": "function",
+      "range": [
+        37,
+        44
+      ],
+      "exported": false,
+      "parent": "Pomodoro"
+    },
+    {
+      "file": "src/SessionDots.jsx",
+      "name": "SessionDots",
+      "kind": "function",
+      "range": [
+        2,
+        22
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/SessionDots.jsx",
+      "name": "filled",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ],
+      "exported": false,
+      "parent": "SessionDots"
+    },
+    {
+      "file": "src/SessionLog.jsx",
+      "name": "SessionLog",
+      "kind": "function",
+      "range": [
+        2,
+        14
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/phases.js",
+      "name": "PHASES",
+      "kind": "variable",
+      "range": [
+        1,
+        5
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/phases.js",
+      "name": "DEFAULT_LENGTHS",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/phases.js",
+      "name": "nextPhase",
+      "kind": "function",
+      "range": [
+        13,
+        18
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/phases.js",
+      "name": "earnedLong",
+      "kind": "variable",
+      "range": [
+        16,
+        16
+      ],
+      "exported": false,
+      "parent": "nextPhase"
+    },
+    {
+      "file": "src/phases.js",
+      "name": "formatClock",
+      "kind": "function",
+      "range": [
+        21,
+        26
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/phases.js",
+      "name": "safe",
+      "kind": "variable",
+      "range": [
+        22,
+        22
+      ],
+      "exported": false,
+      "parent": "formatClock"
+    },
+    {
+      "file": "src/phases.js",
+      "name": "minutes",
+      "kind": "variable",
+      "range": [
+        23,
+        23
+      ],
+      "exported": false,
+      "parent": "formatClock"
+    },
+    {
+      "file": "src/phases.js",
+      "name": "seconds",
+      "kind": "variable",
+      "range": [
+        24,
+        24
+      ],
+      "exported": false,
+      "parent": "formatClock"
+    },
+    {
+      "file": "src/useInterval.js",
+      "name": "useInterval",
+      "kind": "function",
+      "range": [
+        7,
+        13
+      ],
+      "exported": true
+    }
+  ]
+}
