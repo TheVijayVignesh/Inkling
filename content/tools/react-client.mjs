@@ -87,7 +87,7 @@ function ensureDom() {
     for (const k of keys) globalThis[k] = w[k];
     for (const k of ['window', 'document', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'location', 'localStorage', 'sessionStorage', 'matchMedia'])
       if (w[k] !== undefined) Object.defineProperty(globalThis, k, { value: k === 'window' ? w : typeof w[k] === 'function' ? w[k].bind(w) : w[k], configurable: true, writable: true });
-    for (const k of ['Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'InputEvent', 'FocusEvent', 'EventTarget', 'Node', 'Element', 'HTMLElement', 'Text', 'DocumentFragment', 'AbortController', 'AbortSignal'])
+    for (const k of ['Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'InputEvent', 'FocusEvent', 'EventTarget', 'Node', 'Element', 'HTMLElement', 'Text', 'DocumentFragment', 'AbortController', 'AbortSignal', 'FormData'])
       globalThis[k] = w[k];
     return dom;
   })();
