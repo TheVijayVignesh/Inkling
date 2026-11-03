@@ -142,7 +142,7 @@ export default {
       }),
     q('q5', 'short_answer', ['react-form-actions', 'react-state-snapshot', 'react-fetching'],
       'The learner uses taken@example.com and presses Create account, which fails. They press Back twice, change the email to ana@example.com, complete both steps again and press Create account. What account number does the welcome message show?',
-      'src/signup/api.js', 4, { accept: ['101', '#101'], match: 'number' },
+      'src/signup/api.js', 4, { accept: ['101'], match: 'number' },
       {
         checks: [
           {
