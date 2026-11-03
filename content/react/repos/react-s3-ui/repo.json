@@ -1,0 +1,428 @@
+{
+  "id": "react-s3-ui",
+  "language": "react",
+  "sizeTier": "small",
+  "summaryRubric": [
+    {
+      "id": "kit",
+      "point": "Says the kit exports a button, a toggle, tabs and a dialog, and the toggle and tabs share useControllable so a parent can control them or leave them alone.",
+      "weight": 2
+    },
+    {
+      "id": "compound",
+      "point": "Says the tab parts (Tabs, TabList, Tab, TabPanel) share the active tab and a base id through context, with arrow-key movement in the list.",
+      "weight": 2
+    },
+    {
+      "id": "dialog",
+      "point": "Says the dialog renders into document.body with a portal, manages focus in an effect and closes on Escape and on a backdrop click.",
+      "weight": 2
+    },
+    {
+      "id": "tests",
+      "point": "Says tests/ holds a tiny harness over the Testing Library, test files per component and run.jsx that prints a line per test, and one test currently fails.",
+      "weight": 1
+    }
+  ],
+  "symbols": [
+    {
+      "file": "src/Gallery.jsx",
+      "name": "Gallery",
+      "kind": "function",
+      "range": [
+        4,
+        63
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/Gallery.jsx",
+      "name": "close",
+      "kind": "variable",
+      "range": [
+        9,
+        9
+      ],
+      "exported": false,
+      "parent": "Gallery"
+    },
+    {
+      "file": "src/Gallery.jsx",
+      "name": "handleSave",
+      "kind": "function",
+      "range": [
+        11,
+        14
+      ],
+      "exported": false,
+      "parent": "Gallery"
+    },
+    {
+      "file": "src/Gallery.jsx",
+      "name": "handleNotifications",
+      "kind": "function",
+      "range": [
+        16,
+        18
+      ],
+      "exported": false,
+      "parent": "Gallery"
+    },
+    {
+      "file": "src/components/Button.jsx",
+      "name": "Button",
+      "kind": "function",
+      "range": [
+        2,
+        15
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/Dialog.jsx",
+      "name": "Dialog",
+      "kind": "function",
+      "range": [
+        8,
+        38
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/Dialog.jsx",
+      "name": "titleId",
+      "kind": "variable",
+      "range": [
+        9,
+        9
+      ],
+      "exported": false,
+      "parent": "Dialog"
+    },
+    {
+      "file": "src/components/Dialog.jsx",
+      "name": "panelRef",
+      "kind": "variable",
+      "range": [
+        10,
+        10
+      ],
+      "exported": false,
+      "parent": "Dialog"
+    },
+    {
+      "file": "src/components/Tabs.jsx",
+      "name": "TabsContext",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/components/Tabs.jsx",
+      "name": "useTabs",
+      "kind": "function",
+      "range": [
+        6,
+        10
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/components/Tabs.jsx",
+      "name": "context",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ],
+      "exported": false,
+      "parent": "useTabs"
+    },
+    {
+      "file": "src/components/Tabs.jsx",
+      "name": "Tabs",
+      "kind": "function",
+      "range": [
+        13,
+        19
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/Tabs.jsx",
+      "name": "baseId",
+      "kind": "variable",
+      "range": [
+        15,
+        15
+      ],
+      "exported": false,
+      "parent": "Tabs"
+    },
+    {
+      "file": "src/components/Tabs.jsx",
+      "name": "context",
+      "kind": "variable",
+      "range": [
+        16,
+        16
+      ],
+      "exported": false,
+      "parent": "Tabs"
+    },
+    {
+      "file": "src/components/Tabs.jsx",
+      "name": "TabList",
+      "kind": "function",
+      "range": [
+        22,
+        39
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/Tabs.jsx",
+      "name": "handleKeyDown",
+      "kind": "function",
+      "range": [
+        23,
+        32
+      ],
+      "exported": false,
+      "parent": "TabList"
+    },
+    {
+      "file": "src/components/Tabs.jsx",
+      "name": "Tab",
+      "kind": "function",
+      "range": [
+        41,
+        58
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/Tabs.jsx",
+      "name": "selected",
+      "kind": "variable",
+      "range": [
+        43,
+        43
+      ],
+      "exported": false,
+      "parent": "Tab"
+    },
+    {
+      "file": "src/components/Tabs.jsx",
+      "name": "TabPanel",
+      "kind": "function",
+      "range": [
+        60,
+        69
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/Toggle.jsx",
+      "name": "Toggle",
+      "kind": "function",
+      "range": [
+        4,
+        12
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/hooks/useControllable.js",
+      "name": "useControllable",
+      "kind": "function",
+      "range": [
+        7,
+        21
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/hooks/useControllable.js",
+      "name": "controlled",
+      "kind": "variable",
+      "range": [
+        9,
+        9
+      ],
+      "exported": false,
+      "parent": "useControllable"
+    },
+    {
+      "file": "src/hooks/useControllable.js",
+      "name": "current",
+      "kind": "variable",
+      "range": [
+        10,
+        10
+      ],
+      "exported": false,
+      "parent": "useControllable"
+    },
+    {
+      "file": "src/hooks/useControllable.js",
+      "name": "set",
+      "kind": "variable",
+      "range": [
+        12,
+        18
+      ],
+      "exported": false,
+      "parent": "useControllable"
+    },
+    {
+      "file": "tests/Tabs.test.jsx",
+      "name": "renderTabs",
+      "kind": "function",
+      "range": [
+        5,
+        18
+      ],
+      "exported": false
+    },
+    {
+      "file": "tests/harness.js",
+      "name": "tests",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ],
+      "exported": false
+    },
+    {
+      "file": "tests/harness.js",
+      "name": "group",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ],
+      "exported": false
+    },
+    {
+      "file": "tests/harness.js",
+      "name": "describe",
+      "kind": "function",
+      "range": [
+        7,
+        12
+      ],
+      "exported": true
+    },
+    {
+      "file": "tests/harness.js",
+      "name": "outer",
+      "kind": "variable",
+      "range": [
+        8,
+        8
+      ],
+      "exported": false,
+      "parent": "describe"
+    },
+    {
+      "file": "tests/harness.js",
+      "name": "it",
+      "kind": "function",
+      "range": [
+        14,
+        16
+      ],
+      "exported": true
+    },
+    {
+      "file": "tests/harness.js",
+      "name": "show",
+      "kind": "function",
+      "range": [
+        18,
+        18
+      ],
+      "exported": false
+    },
+    {
+      "file": "tests/harness.js",
+      "name": "expect",
+      "kind": "function",
+      "range": [
+        20,
+        32
+      ],
+      "exported": true
+    },
+    {
+      "file": "tests/harness.js",
+      "name": "toBe",
+      "kind": "method",
+      "range": [
+        22,
+        24
+      ],
+      "exported": false,
+      "parent": "expect"
+    },
+    {
+      "file": "tests/harness.js",
+      "name": "toBeNull",
+      "kind": "method",
+      "range": [
+        25,
+        27
+      ],
+      "exported": false,
+      "parent": "expect"
+    },
+    {
+      "file": "tests/harness.js",
+      "name": "toBeTruthy",
+      "kind": "method",
+      "range": [
+        28,
+        30
+      ],
+      "exported": false,
+      "parent": "expect"
+    },
+    {
+      "file": "tests/harness.js",
+      "name": "runAll",
+      "kind": "function",
+      "range": [
+        34,
+        50
+      ],
+      "exported": true
+    },
+    {
+      "file": "tests/harness.js",
+      "name": "passed",
+      "kind": "variable",
+      "range": [
+        35,
+        35
+      ],
+      "exported": false,
+      "parent": "runAll"
+    },
+    {
+      "file": "tests/harness.js",
+      "name": "failed",
+      "kind": "variable",
+      "range": [
+        36,
+        36
+      ],
+      "exported": false,
+      "parent": "runAll"
+    }
+  ]
+}
