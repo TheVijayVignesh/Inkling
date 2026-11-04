@@ -9195,10 +9195,1810 @@
         "Docs mark what is stable and what is canary."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "react-s2-cart-q1",
+      "conceptIds": [
+        "react-state-structure",
+        "react-lists",
+        "react-events"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "The cart is as it opens, and the learner presses the Add button of the Enamel mug twice. What do the cart heading, the shipping line and the total show?",
+      "codeRef": {
+        "repoId": "react-s2-cart",
+        "file": "src/Cart.jsx"
+      },
+      "choices": [
+        "Cart (4), shipping Free, total $61.00.",
+        "Cart (2), shipping Free, total $61.00.",
+        "Cart (4), shipping $4.99, total $65.99.",
+        "Cart (3), shipping Free, total $61.00."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s2-cart-q2",
+      "conceptIds": [
+        "react-reducers",
+        "react-state-snapshot",
+        "react-state-structure"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "From the opening cart the learner adds a Kettle, removes the Green tea line and then presses Undo once. What total does the page show? Give it with the dollar sign.",
+      "codeRef": {
+        "repoId": "react-s2-cart",
+        "file": "src/cartReducer.js"
+      },
+      "answerKey": {
+        "accept": [
+          "$59.00",
+          "59.00"
+        ],
+        "match": "text"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s2-cart-q3",
+      "conceptIds": [
+        "react-state-objects",
+        "react-reducers",
+        "react-purity-strict"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "The learner raises the quantity of Green tea twice and presses Undo. The quantity does not go back down. Click the line in the reducer file that lets the history change after it was saved.",
+      "codeRef": {
+        "repoId": "react-s2-cart",
+        "file": "src/Cart.jsx"
+      },
+      "answerKey": {
+        "file": "src/cartReducer.js",
+        "range": [
+          19,
+          19
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s2-cart-q4",
+      "conceptIds": [
+        "react-events",
+        "react-reducers",
+        "react-state-structure"
+      ],
+      "stage": 2,
+      "type": "ordered_trace",
+      "prompt": "The learner presses the Add button of the Enamel mug. Put the files in the order in which their code first runs because of that click: where the click is handled, where the new state is computed, where the totals are worked out and where a cart line is drawn.",
+      "codeRef": {
+        "repoId": "react-s2-cart",
+        "file": "src/Cart.jsx"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/Cart.jsx"
+          },
+          {
+            "file": "src/cartReducer.js"
+          },
+          {
+            "file": "src/pricing.js"
+          },
+          {
+            "file": "src/CartLine.jsx"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s2-cart-q5",
+      "conceptIds": [
+        "react-state-objects",
+        "react-reducers",
+        "react-purity-strict"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain how the history is built and why Undo puts back the old quantity after a Remove but not after a plus or minus press. Say what the map in changeQty returns and what it shares with the array it came from.",
+      "codeRef": {
+        "repoId": "react-s2-cart",
+        "file": "src/cartReducer.js"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "history",
+          "point": "Explains that commit pushes the previous lines array onto the history, and Undo restores the last saved array as the new lines.",
+          "weight": 2
+        },
+        {
+          "id": "shared",
+          "point": "Explains that map builds a new array but returns the same line objects, so the old array and the new one share them.",
+          "weight": 3
+        },
+        {
+          "id": "mutation",
+          "point": "Identifies the in-place change of line.qty, which also changes the object inside the saved history array.",
+          "weight": 3
+        },
+        {
+          "id": "contrast",
+          "point": "Contrasts with Remove, Add of a new product and Clear, which build new arrays or new objects and leave saved arrays untouched.",
+          "weight": 2
+        },
+        {
+          "id": "fix",
+          "point": "Says the quantity change must return a new line object (a spread copy with the new qty).",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "explain-file"
+    },
+    {
+      "id": "react-s2-checklist-q1",
+      "conceptIds": [
+        "react-lists",
+        "react-state-objects",
+        "react-state-structure"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "The learner chooses the Open filter and then ticks the first item that is shown. Which rows are listed, and what does the progress line say?",
+      "codeRef": {
+        "repoId": "react-s2-checklist",
+        "file": "src/Checklist.jsx"
+      },
+      "choices": [
+        "Three rows, and the line reads 1 of 4 done (25%).",
+        "Two rows, Tag the release and Publish the notes, and the line reads 2 of 4 done (50%).",
+        "Two rows, Tag the release and Publish the notes, and the line reads 2 of 3 done (67%).",
+        "Four rows with the ticked one crossed out, and the line reads 2 of 4 done (50%)."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s2-checklist-q2",
+      "conceptIds": [
+        "react-state-objects",
+        "react-controlled-inputs",
+        "react-events"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "The learner types \"  tag THE release \" into the new-item box and presses Add, then adds a blank title, then adds \"  Announce  \". Which statements are true afterwards?",
+      "codeRef": {
+        "repoId": "react-s2-checklist",
+        "file": "src/checklist.js"
+      },
+      "choices": [
+        "The first title is not added, because its trimmed, lower-cased text matches an existing item.",
+        "The blank title is not added.",
+        "The list ends with six items.",
+        "Announce is added without its surrounding spaces, as an open item, and the line reads 1 of 5 done (20%)."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s2-checklist-q3",
+      "conceptIds": [
+        "react-keys-deep",
+        "react-reconciliation",
+        "react-lists"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "The learner opens the editor on the second item and then deletes the first one. The editor now sits on the third item, and saving would rename that one. Click the line in the list component that makes React treat the rows this way.",
+      "codeRef": {
+        "repoId": "react-s2-checklist",
+        "file": "src/ChecklistItem.jsx"
+      },
+      "answerKey": {
+        "file": "src/Checklist.jsx",
+        "range": [
+          63,
+          63
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s2-checklist-q4",
+      "conceptIds": [
+        "react-keys-deep",
+        "react-reconciliation",
+        "react-state-snapshot"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "The learner opens the editor on the second item, \"Run the test suite\", and then presses its neighbour's move-up button, the one on the third item. As the code is written, which of the four titles is no longer shown as plain text, because its row is now the one in edit mode?",
+      "codeRef": {
+        "repoId": "react-s2-checklist",
+        "file": "src/ChecklistItem.jsx"
+      },
+      "answerKey": {
+        "accept": [
+          "Tag the release"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Rows are matched to their local state by what the key says, not by what they show."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s2-checklist-q5",
+      "conceptIds": [
+        "react-lifting-state",
+        "react-keys-deep",
+        "react-reconciliation"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain which state lives in Checklist and which lives in each ChecklistItem, and what decides which row keeps which local state when an item is deleted or moved. Describe what a user would see while a row is being edited.",
+      "codeRef": {
+        "repoId": "react-s2-checklist",
+        "file": "src/Checklist.jsx"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "owners",
+          "point": "Names the split: Checklist keeps items, filter and the new-item text; each ChecklistItem keeps whether it is being edited and its draft.",
+          "weight": 2
+        },
+        {
+          "id": "pure",
+          "point": "Notes that the list changes go through handlers that set a new list built by the pure helpers, with the ids passed up as arguments.",
+          "weight": 1
+        },
+        {
+          "id": "identity",
+          "point": "Explains that the key is the index within the shown list, so React ties a row's local state to a position rather than to an item.",
+          "weight": 3
+        },
+        {
+          "id": "effect",
+          "point": "Explains the symptom: after a delete or a move above the edited row, the edit mode and draft stay at the same position and show on a different item.",
+          "weight": 2
+        },
+        {
+          "id": "fix",
+          "point": "Says that keying by item.id makes the state follow the item, and why the id is a better identity than the index.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "explain-file"
+    },
+    {
+      "id": "react-s2-pomodoro-q1",
+      "conceptIds": [
+        "react-state-intro",
+        "react-events"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "The app opens with its default props and the learner presses Skip once. What do the phase label and the clock show?",
+      "codeRef": {
+        "repoId": "react-s2-pomodoro",
+        "file": "src/Pomodoro.jsx"
+      },
+      "choices": [
+        "Focus and 24:59",
+        "Long break and 15:00",
+        "Short break and 5:00",
+        "Focus and 25:00"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s2-pomodoro-q2",
+      "conceptIds": [
+        "react-stale-closures",
+        "react-effects",
+        "react-state-snapshot"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "The learner presses Start and lets the clock run for several ticks, presses Pause, presses Start and lets it run again, presses Pause, then presses Start and lets it run a third time. What does the clock show? Give it as m:ss.",
+      "codeRef": {
+        "repoId": "react-s2-pomodoro",
+        "file": "src/useInterval.js"
+      },
+      "answerKey": {
+        "accept": [
+          "24:57"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "Each press of Start begins a new interval. Ask which render its callback comes from."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s2-pomodoro-q3",
+      "conceptIds": [
+        "react-effects",
+        "react-stale-closures",
+        "react-custom-hooks"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "The clock starts, drops by one second, and then stays there while the Pause button stays on screen. Click the line that makes the tick keep calling an outdated callback.",
+      "codeRef": {
+        "repoId": "react-s2-pomodoro",
+        "file": "src/Pomodoro.jsx"
+      },
+      "answerKey": {
+        "file": "src/useInterval.js",
+        "range": [
+          10,
+          12
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s2-pomodoro-q4",
+      "conceptIds": [
+        "react-state-snapshot",
+        "react-lists",
+        "react-events"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "The app runs with two focus sessions per round and one-second phases. The learner starts a phase, waits for it to end, and does this three times (focus, break, focus). Which statements are true afterwards?",
+      "codeRef": {
+        "repoId": "react-s2-pomodoro",
+        "file": "src/Pomodoro.jsx"
+      },
+      "choices": [
+        "The phase label reads Long break.",
+        "The dots show 2 / 2, not 0 / 2.",
+        "Focused today reads 0:02 and the log has two entries.",
+        "The first button reads Pause because the long break has started on its own.",
+        "The short break added a second to Focused today."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s2-pomodoro-q5",
+      "conceptIds": [
+        "react-stale-closures",
+        "react-effects",
+        "react-custom-hooks"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain how one second passes in this app, from the learner pressing Start to the new clock on screen. Say which render the callback passed to useInterval comes from and what that means for the second tick and every tick after it.",
+      "codeRef": {
+        "repoId": "react-s2-pomodoro",
+        "file": "src/Pomodoro.jsx"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "start",
+          "point": "Explains that Start sets running, so the delay changes from null to tickMs and the hook sets up one interval.",
+          "weight": 1
+        },
+        {
+          "id": "deps",
+          "point": "Explains that the effect depends only on delay, so later renders with new callbacks do not replace the interval.",
+          "weight": 3
+        },
+        {
+          "id": "stale",
+          "point": "Explains that the interval keeps calling the callback from the render in which Start was pressed, which reads that render's secondsLeft and focusedSeconds.",
+          "weight": 3
+        },
+        {
+          "id": "effect",
+          "point": "Explains the visible result: the clock drops once and then keeps being set to the same value, and Focused today stays one ahead of its starting value.",
+          "weight": 2
+        },
+        {
+          "id": "restart",
+          "point": "Explains that pausing or ending a phase sets the delay to null, which cleans the interval up, and that the next Start picks up a fresh callback.",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "explain-file"
+    },
+    {
+      "id": "react-s2-theme-q1",
+      "conceptIds": [
+        "react-context",
+        "react-render-commit",
+        "react-composition"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "The learner presses the Compact density button once. Which components print a render line because of that press, before the saved notice goes away?",
+      "codeRef": {
+        "repoId": "react-s2-theme",
+        "file": "src/Sidebar.jsx"
+      },
+      "choices": [
+        "Only the sidebar, because the button is there.",
+        "The sidebar and the three articles, the components that show the density.",
+        "The header, the sidebar and the three articles, but not the footer.",
+        "Every component, the footer included."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s2-theme-q2",
+      "conceptIds": [
+        "react-context-performance",
+        "react-effects",
+        "react-render-commit"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "The learner presses the theme button once and waits until the saved notice has gone. How many render lines are in the console in all, counting the lines of the first render of the page?",
+      "codeRef": {
+        "repoId": "react-s2-theme",
+        "file": "src/PreferencesContext.jsx"
+      },
+      "answerKey": {
+        "accept": [
+          "16"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s2-theme-q3",
+      "conceptIds": [
+        "react-context-performance",
+        "react-context"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "When the saved notice disappears, the header, the sidebar and the articles render again although no setting changed. Click the line that gives every consumer a new context value in that case.",
+      "codeRef": {
+        "repoId": "react-s2-theme",
+        "file": "src/Sidebar.jsx"
+      },
+      "answerKey": {
+        "file": "src/PreferencesContext.jsx",
+        "range": [
+          29,
+          29
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s2-theme-q4",
+      "conceptIds": [
+        "react-context-performance",
+        "react-composition",
+        "react-effect-cleanup"
+      ],
+      "stage": 2,
+      "type": "multi_select",
+      "prompt": "The saved notice is set to disappear 40 milliseconds after a change. Which statements about the page as written are true?",
+      "codeRef": {
+        "repoId": "react-s2-theme",
+        "file": "src/PreferencesContext.jsx"
+      },
+      "choices": [
+        "The footer prints a render line only when the page opens.",
+        "When the notice disappears, the header renders again although the settings are the same.",
+        "The lines printed when the notice disappears are caused by a change in prefs.",
+        "Pressing Compact makes the header render, although the header reads only the theme.",
+        "The update function is a new function on every render of the provider."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s2-theme-q5",
+      "conceptIds": [
+        "react-context-performance",
+        "react-composition",
+        "react-effect-cleanup"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain everything that happens, from a press of the theme button to the moment the saved notice is gone. Say what the provider renders and when, what each consumer does, why the footer is left alone, and which of the renders could have been avoided.",
+      "codeRef": {
+        "repoId": "react-s2-theme",
+        "file": "src/PreferencesContext.jsx"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "update",
+          "point": "Explains that the press calls update, which sets new prefs and turns saved on, so the provider renders once and the consumers render with the new value.",
+          "weight": 2
+        },
+        {
+          "id": "timer",
+          "point": "Explains that saved starts the timeout in the effect, and when it fires, setSaved(false) renders the provider a second time with the same prefs.",
+          "weight": 2
+        },
+        {
+          "id": "value",
+          "point": "Explains that the value object is built in the provider body on every render, so each render gives consumers a new identity even if prefs is the same.",
+          "weight": 3
+        },
+        {
+          "id": "children",
+          "point": "Explains that the footer is not a consumer and arrives as children from App, which does not render again, so React skips it.",
+          "weight": 2
+        },
+        {
+          "id": "fix",
+          "point": "Names the avoidable renders (the second batch) and a fix: memoise the value on prefs and update.",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "explain-file"
+    },
+    {
+      "id": "react-s2-weather-q1",
+      "conceptIds": [
+        "react-props",
+        "react-events",
+        "react-conditional"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "Lisbon is selected and the learner presses the Fahrenheit button. What does the current-weather panel show for the temperature and the comfort word?",
+      "codeRef": {
+        "repoId": "react-s2-weather",
+        "file": "src/CurrentWeather.jsx"
+      },
+      "choices": [
+        "22°F and Warm",
+        "72°F and Hot",
+        "72°F and Mild",
+        "72°F and Warm"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s2-weather-q2",
+      "conceptIds": [
+        "react-state-snapshot",
+        "react-props",
+        "react-fetching"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "The learner presses Fahrenheit and then picks Oslo in the city select. What temperature does the current-weather panel show once it has loaded? Give it as shown, with the degree sign and the unit.",
+      "codeRef": {
+        "repoId": "react-s2-weather",
+        "file": "src/units.js"
+      },
+      "answerKey": {
+        "accept": [
+          "39°F",
+          "39"
+        ],
+        "match": "text"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s2-weather-q3",
+      "conceptIds": [
+        "react-effect-deps",
+        "react-effects",
+        "react-fetching"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "On load, the panel with the next three days ends on an error about too many requests, although the page needed only one request for it. Click the line in that panel's component that gives its effect a new dependency on every render.",
+      "codeRef": {
+        "repoId": "react-s2-weather",
+        "file": "src/hooks.js"
+      },
+      "answerKey": {
+        "file": "src/Outlook.jsx",
+        "range": [
+          6,
+          6
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s2-weather-q4",
+      "conceptIds": [
+        "react-props",
+        "react-conditional",
+        "react-components"
+      ],
+      "stage": 2,
+      "type": "click_function",
+      "prompt": "For Nairobi the panel reads 25°C and the word Warm. Click the function that turns a temperature into that word.",
+      "codeRef": {
+        "repoId": "react-s2-weather",
+        "file": "src/CurrentWeather.jsx"
+      },
+      "answerKey": {
+        "file": "src/units.js",
+        "name": "comfortLabel"
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s2-weather-q5",
+      "conceptIds": [
+        "react-effect-deps",
+        "react-effects",
+        "react-custom-hooks"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain what the outlook panel does from the moment it mounts to the moment it settles. Cover what the effect in useOutlook depends on, what Outlook passes in, what each response causes and why the panel ends on an error while the current-weather panel does not.",
+      "codeRef": {
+        "repoId": "react-s2-weather",
+        "file": "src/Outlook.jsx"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "deps",
+          "point": "States that the effect in useOutlook depends on city and options, so it runs again whenever either has a new identity.",
+          "weight": 2
+        },
+        {
+          "id": "newobj",
+          "point": "Explains that Outlook builds a fresh options object in its body on every render, so options differs on each render even though days is the same.",
+          "weight": 3
+        },
+        {
+          "id": "loop",
+          "point": "Explains the cycle: a response sets a new array, which renders the component, which creates a new options object, which runs the effect and sends another request.",
+          "weight": 3
+        },
+        {
+          "id": "end",
+          "point": "Explains that the cycle stops only when the API rejects after its limit and the error text is set, since setting the same text again causes no render.",
+          "weight": 2
+        },
+        {
+          "id": "contrast",
+          "point": "Explains that useCurrent depends on city alone, a string with a stable value, so its panel loads once; and mentions a fix such as memoising or hoisting the options.",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "explain-file"
+    },
+    {
+      "id": "react-s3-kanban-q1",
+      "conceptIds": [
+        "react-reducers",
+        "react-context",
+        "react-events"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "The learner presses the move-right button on a card of the Doing column. List the files whose code first runs because of that press, in order: where the press is handled, where the action object is made, where the new state is computed, where the limit rule is read and where a column is drawn again.",
+      "codeRef": {
+        "repoId": "react-s3-kanban",
+        "file": "src/components/Card.jsx"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/components/Card.jsx"
+          },
+          {
+            "file": "src/state/actions.js"
+          },
+          {
+            "file": "src/state/BoardContext.jsx"
+          },
+          {
+            "file": "src/state/boardReducer.js"
+          },
+          {
+            "file": "src/state/selectors.js"
+          },
+          {
+            "file": "src/components/Column.jsx"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s3-kanban-q2",
+      "conceptIds": [
+        "react-reducers",
+        "react-state-structure"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "In the Doing column, which is at its limit, the up button on the second card does nothing, although the card only changes places inside the column. Click the line that refuses the move.",
+      "codeRef": {
+        "repoId": "react-s3-kanban",
+        "file": "src/state/selectors.js"
+      },
+      "answerKey": {
+        "file": "src/state/boardReducer.js",
+        "range": [
+          24,
+          24
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s3-kanban-q3",
+      "conceptIds": [
+        "react-state-structure",
+        "react-lists",
+        "react-context"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "The learner types \"re\" into the filter box. Which statements are true afterwards?",
+      "codeRef": {
+        "repoId": "react-s3-kanban",
+        "file": "src/components/Column.jsx"
+      },
+      "choices": [
+        "Each column heading still counts every card in its column.",
+        "The summary line still says 7 cards.",
+        "The cards that do not match are removed from the board state until the filter is cleared.",
+        "The filter text is kept in the same reducer state as the cards.",
+        "The cards that do not match are still in the page, only hidden."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s3-kanban-q4",
+      "conceptIds": [
+        "react-reducers",
+        "react-events",
+        "react-state-structure"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "The learner adds a card called \"Fix typo\" in the To do column and then presses its move-right button twice. Where is the card afterwards, and what does the summary say?",
+      "codeRef": {
+        "repoId": "react-s3-kanban",
+        "file": "src/components/AddCardForm.jsx"
+      },
+      "choices": [
+        "In Doing, as its fourth card: 8 cards, To do 3, Doing 4, Done 1.",
+        "Still in To do, at the end: 8 cards, To do 4, Doing 3, Done 1.",
+        "In Done: 8 cards, To do 3, Doing 3, Done 2.",
+        "Nowhere, because the second press deletes it: 7 cards."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s3-kanban-q5",
+      "conceptIds": [
+        "react-reducers",
+        "react-state-structure",
+        "react-events"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "The learner deletes the first card of Doing, moves \"Triage new issues\" to the right, and presses the Clear button of the Done column. How many cards does the summary line report?",
+      "codeRef": {
+        "repoId": "react-s3-kanban",
+        "file": "src/state/boardReducer.js"
+      },
+      "answerKey": {
+        "accept": [
+          "5"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s3-kanban-q6",
+      "conceptIds": [
+        "react-reducers",
+        "react-context",
+        "react-state-structure",
+        "react-lifting-state"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Trace what happens when the learner presses the move-right button on a card, from the click to the new screen. Include what happens when the target column is full, and say which parts of the page read the state and which only send actions.",
+      "codeRef": {
+        "repoId": "react-s3-kanban",
+        "file": "src/components/Card.jsx"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "click",
+          "point": "Explains that Card calls move, which dispatches the action object made by moveCard in actions.js, using the dispatch from the provider.",
+          "weight": 1
+        },
+        {
+          "id": "reduce",
+          "point": "Explains that the reducer in BoardProvider computes the next state from the old state and the action, and returns the same state when canAccept refuses.",
+          "weight": 2
+        },
+        {
+          "id": "update",
+          "point": "Explains that otherwise the reducer builds new objects: it updates the card's columnId and the cardIds of both columns, leaving the old state untouched.",
+          "weight": 2
+        },
+        {
+          "id": "read",
+          "point": "Explains that Board, Column and Summary read the state with useBoardState and render again, so the card shows in its new column and the counts change, while Card and the forms only use dispatch.",
+          "weight": 2
+        },
+        {
+          "id": "full",
+          "point": "Explains that a full column (Doing, limit 3) makes the move return the unchanged state, so nothing changes on screen, and notes this check also applies to moves inside that column.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "src/components/Card.jsx",
+          "name": "Card"
+        },
+        {
+          "file": "src/state/actions.js",
+          "name": "moveCard"
+        },
+        {
+          "file": "src/state/BoardContext.jsx",
+          "name": "BoardProvider"
+        },
+        {
+          "file": "src/state/boardReducer.js",
+          "name": "boardReducer"
+        },
+        {
+          "file": "src/state/selectors.js",
+          "name": "canAccept"
+        },
+        {
+          "file": "src/components/Column.jsx",
+          "name": "Column"
+        }
+      ]
+    },
+    {
+      "id": "react-s3-router-q1",
+      "conceptIds": [
+        "react-reducers",
+        "react-context",
+        "react-suspense",
+        "react-events"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "The learner clicks the Settings link in the header. List the files whose code first runs because of that click, in order: where the click is handled, where the new location is stored, where the routes are searched, where one route is tested against the path and where the page is drawn.",
+      "codeRef": {
+        "repoId": "react-s3-router",
+        "file": "src/router/Link.jsx"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/router/Link.jsx"
+          },
+          {
+            "file": "src/router/RouterContext.jsx"
+          },
+          {
+            "file": "src/router/Routes.jsx"
+          },
+          {
+            "file": "src/router/match.js"
+          },
+          {
+            "file": "src/pages/Settings.jsx"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s3-router-q2",
+      "conceptIds": [
+        "react-reconciliation",
+        "react-error-boundaries",
+        "react-keys-deep"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "The learner goes to a project number that does not exist and sees the error message. They then click the quick link to the first project, but the error message stays on screen. Click the line that lets the boundary keep its error across that navigation.",
+      "codeRef": {
+        "repoId": "react-s3-router",
+        "file": "src/router/ErrorBoundary.jsx"
+      },
+      "answerKey": {
+        "file": "src/router/Routes.jsx",
+        "range": [
+          22,
+          22
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s3-router-q3",
+      "conceptIds": [
+        "react-project-structure",
+        "react-reducers",
+        "react-error-boundaries"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements about the app as written are true?",
+      "codeRef": {
+        "repoId": "react-s3-router",
+        "file": "src/router/RouterContext.jsx"
+      },
+      "choices": [
+        "Show archived lists all five projects, the archived ones marked.",
+        "A URL that fits no route shows the not-found page with the path in it.",
+        "Back after visiting Settings from the home page returns to the home page.",
+        "A project number that does not exist shows the not-found page.",
+        "Each navigation adds an entry to the browser's own history."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s3-router-q4",
+      "conceptIds": [
+        "react-reducers",
+        "react-project-structure",
+        "react-events"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "The learner clicks Projects in the header, then Settings, then the Back button, then Home, and finally the Back button again. Which page is shown?",
+      "codeRef": {
+        "repoId": "react-s3-router",
+        "file": "src/router/RouterContext.jsx"
+      },
+      "choices": [
+        "The projects list.",
+        "The settings page.",
+        "The home page.",
+        "The same page as before, because Back is disabled at that point."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s3-router-q5",
+      "conceptIds": [
+        "react-project-structure",
+        "react-state-structure",
+        "react-lists"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "The learner clicks Projects, then Show archived, then opens the first project of the list, and then presses the Back button. How many projects does the list say it shows?",
+      "codeRef": {
+        "repoId": "react-s3-router",
+        "file": "src/pages/Projects.jsx"
+      },
+      "answerKey": {
+        "accept": [
+          "5"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s3-router-q6",
+      "conceptIds": [
+        "react-reducers",
+        "react-context",
+        "react-suspense",
+        "react-error-boundaries"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Trace what happens from a click on the Settings link to the Settings page on screen. Include how the location is stored and parsed, how the route is chosen, what the lazy page and the two boundaries do, and which components render again.",
+      "codeRef": {
+        "repoId": "react-s3-router",
+        "file": "src/router/Routes.jsx"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "click",
+          "point": "Explains that Link prevents the default navigation and calls navigate, which dispatches a push action.",
+          "weight": 1
+        },
+        {
+          "id": "history",
+          "point": "Explains that the reducer adds the URL after the pointer and moves the pointer, and the provider derives the location (path and query) from the current URL and shares it through context.",
+          "weight": 2
+        },
+        {
+          "id": "match",
+          "point": "Explains that Routes, reading the location from context, tries each route pattern with matchPath in order and renders the first that fits, with its parameters in a context.",
+          "weight": 2
+        },
+        {
+          "id": "lazy",
+          "point": "Explains that the Settings page is a lazy import, so the Suspense boundary shows its fallback until the module has loaded, then renders the page.",
+          "weight": 2
+        },
+        {
+          "id": "boundary",
+          "point": "Explains that the page is also inside an error boundary that would show a message for an error thrown while rendering it, and that the components reading the router context (Routes, Layout, the links) render again.",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "src/router/Link.jsx",
+          "name": "Link"
+        },
+        {
+          "file": "src/router/RouterContext.jsx",
+          "name": "RouterProvider"
+        },
+        {
+          "file": "src/router/RouterContext.jsx",
+          "name": "historyReducer"
+        },
+        {
+          "file": "src/router/Routes.jsx",
+          "name": "Routes"
+        },
+        {
+          "file": "src/router/match.js",
+          "name": "matchPath"
+        },
+        {
+          "file": "src/router/ErrorBoundary.jsx",
+          "name": "ErrorBoundary"
+        }
+      ]
+    },
+    {
+      "id": "react-s3-search-q1",
+      "conceptIds": [
+        "react-effects",
+        "react-custom-hooks",
+        "react-fetching"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "The learner types a word into the search box and waits for the results. List the files whose code first runs because of that typing, in order: where the change is handled, where the query state lives, where the delayed value is made, where the search is prepared, where the request is sent and where a result is drawn.",
+      "codeRef": {
+        "repoId": "react-s3-search",
+        "file": "src/components/SearchBox.jsx"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/components/SearchBox.jsx"
+          },
+          {
+            "file": "src/App.jsx"
+          },
+          {
+            "file": "src/hooks/useDebouncedValue.js"
+          },
+          {
+            "file": "src/hooks/useSearch.js"
+          },
+          {
+            "file": "src/api/searchApi.js"
+          },
+          {
+            "file": "src/components/ResultItem.jsx"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s3-search-q2",
+      "conceptIds": [
+        "react-state-structure",
+        "react-lifting-state",
+        "react-events"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "The learner searches for \"the\", goes to page 2, and then types \"binti\", which matches a single book. The page says that no book matches, although one does. Click the line that connects the search box to the state in a way that leaves the page number behind.",
+      "codeRef": {
+        "repoId": "react-s3-search",
+        "file": "src/hooks/useSearch.js"
+      },
+      "answerKey": {
+        "file": "src/App.jsx",
+        "range": [
+          27,
+          27
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s3-search-q3",
+      "conceptIds": [
+        "react-effect-cleanup",
+        "react-fetching",
+        "react-custom-hooks"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "The debounce delay is 30 milliseconds and the fake API answers after 60. Which statements about the page as written are true?",
+      "codeRef": {
+        "repoId": "react-s3-search",
+        "file": "src/hooks/useSearch.js"
+      },
+      "choices": [
+        "Typing \"a\", \"at\" and \"atw\" with 10 milliseconds between the keys sends one request, for \"atw\".",
+        "When the query changes while a request is still waiting, that request is aborted before the new one is sent.",
+        "An aborted request puts the status line into its failed state.",
+        "Pressing Clear sends a request for the empty query."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s3-search-q4",
+      "conceptIds": [
+        "react-lists",
+        "react-fetching",
+        "react-conditional"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "The learner types \"butler\" and waits. Which books are listed, and what does the status line say?",
+      "codeRef": {
+        "repoId": "react-s3-search",
+        "file": "src/components/StatusLine.jsx"
+      },
+      "choices": [
+        "None, because the search box only matches titles.",
+        "Three books, and the line says \"Page 1 of 3\".",
+        "Three books, and a Next button leads to a second page of results.",
+        "Three books, and the line says \"Page 1 of 1\"."
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s3-search-q5",
+      "conceptIds": [
+        "react-effect-deps",
+        "react-effects",
+        "react-fetching"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "The learner types \"the\", presses Next and then presses Previous. How many GET lines has the fake API printed in all?",
+      "codeRef": {
+        "repoId": "react-s3-search",
+        "file": "src/hooks/useSearch.js"
+      },
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s3-search-q6",
+      "conceptIds": [
+        "react-effects",
+        "react-effect-cleanup",
+        "react-fetching",
+        "react-custom-hooks"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Trace what happens from a keystroke in the search box to the highlighted results on screen. Include what each hook does, what the effect cleanup does when typing continues, and which state is read where.",
+      "codeRef": {
+        "repoId": "react-s3-search",
+        "file": "src/App.jsx"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "state",
+          "point": "Explains that the keystroke calls onChange, which sets query in App, and the box shows the new text immediately.",
+          "weight": 1
+        },
+        {
+          "id": "debounce",
+          "point": "Explains that useDebouncedValue starts a timer in an effect and its cleanup clears it on the next change, so debouncedQuery changes only after a pause in typing.",
+          "weight": 2
+        },
+        {
+          "id": "search",
+          "point": "Explains that useSearch runs an effect keyed on the debounced query and the page: it sets the loading status, calls searchBooks with an AbortSignal and stores the result.",
+          "weight": 2
+        },
+        {
+          "id": "abort",
+          "point": "Explains that the effect cleanup aborts a request still in flight, the API rejects with an AbortError, and the hook ignores that error so only the newest request updates the state.",
+          "weight": 2
+        },
+        {
+          "id": "render",
+          "point": "Explains that App passes the status, items and pages to StatusLine, ResultList (with ResultItem calling highlight) and Pagination to draw the result.",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "src/App.jsx",
+          "name": "App"
+        },
+        {
+          "file": "src/hooks/useDebouncedValue.js",
+          "name": "useDebouncedValue"
+        },
+        {
+          "file": "src/hooks/useSearch.js",
+          "name": "useSearch"
+        },
+        {
+          "file": "src/api/searchApi.js",
+          "name": "searchBooks"
+        },
+        {
+          "file": "src/components/ResultItem.jsx",
+          "name": "ResultItem"
+        }
+      ]
+    },
+    {
+      "id": "react-s3-signup-q1",
+      "conceptIds": [
+        "react-form-actions",
+        "react-lifting-state",
+        "react-controlled-inputs"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "The learner fills in a valid email and password on step 1 and presses Next. List the files whose code first runs because of that press, in order: where the fields are read, where they are checked, where the wizard changes step and where the new step is drawn.",
+      "codeRef": {
+        "repoId": "react-s3-signup",
+        "file": "src/signup/steps/AccountStep.jsx"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/signup/actions.js"
+          },
+          {
+            "file": "src/signup/validators.js"
+          },
+          {
+            "file": "src/signup/SignupWizard.jsx"
+          },
+          {
+            "file": "src/signup/steps/ProfileStep.jsx"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s3-signup-q2",
+      "conceptIds": [
+        "react-form-actions",
+        "react-controlled-inputs",
+        "react-state-structure"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "The learner fills in a name and a country on step 2 and forgets the terms. After Next the country is still chosen, but the name box is empty again. Click the line that makes the name behave differently from the country.",
+      "codeRef": {
+        "repoId": "react-s3-signup",
+        "file": "src/signup/actions.js"
+      },
+      "answerKey": {
+        "file": "src/signup/steps/ProfileStep.jsx",
+        "range": [
+          15,
+          15
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s3-signup-q3",
+      "conceptIds": [
+        "react-form-actions",
+        "react-lifting-state",
+        "react-controlled-inputs"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements about the form as written are true?",
+      "codeRef": {
+        "repoId": "react-s3-signup",
+        "file": "src/signup/SignupWizard.jsx"
+      },
+      "choices": [
+        "After Back from step 2, step 1 shows the email and password the learner entered.",
+        "After a failed submit on step 1, the email box still holds what was typed.",
+        "Step 1 accepts the password \"anaana12\" for the email \"ana@example.com\".",
+        "The wizard keeps the values of a step while the learner is still typing in it."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s3-signup-q4",
+      "conceptIds": [
+        "react-form-actions",
+        "react-fetching",
+        "react-conditional"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "The learner enters taken@example.com and a valid password, completes step 2 and presses Create account. What happens?",
+      "codeRef": {
+        "repoId": "react-s3-signup",
+        "file": "src/signup/steps/ReviewStep.jsx"
+      },
+      "choices": [
+        "The welcome message appears, because the form itself is valid.",
+        "The wizard goes back to step 1 and shows the error under the email box.",
+        "Step 3 stays, with the entries and the message that the email is already registered.",
+        "Nothing changes on screen, because a rejected action is ignored."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s3-signup-q5",
+      "conceptIds": [
+        "react-form-actions",
+        "react-state-snapshot",
+        "react-fetching"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "The learner uses taken@example.com and presses Create account, which fails. They press Back twice, change the email to ana@example.com, complete both steps again and press Create account. What account number does the welcome message show?",
+      "codeRef": {
+        "repoId": "react-s3-signup",
+        "file": "src/signup/api.js"
+      },
+      "answerKey": {
+        "accept": [
+          "101"
+        ],
+        "match": "number"
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s3-signup-q6",
+      "conceptIds": [
+        "react-form-actions",
+        "react-lifting-state",
+        "react-state-structure"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Trace the data of the email field from the first character typed to the review step and the API call. Say where it is read, where it is checked, where it is kept, and what happens to it when the learner uses Back.",
+      "codeRef": {
+        "repoId": "react-s3-signup",
+        "file": "src/signup/SignupWizard.jsx"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "read",
+          "point": "Explains that the Email input is uncontrolled: nothing is stored while typing, and the step action reads it from the FormData on submit.",
+          "weight": 2
+        },
+        {
+          "id": "validate",
+          "point": "Explains that the action builds the new values, runs validateAccount, and returns the values and errors as the next state of useActionState, so errors show and the box is refilled from state.",
+          "weight": 2
+        },
+        {
+          "id": "keep",
+          "point": "Explains that when there is nothing to fix the action calls onValid, which sets the wizard values and the step, so the values live in the wizard and survive the step being replaced.",
+          "weight": 2
+        },
+        {
+          "id": "review",
+          "point": "Explains that ReviewStep receives the values as a prop, ReviewList reads them back, and the create action sends them to createAccount, which logs the POST and resolves or rejects.",
+          "weight": 1
+        },
+        {
+          "id": "back",
+          "point": "Explains that Back replaces the step, so AccountStep mounts again with useActionState starting from the wizard values and the input gets its default value from them.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "src/signup/SignupWizard.jsx",
+          "name": "SignupWizard"
+        },
+        {
+          "file": "src/signup/steps/AccountStep.jsx",
+          "name": "AccountStep"
+        },
+        {
+          "file": "src/signup/actions.js",
+          "name": "accountAction"
+        },
+        {
+          "file": "src/signup/validators.js",
+          "name": "validateAccount"
+        },
+        {
+          "file": "src/signup/steps/ReviewStep.jsx",
+          "name": "ReviewStep"
+        },
+        {
+          "file": "src/signup/api.js",
+          "name": "createAccount"
+        }
+      ]
+    },
+    {
+      "id": "react-s3-ui-q1",
+      "conceptIds": [
+        "react-controlled-inputs",
+        "react-custom-hooks",
+        "react-lifting-state"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "The learner clicks the Notifications switch on the demo page. List the files whose code first runs because of that click, in order: where the click is handled, where the new value is passed on, and where the parent stores it.",
+      "codeRef": {
+        "repoId": "react-s3-ui",
+        "file": "src/Gallery.jsx"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/components/Toggle.jsx"
+          },
+          {
+            "file": "src/hooks/useControllable.js"
+          },
+          {
+            "file": "src/Gallery.jsx"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s3-ui-q2",
+      "conceptIds": [
+        "react-composition",
+        "react-events",
+        "react-testing"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "The learner opens the settings panel on the demo page and clicks the Dark mode switch inside it. The panel closes, and one test of the repo fails for the same reason. Click the line that closes the panel on that click.",
+      "codeRef": {
+        "repoId": "react-s3-ui",
+        "file": "tests/Dialog.test.jsx"
+      },
+      "answerKey": {
+        "file": "src/components/Dialog.jsx",
+        "range": [
+          30,
+          30
+        ]
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s3-ui-q3",
+      "conceptIds": [
+        "react-composition",
+        "react-testing",
+        "react-controlled-inputs",
+        "react-events"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which statements about the kit and its tests are true?",
+      "codeRef": {
+        "repoId": "react-s3-ui",
+        "file": "src/Gallery.jsx"
+      },
+      "choices": [
+        "A click on a button inside the open dialog is also counted by the card that holds the dialog's trigger.",
+        "The dialog's markup is placed in document.body, outside the element the demo page is rendered into.",
+        "Running tests/run.jsx reports thirteen passing tests and one failing test.",
+        "Pressing Escape while focus is inside the dialog does nothing, because the key handler is on the backdrop.",
+        "The Toggle ignores its checked prop and always keeps its own state."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s3-ui-q4",
+      "conceptIds": [
+        "react-testing",
+        "react-composition"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "The learner runs tests/run.jsx in the console. Which test does the output report as failing?",
+      "codeRef": {
+        "repoId": "react-s3-ui",
+        "file": "tests/run.jsx"
+      },
+      "choices": [
+        "Toggle > tells the parent and follows the parent when controlled",
+        "Dialog > closes when the backdrop is clicked",
+        "Tabs > moves with the arrow keys and skips disabled tabs",
+        "Dialog > stays open when the click is inside the panel"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "react-s3-ui-q5",
+      "conceptIds": [
+        "react-controlled-inputs",
+        "react-custom-hooks",
+        "react-testing"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "A Toggle is rendered with checked set to false and an onChange that does nothing, and the learner clicks it. What does its aria-checked attribute say afterwards: true or false?",
+      "codeRef": {
+        "repoId": "react-s3-ui",
+        "file": "src/hooks/useControllable.js"
+      },
+      "answerKey": {
+        "accept": [
+          "false"
+        ],
+        "match": "text"
+      },
+      "hints": [],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s3-ui-q6",
+      "conceptIds": [
+        "react-composition",
+        "react-events",
+        "react-controlled-inputs"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Trace a click on the Dark mode switch inside the open dialog, from the click to what the page shows afterwards. Say which handlers run, in which order, how the event travels although the dialog is drawn into document.body, and what happens to the card's counter and to the dialog.",
+      "codeRef": {
+        "repoId": "react-s3-ui",
+        "file": "src/components/Dialog.jsx"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "switch",
+          "point": "Explains that the click first reaches the Toggle's own handler, which calls the setter from useControllable (its own state, since no checked is passed).",
+          "weight": 1
+        },
+        {
+          "id": "tree",
+          "point": "Explains that React events bubble along the React component tree, not the DOM tree, so the click continues up through the dialog panel and the backdrop to the section in Gallery, although the DOM parent is document.body.",
+          "weight": 3
+        },
+        {
+          "id": "close",
+          "point": "Explains that the backdrop's onClick runs onClose for any click that reaches it, which sets open to false and unmounts the dialog (and the Toggle's state with it).",
+          "weight": 2
+        },
+        {
+          "id": "counter",
+          "point": "Explains that the section's onClick also runs, so the card counter goes up by one.",
+          "weight": 1
+        },
+        {
+          "id": "fix",
+          "point": "Names the cause and the fix: the backdrop does not check where the click started; comparing event.target with event.currentTarget closes only on a click on the backdrop itself.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "src/components/Toggle.jsx",
+          "name": "Toggle"
+        },
+        {
+          "file": "src/hooks/useControllable.js",
+          "name": "useControllable"
+        },
+        {
+          "file": "src/components/Dialog.jsx",
+          "name": "Dialog"
+        },
+        {
+          "file": "src/Gallery.jsx",
+          "name": "Gallery"
+        }
+      ]
     }
   ],
   "issues": [],
-  "repoIds": [],
+  "repoIds": [
+    "react-s2-cart",
+    "react-s2-checklist",
+    "react-s2-pomodoro",
+    "react-s2-theme",
+    "react-s2-weather",
+    "react-s3-kanban",
+    "react-s3-router",
+    "react-s3-search",
+    "react-s3-signup",
+    "react-s3-ui"
+  ],
   "chapters": [
     {
       "stage": 1,
@@ -9354,5 +11154,623 @@
         ]
       }
     ]
+  },
+  "briefings": {
+    "react-s2-cart": {
+      "about": "A small tea shop with a cart and an Undo button. The shop lists four products; Add puts one in the cart, or raises its quantity when it is already there. Each cart line has minus, plus and Remove. Below the lines the page shows the item count, a subtotal, shipping (free from 50.00) and the total. Every change is meant to be undoable. All cart changes go through one reducer, which keeps the lines and a history of earlier line lists.",
+      "files": [
+        {
+          "path": "src/main.jsx",
+          "role": "Mounts the app."
+        },
+        {
+          "path": "src/Cart.jsx",
+          "role": "The shop, the cart, the summary and the Undo and Clear buttons."
+        },
+        {
+          "path": "src/cartReducer.js",
+          "role": "The reducer: the lines, the history and each action."
+        },
+        {
+          "path": "src/CartLine.jsx",
+          "role": "One cart line with its quantity buttons."
+        },
+        {
+          "path": "src/pricing.js",
+          "role": "Money formatting, line totals, the shipping rule and the summary."
+        },
+        {
+          "path": "src/products.js",
+          "role": "The catalogue; prices are in cents."
+        }
+      ],
+      "lessons": [
+        "react-state-objects",
+        "react-reducers",
+        "react-state-structure",
+        "react-lists",
+        "react-events"
+      ],
+      "lookFor": [
+        "Which values are stored in the reducer state and which are worked out in `Cart` on every render.",
+        "For each action, decide whether it builds new objects and arrays or changes existing ones. Note what `commit` keeps in the history.",
+        "Follow one Undo: which array does it put back, and has anything touched the objects inside it since?",
+        "Read `shippingFor` and `itemCount` and work out what they return for an empty cart and for exactly 50.00."
+      ]
+    },
+    "react-s2-checklist": {
+      "about": "A release checklist. The list starts with four items. You can add an item, tick it, rename it in place, move it up or down, delete it, filter the list to open or done items and clear everything that is done. A progress line counts the done items. The list lives in `Checklist`; each row is a `ChecklistItem` that also keeps a small piece of state of its own, the edit mode and the text being typed.",
+      "files": [
+        {
+          "path": "src/main.jsx",
+          "role": "Mounts the app in StrictMode."
+        },
+        {
+          "path": "src/Checklist.jsx",
+          "role": "Owns the items, the filter and the new-item text; renders the rows."
+        },
+        {
+          "path": "src/ChecklistItem.jsx",
+          "role": "One row: the checkbox and buttons, and an edit mode with its own draft."
+        },
+        {
+          "path": "src/ProgressBar.jsx",
+          "role": "The progress bar and the \"x of y done\" line."
+        },
+        {
+          "path": "src/checklist.js",
+          "role": "Starting items and the pure functions that return new lists."
+        }
+      ],
+      "lessons": [
+        "react-lists",
+        "react-state-objects",
+        "react-state-structure",
+        "react-lifting-state",
+        "react-reconciliation",
+        "react-keys-deep"
+      ],
+      "lookFor": [
+        "Split the state by owner: what `Checklist` keeps, and what each `ChecklistItem` keeps for itself.",
+        "Read the helpers in `checklist.js`. Do any of them change a list in place, or does each return a new one?",
+        "In `Checklist`, find what identifies one rendered row to React, and compare it with what identifies one item in the data.",
+        "Try to change the list (delete, move, filter) while one row is in edit mode, and work out where that row's local state ends up."
+      ]
+    },
+    "react-s2-pomodoro": {
+      "about": "A Pomodoro timer. A session of focus is followed by a short break; after every fourth session comes a long break. The page shows the phase, the clock, a text box for what you are working on, Start/Pause, Skip and Reset buttons, dots for the round, the total focused time and a log of finished sessions. Phase lengths, the number of sessions per round and the tick length are props, so the app can be run at a fast speed.",
+      "files": [
+        {
+          "path": "src/main.jsx",
+          "role": "Mounts the app in StrictMode."
+        },
+        {
+          "path": "src/Pomodoro.jsx",
+          "role": "The timer: all state, the tick callback and the controls."
+        },
+        {
+          "path": "src/useInterval.js",
+          "role": "A custom hook that runs a callback on an interval."
+        },
+        {
+          "path": "src/phases.js",
+          "role": "The phase table, the next-phase rule and the clock formatter."
+        },
+        {
+          "path": "src/SessionDots.jsx",
+          "role": "Dots for the sessions done in the current round."
+        },
+        {
+          "path": "src/SessionLog.jsx",
+          "role": "The list of finished focus sessions."
+        }
+      ],
+      "lessons": [
+        "react-state-snapshot",
+        "react-effects",
+        "react-effect-cleanup",
+        "react-stale-closures",
+        "react-custom-hooks"
+      ],
+      "lookFor": [
+        "Which pieces of state `Pomodoro` keeps, and which of them the tick callback reads.",
+        "When the effect inside `useInterval` runs, what its dependency array says, and which render each tick calls the callback from.",
+        "Follow Skip, Pause and a finished phase through `enterPhase`. Note what each leaves in `running`.",
+        "Work out what `nextPhase` and `SessionDots` do when zero sessions are done."
+      ]
+    },
+    "react-s2-theme": {
+      "about": "A small reading-list page with two settings, a theme (light or dark) and a density (comfortable or compact). The settings live in a context provider, and the header, the sidebar and each article read them. The provider also shows a short \"Preferences saved.\" notice after each change. The footer reads nothing. While someone looks for needless re-renders, every component prints \"render <name>\" to the console each time it renders.",
+      "files": [
+        {
+          "path": "src/main.jsx",
+          "role": "Mounts the app."
+        },
+        {
+          "path": "src/App.jsx",
+          "role": "Composes the page inside the provider; it has no state of its own."
+        },
+        {
+          "path": "src/PreferencesContext.jsx",
+          "role": "The context, the provider with the settings and the notice, and the usePreferences hook."
+        },
+        {
+          "path": "src/Header.jsx",
+          "role": "Title and the theme button; reads the settings."
+        },
+        {
+          "path": "src/Sidebar.jsx",
+          "role": "The density buttons; reads the settings."
+        },
+        {
+          "path": "src/Article.jsx",
+          "role": "One article card; reads the density."
+        },
+        {
+          "path": "src/Footer.jsx",
+          "role": "A static footer that does not read the context."
+        },
+        {
+          "path": "src/articles.js",
+          "role": "The article data and the read-time text."
+        },
+        {
+          "path": "src/palettes.js",
+          "role": "Colours per theme and padding per density."
+        },
+        {
+          "path": "src/debug.js",
+          "role": "The helper that prints one line per render."
+        }
+      ],
+      "lessons": [
+        "react-context",
+        "react-context-performance",
+        "react-render-commit",
+        "react-composition",
+        "react-effect-cleanup"
+      ],
+      "lookFor": [
+        "List what makes `PreferencesProvider` render, and note which of those causes change `prefs`.",
+        "Decide which components render again when the provider renders and why a component that reads no context may not.",
+        "Look at how `value` is built and compare when its identity changes with when its contents change.",
+        "Read the log lines in the console while you press each button, and match every batch of lines to one cause."
+      ]
+    },
+    "react-s2-weather": {
+      "about": "A weather page. A select picks one of three cities and two buttons switch the unit between Celsius and Fahrenheit. Under them are two panels: the current conditions of the chosen city and a three-day outlook. Both load from a fake weather API that answers after 15 milliseconds. The API refuses outlook requests once a session has made more than five, as a real free plan would.",
+      "files": [
+        {
+          "path": "src/main.jsx",
+          "role": "Mounts the app in StrictMode."
+        },
+        {
+          "path": "src/App.jsx",
+          "role": "Holds the chosen city and unit, and renders the controls and both panels."
+        },
+        {
+          "path": "src/CurrentWeather.jsx",
+          "role": "The current-conditions panel with its loading and error states."
+        },
+        {
+          "path": "src/Outlook.jsx",
+          "role": "The outlook panel: the days, or why there are none."
+        },
+        {
+          "path": "src/hooks.js",
+          "role": "useCurrent and useOutlook: each starts a request in an effect."
+        },
+        {
+          "path": "src/weatherApi.js",
+          "role": "The fake API: data per city, a delay and the request limit."
+        },
+        {
+          "path": "src/units.js",
+          "role": "Temperature conversion, formatting and the comfort word."
+        }
+      ],
+      "lessons": [
+        "react-effects",
+        "react-effect-cleanup",
+        "react-effect-deps",
+        "react-fetching",
+        "react-custom-hooks",
+        "react-state-snapshot"
+      ],
+      "lookFor": [
+        "For each hook, list what its effect depends on and what in the component could make that value different from one render to the next.",
+        "Follow one response back to the screen: what `useOutlook` stores, which renders follow, and whether the effect runs again.",
+        "What the `ignore` flag and the returned cleanup function are for.",
+        "Read the API file for what each call can reject with, and where each panel shows that failure."
+      ]
+    },
+    "react-s3-kanban": {
+      "about": "A release board with three columns: To do, Doing and Done. Doing has a work-in-progress limit of three. Cards can be added to a column, moved to the neighbouring column or up and down inside their column, and deleted; Done can be cleared; a filter box hides cards whose titles do not match. A summary line counts the cards. The board is one normalised object (cards by id, columns listing their card ids) held by a reducer, and it is shared through two contexts, one for the state and one for dispatch.",
+      "files": [
+        {
+          "path": "src/main.jsx",
+          "role": "Mounts the app."
+        },
+        {
+          "path": "src/App.jsx",
+          "role": "The page: provider, title, filter, board and summary."
+        },
+        {
+          "path": "src/state/initialBoard.js",
+          "role": "The starting board: three columns and seven cards."
+        },
+        {
+          "path": "src/state/actions.js",
+          "role": "Action creators: the shape of every action in one place."
+        },
+        {
+          "path": "src/state/boardReducer.js",
+          "role": "The reducer: every change to the board."
+        },
+        {
+          "path": "src/state/selectors.js",
+          "role": "Pure reads of the state: limits, visible cards and totals."
+        },
+        {
+          "path": "src/state/BoardContext.jsx",
+          "role": "The provider (useReducer) and the two hooks for state and dispatch."
+        },
+        {
+          "path": "src/components/Board.jsx",
+          "role": "Renders one Column per entry of columnOrder."
+        },
+        {
+          "path": "src/components/Column.jsx",
+          "role": "A column: heading with its count, cards, Clear button and add form."
+        },
+        {
+          "path": "src/components/Card.jsx",
+          "role": "A card with its move and delete buttons."
+        },
+        {
+          "path": "src/components/AddCardForm.jsx",
+          "role": "The form that adds a card to one column."
+        },
+        {
+          "path": "src/components/FilterBar.jsx",
+          "role": "The filter text box."
+        },
+        {
+          "path": "src/components/Summary.jsx",
+          "role": "The line with the total and the count per column."
+        }
+      ],
+      "lessons": [
+        "react-reducers",
+        "react-context",
+        "react-state-structure",
+        "react-lifting-state",
+        "react-lists",
+        "react-events"
+      ],
+      "lookFor": [
+        "Draw the state: which object holds a card, which holds the order, and where the filter lives. Then list which values on screen are derived from it.",
+        "Follow one button press from a `Card` to the screen, naming each file the data passes through and what each one does with it.",
+        "Find every place that asks whether a column may take another card, and what each caller does with the answer.",
+        "Check which components read state, which only dispatch, and what changes for each when a card moves.",
+        "For each rule in the reducer, think of a legal action it should allow, and check that the code does."
+      ]
+    },
+    "react-s3-router": {
+      "about": "A small app with a router written by hand. The router keeps a history (a list of visited URLs and a pointer) in a reducer, turns the current URL into a path and a query, matches the path against a table of routes with parameters such as :id, and renders the matching page. Links change the router's location instead of loading a page, and Back and Forward move the pointer. The project and settings pages load lazily, and every page is wrapped in an error boundary and a Suspense boundary. The app has a home page, a projects list with a filter in the URL, a project page, settings and a not-found page.",
+      "files": [
+        {
+          "path": "src/main.jsx",
+          "role": "Mounts the app."
+        },
+        {
+          "path": "src/App.jsx",
+          "role": "The route table, the lazy pages and the provider."
+        },
+        {
+          "path": "src/Layout.jsx",
+          "role": "The header with links and Back and Forward, the quick links and the main area."
+        },
+        {
+          "path": "src/router/match.js",
+          "role": "Matches a path against a pattern with parameters and parses a URL."
+        },
+        {
+          "path": "src/router/RouterContext.jsx",
+          "role": "The history reducer, the provider and the useRouter hook."
+        },
+        {
+          "path": "src/router/Routes.jsx",
+          "role": "Finds the matching route and renders its page inside the boundaries."
+        },
+        {
+          "path": "src/router/Link.jsx",
+          "role": "A link that navigates inside the app."
+        },
+        {
+          "path": "src/router/ErrorBoundary.jsx",
+          "role": "A class error boundary with a Try again button."
+        },
+        {
+          "path": "src/pages/Home.jsx",
+          "role": "The home page."
+        },
+        {
+          "path": "src/pages/Projects.jsx",
+          "role": "The project list, the archived filter in the URL and a jump-to-number form."
+        },
+        {
+          "path": "src/pages/ProjectPage.jsx",
+          "role": "One project: reads the id from the route and has a tab with local state."
+        },
+        {
+          "path": "src/pages/Settings.jsx",
+          "role": "A small form with local state."
+        },
+        {
+          "path": "src/pages/NotFound.jsx",
+          "role": "Shown when no route matches."
+        },
+        {
+          "path": "src/data/projects.js",
+          "role": "The five projects and a lookup by id."
+        }
+      ],
+      "lessons": [
+        "react-error-boundaries",
+        "react-suspense",
+        "react-reducers",
+        "react-context",
+        "react-reconciliation",
+        "react-project-structure"
+      ],
+      "lookFor": [
+        "Follow a click on a link: which handler runs, what the reducer stores, and which components render again because of it.",
+        "Read `Routes` and decide what React compares between two renders: the page component, the boundary and their keys.",
+        "List what an error boundary catches and what it keeps between renders, and what can reset it.",
+        "Trace one path (`/projects/2`, `/projects?archived=1`, `/nope`) through `parseUrl`, `matchPath` and the route table."
+      ]
+    },
+    "react-s3-search": {
+      "about": "A book search page over a small catalogue. The text box is debounced, so a search starts only when the typing pauses; the result list shows three books per page with the matching part of each title highlighted, and Previous and Next change the page. A row of recent searches repeats an earlier search. Each result has a Details button, and a select changes the sort order. A search hook sends the request, cancels it when a newer search replaces it, and reports idle, loading, ready or error. The API is a fake: it answers after a short delay, rejects with an abort error when cancelled, and prints every request it receives.",
+      "files": [
+        {
+          "path": "src/main.jsx",
+          "role": "Mounts the app."
+        },
+        {
+          "path": "src/App.jsx",
+          "role": "Owns the query and the page; connects the hooks to the components."
+        },
+        {
+          "path": "src/hooks/useDebouncedValue.js",
+          "role": "Returns a value only after it has stopped changing for a delay."
+        },
+        {
+          "path": "src/hooks/useSearch.js",
+          "role": "Runs a search in an effect and cancels it on cleanup; returns the status and the results."
+        },
+        {
+          "path": "src/api/searchApi.js",
+          "role": "The fake API: matching, paging, delay, abort support and request logging."
+        },
+        {
+          "path": "src/api/catalog.js",
+          "role": "The fourteen books."
+        },
+        {
+          "path": "src/lib/highlight.js",
+          "role": "Splits a title around the first match of the query."
+        },
+        {
+          "path": "src/components/SearchBox.jsx",
+          "role": "The search input and the Clear button."
+        },
+        {
+          "path": "src/components/StatusLine.jsx",
+          "role": "One line that says idle, searching, failed, no match or which page."
+        },
+        {
+          "path": "src/components/ResultList.jsx",
+          "role": "The list of results."
+        },
+        {
+          "path": "src/components/ResultItem.jsx",
+          "role": "One result with the match highlighted."
+        },
+        {
+          "path": "src/components/Pagination.jsx",
+          "role": "Previous and Next buttons."
+        },
+        {
+          "path": "src/hooks/useRecentSearches.js",
+          "role": "Keeps the last four distinct searches, newest first."
+        },
+        {
+          "path": "src/components/RecentSearches.jsx",
+          "role": "Buttons that repeat a recent search."
+        },
+        {
+          "path": "src/components/SortSelect.jsx",
+          "role": "The sort order select."
+        },
+        {
+          "path": "src/components/BookDetail.jsx",
+          "role": "The author and age shown when a result is expanded."
+        }
+      ],
+      "lessons": [
+        "react-effects",
+        "react-effect-cleanup",
+        "react-fetching",
+        "react-custom-hooks",
+        "react-state-structure",
+        "react-lifting-state"
+      ],
+      "lookFor": [
+        "List the pieces of state in `App`, then say which of them each hook reads and what it does when one changes.",
+        "Follow one keystroke: which value changes immediately, which one changes later, and which effect depends on each.",
+        "In `useSearch`, find where an old search is stopped and what happens to its promise.",
+        "Read the dependencies of each effect and ask when they are reset or kept: what should happen to the page when the query changes?"
+      ]
+    },
+    "react-s3-signup": {
+      "about": "A three-step signup form built on React 19 form actions. Step 1 asks for an email and a password, step 2 for a display name, a country, an optional referral code and the terms, and step 3 reviews the entries and creates the account through a fake API that refuses one address. Each step is a form whose action validates its own fields, shows errors under them and, when all is well, hands the values to the wizard, which moves on. The wizard keeps the values so Back can bring them back.",
+      "files": [
+        {
+          "path": "src/main.jsx",
+          "role": "Mounts the app."
+        },
+        {
+          "path": "src/App.jsx",
+          "role": "The page title and the wizard."
+        },
+        {
+          "path": "src/signup/SignupWizard.jsx",
+          "role": "Holds the current step, the values and the created account."
+        },
+        {
+          "path": "src/signup/StepIndicator.jsx",
+          "role": "The \"Step n of 3\" text and the list of steps."
+        },
+        {
+          "path": "src/signup/steps/AccountStep.jsx",
+          "role": "Step 1: email and password, with useActionState."
+        },
+        {
+          "path": "src/signup/steps/ProfileStep.jsx",
+          "role": "Step 2: name, country, referral code and terms."
+        },
+        {
+          "path": "src/signup/steps/ReviewStep.jsx",
+          "role": "Step 3: the entries read back and the Create account action."
+        },
+        {
+          "path": "src/signup/actions.js",
+          "role": "The form actions: one builder for the validating steps and the account creation."
+        },
+        {
+          "path": "src/signup/validators.js",
+          "role": "The validation rules and the list of countries."
+        },
+        {
+          "path": "src/signup/api.js",
+          "role": "The fake API that creates an account after a short delay."
+        },
+        {
+          "path": "src/signup/Field.jsx",
+          "role": "A label, a control and an error message wired together with useId."
+        },
+        {
+          "path": "src/signup/SubmitButton.jsx",
+          "role": "The submit button that reads the form status."
+        },
+        {
+          "path": "src/signup/ReviewList.jsx",
+          "role": "The list of entries on the review step."
+        },
+        {
+          "path": "src/signup/Welcome.jsx",
+          "role": "The message after the account is created."
+        },
+        {
+          "path": "src/signup/TermsSummary.jsx",
+          "role": "A folded plain-language summary of the terms."
+        },
+        {
+          "path": "src/signup/useDocumentTitle.js",
+          "role": "Sets the tab title for the current step."
+        }
+      ],
+      "lessons": [
+        "react-form-actions",
+        "react-controlled-inputs",
+        "react-accessibility",
+        "react-lifting-state",
+        "react-state-structure",
+        "react-effects"
+      ],
+      "lookFor": [
+        "Follow the values of one step: where they are read from the form, where they are validated, and where they are kept when the step is left.",
+        "For each input of a step, check what it shows after a failed submit and what it shows when the step is shown again after Back.",
+        "Find out where state is kept by the wizard and where by each step, and what happens to the step's state when the step is replaced.",
+        "Read `SubmitButton` and find where the form it reads from is rendered."
+      ]
+    },
+    "react-s3-ui": {
+      "about": "A slice of a small UI kit: a button, a toggle, tabs and a modal dialog, a demo page that shows them, and tests. The toggle and the tabs can be controlled by their parent or keep their own state, through one shared hook. The tabs are compound components that share the active tab through context. The dialog is drawn into document.body with a portal, moves focus in and out, and closes on Escape and on a click on its backdrop. The tests use a tiny harness over the Testing Library; running tests/run.jsx prints one line per test.",
+      "files": [
+        {
+          "path": "src/main.jsx",
+          "role": "Mounts the demo page."
+        },
+        {
+          "path": "src/index.js",
+          "role": "The kit's public exports."
+        },
+        {
+          "path": "src/Gallery.jsx",
+          "role": "The demo page: every component, and a card that counts the clicks reaching it."
+        },
+        {
+          "path": "src/hooks/useControllable.js",
+          "role": "Controlled or uncontrolled state in one hook."
+        },
+        {
+          "path": "src/components/Button.jsx",
+          "role": "A button with a loading state; takes ref as a prop."
+        },
+        {
+          "path": "src/components/Toggle.jsx",
+          "role": "An on/off switch built on useControllable."
+        },
+        {
+          "path": "src/components/Tabs.jsx",
+          "role": "Tabs, TabList, Tab and TabPanel with context and arrow-key movement."
+        },
+        {
+          "path": "src/components/Dialog.jsx",
+          "role": "The portal dialog with focus handling, Escape and backdrop close."
+        },
+        {
+          "path": "tests/harness.js",
+          "role": "describe, it, expect and runAll over the Testing Library."
+        },
+        {
+          "path": "tests/Button.test.jsx",
+          "role": "Tests for the button."
+        },
+        {
+          "path": "tests/Toggle.test.jsx",
+          "role": "Tests for the toggle, controlled and not."
+        },
+        {
+          "path": "tests/Dialog.test.jsx",
+          "role": "Tests for the dialog."
+        },
+        {
+          "path": "tests/Tabs.test.jsx",
+          "role": "Tests for the tabs."
+        },
+        {
+          "path": "tests/run.jsx",
+          "role": "Imports every test file and runs them; run it in the console."
+        }
+      ],
+      "lessons": [
+        "react-testing",
+        "react-composition",
+        "react-controlled-inputs",
+        "react-accessibility",
+        "react-custom-hooks",
+        "react-refs"
+      ],
+      "lookFor": [
+        "Run `tests/run.jsx` and read the output. For each line, find the test and the component behind it.",
+        "For the controlled and the uncontrolled toggle, say who owns the value and what a click does in each case.",
+        "Think about how a click inside the dialog travels: through the DOM, through the React tree, and which handlers it meets.",
+        "Check each test against what a user would do, and look for a behaviour the tests describe that the component does not have."
+      ]
+    }
   }
 }

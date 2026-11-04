@@ -1,0 +1,445 @@
+{
+  "id": "react-s3-kanban",
+  "language": "react",
+  "sizeTier": "small",
+  "summaryRubric": [
+    {
+      "id": "shape",
+      "point": "Says the board is one normalised object held by a reducer: cards by id, columns with ordered card ids, plus the filter text.",
+      "weight": 2
+    },
+    {
+      "id": "flow",
+      "point": "Says components dispatch action objects built in actions.js, and the reducer in BoardProvider returns the next state, shared through separate state and dispatch contexts.",
+      "weight": 2
+    },
+    {
+      "id": "rules",
+      "point": "Mentions the work-in-progress limit on Doing, decided by canAccept in selectors.js, used by the reducer and by the add form.",
+      "weight": 2
+    },
+    {
+      "id": "derive",
+      "point": "Mentions that visible cards, counts and totals are derived from the state during render rather than stored.",
+      "weight": 1
+    }
+  ],
+  "symbols": [
+    {
+      "file": "src/App.jsx",
+      "name": "App",
+      "kind": "function",
+      "range": [
+        6,
+        15
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/AddCardForm.jsx",
+      "name": "AddCardForm",
+      "kind": "function",
+      "range": [
+        5,
+        29
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/AddCardForm.jsx",
+      "name": "dispatch",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ],
+      "exported": false,
+      "parent": "AddCardForm"
+    },
+    {
+      "file": "src/components/AddCardForm.jsx",
+      "name": "handleSubmit",
+      "kind": "function",
+      "range": [
+        9,
+        13
+      ],
+      "exported": false,
+      "parent": "AddCardForm"
+    },
+    {
+      "file": "src/components/Board.jsx",
+      "name": "Board",
+      "kind": "function",
+      "range": [
+        4,
+        14
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/Card.jsx",
+      "name": "Card",
+      "kind": "function",
+      "range": [
+        4,
+        31
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/Card.jsx",
+      "name": "dispatch",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ],
+      "exported": false,
+      "parent": "Card"
+    },
+    {
+      "file": "src/components/Card.jsx",
+      "name": "move",
+      "kind": "function",
+      "range": [
+        7,
+        9
+      ],
+      "exported": false,
+      "parent": "Card"
+    },
+    {
+      "file": "src/components/Column.jsx",
+      "name": "Column",
+      "kind": "function",
+      "range": [
+        7,
+        45
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/Column.jsx",
+      "name": "state",
+      "kind": "variable",
+      "range": [
+        8,
+        8
+      ],
+      "exported": false,
+      "parent": "Column"
+    },
+    {
+      "file": "src/components/Column.jsx",
+      "name": "dispatch",
+      "kind": "variable",
+      "range": [
+        9,
+        9
+      ],
+      "exported": false,
+      "parent": "Column"
+    },
+    {
+      "file": "src/components/Column.jsx",
+      "name": "column",
+      "kind": "variable",
+      "range": [
+        10,
+        10
+      ],
+      "exported": false,
+      "parent": "Column"
+    },
+    {
+      "file": "src/components/Column.jsx",
+      "name": "index",
+      "kind": "variable",
+      "range": [
+        11,
+        11
+      ],
+      "exported": false,
+      "parent": "Column"
+    },
+    {
+      "file": "src/components/Column.jsx",
+      "name": "leftId",
+      "kind": "variable",
+      "range": [
+        12,
+        12
+      ],
+      "exported": false,
+      "parent": "Column"
+    },
+    {
+      "file": "src/components/Column.jsx",
+      "name": "rightId",
+      "kind": "variable",
+      "range": [
+        13,
+        13
+      ],
+      "exported": false,
+      "parent": "Column"
+    },
+    {
+      "file": "src/components/Column.jsx",
+      "name": "cards",
+      "kind": "variable",
+      "range": [
+        14,
+        14
+      ],
+      "exported": false,
+      "parent": "Column"
+    },
+    {
+      "file": "src/components/FilterBar.jsx",
+      "name": "FilterBar",
+      "kind": "function",
+      "range": [
+        4,
+        19
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/FilterBar.jsx",
+      "name": "dispatch",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ],
+      "exported": false,
+      "parent": "FilterBar"
+    },
+    {
+      "file": "src/components/Summary.jsx",
+      "name": "Summary",
+      "kind": "function",
+      "range": [
+        4,
+        12
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/state/BoardContext.jsx",
+      "name": "BoardStateContext",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/state/BoardContext.jsx",
+      "name": "BoardDispatchContext",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/state/BoardContext.jsx",
+      "name": "BoardProvider",
+      "kind": "function",
+      "range": [
+        9,
+        17
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/state/BoardContext.jsx",
+      "name": "useBoardState",
+      "kind": "function",
+      "range": [
+        19,
+        23
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/state/BoardContext.jsx",
+      "name": "state",
+      "kind": "variable",
+      "range": [
+        20,
+        20
+      ],
+      "exported": false,
+      "parent": "useBoardState"
+    },
+    {
+      "file": "src/state/BoardContext.jsx",
+      "name": "useBoardDispatch",
+      "kind": "function",
+      "range": [
+        25,
+        29
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/state/BoardContext.jsx",
+      "name": "dispatch",
+      "kind": "variable",
+      "range": [
+        26,
+        26
+      ],
+      "exported": false,
+      "parent": "useBoardDispatch"
+    },
+    {
+      "file": "src/state/actions.js",
+      "name": "addCard",
+      "kind": "function",
+      "range": [
+        2,
+        2
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/state/actions.js",
+      "name": "moveCard",
+      "kind": "function",
+      "range": [
+        4,
+        4
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/state/actions.js",
+      "name": "deleteCard",
+      "kind": "function",
+      "range": [
+        6,
+        6
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/state/actions.js",
+      "name": "clearColumn",
+      "kind": "function",
+      "range": [
+        8,
+        8
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/state/actions.js",
+      "name": "changeFilter",
+      "kind": "function",
+      "range": [
+        10,
+        10
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/state/boardReducer.js",
+      "name": "insertAt",
+      "kind": "function",
+      "range": [
+        3,
+        3
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/state/boardReducer.js",
+      "name": "boardReducer",
+      "kind": "function",
+      "range": [
+        5,
+        64
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/state/initialBoard.js",
+      "name": "initialBoard",
+      "kind": "variable",
+      "range": [
+        2,
+        20
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/state/selectors.js",
+      "name": "countIn",
+      "kind": "function",
+      "range": [
+        1,
+        1
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/state/selectors.js",
+      "name": "canAccept",
+      "kind": "function",
+      "range": [
+        4,
+        7
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/state/selectors.js",
+      "name": "visibleCards",
+      "kind": "function",
+      "range": [
+        10,
+        15
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/state/selectors.js",
+      "name": "needle",
+      "kind": "variable",
+      "range": [
+        11,
+        11
+      ],
+      "exported": false,
+      "parent": "visibleCards"
+    },
+    {
+      "file": "src/state/selectors.js",
+      "name": "totals",
+      "kind": "function",
+      "range": [
+        17,
+        24
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/state/selectors.js",
+      "name": "perColumn",
+      "kind": "variable",
+      "range": [
+        18,
+        22
+      ],
+      "exported": false,
+      "parent": "totals"
+    }
+  ]
+}

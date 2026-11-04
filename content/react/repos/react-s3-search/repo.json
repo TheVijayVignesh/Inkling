@@ -1,0 +1,336 @@
+{
+  "id": "react-s3-search",
+  "language": "react",
+  "sizeTier": "small",
+  "summaryRubric": [
+    {
+      "id": "state",
+      "point": "Says App owns the query and the page, and the hooks derive the debounced query and the search status from them.",
+      "weight": 2
+    },
+    {
+      "id": "debounce",
+      "point": "Says the debounce hook delays the query with a timer that is reset by the effect cleanup, so only a pause in typing triggers a search.",
+      "weight": 2
+    },
+    {
+      "id": "fetch",
+      "point": "Says useSearch sends the request in an effect keyed on the query and page and aborts the previous request in the cleanup.",
+      "weight": 2
+    },
+    {
+      "id": "render",
+      "point": "Says the status line, the result list with highlighting and the pagination are rendered from the hook result.",
+      "weight": 1
+    }
+  ],
+  "symbols": [
+    {
+      "file": "src/App.jsx",
+      "name": "App",
+      "kind": "function",
+      "range": [
+        12,
+        35
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/App.jsx",
+      "name": "debouncedQuery",
+      "kind": "variable",
+      "range": [
+        16,
+        16
+      ],
+      "exported": false,
+      "parent": "App"
+    },
+    {
+      "file": "src/api/catalog.js",
+      "name": "CATALOG",
+      "kind": "variable",
+      "range": [
+        1,
+        16
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/api/searchApi.js",
+      "name": "PAGE_SIZE",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/api/searchApi.js",
+      "name": "SORTS",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/api/searchApi.js",
+      "name": "LATENCY_MS",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/api/searchApi.js",
+      "name": "abortError",
+      "kind": "function",
+      "range": [
+        7,
+        9
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/api/searchApi.js",
+      "name": "sortBooks",
+      "kind": "function",
+      "range": [
+        11,
+        16
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/api/searchApi.js",
+      "name": "searchBooks",
+      "kind": "function",
+      "range": [
+        22,
+        49
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/BookDetail.jsx",
+      "name": "THIS_YEAR",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/components/BookDetail.jsx",
+      "name": "BookDetail",
+      "kind": "function",
+      "range": [
+        4,
+        16
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/BookDetail.jsx",
+      "name": "age",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ],
+      "exported": false,
+      "parent": "BookDetail"
+    },
+    {
+      "file": "src/components/Pagination.jsx",
+      "name": "Pagination",
+      "kind": "function",
+      "range": [
+        1,
+        14
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/RecentSearches.jsx",
+      "name": "RecentSearches",
+      "kind": "function",
+      "range": [
+        1,
+        16
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/ResultItem.jsx",
+      "name": "ResultItem",
+      "kind": "function",
+      "range": [
+        5,
+        24
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/ResultList.jsx",
+      "name": "ResultList",
+      "kind": "function",
+      "range": [
+        3,
+        13
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/SearchBox.jsx",
+      "name": "SearchBox",
+      "kind": "function",
+      "range": [
+        1,
+        16
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/SortSelect.jsx",
+      "name": "SortSelect",
+      "kind": "function",
+      "range": [
+        3,
+        16
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/StatusLine.jsx",
+      "name": "StatusLine",
+      "kind": "function",
+      "range": [
+        1,
+        14
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/components/StatusLine.jsx",
+      "name": "message",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ],
+      "exported": false,
+      "parent": "StatusLine"
+    },
+    {
+      "file": "src/hooks/useDebouncedValue.js",
+      "name": "useDebouncedValue",
+      "kind": "function",
+      "range": [
+        4,
+        13
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/hooks/useRecentSearches.js",
+      "name": "LIMIT",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/hooks/useRecentSearches.js",
+      "name": "useRecentSearches",
+      "kind": "function",
+      "range": [
+        6,
+        16
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/hooks/useRecentSearches.js",
+      "name": "remember",
+      "kind": "variable",
+      "range": [
+        9,
+        13
+      ],
+      "exported": false,
+      "parent": "useRecentSearches"
+    },
+    {
+      "file": "src/hooks/useSearch.js",
+      "name": "IDLE",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/hooks/useSearch.js",
+      "name": "useSearch",
+      "kind": "function",
+      "range": [
+        7,
+        30
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/lib/highlight.js",
+      "name": "highlight",
+      "kind": "function",
+      "range": [
+        2,
+        12
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/lib/highlight.js",
+      "name": "needle",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ],
+      "exported": false,
+      "parent": "highlight"
+    },
+    {
+      "file": "src/lib/highlight.js",
+      "name": "at",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ],
+      "exported": false,
+      "parent": "highlight"
+    },
+    {
+      "file": "src/lib/highlight.js",
+      "name": "end",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ],
+      "exported": false,
+      "parent": "highlight"
+    }
+  ]
+}
