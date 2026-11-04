@@ -28,8 +28,8 @@ import { useEffect } from 'react';
 
 export default function App() {
   console.log('1 body');
-  useEffect(() => { console.log('3 effect'); }, []);
-  return <button onClick={() => console.log('4 handler')}>Go</button>;
+  useEffect(() => { console.log('2 effect'); }, []);
+  return <button onClick={() => console.log('3 handler')}>Go</button>;
 }
 `;
 
@@ -61,9 +61,9 @@ export default {
     ),
     explain(
       'Where each piece of code runs',
-      'There are three places. The body runs during rendering, and it must only work out the JSX. A handler such as `onClick` runs later, when the user acts. An effect, from `useEffect`, runs after React has put the result on the screen. In this example, the body prints 1 on mount and the effect prints 3; the handler prints 4 only when you click, after the page has been shown. Knowing which of the three a line belongs to is the first skill of reading React.',
+      'There are three places. The body runs during rendering, and it must only work out the JSX. A handler such as `onClick` runs later, when the user acts. An effect, from `useEffect`, runs after React has put the result on the screen. In this example, the body prints 1 on mount and the effect prints 2; the handler prints 3 only when you click, after the page has been shown. Knowing which of the three a line belongs to is the first skill of reading React.',
       whereRuns,
-      { actions: clicks(1), output: '1 body\n3 effect\n4 handler' },
+      { actions: clicks(1), output: '1 body\n2 effect\n3 handler' },
     ),
     explain(
       'How lessons here work',

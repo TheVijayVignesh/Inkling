@@ -291,7 +291,7 @@ export default function App() {
       spot(
         'f',
         3,
-        'The effect should run once on mount, but it runs after every render. Which line is the cause?',
+        'The effect should run once on mount, but it runs after every render. Which line should change?',
         J`
 import { useState, useEffect } from 'react';
 
@@ -302,7 +302,7 @@ export default function App() {
   return <button onClick={() => setN(n + 1)}>{n}</button>;
 }
 `,
-        [5, 6],
+        [6],
         { line: 6, text: "  useEffect(() => console.log('load'), []);" },
         { actions: clicks(1), output: 'load' },
         ['What happens to a function declared in the body on every render?'],
@@ -436,6 +436,32 @@ useEffect(() => {
             { files: app(`${HE}export default function App() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => { setN((x) => x + 1); setN((x) => x + 1); }}>{n}</button>;\n}`), actions: clicks(1), texts: ['0', '2'] },
           ],
           reasoning: 'react.dev Separating Events from Effects: reactive values read inside an Effect Event are not dependencies; react.dev Removing Effect Dependencies: do not suppress or delete a dependency to silence the linter.',
+        },
+      ),
+      mcq(
+        'g',
+        3,
+        'An interval is started once and adds 1 to the count every 100 ms. What does the page show half a second later?',
+        ['It keeps counting up: 1, 2, 3, 4 ...', '`1`, and it stays there', '`0`, and it stays there', 'It counts up to 5 and stops'],
+        1,
+        ['Which render created the function that the interval calls, and what is `count` in it?'],
+        {
+          checks: [{
+            files: app(J`
+import { useState, useEffect } from 'react';
+
+export default function App() {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setCount(count + 1), 100);
+    return () => clearInterval(id);
+  }, []);
+  return <p>{count}</p>;
+}
+`),
+            actions: [{ wait: 500 }, { wait: 500 }],
+            texts: ['0', '1', '1'],
+          }],
         },
       ),
     ],
@@ -674,6 +700,15 @@ export default function App() {
 `,
         'start a\nstart b\nignored a\napplied b',
         ['The first request was made for the old query. What did the cleanup do to its flag?'],
+      ),
+      mcq(
+        'g',
+        4,
+        'An effect starts `fetch(url, { signal: controller.signal })` and its cleanup calls `controller.abort()`. What happens to the promise of the request that was aborted?',
+        ['It rejects with an `AbortError`, which the code should handle quietly', 'It resolves with `undefined`', 'It stays pending forever', 'It resolves with the previous response'],
+        0,
+        ['Aborting is a way for the request to fail on purpose.'],
+        { checks: [{ files: app("const c = new AbortController();\nconst p = new Promise((_, reject) => c.signal.addEventListener('abort', () => reject(c.signal.reason)));\np.catch((e) => console.log(e.name));\nc.abort();"), output: 'AbortError' }] },
       ),
     ],
   },

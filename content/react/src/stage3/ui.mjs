@@ -69,8 +69,8 @@ export default {
     lookFor: [
       'Run `tests/run.jsx` and read the output. For each line, find the test and the component behind it.',
       'For the controlled and the uncontrolled toggle, say who owns the value and what a click does in each case.',
-      'Think about how a click inside the dialog travels: through the DOM, through the React tree, and which handlers it meets.',
-      'Check each test against what a user would do, and look for a behaviour the tests describe that the component does not have.',
+      'Read the Dialog and note which handlers are attached to which element.',
+      'Read each test and the component behind it, and compare them with what a user would do.',
     ],
   },
   summaryRubric: [

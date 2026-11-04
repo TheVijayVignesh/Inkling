@@ -57,22 +57,20 @@ export default function App() {
       spot(
         'c',
         2,
-        'The compiler reports `\'ref.current\' is possibly \'null\'`. Which line is wrong?',
+        'The compiler reports `\'user\' is possibly \'null\'`. Which line is wrong?',
         J`
-import { useRef } from 'react';
+import { useState } from 'react';
+type User = { name: string };
 
 export default function App() {
-  const ref = useRef<HTMLInputElement>(null);
-  return <>
-    <input ref={ref} />
-    <button onClick={() => ref.current.focus()}>focus</button>
-  </>;
+  const [user, setUser] = useState<User | null>(null);
+  return <button onClick={() => setUser({ name: 'Ada' })}>{user.name}</button>;
 }
 `,
-        [7],
-        { line: 7, text: '    <button onClick={() => ref.current?.focus()}>focus</button>' },
+        [6],
+        { line: 6, text: "  return <button onClick={() => setUser({ name: 'Ada' })}>{user?.name ?? 'nobody'}</button>;" },
         { as: 'App.tsx', types: true },
-        ['When is a DOM ref `null`?'],
+        ['What is the value of `user` before the first click?'],
       ),
       spot(
         'd',
@@ -112,6 +110,36 @@ export default function App() { return <p>{reducer(['a'], { type: 'cleared' }).l
         [0, 1, 2],
         ['Which of these can the compiler show to be wrong without running anything?'],
         { checks: [{ entry: 'App.tsx', files: ts("import { useRef, useState } from 'react';\nfunction B({ label }: { label: string }) { return <b>{label}</b>; }\nexport default function App() {\n  const ref = useRef<HTMLInputElement>(null);\n  const [user] = useState<{ name: string } | null>(null);\n  ref.current.focus();\n  console.log(user.name);\n  return <B label={5} />;\n}"), types: 'TS18047', allowWarnings: true, error: 'Cannot read properties' }] },
+      ),
+      mcq(
+        'g',
+        3,
+        'A `Row` takes the prop `onPick: (id: number) => void`. Which use is a compile error with strict TypeScript?',
+        ['`<Row onPick={(id: number) => console.log(id)} />`', '`<Row onPick={(id: string) => console.log(id)} />`', '`<Row onPick={() => console.log("picked")} />`', '`<Row onPick={console.log} />`'],
+        1,
+        ['A callback must accept what the caller will give it. What does `Row` pass?'],
+        {
+          checks: [
+            ['(id: number) => console.log(id)', true],
+            ['(id: string) => console.log(id)', 'TS2322'],
+            ['() => console.log("picked")', true],
+            ['console.log', true],
+          ].map(([fn, types]) => ({ entry: 'App.tsx', files: ts(`function Row({ onPick }: { onPick: (id: number) => void }) { return <button onClick={() => onPick(7)}>pick</button>; }\nexport default function App() { return <Row onPick={${fn}} />; }`), types })),
+        },
+      ),
+      mcq(
+        'h',
+        4,
+        'A parent passes the setter of `useState(0)` to a child as `onChange`. Which prop type lets the child call both `onChange(5)` and `onChange((c) => c + 1)`?',
+        ['`(n: number) => void`', '`Dispatch<SetStateAction<number>>`', '`() => number`', '`number`'],
+        1,
+        ['The setter accepts a value or an updater function. Which type describes both?'],
+        {
+          checks: [
+            { entry: 'App.tsx', files: ts("import { useState } from 'react';\nfunction Child({ onChange }: { onChange: (n: number) => void }) { return <button onClick={() => onChange((c) => c + 1)}>+</button>; }\nexport default function App() { const [n, setN] = useState(0); return <Child onChange={setN} />; }"), types: 'TS2345' },
+            { entry: 'App.tsx', files: ts("import { useState } from 'react';\nimport type { Dispatch, SetStateAction } from 'react';\nfunction Child({ onChange }: { onChange: Dispatch<SetStateAction<number>> }) { return <button onClick={() => { onChange(5); onChange((c) => c + 1); }}>+</button>; }\nexport default function App() { const [n, setN] = useState(0); return <Child onChange={setN} />; }"), types: true },
+          ],
+        },
       ),
     ],
   },
@@ -419,7 +447,7 @@ export default function App() {
         3,
         'Which statements about reading a React codebase are true? Pick every one.',
         ['`main.jsx` usually creates the root and wraps the app in providers', 'A file named `useX.js` is probably a custom hook', 'State shown by a component always lives in that same component', 'Reading a repo is best done by opening files alphabetically', 'A router decides which component to render for the current address'],
-        [0, 1, 3],
+        [0, 1, 4],
         ['Where can the state of a displayed value live?'],
         { reasoning: 'react.dev Start a New React Project (main.jsx as the entry), Reusing Logic with Custom Hooks (use-prefixed functions are hooks), Sharing State Between Components (state may live in an ancestor and arrive as props); routers map the location to components.' },
       ),
@@ -447,7 +475,7 @@ export default function App() {
       spot(
         'a',
         2,
-        'The log always prints `n is 0`, although the page shows the right count. Which pattern, and which line?',
+        'The log always prints `n is 0`, although the page shows the right count. Which line is wrong?',
         J`
 import { useState, useEffect } from 'react';
 
@@ -469,7 +497,7 @@ export default function App() {
       spot(
         'b',
         2,
-        'Adding an item does nothing on screen. Which pattern, and which line?',
+        'Adding an item does nothing on screen. Which line is wrong?',
         J`
 import { useState } from 'react';
 
@@ -487,7 +515,7 @@ export default function App() {
       spot(
         'c',
         2,
-        'Checked rows jump to the wrong item after the first row is deleted. Which pattern, and which line?',
+        'Checked rows jump to the wrong item after the first row is deleted. Which line is wrong?',
         J`
 import { useState } from 'react';
 
@@ -508,7 +536,7 @@ export default function App() {
       spot(
         'd',
         3,
-        'The effect runs after every render, not only when the query changes. Which pattern, and which line?',
+        'The effect runs after every render, not only when the query changes. Which line is wrong?',
         J`
 import { useState, useEffect } from 'react';
 
@@ -541,6 +569,28 @@ export default function App() {
         [0, 1, 2],
         ['Which pairs would you actually see in a real codebase?'],
         { reasoning: 'Lessons 18 (stale closures), 13 (keys), 20 (races) of this track, each verified by a run; the last pair is not a React-specific pattern.' },
+      ),
+      spot(
+        'g',
+        3,
+        'Opening the panel crashes the page. Which line is wrong?',
+        J`
+import { useState } from 'react';
+
+function Counter({ open }) {
+  const [label] = useState('n');
+  const [n, setN] = open ? useState(0) : [0, null];
+  return open ? <button onClick={() => setN(n + 1)}>{label} {n}</button> : null;
+}
+export default function App() {
+  const [open, setOpen] = useState(false);
+  return <><button onClick={() => setOpen(true)}>open</button><Counter open={open} /></>;
+}
+`,
+        [5],
+        { line: 5, text: '  const [n, setN] = useState(0);' },
+        { actions: [{ click: 'button' }], texts: ['open', 'openn 0'] },
+        ['Does the number of hooks that run stay the same on every render?'],
       ),
     ],
   },

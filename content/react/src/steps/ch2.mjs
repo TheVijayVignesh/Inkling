@@ -107,7 +107,7 @@ export default {
     ),
     explain(
       'Cleanup: undoing what the effect did',
-      'An effect may return a function: the cleanup. React calls it before it runs the effect again with new values, and once more when the component leaves the screen. Here, switching rooms prints "disconnect from general" and then "connect to music": the old connection is closed before the new one opens. Closing the chat prints "disconnect from music". Every subscription, timer or listener an effect starts needs a cleanup that stops it, or the old one keeps running alongside the new one.',
+      'An effect may return a function: the cleanup. React calls it before it runs the effect again with new values, and once more when the component leaves the screen. Here, switching rooms prints "disconnect from general" and then "connect to music": the old connection is closed before the new one opens. Closing the chat prints "disconnect from music". Every subscription, timer or listener an effect starts needs a cleanup that stops it. Order in a tree: effects run children first, then the parent; when a tree is removed, cleanups run parent first, then children.',
       cleanupCode,
       { actions: [{ click: 'button' }, { click: 'button ~ button' }], output: 'connect to general\ndisconnect from general\nconnect to music\ndisconnect from music' },
     ),

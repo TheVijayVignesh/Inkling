@@ -5,7 +5,7 @@ checked when the pack was built; the build fails on any mismatch.
 
 Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, the same transform and React build the learner's browser runs.
 
-260 questions over 43 concepts. mcq correct positions: {"0":20,"1":18,"2":21,"3":20}.
+271 questions over 43 concepts. mcq correct positions: {"0":21,"1":24,"2":21,"3":20}.
 
 | Question | Type | Verified by | Result |
 |---|---|---|---|
@@ -126,6 +126,7 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 | `react-s1-stale-closures-d` | predict_output | execution (React, jsdom) | output matches the run |
 | `react-s1-stale-closures-e` | mcq | execution (React, jsdom) | 1 check(s) pass |
 | `react-s1-stale-closures-f` | multi_select | execution (React, jsdom) + reasoning | 2 check(s) pass |
+| `react-s1-stale-closures-g` | mcq | execution (React, jsdom) | 1 check(s) pass |
 | `react-s1-no-effect-a` | mcq | reasoning | see reasoning |
 | `react-s1-no-effect-b` | predict_output | execution (React, jsdom) | output matches the run |
 | `react-s1-no-effect-c` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
@@ -137,6 +138,7 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 | `react-s1-fetching-d` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 9 fixed = intended |
 | `react-s1-fetching-e` | mcq | reasoning | see reasoning |
 | `react-s1-fetching-f` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-fetching-g` | mcq | execution (React, jsdom) | 1 check(s) pass |
 | `react-s1-refs-a` | mcq | execution (React, jsdom) | 1 check(s) pass |
 | `react-s1-refs-b` | predict_output | execution (React, jsdom) | output matches the run |
 | `react-s1-refs-c` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
@@ -174,7 +176,7 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 | `react-s1-reducers-f` | multi_select | reasoning | see reasoning |
 | `react-s1-custom-hooks-a` | mcq | reasoning | see reasoning |
 | `react-s1-custom-hooks-b` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
-| `react-s1-custom-hooks-c` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 3 fixed = intended |
+| `react-s1-custom-hooks-c` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 2 fixed = intended |
 | `react-s1-custom-hooks-d` | predict_output | execution (React, jsdom) | output matches the run |
 | `react-s1-custom-hooks-e` | mcq | execution (React, jsdom) | 1 check(s) pass |
 | `react-s1-custom-hooks-f` | multi_select | reasoning | see reasoning |
@@ -190,18 +192,23 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 | `react-s1-controlled-inputs-d` | predict_output | execution (React, jsdom) | output matches the run |
 | `react-s1-controlled-inputs-e` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 4 fixed = intended |
 | `react-s1-controlled-inputs-f` | multi_select | execution (React, jsdom) + reasoning | 1 check(s) pass |
+| `react-s1-controlled-inputs-g` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
 | `react-s1-form-actions-a` | mcq | execution (React, jsdom) | 1 check(s) pass |
 | `react-s1-form-actions-b` | fill_blank | execution (React, jsdom) | filled code gives the expected result (+1 alternative answers) |
 | `react-s1-form-actions-c` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 6 fixed = intended |
 | `react-s1-form-actions-d` | mcq | execution (React, jsdom) | 1 check(s) pass |
 | `react-s1-form-actions-e` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
 | `react-s1-form-actions-f` | multi_select | reasoning | see reasoning |
+| `react-s1-form-actions-g` | mcq | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-form-actions-h` | mcq | execution (React, jsdom) | 1 check(s) pass |
 | `react-s1-accessibility-a` | mcq | execution (React, jsdom) + reasoning | 1 check(s) pass |
 | `react-s1-accessibility-b` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
 | `react-s1-accessibility-c` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 4 fixed = intended |
 | `react-s1-accessibility-d` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 4 fixed = intended |
 | `react-s1-accessibility-e` | predict_output | execution (React, jsdom) | output matches the run |
 | `react-s1-accessibility-f` | multi_select | execution (React, jsdom) + reasoning | 1 check(s) pass |
+| `react-s1-accessibility-g` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-accessibility-h` | predict_output | execution (React, jsdom) | output matches the run |
 | `react-s1-memo-a` | mcq | execution (React, jsdom) + reasoning | 1 check(s) pass |
 | `react-s1-memo-b` | predict_output | execution (React, jsdom) | output matches the run |
 | `react-s1-memo-c` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
@@ -230,6 +237,7 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 | `react-s1-error-boundaries-d` | mcq | execution (React, jsdom) | 1 check(s) pass |
 | `react-s1-error-boundaries-e` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 7 fixed = intended |
 | `react-s1-error-boundaries-f` | multi_select | reasoning | see reasoning |
+| `react-s1-error-boundaries-g` | mcq | execution (React, jsdom) | 1 check(s) pass |
 | `react-s1-concurrent-internals-a` | mcq | reasoning | see reasoning |
 | `react-s1-concurrent-internals-b` | predict_output | execution (React, jsdom) | output matches the run |
 | `react-s1-concurrent-internals-c` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
@@ -238,10 +246,12 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 | `react-s1-concurrent-internals-f` | multi_select | reasoning | see reasoning |
 | `react-s1-typescript-a` | mcq | execution (React, jsdom) | 1 check(s) pass |
 | `react-s1-typescript-b` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
-| `react-s1-typescript-c` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 7 fixed = intended |
+| `react-s1-typescript-c` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 6 fixed = intended |
 | `react-s1-typescript-d` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 6 fixed = intended |
 | `react-s1-typescript-e` | mcq | execution (React, jsdom) | 2 check(s) pass |
 | `react-s1-typescript-f` | multi_select | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-typescript-g` | mcq | execution (React, jsdom) | 4 check(s) pass |
+| `react-s1-typescript-h` | mcq | execution (React, jsdom) | 2 check(s) pass |
 | `react-s1-testing-a` | mcq | execution (React, jsdom) + reasoning | 1 check(s) pass |
 | `react-s1-testing-b` | predict_output | execution (React, jsdom) | output matches the run |
 | `react-s1-testing-c` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
@@ -265,6 +275,7 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 | `react-s1-bug-patterns-d` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 6 fixed = intended |
 | `react-s1-bug-patterns-e` | mcq | reasoning | see reasoning |
 | `react-s1-bug-patterns-f` | multi_select | reasoning | see reasoning |
+| `react-s1-bug-patterns-g` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 5 fixed = intended |
 | `react-s1-frontier-a` | mcq | reasoning | see reasoning |
 | `react-s1-frontier-b` | mcq | reasoning | see reasoning |
 | `react-s1-frontier-c` | multi_select | execution (React, jsdom) + reasoning | 1 check(s) pass |

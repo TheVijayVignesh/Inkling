@@ -24,8 +24,8 @@ export default {
     lookFor: [
       'Split the state by owner: what `Checklist` keeps, and what each `ChecklistItem` keeps for itself.',
       'Read the helpers in `checklist.js`. Do any of them change a list in place, or does each return a new one?',
-      'In `Checklist`, find what identifies one rendered row to React, and compare it with what identifies one item in the data.',
-      'Try to change the list (delete, move, filter) while one row is in edit mode, and work out where that row\'s local state ends up.',
+      'In `Checklist`, find how the rows are produced from the list and what each prop of a row is.',
+      'Read what a `ChecklistItem` keeps for itself, and how its parent tells it which item to show.',
     ],
   },
   questions: [

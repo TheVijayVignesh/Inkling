@@ -24,6 +24,19 @@ export default function App() {
 }
 `, ['Both accept it', 'The compiler reports a type error; the page still renders `5`', 'The page crashes'], 1, 'Types exist only for the compiler: the browser never sees them, so the page renders. But TypeScript checks the program before it ships and reports that a number is not a string.', { files: { 'App.tsx': "type Props = { label: string };\n\nfunction Badge({ label }: Props) { return <b>{label}</b>; }\nexport default function App() {\n  return <Badge label={5} />;\n}" }, entry: 'App.tsx', text: '5', types: 'TS2322' }),
     explain(
+      'Reading the syntax',
+      'TypeScript is JavaScript with types written after names. `count: number` says what a variable or parameter holds; `string | null` means "a string or null"; `title?: string` makes a property optional; `type Props = { ... }` names a shape; `useState<User | null>(null)` gives a generic function its type in angle brackets. Types are erased before the code runs, so a type error never stops the page, it stops the build. This lesson only needs these five forms; every example is checked by the real compiler.',
+      J`
+type User = { name: string; age?: number };
+
+const ada: User = { name: 'Ada' };
+let id: string | null = null;
+id = 'u7';
+console.log(ada.name, id);
+`,
+      { output: 'Ada u7' },
+    ),
+    explain(
       'Typing props and children',
       'Describe a component\'s props with a type: `type Props = { title: string; count?: number; children: ReactNode }`. A `?` makes a prop optional. `ReactNode` is the type of anything React can render (elements, strings, numbers, `null`, arrays of them), so it is the right type for `children`. Destructure with the type on the whole object: `function Card({ title, children }: Props)`. The compiler then rejects a missing required prop, a wrong type and an unknown prop at every place the component is used.',
       J`
@@ -168,6 +181,10 @@ console.log(screen.getByRole('button').textContent);
 `,
       { output: 'Clicked 2' },
     ),
+    explain(
+      'In a real test file',
+      'Here the examples print what the queries find. In a project, a test runner such as Vitest or Jest wraps the same calls: `describe("Counter", () => { it("counts clicks", async () => { ... }) })` groups and names tests, and `expect(value).toBe(2)` fails the test when the value differs. The jest-dom add-on gives matchers for the page, such as `expect(button).toBeInTheDocument()` and `toBeDisabled()`. A mock function (`vi.fn()` or `jest.fn()`) records its calls, which is how a test checks that a callback prop such as `onPick` was called with the right argument.',
+    ),
     watch('Render the snippet and read the console: the test script prints what the queries found. Change a query to one that does not match and see the error `getBy` produces.'),
     gotcha(
       'Two classic test mistakes: `getBy` on something that appears later (it throws immediately; use `findBy`), and querying by test id or class name instead of role and name (it passes while the control is unusable for a keyboard, and breaks on harmless renames). The second one hides the accessibility bugs of lesson 31.',
@@ -235,7 +252,7 @@ hydrateRoot(root, <App />);
     ),
     explain(
       'Avoiding mismatches; server components',
-      'Render the same thing first, then change after hydration: keep the browser-only value in state that starts as the server value and update it in an effect (effects do not run on the server). `useId` gives ids that match on both sides. For one text that legitimately differs (a timestamp), `suppressHydrationWarning` on that element silences the warning (one level deep). React Server Components go further: components that run only on the server, marked by the framework, with `"use client"` marking the boundary where components run in the browser; they need a bundler and a server, so this track reads about them and does not run them.',
+      'Render the same thing first, then change after hydration: keep the browser-only value in state that starts as the server value and update it in an effect (effects do not run on the server). `useId` gives ids that match on both sides. For one text that legitimately differs (a timestamp), `suppressHydrationWarning` on that element silences the warning (one level deep). React Server Components go further: components that run only on the server, marked by the framework, with `"use client"` marking the boundary where components run in the browser; they need a bundler and a server, so we read about them only. (Frameworks stream HTML with `renderToPipeableStream`.)',
       J`
 import { useEffect, useState } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -329,7 +346,7 @@ export default function App() {
 `,
       { actions: [{ click: 'a' }], texts: ['aboutHome', 'aboutAbout us'] },
     ),
-    watch('Render the snippet and click the link: the address changes, the router hook notices and a different component is drawn. Read the code as a tiny map: location, subscription, lookup, render.'),
+    watch('Render the snippet and click the button: `items` lives in `App`, `Header` shows its length and `Product` reports the click through `onAdd`. Trace one click as a map: handler, setter, owner of the state, props, header.'),
     gotcha(
       'A route component that stays mounted keeps its state. If `/user/1` and `/user/2` both render the same `User` component at the same position, React reuses the instance and its state (lesson 12), so a form shows the previous user\'s draft. Key the route component by the id, or reset the state when the id changes. When you read a router, look for what identifies each route instance.',
       J`
@@ -389,7 +406,7 @@ export default function App() {
       'Context, hooks and structure',
       'A context value made inline re-renders every consumer (lesson 25). A hook called conditionally ends in "Rendered fewer hooks than expected" (lesson 27). A route reused across ids keeps stale state (lesson 41). An external store read in render misses updates (lesson 37). Learn to match a symptom to one of these: "slow typing" is state too high or an inline context value; "value frozen" is a stale closure; "state jumps to the wrong row" is keys; "works in dev, twice" is Strict Mode finding impurity.',
     ),
-    watch('Render the snippet and click: the effect runs on every render even though nothing it uses changed, the loop pattern in small. Count the console lines before reading the code.'),
+    watch('Render the snippet and click: the first value follows `items` and the second stays on `a`, because the copy was taken once. Name the pattern before reading the code.'),
     gotcha(
       'Do not fix the symptom with a bigger hammer. Wrapping everything in `memo`, adding `setTimeout`, copying state "to be safe" or silencing a lint rule hides the cause and leaves the bug for a later change. Find the pattern, change the one line that is wrong, and check the symptom is gone by the same reproduction.',
       J`

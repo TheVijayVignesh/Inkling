@@ -38,9 +38,9 @@ export default {
     lookFor: [
       'Draw the state: which object holds a card, which holds the order, and where the filter lives. Then list which values on screen are derived from it.',
       'Follow one button press from a `Card` to the screen, naming each file the data passes through and what each one does with it.',
-      'Find every place that asks whether a column may take another card, and what each caller does with the answer.',
+      'Find where the column limit is read, and what each caller does with the answer.',
       'Check which components read state, which only dispatch, and what changes for each when a card moves.',
-      'For each rule in the reducer, think of a legal action it should allow, and check that the code does.',
+      'For each rule in the reducer, read which actions it applies to.',
     ],
   },
   summaryRubric: [
@@ -51,7 +51,7 @@ export default {
   ],
   questions: [
     q('q1', 'ordered_trace', ['react-reducers', 'react-context', 'react-events'],
-      'The learner presses the move-right button on a card of the Doing column. List the files whose code first runs because of that press, in order: where the press is handled, where the action object is made, where the new state is computed, where the limit rule is read and where a column is drawn again.',
+      'The learner presses the move-right button on a card of the Doing column. List the files whose code first runs because of that press, in order: where the press is handled, where the action object is made, where the provider renders again and hands the action to the reducer, where the new state is computed, where the limit rule is read and where a column is drawn again.',
       'src/components/Card.jsx', 3,
       { steps: [{ file: 'src/components/Card.jsx' }, { file: 'src/state/actions.js' }, { file: 'src/state/BoardContext.jsx' }, { file: 'src/state/boardReducer.js' }, { file: 'src/state/selectors.js' }, { file: 'src/components/Column.jsx' }] },
       {

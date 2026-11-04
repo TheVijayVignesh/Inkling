@@ -26,7 +26,7 @@ export default {
     lookFor: [
       'Which values are stored in the reducer state and which are worked out in `Cart` on every render.',
       'For each action, decide whether it builds new objects and arrays or changes existing ones. Note what `commit` keeps in the history.',
-      'Follow one Undo: which array does it put back, and has anything touched the objects inside it since?',
+      'Follow one quantity change and one Undo through the reducer, from the action to the new state.',
       'Read `shippingFor` and `itemCount` and work out what they return for an empty cart and for exactly 50.00.',
     ],
   },
@@ -68,7 +68,7 @@ export default {
         ],
       }),
     q('q3', 'click_line', ['react-state-objects', 'react-reducers', 'react-purity-strict'],
-      'The learner raises the quantity of Green tea twice and presses Undo. The quantity does not go back down. Click the line in the reducer file that lets the history change after it was saved.',
+      'The learner raises the quantity of Green tea twice and presses Undo. The quantity does not go back down. Click the line in the reducer file that is responsible.',
       'src/Cart.jsx', 4, { file: 'src/cartReducer.js', range: [19, 19] },
       {
         fix: { file: 'src/cartReducer.js', line: 19, text: '      line = { ...line, qty: line.qty + delta };' },

@@ -63,7 +63,7 @@ export default {
     lessons: ['react-form-actions', 'react-controlled-inputs', 'react-accessibility', 'react-lifting-state', 'react-state-structure', 'react-effects'],
     lookFor: [
       'Follow the values of one step: where they are read from the form, where they are validated, and where they are kept when the step is left.',
-      'For each input of a step, check what it shows after a failed submit and what it shows when the step is shown again after Back.',
+      'For each input of a step, read how its value is set and where it is read.',
       'Find out where state is kept by the wizard and where by each step, and what happens to the step\'s state when the step is replaced.',
       'Read `SubmitButton` and find where the form it reads from is rendered.',
     ],

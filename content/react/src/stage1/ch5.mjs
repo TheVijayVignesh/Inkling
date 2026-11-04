@@ -531,6 +531,34 @@ export default function Save() {
         ['What does a boundary see: rendering, or everything?'],
         { reasoning: 'react.dev Component reference, "Catching rendering errors with an error boundary": only class components can be boundaries; they catch errors during rendering below them, not in event handlers, async code, SSR or themselves; a changed key remounts a component (Preserving and Resetting State).' },
       ),
+      mcq(
+        'g',
+        3,
+        'A boundary catches an error from a child that threw while rendering. Which of the two root options of `createRoot` receives that error?',
+        ['`onUncaughtError`', '`onCaughtError`', 'Both of them, one after the other', 'Neither: only the boundary sees it'],
+        1,
+        ['The word in the name says whether something caught it.'],
+        {
+          checks: [{
+            files: app(J`
+import { Component } from 'react';
+import { createRoot } from 'react-dom/client';
+
+class Guard extends Component {
+  state = { bad: false };
+  static getDerivedStateFromError() { return { bad: true }; }
+  render() { return this.state.bad ? <p>fallback</p> : this.props.children; }
+}
+function Boom() { throw new Error('boom'); }
+createRoot(document.getElementById('root'), {
+  onCaughtError: (e) => console.log('caught', e.message),
+  onUncaughtError: (e) => console.log('uncaught', e.message),
+}).render(<Guard><Boom /></Guard>);
+`),
+            output: 'caught boom',
+          }],
+        },
+      ),
     ],
   },
 

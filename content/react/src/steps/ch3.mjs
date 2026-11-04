@@ -225,7 +225,7 @@ export default function App() { return <Provider><Consumer /></Provider>; }
 `, ['No: the theme did not change', 'Yes: the value is a new object', 'It prints twice more'], 1, 'The provider rendered, so `{ theme: "dark" }` is a new object, and React compares context values with `Object.is`. A new object means the value changed, so every consumer re-renders, even though what is inside is the same.', { actions: clicks(1), output: 'consumer dark\nconsumer dark' }),
     explain(
       'A new value re-renders every consumer',
-      'When a provider\'s value changes, React re-renders every component that reads that context, wherever it is in the tree. Value changes are detected with `Object.is`. An object or array written inline in the provider (`value={{ theme }}`) is new on every render of the provider, so every render of the provider re-renders all its consumers, whether or not the contents changed. That is the cost of context: it is cheap for a small tree and for values that rarely change.',
+      'When a provider\'s value changes, React re-renders every component that reads that context, wherever it is in the tree. Value changes are detected with `Object.is`. An object or array written inline in the provider (`value={{ theme }}`) is new on every render of the provider, so every render of the provider re-renders all its consumers, whether or not the contents changed. That is the cost of context: cheap for a small tree and for values that rarely change. There are no selectors: a consumer cannot subscribe to one field, and `memo` does not stop a context update.',
     ),
     explain(
       'Keep the value stable with useMemo',
@@ -460,7 +460,7 @@ export default function App() {
     ),
     explain(
       'A hook can use effects',
-      'The most useful hooks wrap a subscription or timer together with its cleanup, so no component repeats it. The effect and its cleanup live in the hook, and the component reads `useOnEvent(\'ping\', handler)` as one line. A hook may take arguments (the event name) and return values or functions. Pass the dependencies the effect really uses, as in any effect.',
+      'The most useful hooks wrap a subscription or timer together with its cleanup, so no component repeats it. The effect and its cleanup live in the hook, and the component reads `useOnEvent(\'ping\', handler)` as one line. A hook may take arguments (the event name) and return values or functions. Pass the dependencies the effect really uses, as in any effect. (An inline handler is new on every render, so this hook re-subscribes each time; a stable handler or `useEffectEvent` avoids that.)',
       J`
 import { useEffect } from 'react';
 
@@ -589,7 +589,7 @@ export default function App() {
 `,
       { actions: clicks(1), output: 'modal clicked' },
     ),
-    watch('Render the snippet: the modal button is drawn at the end of `document.body`, outside the preview\'s root element, yet its click is handled by React. Remove the `stopPropagation` call in the Experiment console and click again.'),
+    watch('Render the snippet: `Card` draws its `title` prop, its `children` and a `footer` that the caller passes as a whole element. In the Experiment console pass a different element as `footer`, or add a second slot prop, and render again.'),
     gotcha(
       'A click inside a portal reaches the React parents, which surprises code that assumed the DOM tree: a "click outside to close" handler, or a row that opens on click, fires for clicks in the modal. Stop propagation at the portal\'s root, or check `event.target` against the node you care about. The same bubbling rule applies to focus and keyboard events.',
       J`

@@ -25,7 +25,7 @@ export default {
     lessons: ['react-state-snapshot', 'react-effects', 'react-effect-cleanup', 'react-stale-closures', 'react-custom-hooks'],
     lookFor: [
       'Which pieces of state `Pomodoro` keeps, and which of them the tick callback reads.',
-      'When the effect inside `useInterval` runs, what its dependency array says, and which render each tick calls the callback from.',
+      'Read `useInterval`: what it sets up, when it sets it up again, and what each tick calls.',
       'Follow Skip, Pause and a finished phase through `enterPhase`. Note what each leaves in `running`.',
       'Work out what `nextPhase` and `SessionDots` do when zero sessions are done.',
     ],
@@ -60,7 +60,7 @@ export default {
       },
       { hints: ['Each press of Start begins a new interval. Ask which render its callback comes from.'] }),
     q('q3', 'click_line', ['react-effects', 'react-stale-closures', 'react-custom-hooks'],
-      'The clock starts, drops by one second, and then stays there while the Pause button stays on screen. Click the line that makes the tick keep calling an outdated callback.',
+      'The clock starts, drops by one second, and then stays there while the Pause button stays on screen. Click the line, in either file, that is responsible.',
       'src/Pomodoro.jsx', 3, { file: 'src/useInterval.js', range: [10, 12] },
       {
         fix: { file: 'src/useInterval.js', line: 12, text: '  }, [callback, delay]);' },
@@ -102,7 +102,7 @@ export default {
         ],
       }),
     freeText('q5', 'explain-file', ['react-stale-closures', 'react-effects', 'react-custom-hooks'],
-      'Explain how one second passes in this app, from the learner pressing Start to the new clock on screen. Say which render the callback passed to useInterval comes from and what that means for the second tick and every tick after it.',
+      'Explain how one second passes in this app, from the learner pressing Start to the new clock on screen, and what the second tick and every tick after it do.',
       'src/Pomodoro.jsx', 5,
       [
         { id: 'start', point: 'Explains that Start sets running, so the delay changes from null to tickMs and the hook sets up one interval.', weight: 1 },

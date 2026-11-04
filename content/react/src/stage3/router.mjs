@@ -38,7 +38,7 @@ export default {
     lessons: ['react-error-boundaries', 'react-suspense', 'react-reducers', 'react-context', 'react-reconciliation', 'react-project-structure'],
     lookFor: [
       'Follow a click on a link: which handler runs, what the reducer stores, and which components render again because of it.',
-      'Read `Routes` and decide what React compares between two renders: the page component, the boundary and their keys.',
+      'Read `Routes` and list what it renders for one route and how.',
       'List what an error boundary catches and what it keeps between renders, and what can reset it.',
       'Trace one path (`/projects/2`, `/projects?archived=1`, `/nope`) through `parseUrl`, `matchPath` and the route table.',
     ],
@@ -68,7 +68,7 @@ export default {
         },
       }),
     q('q2', 'click_line', ['react-reconciliation', 'react-error-boundaries', 'react-keys-deep'],
-      'The learner goes to a project number that does not exist and sees the error message. They then click the quick link to the first project, but the error message stays on screen. Click the line that lets the boundary keep its error across that navigation.',
+      'The learner goes to a project number that does not exist and sees the error message. They then click the quick link to the first project, but the error message stays on screen. Click the line responsible for that.',
       'src/router/ErrorBoundary.jsx', 4, { file: 'src/router/Routes.jsx', range: [22, 22] },
       {
         fix: { file: 'src/router/Routes.jsx', line: 22, text: '        <ErrorBoundary key={location.pathname}>' },

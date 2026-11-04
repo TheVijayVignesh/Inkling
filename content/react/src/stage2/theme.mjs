@@ -31,7 +31,7 @@ export default {
     lookFor: [
       'List what makes `PreferencesProvider` render, and note which of those causes change `prefs`.',
       'Decide which components render again when the provider renders and why a component that reads no context may not.',
-      'Look at how `value` is built and compare when its identity changes with when its contents change.',
+      'Look at how `value` is built and what each render of the provider hands to its consumers.',
       'Read the log lines in the console while you press each button, and match every batch of lines to one cause.',
     ],
   },
@@ -55,7 +55,7 @@ export default {
       'src/PreferencesContext.jsx', 3, { accept: ['16'], match: 'number' },
       { checks: [{ files: FAST, entry: '__check__.jsx', actions: [THEME], output: `${MOUNT}\n${ROUND}\n${ROUND}` }] }),
     q('q3', 'click_line', ['react-context-performance', 'react-context'],
-      'When the saved notice disappears, the header, the sidebar and the articles render again although no setting changed. Click the line that gives every consumer a new context value in that case.',
+      'When the saved notice disappears, the header, the sidebar and the articles render again although no setting changed. Click the line that makes them all render again.',
       'src/Sidebar.jsx', 3, { file: 'src/PreferencesContext.jsx', range: [29, 29] },
       {
         fix: { file: 'src/PreferencesContext.jsx', line: 29, text: '  const value = useMemo(() => ({ prefs, update }), [prefs, update]);' },

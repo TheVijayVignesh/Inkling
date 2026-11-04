@@ -25,7 +25,7 @@ export default {
     ],
     lessons: ['react-effects', 'react-effect-cleanup', 'react-effect-deps', 'react-fetching', 'react-custom-hooks', 'react-state-snapshot'],
     lookFor: [
-      'For each hook, list what its effect depends on and what in the component could make that value different from one render to the next.',
+      'For each hook, list what its effect depends on.',
       'Follow one response back to the screen: what `useOutlook` stores, which renders follow, and whether the effect runs again.',
       'What the `ignore` flag and the returned cleanup function are for.',
       'Read the API file for what each call can reject with, and where each panel shows that failure.',
@@ -44,7 +44,7 @@ export default {
       'src/units.js', 3, { accept: ['39°F', '39'], match: 'text' },
       { checks: [{ entry: 'src/main.jsx', actions: [F, city('Oslo')], text: `${HEAD}Oslo now39°FRain, 88% humidityCold${LIMIT}` }] }),
     q('q3', 'click_line', ['react-effect-deps', 'react-effects', 'react-fetching'],
-      'On load, the panel with the next three days ends on an error about too many requests, although the page needed only one request for it. Click the line in that panel\'s component that gives its effect a new dependency on every render.',
+      'On load, the panel with the next three days ends on an error about too many requests, although the page needed only one request for it. Click the line in that panel\'s component that is responsible for the extra requests.',
       'src/hooks.js', 4, { file: 'src/Outlook.jsx', range: [6, 6] },
       {
         fix: { file: 'src/Outlook.jsx', line: 6, text: '  const options = useMemo(() => ({ days }), [days]);' },

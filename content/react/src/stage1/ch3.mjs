@@ -539,17 +539,16 @@ export default function App() {
         'Clicking the button never changes the label. Which line is wrong?',
         J`
 import { useState } from 'react';
-let on = false;
-function useToggle() { return [on, () => { on = !on; }]; }
+function useToggle() { let on = false; return [on, () => { on = !on; }]; }
 export default function App() {
   const [open, toggle] = useToggle();
   return <button onClick={toggle}>{open ? 'open' : 'closed'}</button>;
 }
 `,
-        [2, 3],
-        { line: 3, text: 'function useToggle() { const [v, setV] = useState(false); return [v, () => setV(!v)]; }' },
+        [2],
+        { line: 2, text: 'function useToggle() { const [v, setV] = useState(false); return [v, () => setV(!v)]; }' },
         { actions: clicks(1), texts: ['closed', 'open'] },
-        ['Does React know when the variable changes?'],
+        ['Does React know when the variable changes, and does it survive the next render?'],
       ),
       po(
         'd',

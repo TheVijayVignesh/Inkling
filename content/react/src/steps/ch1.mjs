@@ -78,7 +78,7 @@ export default function App() {
     ),
     explain(
       'Commit: only the differences reach the page',
-      'After render, React compares the new JSX with the previous JSX and changes only the DOM nodes whose output differs. The heading and the input below are the same in both renders, so React keeps the same DOM elements: the typed text stays, and `heading` is still the same node. Only the button\'s text changes. In the example, type in the input and click twice: the second click logs that nothing was recreated, because by then a render has happened.',
+      'After render, React compares the new JSX with the previous JSX and changes only the DOM nodes whose output differs. The heading and the input below are the same in both renders, so React keeps the same DOM elements: the typed text stays, and `heading` is still the same node. Only the button\'s text changes. In the example, type in the input and click: the log says the heading is the same node and the typed text is still there, although a render has happened since the first click.',
       J`
 import { useState } from 'react';
 let heading;
@@ -220,7 +220,7 @@ export default function App() {
 `, ['Ada is 31', 'Ada is 30', 'An error'], 1, 'The object was changed in place and the same object was passed back. React compares old and new state with `Object.is`: same object, nothing changed, so it does not render again. The screen stays on 30.', { actions: clicks(1), texts: ['Ada is 30', 'Ada is 30'] }),
     explain(
       'State is replaced, not edited',
-      'React decides whether state changed by comparing the new value with the old one using `Object.is` (JavaScript: reference equality for objects). A new object is a change; the same object, even with different contents, is not. So treat state objects and arrays as read-only: to change one, build a copy with the change and give React the copy. Numbers and strings are already replaced when you set them. The example logs how many renders happen: the in-place edit does not trigger one.',
+      'React decides whether state changed by comparing the new value with the old one using `Object.is` (JavaScript: reference equality for objects). A new object is a change; the same object, even with different contents, is not. So treat state objects and arrays as read-only: to change one, build a copy with the change and give React the copy. Numbers and strings are already replaced when you set them. The example logs how many renders happen: the in-place edit does not trigger one. (After an earlier change React may call the component once more before it gives up, but it does not render the children or touch the page.)',
       J`
 import { useState } from 'react';
 
@@ -517,7 +517,7 @@ export default function App() {
     ),
     explain(
       'Use a stable id from the data',
-      'The right key belongs to the item and never changes: a database id, a slug, a unique name. Then deleting A removes A\'s instance, and B keeps its own state, as the example shows. If the data has no id, create one when the item is created (in the handler that adds it, not in render) and store it with the item. A key made from the index and the name still breaks on reordering. Keys only need to be unique among siblings: two lists can use the same ids.',
+      'The right key belongs to the item and never changes: a database id, a slug, a unique name. Then deleting A removes A\'s instance, and B keeps its own state, as the example shows. If the data has no id, create one when the item is created (in the handler that adds it, not in render) and store it with the item. A key made from the index and the name changes whenever the item moves, so the row is rebuilt and its state lost. Keys only need to be unique among siblings: two lists can use the same ids.',
       J`
 import { useState } from 'react';
 

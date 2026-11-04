@@ -50,7 +50,7 @@ export default {
       'List the pieces of state in `App`, then say which of them each hook reads and what it does when one changes.',
       'Follow one keystroke: which value changes immediately, which one changes later, and which effect depends on each.',
       'In `useSearch`, find where an old search is stopped and what happens to its promise.',
-      'Read the dependencies of each effect and ask when they are reset or kept: what should happen to the page when the query changes?',
+      'Read the dependencies of each effect, and what each piece of state is reset by.',
     ],
   },
   summaryRubric: [
@@ -79,7 +79,7 @@ export default {
         },
       }),
     q('q2', 'click_line', ['react-state-structure', 'react-lifting-state', 'react-events'],
-      'The learner searches for "the", goes to page 2, and then types "binti", which matches a single book. The page says that no book matches, although one does. Click the line that connects the search box to the state in a way that leaves the page number behind.',
+      'The learner searches for "the", goes to page 2, and then types "binti", which matches a single book. The page says that no book matches, although one does. Click the line that is responsible.',
       'src/hooks/useSearch.js', 4, { file: 'src/App.jsx', range: [27, 27] },
       {
         fix: { file: 'src/App.jsx', line: 27, text: '      <SearchBox value={query} onChange={(value) => { setQuery(value); setPage(1); }} />' },

@@ -42,7 +42,7 @@ export default function App() {
     ),
     explain(
       'Checkboxes, selects and text areas',
-      'The same idea fits every control, with a different property. A checkbox is controlled by `checked` and read with `e.target.checked` (a boolean). A `<select>` takes `value` on the `<select>` itself, not `selected` on each option, and gives the chosen option\'s value. A `<textarea>` takes `value` like an input, not children. In each case the handler stores the control\'s new value in state. One state value per control, or one object with a copy per change.',
+      'The same idea fits every control, with a different property. A checkbox is controlled by `checked` and read with `e.target.checked` (a boolean). A `<select>` takes `value` on the `<select>` itself, not `selected` on each option, and gives the chosen option\'s value. A `<textarea>` takes `value` like an input, not children. In each case the handler stores the control\'s new value in state. One state value per control, or one object and one handler that sets `[e.target.name]: e.target.value`, with a `name` on every field.',
       J`
 import { useState } from 'react';
 
@@ -201,7 +201,7 @@ console.log(screen.queryAllByRole('button').length);
 `, ['2', '1', '0'], 1, 'Only the real `<button>` has the role button. A `div` with a click handler has no role, so screen readers, keyboard users and test queries by role cannot find it. (This lesson uses the Testing Library to ask what the page looks like to assistive technology.)', { output: '1' }),
     explain(
       'Use the element that means it',
-      'HTML already has elements that carry meaning, a role, keyboard behaviour and focus: `<button>` (focus, Enter and Space), `<a href>` (links), `<input>` with `<label>`, headings `<h1>`-`<h6>`, `<ul>`/`<li>`, `<nav>`, `<main>`, `<form>`. Use them and you get accessibility for free; replace them with `div`s and you must rebuild everything by hand. Assistive technology builds its own tree from these roles, and the Testing Library finds elements by the same roles, which makes `getByRole` a good test of real accessibility.',
+      'HTML already has elements that carry meaning, a role, keyboard behaviour and focus: `<button>` (focus, Enter and Space), `<a href>` (links), `<input>` with `<label>`, headings `<h1>`-`<h6>`, `<ul>`/`<li>`, `<nav>`, `<main>`, `<form>`. Use them and you get accessibility for free; replace them with `div`s and you must rebuild everything by hand. Assistive technology builds its own tree from these roles, and the Testing Library finds elements by the same roles, which makes `getByRole` a good test of real accessibility. (`getBy` returns the element or throws, `queryBy` returns `null`, `getAllBy` an array; Chapter 6 covers them.)',
       J`
 import { render, screen } from '@testing-library/react';
 
@@ -233,7 +233,7 @@ console.log(screen.getByLabelText('Name').tagName, screen.getByLabelText('Email'
     ),
     explain(
       'ARIA, focus and the keyboard',
-      'ARIA attributes add meaning that HTML alone lacks: `aria-label` gives a name, `aria-expanded` says whether a menu is open, `role` overrides the meaning. They keep their hyphenated names in JSX, and a boolean value is written as a string state (`aria-expanded={open}` renders "true"/"false"). ARIA changes what is announced, not what works: a custom control still needs `tabIndex={0}`, a key handler for Enter and Space, and focus moved on purpose (a ref and `focus()`) when a dialog opens. Start from the real element and you rarely need ARIA.',
+      'ARIA attributes add meaning that HTML alone lacks: `aria-label` gives a name, `aria-expanded` says whether a menu is open, `role` overrides the meaning. They keep their hyphenated names in JSX, and a boolean state is fine as a value (`aria-expanded={open}` renders "true" or "false"). ARIA changes what is announced, not what works: a custom control still needs `tabIndex={0}`, a key handler for Enter and Space, and focus moved on purpose (a ref and `focus()`) when a dialog opens. Start from the real element and you rarely need ARIA.',
       J`
 import { useState } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';

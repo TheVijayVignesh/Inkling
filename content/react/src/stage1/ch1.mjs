@@ -513,7 +513,7 @@ export default function App() {
   return <><button onClick={add}>add</button><button onClick={remove}>remove</button><p>{count} items</p></>;
 }
 `,
-        [5, 8],
+        [7, 8],
         { line: 8, text: '  return <><button onClick={add}>add</button><button onClick={remove}>remove</button><p>{items.length} items</p></>;' },
         { actions: [{ click: 'button' }, { click: 'button ~ button' }], texts: ['addremove2 items', 'addremove3 items', 'addremove2 items'] },
         ['How many places must change whenever the list changes?'],
@@ -551,7 +551,7 @@ export default function App() {
   return <><button onClick={start}>Start</button><button onClick={finish}>Finish</button><p>{loading && 'Loading...'}{done && 'Done'}</p></>;
 }
 `,
-        [7],
+        [7, 8],
         { line: 7, text: '  const finish = () => { setLoading(false); setDone(true); };' },
         { actions: [{ click: 'button' }, { click: 'button ~ button' }], texts: ['StartFinish', 'StartFinishLoading...', 'StartFinishDone'] },
         ['Which combinations of the two booleans are meaningful?'],
@@ -802,7 +802,7 @@ export default function App() {
       spot(
         'f',
         3,
-        'Typing in the counter, then clicking `tick`, resets the counter. Which line is wrong?',
+        'Clicking the counter, then clicking `tick`, resets the counter to 0. Which line is wrong?',
         J`
 import { useState } from 'react';
 
@@ -907,7 +907,7 @@ export default function App() {
       spot(
         'c',
         2,
-        'Under Strict Mode the two items are numbered #2 and #3, but they should be #0 and #1. Which line is wrong?',
+        'Under Strict Mode the two items are numbered #1 and #3, but they should be #0 and #1. Which line is wrong?',
         J`
 import { StrictMode } from 'react';
 

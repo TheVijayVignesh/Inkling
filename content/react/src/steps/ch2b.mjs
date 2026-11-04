@@ -33,7 +33,7 @@ export default function App() {
 `, ['pinged', 'Nothing: the component is gone', 'An error'], 0, 'The listener is on `window`, not on the component, so it outlives it. Removing the component from the screen does not remove what the effect started. This leftover is a leak, and it is what a cleanup function is for.', { actions: clicks(1).concat([{ click: 'button ~ button' }]), output: 'pinged' }),
     explain(
       'Undo in the cleanup',
-      'An effect starts something outside React: a listener, a timer, a connection. If the component then leaves the screen, or the effect runs again with new values, the old one must be stopped, or it keeps working for a component that is gone. The effect returns a cleanup function that does the reverse. To remove a listener you must pass the same function you added: keep it in a variable. Here, after the component is hidden, ping prints nothing.',
+      'An effect starts something outside React: a listener, a timer, a connection. If the component then leaves the screen, or the effect runs again with new values, the old one must be stopped, or it keeps working for a component that is gone. The effect returns a cleanup function that does the reverse. To remove a listener you must pass the same function you added: keep it in a variable. Here, after the component is hidden, ping prints nothing. When a whole tree is removed, cleanups run parent first, then children.',
       J`
 import { useState, useEffect } from 'react';
 
@@ -463,6 +463,29 @@ export default function App() {
 `,
       { actions: clicks(1), texts: ['type:', 'typeab: results for ab'] },
     ),
+    explain(
+      'Cancel the request with an AbortController',
+      'The flag throws a stale answer away; an `AbortController` stops the work itself. Create one in the effect, give its `signal` to the request, and call `controller.abort()` in the cleanup. A real `fetch(url, { signal })` then rejects with an `AbortError`, which is not a failure to show the user: handle it quietly. The fake request below listens to the signal, so the slow answer for "a" never arrives.',
+      J`
+import { useState, useEffect } from 'react';
+const load = (q, signal) => new Promise((ok, fail) => {
+  const t = setTimeout(() => ok('results for ' + q), q === 'a' ? 150 : 30);
+  signal.onabort = () => { clearTimeout(t); fail(new Error('aborted')); };
+});
+export default function App() {
+  const [q, setQ] = useState('');
+  const [result, setResult] = useState('');
+  useEffect(() => {
+    if (!q) return;
+    const controller = new AbortController();
+    load(q, controller.signal).then(setResult, () => {});
+    return () => controller.abort();
+  }, [q]);
+  return <><button onClick={() => { setQ('a'); setTimeout(() => setQ('ab'), 10); }}>type</button><p>{q}: {result}</p></>;
+}
+`,
+      { actions: clicks(1), texts: ['type:', 'typeab: results for ab'] },
+    ),
     watch('Render the snippet and click "type": the answer for "a" arrives after the one for "ab", and the flag throws it away. Remove `if (!ignore)` in the Experiment console and render again to see the race.'),
     gotcha(
       'The flag only helps if the cleanup really sets it. A cleanup that sets `ignore = false` (or one that was never written) leaves the race in place, and the bug appears only on a slow network: the page works in every test and fails in use. Look for two things in a fetching effect: a cleanup, and a check on the result.',
@@ -645,7 +668,7 @@ export default function App() {
     ),
     watch('Render the snippet: the console shows the render, the layout effect and the effect for each commit. The layout effect that sets state causes a second render, and both happen before the browser paints (React runs the pending effect first, then renders again).'),
     gotcha(
-      'Do not reach for `useLayoutEffect` as a faster `useEffect`. It blocks painting, and most effects (fetching, subscriptions, logging) do not need to finish before paint. Use it only to measure and fix up the layout before the user sees it. Also, it does not run on the server: server rendering warns about it, so a component that must also render there needs a different approach.',
+      'Do not reach for `useLayoutEffect` as a faster `useEffect`. It blocks painting, and most effects (fetching, subscriptions, logging) do not need to finish before paint. Use it only to measure and fix up the layout before the user sees it. Also, effects never run on the server, so a layout effect does nothing during server rendering (React 19 no longer warns about it, but the first HTML is built without it).',
       J`
 import { useEffect, useLayoutEffect } from 'react';
 

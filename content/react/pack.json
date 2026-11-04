@@ -1050,7 +1050,7 @@
         {
           "kind": "explain",
           "title": "Commit: only the differences reach the page",
-          "text": "After render, React compares the new JSX with the previous JSX and changes only the DOM nodes whose output differs. The heading and the input below are the same in both renders, so React keeps the same DOM elements: the typed text stays, and `heading` is still the same node. Only the button's text changes. In the example, type in the input and click twice: the second click logs that nothing was recreated, because by then a render has happened.",
+          "text": "After render, React compares the new JSX with the previous JSX and changes only the DOM nodes whose output differs. The heading and the input below are the same in both renders, so React keeps the same DOM elements: the typed text stays, and `heading` is still the same node. Only the button's text changes. In the example, type in the input and click: the log says the heading is the same node and the typed text is still there, although a render has happened since the first click.",
           "code": "import { useState } from 'react';\nlet heading;\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  function handleClick() {\n    heading ??= document.querySelector('h1');\n    console.log('same h1:', heading === document.querySelector('h1'), 'typed:', document.querySelector('input').value);\n    setN(n + 1);\n  }\n  return <><h1>Title</h1><input /><button onClick={handleClick}>Clicked {n}</button></>;\n}"
         },
         {
@@ -1198,7 +1198,7 @@
         {
           "kind": "explain",
           "title": "State is replaced, not edited",
-          "text": "React decides whether state changed by comparing the new value with the old one using `Object.is` (JavaScript: reference equality for objects). A new object is a change; the same object, even with different contents, is not. So treat state objects and arrays as read-only: to change one, build a copy with the change and give React the copy. Numbers and strings are already replaced when you set them. The example logs how many renders happen: the in-place edit does not trigger one.",
+          "text": "React decides whether state changed by comparing the new value with the old one using `Object.is` (JavaScript: reference equality for objects). A new object is a change; the same object, even with different contents, is not. So treat state objects and arrays as read-only: to change one, build a copy with the change and give React the copy. Numbers and strings are already replaced when you set them. The example logs how many renders happen: the in-place edit does not trigger one. (After an earlier change React may call the component once more before it gives up, but it does not render the children or touch the page.)",
           "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [user, setUser] = useState({ age: 30 });\n  console.log('render', user.age);\n  return <>\n    <button onClick={() => { user.age = 99; setUser(user); }}>mutate</button>\n    <button onClick={() => setUser({ ...user, age: 31 })}>replace</button>\n  </>;\n}"
         },
         {
@@ -1444,7 +1444,7 @@
         {
           "kind": "explain",
           "title": "Use a stable id from the data",
-          "text": "The right key belongs to the item and never changes: a database id, a slug, a unique name. Then deleting A removes A's instance, and B keeps its own state, as the example shows. If the data has no id, create one when the item is created (in the handler that adds it, not in render) and store it with the item. A key made from the index and the name still breaks on reordering. Keys only need to be unique among siblings: two lists can use the same ids.",
+          "text": "The right key belongs to the item and never changes: a database id, a slug, a unique name. Then deleting A removes A's instance, and B keeps its own state, as the example shows. If the data has no id, create one when the item is created (in the handler that adds it, not in render) and store it with the item. A key made from the index and the name changes whenever the item moves, so the row is rebuilt and its state lost. Keys only need to be unique among siblings: two lists can use the same ids.",
           "code": "import { useState } from 'react';\n\nlet nextId = 3;\nexport default function App() {\n  const [tags, setTags] = useState([{ id: 1, text: 'red' }, { id: 2, text: 'blue' }]);\n  function add() {\n    const id = nextId++;\n    setTags([...tags, { id, text: 'new' + id }]);\n  }\n  return <>\n    <button onClick={add}>add</button>\n    <ul>{tags.map((t) => <li key={t.id}>{t.id}:{t.text}</li>)}</ul>\n  </>;\n}"
         },
         {
@@ -1609,7 +1609,7 @@
         {
           "kind": "explain",
           "title": "Cleanup: undoing what the effect did",
-          "text": "An effect may return a function: the cleanup. React calls it before it runs the effect again with new values, and once more when the component leaves the screen. Here, switching rooms prints \"disconnect from general\" and then \"connect to music\": the old connection is closed before the new one opens. Closing the chat prints \"disconnect from music\". Every subscription, timer or listener an effect starts needs a cleanup that stops it, or the old one keeps running alongside the new one.",
+          "text": "An effect may return a function: the cleanup. React calls it before it runs the effect again with new values, and once more when the component leaves the screen. Here, switching rooms prints \"disconnect from general\" and then \"connect to music\": the old connection is closed before the new one opens. Closing the chat prints \"disconnect from music\". Every subscription, timer or listener an effect starts needs a cleanup that stops it. Order in a tree: effects run children first, then the parent; when a tree is removed, cleanups run parent first, then children.",
           "code": "import { useState, useEffect } from 'react';\nfunction Chat({ room }) {\n  useEffect(() => {\n    console.log('connect to', room);\n    return () => console.log('disconnect from', room);\n  }, [room]);\n  return <p>Room: {room}</p>;\n}\nexport default function App() {\n  const [room, setRoom] = useState('general');\n  const [open, setOpen] = useState(true);\n  return <>\n    <button onClick={() => setRoom('music')}>Switch</button> <button onClick={() => setOpen(false)}>Close</button>\n    {open && <Chat room={room} />}\n  </>;\n}"
         },
         {
@@ -1681,7 +1681,7 @@
         {
           "kind": "explain",
           "title": "Undo in the cleanup",
-          "text": "An effect starts something outside React: a listener, a timer, a connection. If the component then leaves the screen, or the effect runs again with new values, the old one must be stopped, or it keeps working for a component that is gone. The effect returns a cleanup function that does the reverse. To remove a listener you must pass the same function you added: keep it in a variable. Here, after the component is hidden, ping prints nothing.",
+          "text": "An effect starts something outside React: a listener, a timer, a connection. If the component then leaves the screen, or the effect runs again with new values, the old one must be stopped, or it keeps working for a component that is gone. The effect returns a cleanup function that does the reverse. To remove a listener you must pass the same function you added: keep it in a variable. Here, after the component is hidden, ping prints nothing. When a whole tree is removed, cleanups run parent first, then children.",
           "code": "import { useState, useEffect } from 'react';\n\nfunction Tracker() {\n  useEffect(() => {\n    const onPing = () => console.log('pinged');\n    window.addEventListener('ping', onPing);\n    return () => window.removeEventListener('ping', onPing);\n  }, []);\n  return <p>tracking</p>;\n}\nexport default function App() {\n  const [on, setOn] = useState(true);\n  return <><button onClick={() => setOn(false)}>hide</button><button onClick={() => window.dispatchEvent(new Event('ping'))}>ping</button>{on && <Tracker />}</>;\n}"
         },
         {
@@ -1820,7 +1820,8 @@
         "react-s1-stale-closures-c",
         "react-s1-stale-closures-d",
         "react-s1-stale-closures-e",
-        "react-s1-stale-closures-f"
+        "react-s1-stale-closures-f",
+        "react-s1-stale-closures-g"
       ],
       "steps": [
         {
@@ -1977,7 +1978,8 @@
         "react-s1-fetching-c",
         "react-s1-fetching-d",
         "react-s1-fetching-e",
-        "react-s1-fetching-f"
+        "react-s1-fetching-f",
+        "react-s1-fetching-g"
       ],
       "steps": [
         {
@@ -2009,6 +2011,12 @@
           "title": "Ignore the stale response",
           "text": "The cleanup runs before the next effect, so it can mark the previous request as stale. Declare `let ignore = false` in the effect, set it to `true` in the cleanup, and only apply a response when `ignore` is still false. The old request still finishes, but its result is thrown away. With a real `fetch`, an `AbortController` can also cancel the request itself (`controller.abort()` in the cleanup); the flag is enough for the screen to be right. Because every query starts a request again, many apps use a library that caches and dedupes for them.",
           "code": "import { useState, useEffect } from 'react';\nconst search = (q) => new Promise((r) => setTimeout(() => r('results for ' + q), q === 'a' ? 150 : 30));\n\nexport default function App() {\n  const [q, setQ] = useState('');\n  const [result, setResult] = useState('');\n  useEffect(() => {\n    let ignore = false;\n    if (q) search(q).then((r) => { if (!ignore) setResult(r); });\n    return () => { ignore = true; };\n  }, [q]);\n  function typeFast() { setQ('a'); setTimeout(() => setQ('ab'), 10); }\n  return <><button onClick={typeFast}>type</button><p>{q}: {result}</p></>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Cancel the request with an AbortController",
+          "text": "The flag throws a stale answer away; an `AbortController` stops the work itself. Create one in the effect, give its `signal` to the request, and call `controller.abort()` in the cleanup. A real `fetch(url, { signal })` then rejects with an `AbortError`, which is not a failure to show the user: handle it quietly. The fake request below listens to the signal, so the slow answer for \"a\" never arrives.",
+          "code": "import { useState, useEffect } from 'react';\nconst load = (q, signal) => new Promise((ok, fail) => {\n  const t = setTimeout(() => ok('results for ' + q), q === 'a' ? 150 : 30);\n  signal.onabort = () => { clearTimeout(t); fail(new Error('aborted')); };\n});\nexport default function App() {\n  const [q, setQ] = useState('');\n  const [result, setResult] = useState('');\n  useEffect(() => {\n    if (!q) return;\n    const controller = new AbortController();\n    load(q, controller.signal).then(setResult, () => {});\n    return () => controller.abort();\n  }, [q]);\n  return <><button onClick={() => { setQ('a'); setTimeout(() => setQ('ab'), 10); }}>type</button><p>{q}: {result}</p></>;\n}"
         },
         {
           "kind": "watch",
@@ -2178,7 +2186,7 @@
         },
         {
           "kind": "gotcha",
-          "text": "Do not reach for `useLayoutEffect` as a faster `useEffect`. It blocks painting, and most effects (fetching, subscriptions, logging) do not need to finish before paint. Use it only to measure and fix up the layout before the user sees it. Also, it does not run on the server: server rendering warns about it, so a component that must also render there needs a different approach.",
+          "text": "Do not reach for `useLayoutEffect` as a faster `useEffect`. It blocks painting, and most effects (fetching, subscriptions, logging) do not need to finish before paint. Use it only to measure and fix up the layout before the user sees it. Also, effects never run on the server, so a layout effect does nothing during server rendering (React 19 no longer warns about it, but the first HTML is built without it).",
           "code": "import { useEffect, useLayoutEffect } from 'react';\n\nexport default function App() {\n  useEffect(() => console.log('effect: after paint'), []);\n  useLayoutEffect(() => console.log('layout: before paint'), []);\n  return <p>order</p>;\n}"
         },
         {
@@ -2403,7 +2411,7 @@
         {
           "kind": "explain",
           "title": "A new value re-renders every consumer",
-          "text": "When a provider's value changes, React re-renders every component that reads that context, wherever it is in the tree. Value changes are detected with `Object.is`. An object or array written inline in the provider (`value={{ theme }}`) is new on every render of the provider, so every render of the provider re-renders all its consumers, whether or not the contents changed. That is the cost of context: it is cheap for a small tree and for values that rarely change."
+          "text": "When a provider's value changes, React re-renders every component that reads that context, wherever it is in the tree. Value changes are detected with `Object.is`. An object or array written inline in the provider (`value={{ theme }}`) is new on every render of the provider, so every render of the provider re-renders all its consumers, whether or not the contents changed. That is the cost of context: cheap for a small tree and for values that rarely change. There are no selectors: a consumer cannot subscribe to one field, and `memo` does not stop a context update."
         },
         {
           "kind": "explain",
@@ -2578,7 +2586,7 @@
         {
           "kind": "explain",
           "title": "A hook can use effects",
-          "text": "The most useful hooks wrap a subscription or timer together with its cleanup, so no component repeats it. The effect and its cleanup live in the hook, and the component reads `useOnEvent('ping', handler)` as one line. A hook may take arguments (the event name) and return values or functions. Pass the dependencies the effect really uses, as in any effect.",
+          "text": "The most useful hooks wrap a subscription or timer together with its cleanup, so no component repeats it. The effect and its cleanup live in the hook, and the component reads `useOnEvent('ping', handler)` as one line. A hook may take arguments (the event name) and return values or functions. Pass the dependencies the effect really uses, as in any effect. (An inline handler is new on every render, so this hook re-subscribes each time; a stable handler or `useEffectEvent` avoids that.)",
           "code": "import { useEffect } from 'react';\n\nfunction useOnEvent(name, handler) {\n  useEffect(() => {\n    window.addEventListener(name, handler);\n    return () => window.removeEventListener(name, handler);\n  }, [name, handler]);\n}\nfunction Listener() {\n  useOnEvent('ping', () => console.log('pinged'));\n  return <button onClick={() => window.dispatchEvent(new Event('ping'))}>ping</button>;\n}\nexport default function App() { return <Listener />; }"
         },
         {
@@ -2669,7 +2677,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet: the modal button is drawn at the end of `document.body`, outside the preview's root element, yet its click is handled by React. Remove the `stopPropagation` call in the Experiment console and click again."
+          "text": "Render the snippet: `Card` draws its `title` prop, its `children` and a `footer` that the caller passes as a whole element. In the Experiment console pass a different element as `footer`, or add a second slot prop, and render again."
         },
         {
           "kind": "gotcha",
@@ -2713,7 +2721,8 @@
         "react-s1-controlled-inputs-c",
         "react-s1-controlled-inputs-d",
         "react-s1-controlled-inputs-e",
-        "react-s1-controlled-inputs-f"
+        "react-s1-controlled-inputs-f",
+        "react-s1-controlled-inputs-g"
       ],
       "steps": [
         {
@@ -2737,7 +2746,7 @@
         {
           "kind": "explain",
           "title": "Checkboxes, selects and text areas",
-          "text": "The same idea fits every control, with a different property. A checkbox is controlled by `checked` and read with `e.target.checked` (a boolean). A `<select>` takes `value` on the `<select>` itself, not `selected` on each option, and gives the chosen option's value. A `<textarea>` takes `value` like an input, not children. In each case the handler stores the control's new value in state. One state value per control, or one object with a copy per change.",
+          "text": "The same idea fits every control, with a different property. A checkbox is controlled by `checked` and read with `e.target.checked` (a boolean). A `<select>` takes `value` on the `<select>` itself, not `selected` on each option, and gives the chosen option's value. A `<textarea>` takes `value` like an input, not children. In each case the handler stores the control's new value in state. One state value per control, or one object and one handler that sets `[e.target.name]: e.target.value`, with a `name` on every field.",
           "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [agree, setAgree] = useState(false);\n  const [size, setSize] = useState('s');\n  const [note, setNote] = useState('');\n  return <>\n    <input type=\"checkbox\" checked={agree} onChange={(e) => setAgree(e.target.checked)} />\n    <select value={size} onChange={(e) => setSize(e.target.value)}><option value=\"s\">small</option><option value=\"l\">large</option></select>\n    <textarea value={note} onChange={(e) => setNote(e.target.value)} />\n    <p>{String(agree)} {size} [{note}]</p>\n  </>;\n}"
         },
         {
@@ -2796,7 +2805,9 @@
         "react-s1-form-actions-c",
         "react-s1-form-actions-d",
         "react-s1-form-actions-e",
-        "react-s1-form-actions-f"
+        "react-s1-form-actions-f",
+        "react-s1-form-actions-g",
+        "react-s1-form-actions-h"
       ],
       "steps": [
         {
@@ -2879,7 +2890,9 @@
         "react-s1-accessibility-c",
         "react-s1-accessibility-d",
         "react-s1-accessibility-e",
-        "react-s1-accessibility-f"
+        "react-s1-accessibility-f",
+        "react-s1-accessibility-g",
+        "react-s1-accessibility-h"
       ],
       "steps": [
         {
@@ -2897,7 +2910,7 @@
         {
           "kind": "explain",
           "title": "Use the element that means it",
-          "text": "HTML already has elements that carry meaning, a role, keyboard behaviour and focus: `<button>` (focus, Enter and Space), `<a href>` (links), `<input>` with `<label>`, headings `<h1>`-`<h6>`, `<ul>`/`<li>`, `<nav>`, `<main>`, `<form>`. Use them and you get accessibility for free; replace them with `div`s and you must rebuild everything by hand. Assistive technology builds its own tree from these roles, and the Testing Library finds elements by the same roles, which makes `getByRole` a good test of real accessibility.",
+          "text": "HTML already has elements that carry meaning, a role, keyboard behaviour and focus: `<button>` (focus, Enter and Space), `<a href>` (links), `<input>` with `<label>`, headings `<h1>`-`<h6>`, `<ul>`/`<li>`, `<nav>`, `<main>`, `<form>`. Use them and you get accessibility for free; replace them with `div`s and you must rebuild everything by hand. Assistive technology builds its own tree from these roles, and the Testing Library finds elements by the same roles, which makes `getByRole` a good test of real accessibility. (`getBy` returns the element or throws, `queryBy` returns `null`, `getAllBy` an array; Chapter 6 covers them.)",
           "code": "import { render, screen } from '@testing-library/react';\n\nrender(<>\n  <h1>Shop</h1>\n  <nav><ul><li><a href=\"/tea\">Tea</a></li></ul></nav>\n  <button>Buy</button>\n</>);\nconsole.log(screen.getByRole('heading').textContent, screen.getByRole('link', { name: 'Tea' }).getAttribute('href'));\nconsole.log(screen.getAllByRole('listitem').length, screen.getByRole('navigation').tagName);"
         },
         {
@@ -2909,7 +2922,7 @@
         {
           "kind": "explain",
           "title": "ARIA, focus and the keyboard",
-          "text": "ARIA attributes add meaning that HTML alone lacks: `aria-label` gives a name, `aria-expanded` says whether a menu is open, `role` overrides the meaning. They keep their hyphenated names in JSX, and a boolean value is written as a string state (`aria-expanded={open}` renders \"true\"/\"false\"). ARIA changes what is announced, not what works: a custom control still needs `tabIndex={0}`, a key handler for Enter and Space, and focus moved on purpose (a ref and `focus()`) when a dialog opens. Start from the real element and you rarely need ARIA.",
+          "text": "ARIA attributes add meaning that HTML alone lacks: `aria-label` gives a name, `aria-expanded` says whether a menu is open, `role` overrides the meaning. They keep their hyphenated names in JSX, and a boolean state is fine as a value (`aria-expanded={open}` renders \"true\" or \"false\"). ARIA changes what is announced, not what works: a custom control still needs `tabIndex={0}`, a key handler for Enter and Space, and focus moved on purpose (a ref and `focus()`) when a dialog opens. Start from the real element and you rarely need ARIA.",
           "code": "import { useState } from 'react';\nimport { render, screen, fireEvent } from '@testing-library/react';\n\nfunction Menu() {\n  const [open, setOpen] = useState(false);\n  return <button aria-expanded={open} onClick={() => setOpen(!open)}>Menu</button>;\n}\nrender(<Menu />);\nconst button = screen.getByRole('button', { name: 'Menu' });\nconsole.log(button.getAttribute('aria-expanded'));\nfireEvent.click(button);\nconsole.log(button.getAttribute('aria-expanded'));"
         },
         {
@@ -2986,7 +2999,7 @@
         {
           "kind": "explain",
           "title": "Objects, arrays and functions break the comparison",
-          "text": "An object, array or function written in the parent's JSX or body is a new value on every render, so a `memo` child that receives one always renders. Keep the value the same between renders: move a constant out of the component, or use `useMemo` (for a value) and `useCallback` (for a function, which is `useMemo` returning a function). Both take a dependency list like an effect and give the previous value back until a dependency changes. Here the handler is stable, and the child is skipped.",
+          "text": "An object, array or function written in the parent's JSX or body is a new value on every render, so a `memo` child that receives one always renders. A JSX child (`<Row><b>x</b></Row>`) is a new element every render too. Keep the value the same between renders: move a constant out of the component, or use `useMemo` (for a value) and `useCallback` (for a function, which is `useMemo` returning a function). Both take a dependency list like an effect and give the previous value back until a dependency changes. Here the handler is stable, and the child is skipped.",
           "code": "import { memo, useCallback, useState } from 'react';\n\nconst Button = memo(function Button({ onPick }) {\n  console.log('button');\n  return <button onClick={onPick}>pick</button>;\n});\nexport default function App() {\n  const [n, setN] = useState(0);\n  const handlePick = useCallback(() => console.log('picked'), []);\n  return <><button onClick={() => setN(n + 1)}>{n}</button><Button onPick={handlePick} /></>;\n}"
         },
         {
@@ -3062,7 +3075,7 @@
         {
           "kind": "explain",
           "title": "Measure before you optimise",
-          "text": "Guessing at slow code wastes time. Measure: the React DevTools Profiler records every render and what caused it, and the `<Profiler id onRender>` component reports from code. `onRender` is called after each commit of the wrapped tree with the id, the phase (`\"mount\"` or `\"update\"`) and the render time. A simple first measurement is a `console.log` in the body, which shows how often a component renders. Render counts, not milliseconds, are what you can compare reliably.",
+          "text": "Guessing at slow code wastes time. Measure: the React DevTools Profiler records every render and what caused it, and the `<Profiler id onRender>` component reports from code. `onRender` is called after each commit of the wrapped tree with the id, the phase (`\"mount\"`, `\"update\"` or `\"nested-update\"`) and the render time. A simple first measurement is a `console.log` in the body, which shows how often a component renders. Render counts, not milliseconds, are what you can compare reliably.",
           "code": "import { Profiler, useState } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  return <Profiler id=\"counter\" onRender={(id, phase) => console.log(id, phase)}>\n    <button onClick={() => setN(n + 1)}>{n}</button>\n  </Profiler>;\n}"
         },
         {
@@ -3079,7 +3092,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet, then scroll: only five of the thousand rows exist at any time. In the Experiment console change 5 to 1000 and watch what the page has to build."
+          "text": "Render the snippet and type in the input: the console prints a `box` line for each keystroke and nothing for `list`, because the text state lives in `SearchBox`. In the Experiment console move the state up into `App` and watch `list` report as well."
         },
         {
           "kind": "gotcha",
@@ -3280,7 +3293,8 @@
         "react-s1-error-boundaries-c",
         "react-s1-error-boundaries-d",
         "react-s1-error-boundaries-e",
-        "react-s1-error-boundaries-f"
+        "react-s1-error-boundaries-f",
+        "react-s1-error-boundaries-g"
       ],
       "steps": [
         {
@@ -3399,7 +3413,7 @@
         },
         {
           "kind": "gotcha",
-          "text": "Reading an external store during render without `useSyncExternalStore` misses updates: the screen shows an old value until something unrelated renders, and with concurrent rendering two components may even show different values. The bug is quiet, since the first render is right. Subscribe through `useSyncExternalStore` (or a library that does), and return a cached snapshot, or React loops.",
+          "text": "Reading an external store during render without `useSyncExternalStore` misses updates: the screen shows an old value until something unrelated renders, and with concurrent rendering two components may even show different values. The bug is quiet, since the first render is right. Subscribe through `useSyncExternalStore` (or a library that does), and return a cached snapshot, or React loops. For server rendering, pass `getServerSnapshot` as a third argument.",
           "code": "import { useState } from 'react';\nconst store = { value: 'a' };\n\nfunction Show() { return <p>{store.value}</p>; }\nexport default function App() {\n  const [, force] = useState(0);\n  return <><button onClick={() => { store.value = 'b'; }}>change</button><Show /></>;\n}"
         },
         {
@@ -3443,7 +3457,9 @@
         "react-s1-typescript-c",
         "react-s1-typescript-d",
         "react-s1-typescript-e",
-        "react-s1-typescript-f"
+        "react-s1-typescript-f",
+        "react-s1-typescript-g",
+        "react-s1-typescript-h"
       ],
       "steps": [
         {
@@ -3457,6 +3473,12 @@
           ],
           "correct": 1,
           "reveal": "Types exist only for the compiler: the browser never sees them, so the page renders. But TypeScript checks the program before it ships and reports that a number is not a string."
+        },
+        {
+          "kind": "explain",
+          "title": "Reading the syntax",
+          "text": "TypeScript is JavaScript with types written after names. `count: number` says what a variable or parameter holds; `string | null` means \"a string or null\"; `title?: string` makes a property optional; `type Props = { ... }` names a shape; `useState<User | null>(null)` gives a generic function its type in angle brackets. Types are erased before the code runs, so a type error never stops the page, it stops the build. This lesson only needs these five forms; every example is checked by the real compiler.",
+          "code": "type User = { name: string; age?: number };\n\nconst ada: User = { name: 'Ada' };\nlet id: string | null = null;\nid = 'u7';\nconsole.log(ada.name, id);"
         },
         {
           "kind": "explain",
@@ -3552,6 +3574,11 @@
           "code": "import { useState } from 'react';\nimport { render, screen } from '@testing-library/react';\nimport userEvent from '@testing-library/user-event';\n\nfunction Counter() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}>Clicked {n}</button>;\n}\nrender(<Counter />);\nawait userEvent.click(screen.getByRole('button'));\nawait userEvent.click(screen.getByRole('button'));\nconsole.log(screen.getByRole('button').textContent);"
         },
         {
+          "kind": "explain",
+          "title": "In a real test file",
+          "text": "Here the examples print what the queries find. In a project, a test runner such as Vitest or Jest wraps the same calls: `describe(\"Counter\", () => { it(\"counts clicks\", async () => { ... }) })` groups and names tests, and `expect(value).toBe(2)` fails the test when the value differs. The jest-dom add-on gives matchers for the page, such as `expect(button).toBeInTheDocument()` and `toBeDisabled()`. A mock function (`vi.fn()` or `jest.fn()`) records its calls, which is how a test checks that a callback prop such as `onPick` was called with the right argument."
+        },
+        {
           "kind": "watch",
           "text": "Render the snippet and read the console: the test script prints what the queries found. Change a query to one that does not match and see the error `getBy` produces."
         },
@@ -3627,7 +3654,7 @@
         {
           "kind": "explain",
           "title": "Avoiding mismatches; server components",
-          "text": "Render the same thing first, then change after hydration: keep the browser-only value in state that starts as the server value and update it in an effect (effects do not run on the server). `useId` gives ids that match on both sides. For one text that legitimately differs (a timestamp), `suppressHydrationWarning` on that element silences the warning (one level deep). React Server Components go further: components that run only on the server, marked by the framework, with `\"use client\"` marking the boundary where components run in the browser; they need a bundler and a server, so this track reads about them and does not run them.",
+          "text": "Render the same thing first, then change after hydration: keep the browser-only value in state that starts as the server value and update it in an effect (effects do not run on the server). `useId` gives ids that match on both sides. For one text that legitimately differs (a timestamp), `suppressHydrationWarning` on that element silences the warning (one level deep). React Server Components go further: components that run only on the server, marked by the framework, with `\"use client\"` marking the boundary where components run in the browser; they need a bundler and a server, so we read about them only. (Frameworks stream HTML with `renderToPipeableStream`.)",
           "code": "import { useEffect, useState } from 'react';\nimport { renderToString } from 'react-dom/server';\nimport { hydrateRoot } from 'react-dom/client';\n\nfunction App() {\n  const [env, setEnv] = useState('server');\n  useEffect(() => { setEnv('client'); }, []);\n  return <p>{env}</p>;\n}\nconst root = document.getElementById('root');\nroot.innerHTML = renderToString(<App />);\nhydrateRoot(root, <App />);"
         },
         {
@@ -3716,7 +3743,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet and click the link: the address changes, the router hook notices and a different component is drawn. Read the code as a tiny map: location, subscription, lookup, render."
+          "text": "Render the snippet and click the button: `items` lives in `App`, `Header` shows its length and `Product` reports the click through `onAdd`. Trace one click as a map: handler, setter, owner of the state, props, header."
         },
         {
           "kind": "gotcha",
@@ -3760,7 +3787,8 @@
         "react-s1-bug-patterns-c",
         "react-s1-bug-patterns-d",
         "react-s1-bug-patterns-e",
-        "react-s1-bug-patterns-f"
+        "react-s1-bug-patterns-f",
+        "react-s1-bug-patterns-g"
       ],
       "steps": [
         {
@@ -3793,7 +3821,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet and click: the effect runs on every render even though nothing it uses changed, the loop pattern in small. Count the console lines before reading the code."
+          "text": "Render the snippet and click: the first value follows `items` and the second stays on `a`, because the copy was taken once. Name the pattern before reading the code."
         },
         {
           "kind": "gotcha",
@@ -4268,11 +4296,10 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "Two `Tags` are shown, and both should say `2 tags`, but the second says `3 tags`. Which line is wrong?\n```jsx\nconst tags = ['red'];\n\nfunction Tags({ list }) {\n  const all = list;\n  all.push('new');\n  return <p>{all.length} tags</p>;\n}\n\nexport default function App() {\n  return <><Tags list={tags} /><Tags list={tags} /></>;\n}\n```",
+      "prompt": "Two `Tags` are shown, and both should say `2 tags`, but the second says `3 tags`. Which line is wrong?\n```jsx\nconst tags = ['red'];\n\nfunction Tags({ list }) {\n  const all = list; all.push('new');\n  return <p>{all.length} tags</p>;\n}\n\nexport default function App() {\n  return <><Tags list={tags} /><Tags list={tags} /></>;\n}\n```",
       "answerKey": {
         "lines": [
-          4,
-          5
+          4
         ]
       },
       "hints": [
@@ -5274,7 +5301,7 @@
       "prompt": "After add and then remove the page should say `2 items`, but it still says `3 items`. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [items, setItems] = useState(['a', 'b']);\n  const [count, setCount] = useState(2);\n  const add = () => { setItems([...items, 'x']); setCount(count + 1); };\n  const remove = () => setItems(items.slice(1));\n  return <><button onClick={add}>add</button><button onClick={remove}>remove</button><p>{count} items</p></>;\n}\n```",
       "answerKey": {
         "lines": [
-          5,
+          7,
           8
         ]
       },
@@ -5342,7 +5369,8 @@
       "prompt": "After Start and then Finish the page shows `Loading...Done` together. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [loading, setLoading] = useState(false);\n  const [done, setDone] = useState(false);\n  const start = () => setLoading(true);\n  const finish = () => setDone(true);\n  return <><button onClick={start}>Start</button><button onClick={finish}>Finish</button><p>{loading && 'Loading...'}{done && 'Done'}</p></>;\n}\n```",
       "answerKey": {
         "lines": [
-          7
+          7,
+          8
         ]
       },
       "hints": [
@@ -5590,7 +5618,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "Typing in the counter, then clicking `tick`, resets the counter. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nfunction Counter() {\n  const [n, setN] = useState(0);\n  return <li><button id=\"c\" onClick={() => setN(n + 1)}>n {n}</button></li>;\n}\nexport default function App() {\n  const [tick, setTick] = useState(0);\n  const items = [{ id: 'a' }];\n  return <><button id=\"t\" onClick={() => setTick(tick + 1)}>t {tick}</button><ul>{items.map((x) => <Counter key={Math.random()} />)}</ul></>;\n}\n```",
+      "prompt": "Clicking the counter, then clicking `tick`, resets the counter to 0. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nfunction Counter() {\n  const [n, setN] = useState(0);\n  return <li><button id=\"c\" onClick={() => setN(n + 1)}>n {n}</button></li>;\n}\nexport default function App() {\n  const [tick, setTick] = useState(0);\n  const items = [{ id: 'a' }];\n  return <><button id=\"t\" onClick={() => setTick(tick + 1)}>t {tick}</button><ul>{items.map((x) => <Counter key={Math.random()} />)}</ul></>;\n}\n```",
       "answerKey": {
         "lines": [
           10
@@ -5658,7 +5686,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "Under Strict Mode the two items are numbered #2 and #3, but they should be #0 and #1. Which line is wrong?\n```jsx\nimport { StrictMode } from 'react';\n\nlet nextId = 0;\nfunction Item({ i, text }) {\n  const id = nextId++;\n  return <li>#{id} {text}</li>;\n}\nexport default function App() {\n  return <StrictMode><ul><Item i={0} text=\"a\" /><Item i={1} text=\"b\" /></ul></StrictMode>;\n}\n```",
+      "prompt": "Under Strict Mode the two items are numbered #1 and #3, but they should be #0 and #1. Which line is wrong?\n```jsx\nimport { StrictMode } from 'react';\n\nlet nextId = 0;\nfunction Item({ i, text }) {\n  const id = nextId++;\n  return <li>#{id} {text}</li>;\n}\nexport default function App() {\n  return <StrictMode><ul><Item i={0} text=\"a\" /><Item i={1} text=\"b\" /></ul></StrictMode>;\n}\n```",
       "answerKey": {
         "lines": [
           5
@@ -6111,10 +6139,9 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "The effect should run once on mount, but it runs after every render. Which line is the cause?\n```jsx\nimport { useState, useEffect } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  const load = () => console.log('load');\n  useEffect(() => load(), [load]);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}\n```",
+      "prompt": "The effect should run once on mount, but it runs after every render. Which line should change?\n```jsx\nimport { useState, useEffect } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  const load = () => console.log('load');\n  useEffect(() => load(), [load]);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}\n```",
       "answerKey": {
         "lines": [
-          5,
           6
         ]
       },
@@ -6248,6 +6275,28 @@
       },
       "hints": [
         "Which statements still hold when the value changes after the effect was created?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-stale-closures-g",
+      "conceptIds": [
+        "react-stale-closures"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "An interval is started once and adds 1 to the count every 100 ms. What does the page show half a second later?",
+      "choices": [
+        "It keeps counting up: 1, 2, 3, 4 ...",
+        "`1`, and it stays there",
+        "`0`, and it stays there",
+        "It counts up to 5 and stops"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Which render created the function that the interval calls, and what is `count` in it?"
       ],
       "difficulty": 3
     },
@@ -6458,6 +6507,28 @@
       "answerKey": null,
       "hints": [
         "The first request was made for the old query. What did the cleanup do to its flag?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s1-fetching-g",
+      "conceptIds": [
+        "react-fetching"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "An effect starts `fetch(url, { signal: controller.signal })` and its cleanup calls `controller.abort()`. What happens to the promise of the request that was aborted?",
+      "choices": [
+        "It rejects with an `AbortError`, which the code should handle quietly",
+        "It resolves with `undefined`",
+        "It stays pending forever",
+        "It resolves with the previous response"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Aborting is a way for the request to fail on purpose."
       ],
       "difficulty": 4
     },
@@ -7221,15 +7292,14 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "Clicking the button never changes the label. Which line is wrong?\n```jsx\nimport { useState } from 'react';\nlet on = false;\nfunction useToggle() { return [on, () => { on = !on; }]; }\nexport default function App() {\n  const [open, toggle] = useToggle();\n  return <button onClick={toggle}>{open ? 'open' : 'closed'}</button>;\n}\n```",
+      "prompt": "Clicking the button never changes the label. Which line is wrong?\n```jsx\nimport { useState } from 'react';\nfunction useToggle() { let on = false; return [on, () => { on = !on; }]; }\nexport default function App() {\n  const [open, toggle] = useToggle();\n  return <button onClick={toggle}>{open ? 'open' : 'closed'}</button>;\n}\n```",
       "answerKey": {
         "lines": [
-          2,
-          3
+          2
         ]
       },
       "hints": [
-        "Does React know when the variable changes?"
+        "Does React know when the variable changes, and does it survive the next render?"
       ],
       "difficulty": 2
     },
@@ -7500,14 +7570,14 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "React warns that an input changed from uncontrolled to controlled when the first character is typed. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [name, setName] = useState();\n  return <>\n    <input value={name} onChange={(e) => setName(e.target.value)} />\n    <p>[{name}]</p>\n  </>;\n}\n```",
+      "prompt": "React warns that an input changed from uncontrolled to controlled when the first character is typed. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [user, setUser] = useState({});\n  return <>\n    <input value={user.name} onChange={(e) => setUser({ ...user, name: e.target.value })} />\n    <p>[{user.name}]</p>\n  </>;\n}\n```",
       "answerKey": {
         "lines": [
           4
         ]
       },
       "hints": [
-        "What is the value of the state before anything is typed?"
+        "What is `user.name` before anything is typed?"
       ],
       "difficulty": 3
     },
@@ -7535,6 +7605,26 @@
       },
       "hints": [
         "Which of these describe what the component hands to React, and which what React reports back?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-controlled-inputs-g",
+      "conceptIds": [
+        "react-controlled-inputs"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Two fields share one handler and one state object. Fill the blank so that each field updates its own property.\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [form, setForm] = useState({ first: '', last: '' });\n  function handleChange(e) {\n    setForm({ ...form, [e.target.___]: e.target.value });\n  }\n  return <>\n    <input name=\"first\" value={form.first} onChange={handleChange} />\n    <input name=\"last\" value={form.last} onChange={handleChange} />\n    <p>{form.first}-{form.last}</p>\n  </>;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "name"
+          ]
+        ]
+      },
+      "hints": [
+        "Which attribute of each input tells the handler which property to set?"
       ],
       "difficulty": 3
     },
@@ -7588,7 +7678,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "The user typed Bo, but the action logs an empty name. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [name, setName] = useState('');\n  function save(formData) {\n    console.log('saving', JSON.stringify(name));\n  }\n  return <form action={save}><input name=\"name\" defaultValue=\"Ada\" /><button>Save</button></form>;\n}\n```",
+      "prompt": "The user typed a new address, but the action logs an empty email. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [email, setEmail] = useState('');\n  function subscribe(formData) {\n    console.log('subscribing', JSON.stringify(email));\n  }\n  return <form action={subscribe}><input name=\"email\" defaultValue=\"ada@example.com\" /><button>Join</button></form>;\n}\n```",
       "answerKey": {
         "lines": [
           6
@@ -7665,6 +7755,50 @@
         "What does React do for you when a function is the `action`?"
       ],
       "difficulty": 3
+    },
+    {
+      "id": "react-s1-form-actions-g",
+      "conceptIds": [
+        "react-form-actions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "This form has no `defaultValue`. The user types `hi` into the field and submits; the action finishes. What does the field show afterwards?",
+      "choices": [
+        "`hi`: React never touches what the user typed",
+        "An empty field: React resets uncontrolled fields after the action finishes",
+        "`undefined`",
+        "The field is removed"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "What does React do with the form once the action has finished?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-form-actions-h",
+      "conceptIds": [
+        "react-form-actions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The action adds a name to the list and then waits 600 ms for the server. `useOptimistic` shows the new name at once. What does the list show while the 600 ms run, and after they have passed?",
+      "choices": [
+        "`a` while waiting, then `a,b`",
+        "`a,b` while waiting, then `a,b`",
+        "`a,b` while waiting, then `a`",
+        "Nothing while waiting, then `a,b`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The optimistic value is shown until the action ends and the real state takes over."
+      ],
+      "difficulty": 4
     },
     {
       "id": "react-s1-accessibility-a",
@@ -7782,6 +7916,34 @@
       },
       "hints": [
         "Does ARIA change what is announced, or what works?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-accessibility-g",
+      "conceptIds": [
+        "react-accessibility"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A custom control gets a role, a tab stop and a key handler. What is printed?\n```jsx\nimport { render, screen, fireEvent } from '@testing-library/react';\n\nfunction Chip({ onPick }) {\n  const keys = (e) => { if (e.key === 'Enter' || e.key === ' ') onPick(); };\n  return <div role=\"button\" tabIndex={0} onClick={onPick} onKeyDown={keys}>Pick</div>;\n}\nrender(<Chip onPick={() => console.log('picked')} />);\nconst chip = screen.getByRole('button', { name: 'Pick' });\nfireEvent.click(chip);\nfireEvent.keyDown(chip, { key: ' ' });\nfireEvent.keyDown(chip, { key: 'a' });\nconsole.log(chip.tabIndex);\n```",
+      "answerKey": null,
+      "hints": [
+        "Click and the Space key both call `onPick`; the letter `a` does not."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-accessibility-h",
+      "conceptIds": [
+        "react-accessibility"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A dialog moves focus to its first button when it opens. What is printed?\n```jsx\nimport { useEffect, useRef } from 'react';\nimport { render } from '@testing-library/react';\n\nfunction Dialog() {\n  const first = useRef(null);\n  useEffect(() => { first.current.focus(); }, []);\n  return <div role=\"dialog\" aria-label=\"Settings\"><button ref={first}>Close</button><button>Save</button></div>;\n}\nrender(<Dialog />);\nconsole.log(document.activeElement.textContent);\n```",
+      "answerKey": null,
+      "hints": [
+        "`focus()` on a ref moves the keyboard focus; the effect runs after the dialog is on the page."
       ],
       "difficulty": 3
     },
@@ -8381,6 +8543,28 @@
       "difficulty": 3
     },
     {
+      "id": "react-s1-error-boundaries-g",
+      "conceptIds": [
+        "react-error-boundaries"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A boundary catches an error from a child that threw while rendering. Which of the two root options of `createRoot` receives that error?",
+      "choices": [
+        "`onUncaughtError`",
+        "`onCaughtError`",
+        "Both of them, one after the other",
+        "Neither: only the boundary sees it"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The word in the name says whether something caught it."
+      ],
+      "difficulty": 3
+    },
+    {
       "id": "react-s1-concurrent-internals-a",
       "conceptIds": [
         "react-concurrent-internals"
@@ -8552,14 +8736,14 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "The compiler reports `'ref.current' is possibly 'null'`. Which line is wrong?\n```jsx\nimport { useRef } from 'react';\n\nexport default function App() {\n  const ref = useRef<HTMLInputElement>(null);\n  return <>\n    <input ref={ref} />\n    <button onClick={() => ref.current.focus()}>focus</button>\n  </>;\n}\n```",
+      "prompt": "The compiler reports `'user' is possibly 'null'`. Which line is wrong?\n```jsx\nimport { useState } from 'react';\ntype User = { name: string };\n\nexport default function App() {\n  const [user, setUser] = useState<User | null>(null);\n  return <button onClick={() => setUser({ name: 'Ada' })}>{user.name}</button>;\n}\n```",
       "answerKey": {
         "lines": [
-          7
+          6
         ]
       },
       "hints": [
-        "When is a DOM ref `null`?"
+        "What is the value of `user` before the first click?"
       ],
       "difficulty": 2
     },
@@ -8629,6 +8813,50 @@
         "Which of these can the compiler show to be wrong without running anything?"
       ],
       "difficulty": 3
+    },
+    {
+      "id": "react-s1-typescript-g",
+      "conceptIds": [
+        "react-typescript"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A `Row` takes the prop `onPick: (id: number) => void`. Which use is a compile error with strict TypeScript?",
+      "choices": [
+        "`<Row onPick={(id: number) => console.log(id)} />`",
+        "`<Row onPick={(id: string) => console.log(id)} />`",
+        "`<Row onPick={() => console.log(\"picked\")} />`",
+        "`<Row onPick={console.log} />`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "A callback must accept what the caller will give it. What does `Row` pass?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-typescript-h",
+      "conceptIds": [
+        "react-typescript"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A parent passes the setter of `useState(0)` to a child as `onChange`. Which prop type lets the child call both `onChange(5)` and `onChange((c) => c + 1)`?",
+      "choices": [
+        "`(n: number) => void`",
+        "`Dispatch<SetStateAction<number>>`",
+        "`() => number`",
+        "`number`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The setter accepts a value or an updater function. Which type describes both?"
+      ],
+      "difficulty": 4
     },
     {
       "id": "react-s1-testing-a",
@@ -8974,7 +9202,7 @@
         "correct": [
           0,
           1,
-          3
+          4
         ]
       },
       "hints": [
@@ -8989,7 +9217,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "The log always prints `n is 0`, although the page shows the right count. Which pattern, and which line?\n```jsx\nimport { useState, useEffect } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  useEffect(() => {\n    const onKey = () => console.log('n is', n);\n    window.addEventListener('keydown', onKey);\n    return () => window.removeEventListener('keydown', onKey);\n  }, []);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}\n```",
+      "prompt": "The log always prints `n is 0`, although the page shows the right count. Which line is wrong?\n```jsx\nimport { useState, useEffect } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  useEffect(() => {\n    const onKey = () => console.log('n is', n);\n    window.addEventListener('keydown', onKey);\n    return () => window.removeEventListener('keydown', onKey);\n  }, []);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}\n```",
       "answerKey": {
         "lines": [
           9
@@ -9007,7 +9235,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "Adding an item does nothing on screen. Which pattern, and which line?\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [items, setItems] = useState(['a']);\n  function add() { items.push('b'); setItems(items); }\n  return <button onClick={add}>{items.join()}</button>;\n}\n```",
+      "prompt": "Adding an item does nothing on screen. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [items, setItems] = useState(['a']);\n  function add() { items.push('b'); setItems(items); }\n  return <button onClick={add}>{items.join()}</button>;\n}\n```",
       "answerKey": {
         "lines": [
           5
@@ -9025,7 +9253,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "Checked rows jump to the wrong item after the first row is deleted. Which pattern, and which line?\n```jsx\nimport { useState } from 'react';\n\nfunction Row({ name }) {\n  const [n, setN] = useState(0);\n  return <li><button onClick={() => setN(n + 1)}>{name} {n}</button></li>;\n}\nexport default function App() {\n  const [names, setNames] = useState(['A', 'B']);\n  return <><button id=\"d\" onClick={() => setNames(names.slice(1))}>del</button><ul>{names.map((t, i) => <Row key={i} name={t} />)}</ul></>;\n}\n```",
+      "prompt": "Checked rows jump to the wrong item after the first row is deleted. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nfunction Row({ name }) {\n  const [n, setN] = useState(0);\n  return <li><button onClick={() => setN(n + 1)}>{name} {n}</button></li>;\n}\nexport default function App() {\n  const [names, setNames] = useState(['A', 'B']);\n  return <><button id=\"d\" onClick={() => setNames(names.slice(1))}>del</button><ul>{names.map((t, i) => <Row key={i} name={t} />)}</ul></>;\n}\n```",
       "answerKey": {
         "lines": [
           9
@@ -9043,7 +9271,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "The effect runs after every render, not only when the query changes. Which pattern, and which line?\n```jsx\nimport { useState, useEffect } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  const params = { q: 'tea' };\n  useEffect(() => { console.log('fetch', params.q); }, [params]);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}\n```",
+      "prompt": "The effect runs after every render, not only when the query changes. Which line is wrong?\n```jsx\nimport { useState, useEffect } from 'react';\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  const params = { q: 'tea' };\n  useEffect(() => { console.log('fetch', params.q); }, [params]);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}\n```",
       "answerKey": {
         "lines": [
           6
@@ -9100,6 +9328,24 @@
       },
       "hints": [
         "Which pairs would you actually see in a real codebase?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-bug-patterns-g",
+      "conceptIds": [
+        "react-bug-patterns"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Opening the panel crashes the page. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nfunction Counter({ open }) {\n  const [label] = useState('n');\n  const [n, setN] = open ? useState(0) : [0, null];\n  return open ? <button onClick={() => setN(n + 1)}>{label} {n}</button> : null;\n}\nexport default function App() {\n  const [open, setOpen] = useState(false);\n  return <><button onClick={() => setOpen(true)}>open</button><Counter open={open} /></>;\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "Does the number of hooks that run stay the same on every render?"
       ],
       "difficulty": 3
     },
@@ -9255,7 +9501,7 @@
       ],
       "stage": 2,
       "type": "click_line",
-      "prompt": "The learner raises the quantity of Green tea twice and presses Undo. The quantity does not go back down. Click the line in the reducer file that lets the history change after it was saved.",
+      "prompt": "The learner raises the quantity of Green tea twice and presses Undo. The quantity does not go back down. Click the line in the reducer file that is responsible.",
       "codeRef": {
         "repoId": "react-s2-cart",
         "file": "src/Cart.jsx"
@@ -9559,7 +9805,7 @@
       ],
       "stage": 2,
       "type": "click_line",
-      "prompt": "The clock starts, drops by one second, and then stays there while the Pause button stays on screen. Click the line that makes the tick keep calling an outdated callback.",
+      "prompt": "The clock starts, drops by one second, and then stays there while the Pause button stays on screen. Click the line, in either file, that is responsible.",
       "codeRef": {
         "repoId": "react-s2-pomodoro",
         "file": "src/Pomodoro.jsx"
@@ -9614,7 +9860,7 @@
       ],
       "stage": 2,
       "type": "free_text",
-      "prompt": "Explain how one second passes in this app, from the learner pressing Start to the new clock on screen. Say which render the callback passed to useInterval comes from and what that means for the second tick and every tick after it.",
+      "prompt": "Explain how one second passes in this app, from the learner pressing Start to the new clock on screen, and what the second tick and every tick after it do.",
       "codeRef": {
         "repoId": "react-s2-pomodoro",
         "file": "src/Pomodoro.jsx"
@@ -9708,7 +9954,7 @@
       ],
       "stage": 2,
       "type": "click_line",
-      "prompt": "When the saved notice disappears, the header, the sidebar and the articles render again although no setting changed. Click the line that gives every consumer a new context value in that case.",
+      "prompt": "When the saved notice disappears, the header, the sidebar and the articles render again although no setting changed. Click the line that makes them all render again.",
       "codeRef": {
         "repoId": "react-s2-theme",
         "file": "src/Sidebar.jsx"
@@ -9859,7 +10105,7 @@
       ],
       "stage": 2,
       "type": "click_line",
-      "prompt": "On load, the panel with the next three days ends on an error about too many requests, although the page needed only one request for it. Click the line in that panel's component that gives its effect a new dependency on every render.",
+      "prompt": "On load, the panel with the next three days ends on an error about too many requests, although the page needed only one request for it. Click the line in that panel's component that is responsible for the extra requests.",
       "codeRef": {
         "repoId": "react-s2-weather",
         "file": "src/hooks.js"
@@ -9950,7 +10196,7 @@
       ],
       "stage": 3,
       "type": "ordered_trace",
-      "prompt": "The learner presses the move-right button on a card of the Doing column. List the files whose code first runs because of that press, in order: where the press is handled, where the action object is made, where the new state is computed, where the limit rule is read and where a column is drawn again.",
+      "prompt": "The learner presses the move-right button on a card of the Doing column. List the files whose code first runs because of that press, in order: where the press is handled, where the action object is made, where the provider renders again and hands the action to the reducer, where the new state is computed, where the limit rule is read and where a column is drawn again.",
       "codeRef": {
         "repoId": "react-s3-kanban",
         "file": "src/components/Card.jsx"
@@ -10202,7 +10448,7 @@
       ],
       "stage": 3,
       "type": "click_line",
-      "prompt": "The learner goes to a project number that does not exist and sees the error message. They then click the quick link to the first project, but the error message stays on screen. Click the line that lets the boundary keep its error across that navigation.",
+      "prompt": "The learner goes to a project number that does not exist and sees the error message. They then click the quick link to the first project, but the error message stays on screen. Click the line responsible for that.",
       "codeRef": {
         "repoId": "react-s3-router",
         "file": "src/router/ErrorBoundary.jsx"
@@ -10418,7 +10664,7 @@
       ],
       "stage": 3,
       "type": "click_line",
-      "prompt": "The learner searches for \"the\", goes to page 2, and then types \"binti\", which matches a single book. The page says that no book matches, although one does. Click the line that connects the search box to the state in a way that leaves the page number behind.",
+      "prompt": "The learner searches for \"the\", goes to page 2, and then types \"binti\", which matches a single book. The page says that no book matches, although one does. Click the line that is responsible.",
       "codeRef": {
         "repoId": "react-s3-search",
         "file": "src/hooks/useSearch.js"
@@ -11102,8 +11348,8 @@
       {
         "kind": "explain",
         "title": "Where each piece of code runs",
-        "text": "There are three places. The body runs during rendering, and it must only work out the JSX. A handler such as `onClick` runs later, when the user acts. An effect, from `useEffect`, runs after React has put the result on the screen. In this example, the body prints 1 on mount and the effect prints 3; the handler prints 4 only when you click, after the page has been shown. Knowing which of the three a line belongs to is the first skill of reading React.",
-        "code": "import { useEffect } from 'react';\n\nexport default function App() {\n  console.log('1 body');\n  useEffect(() => { console.log('3 effect'); }, []);\n  return <button onClick={() => console.log('4 handler')}>Go</button>;\n}"
+        "text": "There are three places. The body runs during rendering, and it must only work out the JSX. A handler such as `onClick` runs later, when the user acts. An effect, from `useEffect`, runs after React has put the result on the screen. In this example, the body prints 1 on mount and the effect prints 2; the handler prints 3 only when you click, after the page has been shown. Knowing which of the three a line belongs to is the first skill of reading React.",
+        "code": "import { useEffect } from 'react';\n\nexport default function App() {\n  console.log('1 body');\n  useEffect(() => { console.log('2 effect'); }, []);\n  return <button onClick={() => console.log('3 handler')}>Go</button>;\n}"
       },
       {
         "kind": "explain",
@@ -11194,7 +11440,7 @@
       "lookFor": [
         "Which values are stored in the reducer state and which are worked out in `Cart` on every render.",
         "For each action, decide whether it builds new objects and arrays or changes existing ones. Note what `commit` keeps in the history.",
-        "Follow one Undo: which array does it put back, and has anything touched the objects inside it since?",
+        "Follow one quantity change and one Undo through the reducer, from the action to the new state.",
         "Read `shippingFor` and `itemCount` and work out what they return for an empty cart and for exactly 50.00."
       ]
     },
@@ -11233,8 +11479,8 @@
       "lookFor": [
         "Split the state by owner: what `Checklist` keeps, and what each `ChecklistItem` keeps for itself.",
         "Read the helpers in `checklist.js`. Do any of them change a list in place, or does each return a new one?",
-        "In `Checklist`, find what identifies one rendered row to React, and compare it with what identifies one item in the data.",
-        "Try to change the list (delete, move, filter) while one row is in edit mode, and work out where that row's local state ends up."
+        "In `Checklist`, find how the rows are produced from the list and what each prop of a row is.",
+        "Read what a `ChecklistItem` keeps for itself, and how its parent tells it which item to show."
       ]
     },
     "react-s2-pomodoro": {
@@ -11274,7 +11520,7 @@
       ],
       "lookFor": [
         "Which pieces of state `Pomodoro` keeps, and which of them the tick callback reads.",
-        "When the effect inside `useInterval` runs, what its dependency array says, and which render each tick calls the callback from.",
+        "Read `useInterval`: what it sets up, when it sets it up again, and what each tick calls.",
         "Follow Skip, Pause and a finished phase through `enterPhase`. Note what each leaves in `running`.",
         "Work out what `nextPhase` and `SessionDots` do when zero sessions are done."
       ]
@@ -11333,7 +11579,7 @@
       "lookFor": [
         "List what makes `PreferencesProvider` render, and note which of those causes change `prefs`.",
         "Decide which components render again when the provider renders and why a component that reads no context may not.",
-        "Look at how `value` is built and compare when its identity changes with when its contents change.",
+        "Look at how `value` is built and what each render of the provider hands to its consumers.",
         "Read the log lines in the console while you press each button, and match every batch of lines to one cause."
       ]
     },
@@ -11378,7 +11624,7 @@
         "react-state-snapshot"
       ],
       "lookFor": [
-        "For each hook, list what its effect depends on and what in the component could make that value different from one render to the next.",
+        "For each hook, list what its effect depends on.",
         "Follow one response back to the screen: what `useOutlook` stores, which renders follow, and whether the effect runs again.",
         "What the `ignore` flag and the returned cleanup function are for.",
         "Read the API file for what each call can reject with, and where each panel shows that failure."
@@ -11451,9 +11697,9 @@
       "lookFor": [
         "Draw the state: which object holds a card, which holds the order, and where the filter lives. Then list which values on screen are derived from it.",
         "Follow one button press from a `Card` to the screen, naming each file the data passes through and what each one does with it.",
-        "Find every place that asks whether a column may take another card, and what each caller does with the answer.",
+        "Find where the column limit is read, and what each caller does with the answer.",
         "Check which components read state, which only dispatch, and what changes for each when a card moves.",
-        "For each rule in the reducer, think of a legal action it should allow, and check that the code does."
+        "For each rule in the reducer, read which actions it applies to."
       ]
     },
     "react-s3-router": {
@@ -11526,7 +11772,7 @@
       ],
       "lookFor": [
         "Follow a click on a link: which handler runs, what the reducer stores, and which components render again because of it.",
-        "Read `Routes` and decide what React compares between two renders: the page component, the boundary and their keys.",
+        "Read `Routes` and list what it renders for one route and how.",
         "List what an error boundary catches and what it keeps between renders, and what can reset it.",
         "Trace one path (`/projects/2`, `/projects?archived=1`, `/nope`) through `parseUrl`, `matchPath` and the route table."
       ]
@@ -11611,7 +11857,7 @@
         "List the pieces of state in `App`, then say which of them each hook reads and what it does when one changes.",
         "Follow one keystroke: which value changes immediately, which one changes later, and which effect depends on each.",
         "In `useSearch`, find where an old search is stopped and what happens to its promise.",
-        "Read the dependencies of each effect and ask when they are reset or kept: what should happen to the page when the query changes?"
+        "Read the dependencies of each effect, and what each piece of state is reset by."
       ]
     },
     "react-s3-signup": {
@@ -11692,7 +11938,7 @@
       ],
       "lookFor": [
         "Follow the values of one step: where they are read from the form, where they are validated, and where they are kept when the step is left.",
-        "For each input of a step, check what it shows after a failed submit and what it shows when the step is shown again after Back.",
+        "For each input of a step, read how its value is set and where it is read.",
         "Find out where state is kept by the wizard and where by each step, and what happens to the step's state when the step is replaced.",
         "Read `SubmitButton` and find where the form it reads from is rendered."
       ]
@@ -11768,8 +12014,8 @@
       "lookFor": [
         "Run `tests/run.jsx` and read the output. For each line, find the test and the component behind it.",
         "For the controlled and the uncontrolled toggle, say who owns the value and what a click does in each case.",
-        "Think about how a click inside the dialog travels: through the DOM, through the React tree, and which handlers it meets.",
-        "Check each test against what a user would do, and look for a behaviour the tests describe that the component does not have."
+        "Read the Dialog and note which handlers are attached to which element.",
+        "Read each test and the component behind it, and compare them with what a user would do."
       ]
     }
   }

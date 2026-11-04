@@ -49,7 +49,7 @@ export default function App() {
     ),
     explain(
       'Objects, arrays and functions break the comparison',
-      'An object, array or function written in the parent\'s JSX or body is a new value on every render, so a `memo` child that receives one always renders. Keep the value the same between renders: move a constant out of the component, or use `useMemo` (for a value) and `useCallback` (for a function, which is `useMemo` returning a function). Both take a dependency list like an effect and give the previous value back until a dependency changes. Here the handler is stable, and the child is skipped.',
+      'An object, array or function written in the parent\'s JSX or body is a new value on every render, so a `memo` child that receives one always renders. A JSX child (`<Row><b>x</b></Row>`) is a new element every render too. Keep the value the same between renders: move a constant out of the component, or use `useMemo` (for a value) and `useCallback` (for a function, which is `useMemo` returning a function). Both take a dependency list like an effect and give the previous value back until a dependency changes. Here the handler is stable, and the child is skipped.',
       J`
 import { memo, useCallback, useState } from 'react';
 
@@ -123,7 +123,7 @@ export default function App() {
 `, ['1: the list does not depend on the text', '3: once on mount and once per change', '2'], 1, 'The state is in `App`, so every keystroke renders `App` and everything below it, including the list, which does not even use the text. The list renders on mount and after each of the two edits.', { actions: [{ input: 'input', value: 'a' }, { input: 'input', value: 'ab' }], output: 'list\nlist\nlist' }),
     explain(
       'Measure before you optimise',
-      'Guessing at slow code wastes time. Measure: the React DevTools Profiler records every render and what caused it, and the `<Profiler id onRender>` component reports from code. `onRender` is called after each commit of the wrapped tree with the id, the phase (`"mount"` or `"update"`) and the render time. A simple first measurement is a `console.log` in the body, which shows how often a component renders. Render counts, not milliseconds, are what you can compare reliably.',
+      'Guessing at slow code wastes time. Measure: the React DevTools Profiler records every render and what caused it, and the `<Profiler id onRender>` component reports from code. `onRender` is called after each commit of the wrapped tree with the id, the phase (`"mount"`, `"update"` or `"nested-update"`) and the render time. A simple first measurement is a `console.log` in the body, which shows how often a component renders. Render counts, not milliseconds, are what you can compare reliably.',
       J`
 import { Profiler, useState } from 'react';
 
@@ -171,7 +171,7 @@ export default function App() {
 `,
       { actions: clicks(1), texts: ['scrollrendering 5 of 1000: row 0', 'scrollrendering 5 of 1000: row 5'] },
     ),
-    watch('Render the snippet, then scroll: only five of the thousand rows exist at any time. In the Experiment console change 5 to 1000 and watch what the page has to build.'),
+    watch('Render the snippet and type in the input: the console prints a `box` line for each keystroke and nothing for `list`, because the text state lives in `SearchBox`. In the Experiment console move the state up into `App` and watch `list` report as well.'),
     gotcha(
       'Typing into one input makes a slow sibling list re-render because the state lives too high. It is the commonest cause of a laggy form. Before adding `memo`, check where the state lives and whether the slow part can be moved out of its way. A `console.log` in the suspect component is enough to see it: three lines for two keystrokes.',
       J`
@@ -537,7 +537,7 @@ export default function App() {
     ),
     watch('Render the snippet, type in the input, press toggle twice: the text is still there because `Activity` kept the component alive. Replace `Activity` by `{shown && <Draft />}` in the Experiment console and the text is lost.'),
     gotcha(
-      'Reading an external store during render without `useSyncExternalStore` misses updates: the screen shows an old value until something unrelated renders, and with concurrent rendering two components may even show different values. The bug is quiet, since the first render is right. Subscribe through `useSyncExternalStore` (or a library that does), and return a cached snapshot, or React loops.',
+      'Reading an external store during render without `useSyncExternalStore` misses updates: the screen shows an old value until something unrelated renders, and with concurrent rendering two components may even show different values. The bug is quiet, since the first render is right. Subscribe through `useSyncExternalStore` (or a library that does), and return a cached snapshot, or React loops. For server rendering, pass `getServerSnapshot` as a third argument.',
       J`
 import { useState } from 'react';
 const store = { value: 'a' };

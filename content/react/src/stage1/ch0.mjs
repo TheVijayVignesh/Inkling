@@ -378,8 +378,7 @@ export default function App() {
 const tags = ['red'];
 
 function Tags({ list }) {
-  const all = list;
-  all.push('new');
+  const all = list; all.push('new');
   return <p>{all.length} tags</p>;
 }
 
@@ -387,8 +386,8 @@ export default function App() {
   return <><Tags list={tags} /><Tags list={tags} /></>;
 }
 `,
-        [4, 5],
-        { line: 4, text: '  const all = [...list];' },
+        [4],
+        { line: 4, text: "  const all = [...list]; all.push('new');" },
         { text: '2 tags2 tags' },
         ['Where does the array that `list` points to live?'],
       ),

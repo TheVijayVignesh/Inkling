@@ -105,17 +105,17 @@ export default function App() {
 import { useState } from 'react';
 
 export default function App() {
-  const [name, setName] = useState();
+  const [user, setUser] = useState({});
   return <>
-    <input value={name} onChange={(e) => setName(e.target.value)} />
-    <p>[{name}]</p>
+    <input value={user.name} onChange={(e) => setUser({ ...user, name: e.target.value })} />
+    <p>[{user.name}]</p>
   </>;
 }
 `,
         [4],
-        { line: 4, text: "  const [name, setName] = useState('');" },
+        { line: 4, text: "  const [user, setUser] = useState({ name: '' });" },
         { actions: [{ input: 'input', value: 'x' }], texts: ['[]', '[x]'] },
-        ['What is the value of the state before anything is typed?'],
+        ['What is `user.name` before anything is typed?'],
       ),
       multi(
         'f',
@@ -125,6 +125,29 @@ export default function App() {
         [0, 1, 2],
         ['Which of these describe what the component hands to React, and which what React reports back?'],
         { checks: [{ files: app(`${HS}export default function App() {\n  const [s, setS] = useState('l');\n  const [t, setT] = useState('hi');\n  return <><select value={s} onChange={(e) => setS(e.target.value)}><option value="s">s</option><option value="l">l</option></select><textarea value={t} onChange={(e) => setT(e.target.value)} /><p>{s} {t}</p></>;\n}`), text: 'slhil hi' }], reasoning: 'react.dev <select>, <textarea> and <input> references: select and textarea are controlled with value on the element; defaultValue sets an uncontrolled starting value; a controlled input shows exactly its value prop; input values are strings.' },
+      ),
+      fb(
+        'g',
+        3,
+        'Two fields share one handler and one state object. Fill the blank so that each field updates its own property.',
+        J`
+import { useState } from 'react';
+
+export default function App() {
+  const [form, setForm] = useState({ first: '', last: '' });
+  function handleChange(e) {
+    setForm({ ...form, [e.target.___]: e.target.value });
+  }
+  return <>
+    <input name="first" value={form.first} onChange={handleChange} />
+    <input name="last" value={form.last} onChange={handleChange} />
+    <p>{form.first}-{form.last}</p>
+  </>;
+}
+`,
+        [['name']],
+        { actions: [{ input: 'input', value: 'a' }, { input: 'input ~ input', value: 'b' }], texts: ['-', 'a-', 'a-b'] },
+        ['Which attribute of each input tells the handler which property to set?'],
       ),
     ],
   },
@@ -177,21 +200,21 @@ export default function App() {
       spot(
         'c',
         2,
-        'The user typed Bo, but the action logs an empty name. Which line is wrong?',
+        'The user typed a new address, but the action logs an empty email. Which line is wrong?',
         J`
 import { useState } from 'react';
 
 export default function App() {
-  const [name, setName] = useState('');
-  function save(formData) {
-    console.log('saving', JSON.stringify(name));
+  const [email, setEmail] = useState('');
+  function subscribe(formData) {
+    console.log('subscribing', JSON.stringify(email));
   }
-  return <form action={save}><input name="name" defaultValue="Ada" /><button>Save</button></form>;
+  return <form action={subscribe}><input name="email" defaultValue="ada@example.com" /><button>Join</button></form>;
 }
 `,
         [6],
-        { line: 6, text: "    console.log('saving', JSON.stringify(formData.get('name')));" },
-        { actions: [{ input: 'input', value: 'Bo' }, { submit: 'form' }], output: 'saving "Bo"' },
+        { line: 6, text: "    console.log('subscribing', JSON.stringify(formData.get('email')));" },
+        { actions: [{ input: 'input', value: 'bo@example.com' }, { submit: 'form' }], output: 'subscribing "bo@example.com"' },
         ['Where does the text typed by the user actually live in this form?'],
       ),
       mcq(
@@ -227,6 +250,49 @@ export default function App() {
         [0, 1],
         ['What does React do for you when a function is the `action`?'],
         { reasoning: 'react.dev <form> reference: the action prop receives FormData; "after the action succeeds, React resets the form" (uncontrolled fields); no preventDefault is needed; useFormStatus reads the status of a parent form and must be called from a component rendered inside it.' },
+      ),
+      mcq(
+        'g',
+        3,
+        'This form has no `defaultValue`. The user types `hi` into the field and submits; the action finishes. What does the field show afterwards?',
+        ['`hi`: React never touches what the user typed', 'An empty field: React resets uncontrolled fields after the action finishes', '`undefined`', 'The field is removed'],
+        1,
+        ['What does React do with the form once the action has finished?'],
+        {
+          checks: [{
+            files: app(`${TL}import userEvent from '@testing-library/user-event';\nfunction App() { return <form action={() => console.log('saved')}><input name="note" aria-label="note" /><button>Save</button></form>; }\nrender(<App />);\nawait userEvent.type(screen.getByLabelText('note'), 'hi');\nconsole.log('[' + screen.getByLabelText('note').value + ']');\nawait userEvent.click(screen.getByRole('button'));\nconsole.log('[' + screen.getByLabelText('note').value + ']');`),
+            output: '[hi]\nsaved\n[]',
+          }],
+        },
+      ),
+      mcq(
+        'h',
+        4,
+        'The action adds a name to the list and then waits 600 ms for the server. `useOptimistic` shows the new name at once. What does the list show while the 600 ms run, and after they have passed?',
+        ['`a` while waiting, then `a,b`', '`a,b` while waiting, then `a,b`', '`a,b` while waiting, then `a`', 'Nothing while waiting, then `a,b`'],
+        1,
+        ['The optimistic value is shown until the action ends and the real state takes over.'],
+        {
+          checks: [{
+            files: app(J`
+import { useOptimistic, useState } from 'react';
+
+export default function App() {
+  const [names, setNames] = useState(['a']);
+  const [shown, addOptimistic] = useOptimistic(names, (list, name) => [...list, name]);
+  async function add(formData) {
+    const name = formData.get('name');
+    addOptimistic(name);
+    await new Promise((r) => setTimeout(r, 600));
+    setNames((list) => [...list, name]);
+  }
+  return <form action={add}><input name="name" defaultValue="b" /><button>Add</button><p>{shown.join()}</p></form>;
+}
+`),
+            actions: [{ submit: 'form' }, { wait: 800 }],
+            texts: ['Adda', 'Adda,b', 'Adda,b'],
+          }],
+        },
       ),
     ],
   },
@@ -345,6 +411,46 @@ console.log(screen.getAllByRole('listitem').length, screen.getByRole('heading').
           checks: [{ files: app(`${TL}import { useState } from 'react';\nfunction M() { const [o] = useState(true); return <button aria-expanded={o}>m</button>; }\nrender(<><div role="button">x</div><M /></>);\nconsole.log(screen.getAllByRole('button')[0].getAttribute('tabindex'), screen.getByRole('button', { name: 'm' }).getAttribute('aria-expanded'));`), output: 'null true' }],
           reasoning: 'MDN ARIA: aria attributes change what is announced, not behaviour; role="button" alone adds no focus or key handling (the first check shows no tabindex); react.dev useId: unique ids per component instance; label for/htmlFor names an input.',
         },
+      ),
+      po(
+        'g',
+        3,
+        'A custom control gets a role, a tab stop and a key handler. What is printed?',
+        J`
+import { render, screen, fireEvent } from '@testing-library/react';
+
+function Chip({ onPick }) {
+  const keys = (e) => { if (e.key === 'Enter' || e.key === ' ') onPick(); };
+  return <div role="button" tabIndex={0} onClick={onPick} onKeyDown={keys}>Pick</div>;
+}
+render(<Chip onPick={() => console.log('picked')} />);
+const chip = screen.getByRole('button', { name: 'Pick' });
+fireEvent.click(chip);
+fireEvent.keyDown(chip, { key: ' ' });
+fireEvent.keyDown(chip, { key: 'a' });
+console.log(chip.tabIndex);
+`,
+        'picked\npicked\n0',
+        ['Click and the Space key both call `onPick`; the letter `a` does not.'],
+      ),
+      po(
+        'h',
+        3,
+        'A dialog moves focus to its first button when it opens. What is printed?',
+        J`
+import { useEffect, useRef } from 'react';
+import { render } from '@testing-library/react';
+
+function Dialog() {
+  const first = useRef(null);
+  useEffect(() => { first.current.focus(); }, []);
+  return <div role="dialog" aria-label="Settings"><button ref={first}>Close</button><button>Save</button></div>;
+}
+render(<Dialog />);
+console.log(document.activeElement.textContent);
+`,
+        'Close',
+        ['`focus()` on a ref moves the keyboard focus; the effect runs after the dialog is on the page.'],
       ),
     ],
   },
