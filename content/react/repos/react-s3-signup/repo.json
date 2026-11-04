@@ -1,0 +1,396 @@
+{
+  "id": "react-s3-signup",
+  "language": "react",
+  "sizeTier": "small",
+  "summaryRubric": [
+    {
+      "id": "steps",
+      "point": "Says the wizard shows one step at a time and keeps the step number and the values, and each step is a form with its own action and validation.",
+      "weight": 2
+    },
+    {
+      "id": "actions",
+      "point": "Says a step action reads its fields from the FormData, validates them, calls onValid to move on, and returns values and errors as the next state of useActionState.",
+      "weight": 2
+    },
+    {
+      "id": "restore",
+      "point": "Says the inputs are uncontrolled and are filled from the state with default values, which is how they survive a failed submit and a Back.",
+      "weight": 2
+    },
+    {
+      "id": "submit",
+      "point": "Says the last step calls the fake API through an action, shows its error or moves to the welcome message, and that the submit button gets its pending state from the form.",
+      "weight": 1
+    }
+  ],
+  "symbols": [
+    {
+      "file": "src/App.jsx",
+      "name": "App",
+      "kind": "function",
+      "range": [
+        3,
+        10
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/Field.jsx",
+      "name": "Field",
+      "kind": "function",
+      "range": [
+        4,
+        19
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/Field.jsx",
+      "name": "id",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ],
+      "exported": false,
+      "parent": "Field"
+    },
+    {
+      "file": "src/signup/Field.jsx",
+      "name": "errorId",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ],
+      "exported": false,
+      "parent": "Field"
+    },
+    {
+      "file": "src/signup/ReviewList.jsx",
+      "name": "ReviewList",
+      "kind": "function",
+      "range": [
+        2,
+        21
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/ReviewList.jsx",
+      "name": "rows",
+      "kind": "variable",
+      "range": [
+        3,
+        8
+      ],
+      "exported": false,
+      "parent": "ReviewList"
+    },
+    {
+      "file": "src/signup/SignupWizard.jsx",
+      "name": "EMPTY",
+      "kind": "variable",
+      "range": [
+        9,
+        9
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/signup/SignupWizard.jsx",
+      "name": "SignupWizard",
+      "kind": "function",
+      "range": [
+        11,
+        34
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/SignupWizard.jsx",
+      "name": "goTo",
+      "kind": "function",
+      "range": [
+        21,
+        24
+      ],
+      "exported": false,
+      "parent": "SignupWizard"
+    },
+    {
+      "file": "src/signup/StepIndicator.jsx",
+      "name": "STEPS",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/signup/StepIndicator.jsx",
+      "name": "StepIndicator",
+      "kind": "function",
+      "range": [
+        3,
+        18
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/SubmitButton.jsx",
+      "name": "SubmitButton",
+      "kind": "function",
+      "range": [
+        4,
+        12
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/TermsSummary.jsx",
+      "name": "POINTS",
+      "kind": "variable",
+      "range": [
+        1,
+        5
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/signup/TermsSummary.jsx",
+      "name": "TermsSummary",
+      "kind": "function",
+      "range": [
+        8,
+        19
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/Welcome.jsx",
+      "name": "Welcome",
+      "kind": "function",
+      "range": [
+        1,
+        8
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/actions.js",
+      "name": "stepAction",
+      "kind": "function",
+      "range": [
+        8,
+        16
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/signup/actions.js",
+      "name": "accountAction",
+      "kind": "function",
+      "range": [
+        18,
+        18
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/actions.js",
+      "name": "profileAction",
+      "kind": "function",
+      "range": [
+        20,
+        20
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/actions.js",
+      "name": "createAction",
+      "kind": "function",
+      "range": [
+        23,
+        30
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/api.js",
+      "name": "LATENCY_MS",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/signup/api.js",
+      "name": "nextId",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/signup/api.js",
+      "name": "createAccount",
+      "kind": "function",
+      "range": [
+        5,
+        16
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/steps/AccountStep.jsx",
+      "name": "AccountStep",
+      "kind": "function",
+      "range": [
+        6,
+        21
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/steps/ProfileStep.jsx",
+      "name": "ProfileStep",
+      "kind": "function",
+      "range": [
+        8,
+        40
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/steps/ReviewStep.jsx",
+      "name": "ReviewStep",
+      "kind": "function",
+      "range": [
+        6,
+        19
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/useDocumentTitle.js",
+      "name": "TITLES",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/signup/useDocumentTitle.js",
+      "name": "useDocumentTitle",
+      "kind": "function",
+      "range": [
+        6,
+        10
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/validators.js",
+      "name": "EMAIL",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/signup/validators.js",
+      "name": "COUNTRIES",
+      "kind": "variable",
+      "range": [
+        3,
+        3
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/validators.js",
+      "name": "hasErrors",
+      "kind": "function",
+      "range": [
+        5,
+        5
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/validators.js",
+      "name": "validateAccount",
+      "kind": "function",
+      "range": [
+        8,
+        17
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/validators.js",
+      "name": "errors",
+      "kind": "variable",
+      "range": [
+        9,
+        9
+      ],
+      "exported": false,
+      "parent": "validateAccount"
+    },
+    {
+      "file": "src/signup/validators.js",
+      "name": "REFERRAL",
+      "kind": "variable",
+      "range": [
+        20,
+        20
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/signup/validators.js",
+      "name": "validateProfile",
+      "kind": "function",
+      "range": [
+        23,
+        31
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/signup/validators.js",
+      "name": "errors",
+      "kind": "variable",
+      "range": [
+        24,
+        24
+      ],
+      "exported": false,
+      "parent": "validateProfile"
+    },
+    {
+      "file": "src/signup/validators.js",
+      "name": "name",
+      "kind": "variable",
+      "range": [
+        25,
+        25
+      ],
+      "exported": false,
+      "parent": "validateProfile"
+    }
+  ]
+}

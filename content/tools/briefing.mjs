@@ -2,7 +2,7 @@
 // The file map must list every code file of the repo and nothing that isn't there; lessons are concept ids with a
 // Stage 1 lesson in the track; lengths stay short enough to read before the first exercise.
 // JS/Svelte/SQL, plus C and C++ (.c .h .cc .cpp .cxx .hpp .hh .ipp, E9: a briefing must list every one of them) and Python (.py).
-export const CODE_FILE = /\.(m?js|cjs|ts|svelte|sql|c|h|cc|cpp|cxx|hpp|hh|ipp|py)$/;
+export const CODE_FILE = /\.(m?js|cjs|jsx|tsx|ts|svelte|sql|c|h|cc|cpp|cxx|hpp|hh|ipp|py)$/;
 export const LIMITS = { about: 700, role: 120, point: 220, lookFor: [2, 5] };
 const BANNED = /\b(simply|just)\b|\p{Extended_Pictographic}/iu;
 

@@ -13,6 +13,17 @@
 //             output = stdout; error = true | 'substring' | { line, contains }: it must NOT compile; exit defaults to 0;
 //             warnings fail the check unless allowWarnings; a C example without `std` must also match under -std=c23;
 //             { engine: 'docs', docs: 'https://…', claim } is not run (docs-verified, listed in UNVERIFIED.json)
+//   react   { files, entry?, props?, actions?, texts? | text? | html? | output? | logs? | error? | warns? }   run in jsdom on React's
+//           development build (content/tools/reactrun.mjs): the entry's default export is rendered with createRoot, or the entry runs
+//           as a script; output = the console.log/info/debug lines (what predict_output grades); logs = every line, warnings and
+//           errors labelled; error = substring of the first uncaught error; warns = substring of a React warning (console.error/
+//           warn or an error boundary's catch). A warning or uncaught error nobody asked for fails the check (allowWarnings: true
+//           accepts warnings).
+//           types: true (the files type-check) | 'TS2322' or a message substring (some error has it): TypeScript with
+//           @types/react in memory (content/tools/reacttypes.mjs), strict, as a Vite React + TS project; may stand alone or
+//           go with run expectations. Only the type check runs when it is the only expectation.
+//           { ssr: true, files, entry?, props?, html }   react-dom/server renderToString
+//           { js, output }                              plain JS as a snippet
 //   py      { code | files + entry?, stdin?, args?, runFiles?, output?, error?, exit?, stderr?, allowWarnings? }   run on Pyodide
 //           (CPython 3.14 on WebAssembly, content/tools/pyrun.mjs) in a fresh instance as `python entry args…`;
 //           output = stdout, exact apart from a trailing newline; error = true | 'Type' | { type, contains? }: the program must end
@@ -25,20 +36,22 @@ import { cleanHtml, mountRun, runModule, ssr } from './svelterun.mjs';
 import { runSql } from './sqlrun.mjs';
 import { formatDiagnostic, runC } from './crun.mjs';
 import { runPy } from './pyrun.mjs';
-import { isNative, isPython } from './tracks.mjs';
+import { mountRun as reactMount, ssr as reactSsr, cleanHtml as reactHtml } from './reactrun.mjs';
+import { typeErrors } from './reacttypes.mjs';
+import { isNative, isPython, isReact } from './tracks.mjs';
 
 /** The first fenced code block of a prompt, exactly as the app's validator reads it. */
 export const codeOf = (prompt) => /```[a-z]*\n([\s\S]*?)```/.exec(prompt)?.[1];
 export const codeLines = (code) => code.replace(/\n$/, '').split('\n');
 
-const EXPECT = { js: ['output'], svelte: ['texts', 'text', 'html', 'logs', 'output', 'error'], sql: ['output', 'error'], c: ['output', 'error', 'exit', 'stderr', 'trap'], cpp: ['output', 'error', 'exit', 'stderr', 'trap'], py: ['output', 'error', 'exit', 'stderr'] };
+const EXPECT = { js: ['output'], svelte: ['texts', 'text', 'html', 'logs', 'output', 'error'], sql: ['output', 'error'], c: ['output', 'error', 'exit', 'stderr', 'trap'], cpp: ['output', 'error', 'exit', 'stderr', 'trap'], py: ['output', 'error', 'exit', 'stderr'], react: ['texts', 'text', 'html', 'output', 'logs', 'error', 'warns', 'types'] };
 
 /** Puts question code into a check spec: the snippet (js), the entry component or module (svelte), the query (sql). */
 export function withCode(track, spec, code) {
   if (track === 'js' || isNative(track) || isPython(track)) return { ...spec, code };
   if (track === 'sql') return { ...spec, sql: code };
   if (spec.as === 'module') return { ...spec, module: code };
-  const name = spec.as ?? spec.entry ?? 'App.svelte';
+  const name = spec.as ?? spec.entry ?? (isReact(track) ? 'App.jsx' : 'App.svelte');
   return { ...spec, files: { ...(spec.files ?? {}), [name]: code }, entry: spec.entry ?? name };
 }
 
@@ -64,6 +77,20 @@ export async function outcomeOf(track, spec) {
     if (typeof spec.code !== 'string') throw new Error('js check needs code (or files + driver)');
     return { output: await runSnippet(spec.code) };
   }
+  if (isReact(track)) {
+    try {
+      if (spec.js !== undefined) return { output: await runSnippet(spec.js) };
+      const entry = spec.entry ?? 'App.jsx';
+      if (!spec.files?.[entry]) throw new Error(`react check needs files['${entry}']`);
+      const types = spec.types !== undefined ? typeErrors(spec.files) : undefined;
+      if (types && !EXPECT.react.some((k) => k !== 'types' && k in spec)) return { types };
+      if (spec.ssr) return { html: await reactSsr(spec.files, entry, spec.props ?? {}) };
+      const r = await reactMount(spec.files, entry, { props: spec.props ?? {}, actions: spec.actions ?? [], placeholders: !!spec.placeholders });
+      return { react: r, texts: r.texts, text: r.text, html: r.html, output: r.output, logs: r.logs, error: r.error, warnings: r.warnings, types };
+    } catch (e) {
+      return { crashed: e instanceof Error ? e.message : String(e) };
+    }
+  }
   if (track === 'sql') {
     if (typeof spec.sql !== 'string') throw new Error('sql check needs sql');
     const r = runSql(spec.sql, { setup: spec.setup ?? '' });
@@ -87,6 +114,7 @@ export async function outcomeOf(track, spec) {
 export function mismatch(track, spec, got) {
   if (isNative(track)) return nativeMismatch(track, spec, got);
   if (isPython(track)) return pyMismatch(spec, got);
+  if (isReact(track)) return reactMismatch(spec, got);
   const keys = EXPECT[track].filter((k) => k in spec);
   if (!keys.length) return `no expectation (one of ${EXPECT[track].join(', ')})`;
   if (track !== 'js' && got.error && !('error' in spec)) return `unexpected error: ${got.error}`;
@@ -178,6 +206,39 @@ function pyMismatch(spec, got) {
   const trim = (t) => t.replace(/\n+$/, '');
   if ('output' in spec && trim(r.stdout) !== trim(String(spec.output))) return `output ${JSON.stringify(trim(r.stdout))} ≠ ${JSON.stringify(trim(String(spec.output)))}`;
   if ('stderr' in spec && !r.stderr.includes(spec.stderr)) return `stderr ${brief(r.stderr)} lacks ${brief(spec.stderr)}`;
+  return null;
+}
+
+/** react: crash, uncaught errors and warnings nobody asked for, then each expectation (see the header). */
+function reactMismatch(spec, got) {
+  const keys = EXPECT.react.filter((k) => k in spec);
+  if (!keys.length) return `no expectation (one of ${EXPECT.react.join(', ')})`;
+  if (got.crashed) return `the run failed: ${got.crashed}`;
+  if (got.error && !('error' in spec)) return `unexpected error: ${got.error} (say error: '…' if it is meant to fail)`;
+  const warnings = got.warnings ?? [];
+  if (warnings.length && !('warns' in spec) && !spec.allowWarnings) return `React warns: ${JSON.stringify(warnings[0].split('\n')[0])} (say warns: '…' or allowWarnings: true if intended)`;
+  for (const k of keys) {
+    const want = spec[k];
+    const have = got[k];
+    if (k === 'types') {
+      const errs = have ?? [];
+      const brief = errs.slice(0, 3).map((e) => `${e.file}:${e.line} ${e.code} ${e.message}`).join(' | ');
+      if (want === true && errs.length) return `does not type-check: ${brief}`;
+      if (want !== true && !errs.some((e) => e.code === want || e.message.includes(want))) return `no type error ${JSON.stringify(want)} (${errs.length ? brief : 'it type-checks'})`;
+    } else if (k === 'error') {
+      if (!have) return 'expected an uncaught error, got none';
+      if (want !== true && !String(have).includes(want)) return `error ${JSON.stringify(have)} lacks ${JSON.stringify(want)}`;
+    } else if (k === 'warns') {
+      if (!warnings.length) return 'expected a React warning, got none';
+      if (want !== true && !warnings.some((w) => w.includes(want))) return `no warning contains ${JSON.stringify(want)} (warnings: ${JSON.stringify(warnings.map((w) => w.split('\n')[0]))})`;
+    } else if (k === 'texts') {
+      if (JSON.stringify(have) !== JSON.stringify(want)) return `texts ${JSON.stringify(have)} ≠ ${JSON.stringify(want)}`;
+    } else if (k === 'html') {
+      if (have !== reactHtml(want)) return `html ${JSON.stringify(have)} ≠ ${JSON.stringify(reactHtml(want))}`;
+    } else if (normalizeOutput(String(have ?? '')) !== normalizeOutput(String(want))) {
+      return `${k} ${JSON.stringify(normalizeOutput(String(have ?? '')))} ≠ ${JSON.stringify(normalizeOutput(String(want)))}`;
+    }
+  }
   return null;
 }
 

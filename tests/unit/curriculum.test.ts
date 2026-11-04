@@ -9,7 +9,7 @@ import { computeProgress, stageOverview, type AttemptInput } from '../../src/lib
 import { gradeAnswer } from '../../src/lib/grading/graders';
 import { BOSS_ART } from '../../src/lib/boss/art';
 import { enclosingSymbols } from '../../src/lib/ide/symbols';
-import { LANGUAGES, hasRuntime, isNative, type ContentPack, type Language, type Question, type Repo } from '../../src/lib/types';
+import { LANGUAGES, hasRuntime, isListed, isNative, type ContentPack, type Language, type Question, type Repo } from '../../src/lib/types';
 
 const read = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
 const T0 = Date.UTC(2026, 9, 1, 9);
@@ -27,7 +27,21 @@ const SHAPE: Partial<Record<Language, { counts: number[]; stages: number[]; s3: 
   py: { counts: [44, 44, 3, 13], stages: [340, 25, 30], s3: ['py-s3-jinjalite', 'py-s3-lispy', 'py-s3-mdlite', 'py-s3-miniargs', 'py-s3-validate'] },
 };
 
-const PUBLISHED = LANGUAGES.filter((l) => existsSync(`public/content/${l}/pack.json`));
+// A track still being written (listed: false, e.g. react) is published as it grows, so only the generic rules apply to it below;
+// the whole suite applies once it is listed.
+const PUBLISHED = LANGUAGES.filter((l) => isListed(l) && existsSync(`public/content/${l}/pack.json`));
+const IN_PROGRESS = LANGUAGES.filter((l) => !isListed(l) && existsSync(`public/content/${l}/pack.json`));
+
+describe.each(IN_PROGRESS)('published %s curriculum (in progress, unlisted)', (track) => {
+  it('validates, is its staging pack, and every lesson has 4 to 8 checks', () => {
+    const pack = validatePack(read(`public/content/${track}/pack.json`)) as ContentPack;
+    expect(pack.language).toBe(track);
+    expect(read(`content/${track}/pack.json`).questions.length).toBe(pack.questions.length);
+    for (const l of pack.lessons) expect(l.questionIds.length, l.id).toBeGreaterThanOrEqual(4);
+    for (const l of pack.lessons) expect(l.questionIds.length, l.id).toBeLessThanOrEqual(8);
+    for (const id of pack.repoIds) validateRepo(read(`public/content/${track}/repos/${id}.json`), id);
+  });
+});
 
 it('all six tracks are published, each from its staging pack', () => {
   expect(PUBLISHED).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py']);

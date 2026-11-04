@@ -1,5 +1,5 @@
 // Test fixture generator for content/tools/build-c.test.ts: three tiny "bosses" (the build requires exactly three) for the c, cpp or py
-// track, written under <root>/<track>/ (src/bosses/*.json, bosses/<id>/*, repos/<repoId>/files/*). Not content; never published.
+// or react track, written under <root>/<track>/ (src/bosses/*.json, bosses/<id>/*, repos/<repoId>/files/*). Not content; never published.
 // The bug: mini sum skips the last element (`i < n - 1`); the driver prints the sum, so before prints 7 and after prints 12.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -8,9 +8,16 @@ const LANG = {
   c: { ext: 'c', hdr: 'h', std: 'c17', src: 'mini.c', driver: 'driver.c' },
   cpp: { ext: 'cpp', hdr: 'hpp', std: 'c++20', src: 'mini.cpp', driver: 'driver.cpp' },
   py: { ext: 'py', src: 'mini.py', driver: 'driver.py' },
+  react: { ext: 'jsx', src: 'mini.jsx', driver: 'inkling-driver.jsx' },
 };
 
 const filesFor = (track) => {
+  if (track === 'react')
+    return {
+      'LICENSE.txt': 'MIT License\n\nCopyright (c) Inkling fixture\n',
+      'mini.jsx': 'export function load(x) {\n  return x < 0 ? 0 : x;\n}\n\nexport function addUp(values) {\n  let result = 0;\n  for (let i = 0; i < values.length - 1; i++) {\n    result += load(values[i]);\n  }\n  return result;\n}\n\nexport default function Sum({ values }) {\n  return <p>sum={addUp(values)}</p>;\n}\n',
+      'inkling-driver.jsx': "import Sum from './mini';\n\nexport default function Driver() {\n  return <Sum values={[3, -1, 4, 5]} />;\n}\n",
+    };
   if (track === 'py')
     return {
       'LICENSE.txt': 'MIT License\n\nCopyright (c) Inkling fixture\n',
@@ -34,7 +41,9 @@ const filesFor = (track) => {
 
 /** The reference diff (the one-line fix) for `src`. */
 const diffFor = (src) =>
-  src.endsWith('.py')
+  src.endsWith('.jsx')
+    ? `diff --git a/${src} b/${src}\n--- a/${src}\n+++ b/${src}\n@@ -4,7 +4,7 @@\n \n export function addUp(values) {\n   let result = 0;\n-  for (let i = 0; i < values.length - 1; i++) {\n+  for (let i = 0; i < values.length; i++) {\n     result += load(values[i]);\n   }\n   return result;\n`
+    : src.endsWith('.py')
     ? `diff --git a/${src} b/${src}\n--- a/${src}\n+++ b/${src}\n@@ -4,7 +4,7 @@\n \n def add_up(values):\n     result = 0\n-    for i in range(len(values) - 1):\n+    for i in range(len(values)):\n         result += load(values[i])\n     return result\n \n`
     :
   `diff --git a/${src} b/${src}\n--- a/${src}\n+++ b/${src}\n@@ -6,7 +6,7 @@\n \n ${track0(src)}\n     int total = 0;\n-    for (int i = 0; i < n - 1; i++) {\n+    for (int i = 0; i < n; i++) {\n         total += ${src.endsWith('.c') ? 'mini_load' : 'load'}(v[i]);\n     }\n     return total;\n`;
@@ -48,7 +57,7 @@ export function writeBossFixtures(root, track, edit = () => {}) {
     mkdirSync(dirname(p), { recursive: true });
     writeFileSync(p, typeof text === 'string' ? text : JSON.stringify(text, null, 2) + '\n');
   };
-  const fn = track === 'c' ? ['mini_run', 'mini_sum', 'mini_load'] : track === 'py' ? ['run', 'add_up', 'load'] : ['run', 'sum', 'load'];
+  const fn = track === 'c' ? ['mini_run', 'mini_sum', 'mini_load'] : track === 'py' ? ['run', 'add_up', 'load'] : track === 'react' ? ['Sum', 'addUp', 'load'] : ['run', 'sum', 'load'];
   for (const [i, tag] of ['a', 'b', 'c'].entries()) {
     const repoId = `${track}-boss-mini-${tag}`;
     const id = `${repoId}-01`;
@@ -64,10 +73,10 @@ export function writeBossFixtures(root, track, edit = () => {}) {
       text: 'A caller sums four readings and gets a total that is too small by the last reading. Nothing crashes and no warning appears.',
       hints: ['Compare the total with the readings by hand.', 'Look at what bounds the loop that adds the readings.', 'Check the last pass of the loop.'],
       tracePrompt: 'Start where the program begins and end where the readings are added. Name each function once, in order.',
-      goldTrace: [track === 'py' ? { file: l.driver } : { file: l.driver, name: 'main' }, ...fn.map((name) => ({ file: l.src, name }))],
+      goldTrace: [track === 'py' ? { file: l.driver } : { file: l.driver, name: track === 'react' ? 'Driver' : 'main' }, ...fn.map((name) => ({ file: l.src, name }))],
       goldFiles: [l.src],
       goldFunctions: [{ file: l.src, name: fn[1] }],
-      goldRanges: [{ file: l.src, range: track === 'py' ? [7, 7] : [9, 9] }],
+      goldRanges: [{ file: l.src, range: track === 'py' || track === 'react' ? [7, 7] : [9, 9] }],
       rootCauseRubric: rub(3),
       fixRubric: rub(2),
       regressionRubric: rub(2),
@@ -76,7 +85,9 @@ export function writeBossFixtures(root, track, edit = () => {}) {
     const boss = {
       license: { spdx: 'MIT', holder: 'Inkling fixture', file: 'LICENSE.txt' },
       upstream: { url: 'https://github.com/example/mini', parent: 'a'.repeat(40), fix: 'b'.repeat(40) },
-      ...(track === 'py'
+      ...(track === 'react'
+        ? { mount: { entry: l.driver }, before: { text: 'sum=7' }, after: { text: 'sum=12' } }
+        : track === 'py'
         ? { run: { entry: l.driver }, before: { stdout: 'sum=7\n' }, after: { stdout: 'sum=12\n' } }
         : { build: { entries: [l.driver, l.src], std: l.std, defines: ['MINI_VERBOSE=1'] }, before: { stdout: 'verbose\nsum=7\n' }, after: { stdout: 'verbose\nsum=12\n' } }),
     };

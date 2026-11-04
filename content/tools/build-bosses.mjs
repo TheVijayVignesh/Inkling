@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Build and verify boss sources. Usage: node content/tools/build-bosses.mjs <js|svelte|sql|c|cpp|py>
+// Build and verify boss sources. Usage: node content/tools/build-bosses.mjs <js|svelte|sql|c|cpp|py|react>
 // INKLING_CONTENT_ROOT=<dir> builds from <dir>/<track>/ instead of content/<track>/ (the content vitest uses fixtures).
 //
 // c / cpp (E9): per boss, content/<track>/bosses/<issue id>/boss.json (replaces verification/verify.mjs):
@@ -20,6 +20,14 @@
 // The snapshot and the snapshot + referenceDiff run on Pyodide (pyrun.mjs, the learner's runtime): before must match `before`,
 // after must match `after`, the two must differ. The snapshot is trimmed to 32 files / 256 KB (the console's request caps).
 //
+// react: per boss, content/react/bosses/<issue id>/boss.json, like py with `mount` in place of `run`:
+//   { license, upstream, mount: { entry, actions? },                 the driver (a repo file of Inkling's own, e.g. `inkling-driver.jsx`)
+//                                                                      rendered as the console renders it; actions as in reactrun.mjs
+//     before: { text? | texts? | output? | error? | warns? }, after: { … },   compared like a react check (verify.mjs)
+//     allowWarnings?: true }                                          React warnings from upstream code (default true)
+// The snapshot and the snapshot + referenceDiff render in jsdom on React's development build (reactrun.mjs, the same transform
+// and React the learner's browser runs): before must match `before`, after must match `after`, and the two must differ.
+//
 // sql: a boss's console starts with the database its code runs against. content/sql/bosses/<issue id>/setup.mjs (optional)
 // exports { setup: [repo file paths run in order to build it], generate?({ files }) → { path: sql } }: `generate` writes
 // extra files into the repo's files/ (under inkling-setup/, headed as generated; never an upstream file), e.g. the schema
@@ -32,7 +40,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { jsSymbols } from './jsindex.mjs';
-import { TRACKS, isNative, isPython, usageTracks } from './tracks.mjs';
+import { TRACKS, isNative, isPython, isReact, usageTracks } from './tracks.mjs';
+import { toolchain as reactToolchain } from './reactrun.mjs';
 import { buildContentIndex } from '../../scripts/content-index.mjs';
 import { stopC, toolchain } from './crun.mjs';
 import { stopPy, toolchain as pyToolchain } from './pyrun.mjs';
@@ -55,6 +64,7 @@ const packPath = join(dir, 'pack.json');
 const pack = JSON.parse(readFileSync(packPath, 'utf8'));
 const native = isNative(track);
 const py = isPython(track);
+const react = isReact(track);
 const problems = [];
 const fail = (at, message) => problems.push(`${at}: ${message}`);
 const safePath = (s) => typeof s === 'string' && s.length > 0 && !s.startsWith('/') && !s.split(/[\\/]/).includes('..');
@@ -84,7 +94,7 @@ const symbolsByRepo = new Map();
 const repoMetadata = new Map();
 const bossConfig = new Map(); // issue id -> boss.json (c / cpp)
 const KINDS = ['function', 'class', 'method', 'variable', 'component', 'table', 'view', 'cte', 'trigger', 'column', 'struct', 'enum', 'typedef', 'macro', 'namespace', 'template'];
-if (native || py)
+if (native || py || react)
   for (const issue of issues) {
     const p = join(dir, 'bosses', issue.id ?? '', 'boss.json');
     if (existsSync(p)) bossConfig.set(issue.id, readJson(p, issue.id));
@@ -123,7 +133,7 @@ for (const id of repoIds) {
   if (!Object.keys(files).some((f) => /^licen[cs]e(?:\.|$)/i.test(f.split('/').at(-1)))) fail(id, 'snapshot must preserve upstream LICENSE');
   const symbols = [];
   const hand = [];
-  for (const [file, sourceText] of Object.entries(files)) if (file.endsWith('.js')) symbols.push(...jsSymbols(file, sourceText));
+  if (!react) for (const [file, sourceText] of Object.entries(files)) if (file.endsWith('.js')) symbols.push(...jsSymbols(file, sourceText));
   const handPaths = [...new Set(issues.filter((i) => i.repoId === id).map((i) => join(issueDir, `${i.id}.symbols.json`)))];
   // Also support a repo-named symbol source when a source Issue id differs from its repo id.
   handPaths.push(join(issueDir, `${id}.symbols.json`));
@@ -132,20 +142,20 @@ for (const id of repoIds) {
     if (!Array.isArray(listed)) { fail(id, `${relative(dir, p)} must contain a symbol array`); continue; }
     for (const s of listed) {
       if (typeof s.name !== 'string' || !s.name || !KINDS.includes(s.kind)) fail(id, 'hand symbol requires name and supported kind');
-      else if (s.file?.endsWith('.js')) fail(id, `symbol ${s.name}: .js symbols must be generated`);
+      else if (s.file?.endsWith('.js') && !react) fail(id, `symbol ${s.name}: .js symbols must be generated`);
       else if (!validRange(files, s.file, s.range)) fail(id, `symbol ${s.name}: invalid file/range`);
       else if (!lines(files[s.file])[s.range[0] - 1].includes(s.name.replace(/^<|>$/g, ''))) fail(id, `symbol ${s.name}: first listed line must contain its name`);
       else if (symbols.some((x) => x.file === s.file && x.name === s.name && JSON.stringify(x.range) === JSON.stringify(s.range))) fail(id, `duplicate symbol ${s.file}:${s.name}`);
       else (symbols.push(s), hand.push(s));
     }
   }
-  if (native || py) {
-    // The generated index (scripts/c-index.mjs, scripts/py-index.mjs: the app's rules) plus the hand-listed extras (which win on overlap).
+  if (native || py || react) {
+    // The generated index (scripts/c-index.mjs, scripts/py-index.mjs, the TSX indexer for React: the app's rules) plus the hand-listed extras (which win on overlap).
     symbols.length = 0;
     for (const [file, f] of Object.entries(buildContentIndex(files, hand).files)) for (const sym of f.symbols) symbols.push({ file, ...sym });
   }
   symbolsByRepo.set(id, symbols);
-  const repo = { id, language: track, sizeTier: 'medium', symbols: native || py ? hand : symbols };
+  const repo = { id, language: track, sizeTier: 'medium', symbols: native || py || react ? hand : symbols };
   if (setupByRepo.has(id)) {
     const setup = setupByRepo.get(id);
     for (const f of setup) if (typeof files[f] !== 'string') fail(id, `setup file ${f} is not in the snapshot`);
@@ -179,6 +189,18 @@ for (const id of repoIds) {
       if (typeof cfg.license?.spdx !== 'string' || typeof cfg.license?.holder !== 'string') fail(id, 'license: { spdx, holder, file } required');
       if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(cfg.upstream?.url ?? '') || !/^[0-9a-f]{40}$/.test(cfg.upstream?.parent ?? '') || !/^[0-9a-f]{40}$/.test(cfg.upstream?.fix ?? '')) fail(id, 'upstream: { url (github), parent (40-hex sha), fix (40-hex sha) } required');
       repo.run = cfg.run;
+      repo.license = cfg.license;
+      repo.origin = cfg.upstream;
+    }
+  }
+  if (react) {
+    const cfg = issues.filter((i) => i.repoId === id).map((i) => bossConfig.get(i.id)).find(Boolean);
+    if (cfg) {
+      if (!safePath(cfg.mount?.entry) || typeof files[cfg.mount.entry] !== 'string') fail(id, 'boss.json: mount: { entry } must name a repo file (the driver)');
+      for (const k of ['build', 'std', 'run']) if (k in cfg) fail(id, `boss.json: ${k} is for other tracks; a React boss has mount: { entry, actions? }`);
+      for (const f of [cfg.license?.file, ...(cfg.license?.also ?? []).map((x) => x.file)]) if (typeof f !== 'string' || typeof files[f] !== 'string') fail(id, `licence file ${f} is not in the snapshot`);
+      if (typeof cfg.license?.spdx !== 'string' || typeof cfg.license?.holder !== 'string') fail(id, 'license: { spdx, holder, file } required');
+      if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(cfg.upstream?.url ?? '') || !/^[0-9a-f]{40}$/.test(cfg.upstream?.parent ?? '') || !/^[0-9a-f]{40}$/.test(cfg.upstream?.fix ?? '')) fail(id, 'upstream: { url (github), parent (40-hex sha), fix (40-hex sha) } required');
       repo.license = cfg.license;
       repo.origin = cfg.upstream;
     }
@@ -252,7 +274,7 @@ for (const issue of issues) {
   for (const g of issue.goldFunctions ?? []) if (new RegExp(`\\b${regexEscape(g.name.toLowerCase())}\\b`).test(told)) fail(at, `learner text reveals gold function ${g.name}`);
   for (const f of issue.goldFiles ?? []) if (told.includes(f.split('/').at(-1).toLowerCase())) fail(at, `learner text reveals gold file ${f}`);
   const bossDir = join(dir, 'bosses', at);
-  for (const field of native || py ? ['SOURCE.md', 'upstream.diff', 'art-brief.md'] : ['SOURCE.md', 'upstream.diff', 'art-brief.md', 'verification/verify.mjs']) if (!existsSync(join(bossDir, field))) fail(at, `missing ${field}`);
+  for (const field of native || py || react ? ['SOURCE.md', 'upstream.diff', 'art-brief.md'] : ['SOURCE.md', 'upstream.diff', 'art-brief.md', 'verification/verify.mjs']) if (!existsSync(join(bossDir, field))) fail(at, `missing ${field}`);
   if (existsSync(join(bossDir, 'art-brief.md')) && readFileSync(join(bossDir, 'art-brief.md'), 'utf8').trim().split(/\s+/).length > 150) fail(at, 'art brief exceeds 150 words');
   if (existsSync(join(bossDir, 'upstream.diff')) && !readFileSync(join(bossDir, 'upstream.diff'), 'utf8').includes('diff --git ')) fail(at, 'upstream.diff must be a full git diff');
   if (typeof issue.referenceDiff !== 'string' || !issue.referenceDiff.trim()) fail(at, 'referenceDiff is required');
@@ -283,6 +305,35 @@ for (const issue of issues) {
       }
       const apply = spawnSync('git', ['apply', '--check'], { cwd: temp, input: issue.referenceDiff, encoding: 'utf8' });
       if (apply.status !== 0) fail(at, `referenceDiff does not apply cleanly: ${(apply.stderr || apply.error?.message || 'nonzero exit').trim()}`);
+    } finally { rmSync(temp, { recursive: true, force: true }); }
+  }
+  if (react && bossConfig.get(at) && Array.isArray(issue.goldFiles) && typeof issue.referenceDiff === 'string' && !problems.some((p) => p.startsWith(`${at}:`))) {
+    // Render the buggy snapshot's driver, then the snapshot with the reference diff applied, as the learner's console would.
+    const cfg = bossConfig.get(at);
+    const temp = mkdtempSync(join(tmpdir(), 'inkling-boss-fix-'));
+    try {
+      for (const [file, sourceText] of Object.entries(files)) {
+        const out = join(temp, file); mkdirSync(dirname(out), { recursive: true }); writeFileSync(out, sourceText);
+      }
+      const apply = spawnSync('git', ['apply'], { cwd: temp, input: issue.referenceDiff, encoding: 'utf8' });
+      if (apply.status !== 0) fail(at, `referenceDiff does not apply: ${(apply.stderr || 'nonzero exit').trim()}`);
+      else {
+        const fixed = Object.fromEntries(walk(temp).sort().map((p) => [relative(temp, p).split('\\').join('/'), readFileSync(p, 'utf8')]));
+        const log = [`${at}  (${cfg.license.spdx}, ${cfg.license.holder}; ${cfg.upstream.url} ${cfg.upstream.parent.slice(0, 7)} -> ${cfg.upstream.fix.slice(0, 7)})`, `engine: ${reactToolchain.label}`, `mount: ${JSON.stringify(cfg.mount)}`];
+        const seen = {};
+        for (const [label, code, want] of [['before', files, cfg.before], ['after', fixed, cfg.after]]) {
+          if (!want || typeof want !== 'object' || !['text', 'texts', 'output', 'error', 'warns'].some((k) => k in want)) { fail(at, `${label}: { text | texts | output | error | warns } required`); continue; }
+          const r = await check(track, { files: code, entry: cfg.mount.entry, actions: cfg.mount.actions ?? [], allowWarnings: cfg.allowWarnings !== false, ...want });
+          if (!r.ok) fail(at, `${label}: ${r.why}`);
+          seen[label] = JSON.stringify([r.got.texts, r.got.output, r.got.error ?? null]);
+          log.push('', `--- ${label} (${r.got.error ?? 'no uncaught error'}; ${r.got.warnings?.length ?? 0} warning(s)) ---`, `texts: ${JSON.stringify(r.got.texts)}`, `console: ${r.got.logs ?? ''}`);
+        }
+        if (seen.before && seen.before === seen.after) fail(at, 'the driver shows the same before and after the fix: it does not show the bug');
+        if (!problems.some((p) => p.startsWith(`${at}:`))) {
+          mkdirSync(join(bossDir, 'verification'), { recursive: true });
+          writeFileSync(join(bossDir, 'verification', 'log.txt'), log.join('\n') + '\n');
+        }
+      }
     } finally { rmSync(temp, { recursive: true, force: true }); }
   }
   if ((native || py) && bossConfig.get(at) && Array.isArray(issue.goldFiles) && typeof issue.referenceDiff === 'string' && !problems.some((p) => p.startsWith(`${at}:`))) {
@@ -317,7 +368,7 @@ for (const issue of issues) {
       }
     } finally { rmSync(temp, { recursive: true, force: true }); }
   }
-  if (!native && !py && existsSync(join(bossDir, 'verification', 'verify.mjs'))) {
+  if (!native && !py && !react && existsSync(join(bossDir, 'verification', 'verify.mjs'))) {
     const verify = spawnSync(process.execPath, [join(bossDir, 'verification', 'verify.mjs')], { cwd: root, encoding: 'utf8', timeout: 120_000, maxBuffer: 16 << 20 });
     if (verify.status !== 0) fail(at, `verification failed: ${(verify.stderr || verify.stdout || verify.error?.message || 'nonzero exit').trim()}`);
     else {

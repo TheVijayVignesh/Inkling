@@ -2,11 +2,13 @@
   // Console (spec §8.1): runs what you type in the sandbox. Each run starts fresh (no state carries over).
   // With "Import repo files" on, the code runs as an ES module at the repo root, so it can import './src/…' (or
   // require it, for CommonJS repos). Svelte and SQL repos and lessons get their own consoles (M9): SqlConsole
-  // (PostgreSQL in the browser) and SvelteConsole (components compiled and mounted in the sandbox).
+  // (PostgreSQL in the browser) and SvelteConsole (components compiled and mounted in the sandbox); React repos and lessons get
+  // ReactConsole (JSX/TSX rendered on React's development build in the sandbox).
   import { runCode, type RunResult } from '../runner/sandbox';
   import type { Repo } from '../types';
   import SqlConsole from './SqlConsole.svelte';
   import SvelteConsole from './SvelteConsole.svelte';
+  import ReactConsole from './ReactConsole.svelte';
   import RunOutput from '../lesson/RunOutput.svelte';
   import { consoleSupport } from './consoleSupport';
   import { loadVendor } from '../runner/vendor';
@@ -83,6 +85,8 @@
   <SqlConsole {files} setup={repo?.setup ?? []} {snippet} />
 {:else if language === 'svelte'}
   <SvelteConsole {files} {repo} {snippet} {onopen} />
+{:else if language === 'react'}
+  <ReactConsole {files} {repo} {snippet} {onopen} />
 {:else if native}
   <CConsole language={native} {files} {repo} {snippet} {onopen} />
 {:else if pythonLanguage(language)}

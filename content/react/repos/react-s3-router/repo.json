@@ -1,0 +1,486 @@
+{
+  "id": "react-s3-router",
+  "language": "react",
+  "sizeTier": "small",
+  "summaryRubric": [
+    {
+      "id": "history",
+      "point": "Says the router keeps a stack of URLs and a pointer in a reducer, so navigation pushes, replaces or moves the pointer, and Back and Forward use the same stack.",
+      "weight": 2
+    },
+    {
+      "id": "match",
+      "point": "Says the location is parsed into a path and a query, and Routes renders the first route whose pattern matches the path, passing its parameters through a context, or the not-found page.",
+      "weight": 2
+    },
+    {
+      "id": "boundaries",
+      "point": "Says each page is wrapped in an error boundary and a Suspense boundary, and the project and settings pages are lazy, so a fallback shows while they load.",
+      "weight": 2
+    },
+    {
+      "id": "links",
+      "point": "Says Link prevents the browser navigation and calls navigate, and the layout and pages read the location from the router context.",
+      "weight": 1
+    }
+  ],
+  "symbols": [
+    {
+      "file": "src/App.jsx",
+      "name": "ProjectPage",
+      "kind": "variable",
+      "range": [
+        9,
+        9
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/App.jsx",
+      "name": "Settings",
+      "kind": "variable",
+      "range": [
+        10,
+        10
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/App.jsx",
+      "name": "ROUTES",
+      "kind": "variable",
+      "range": [
+        12,
+        17
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/App.jsx",
+      "name": "App",
+      "kind": "function",
+      "range": [
+        19,
+        27
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/Layout.jsx",
+      "name": "Layout",
+      "kind": "function",
+      "range": [
+        5,
+        34
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/data/projects.js",
+      "name": "PROJECTS",
+      "kind": "variable",
+      "range": [
+        1,
+        7
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/data/projects.js",
+      "name": "findProject",
+      "kind": "function",
+      "range": [
+        9,
+        9
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/pages/Home.jsx",
+      "name": "Home",
+      "kind": "function",
+      "range": [
+        3,
+        12
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/pages/NotFound.jsx",
+      "name": "NotFound",
+      "kind": "function",
+      "range": [
+        4,
+        14
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/pages/ProjectPage.jsx",
+      "name": "TABS",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/pages/ProjectPage.jsx",
+      "name": "ProjectPage",
+      "kind": "function",
+      "range": [
+        7,
+        37
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/pages/ProjectPage.jsx",
+      "name": "project",
+      "kind": "variable",
+      "range": [
+        10,
+        10
+      ],
+      "exported": false,
+      "parent": "ProjectPage"
+    },
+    {
+      "file": "src/pages/Projects.jsx",
+      "name": "Projects",
+      "kind": "function",
+      "range": [
+        6,
+        40
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/pages/Projects.jsx",
+      "name": "showArchived",
+      "kind": "variable",
+      "range": [
+        9,
+        9
+      ],
+      "exported": false,
+      "parent": "Projects"
+    },
+    {
+      "file": "src/pages/Projects.jsx",
+      "name": "shown",
+      "kind": "variable",
+      "range": [
+        10,
+        10
+      ],
+      "exported": false,
+      "parent": "Projects"
+    },
+    {
+      "file": "src/pages/Projects.jsx",
+      "name": "handleJump",
+      "kind": "function",
+      "range": [
+        12,
+        15
+      ],
+      "exported": false,
+      "parent": "Projects"
+    },
+    {
+      "file": "src/pages/Settings.jsx",
+      "name": "Settings",
+      "kind": "function",
+      "range": [
+        3,
+        27
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/pages/Settings.jsx",
+      "name": "handleSubmit",
+      "kind": "function",
+      "range": [
+        7,
+        11
+      ],
+      "exported": false,
+      "parent": "Settings"
+    },
+    {
+      "file": "src/router/ErrorBoundary.jsx",
+      "name": "ErrorBoundary",
+      "kind": "class",
+      "range": [
+        4,
+        28
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/router/ErrorBoundary.jsx",
+      "name": "getDerivedStateFromError",
+      "kind": "method",
+      "range": [
+        7,
+        9
+      ],
+      "exported": false,
+      "parent": "ErrorBoundary"
+    },
+    {
+      "file": "src/router/ErrorBoundary.jsx",
+      "name": "componentDidCatch",
+      "kind": "method",
+      "range": [
+        11,
+        13
+      ],
+      "exported": false,
+      "parent": "ErrorBoundary"
+    },
+    {
+      "file": "src/router/ErrorBoundary.jsx",
+      "name": "render",
+      "kind": "method",
+      "range": [
+        17,
+        27
+      ],
+      "exported": false,
+      "parent": "ErrorBoundary"
+    },
+    {
+      "file": "src/router/Link.jsx",
+      "name": "Link",
+      "kind": "function",
+      "range": [
+        5,
+        20
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/router/Link.jsx",
+      "name": "current",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ],
+      "exported": false,
+      "parent": "Link"
+    },
+    {
+      "file": "src/router/Link.jsx",
+      "name": "handleClick",
+      "kind": "function",
+      "range": [
+        9,
+        13
+      ],
+      "exported": false,
+      "parent": "Link"
+    },
+    {
+      "file": "src/router/RouterContext.jsx",
+      "name": "RouterContext",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/router/RouterContext.jsx",
+      "name": "start",
+      "kind": "function",
+      "range": [
+        6,
+        6
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/router/RouterContext.jsx",
+      "name": "historyReducer",
+      "kind": "function",
+      "range": [
+        9,
+        23
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/router/RouterContext.jsx",
+      "name": "RouterProvider",
+      "kind": "function",
+      "range": [
+        25,
+        42
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/router/RouterContext.jsx",
+      "name": "url",
+      "kind": "variable",
+      "range": [
+        27,
+        27
+      ],
+      "exported": false,
+      "parent": "RouterProvider"
+    },
+    {
+      "file": "src/router/RouterContext.jsx",
+      "name": "location",
+      "kind": "variable",
+      "range": [
+        28,
+        28
+      ],
+      "exported": false,
+      "parent": "RouterProvider"
+    },
+    {
+      "file": "src/router/RouterContext.jsx",
+      "name": "router",
+      "kind": "variable",
+      "range": [
+        30,
+        39
+      ],
+      "exported": false,
+      "parent": "RouterProvider"
+    },
+    {
+      "file": "src/router/RouterContext.jsx",
+      "name": "useRouter",
+      "kind": "function",
+      "range": [
+        44,
+        48
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/router/RouterContext.jsx",
+      "name": "router",
+      "kind": "variable",
+      "range": [
+        45,
+        45
+      ],
+      "exported": false,
+      "parent": "useRouter"
+    },
+    {
+      "file": "src/router/Routes.jsx",
+      "name": "ParamsContext",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/router/Routes.jsx",
+      "name": "useParams",
+      "kind": "function",
+      "range": [
+        10,
+        10
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/router/Routes.jsx",
+      "name": "Routes",
+      "kind": "function",
+      "range": [
+        13,
+        32
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/router/match.js",
+      "name": "escapeText",
+      "kind": "function",
+      "range": [
+        1,
+        1
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/router/match.js",
+      "name": "compile",
+      "kind": "function",
+      "range": [
+        4,
+        16
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/router/match.js",
+      "name": "keys",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ],
+      "exported": false,
+      "parent": "compile"
+    },
+    {
+      "file": "src/router/match.js",
+      "name": "source",
+      "kind": "variable",
+      "range": [
+        6,
+        14
+      ],
+      "exported": false,
+      "parent": "compile"
+    },
+    {
+      "file": "src/router/match.js",
+      "name": "matchPath",
+      "kind": "function",
+      "range": [
+        19,
+        24
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/router/match.js",
+      "name": "match",
+      "kind": "variable",
+      "range": [
+        21,
+        21
+      ],
+      "exported": false,
+      "parent": "matchPath"
+    },
+    {
+      "file": "src/router/match.js",
+      "name": "parseUrl",
+      "kind": "function",
+      "range": [
+        27,
+        30
+      ],
+      "exported": true
+    }
+  ]
+}

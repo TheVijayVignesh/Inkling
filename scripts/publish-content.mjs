@@ -21,7 +21,10 @@
 //   repo.run             { entry, args? } copied from repo.json (the console's "Run"); required, entry must be a .py file of the repo
 //   expectedOutput       as above, from content/py/src/keys.json (filled by build-stage1.mjs py)
 //   symbolIndex          from scripts/py-index.mjs (Python's ast on Pyodide; the first call loads Pyodide, about 2 s)
-//   node scripts/publish-content.mjs <js|svelte|sql|c|cpp|py>      (pnpm content:publish publishes all six)
+// React (react): like Svelte, with the symbol index for .jsx/.tsx from scripts/content-index.mjs (TypeScript's parser in TSX mode).
+// No `transpiled` files: the browser transforms .ts/.tsx itself with sucrase. predict_output keys stay null (the browser renders
+// the component and grades against its console output, as for JS).
+//   node scripts/publish-content.mjs <js|svelte|sql|c|cpp|py|react>      (pnpm content:publish publishes all seven)
 // INKLING_CONTENT_ROOT=<dir> reads <dir>/<track>/ and INKLING_PUBLIC_ROOT=<dir> writes <dir>/content/<track>/ (tests).
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';

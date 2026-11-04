@@ -1,0 +1,16 @@
+export const CATALOG = [
+  { id: 1, title: 'The Left Hand of Darkness', author: 'Ursula K. Le Guin', year: 1969 },
+  { id: 2, title: 'The Dispossessed', author: 'Ursula K. Le Guin', year: 1974 },
+  { id: 3, title: 'A Wizard of Earthsea', author: 'Ursula K. Le Guin', year: 1968 },
+  { id: 4, title: 'Parable of the Sower', author: 'Octavia E. Butler', year: 1993 },
+  { id: 5, title: 'Kindred', author: 'Octavia E. Butler', year: 1979 },
+  { id: 6, title: 'Dawn', author: 'Octavia E. Butler', year: 1987 },
+  { id: 7, title: "The Handmaid's Tale", author: 'Margaret Atwood', year: 1985 },
+  { id: 8, title: 'Oryx and Crake', author: 'Margaret Atwood', year: 2003 },
+  { id: 9, title: 'Station Eleven', author: 'Emily St. John Mandel', year: 2014 },
+  { id: 10, title: 'The Three-Body Problem', author: 'Liu Cixin', year: 2008 },
+  { id: 11, title: 'Ancillary Justice', author: 'Ann Leckie', year: 2013 },
+  { id: 12, title: 'Binti', author: 'Nnedi Okorafor', year: 2015 },
+  { id: 13, title: 'Piranesi', author: 'Susanna Clarke', year: 2020 },
+  { id: 14, title: 'The Fifth Season', author: 'N. K. Jemisin', year: 2015 },
+];

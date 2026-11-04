@@ -199,7 +199,7 @@
       {#if hasRuntime(lang) && predict && attempts[predict.id] && access(predict).kind === 'open'}
         <QuestionCard attempt={attempts[predict.id]} lessonSnippet={lesson.snippet} title="Predict, then run" />
       {/if}
-      <PaperPanel title={lang === 'svelte' ? 'Render it' : 'Run it'} level={2} data-testid="snippet-run">
+      <PaperPanel title={lang === 'svelte' || lang === 'react' ? 'Render it' : 'Run it'} level={2} data-testid="snippet-run">
         <SnippetRun language={lang} snippet={lesson.snippet} stdin={lesson.stdin} build={lesson.run} online={(l) => (mark = [l])} onran={() => (otherRan = true)} />
       </PaperPanel>
     {:else if predict && attempts[predict.id] && access(predict).kind === 'open'}
@@ -215,7 +215,7 @@
       {#if ran}
         <p class="prose big" data-testid="gotcha"><InlineText text={lesson.gotcha} /></p>
       {:else}
-        <p class="prose">{lang === 'svelte' ? 'Render' : 'Run'} the snippet first; the gotcha appears after you see the real {lang === 'svelte' ? 'result' : 'output'}.</p>
+        <p class="prose">{lang === 'svelte' || lang === 'react' ? 'Render' : 'Run'} the snippet first; the gotcha appears after you see the real {lang === 'svelte' || lang === 'react' ? 'result' : 'output'}.</p>
       {/if}
     </PaperPanel>
 

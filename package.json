@@ -18,13 +18,18 @@
     "fixtures": "node scripts/build-fixture-repo.mjs sample-shop small && node scripts/build-fixture-repo.mjs lending-library small",
     "dev:web": "vite",
     "proxy": "node proxy/server.ts",
-    "content:publish": "node scripts/publish-content.mjs js && node scripts/publish-content.mjs svelte && node scripts/publish-content.mjs sql && node scripts/publish-content.mjs c && node scripts/publish-content.mjs cpp && node scripts/publish-content.mjs py"
+    "content:publish": "node scripts/publish-content.mjs js && node scripts/publish-content.mjs svelte && node scripts/publish-content.mjs sql && node scripts/publish-content.mjs c && node scripts/publish-content.mjs cpp && node scripts/publish-content.mjs py && node scripts/publish-content.mjs react"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.8",
     "@tsconfig/svelte": "^5.0.8",
     "@types/node": "^22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
     "fake-indexeddb": "^6.2.5",
     "svelte-check": "^4.7.6",
     "typescript": "~6.0.3",
@@ -52,6 +57,9 @@
     "@yowasp/clang": "22.0.0-git20542-10",
     "idb": "^8.0.4",
     "pyodide": "314.0.7",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sucrase": "3.35.1",
     "svelte": "^5.57.2",
     "ts-fsrs": "5.4.2"
   }

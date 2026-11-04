@@ -1,0 +1,231 @@
+{
+  "id": "react-s2-weather",
+  "language": "react",
+  "sizeTier": "file",
+  "symbols": [
+    {
+      "file": "src/App.jsx",
+      "name": "App",
+      "kind": "function",
+      "range": [
+        7,
+        33
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/CurrentWeather.jsx",
+      "name": "CurrentWeather",
+      "kind": "function",
+      "range": [
+        4,
+        21
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/CurrentWeather.jsx",
+      "name": "state",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ],
+      "exported": false,
+      "parent": "CurrentWeather"
+    },
+    {
+      "file": "src/Outlook.jsx",
+      "name": "Outlook",
+      "kind": "function",
+      "range": [
+        5,
+        27
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/Outlook.jsx",
+      "name": "options",
+      "kind": "variable",
+      "range": [
+        6,
+        6
+      ],
+      "exported": false,
+      "parent": "Outlook"
+    },
+    {
+      "file": "src/Outlook.jsx",
+      "name": "rows",
+      "kind": "variable",
+      "range": [
+        9,
+        12
+      ],
+      "exported": false,
+      "parent": "Outlook"
+    },
+    {
+      "file": "src/hooks.js",
+      "name": "useCurrent",
+      "kind": "function",
+      "range": [
+        5,
+        25
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/hooks.js",
+      "name": "useOutlook",
+      "kind": "function",
+      "range": [
+        28,
+        50
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/units.js",
+      "name": "UNITS",
+      "kind": "variable",
+      "range": [
+        1,
+        1
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/units.js",
+      "name": "toFahrenheit",
+      "kind": "function",
+      "range": [
+        3,
+        3
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/units.js",
+      "name": "formatTemp",
+      "kind": "function",
+      "range": [
+        6,
+        9
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/units.js",
+      "name": "value",
+      "kind": "variable",
+      "range": [
+        7,
+        7
+      ],
+      "exported": false,
+      "parent": "formatTemp"
+    },
+    {
+      "file": "src/units.js",
+      "name": "comfortLabel",
+      "kind": "function",
+      "range": [
+        12,
+        17
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/weatherApi.js",
+      "name": "CITIES",
+      "kind": "variable",
+      "range": [
+        2,
+        2
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/weatherApi.js",
+      "name": "LATENCY_MS",
+      "kind": "variable",
+      "range": [
+        4,
+        4
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/weatherApi.js",
+      "name": "OUTLOOK_LIMIT",
+      "kind": "variable",
+      "range": [
+        5,
+        5
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/weatherApi.js",
+      "name": "CURRENT",
+      "kind": "variable",
+      "range": [
+        7,
+        11
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/weatherApi.js",
+      "name": "OUTLOOK",
+      "kind": "variable",
+      "range": [
+        13,
+        32
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/weatherApi.js",
+      "name": "outlookRequests",
+      "kind": "variable",
+      "range": [
+        34,
+        34
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/weatherApi.js",
+      "name": "later",
+      "kind": "function",
+      "range": [
+        36,
+        46
+      ],
+      "exported": false
+    },
+    {
+      "file": "src/weatherApi.js",
+      "name": "getCurrent",
+      "kind": "function",
+      "range": [
+        48,
+        53
+      ],
+      "exported": true
+    },
+    {
+      "file": "src/weatherApi.js",
+      "name": "getOutlook",
+      "kind": "function",
+      "range": [
+        55,
+        62
+      ],
+      "exported": true
+    }
+  ]
+}
