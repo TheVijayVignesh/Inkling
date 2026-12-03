@@ -155,6 +155,96 @@
       ],
       "stage": 1,
       "chapter": 1
+    },
+    {
+      "id": "rust-structs",
+      "language": "rust",
+      "title": "Structs and methods",
+      "prerequisites": [
+        "rust-ownership"
+      ],
+      "stage": 1,
+      "chapter": 2,
+      "buildsOn": [
+        "rust-borrowing"
+      ]
+    },
+    {
+      "id": "rust-enums-match",
+      "language": "rust",
+      "title": "Enums and match",
+      "prerequisites": [
+        "rust-structs"
+      ],
+      "stage": 1,
+      "chapter": 2
+    },
+    {
+      "id": "rust-option",
+      "language": "rust",
+      "title": "Option: no null",
+      "prerequisites": [
+        "rust-enums-match"
+      ],
+      "stage": 1,
+      "chapter": 2
+    },
+    {
+      "id": "rust-result",
+      "language": "rust",
+      "title": "Result and the ? operator",
+      "prerequisites": [
+        "rust-option"
+      ],
+      "stage": 1,
+      "chapter": 2
+    },
+    {
+      "id": "rust-error-design",
+      "language": "rust",
+      "title": "Designing errors",
+      "prerequisites": [
+        "rust-result"
+      ],
+      "stage": 1,
+      "chapter": 2,
+      "buildsOn": [
+        "rust-enums-match"
+      ]
+    },
+    {
+      "id": "rust-patterns",
+      "language": "rust",
+      "title": "Patterns in depth",
+      "prerequisites": [
+        "rust-enums-match"
+      ],
+      "stage": 1,
+      "chapter": 2
+    },
+    {
+      "id": "rust-collections",
+      "language": "rust",
+      "title": "Collections: Vec, HashMap, BTreeMap, sets",
+      "prerequisites": [
+        "rust-option"
+      ],
+      "stage": 1,
+      "chapter": 2,
+      "buildsOn": [
+        "rust-borrowing"
+      ]
+    },
+    {
+      "id": "rust-strings",
+      "language": "rust",
+      "title": "Working with strings",
+      "prerequisites": [
+        "rust-slices",
+        "rust-collections"
+      ],
+      "stage": 1,
+      "chapter": 2
     }
   ],
   "lessons": [
@@ -2266,6 +2356,1016 @@
         {
           "title": "Error index: E0499 (two mutable borrows)",
           "url": "https://doc.rust-lang.org/error_codes/E0499.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-structs",
+      "conceptId": "rust-structs",
+      "mentalModel": "A struct groups named fields into one type (tuple structs use .0, .1; unit structs have no fields) and #[derive(Debug)] lets {:?} print it. Methods live in impl blocks: &self reads, &mut self changes (the variable must be declared mut, E0596) and self consumes the value. Type::new(...) is an associated function called with ::. Struct update syntax ..other moves the fields that are not Copy (E0382). Fields are private outside their module unless marked pub (E0616).",
+      "snippet": "#[derive(Debug)]\nstruct Rect { w: u32, h: u32 }\n\nimpl Rect {\n    fn new(w: u32, h: u32) -> Rect { Rect { w, h } }\n    fn area(&self) -> u32 { self.w * self.h }\n    fn grow(&mut self, by: u32) { self.w += by; }\n}\n\nfn main() {\n    let mut r = Rect::new(3, 4);\n    r.grow(2);\n    println!(\"{} {:?}\", r.area(), r);\n}",
+      "gotcha": "A private field cannot be read from outside its module (E0616); make it pub or add a method.",
+      "questionIds": [
+        "rust-s1-structs-a",
+        "rust-s1-structs-b",
+        "rust-s1-structs-c",
+        "rust-s1-structs-d",
+        "rust-s1-structs-e",
+        "rust-s1-structs-f",
+        "rust-s1-structs-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "20 Rect { w: 5, h: 4 }\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A method that changes the struct is called on a variable. What happens when this is built?",
+          "code": "struct Counter {\n    n: u32,\n}\n\nimpl Counter {\n    fn bump(&mut self) {\n        self.n += 1;\n    }\n}\n\nfn main() {\n    let c = Counter { n: 0 };\n    c.bump();\n    println!(\"{}\", c.n);\n}",
+          "choices": [
+            "It shows 1",
+            "It shows 0",
+            "rustc rejects line 13 (E0596)",
+            "It panics"
+          ],
+          "correct": 2,
+          "reveal": "bump takes `&mut self`, so calling it needs mutable access to c, but c was declared with a plain `let`. Same rule as for any variable: mutation needs `let mut c`. rustc reports E0596 on line 13."
+        },
+        {
+          "kind": "explain",
+          "title": "Named, tuple and unit structs",
+          "text": "A struct groups values under one name, with a named field for each. `struct User { name: String, age: u32 }` is made with `User { name: ..., age: ... }`, and read with a dot: `u.age`. A tuple struct has fields without names, `struct Meters(f64);`, read as `m.0`, and is good for giving a number its own type. A unit struct, `struct Marker;`, has no fields at all. Add `#[derive(Debug)]` above a struct to let `{:?}` show it (see the next part).",
+          "code": "struct User {\n    name: String,\n    age: u32,\n}\nstruct Meters(f64);\nstruct Marker;\n\nfn main() {\n    let u = User { name: String::from(\"Ann\"), age: 30 };\n    let m = Meters(2.5);\n    let _k = Marker;\n    println!(\"{} {} {}\", u.name, u.age, m.0);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Ann 30 2.5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Methods, self and associated functions",
+          "text": "Functions attached to a type go in an `impl` block. A method's first parameter is `self` in one of three forms: `&self` reads the value, `&mut self` changes it, and `self` consumes it (it moves). Call it with a dot: `r.area()`. A function with no self, such as `new`, is an associated function, called with `::` as `Rect::new(3, 4)`; by convention it builds the value. In a struct literal, `Rect { w, h }` is shorthand for `Rect { w: w, h: h }`.",
+          "code": "#[derive(Debug)]\nstruct Rect { w: u32, h: u32 }\n\nimpl Rect {\n    fn new(w: u32, h: u32) -> Rect { Rect { w, h } }\n    fn area(&self) -> u32 { self.w * self.h }\n    fn grow(&mut self, by: u32) { self.w += by; }\n}\n\nfn main() {\n    let mut r = Rect::new(3, 4);\n    r.grow(2);\n    println!(\"{} {:?}\", r.area(), r);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "20 Rect { w: 5, h: 4 }\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Struct update syntax moves fields",
+          "text": "`User { age: 31, ..a }` makes a new User, taking every field you did not write from `a`. That is a move for fields that are not Copy: the String `name` goes into b, so `a.name` can no longer be used. rustc reports E0382, \"borrow of moved value\" and names the partly moved field. If you only needed the number, the Copy fields are copied and a stays whole.",
+          "code": "struct User {\n    name: String,\n    age: u32,\n}\n\nfn main() {\n    let a = User { name: String::from(\"Ann\"), age: 30 };\n    let b = User { age: 31, ..a };\n    println!(\"{} {}\", a.name, b.age);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 9,
+                "col": 23,
+                "severity": "error",
+                "message": "borrow of moved value: `a.name`",
+                "code": "E0382"
+              }
+            ],
+            "compiler": "error[E0382]: borrow of moved value: `a.name`\n --> main.rs:9:23\n  |\n8 |     let b = User { age: 31, ..a };\n  |             --------------------- value moved here\n9 |     println!(\"{} {}\", a.name, b.age);\n  |                       ^^^^^^ value borrowed here after move\n  |\n  = note: move occurs because `a.name` has type `String`, which does not implement the `Copy` trait\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0382`.\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet and its main. `Rect::new(3, 4)` builds a Rect with w 3 and h 4. `r.grow(2)` takes `&mut self` and adds 2 to w, so r must be mut. `r.area()` reads through `&self` and gives 5 * 4 = 20. `{:?}` shows the struct as Debug prints it: its name and each field.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "20 Rect { w: 5, h: 4 }\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Fields are private to the module they are written in, unless marked `pub`. `Pt` has a private field `x`, so code outside `mod shapes` cannot read `p.x`: E0616, \"field `x` of struct `Pt` is private\". Expose it with `pub x`, or add a method that returns it.",
+          "code": "mod shapes {\n    pub struct Pt {\n        x: i32,\n    }\n    impl Pt {\n        pub fn new() -> Pt {\n            Pt { x: 1 }\n        }\n    }\n}\n\nfn main() {\n    let p = shapes::Pt::new();\n    println!(\"{}\", p.x);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 14,
+                "col": 22,
+                "severity": "error",
+                "message": "field `x` of struct `Pt` is private",
+                "code": "E0616"
+              }
+            ],
+            "compiler": "error[E0616]: field `x` of struct `Pt` is private\n  --> main.rs:14:22\n   |\n14 |     println!(\"{}\", p.x);\n   |                      ^ private field\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0616`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A struct names its fields; tuple structs use .0 and .1; #[derive(Debug)] lets {:?} print it.",
+            "Methods live in impl blocks: &self reads, &mut self changes (the variable must be mut: E0596), self consumes.",
+            "Type::new(...) is an associated function called with ::; ..other moves the fields that are not Copy (E0382).",
+            "Fields are private outside their module unless pub (E0616)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Defining and instantiating structs",
+          "url": "https://doc.rust-lang.org/book/ch05-01-defining-structs.html"
+        },
+        {
+          "title": "The Rust Book: Method syntax",
+          "url": "https://doc.rust-lang.org/book/ch05-03-method-syntax.html"
+        },
+        {
+          "title": "Error index: E0616 (private field)",
+          "url": "https://doc.rust-lang.org/error_codes/E0616.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-enums-match",
+      "conceptId": "rust-enums-match",
+      "mentalModel": "An enum is exactly one of several variants, and each variant may carry its own data (tuple-like, struct-like or none). match takes a value apart arm by arm, in order, binding the carried data; every variant must be covered (E0004) and `_` catches the rest. if let and let else handle one pattern, matches! gives a bool, and an arm after a catch-all is unreachable (a warning). Enums are the natural way to write a state machine.",
+      "snippet": "enum Shape {\n    Circle(f64),\n    Rect { w: f64, h: f64 },\n    Dot,\n}\n\nfn area(s: &Shape) -> f64 {\n    match s {\n        Shape::Circle(r) => 3.0 * r * r,\n        Shape::Rect { w, h } => w * h,\n        Shape::Dot => 0.0,\n    }\n}\n\nfn main() {\n    println!(\"{} {}\", area(&Shape::Circle(2.0)), area(&Shape::Rect { w: 2.0, h: 3.0 }));\n    println!(\"{}\", area(&Shape::Dot));\n}",
+      "gotcha": "A match must cover every variant (E0004); adding a variant later makes the old matches fail, which is the point.",
+      "questionIds": [
+        "rust-s1-enums-match-a",
+        "rust-s1-enums-match-b",
+        "rust-s1-enums-match-c",
+        "rust-s1-enums-match-d",
+        "rust-s1-enums-match-e",
+        "rust-s1-enums-match-f",
+        "rust-s1-enums-match-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "12 6\n0\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. An enum value is one of several named variants. What does this program show?",
+          "code": "enum Cmd {\n    Go(u32),\n    Stop,\n}\n\nfn main() {\n    for c in [Cmd::Go(5), Cmd::Stop] {\n        match c {\n            Cmd::Go(n) => println!(\"going {n}\"),\n            Cmd::Stop => println!(\"stopped\"),\n        }\n    }\n}",
+          "choices": [
+            "going 5 only",
+            "going 5, then stopped",
+            "stopped, then going 5",
+            "rustc rejects it"
+          ],
+          "correct": 1,
+          "reveal": "The loop visits the two values in order. A `match` compares each with the patterns from the top: `Cmd::Go(n)` matches a Go variant and binds its number to n, and `Cmd::Stop` matches the other one."
+        },
+        {
+          "kind": "explain",
+          "title": "Variants can carry data",
+          "text": "An enum is a type that is exactly one of several variants, and each variant may carry data of its own, in the shape of a tuple (`Circle(f64)`), a struct (`Rect { w, h }`) or nothing (`Dot`). `match` takes the value apart: each arm is a pattern, an arrow, and an expression, and the arm whose pattern fits runs, binding the carried data to names. All arms must give the same type of value.",
+          "code": "enum Shape {\n    Circle(f64),\n    Rect { w: f64, h: f64 },\n    Dot,\n}\n\nfn area(s: &Shape) -> f64 {\n    match s {\n        Shape::Circle(r) => 3.0 * r * r,\n        Shape::Rect { w, h } => w * h,\n        Shape::Dot => 0.0,\n    }\n}\n\nfn main() {\n    println!(\"{} {}\", area(&Shape::Circle(2.0)), area(&Shape::Rect { w: 2.0, h: 3.0 }));\n    println!(\"{}\", area(&Shape::Dot));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "12 6\n0\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "_, if let, let else and matches!",
+          "text": "The pattern `_` matches anything and binds nothing, a catch-all for the arms you do not care about. For one pattern only, `if let Pat = value { ... }` is shorter than a match. `let Pat = value else { return };` binds on success and must leave (return, break, panic) if the pattern does not fit. `matches!(value, Pat)` is a bool: does the value fit the pattern?",
+          "code": "enum Msg {\n    Say(String),\n    Move { x: i32 },\n}\n\nfn main() {\n    let m = Msg::Say(String::from(\"hi\"));\n    if let Msg::Say(t) = &m {\n        println!(\"{t}\");\n    }\n    let m2 = Msg::Move { x: 3 };\n    let Msg::Move { x } = m2 else { return };\n    println!(\"{x} {}\", matches!(m, Msg::Move { .. }));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "hi\n3 false\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Order matters: unreachable patterns",
+          "text": "Arms are tried in order, so an arm that comes after a catch-all can never run. rustc does not stop you, but warns with the lint `unreachable_patterns`. The same lint appears when two arms overlap. Put the specific arms first and the `_` last.",
+          "code": "fn main() {\n    let n = 3;\n    match n {\n        _ => println!(\"any\"),\n        3 => println!(\"three\"),\n    }\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "any\n",
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 9,
+                "severity": "warning",
+                "message": "unreachable pattern"
+              }
+            ],
+            "compiler": "warning: unreachable pattern\n --> main.rs:5:9\n  |\n4 |         _ => println!(\"any\"),\n  |         - matches any value\n5 |         3 => println!(\"three\"),\n  |         ^ no value can reach this\n  |\n  = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default\n\nwarning: 1 warning emitted\n\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `area` takes a borrowed Shape and matches on it. For a Circle(2.0) the arm binds r and computes 3.0 * 2.0 * 2.0 = 12. For Rect with w 2 and h 3 it multiplies: 6. Dot has no data: 0. main shows the first two on one line and the Dot on the next. Every variant has an arm: the compiler checks that.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "12 6\n0\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A `match` must cover every variant: the compiler checks exhaustiveness. Here Yellow is missing, so rustc rejects the match with E0004, \"non-exhaustive patterns: `Light::Yellow` not covered\". Add the arm, or end with `_ =>` if a default is truly what you mean. Adding a variant later makes every non-exhaustive match fail: that is the point.",
+          "code": "enum Light {\n    Red,\n    Yellow,\n    Green,\n}\n\nfn main() {\n    let l = Light::Green;\n    let s = match l {\n        Light::Red => \"stop\",\n        Light::Green => \"go\",\n    };\n    println!(\"{s}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 9,
+                "col": 19,
+                "severity": "error",
+                "message": "non-exhaustive patterns: `Light::Yellow` not covered",
+                "code": "E0004"
+              }
+            ],
+            "compiler": "error[E0004]: non-exhaustive patterns: `Light::Yellow` not covered\n  --> main.rs:9:19\n   |\n 9 |     let s = match l {\n   |                   ^ pattern `Light::Yellow` not covered\n   |\nnote: `Light` defined here\n  --> main.rs:1:6\n   |\n 1 | enum Light {\n   |      ^^^^^\n 2 |     Red,\n 3 |     Yellow,\n   |     ------ not covered\n   = note: the matched value is of type `Light`\nhelp: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern or an explicit pattern as shown\n   |\n11 ~         Light::Green => \"go\",\n12 ~         Light::Yellow => todo!(),\n   |\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0004`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "An enum is one of several variants, each with its own data (none, tuple-like or struct-like).",
+            "match takes it apart, arm by arm, in order; every variant must be covered (E0004), `_` catches the rest.",
+            "if let and let else are for one pattern; matches! gives a bool.",
+            "An arm after a catch-all is unreachable (a warning); an enum is the natural way to write a state machine."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Defining an enum",
+          "url": "https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html"
+        },
+        {
+          "title": "The Rust Book: The match control flow construct",
+          "url": "https://doc.rust-lang.org/book/ch06-02-match.html"
+        },
+        {
+          "title": "Error index: E0004 (non-exhaustive patterns)",
+          "url": "https://doc.rust-lang.org/error_codes/E0004.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-option",
+      "conceptId": "rust-option",
+      "mentalModel": "Rust has no null: a value that may be missing is Option<T>, which is Some(value) or None, and an Option<i32> cannot be used as an i32 until the None case is handled (E0308 otherwise). Handle it with match, if let, unwrap_or, map, and_then, or and ok_or; inside a function that returns Option, ? gives the value or returns None early. unwrap() on a None panics, so prefer handling the missing case.",
+      "snippet": "fn find_even(items: &[i32]) -> Option<i32> {\n    for &n in items {\n        if n % 2 == 0 {\n            return Some(n);\n        }\n    }\n    None\n}\n\nfn main() {\n    let found = find_even(&[3, 5, 8, 9]);\n    let missing = find_even(&[1, 3]);\n    println!(\"{:?} {:?}\", found, missing);\n    println!(\"{} {}\", found.unwrap_or(0), missing.unwrap_or(0));\n    println!(\"{:?}\", found.map(|n| n * 10));\n}",
+      "gotcha": "An Option<i32> is not an i32: put it where a number goes and rustc says E0308; decide what None means.",
+      "questionIds": [
+        "rust-s1-option-a",
+        "rust-s1-option-b",
+        "rust-s1-option-c",
+        "rust-s1-option-d",
+        "rust-s1-option-e",
+        "rust-s1-option-f",
+        "rust-s1-option-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "Some(8) None\n8 0\nSome(80)\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A value that may be missing is an Option. What happens when this runs?",
+          "code": "fn main() {\n    let v: Option<i32> = None;\n    println!(\"start\");\n    println!(\"{}\", v.unwrap());\n}",
+          "choices": [
+            "It shows start and then 0",
+            "It shows start and then None",
+            "rustc rejects line 4",
+            "It shows start and then panics"
+          ],
+          "correct": 3,
+          "reveal": "`unwrap` means \"give me the value, and stop the program if there is none\". v is None, so the program panics at run time with \"called `Option::unwrap()` on a `None` value\", after start was already shown. Prefer ways to handle the missing case."
+        },
+        {
+          "kind": "explain",
+          "title": "Option replaces null",
+          "text": "Rust has no null. A value that may be missing has type `Option<T>`, an enum with two variants: `Some(value)` and `None`. Because `Option<i32>` is a different type from `i32`, you cannot use it as a number until you have handled the None case: that is how Rust removes the \"null pointer\" bug. Handle it with `match`, `if let`, or the helpers below.",
+          "code": "fn main() {\n    let a: Option<i32> = Some(5);\n    let b: Option<i32> = None;\n    match a {\n        Some(n) => println!(\"a is {n}\"),\n        None => println!(\"a is empty\"),\n    }\n    if let Some(n) = b {\n        println!(\"b is {n}\");\n    }\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "a is 5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Helpers: unwrap_or, map, and_then, ok_or",
+          "text": "`unwrap_or(d)` gives the value or the default d. `map(f)` changes the value inside a Some and leaves None alone (`|n| n * 10` is a small function written inline, a closure; Chapter 4 explains them). `and_then(f)` is for a step that itself may give None. `or(other)` takes the other Option if this one is None. `ok_or(e)` turns an Option into a Result, using e as the error (the next lesson).",
+          "code": "fn main() {\n    let a = Some(4);\n    let b: Option<i32> = None;\n    println!(\"{:?} {:?}\", a.map(|n| n + 1), b.map(|n| n + 1));\n    println!(\"{:?}\", a.and_then(|n| if n > 3 { Some(n * 2) } else { None }));\n    println!(\"{:?} {}\", b.or(Some(9)), b.unwrap_or(0));\n    println!(\"{:?}\", b.ok_or(\"missing\"));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Some(5) None\nSome(8)\nSome(9) 0\nErr(\"missing\")\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "? and as_ref: moving on without unwrapping",
+          "text": "In a function that itself returns an Option, `?` on an Option gives the value inside Some, or returns None from the function at once. `as_ref()` turns `&Option<T>` into `Option<&T>`, so you can look inside without moving it, and `as_deref()` does the same to give `Option<&str>` from an `Option<String>`.",
+          "code": "fn double_first(v: &[i32]) -> Option<i32> {\n    let f = v.first()?;\n    Some(f * 2)\n}\n\nfn main() {\n    println!(\"{:?} {:?}\", double_first(&[4, 5]), double_first(&[]));\n    let name: Option<String> = Some(String::from(\"Ann\"));\n    println!(\"{:?} {:?}\", name.as_deref(), name);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Some(8) None\nSome(\"Ann\") Some(\"Ann\")\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. find_even returns the first even number as Some, or None when it falls off the end. For [3, 5, 8, 9] the answer is Some(8); for [1, 3] it is None. unwrap_or(0) turns the two into 8 and 0. `found.map(|n| n * 10)` changes the number inside the Some to 80 and would leave a None untouched.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Some(8) None\n8 0\nSome(80)\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "An `Option<i32>` is not an `i32`. half returns an Option because an odd number has no half, so putting its result in an `i32` variable is E0308, \"expected `i32`, found `Option<i32>`\". The compiler is making you decide what happens on None: unwrap_or, match, `?`, or an explicit panic.",
+          "code": "fn half(n: i32) -> Option<i32> {\n    if n % 2 == 0 { Some(n / 2) } else { None }\n}\n\nfn main() {\n    let n: i32 = half(8);\n    println!(\"{n}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 6,
+                "col": 18,
+                "severity": "error",
+                "message": "mismatched types",
+                "code": "E0308"
+              }
+            ],
+            "compiler": "error[E0308]: mismatched types\n --> main.rs:6:18\n  |\n6 |     let n: i32 = half(8);\n  |            ---   ^^^^^^^ expected `i32`, found `Option<i32>`\n  |            |\n  |            expected due to this\n  |\n  = note: expected type `i32`\n             found enum `Option<i32>`\nhelp: consider using `Option::expect` to unwrap the `Option<i32>` value, panicking if the value is an `Option::None`\n  |\n6 |     let n: i32 = half(8).expect(\"REASON\");\n  |                         +++++++++++++++++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Option<T> is Some(value) or None; there is no null, and Option<i32> cannot be used as an i32 (E0308).",
+            "Handle it with match, if let, unwrap_or, map, and_then, or, ok_or.",
+            "? inside a function returning Option gives the value or returns None early.",
+            "unwrap() on None panics; prefer handling the missing case."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: The Option enum",
+          "url": "https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html"
+        },
+        {
+          "title": "std: Option",
+          "url": "https://doc.rust-lang.org/std/option/enum.Option.html"
+        },
+        {
+          "title": "Error index: E0308 (mismatched types)",
+          "url": "https://doc.rust-lang.org/error_codes/E0308.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-result",
+      "conceptId": "rust-result",
+      "mentalModel": "Result<T, E> is Ok(value) or Err(error): a failure is an ordinary value, visible in the function's type, and the caller must look at it. ? after a Result gives the Ok value or returns the Err from the current function, so that function must itself return a compatible Result (E0277 otherwise); map_err changes the error. unwrap and expect panic on an Err. main may return Result<(), E>: an Err is printed to stderr and the program exits with code 1.",
+      "snippet": "use std::num::ParseIntError;\n\nfn parse_double(s: &str) -> Result<i32, ParseIntError> {\n    let n: i32 = s.trim().parse()?;\n    Ok(n * 2)\n}\n\nfn main() {\n    println!(\"{:?}\", parse_double(\"21\"));\n    match parse_double(\"abc\") {\n        Ok(n) => println!(\"got {n}\"),\n        Err(e) => println!(\"error: {e}\"),\n    }\n}",
+      "gotcha": "? in a function that returns () (such as main) is E0277: change the return type or match the Result.",
+      "questionIds": [
+        "rust-s1-result-a",
+        "rust-s1-result-b",
+        "rust-s1-result-c",
+        "rust-s1-result-d",
+        "rust-s1-result-e",
+        "rust-s1-result-f",
+        "rust-s1-result-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "Ok(42)\nerror: invalid digit found in string\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. main may return a Result. What happens when this program runs?",
+          "code": "fn main() -> Result<(), String> {\n    println!(\"start\");\n    Err(String::from(\"boom\"))\n}",
+          "choices": [
+            "It shows start and exits with code 0",
+            "It shows start, prints an error and exits with code 1",
+            "rustc rejects it",
+            "It panics (exit code 101)"
+          ],
+          "correct": 1,
+          "reveal": "When main returns an Err, the program prints `Error: ` and the Debug form of the error to stderr and exits with code 1. It is not a panic (101): it is the normal way for a command to fail."
+        },
+        {
+          "kind": "explain",
+          "title": "Result: a value or an error",
+          "text": "`Result<T, E>` is an enum with two variants: `Ok(value)` for success and `Err(error)` for failure. A function that can fail returns one, and the caller must look at it (a Result that is ignored earns the `unused_must_use` warning). `match` handles both cases. Unlike an exception, a Result is an ordinary value: the failure path is visible in the type.",
+          "code": "use std::num::ParseIntError;\n\nfn parse_double(s: &str) -> Result<i32, ParseIntError> {\n    let n: i32 = s.trim().parse()?;\n    Ok(n * 2)\n}\n\nfn main() {\n    println!(\"{:?}\", parse_double(\"21\"));\n    match parse_double(\"abc\") {\n        Ok(n) => println!(\"got {n}\"),\n        Err(e) => println!(\"error: {e}\"),\n    }\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Ok(42)\nerror: invalid digit found in string\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "? returns the error for you",
+          "text": "Inside a function that returns a Result, `?` after an expression that is a Result means: if it is Ok, give the value; if it is Err, return that Err from this function at once. It replaces a long match. `map_err(f)` changes the error on the way out, to fit the function's error type. `unwrap` and `expect(\"why\")` stop the program on an Err: fine in examples and tests, wrong for input you do not control.",
+          "code": "fn half(s: &str) -> Result<i32, String> {\n    let n: i32 = s.parse().map_err(|_| format!(\"not a number: {s}\"))?;\n    Ok(n / 2)\n}\n\nfn main() {\n    println!(\"{:?}\", half(\"10\"));\n    println!(\"{:?}\", half(\"ten\"));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Ok(5)\nErr(\"not a number: ten\")\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "expect and unwrap on an Err",
+          "text": "When the Result is an Err, `unwrap` and `expect` panic. The message includes the error value, and `expect` also adds your text, which tells the next reader what you assumed. After the panic nothing else runs. In a real program, reserve them for cases that truly cannot fail.",
+          "code": "fn main() {\n    println!(\"start\");\n    let n: i32 = \"abc\".parse().expect(\"need a number\");\n    println!(\"{n}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 101,
+            "stdout": "start\n",
+            "stderr": "\nthread 'main' panicked at main.rs:3:32:\nneed a number: ParseIntError { kind: InvalidDigit }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. For \"21\", trim and parse give Ok(21) and `?` unwraps it, so Ok(42) is returned and shown with {:?}. For \"abc\", parse gives an Err; `?` returns it immediately and the line `Ok(n * 2)` never runs. The match in main takes the Err arm and shows the error with {}: its text is \"invalid digit found in string\".",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Ok(42)\nerror: invalid digit found in string\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`?` only works in a function whose own return type can carry the error. main here returns `()`, so there is nowhere to send an Err: rustc rejects the `?` with E0277, \"the `?` operator can only be used in a function that returns `Result` or `Option`\". Change the return type (main may return `Result<(), E>`), or handle the Result with match.",
+          "code": "fn main() {\n    let n: i32 = \"5\".parse()?;\n    println!(\"{n}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 2,
+                "col": 29,
+                "severity": "error",
+                "message": "the `?` operator can only be used in a function that returns `Result` or `Option` (or another type that implements `FromResidual`)",
+                "code": "E0277"
+              }
+            ],
+            "compiler": "error[E0277]: the `?` operator can only be used in a function that returns `Result` or `Option` (or another type that implements `FromResidual`)\n --> main.rs:2:29\n  |\n1 | fn main() {\n  | --------- this function should return `Result` or `Option` to accept `?`\n2 |     let n: i32 = \"5\".parse()?;\n  |                             ^ cannot use the `?` operator in a function that returns `()`\n  |\nhelp: consider adding return type\n  |\n1 ~ fn main() -> Result<(), Box<dyn std::error::Error>> {\n2 |     let n: i32 = \"5\".parse()?;\n3 |     println!(\"{n}\");\n4 +     Ok(())\n  |\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0277`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Result<T, E> is Ok(value) or Err(error); a failure is a value, visible in the type.",
+            "? returns early with the Err, or gives the Ok value; it needs a function that returns a Result (E0277 otherwise).",
+            "map_err changes the error; unwrap and expect panic on an Err.",
+            "main may return Result<(), E>: an Err prints to stderr and exits with code 1."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Recoverable errors with Result",
+          "url": "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html"
+        },
+        {
+          "title": "std: Result",
+          "url": "https://doc.rust-lang.org/std/result/enum.Result.html"
+        },
+        {
+          "title": "Error index: E0277 (the ? operator in the wrong function)",
+          "url": "https://doc.rust-lang.org/error_codes/E0277.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-error-design",
+      "conceptId": "rust-error-design",
+      "mentalModel": "Describe the failures of a function with an enum, one variant per kind, and give it Debug (derived), Display (how to show it to a person) and an empty impl of std::error::Error. ? converts the error it meets with From, so implement From<Inner> for your error type (E0277 if the impl is missing), or use Box<dyn Error>, which accepts any error. Return Err for failures that can happen in normal use; panic only for bugs in your own code. thiserror and anyhow remove the boilerplate in real projects.",
+      "snippet": "use std::{fmt, num::ParseIntError};\n\n#[derive(Debug)]\nenum AppError { Empty, Bad(ParseIntError) }\n\nimpl fmt::Display for AppError {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        match self { AppError::Empty => write!(f, \"empty\"), AppError::Bad(e) => write!(f, \"bad: {e}\") }\n    }\n}\nimpl std::error::Error for AppError {}\nimpl From<ParseIntError> for AppError { fn from(e: ParseIntError) -> Self { AppError::Bad(e) } }\n\nfn parse(s: &str) -> Result<i32, AppError> {\n    if s.is_empty() { return Err(AppError::Empty); }\n    Ok(s.parse::<i32>()?)\n}\nfn main() { println!(\"{:?} {}\", parse(\"7\"), parse(\"x\").unwrap_err()); println!(\"{}\", parse(\"\").unwrap_err()); }",
+      "gotcha": "? needs a From impl from the error it meets to the function's error type; without it rustc says E0277.",
+      "questionIds": [
+        "rust-s1-error-design-a",
+        "rust-s1-error-design-b",
+        "rust-s1-error-design-c",
+        "rust-s1-error-design-d",
+        "rust-s1-error-design-e",
+        "rust-s1-error-design-f",
+        "rust-s1-error-design-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "Ok(7) bad: invalid digit found in string\nempty\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. `Box<dyn Error>` can hold any error. What does this program show?",
+          "code": "use std::error::Error;\n\nfn run() -> Result<i32, Box<dyn Error>> {\n    let n: i32 = \"x\".parse()?;\n    Ok(n)\n}\n\nfn main() {\n    match run() {\n        Ok(n) => println!(\"{n}\"),\n        Err(e) => println!(\"failed: {e}\"),\n    }\n}",
+          "choices": [
+            "failed: invalid digit found in string",
+            "x",
+            "rustc rejects line 4: the error types differ",
+            "It panics"
+          ],
+          "correct": 0,
+          "reveal": "The parse error is converted into a `Box<dyn Error>` by `?` (through the standard `From` conversion), and `{e}` shows its message. A boxed error is the easy way to say \"any error\", and is common in small programs."
+        },
+        {
+          "kind": "explain",
+          "title": "A custom error is usually an enum",
+          "text": "A library names its failures with an enum, one variant for each kind: `AppError::Empty`, `AppError::Bad(ParseIntError)`. Two traits make it a good citizen: Display (how to show it to a person: one `fmt` method that writes into a formatter) and `std::error::Error` (a marker trait; an empty `impl` is enough, and `source()` can name the error underneath). `#[derive(Debug)]` is required too. Callers can then `match` on the variants.",
+          "code": "use std::fmt;\n\n#[derive(Debug)]\nenum AppError { Empty, TooLong(usize) }\n\nimpl fmt::Display for AppError {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        match self {\n            AppError::Empty => write!(f, \"empty\"),\n            AppError::TooLong(n) => write!(f, \"too long: {n}\"),\n        }\n    }\n}\nimpl std::error::Error for AppError {}\nfn main() {\n    let e: Box<dyn std::error::Error> = Box::new(AppError::TooLong(9));\n    println!(\"{e} / {:?}\", AppError::Empty);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "too long: 9 / Empty\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "From lets ? convert errors",
+          "text": "`?` does more than return early: on an Err it calls `From::from` to convert the error into the function's own error type. So `impl From<ParseIntError> for AppError` is all it takes for `s.parse::<i32>()?` to turn a parse error into `AppError::Bad`. Without that impl, `?` cannot convert and the build fails with E0277. `Box<dyn Error>` has this conversion ready for every error type.",
+          "code": "use std::num::ParseIntError;\n\n#[derive(Debug)]\nstruct MyErr(String);\n\nimpl From<ParseIntError> for MyErr {\n    fn from(e: ParseIntError) -> MyErr { MyErr(e.to_string()) }\n}\n\nfn run() -> Result<i32, MyErr> {\n    let n = \"5x\".parse::<i32>()?;\n    Ok(n)\n}\n\nfn main() {\n    println!(\"{}\", run().unwrap_err().0);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "invalid digit found in string\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Return an error, or panic?",
+          "text": "Return an `Err` for anything that can fail in normal use: bad input, a missing file, a network problem. The caller decides what to do. Panic (or `unwrap`/`expect`) only when a failure means a bug in your own code, such as a broken invariant, or in tests and quick examples. Library code should almost never panic on input it was given. In real projects the crates `thiserror` (derive the Display, Error and From impls from attributes) and `anyhow` (one catch-all error type with context messages) save the boilerplate: they are reading material here, as the course builds with the standard library only."
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet and its main. `parse(\"7\")` is Ok(7). `parse(\"x\")` fails inside `s.parse::<i32>()`; the `?` converts the ParseIntError with the From impl into `AppError::Bad`, so the function returns that Err, and `unwrap_err()` takes the error out so Display shows \"bad: \" and the standard text. `parse(\"\")` hits the explicit early return: AppError::Empty, shown as \"empty\".",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Ok(7) bad: invalid digit found in string\nempty\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "If the function's error type has no `From` impl for the error that `?` meets, rustc says E0277, \"`?` couldn't convert the error to `MyErr`\", and names the missing impl: `From<ParseIntError>` is not implemented for it. Add the impl, change the error type to `Box<dyn Error>`, or convert by hand with `map_err`.",
+          "code": "#[derive(Debug)]\nstruct MyErr;\n\nfn run() -> Result<i32, MyErr> {\n    let n = \"5\".parse::<i32>()?;\n    Ok(n)\n}\n\nfn main() {\n    println!(\"{:?}\", run());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 31,
+                "severity": "error",
+                "message": "`?` couldn't convert the error to `MyErr`",
+                "code": "E0277"
+              }
+            ],
+            "compiler": "error[E0277]: `?` couldn't convert the error to `MyErr`\n --> main.rs:5:31\n  |\n4 | fn run() -> Result<i32, MyErr> {\n  |             ------------------ expected `MyErr` because of this\n5 |     let n = \"5\".parse::<i32>()?;\n  |                 --------------^ the trait `From<ParseIntError>` is not implemented for `MyErr`\n  |                 |\n  |                 this can't be annotated with `?` because it has type `Result<_, ParseIntError>`\n  |\nnote: `MyErr` needs to implement `From<ParseIntError>`\n --> main.rs:2:1\n  |\n2 | struct MyErr;\n  | ^^^^^^^^^^^^\n  = note: the question mark operation (`?`) implicitly performs a conversion on the error value using the `From` trait\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0277`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Describe failures with an enum, implement Display and Error (Debug is derived), and callers can match on the variants.",
+            "? converts the error with From: implement From<Inner> for your error type, or use Box<dyn Error>.",
+            "Return Err for expected failures; panic only for bugs in your own code.",
+            "thiserror and anyhow remove the boilerplate in real projects; they are reading-only in this course."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: To panic! or not to panic!",
+          "url": "https://doc.rust-lang.org/book/ch09-03-to-panic-or-not-to-panic.html"
+        },
+        {
+          "title": "std: the Error trait",
+          "url": "https://doc.rust-lang.org/std/error/trait.Error.html"
+        },
+        {
+          "title": "std: the From trait (how ? converts errors)",
+          "url": "https://doc.rust-lang.org/std/convert/trait.From.html"
+        },
+        {
+          "title": "docs.rs: thiserror and anyhow (reading only)",
+          "url": "https://docs.rs/thiserror/latest/thiserror/"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-patterns",
+      "conceptId": "rust-patterns",
+      "mentalModel": "A pattern takes data apart in match, let, if let, for and parameters: tuples, structs, enums, references and slices. `_` ignores one part, `..` ignores the rest, `x @ 1..=9` binds and tests, `|` means or, an `if` guard narrows an arm, and slice patterns like [first, .., last] or [head, rest @ ..] match the shape of a list. Matching through a reference binds references. Moving out of a borrow in a pattern is E0507, and a let pattern that can fail is E0005.",
+      "snippet": "struct Point { x: i32, y: i32 }\n\nfn describe(p: &Point) -> &'static str {\n    match p {\n        Point { x: 0, y: 0 } => \"origin\",\n        Point { x, y: 0 } if *x > 0 => \"positive x axis\",\n        Point { y: 0, .. } => \"x axis\",\n        _ => \"elsewhere\",\n    }\n}\n\nfn main() {\n    println!(\"{}\", describe(&Point { x: 0, y: 0 }));\n    println!(\"{}\", describe(&Point { x: 3, y: 0 }));\n    println!(\"{}\", describe(&Point { x: -2, y: 0 }));\n    println!(\"{}\", describe(&Point { x: 1, y: 1 }));\n}",
+      "gotcha": "A let pattern must always match: let Some(n) = maybe; is E0005; use let else, if let or match.",
+      "questionIds": [
+        "rust-s1-patterns-a",
+        "rust-s1-patterns-b",
+        "rust-s1-patterns-c",
+        "rust-s1-patterns-d",
+        "rust-s1-patterns-e",
+        "rust-s1-patterns-f",
+        "rust-s1-patterns-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "origin\npositive x axis\nx axis\nelsewhere\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A slice pattern can name the ends of a list. What does this program show?",
+          "code": "fn main() {\n    let v = [10, 20, 30, 40];\n    match v {\n        [first, .., last] => println!(\"{first} {last}\"),\n    }\n}",
+          "choices": [
+            "10 40",
+            "10 30",
+            "10 20 30 40",
+            "rustc rejects it"
+          ],
+          "correct": 0,
+          "reveal": "The pattern `[first, .., last]` matches an array of any length of at least two, binds the first item to `first` and the last to `last`, and ignores the middle with `..`. Patterns can take apart data of any shape."
+        },
+        {
+          "kind": "explain",
+          "title": "Destructuring: patterns take data apart",
+          "text": "A pattern appears in `match` arms, `let`, `if let`, `for` and function parameters. It can take apart tuples, structs and enums, however deeply nested: `let ((a, b), c) = ((1, 2), 3);`, `Point { x, y }`, `Some(Shape::Circle(r))`. Names in a pattern bind the matching part; `_` ignores one part and `..` ignores all the rest. When you match through a reference (`&opt`), Rust binds the names as references too: \"match ergonomics\", so you need not write `ref`.",
+          "code": "struct Pt { x: i32, y: i32 }\n\nfn main() {\n    let ((a, b), c) = ((1, 2), 3);\n    let p = Pt { x: 5, y: 6 };\n    let Pt { x, .. } = p;\n    let opt = Some(String::from(\"hi\"));\n    if let Some(s) = &opt {\n        println!(\"{a} {b} {c} {x} {s} {}\", p.y);\n    }\n    println!(\"{opt:?}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "1 2 3 5 hi 6\nSome(\"hi\")\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Guards, ranges, @ and |",
+          "text": "A pattern can be narrowed. `1..=9` matches a range, `3 | 5` matches either value, `if cond` after the pattern adds a guard, and `name @ pattern` binds the whole matched value to a name while also testing it. Arms with a guard do not count towards exhaustiveness, so you still need a catch-all.",
+          "code": "fn kind(n: i32) -> String {\n    match n {\n        0 => \"zero\".to_string(),\n        3 | 5 => \"three or five\".to_string(),\n        d @ 1..=9 => format!(\"digit {d}\"),\n        x if x < 0 => \"negative\".to_string(),\n        _ => \"big\".to_string(),\n    }\n}\n\nfn main() {\n    println!(\"{} {} {} {}\", kind(0), kind(5), kind(7), kind(-4));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "zero three or five digit 7 negative\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Slice patterns",
+          "text": "A slice pattern matches the shape of an array or slice: `[a, b]` exactly two items, `[first, ..]` at least one, `[first, .., last]` at least two, `[head, rest @ ..]` the first item and a slice of the rest. They are neat for recursion and for checking \"empty, one, or many\".",
+          "code": "fn describe(v: &[i32]) -> String {\n    match v {\n        [] => \"empty\".to_string(),\n        [one] => format!(\"one: {one}\"),\n        [first, rest @ ..] => format!(\"{first} then {} more\", rest.len()),\n    }\n}\n\nfn main() {\n    println!(\"{}\", describe(&[]));\n    println!(\"{}\", describe(&[7]));\n    println!(\"{}\", describe(&[1, 2, 3]));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "empty\none: 7\n1 then 2 more\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Moving out of a borrow in a pattern",
+          "text": "Matching on `*o` looks through the reference to the Option itself, and binding `s` would move the String out of a value that is only borrowed: E0507, \"cannot move out of `o.0` which is behind a shared reference\". Match on the reference instead (`match o`): the binding then borrows and nothing moves (the function must then return the `&String`). Or clone first: `match o.clone()`.",
+          "code": "fn take(o: &Option<String>) -> String {\n    match *o {\n        Some(s) => s,\n        None => String::new(),\n    }\n}\n\nfn main() {\n    println!(\"{}\", take(&Some(String::from(\"hi\"))));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 2,
+                "col": 11,
+                "severity": "error",
+                "message": "cannot move out of `o` as enum variant `Some` which is behind a shared reference",
+                "code": "E0507"
+              }
+            ],
+            "compiler": "error[E0507]: cannot move out of `o` as enum variant `Some` which is behind a shared reference\n --> main.rs:2:11\n  |\n2 |     match *o {\n  |           ^^\n3 |         Some(s) => s,\n  |              - data moved here because `s` has type `String`, which does not implement the `Copy` trait\n  |\nhelp: consider removing the dereference here\n  |\n2 -     match *o {\n2 +     match o {\n  |\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0507`.\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. describe takes a borrowed Point. The first arm needs x and y both zero. The second binds x for a point on the x axis (y is 0) and its guard needs x to be positive: the point (3, 0) goes there. The third arm covers other points with y equal to 0, where `..` ignores the x field: (-2, 0). Anything else, such as (1, 1), reaches `_`.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "origin\npositive x axis\nx axis\nelsewhere\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A `let` pattern must be irrefutable, meaning it matches every possible value. `Some(n)` does not match None, so `let Some(n) = maybe;` is E0005, \"refutable pattern in local binding\". Use `let ... else { ... }` when you can leave on failure, `if let` when you want to skip, or `match` to handle both.",
+          "code": "fn main() {\n    let maybe: Option<i32> = Some(3);\n    let Some(n) = maybe;\n    println!(\"{n}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 9,
+                "severity": "error",
+                "message": "refutable pattern in local binding",
+                "code": "E0005"
+              }
+            ],
+            "compiler": "error[E0005]: refutable pattern in local binding\n --> main.rs:3:9\n  |\n3 |     let Some(n) = maybe;\n  |         ^^^^^^^ pattern `None` not covered\n  |\n  = note: `let` bindings require an \"irrefutable pattern\", like a `struct` or an `enum` with only one variant\n  = note: for more information, visit https://doc.rust-lang.org/book/ch19-02-refutability.html\n  = note: the matched value is of type `Option<i32>`\nhelp: you might want to use `let...else` to handle the variant that isn't matched\n  |\n3 |     let Some(n) = maybe else { todo!() };\n  |                         ++++++++++++++++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0005`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Patterns take data apart in match, let, if let, for and parameters: tuples, structs, enums, references and slices.",
+            "`_` ignores one part, `..` ignores the rest, `x @ 1..=9` binds and tests, `|` is or, and `if` adds a guard.",
+            "Match through a reference and the names become references; moving out of a borrow in a pattern is E0507.",
+            "A let pattern must always match (E0005); use let else, if let or match for the others."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Patterns and matching",
+          "url": "https://doc.rust-lang.org/book/ch19-00-patterns.html"
+        },
+        {
+          "title": "The Rust Reference: Patterns",
+          "url": "https://doc.rust-lang.org/reference/patterns.html"
+        },
+        {
+          "title": "Error index: E0005 (refutable pattern in a let)",
+          "url": "https://doc.rust-lang.org/error_codes/E0005.html"
+        },
+        {
+          "title": "Error index: E0507 (moving out of a borrow)",
+          "url": "https://doc.rust-lang.org/error_codes/E0507.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-collections",
+      "conceptId": "rust-collections",
+      "mentalModel": "Vec grows (with_capacity reserves room), and sort, dedup (only removes neighbouring repeats), retain, truncate and pop tidy it; VecDeque works at both ends. HashMap finds a value by key (keys need Eq + Hash) and *m.entry(k).or_insert(0) += 1 is the counting idiom. BTreeMap and BTreeSet keep keys sorted, while HashMap and HashSet iterate in an unspecified order that changes between runs, so never print one directly. A reference into a collection borrows all of it: changing the collection while it is used is E0502.",
+      "snippet": "use std::collections::{BTreeMap, HashSet};\n\nfn main() {\n    let mut v = vec![3, 1, 3, 2];\n    v.sort();\n    v.dedup();\n    v.retain(|n| *n != 2);\n    let mut counts = BTreeMap::new();\n    for w in [\"b\", \"a\", \"b\"] {\n        *counts.entry(w).or_insert(0) += 1;\n    }\n    let mut seen = HashSet::new();\n    seen.insert(5);\n    println!(\"{v:?} {counts:?} {}\", seen.contains(&5));\n}",
+      "gotcha": "Holding m.get(..) while inserting is E0502; copy the value out or finish with the reference first.",
+      "questionIds": [
+        "rust-s1-collections-a",
+        "rust-s1-collections-b",
+        "rust-s1-collections-c",
+        "rust-s1-collections-d",
+        "rust-s1-collections-e",
+        "rust-s1-collections-f",
+        "rust-s1-collections-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "[1, 3] {\"a\": 1, \"b\": 2} true\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A BTreeMap keeps its keys in order. What does this program show?",
+          "code": "use std::collections::BTreeMap;\n\nfn main() {\n    let mut m = BTreeMap::new();\n    m.insert(\"pear\", 3);\n    m.insert(\"apple\", 5);\n    m.insert(\"fig\", 1);\n    println!(\"{:?}\", m);\n}",
+          "choices": [
+            "{\"pear\": 3, \"apple\": 5, \"fig\": 1}",
+            "{\"apple\": 5, \"fig\": 1, \"pear\": 3}",
+            "{\"fig\": 1, \"apple\": 5, \"pear\": 3}",
+            "The order changes from run to run"
+          ],
+          "correct": 1,
+          "reveal": "A BTreeMap is a sorted map: it iterates its keys in sorted order, whatever order they were inserted in. A HashMap does not: its order is unspecified and differs from run to run."
+        },
+        {
+          "kind": "explain",
+          "title": "Vec: growth and housekeeping",
+          "text": "A `Vec` stores its items in one block of memory and grows by reserving more than it needs, so pushes are cheap on average; `with_capacity(n)` reserves room up front when you know the size. Useful methods: `sort`, `dedup` (removes repeats that are next to each other, so sort first), `retain(|x| ...)` (keep what the test accepts), `truncate`, `pop`, `insert`, `remove` (shifts the rest). `VecDeque` is a double-ended queue with fast push and pop at both ends.",
+          "code": "fn main() {\n    let mut v = Vec::with_capacity(10);\n    v.push(3);\n    v.push(1);\n    v.push(3);\n    v.sort();\n    v.dedup();\n    println!(\"{:?} {}\", v, v.capacity() >= 10);\n    v.retain(|n| *n > 1);\n    println!(\"{:?}\", v);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[1, 3] true\n[3]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "HashMap and the entry API",
+          "text": "`HashMap<K, V>` finds a value by key quickly. `insert(k, v)` adds (or replaces), `get(&k)` returns an Option of a reference, `contains_key` and `remove` do what they say. The `entry` API handles \"insert if missing, then change\": `*m.entry(key).or_insert(0) += 1` finds the slot for key, puts 0 there if it was empty, and gives a `&mut` to the value, which `*` and `+=` increase. It is the standard word-count idiom. Keys need `Eq` and `Hash`.",
+          "code": "use std::collections::HashMap;\n\nfn main() {\n    let mut m = HashMap::new();\n    for w in [\"a\", \"b\", \"a\", \"a\"] {\n        *m.entry(w).or_insert(0) += 1;\n    }\n    println!(\"{} {:?} {}\", m[\"a\"], m.get(\"b\"), m.contains_key(\"z\"));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "3 Some(1) false\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Ordered maps, sets, and unspecified order",
+          "text": "`BTreeMap` and `BTreeSet` keep keys sorted and are the choice when order matters. `HashSet` and `BTreeSet` hold each value once. A HashMap's iteration order is unspecified: it is different on different runs (the hasher is seeded), so never print one directly in a test or depend on its order. To get a stable order, sort the keys first (the `keys()` iterator and `collect` are explained in Chapter 4).",
+          "code": "use std::collections::HashMap;\n\nfn main() {\n    let mut m = HashMap::new();\n    m.insert(\"x\", 1);\n    m.insert(\"y\", 2);\n    let mut keys: Vec<_> = m.keys().collect();\n    keys.sort();\n    println!(\"{:?}\", keys);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[\"x\", \"y\"]\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. sort puts the vector in order, [1, 2, 3, 3], dedup removes the repeated 3, and retain keeps what is not 2, leaving [1, 3]. The loop counts words in a BTreeMap with the entry idiom: b twice and a once, shown in key order. The set holds the single value 5, so contains(&5) is true.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[1, 3] {\"a\": 1, \"b\": 2} true\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A reference into a collection borrows the whole collection. `m.get(\"a\")` returns a reference into the map, and while `first` is still used, inserting (which needs `&mut m`, and might move everything) is E0502. Copy the value out first (`m[\"a\"]`, or `.copied()`), or finish with the reference before you change the map.",
+          "code": "use std::collections::HashMap;\n\nfn main() {\n    let mut m = HashMap::new();\n    m.insert(\"a\", 1);\n    let first = m.get(\"a\");\n    m.insert(\"b\", 2);\n    println!(\"{:?}\", first);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 7,
+                "col": 5,
+                "severity": "error",
+                "message": "cannot borrow `m` as mutable because it is also borrowed as immutable",
+                "code": "E0502"
+              }
+            ],
+            "compiler": "error[E0502]: cannot borrow `m` as mutable because it is also borrowed as immutable\n --> main.rs:7:5\n  |\n6 |     let first = m.get(\"a\");\n  |                 - immutable borrow occurs here\n7 |     m.insert(\"b\", 2);\n  |     ^^^^^^^^^^^^^^^^ mutable borrow occurs here\n8 |     println!(\"{:?}\", first);\n  |                      ----- immutable borrow later used here\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0502`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Vec grows (with_capacity reserves); sort, dedup (after sorting), retain, truncate and pop keep it tidy; VecDeque works at both ends.",
+            "HashMap is fast lookup by key; *m.entry(k).or_insert(0) += 1 counts; keys must be Eq + Hash.",
+            "BTreeMap and BTreeSet keep keys sorted; HashMap and HashSet iterate in an unspecified, changing order.",
+            "A reference into a collection borrows all of it: inserting while it is used is E0502."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Common collections",
+          "url": "https://doc.rust-lang.org/book/ch08-00-common-collections.html"
+        },
+        {
+          "title": "std: std::collections",
+          "url": "https://doc.rust-lang.org/std/collections/index.html"
+        },
+        {
+          "title": "Error index: E0502 (a mutable borrow while borrowed)",
+          "url": "https://doc.rust-lang.org/error_codes/E0502.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-strings",
+      "conceptId": "rust-strings",
+      "mentalModel": "A String grows with push_str and push; format!, join, + (with a String on the left), replace and to_uppercase build new text. Strings are UTF-8: len() is bytes, chars() are characters, char_indices() gives each character with its byte position, and find returns a byte index. split, trim and parse are the everyday tools. A function that only reads text takes &str: &String converts to it for free but not to String (E0308), and &str + &str is E0369.",
+      "snippet": "fn main() {\n    let mut s = String::new();\n    s.push_str(\"héllo\");\n    s.push('!');\n    let parts = [\"a\", \"b\", \"c\"];\n    println!(\"{} {} {}\", s, s.len(), s.chars().count());\n    println!(\"{}\", parts.join(\"-\"));\n    println!(\"{:?}\", \"  a, b \".trim().split(',').collect::<Vec<_>>());\n    println!(\"{:?} {}\", s.find('l'), s.replace(\"l\", \"L\").to_uppercase());\n}",
+      "gotcha": "\"a\" + \"b\" is E0369: the left side of + must be a String; use format! or String::from(a) + b.",
+      "questionIds": [
+        "rust-s1-strings-a",
+        "rust-s1-strings-b",
+        "rust-s1-strings-c",
+        "rust-s1-strings-d",
+        "rust-s1-strings-e",
+        "rust-s1-strings-f",
+        "rust-s1-strings-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "héllo! 7 6\na-b-c\n[\"a\", \" b\"]\nSome(3) HÉLLO!\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. `find` gives the position of a character. What does this program show?",
+          "code": "fn main() {\n    let s = \"héllo\";\n    println!(\"{:?}\", s.find('l'));\n}",
+          "choices": [
+            "Some(2)",
+            "Some(3)",
+            "Some(1)",
+            "None"
+          ],
+          "correct": 1,
+          "reveal": "find returns the byte position, not the character number: h is one byte, é takes two bytes (positions 1 and 2), so the first l starts at byte 3. The answer is wrapped in Some because the character might be missing."
+        },
+        {
+          "kind": "explain",
+          "title": "Building strings",
+          "text": "A `String` grows with `push_str(&str)` and `push(char)`. `format!` builds one from pieces, `join` glues a list of strings with a separator, and `+` adds a `&str` onto the end of a String (consuming the left String). `to_uppercase`, `to_lowercase` and `replace` return a new String. Strings are UTF-8, so `len()` is bytes and `chars().count()` counts characters.",
+          "code": "fn main() {\n    let mut s = String::from(\"rust\");\n    s.push_str(\"acean\");\n    s.push('s');\n    let t = s.clone() + \"!\";\n    let words = [\"a\", \"b\"];\n    println!(\"{s} {t} {}\", words.join(\"+\"));\n    println!(\"{}\", s.replace(\"a\", \"A\").to_uppercase());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "rustaceans rustaceans! a+b\nRUSTACEANS\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Looking inside: chars, bytes, char_indices",
+          "text": "`chars()` goes through the characters, `bytes()` through the raw bytes and `char_indices()` gives each character with the byte position where it starts, which is the safe way to slice. `trim`, `split`, `find`, `starts_with`, `contains` and `parse` are the everyday tools. (`chars` and `split` return iterators; `.collect()` gathers them into a Vec. Chapter 4 explains the machinery.)",
+          "code": "fn main() {\n    let s = \"héllo\";\n    for (i, c) in s.char_indices() {\n        print!(\"{i}{c} \");\n    }\n    println!();\n    println!(\"{} {}\", s.bytes().count(), s.chars().count());\n    println!(\"{:?}\", \"a, b ,c\".split(',').collect::<Vec<_>>());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "0h 1é 3l 4l 5o \n6 5\n[\"a\", \" b \", \"c\"]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "String, &String and &str are different types",
+          "text": "A function that takes `String` wants ownership, and `&name` is a `&String`: E0308, \"expected `String`, found `&String`\". Three fixes: pass `name.clone()` (an owned copy), pass `name` itself (move it), or change the parameter to `&str`, the usual choice when the function only reads: then a literal, a `&String` and a slice all work.",
+          "code": "fn shout(s: String) -> String {\n    s.to_uppercase()\n}\n\nfn main() {\n    let name = String::from(\"ada\");\n    println!(\"{}\", shout(&name));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 7,
+                "col": 26,
+                "severity": "error",
+                "message": "mismatched types",
+                "code": "E0308"
+              }
+            ],
+            "compiler": "error[E0308]: mismatched types\n --> main.rs:7:26\n  |\n7 |     println!(\"{}\", shout(&name));\n  |                    ----- ^^^^^ expected `String`, found `&String`\n  |                    |\n  |                    arguments to this function are incorrect\n  |\nnote: function defined here\n --> main.rs:1:4\n  |\n1 | fn shout(s: String) -> String {\n  |    ^^^^^ ---------\nhelp: consider removing the borrow\n  |\n7 -     println!(\"{}\", shout(&name));\n7 +     println!(\"{}\", shout(name));\n  |\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. s is \"héllo!\" (the push adds the exclamation mark): 7 bytes because é takes two, and 6 characters. join glues the list with hyphens. trim removes the outer spaces and split cuts at the comma, giving \"a\" and \" b\" (the space stays). find('l') is a byte position, 3, and replace followed by to_uppercase gives HÉLLO!.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "héllo! 7 6\na-b-c\n[\"a\", \" b\"]\nSome(3) HÉLLO!\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Two `&str` values cannot be added. `+` needs a `String` on its left, because it appends to that String's memory, so `\"a\" + \"b\"` is E0369, \"cannot add `&str` to `&str`\". Write `format!(\"{}{}\", a, b)`, `String::from(a) + b`, or `a.to_owned() + b`.",
+          "code": "fn main() {\n    let s = \"a\" + \"b\";\n    println!(\"{s}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 2,
+                "col": 17,
+                "severity": "error",
+                "message": "cannot add `&str` to `&str`",
+                "code": "E0369"
+              }
+            ],
+            "compiler": "error[E0369]: cannot add `&str` to `&str`\n --> main.rs:2:17\n  |\n2 |     let s = \"a\" + \"b\";\n  |             --- ^ --- &str\n  |             |   |\n  |             |   `+` cannot be used to concatenate two `&str` strings\n  |             &str\n  |\n  = note: string concatenation requires an owned `String` on the left\nhelp: create an owned `String` from a string reference\n  |\n2 |     let s = \"a\".to_owned() + \"b\";\n  |                +++++++++++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0369`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "String grows with push_str and push; format!, join, + (String on the left), replace and to_uppercase build new text.",
+            "len() is bytes; chars() are characters; char_indices() gives byte positions; find returns a byte index.",
+            "Functions that only read take &str; &String converts to &str for free, but not to String (E0308).",
+            "&str + &str is E0369; split, trim and parse are the everyday tools."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Storing UTF-8 encoded text with strings",
+          "url": "https://doc.rust-lang.org/book/ch08-02-strings.html"
+        },
+        {
+          "title": "std: str methods",
+          "url": "https://doc.rust-lang.org/std/primitive.str.html"
+        },
+        {
+          "title": "Error index: E0369 (binary operation on unsupported types)",
+          "url": "https://doc.rust-lang.org/error_codes/E0369.html"
         }
       ]
     }
@@ -4403,6 +5503,1140 @@
         "r is still usable after the calls."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "rust-s1-structs-a",
+      "conceptIds": [
+        "rust-structs"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Fields are read with a dot and methods run on the value. What does this program show?\n```rust\nstruct Rect {\n    w: u32,\n    h: u32,\n}\n\nimpl Rect {\n    fn perimeter(&self) -> u32 {\n        2 * (self.w + self.h)\n    }\n}\n\nfn main() {\n    let r = Rect { w: 3, h: 5 };\n    println!(\"{} {}\", r.w, r.perimeter());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "perimeter reads both fields through &self.",
+        "Add the sides before doubling."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-structs-b",
+      "conceptIds": [
+        "rust-structs"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0382). On which line does it report the use of the moved field?\n```rust\nstruct Card {\n    title: String,\n    stars: u8,\n}\n\nfn main() {\n    let a = Card { title: String::from(\"Ace\"), stars: 5 };\n    let b = Card { stars: 4, ..a };\n    println!(\"{} {}\", a.title, b.stars);\n}\n```",
+      "choices": [
+        "Line 9, where a.title is used",
+        "Line 7, where a is created",
+        "Line 8, where b takes the rest from a",
+        "Line 1, the struct definition"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Which field of a moved into b?",
+        "rustc reports the later use, not the move itself."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-structs-c",
+      "conceptIds": [
+        "rust-structs"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because the struct has no method with that name. Which error code does it report? (Answer like E0000.)\n```rust\nstruct Dog {\n    age: u32,\n}\n\nimpl Dog {\n    fn years(&self) -> u32 {\n        self.age\n    }\n}\n\nfn main() {\n    let d = Dog { age: 3 };\n    println!(\"{}\", d.months());\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0599"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says no method named months was found.",
+        "Methods that do not exist are not \"unresolved names\"."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-structs-d",
+      "conceptIds": [
+        "rust-structs"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Struct update syntax fills in the other fields. What does this program show?\n```rust\nstruct Style {\n    size: u32,\n    bold: bool,\n}\n\nfn main() {\n    let base = Style { size: 12, bold: false };\n    let big = Style { size: 20, ..base };\n    println!(\"{} {} {}\", big.size, big.bold, base.size);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The fields that are written win; the rest come from base.",
+        "All fields of base are Copy here, so base is still usable."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-structs-e",
+      "conceptIds": [
+        "rust-structs"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0596). Which one line should change so that it shows 15?\n```rust\nstruct Account {\n    balance: i32,\n}\n\nimpl Account {\n    fn deposit(&mut self, n: i32) {\n        self.balance += n;\n    }\n}\n\nfn main() {\n    let acct = Account { balance: 10 };\n    acct.deposit(5);\n    println!(\"{}\", acct.balance);\n}\n```",
+      "answerKey": {
+        "lines": [
+          12,
+          13
+        ]
+      },
+      "hints": [
+        "deposit takes &mut self.",
+        "The variable must allow changes."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-structs-f",
+      "conceptIds": [
+        "rust-structs"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that area only reads the rectangle.\n```rust\nstruct Rect {\n    w: u32,\n    h: u32,\n}\n\nimpl Rect {\n    fn area(___ self) -> u32 {\n        self.w * self.h\n    }\n}\n\nfn main() {\n    let r = Rect { w: 3, h: 4 };\n    println!(\"{}\", r.area());\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "&"
+          ]
+        ]
+      },
+      "hints": [
+        "A method that only reads borrows the value.",
+        "One character before self."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-structs-g",
+      "conceptIds": [
+        "rust-structs"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "With `struct P { x: i32, y: i32 }` which of these snippets (inside fn main) does rustc reject?",
+      "choices": [
+        "let p = P { x: 1, y: 2 }; println!(\"{}\", p.x + p.y);",
+        "let p = P { x: 1 }; println!(\"{}\", p.x);",
+        "let p = P { x: 1, y: 2, z: 3 }; println!(\"{}\", p.x);",
+        "let p = P { x: 1, y: 2 }; p.x = 5; println!(\"{}\", p.x + p.y);",
+        "let mut p = P { x: 1, y: 2 }; p.x = 5; println!(\"{}\", p.x + p.y);"
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "A struct literal must name every field, and only the fields that exist.",
+        "Assigning to a field needs the variable to be mut."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-enums-match-a",
+      "conceptIds": [
+        "rust-enums-match"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Each arm of the match gives a number. What does this program show?\n```rust\nenum Coin {\n    Penny,\n    Nickel,\n    Dime(u32),\n}\n\nfn value(c: Coin) -> u32 {\n    match c {\n        Coin::Penny => 1,\n        Coin::Nickel => 5,\n        Coin::Dime(n) => n * 10,\n    }\n}\n\nfn main() {\n    println!(\"{} {} {}\", value(Coin::Penny), value(Coin::Dime(3)), value(Coin::Nickel));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The Dime arm uses the number it carries.",
+        "Penny and Nickel carry nothing."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-enums-match-b",
+      "conceptIds": [
+        "rust-enums-match"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this match. On which line does it report the error?\n```rust\nenum Dir {\n    North,\n    South,\n    East,\n}\n\nfn name(d: Dir) -> &'static str {\n    match d {\n        Dir::North => \"n\",\n        Dir::South => \"s\",\n    }\n}\n\nfn main() {\n    println!(\"{}\", name(Dir::East));\n}\n```",
+      "choices": [
+        "Line 1, the enum",
+        "Line 8, the match",
+        "Line 10, the South arm",
+        "Line 15, the call"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The error is about the match as a whole, not one arm.",
+        "It says a variant is not covered."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-enums-match-c",
+      "conceptIds": [
+        "rust-enums-match"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which error code does rustc report for this match? (Answer like E0000.)\n```rust\nenum Dir {\n    North,\n    South,\n    East,\n}\n\nfn name(d: Dir) -> &'static str {\n    match d {\n        Dir::North => \"n\",\n        Dir::South => \"s\",\n    }\n}\n\nfn main() {\n    println!(\"{}\", name(Dir::East));\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0004"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It is the \"non-exhaustive patterns\" error.",
+        "A variant has no arm."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-enums-match-d",
+      "conceptIds": [
+        "rust-enums-match"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "if let handles one pattern. What does this program show?\n```rust\nenum Msg {\n    Say(String),\n    Quit,\n}\n\nfn main() {\n    let a = Msg::Say(String::from(\"hi\"));\n    let b = Msg::Quit;\n    for m in [a, b] {\n        if let Msg::Say(t) = m {\n            println!(\"say {t}\");\n        } else {\n            println!(\"other\");\n        }\n    }\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The loop visits a, then b.",
+        "else catches every variant that is not Say."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-enums-match-e",
+      "conceptIds": [
+        "rust-enums-match"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this match (E0004). Which one line should change so that the program shows stop for the yellow light as well as the red one?\n```rust\nenum Light {\n    Red,\n    Yellow,\n    Green,\n}\n\nfn main() {\n    for l in [Light::Red, Light::Yellow, Light::Green] {\n        let s = match l {\n            Light::Red => \"stop\",\n            Light::Green => \"go\",\n        };\n        println!(\"{s}\");\n    }\n}\n```",
+      "answerKey": {
+        "lines": [
+          10,
+          11
+        ]
+      },
+      "hints": [
+        "One arm can list several patterns joined by |.",
+        "Yellow should behave like red here."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-enums-match-f",
+      "conceptIds": [
+        "rust-enums-match"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the pattern that catches every other value.\n```rust\nenum Level {\n    Low,\n    Mid,\n    High,\n}\n\nfn score(l: Level) -> u32 {\n    match l {\n        Level::High => 10,\n        ___ => 0,\n    }\n}\n\nfn main() {\n    println!(\"{} {} {}\", score(Level::High), score(Level::Low), score(Level::Mid));\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "_"
+          ]
+        ]
+      },
+      "hints": [
+        "It matches anything and binds nothing.",
+        "One character."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-enums-match-g",
+      "conceptIds": [
+        "rust-enums-match"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "With `let c = Cmd::Go(5);` which of these conditions are true? (Each is printed with {}.)",
+      "choices": [
+        "matches!(c, Cmd::Go(_))",
+        "matches!(c, Cmd::Go(n) if n > 9)",
+        "matches!(c, Cmd::Stop)",
+        "matches!(c, Cmd::Go(5) | Cmd::Stop)",
+        "matches!(c, Cmd::Go(0))"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [
+        "`if n > 9` adds a condition to the pattern.",
+        "A pattern with a number matches only that number."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-option-a",
+      "conceptIds": [
+        "rust-option"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Some carries a value and None does not. What does this program show?\n```rust\nfn main() {\n    let a = Some(3);\n    let b: Option<i32> = None;\n    println!(\"{:?} {:?}\", a, b);\n    println!(\"{} {}\", a.unwrap_or(0), b.unwrap_or(7));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "unwrap_or takes the value, or the default when there is none.",
+        "{:?} shows Some(...) and None."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-option-b",
+      "conceptIds": [
+        "rust-option"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program. On which line does it report the error?\n```rust\nfn half(n: i32) -> Option<i32> {\n    if n % 2 == 0 { Some(n / 2) } else { None }\n}\n\nfn main() {\n    let n: i32 = half(8);\n    println!(\"{n}\");\n}\n```",
+      "choices": [
+        "Line 1, the signature",
+        "Line 2, the body of half",
+        "Line 7, where n is shown",
+        "Line 6, where half(8) is stored"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "half promises an Option.",
+        "The variable was declared as a plain i32."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-option-c",
+      "conceptIds": [
+        "rust-option"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because pop returns an Option. Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let mut v = vec![1, 2];\n    let n: i32 = v.pop();\n    println!(\"{n}\");\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0308"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The variable is an i32 and the value is not.",
+        "The message talks about expected and found types."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-option-d",
+      "conceptIds": [
+        "rust-option"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "map changes what is inside a Some and leaves None alone. What does this program show?\n```rust\nfn main() {\n    let a = Some(10);\n    let b: Option<i32> = None;\n    println!(\"{:?} {:?}\", a.map(|n| n / 2), b.map(|n| n / 2));\n    println!(\"{}\", a.map(|n| n + 1).unwrap_or(0) + b.unwrap_or(0));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "map does nothing to a None.",
+        "Add the two unwrapped numbers."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-option-e",
+      "conceptIds": [
+        "rust-option"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0308). Which one line should change so that it shows 4, and 0 when there is no half?\n```rust\nfn half(n: i32) -> Option<i32> {\n    if n % 2 == 0 { Some(n / 2) } else { None }\n}\n\nfn main() {\n    let n: i32 = half(8);\n    println!(\"{n}\");\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "Decide what the program should do when there is no value.",
+        "Use a method that supplies a default."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-option-f",
+      "conceptIds": [
+        "rust-option"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that the function returns None when the slice is empty.\n```rust\nfn double_first(v: &[i32]) -> Option<i32> {\n    let f = v.first()___;\n    Some(f * 2)\n}\n\nfn main() {\n    println!(\"{:?} {:?}\", double_first(&[4, 5]), double_first(&[]));\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "?"
+          ]
+        ]
+      },
+      "hints": [
+        "The function returns an Option, so it may leave early.",
+        "The operator is a single symbol."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-option-g",
+      "conceptIds": [
+        "rust-option"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "With `let a = Some(1);` and `let b: Option<i32> = None;` which of these show Some(2) when printed with {:?}?",
+      "choices": [
+        "a.map(|n| n * 2)",
+        "a.and_then(|n| Some(n + 1))",
+        "a.unwrap_or(2)",
+        "b.unwrap_or(2)",
+        "b.or(Some(2))"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          4
+        ]
+      },
+      "hints": [
+        "unwrap_or gives the bare number, not an Option.",
+        "or supplies another Option when this one is None."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-result-a",
+      "conceptIds": [
+        "rust-result"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A Result is matched like any enum. What does this program show?\n```rust\nfn check(n: i32) -> Result<i32, String> {\n    if n >= 0 { Ok(n * 2) } else { Err(String::from(\"negative\")) }\n}\n\nfn main() {\n    for n in [4, -1] {\n        match check(n) {\n            Ok(v) => println!(\"ok {v}\"),\n            Err(e) => println!(\"err {e}\"),\n        }\n    }\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The loop checks 4 first, then -1.",
+        "Ok holds the doubled number; Err holds the message."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-result-b",
+      "conceptIds": [
+        "rust-result"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0277). On which line does it report the use of ?\n```rust\nfn main() {\n    let n = \"5\".parse::<u8>()?;\n    println!(\"{n}\");\n}\n```",
+      "choices": [
+        "Line 2, the line with ?",
+        "Line 1, the signature of main",
+        "Line 3, the println!",
+        "Line 4, the closing brace"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "The ? is where an Err would have to be returned from.",
+        "main returns nothing, so it cannot carry an error."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-result-c",
+      "conceptIds": [
+        "rust-result"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because ? is used in a function that returns (). Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let n: i32 = \"5\".parse()?;\n    println!(\"{n}\");\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0277"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says ? can only be used in a function that returns Result or Option.",
+        "It is the same code as \"trait bound not satisfied\"."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-result-d",
+      "conceptIds": [
+        "rust-result"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "map_err changes the error on its way out. What does this program show?\n```rust\nfn num(s: &str) -> Result<i32, String> {\n    let n: i32 = s.parse().map_err(|_| String::from(\"bad\"))?;\n    Ok(n + 1)\n}\n\nfn main() {\n    println!(\"{:?} {:?}\", num(\"9\"), num(\"x\"));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A valid number gives Ok(n + 1).",
+        "The parse error is replaced by the String bad."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-result-e",
+      "conceptIds": [
+        "rust-result"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this function (it uses ? and returns Ok). Which one line should change so that the program shows Ok(7)?\n```rust\nfn read(s: &str) -> i32 {\n    let n: i32 = s.parse()?;\n    Ok(n)\n}\n\nfn main() {\n    println!(\"{:?}\", read(\"7\"));\n}\n```",
+      "answerKey": {
+        "lines": [
+          1
+        ]
+      },
+      "hints": [
+        "The function body already returns Ok.",
+        "The signature has to promise a Result."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-result-f",
+      "conceptIds": [
+        "rust-result"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that a bad number returns the error instead of stopping the program.\n```rust\nfn num(s: &str) -> Result<i32, std::num::ParseIntError> {\n    let n: i32 = s.parse()___;\n    Ok(n * 3)\n}\n\nfn main() {\n    println!(\"{}\", num(\"5\").is_ok());\n    println!(\"{}\", num(\"x\").is_err());\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "?"
+          ]
+        ]
+      },
+      "hints": [
+        "It is the same operator as in the Option lesson, now on a Result.",
+        "A single symbol."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-result-g",
+      "conceptIds": [
+        "rust-result"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these expressions make the program panic? (Each is stored in r and printed with {:?}.)",
+      "choices": [
+        "\"x\".parse::<i32>().unwrap()",
+        "\"x\".parse::<i32>().unwrap_or(0)",
+        "\"x\".parse::<i32>().expect(\"number\")",
+        "\"x\".parse::<i32>().ok()",
+        "\"7\".parse::<i32>().unwrap()"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [
+        "unwrap and expect stop the program on an Err.",
+        "The last one parses fine."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-error-design-a",
+      "conceptIds": [
+        "rust-error-design"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Display decides how an error is shown with {}. What does this program show?\n```rust\nuse std::fmt;\n\nenum E { Low, High(u32) }\n\nimpl fmt::Display for E {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        match self {\n            E::Low => write!(f, \"too low\"),\n            E::High(n) => write!(f, \"{n} is too high\"),\n        }\n    }\n}\n\nfn main() {\n    println!(\"{} / {}\", E::Low, E::High(9));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Each variant writes its own text.",
+        "The High variant puts its number into the message."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-error-design-b",
+      "conceptIds": [
+        "rust-error-design"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0277). On which line does it report that the error cannot be converted?\n```rust\n#[derive(Debug)]\nstruct MyErr;\n\nfn run() -> Result<i32, MyErr> {\n    let n = \"8\".parse::<i32>()?;\n    Ok(n)\n}\n\nfn main() {\n    println!(\"{:?}\", run());\n}\n```",
+      "choices": [
+        "Line 2, the struct",
+        "Line 5, the line with ?",
+        "Line 4, the signature",
+        "Line 10, the call"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Where is the error that has to be converted produced?",
+        "The conversion is requested by the ?."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-error-design-c",
+      "conceptIds": [
+        "rust-error-design"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because the ? cannot turn a ParseIntError into the function's error type. Which error code does it report? (Answer like E0000.)\n```rust\nfn run() -> Result<i32, String> {\n    let n: i32 = \"5\".parse()?;\n    Ok(n)\n}\n\nfn main() {\n    println!(\"{:?}\", run());\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0277"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says ? couldn't convert the error.",
+        "Strings have no From impl for ParseIntError."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-error-design-d",
+      "conceptIds": [
+        "rust-error-design"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The From impl runs inside ?. What does this program show?\n```rust\nstruct Wrapped(i32);\n\nimpl From<i32> for Wrapped {\n    fn from(n: i32) -> Wrapped { Wrapped(n * 10) }\n}\n\nfn main() {\n    let w: Wrapped = 4.into();\n    let v = Wrapped::from(7);\n    println!(\"{} {}\", w.0, v.0);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "from builds the wrapper and multiplies by ten.",
+        "into calls the same conversion."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-error-design-e",
+      "conceptIds": [
+        "rust-error-design"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0277). Which one line should change so that it shows Ok(5)?\n```rust\nfn run() -> Result<i32, String> {\n    let n: i32 = \"5\".parse()?;\n    Ok(n)\n}\n\nfn main() {\n    println!(\"{:?}\", run());\n}\n```",
+      "answerKey": {
+        "lines": [
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "A boxed error can hold any error.",
+        "Only the signature has to change."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-error-design-f",
+      "conceptIds": [
+        "rust-error-design"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the type that the From impl converts into, so that ? works in f.\n```rust\nuse std::num::ParseIntError;\n\n#[derive(Debug)]\nstruct Mine(String);\n\nimpl From<ParseIntError> for Mine {\n    fn from(e: ParseIntError) -> ___ {\n        Mine(e.to_string())\n    }\n}\n\nfn f(s: &str) -> Result<i32, Mine> {\n    Ok(s.parse::<i32>()?)\n}\n\nfn main() {\n    println!(\"{}\", f(\"x\").unwrap_err().0);\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "Mine",
+            "Self"
+          ]
+        ]
+      },
+      "hints": [
+        "It is the type the impl block is for.",
+        "Either its name or the word Self works."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-error-design-g",
+      "conceptIds": [
+        "rust-error-design"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Inside a function returning Result<i32, E>, `\"5\".parse::<i32>()?` converts a ParseIntError. For which types E does it compile?",
+      "choices": [
+        "Box<dyn std::error::Error>",
+        "String",
+        "std::num::ParseIntError",
+        "a type Mine with impl From<ParseIntError> for Mine",
+        "()"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "? uses From: is there a conversion from ParseIntError to E?",
+        "Every type converts into itself."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-patterns-a",
+      "conceptIds": [
+        "rust-patterns"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Patterns can take a tuple apart and test ranges. What does this program show?\n```rust\nfn main() {\n    let (a, (b, c)) = (1, (2, 3));\n    let n = 15;\n    let size = match n { 0..=9 => \"small\", 10..=99 => \"medium\", _ => \"large\" };\n    println!(\"{} {size}\", a + b + c);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The nested tuple binds a, b and c.",
+        "15 is in the second range."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-patterns-b",
+      "conceptIds": [
+        "rust-patterns"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0005). On which line does it report the refutable pattern?\n```rust\nfn main() {\n    let items: Vec<i32> = vec![4];\n    let Some(first) = items.first();\n    println!(\"{first}\");\n}\n```",
+      "choices": [
+        "Line 2, the vector",
+        "Line 3, the let",
+        "Line 4, the println!",
+        "Line 1, main"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The right side may be None.",
+        "A let pattern must match every possible value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-patterns-c",
+      "conceptIds": [
+        "rust-patterns"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Which error code does rustc report for this program, where a pattern in `let` can fail to match? (Answer like E0000.)\n```rust\nfn main() {\n    let items: Vec<i32> = vec![4];\n    let Some(first) = items.first();\n    println!(\"{first}\");\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0005"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says the pattern is refutable.",
+        "None is not covered."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-patterns-d",
+      "conceptIds": [
+        "rust-patterns"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Slice patterns match the shape of a list. What does this program show?\n```rust\nfn shape(v: &[i32]) -> String {\n    match v {\n        [] => String::from(\"none\"),\n        [a, b] => format!(\"pair {}\", a + b),\n        [first, .., last] => format!(\"{first}..{last}\"),\n        [only] => format!(\"one {only}\"),\n    }\n}\n\nfn main() {\n    println!(\"{} {} {} {}\", shape(&[]), shape(&[1, 2]), shape(&[4, 5, 6]), shape(&[9]));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The first arm that matches wins.",
+        "A single item reaches the last arm, because [first, .., last] needs two."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-patterns-e",
+      "conceptIds": [
+        "rust-patterns"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0507). Which one line should change so that it shows hi?\n```rust\nfn take(o: &Option<String>) -> String {\n    match *o {\n        Some(s) => s,\n        None => String::new(),\n    }\n}\n\nfn main() {\n    println!(\"{}\", take(&Some(String::from(\"hi\"))));\n}\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "The value is only borrowed, so s cannot take it.",
+        "Make a copy of the Option to match on; the copy owns its String."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-patterns-f",
+      "conceptIds": [
+        "rust-patterns"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with a pattern that matches the digits 1 to 9 and binds the number to d.\n```rust\nfn main() {\n    let n = 7;\n    match n {\n        d @ ___ => println!(\"digit {d}\"),\n        _ => println!(\"other\"),\n    }\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "1..=9"
+          ]
+        ]
+      },
+      "hints": [
+        "A range that includes both ends.",
+        "It is written with two dots and an equals sign."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-patterns-g",
+      "conceptIds": [
+        "rust-patterns"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "With `let v = Some(7);` which of these patterns match it? (Each is tried as `match v { PATTERN => \"yes\", _ => \"no\" }`.)",
+      "choices": [
+        "Some(1..=9)",
+        "Some(n) if n > 7",
+        "Some(7) | None",
+        "Some(0) | Some(8)",
+        "Some(_)"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "A guard that is false makes the arm fail.",
+        "An or-pattern matches if any alternative does."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-collections-a",
+      "conceptIds": [
+        "rust-collections"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "dedup removes repeats that sit next to each other. What does this program show?\n```rust\nfn main() {\n    let mut v = vec![4, 4, 2, 4, 2, 2];\n    v.dedup();\n    println!(\"{:?}\", v);\n    v.sort();\n    v.dedup();\n    println!(\"{:?}\", v);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Only neighbours count as repeats the first time.",
+        "Sorting puts equal values side by side."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-collections-b",
+      "conceptIds": [
+        "rust-collections"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A reference into the vector is still used after the vector changes. On which line does rustc report the error?\n```rust\nfn main() {\n    let mut v = vec![1, 2, 3];\n    let first = &v[0];\n    v.push(4);\n    println!(\"{first}\");\n}\n```",
+      "choices": [
+        "Line 2, where the vector is made",
+        "Line 3, where first borrows the item",
+        "Line 5, where first is shown",
+        "Line 4, where push is called"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "push needs a mutable borrow while a shared one is alive.",
+        "The error is where the conflicting borrow is requested."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-collections-c",
+      "conceptIds": [
+        "rust-collections"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because a reference into the map is used after the map was changed. Which error code does it report? (Answer like E0000.)\n```rust\nuse std::collections::HashMap;\n\nfn main() {\n    let mut stock = HashMap::new();\n    stock.insert(\"pen\", 3);\n    let pens = stock.get(\"pen\");\n    stock.remove(\"pen\");\n    println!(\"{:?}\", pens);\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0502"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "remove needs &mut while pens holds a shared borrow.",
+        "The same code as for a Vec."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-collections-d",
+      "conceptIds": [
+        "rust-collections"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The entry idiom counts. What does this program show?\n```rust\nuse std::collections::BTreeMap;\n\nfn main() {\n    let mut m = BTreeMap::new();\n    for c in [\"x\", \"y\", \"x\", \"z\", \"x\", \"y\"] {\n        *m.entry(c).or_insert(0) += 1;\n    }\n    println!(\"{:?}\", m);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The keys appear in sorted order.",
+        "Count how often each letter occurs."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-collections-e",
+      "conceptIds": [
+        "rust-collections"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0502). Which one line should change so that it shows 1 and then the length 4?\n```rust\nfn main() {\n    let mut v = vec![1, 2, 3];\n    let first = &v[0];\n    v.push(4);\n    println!(\"{first} {}\", v.len());\n}\n```",
+      "answerKey": {
+        "lines": [
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "An integer is Copy: take the value instead of a reference.",
+        "The fix is where first is made."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-collections-f",
+      "conceptIds": [
+        "rust-collections"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the method that inserts 0 when the key is missing and gives access to the value.\n```rust\nuse std::collections::HashMap;\n\nfn main() {\n    let mut m = HashMap::new();\n    *m.entry(\"k\").___(0) += 1;\n    *m.entry(\"k\").___(0) += 1;\n    println!(\"{}\", m[\"k\"]);\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "or_insert"
+          ],
+          [
+            "or_insert"
+          ]
+        ]
+      },
+      "hints": [
+        "The entry knows whether the key was there.",
+        "The method name says \"or insert\"."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-collections-g",
+      "conceptIds": [
+        "rust-collections"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "With `let mut v = vec![5, 7, 7, 9];` which of these expressions show 2 when printed with {}?",
+      "choices": [
+        "v.len() - 2",
+        "{ v.dedup(); v.len() }",
+        "{ v.retain(|n| *n > 5); v.len() }",
+        "{ v.truncate(2); v.len() }",
+        "{ v.pop(); v.pop(); v.len() }"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "Work out the vector after each call, in order.",
+        "dedup removes only the neighbouring repeat."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-strings-a",
+      "conceptIds": [
+        "rust-strings"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Strings are built from pieces. What does this program show?\n```rust\nfn main() {\n    let mut s = String::from(\"ab\");\n    s.push_str(\"cd\");\n    s.push('e');\n    let t = format!(\"{s}-{}\", s.len());\n    println!(\"{t}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "push_str and push add to the end.",
+        "len() counts the bytes of s at that moment."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-strings-b",
+      "conceptIds": [
+        "rust-strings"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Two &str values are added together. On which line does rustc report the error?\n```rust\nfn main() {\n    let first = \"Ada\";\n    let last = \"Lovelace\";\n    let full = first + \" \" + last;\n    println!(\"{full}\");\n}\n```",
+      "choices": [
+        "Line 4",
+        "Line 2",
+        "Line 3",
+        "Line 5"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "The error is where two &str values are added.",
+        "The variables themselves are fine."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-strings-c",
+      "conceptIds": [
+        "rust-strings"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because + cannot add two &str values. Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let first = \"Ada\";\n    let last = \"Lovelace\";\n    let full = first + \" \" + last;\n    println!(\"{full}\");\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0369"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says a binary operation cannot be applied.",
+        "It is not E0308."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-strings-d",
+      "conceptIds": [
+        "rust-strings"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "char_indices shows where each character starts. What does this program show?\n```rust\nfn main() {\n    let s = \"añb\";\n    for (i, c) in s.char_indices() {\n        print!(\"{i}{c} \");\n    }\n    println!(\"{}\", s.len());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "ñ takes two bytes.",
+        "Each position is where that character starts."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-strings-e",
+      "conceptIds": [
+        "rust-strings"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0308). Which one line should change so that it shows ADA ada?\n```rust\nfn shout(s: String) -> String {\n    s.to_uppercase()\n}\n\nfn main() {\n    let name = String::from(\"ada\");\n    let loud = shout(&name);\n    println!(\"{loud} {name}\");\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "shout takes an owned String.",
+        "name is still needed on the next line, so hand over a copy."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-strings-f",
+      "conceptIds": [
+        "rust-strings"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the method that swaps every a for o.\n```rust\nfn main() {\n    let s = String::from(\"banana\");\n    println!(\"{}\", s.___(\"a\", \"o\"));\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "replace"
+          ]
+        ]
+      },
+      "hints": [
+        "It returns a new String.",
+        "Its name says what it does."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-strings-g",
+      "conceptIds": [
+        "rust-strings"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these expressions give exactly HELLO when printed with {}?",
+      "choices": [
+        "\"hello\".to_uppercase()",
+        "\"Hello\".to_uppercase()",
+        "\"hello\".to_lowercase()",
+        "\"hello\".trim()",
+        "\"hello\".to_ascii_uppercase()"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          4
+        ]
+      },
+      "hints": [
+        "trim only removes spaces and newlines at the ends.",
+        "One of them goes the wrong way."
+      ],
+      "difficulty": 3
     }
   ],
   "issues": [],
@@ -4419,6 +6653,12 @@
       "n": 1,
       "title": "Ownership and borrowing",
       "blurb": "The idea Rust is built on: who owns a value, when it is freed, and how to lend it out safely. Learn to read the borrow checker."
+    },
+    {
+      "stage": 1,
+      "n": 2,
+      "title": "Types, data and errors",
+      "blurb": "Structs and enums, pattern matching, Option and Result, error design, collections and text."
     }
   ],
   "primer": {

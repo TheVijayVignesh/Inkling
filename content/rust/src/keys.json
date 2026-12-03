@@ -21,6 +21,14 @@
       "code": "df6358fef9cf",
       "output": "2 4\n"
     },
+    "rust-s1-collections-a": {
+      "code": "008bef89678f",
+      "output": "[4, 2, 4, 2]\n[2, 4]\n"
+    },
+    "rust-s1-collections-d": {
+      "code": "2c506aeb417a",
+      "output": "{\"x\": 3, \"y\": 2, \"z\": 1}\n"
+    },
     "rust-s1-collections-intro-a": {
       "code": "2a2421c658d9",
       "output": "10 30\n3\n"
@@ -36,6 +44,22 @@
     "rust-s1-conditionals-c": {
       "code": "b851fd8770ad",
       "output": "B\n"
+    },
+    "rust-s1-enums-match-a": {
+      "code": "5b46ad632a22",
+      "output": "1 30 5\n"
+    },
+    "rust-s1-enums-match-d": {
+      "code": "0fb655bd4a71",
+      "output": "say hi\nother\n"
+    },
+    "rust-s1-error-design-a": {
+      "code": "c4bda1a39694",
+      "output": "too low / 9 is too high\n"
+    },
+    "rust-s1-error-design-d": {
+      "code": "9b6ce6911dbe",
+      "output": "40 70\n"
     },
     "rust-s1-functions-a": {
       "code": "086d3ee0f032",
@@ -101,9 +125,33 @@
       "code": "b468d31a84de",
       "output": "3\n45\n3.5\n"
     },
+    "rust-s1-option-a": {
+      "code": "ddea56964b58",
+      "output": "Some(3) None\n3 7\n"
+    },
+    "rust-s1-option-d": {
+      "code": "e1753bf536e4",
+      "output": "Some(5) None\n11\n"
+    },
     "rust-s1-ownership-a": {
       "code": "76b2faa43f6b",
       "output": "7 7 x x\n"
+    },
+    "rust-s1-patterns-a": {
+      "code": "ca36c305f569",
+      "output": "6 medium\n"
+    },
+    "rust-s1-patterns-d": {
+      "code": "5428181144e5",
+      "output": "none pair 3 4..6 one 9\n"
+    },
+    "rust-s1-result-a": {
+      "code": "2369f016b2d2",
+      "output": "ok 8\nerr negative\n"
+    },
+    "rust-s1-result-d": {
+      "code": "aac41cff20f9",
+      "output": "Ok(10) Err(\"bad\")\n"
     },
     "rust-s1-slices-a": {
       "code": "1e5a990687d7",
@@ -112,6 +160,22 @@
     "rust-s1-slices-d": {
       "code": "93a40e34fcd2",
       "output": "[4] [5, 6, 7] Some(5)\n"
+    },
+    "rust-s1-strings-a": {
+      "code": "4b28fcb092e8",
+      "output": "abcde-5\n"
+    },
+    "rust-s1-strings-d": {
+      "code": "971ee720b1f4",
+      "output": "0a 1ñ 3b 4\n"
+    },
+    "rust-s1-structs-a": {
+      "code": "fc32e418cefb",
+      "output": "3 16\n"
+    },
+    "rust-s1-structs-d": {
+      "code": "18767bcef1be",
+      "output": "20 false 12\n"
     },
     "rust-s1-text-intro-a": {
       "code": "038929ba0a0f",

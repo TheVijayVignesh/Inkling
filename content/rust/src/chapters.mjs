@@ -8,6 +8,7 @@
 export const chapters = [
   { n: 0, title: 'First steps', blurb: 'For someone who has never programmed: what a program and a compiler are, printing, values and types, deciding, repeating, functions, lists and reading input.' },
   { n: 1, title: 'Ownership and borrowing', blurb: 'The idea Rust is built on: who owns a value, when it is freed, and how to lend it out safely. Learn to read the borrow checker.' },
+  { n: 2, title: 'Types, data and errors', blurb: 'Structs and enums, pattern matching, Option and Result, error design, collections and text.' },
 ];
 export const concepts = [
   { id: 'rust-hello', chapter: 0, new: true, title: 'Programs, compiling and println!', prerequisites: [] },
@@ -25,4 +26,12 @@ export const concepts = [
   { id: 'rust-slices', chapter: 1, new: true, title: 'Slices: &str and &[T]', prerequisites: ['rust-borrowing'], buildsOn: ['rust-text-intro'] },
   { id: 'rust-lifetimes', chapter: 1, new: true, title: 'Lifetimes: why references can\'t dangle', prerequisites: ['rust-slices'] },
   { id: 'rust-lifetimes-deep', chapter: 1, new: true, title: 'Lifetimes in structs, \'static and reborrowing', prerequisites: ['rust-lifetimes'] },
+  { id: 'rust-structs', chapter: 2, new: true, title: 'Structs and methods', prerequisites: ['rust-ownership'], buildsOn: ['rust-borrowing'] },
+  { id: 'rust-enums-match', chapter: 2, new: true, title: 'Enums and match', prerequisites: ['rust-structs'] },
+  { id: 'rust-option', chapter: 2, new: true, title: 'Option: no null', prerequisites: ['rust-enums-match'] },
+  { id: 'rust-result', chapter: 2, new: true, title: 'Result and the ? operator', prerequisites: ['rust-option'] },
+  { id: 'rust-error-design', chapter: 2, new: true, title: 'Designing errors', prerequisites: ['rust-result'], buildsOn: ['rust-enums-match'] },
+  { id: 'rust-patterns', chapter: 2, new: true, title: 'Patterns in depth', prerequisites: ['rust-enums-match'] },
+  { id: 'rust-collections', chapter: 2, new: true, title: 'Collections: Vec, HashMap, BTreeMap, sets', prerequisites: ['rust-option'], buildsOn: ['rust-borrowing'] },
+  { id: 'rust-strings', chapter: 2, new: true, title: 'Working with strings', prerequisites: ['rust-slices', 'rust-collections'] },
 ];

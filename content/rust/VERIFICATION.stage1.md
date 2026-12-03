@@ -6,7 +6,7 @@ checked when the pack was built; the build fails on any mismatch.
 Execution engine: rustc 1.97.1 (edition 2024), native (aarch64-apple-darwin), sandboxed; the app shows these recorded runs. Predict-output keys are filled by
 compiling once and running the program three times (src/keys.json); docs-verified checks are listed in UNVERIFIED.json (0).
 
-106 questions over 15 concepts. mcq correct positions: {"0":4,"1":2,"2":7,"3":5}.
+162 questions over 23 concepts. mcq correct positions: {"0":7,"1":5,"2":7,"3":7}.
 
 | Question | Type | Verified by | Result |
 |---|---|---|---|
@@ -78,44 +78,100 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 | `rust-s1-ownership-d` | short_answer | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-ownership-e` | multi_select | execution (rustc, native) | 3 check(s) pass |
 | `rust-s1-ownership-f` | fill_blank | execution (rustc, native) | filled code gives the expected result (+1 alternative answers) |
-| `rust-s1-clone-copy-a` | predict_output | execution (rustc, native) | key filled: "5 1\n" |
+| `rust-s1-clone-copy-a` | predict_output | execution (rustc, native) | key matches the stored key: "5 1\n" |
 | `rust-s1-clone-copy-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-clone-copy-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
-| `rust-s1-clone-copy-d` | predict_output | execution (rustc, native) | key filled: "2 4\n" |
+| `rust-s1-clone-copy-d` | predict_output | execution (rustc, native) | key matches the stored key: "2 4\n" |
 | `rust-s1-clone-copy-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 1 fixed = intended |
 | `rust-s1-clone-copy-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-clone-copy-g` | multi_select | execution (rustc, native) | 6 check(s) pass |
-| `rust-s1-borrowing-a` | predict_output | execution (rustc, native) | key filled: "15\n" |
+| `rust-s1-borrowing-a` | predict_output | execution (rustc, native) | key matches the stored key: "15\n" |
 | `rust-s1-borrowing-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-borrowing-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
-| `rust-s1-borrowing-d` | predict_output | execution (rustc, native) | key filled: "4 4 crab\n" |
+| `rust-s1-borrowing-d` | predict_output | execution (rustc, native) | key matches the stored key: "4 4 crab\n" |
 | `rust-s1-borrowing-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 1 fixed = intended |
 | `rust-s1-borrowing-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-borrowing-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
-| `rust-s1-borrowing-h` | predict_output | execution (rustc, native) | key filled: "3 1\n" |
-| `rust-s1-slices-a` | predict_output | execution (rustc, native) | key filled: "[2, 3, 4, 5] [1, 2]\n" |
+| `rust-s1-borrowing-h` | predict_output | execution (rustc, native) | key matches the stored key: "3 1\n" |
+| `rust-s1-slices-a` | predict_output | execution (rustc, native) | key matches the stored key: "[2, 3, 4, 5] [1, 2]\n" |
 | `rust-s1-slices-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-slices-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
-| `rust-s1-slices-d` | predict_output | execution (rustc, native) | key filled: "[4] [5, 6, 7] Some(5)\n" |
+| `rust-s1-slices-d` | predict_output | execution (rustc, native) | key matches the stored key: "[4] [5, 6, 7] Some(5)\n" |
 | `rust-s1-slices-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 3 fixed = intended |
 | `rust-s1-slices-f` | fill_blank | execution (rustc, native) | filled code gives the expected result (+1 alternative answers) |
 | `rust-s1-slices-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
 | `rust-s1-slices-h` | multi_select | execution (rustc, native) | 5 check(s) pass |
-| `rust-s1-lifetimes-a` | predict_output | execution (rustc, native) | key filled: "hello abc\n" |
+| `rust-s1-lifetimes-a` | predict_output | execution (rustc, native) | key matches the stored key: "hello abc\n" |
 | `rust-s1-lifetimes-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-lifetimes-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
-| `rust-s1-lifetimes-d` | predict_output | execution (rustc, native) | key filled: "stacean\n" |
+| `rust-s1-lifetimes-d` | predict_output | execution (rustc, native) | key matches the stored key: "stacean\n" |
 | `rust-s1-lifetimes-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 1 fixed = intended |
 | `rust-s1-lifetimes-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-lifetimes-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
-| `rust-s1-lifetimes-deep-a` | predict_output | execution (rustc, native) | key filled: "[42]\n" |
+| `rust-s1-lifetimes-deep-a` | predict_output | execution (rustc, native) | key matches the stored key: "[42]\n" |
 | `rust-s1-lifetimes-deep-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-lifetimes-deep-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
-| `rust-s1-lifetimes-deep-d` | predict_output | execution (rustc, native) | key filled: "[0, 1, 2]\n" |
+| `rust-s1-lifetimes-deep-d` | predict_output | execution (rustc, native) | key matches the stored key: "[0, 1, 2]\n" |
 | `rust-s1-lifetimes-deep-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 2 fixed = intended |
 | `rust-s1-lifetimes-deep-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-lifetimes-deep-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
-| `rust-s1-lifetimes-deep-h` | predict_output | execution (rustc, native) | key filled: "12\n" |
+| `rust-s1-lifetimes-deep-h` | predict_output | execution (rustc, native) | key matches the stored key: "12\n" |
+| `rust-s1-structs-a` | predict_output | execution (rustc, native) | key filled: "3 16\n" |
+| `rust-s1-structs-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-structs-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-structs-d` | predict_output | execution (rustc, native) | key filled: "20 false 12\n" |
+| `rust-s1-structs-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 12 fixed = intended |
+| `rust-s1-structs-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-structs-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-enums-match-a` | predict_output | execution (rustc, native) | key filled: "1 30 5\n" |
+| `rust-s1-enums-match-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-enums-match-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-enums-match-d` | predict_output | execution (rustc, native) | key filled: "say hi\nother\n" |
+| `rust-s1-enums-match-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 10 fixed = intended |
+| `rust-s1-enums-match-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-enums-match-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-option-a` | predict_output | execution (rustc, native) | key filled: "Some(3) None\n3 7\n" |
+| `rust-s1-option-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-option-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-option-d` | predict_output | execution (rustc, native) | key filled: "Some(5) None\n11\n" |
+| `rust-s1-option-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 6 fixed = intended |
+| `rust-s1-option-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-option-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-result-a` | predict_output | execution (rustc, native) | key filled: "ok 8\nerr negative\n" |
+| `rust-s1-result-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-result-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-result-d` | predict_output | execution (rustc, native) | key filled: "Ok(10) Err(\"bad\")\n" |
+| `rust-s1-result-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 1 fixed = intended |
+| `rust-s1-result-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-result-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-error-design-a` | predict_output | execution (rustc, native) | key filled: "too low / 9 is too high\n" |
+| `rust-s1-error-design-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-error-design-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-error-design-d` | predict_output | execution (rustc, native) | key filled: "40 70\n" |
+| `rust-s1-error-design-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 1 fixed = intended |
+| `rust-s1-error-design-f` | fill_blank | execution (rustc, native) | filled code gives the expected result (+1 alternative answers) |
+| `rust-s1-error-design-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-patterns-a` | predict_output | execution (rustc, native) | key filled: "6 medium\n" |
+| `rust-s1-patterns-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-patterns-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-patterns-d` | predict_output | execution (rustc, native) | key filled: "none pair 3 4..6 one 9\n" |
+| `rust-s1-patterns-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 2 fixed = intended |
+| `rust-s1-patterns-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-patterns-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-collections-a` | predict_output | execution (rustc, native) | key filled: "[4, 2, 4, 2]\n[2, 4]\n" |
+| `rust-s1-collections-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-collections-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-collections-d` | predict_output | execution (rustc, native) | key filled: "{\"x\": 3, \"y\": 2, \"z\": 1}\n" |
+| `rust-s1-collections-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 3 fixed = intended |
+| `rust-s1-collections-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-collections-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-strings-a` | predict_output | execution (rustc, native) | key filled: "abcde-5\n" |
+| `rust-s1-strings-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-strings-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-strings-d` | predict_output | execution (rustc, native) | key filled: "0a 1ñ 3b 4\n" |
+| `rust-s1-strings-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 7 fixed = intended |
+| `rust-s1-strings-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-strings-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
 
 ## Lesson steps
 
@@ -134,6 +190,14 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 - rust-slices guess: execution (rustc, native)
 - rust-lifetimes guess: execution (rustc, native)
 - rust-lifetimes-deep guess: execution (rustc, native)
+- rust-structs guess: execution (rustc, native)
+- rust-enums-match guess: execution (rustc, native)
+- rust-option guess: execution (rustc, native)
+- rust-result guess: execution (rustc, native)
+- rust-error-design guess: execution (rustc, native)
+- rust-patterns guess: execution (rustc, native)
+- rust-collections guess: execution (rustc, native)
+- rust-strings guess: execution (rustc, native)
 - primer selfcheck 8: execution (rustc, native)
 - primer selfcheck 9: execution (rustc, native)
 - primer selfcheck 10: execution (rustc, native)
