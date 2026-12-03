@@ -295,6 +295,38 @@
       ],
       "stage": 1,
       "chapter": 3
+    },
+    {
+      "id": "rust-closures",
+      "language": "rust",
+      "title": "Closures",
+      "prerequisites": [
+        "rust-generics",
+        "rust-borrowing"
+      ],
+      "stage": 1,
+      "chapter": 4
+    },
+    {
+      "id": "rust-iterators",
+      "language": "rust",
+      "title": "The Iterator trait",
+      "prerequisites": [
+        "rust-closures",
+        "rust-assoc-types"
+      ],
+      "stage": 1,
+      "chapter": 4
+    },
+    {
+      "id": "rust-iterator-patterns",
+      "language": "rust",
+      "title": "Iterator pipelines",
+      "prerequisites": [
+        "rust-iterators"
+      ],
+      "stage": 1,
+      "chapter": 4
     }
   ],
   "lessons": [
@@ -4043,6 +4075,391 @@
         {
           "title": "Error index: E0119 (conflicting implementations)",
           "url": "https://doc.rust-lang.org/error_codes/E0119.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-closures",
+      "conceptId": "rust-closures",
+      "mentalModel": "A closure |x| expr is an inline function that captures variables from where it is written: by shared reference if it only reads, by mutable reference if it changes them, by move if it consumes them; `move` forces captures to be moved or copied in. Fn only reads its captures (callable through &), FnMut changes them (needs &mut), FnOnce consumes them (callable once): a function should ask for the weakest trait it needs. A closure that outlives its function must own its captures (E0373); a once-only closure given to an Fn bound is E0525. Return closures as impl Fn(..) or Box<dyn Fn(..)>.",
+      "snippet": "fn apply<F: Fn(i32) -> i32>(f: F, x: i32) -> i32 { f(x) }\n\nfn make_adder(n: i32) -> impl Fn(i32) -> i32 {\n    move |x| x + n\n}\n\nfn main() {\n    let offset = 10;\n    let add = |x| x + offset;\n    let mut count = 0;\n    let mut bump = || { count += 1; count };\n    bump();\n    println!(\"{} {} {}\", apply(add, 5), make_adder(3)(4), bump());\n    let boxed: Box<dyn Fn(i32) -> i32> = Box::new(|x| x * 2);\n    println!(\"{} {count}\", boxed(21));\n}",
+      "gotcha": "A closure that moves a captured value out is FnOnce only: passing it where Fn is required is E0525.",
+      "questionIds": [
+        "rust-s1-closures-a",
+        "rust-s1-closures-b",
+        "rust-s1-closures-c",
+        "rust-s1-closures-d",
+        "rust-s1-closures-e",
+        "rust-s1-closures-f",
+        "rust-s1-closures-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "15 7 2\n42 2\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A closure changes a variable of main. What does this program show?",
+          "code": "fn main() {\n    let mut c = 0;\n    let mut inc = || c += 1;\n    inc();\n    inc();\n    println!(\"{c}\");\n}",
+          "choices": [
+            "0, because the closure got a copy",
+            "1",
+            "2",
+            "rustc rejects it"
+          ],
+          "correct": 2,
+          "reveal": "A closure that only changes `c` captures it by mutable reference, not by copy, so both calls update the real variable. `inc` must be declared `mut` because calling it changes its captured state. By the time of the println! the closure is no longer used, so the borrow is over and c is 2."
+        },
+        {
+          "kind": "explain",
+          "title": "A closure is an inline function that captures",
+          "text": "A closure is written `|x| x + offset`: the parameters between bars, then an expression. Unlike a function it can use variables of the surrounding code. It captures each by the lightest means that works: by shared reference if it only reads, by mutable reference if it changes, by value (a move) if it consumes. Types of the parameters are usually inferred. `move |x| ...` forces every captured variable to be moved (or copied) into the closure.",
+          "code": "fn main() {\n    let offset = 10;\n    let add = |x| x + offset;\n    let name = String::from(\"Ann\");\n    let greet = move || format!(\"hi {name}\");\n    println!(\"{} {}\", add(5), greet());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "15 hi Ann\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Fn, FnMut, FnOnce",
+          "text": "Every closure implements one or more of three traits, by what its body does with the captured values. `Fn` only reads them (callable any number of times, even through `&`), `FnMut` changes them (needs `&mut`), `FnOnce` moves something out (callable once). Every Fn is also an FnMut and FnOnce. A function that takes a closure asks for the weakest trait it needs: `F: FnOnce()` accepts the most closures, `F: Fn()` the fewest.",
+          "code": "fn twice<F: FnMut()>(mut f: F) {\n    f();\n    f();\n}\nfn once<F: FnOnce() -> String>(f: F) -> String { f() }\n\nfn main() {\n    let mut n = 0;\n    twice(|| n += 5);\n    let s = String::from(\"moved\");\n    println!(\"{n} {}\", once(move || s));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "10 moved\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "A closure returned from a function must own its captures",
+          "text": "The closure `|| n + 1` borrows `n`, a local of `make`, but is returned, and `n` is dropped when `make` ends: E0373, \"closure may outlive the current function, but it borrows `n`\". The help line says what to do: add `move`, so the closure takes its own copy of n. The same error appears when you pass a borrowing closure to `thread::spawn` (Chapter 7).",
+          "code": "fn make() -> impl Fn() -> i32 {\n    let n = 5;\n    || n + 1\n}\n\nfn main() {\n    println!(\"{}\", make()());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 5,
+                "severity": "error",
+                "message": "closure may outlive the current function, but it borrows `n`, which is owned by the current function",
+                "code": "E0373"
+              }
+            ],
+            "compiler": "error[E0373]: closure may outlive the current function, but it borrows `n`, which is owned by the current function\n --> main.rs:3:5\n  |\n3 |     || n + 1\n  |     ^^ - `n` is borrowed here\n  |     |\n  |     may outlive borrowed value `n`\n  |\nnote: closure is returned here\n --> main.rs:3:5\n  |\n3 |     || n + 1\n  |     ^^^^^^^^\nhelp: to force the closure to take ownership of `n` (and any other referenced variables), use the `move` keyword\n  |\n3 |     move || n + 1\n  |     ++++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0373`.\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `add` captures offset by reference and adds 10, so `apply(add, 5)` is 15. `make_adder(3)` returns a closure that owns 3 (it is `move`), and calling it with 4 gives 7. `bump` changes count and returns it: the first call (line 12) makes it 1, the call inside the println! makes it 2. The boxed closure doubles 21. The last line shows 42 and the final count, 2.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "15 7 2\n42 2\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A closure that moves a captured value out can only be called once, so it is only `FnOnce`. `run` asks for `Fn` and calls its argument twice, so passing `eat` is rejected with E0525, \"expected a closure that implements the `Fn` trait, but this closure only implements `FnOnce`\". Change the closure so it only reads (e.g. `println!(\"{s}\")`), or change the bound to `FnOnce` and call once. (Written inline in the call, the same mistake is reported as E0507.)",
+          "code": "fn run<F: Fn()>(f: F) {\n    f();\n    f();\n}\n\nfn main() {\n    let s = String::from(\"hi\");\n    let eat = move || drop(s);\n    run(eat);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 8,
+                "col": 15,
+                "severity": "error",
+                "message": "expected a closure that implements the `Fn` trait, but this closure only implements `FnOnce`",
+                "code": "E0525"
+              }
+            ],
+            "compiler": "error[E0525]: expected a closure that implements the `Fn` trait, but this closure only implements `FnOnce`\n --> main.rs:8:15\n  |\n8 |     let eat = move || drop(s);\n  |               ^^^^^^^      - closure is `FnOnce` because it moves the variable `s` out of its environment\n  |               |\n  |               this closure implements `FnOnce`, not `Fn`\n9 |     run(eat);\n  |     --- --- the requirement to implement `Fn` derives from here\n  |     |\n  |     required by a bound introduced by this call\n  |\nnote: required by a bound in `run`\n --> main.rs:1:11\n  |\n1 | fn run<F: Fn()>(f: F) {\n  |           ^^^^ required by this bound in `run`\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0525`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A closure |x| expr captures variables from where it is written: by reference, by mutable reference, or by move.",
+            "Fn only reads, FnMut changes, FnOnce consumes; ask for the weakest trait a function needs.",
+            "`move` copies or moves captures into the closure: required when it outlives its function (E0373).",
+            "Return closures as impl Fn(..) or Box<dyn Fn(..)>; a once-only closure given to an Fn bound is E0525."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Closures: anonymous functions that capture their environment",
+          "url": "https://doc.rust-lang.org/book/ch13-01-closures.html"
+        },
+        {
+          "title": "std: FnOnce, FnMut and Fn",
+          "url": "https://doc.rust-lang.org/std/ops/trait.FnOnce.html"
+        },
+        {
+          "title": "Error index: E0373 (closure may outlive the current function)",
+          "url": "https://doc.rust-lang.org/error_codes/E0373.html"
+        },
+        {
+          "title": "Error index: E0525 (closure only implements FnOnce)",
+          "url": "https://doc.rust-lang.org/error_codes/E0525.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-iterators",
+      "conceptId": "rust-iterators",
+      "mentalModel": "An iterator is anything with next() -> Option<Item>, Some until it is finished and None after; a for loop calls it until None. iter() yields &T, iter_mut() yields &mut T and into_iter() yields T and consumes the collection. Adapters (map, filter, take...) are lazy and only build a new iterator; consumers (collect, sum, count, for) pull the items through the chain, and an adapter nobody consumes gives the unused_must_use warning. collect needs a target type (E0283 without one) and cannot build Vec<i32> from &i32 items (E0277).",
+      "snippet": "fn main() {\n    let nums = vec![1, 2, 3, 4];\n    let mut it = nums.iter();\n    println!(\"{:?} {:?}\", it.next(), it.next());\n    let doubled: Vec<i32> = nums.iter().map(|n| n * 2).collect();\n    let total: i32 = nums.iter().sum();\n    let evens = nums.iter().filter(|n| **n % 2 == 0).count();\n    println!(\"{doubled:?} {total} {evens}\");\n}",
+      "gotcha": "An adapter that is never consumed does nothing: rustc warns unused_must_use.",
+      "questionIds": [
+        "rust-s1-iterators-a",
+        "rust-s1-iterators-b",
+        "rust-s1-iterators-c",
+        "rust-s1-iterators-d",
+        "rust-s1-iterators-e",
+        "rust-s1-iterators-f",
+        "rust-s1-iterators-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "Some(1) Some(2)\n[2, 4, 6, 8] 10 2\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. `map` runs a closure on each item. What does this program show?",
+          "code": "fn main() {\n    let v = vec![1, 2];\n    let _m = v.iter().map(|n| {\n        println!(\"saw {n}\");\n        n * 2\n    });\n    println!(\"done\");\n}",
+          "choices": [
+            "saw 1, saw 2, then done",
+            "done only",
+            "done, then saw 1 and saw 2",
+            "rustc rejects it"
+          ],
+          "correct": 1,
+          "reveal": "Iterator adapters are lazy: `map` only builds a new iterator that remembers the closure. Nothing runs until something asks for items (a for loop, `collect`, `sum`, `count`, `next`). Here nothing does, so the closure never runs and only \"done\" is shown."
+        },
+        {
+          "kind": "explain",
+          "title": "next() and Option: the whole trait",
+          "text": "An iterator is anything with a `next()` method that returns `Some(item)` until it is finished, then `None` forever. That is the whole `Iterator` trait (`type Item; fn next(&mut self) -> Option<Self::Item>;`). A `for` loop is just a loop that calls `next` until None. Calling `next` yourself needs `let mut it`, because it changes the iterator's position.",
+          "code": "fn main() {\n    let v = vec![10, 20];\n    let mut it = v.iter();\n    println!(\"{:?}\", it.next());\n    println!(\"{:?}\", it.next());\n    println!(\"{:?}\", it.next());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Some(10)\nSome(20)\nNone\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "iter, iter_mut, into_iter",
+          "text": "Collections give three ways in. `iter()` yields shared references (`&T`) and leaves the collection alone; `iter_mut()` yields `&mut T` so you can change items in place; `into_iter()` yields the values themselves and consumes the collection (it is what `for x in v` calls). `for x in &v` is `iter()`, and `for x in &mut v` is `iter_mut()`.",
+          "code": "fn main() {\n    let mut v = vec![1, 2, 3];\n    for x in v.iter_mut() {\n        *x += 10;\n    }\n    let sum: i32 = v.iter().sum();\n    let owned: Vec<String> = v.into_iter().map(|n| n.to_string()).collect();\n    println!(\"{sum} {owned:?}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "36 [\"11\", \"12\", \"13\"]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Adapters are lazy; consumers run them",
+          "text": "Adapters (`map`, `filter`, `take`, `skip`, `zip`...) take an iterator and return a new one. Consumers (`collect`, `sum`, `count`, `last`, `fold`, a for loop) pull items through the whole chain, one at a time. `collect()` builds a collection, and it must be told which (it can build a Vec, String, HashMap and more): write `let v: Vec<_> = ...collect();` or `collect::<Vec<_>>()`.",
+          "code": "fn main() {\n    let nums = vec![1, 2, 3, 4];\n    let mut it = nums.iter();\n    println!(\"{:?} {:?}\", it.next(), it.next());\n    let doubled: Vec<i32> = nums.iter().map(|n| n * 2).collect();\n    let total: i32 = nums.iter().sum();\n    let evens = nums.iter().filter(|n| **n % 2 == 0).count();\n    println!(\"{doubled:?} {total} {evens}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Some(1) Some(2)\n[2, 4, 6, 8] 10 2\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. The first two next() calls give the first two items. `map(|n| n * 2).collect()` doubles every item (n is a `&i32`, and `*` on a reference gives a number) and gathers them into the Vec the annotation asks for. `sum` adds the items: 10. `filter` keeps items for which the closure gives true (here `**n`, because filter's closure receives a reference to the `&i32`) and `count` counts the survivors: 2 and 4.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Some(1) Some(2)\n[2, 4, 6, 8] 10 2\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A lazy adapter whose result is thrown away does nothing, and rustc warns: `unused_must_use`, \"unused `Map` that must be used\" (\"iterators are lazy and do nothing unless consumed\"). The program below compiles and shows done, but the doubling never happened. Add a consumer, or use a for loop.",
+          "code": "fn main() {\n    let v = vec![1, 2];\n    v.iter().map(|n| n * 2);\n    println!(\"done\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "done\n",
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 5,
+                "severity": "warning",
+                "message": "unused `Map` that must be used"
+              }
+            ],
+            "compiler": "warning: unused `Map` that must be used\n --> main.rs:3:5\n  |\n3 |     v.iter().map(|n| n * 2);\n  |     ^^^^^^^^^^^^^^^^^^^^^^^\n  |\n  = note: iterators are lazy and do nothing unless consumed\n  = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default\nhelp: use `let _ = ...` to ignore the resulting value\n  |\n3 |     let _ = v.iter().map(|n| n * 2);\n  |     +++++++\n\nwarning: 1 warning emitted\n\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "An iterator is anything with next() -> Option<Item>; a for loop calls it until None.",
+            "iter() gives &T, iter_mut() gives &mut T, into_iter() gives T and consumes the collection.",
+            "Adapters (map, filter, take...) are lazy; consumers (collect, sum, count, for) drive them; an unconsumed adapter warns (unused_must_use).",
+            "collect needs a target type: Vec<_>, String, HashMap<_, _>..."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Processing a series of items with iterators",
+          "url": "https://doc.rust-lang.org/book/ch13-02-iterators.html"
+        },
+        {
+          "title": "std: the Iterator trait",
+          "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html"
+        },
+        {
+          "title": "Error index: E0283 (type annotations needed (collect))",
+          "url": "https://doc.rust-lang.org/error_codes/E0283.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-iterator-patterns",
+      "conceptId": "rust-iterator-patterns",
+      "mentalModel": "enumerate, zip, chain, filter_map, flat_map, fold and rev combine into short pipelines; any, all, find, position, max and min answer questions; windows(n) and chunks(n) slide over slices; peekable looks ahead; implementing Iterator for your own struct gives every adapter for free. collect can build Result<Vec<T>, E> from an iterator of Results and stops at the first Err. sum can overflow like any addition (a panic in debug builds). A loop over a collection borrows it, so changing it inside the loop is E0502.",
+      "snippet": "fn main() {\n    let words = [\"apple\", \"bob\", \"cat\"];\n    let lens: Vec<usize> = words.iter().map(|w| w.len()).collect();\n    for (i, w) in words.iter().enumerate().filter(|(_, w)| w.len() == 3) {\n        println!(\"{i}:{w}\");\n    }\n    let total = words.iter().fold(0, |acc, w| acc + w.len());\n    let parsed: Result<Vec<i32>, _> = \"1 2 x\".split(' ').map(|s| s.parse::<i32>()).collect();\n    println!(\"{lens:?} {total} {}\", parsed.is_err());\n    let pairs: Vec<(i32, char)> = (1..4).zip(\"abc\".chars()).collect();\n    println!(\"{:?} {:?}\", pairs, [1, 2, 3, 4].windows(2).map(|w| w[1] - w[0]).collect::<Vec<_>>());\n}",
+      "gotcha": "You cannot push to a Vec while a for loop over it runs (E0502).",
+      "questionIds": [
+        "rust-s1-iterator-patterns-a",
+        "rust-s1-iterator-patterns-b",
+        "rust-s1-iterator-patterns-c",
+        "rust-s1-iterator-patterns-d",
+        "rust-s1-iterator-patterns-e",
+        "rust-s1-iterator-patterns-f",
+        "rust-s1-iterator-patterns-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "1:bob\n2:cat\n[5, 3, 3] 11 true\n[(1, 'a'), (2, 'b'), (3, 'c')] [1, 1, 1]\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. `windows(2)` slides a window of two items along a slice. What does this program show?",
+          "code": "fn main() {\n    let v = [1, 2, 3, 4];\n    println!(\"{}\", v.windows(2).count());\n}",
+          "choices": [
+            "2",
+            "3",
+            "4",
+            "8"
+          ],
+          "correct": 1,
+          "reveal": "The windows are [1,2], [2,3] and [3,4]: a slice of n items has n - size + 1 windows of that size. `chunks(2)` would instead give non-overlapping pieces, [1,2] and [3,4]."
+        },
+        {
+          "kind": "explain",
+          "title": "Building blocks: map, filter, enumerate, zip, chain, flat_map",
+          "text": "`enumerate()` pairs each item with its index, `zip(other)` pairs two iterators item by item (stopping at the shorter), `chain(other)` runs one after the other, `filter_map(f)` maps and drops the Nones in one step, and `flat_map(f)` maps to many items and flattens. `fold(start, |acc, x| ...)` reduces everything to one value, and `rev()` reverses (for iterators that can run backwards).",
+          "code": "fn main() {\n    let a = [1, 2, 3];\n    let b = [\"x\", \"y\"];\n    let z: Vec<_> = a.iter().zip(b.iter()).collect();\n    let c: Vec<i32> = a.iter().chain([9].iter()).copied().collect();\n    let n: Vec<i32> = [\"1\", \"x\", \"3\"].iter().filter_map(|s| s.parse().ok()).collect();\n    let f: Vec<char> = [\"ab\", \"c\"].iter().flat_map(|s| s.chars()).collect();\n    println!(\"{z:?} {c:?} {n:?} {f:?}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[(1, \"x\"), (2, \"y\")] [1, 2, 3, 9] [1, 3] ['a', 'b', 'c']\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Questions about a sequence, and your own iterator",
+          "text": "`any` and `all` answer yes or no and stop early; `find` gives the first match as an Option, `position` its index, `max` and `min` the extremes; `peekable` lets you look at the next item without taking it. To make your own iterator, implement `Iterator` for a struct that holds the state: write `next`, and every adapter above becomes available.",
+          "code": "struct Count { n: u32 }\nimpl Iterator for Count {\n    type Item = u32;\n    fn next(&mut self) -> Option<u32> {\n        if self.n < 3 { self.n += 1; Some(self.n) } else { None }\n    }\n}\nfn main() {\n    let v = [4, 8, 15, 16];\n    println!(\"{} {:?} {:?}\", v.iter().any(|&x| x > 10), v.iter().position(|&x| x == 15), v.iter().max());\n    let s: u32 = Count { n: 0 }.map(|x| x * x).sum();\n    println!(\"{s}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "true Some(2) Some(16)\n14\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "collect into Result",
+          "text": "`collect` can build a `Result<Vec<T>, E>` from an iterator of Results: it stops at the first Err and returns it, and otherwise gives Ok with all the values. The same works for Option. It turns \"a list of things that may fail\" into \"one thing that may fail\", and then `?` handles it.",
+          "code": "fn main() {\n    let good: Result<Vec<i32>, _> = \"1 2 3\".split(' ').map(|s| s.parse::<i32>()).collect();\n    let bad: Result<Vec<i32>, _> = \"1 x 3\".split(' ').map(|s| s.parse::<i32>()).collect();\n    println!(\"{:?} {}\", good, bad.is_err());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Ok([1, 2, 3]) true\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `map` gives the lengths 5, 3 and 3. `enumerate` numbers the words and `filter` keeps those of length 3: bob (index 1) and cat (index 2). `fold` adds the lengths from a start of 0: 11. Parsing \"1 2 x\" into a Result stops at the Err. `zip` pairs the numbers 1 to 3 with the letters, and `windows(2)` takes neighbouring pairs of the slice, whose differences are all 1.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "1:bob\n2:cat\n[5, 3, 3] 11 true\n[(1, 'a'), (2, 'b'), (3, 'c')] [1, 1, 1]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "sum can overflow",
+          "text": "`sum` and `product` add with the item type, so a u8 total of 300 overflows. In a debug build that is a panic, \"attempt to add with overflow\" (the line points into the standard library); in a release build it wraps. Ask for a wider type (sum into u32 after mapping) or use `checked_add` with `try_fold`.",
+          "code": "fn main() {\n    println!(\"start\");\n    let total: u8 = [200u8, 100].iter().sum();\n    println!(\"{total}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 101,
+            "stdout": "start\n",
+            "stderr": "\nthread 'main' panicked at /rustc/library/core/src/iter/traits/accum.rs:206:1:\nattempt to add with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "The for loop holds a borrow of the vector for its whole run (`&v` is an iterator over it), so changing the vector inside the loop is E0502: \"cannot borrow `v` as mutable because it is also borrowed as immutable\". Collect the new items first and add them after the loop, or iterate over a copy (`v.clone()`).",
+          "code": "fn main() {\n    let mut v = vec![1, 2];\n    for x in &v {\n        v.push(*x);\n    }\n    println!(\"{}\", v.len());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 9,
+                "severity": "error",
+                "message": "cannot borrow `v` as mutable because it is also borrowed as immutable",
+                "code": "E0502"
+              }
+            ],
+            "compiler": "error[E0502]: cannot borrow `v` as mutable because it is also borrowed as immutable\n --> main.rs:4:9\n  |\n3 |     for x in &v {\n  |              --\n  |              |\n  |              immutable borrow occurs here\n  |              immutable borrow later used here\n4 |         v.push(*x);\n  |         ^^^^^^^^^^ mutable borrow occurs here\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0502`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "enumerate, zip, chain, filter_map, flat_map, fold and rev combine into short, readable pipelines.",
+            "any, all, find, position, max, min answer questions; windows and chunks slide over slices; peekable looks ahead.",
+            "collect into Result<Vec<_>, _> stops at the first Err; sum can overflow like any addition.",
+            "You cannot change a collection while a loop over it runs (E0502); implementing Iterator gives all the adapters for free."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "std: std::iter",
+          "url": "https://doc.rust-lang.org/std/iter/index.html"
+        },
+        {
+          "title": "The Rust Book: Comparing performance: loops versus iterators",
+          "url": "https://doc.rust-lang.org/book/ch13-04-performance.html"
+        },
+        {
+          "title": "Error index: E0502 (a mutable borrow while borrowed)",
+          "url": "https://doc.rust-lang.org/error_codes/E0502.html"
         }
       ]
     }
@@ -8076,6 +8493,423 @@
         "The type must really implement the named trait."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "rust-s1-closures-a",
+      "conceptIds": [
+        "rust-closures"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A closure reads a variable of main. What does this program show?\n```rust\nfn main() {\n    let rate = 3;\n    let triple = |x| x * rate;\n    println!(\"{} {}\", triple(4), triple(10));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The closure uses rate every time it is called.",
+        "Multiply each argument by 3."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "12 30\n"
+    },
+    {
+      "id": "rust-s1-closures-b",
+      "conceptIds": [
+        "rust-closures"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0373). On which line does it report the closure that borrows a local?\n```rust\nfn counter() -> impl FnMut() -> u32 {\n    let mut n = 0;\n    || { n += 1; n }\n}\n\nfn main() {\n    let mut c = counter();\n    println!(\"{} {}\", c(), c());\n}\n```",
+      "choices": [
+        "Line 2, where n is made",
+        "Line 7, where counter is called",
+        "Line 8, the println!",
+        "Line 3, the closure"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "The closure is the thing that borrows n.",
+        "n is dropped when counter returns."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-closures-c",
+      "conceptIds": [
+        "rust-closures"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because the closure moves a String out, so it is not Fn. Which error code does it report? (Answer like E0000.)\n```rust\nfn run<F: Fn()>(f: F) {\n    f();\n    f();\n}\n\nfn main() {\n    let name = String::from(\"Ada\");\n    let show = move || { drop(name); };\n    run(show);\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0525"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says the closure only implements FnOnce.",
+        "Calling it a second time would use a moved value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-closures-d",
+      "conceptIds": [
+        "rust-closures"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "move gives the closure its own copy. What does this program show?\n```rust\nfn main() {\n    let mut n = 1;\n    let mut add = move || { n += 10; n };\n    println!(\"{} {}\", add(), add());\n    println!(\"{n}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The closure changes its own copy of n.",
+        "The copy keeps its value between calls."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "11 21\n1\n"
+    },
+    {
+      "id": "rust-s1-closures-e",
+      "conceptIds": [
+        "rust-closures"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0373). Which one line should change so that it shows 6?\n```rust\nfn make() -> impl Fn() -> i32 {\n    let n = 5;\n    || n + 1\n}\n\nfn main() {\n    println!(\"{}\", make()());\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "The closure has to own what it uses.",
+        "One keyword goes in front of the bars."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-closures-f",
+      "conceptIds": [
+        "rust-closures"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the closure trait that allows the closure to change its captured count.\n```rust\nfn twice<F: ___()>(mut f: F) {\n    f();\n    f();\n}\n\nfn main() {\n    let mut count = 0;\n    twice(|| count += 1);\n    println!(\"{count}\");\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "FnMut"
+          ]
+        ]
+      },
+      "hints": [
+        "The closure changes its capture and is called more than once.",
+        "It is not the strictest trait, nor the loosest."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-closures-g",
+      "conceptIds": [
+        "rust-closures"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "With `fn run<F: Fn()>(f: F) { f(); }`, which snippets (inside fn main) compile?",
+      "choices": [
+        "let n = 1; let f = || println!(\"{n}\"); run(f);",
+        "let mut c = 0; let f = || c += 1; run(f);",
+        "let s = String::from(\"a\"); let f = move || drop(s); run(f);",
+        "let s = String::from(\"a\"); let f = move || println!(\"{s}\"); run(f);",
+        "let f = || {}; run(f);"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "Fn closures only read what they capture.",
+        "Changing or consuming a capture makes the closure FnMut or FnOnce."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-iterators-a",
+      "conceptIds": [
+        "rust-iterators"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "next() hands out items one at a time. What does this program show?\n```rust\nfn main() {\n    let v = vec![5, 6];\n    let mut it = v.iter();\n    it.next();\n    println!(\"{:?} {:?} {:?}\", it.next(), it.next(), v.len());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The first call is made and its result thrown away.",
+        "The iterator is finished after the second item."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "Some(6) None 2\n"
+    },
+    {
+      "id": "rust-s1-iterators-b",
+      "conceptIds": [
+        "rust-iterators"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0277). On which line does it report the problem?\n```rust\nfn main() {\n    let nums = vec![1, 2, 3];\n    let copy: Vec<i32> = nums.iter().collect();\n    println!(\"{:?}\", copy);\n}\n```",
+      "choices": [
+        "Line 3, the collect",
+        "Line 2, the vector",
+        "Line 4, the println!",
+        "Line 1, main"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "iter() yields references, and the target holds numbers.",
+        "The conversion is requested where collect is called."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-iterators-c",
+      "conceptIds": [
+        "rust-iterators"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because it does not know what collect should build. Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let words = vec![\"a\", \"b\"];\n    let copy = words.iter().collect();\n    println!(\"{}\", words.len());\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0283"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "rustc cannot choose between the collections collect can build.",
+        "A vector, a set and a string could all be built here."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-iterators-d",
+      "conceptIds": [
+        "rust-iterators"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "iter_mut lets a loop change the items. What does this program show?\n```rust\nfn main() {\n    let mut v = vec![1, 2, 3];\n    for x in v.iter_mut() {\n        *x *= 2;\n    }\n    let total: i32 = v.iter().sum();\n    println!(\"{:?} {}\", v, total);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Each item is doubled in place.",
+        "The sum is taken after the loop."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "[2, 4, 6] 12\n"
+    },
+    {
+      "id": "rust-s1-iterators-e",
+      "conceptIds": [
+        "rust-iterators"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0277). Which one line should change so that it shows [1, 2, 3]?\n```rust\nfn main() {\n    let nums = vec![1, 2, 3];\n    let copy: Vec<i32> = nums.iter().collect();\n    println!(\"{:?}\", copy);\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "The items are references; the vector wants numbers.",
+        "An adapter turns &i32 into i32 for Copy types."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-iterators-f",
+      "conceptIds": [
+        "rust-iterators"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the consumer that adds all the items.\n```rust\nfn main() {\n    let nums = vec![4, 5, 6];\n    let total: i32 = nums.iter().___();\n    println!(\"{total}\");\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "sum"
+          ]
+        ]
+      },
+      "hints": [
+        "A consumer, not an adapter.",
+        "It needs the type annotation on total."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-iterators-g",
+      "conceptIds": [
+        "rust-iterators"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Each chain is built on `v.iter()` with a closure that prints \"saw\". Which of them print saw when the program runs?",
+      "choices": [
+        "map(show), never consumed",
+        "map(show).count()",
+        "filter(show), never consumed",
+        "map(show).collect::<Vec<_>>()",
+        "for_each(show)"
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "Adapters are lazy.",
+        "Consumers and for_each pull the items through."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-iterator-patterns-a",
+      "conceptIds": [
+        "rust-iterator-patterns"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "filter_map maps and drops the Nones. What does this program show?\n```rust\nfn main() {\n    let words = [\"4\", \"x\", \"7\"];\n    let nums: Vec<i32> = words.iter().filter_map(|s| s.parse().ok()).collect();\n    println!(\"{:?} {}\", nums, nums.len());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "parse gives an Err for x, and ok() turns that into None.",
+        "Only the numbers remain."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "[4, 7] 2\n"
+    },
+    {
+      "id": "rust-s1-iterator-patterns-b",
+      "conceptIds": [
+        "rust-iterator-patterns"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0502). On which line does it report the push?\n```rust\nfn main() {\n    let mut names = vec![String::from(\"a\")];\n    for n in &names {\n        names.push(n.clone());\n    }\n    println!(\"{}\", names.len());\n}\n```",
+      "choices": [
+        "Line 3, the loop header",
+        "Line 5, the closing brace",
+        "Line 4, the push",
+        "Line 6, the println!"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The loop borrows the vector while it runs.",
+        "The mutable borrow is requested by push."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-iterator-patterns-c",
+      "conceptIds": [
+        "rust-iterator-patterns"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because the vector is changed inside a loop over it. Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let mut names = vec![String::from(\"a\")];\n    for n in &names {\n        names.push(n.clone());\n    }\n    println!(\"{}\", names.len());\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0502"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "push needs a mutable borrow while the loop holds a shared one.",
+        "The same code as for holding &v[0]."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-iterator-patterns-d",
+      "conceptIds": [
+        "rust-iterator-patterns"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "zip stops at the shorter side and chain joins. What does this program show?\n```rust\nfn main() {\n    let a = [1, 2, 3];\n    let b = [10, 20];\n    let z: Vec<i32> = a.iter().zip(b.iter()).map(|(x, y)| x + y).collect();\n    let c: Vec<i32> = a.iter().chain(b.iter()).copied().collect();\n    println!(\"{:?} {:?}\", z, c);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "zip pairs 1 with 10 and 2 with 20.",
+        "chain appends b after a."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "[11, 22] [1, 2, 3, 10, 20]\n"
+    },
+    {
+      "id": "rust-s1-iterator-patterns-e",
+      "conceptIds": [
+        "rust-iterator-patterns"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0502). Which one line should change so that it shows 2?\n```rust\nfn main() {\n    let mut names = vec![String::from(\"a\")];\n    for n in &names {\n        names.push(n.clone());\n    }\n    println!(\"{}\", names.len());\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Loop over something that is not the vector itself.",
+        "A copy can be iterated while the original is changed."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-iterator-patterns-f",
+      "conceptIds": [
+        "rust-iterator-patterns"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the adapter that squares each number.\n```rust\nfn main() {\n    let v = vec![1, 2, 3];\n    let sq: Vec<i32> = v.iter().___(|x| x * x).collect();\n    println!(\"{:?}\", sq);\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "map"
+          ]
+        ]
+      },
+      "hints": [
+        "An adapter that turns each item into another.",
+        "Its name is also the word for a chart of places."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-iterator-patterns-g",
+      "conceptIds": [
+        "rust-iterator-patterns"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Your own iterator gets every adapter. What does this program show?\n```rust\nstruct Count { n: u32 }\nimpl Iterator for Count {\n    type Item = u32;\n    fn next(&mut self) -> Option<u32> {\n        if self.n < 3 { self.n += 1; Some(self.n) } else { None }\n    }\n}\nfn main() {\n    let a = Count { n: 0 };\n    let b = Count { n: 1 };\n    let v: Vec<u32> = a.zip(b).map(|(x, y)| x * y).collect();\n    println!(\"{v:?}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "a gives 1, 2, 3 and b gives 2, 3.",
+        "zip stops at the shorter one."
+      ],
+      "difficulty": 3,
+      "expectedOutput": "[2, 6]\n"
     }
   ],
   "issues": [],
@@ -8104,6 +8938,12 @@
       "n": 3,
       "title": "Traits and generics",
       "blurb": "Shared behaviour: traits, generics and bounds, the standard traits, trait objects and dynamic dispatch, associated types."
+    },
+    {
+      "stage": 1,
+      "n": 4,
+      "title": "Closures and iterators",
+      "blurb": "Functions as values: closures and their capture, the Iterator trait, adapters, and idiomatic pipelines."
     }
   ],
   "primer": {

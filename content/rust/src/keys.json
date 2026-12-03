@@ -29,6 +29,14 @@
       "code": "df6358fef9cf",
       "output": "2 4\n"
     },
+    "rust-s1-closures-a": {
+      "code": "050176bea8c5",
+      "output": "12 30\n"
+    },
+    "rust-s1-closures-d": {
+      "code": "00b2c5902424",
+      "output": "11 21\n1\n"
+    },
     "rust-s1-collections-a": {
       "code": "008bef89678f",
       "output": "[4, 2, 4, 2]\n[2, 4]\n"
@@ -100,6 +108,26 @@
     "rust-s1-input-g": {
       "code": "807f6f7a5355",
       "output": "12\n"
+    },
+    "rust-s1-iterator-patterns-a": {
+      "code": "45f2edfaa827",
+      "output": "[4, 7] 2\n"
+    },
+    "rust-s1-iterator-patterns-d": {
+      "code": "ad8c4cc0bd4e",
+      "output": "[11, 22] [1, 2, 3, 10, 20]\n"
+    },
+    "rust-s1-iterator-patterns-g": {
+      "code": "9d0481d4a409",
+      "output": "[2, 6]\n"
+    },
+    "rust-s1-iterators-a": {
+      "code": "ab97759ac893",
+      "output": "Some(6) None 2\n"
+    },
+    "rust-s1-iterators-d": {
+      "code": "df623a32ff9e",
+      "output": "[2, 4, 6] 12\n"
     },
     "rust-s1-lifetimes-a": {
       "code": "09bf24082ffa",
