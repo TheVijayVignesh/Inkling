@@ -14,6 +14,7 @@ export const chapters = [
   { n: 5, title: 'Memory and smart pointers', blurb: 'Box, Rc and Weak, interior mutability (Cell, RefCell, OnceCell), Drop and RAII.' },
   { n: 6, title: 'Real programs', blurb: 'Modules, crates and Cargo; testing; and reading compiler errors and Clippy as a skill.' },
   { n: 7, title: 'Concurrency and async', blurb: 'Threads, channels, Mutex and Arc, Send and Sync, atomics, and async/await from first principles.' },
+  { n: 8, title: 'Expert Rust', blurb: 'Unsafe Rust and undefined behaviour, macros, and performance. Senior depth; read after Chapter 7.' },
 ];
 export const concepts = [
   { id: 'rust-hello', chapter: 0, new: true, title: 'Programs, compiling and println!', prerequisites: [] },
@@ -57,4 +58,7 @@ export const concepts = [
   { id: 'rust-sync', chapter: 7, new: true, title: 'Shared state and channels', prerequisites: ['rust-threads'] },
   { id: 'rust-send-sync', chapter: 7, new: true, title: 'Send, Sync and atomics', prerequisites: ['rust-sync'] },
   { id: 'rust-async', chapter: 7, new: true, title: 'Async and await', prerequisites: ['rust-send-sync'], buildsOn: ['rust-assoc-types'] },
+  { id: 'rust-unsafe-ub', chapter: 8, new: true, title: 'Unsafe Rust and undefined behaviour', prerequisites: ['rust-send-sync', 'rust-drop-raii'] },
+  { id: 'rust-macros', chapter: 8, new: true, title: 'Macros', prerequisites: ['rust-modules-cargo'] },
+  { id: 'rust-performance', chapter: 8, new: true, title: 'Performance and idioms', prerequisites: ['rust-iterator-patterns', 'rust-unsafe-ub'] },
 ];

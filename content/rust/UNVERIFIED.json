@@ -1,0 +1,7 @@
+[
+  {
+    "id": "rust-s1-unsafe-ub-g",
+    "docs": "https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html",
+    "claim": "Unsafe Rust lets you dereference a raw pointer, call an unsafe function or method, access or modify a mutable static variable, implement an unsafe trait, and access fields of a union; it does not turn off the borrow checker."
+  }
+]

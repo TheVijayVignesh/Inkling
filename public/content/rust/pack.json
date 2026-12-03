@@ -444,6 +444,38 @@
       "buildsOn": [
         "rust-assoc-types"
       ]
+    },
+    {
+      "id": "rust-unsafe-ub",
+      "language": "rust",
+      "title": "Unsafe Rust and undefined behaviour",
+      "prerequisites": [
+        "rust-send-sync",
+        "rust-drop-raii"
+      ],
+      "stage": 1,
+      "chapter": 8
+    },
+    {
+      "id": "rust-macros",
+      "language": "rust",
+      "title": "Macros",
+      "prerequisites": [
+        "rust-modules-cargo"
+      ],
+      "stage": 1,
+      "chapter": 8
+    },
+    {
+      "id": "rust-performance",
+      "language": "rust",
+      "title": "Performance and idioms",
+      "prerequisites": [
+        "rust-iterator-patterns",
+        "rust-unsafe-ub"
+      ],
+      "stage": 1,
+      "chapter": 8
     }
   ],
   "lessons": [
@@ -5874,6 +5906,411 @@
         {
           "title": "Error index: E0728 (await outside async)",
           "url": "https://doc.rust-lang.org/error_codes/E0728.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-unsafe-ub",
+      "conceptId": "rust-unsafe-ub",
+      "mentalModel": "unsafe does not turn checks off; it unlocks five operations the compiler cannot verify: dereference a raw pointer, call an unsafe fn, access or modify a mutable static, implement an unsafe trait, and read union fields (each outside unsafe is E0133). Undefined behaviour means a rule the compiler relies on was broken (aliasing &mut, invalid values, out-of-bounds or use-after-free access, data races), so anything can happen and its output is never a reliable result; safe Rust cannot cause it. Keep unsafe small, wrap it in a safe function whose checks make the contract hold for every caller, write a SAFETY comment at each use, and test with Miri. Edition 2024 denies references to a static mut.",
+      "snippet": "use std::slice;\n\nfn split_mut(v: &mut [i32], mid: usize) -> (&mut [i32], &mut [i32]) {\n    let len = v.len();\n    let p = v.as_mut_ptr();\n    assert!(mid <= len);\n    // SAFETY: the ranges are disjoint and inside `v`, which we hold exclusively.\n    unsafe { (slice::from_raw_parts_mut(p, mid), slice::from_raw_parts_mut(p.add(mid), len - mid)) }\n}\n\nfn main() {\n    let mut a = [1, 2, 3, 4];\n    let (l, r) = split_mut(&mut a, 1);\n    l[0] = 10;\n    r[0] = 20;\n    println!(\"{:?}\", a);\n}",
+      "gotcha": "Calling an unsafe fn from safe code is E0133; unsafe { } takes on the contract, it does not remove it.",
+      "questionIds": [
+        "rust-s1-unsafe-ub-a",
+        "rust-s1-unsafe-ub-b",
+        "rust-s1-unsafe-ub-c",
+        "rust-s1-unsafe-ub-d",
+        "rust-s1-unsafe-ub-e",
+        "rust-s1-unsafe-ub-f",
+        "rust-s1-unsafe-ub-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "[10, 20, 3, 4]\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A raw pointer to a perfectly good variable is dereferenced in safe code. What happens when this is built?",
+          "code": "fn main() {\n    let x = 5;\n    let p = &x as *const i32;\n    println!(\"{}\", *p);\n}",
+          "choices": [
+            "It shows 5",
+            "rustc rejects line 4: dereferencing a raw pointer needs unsafe (E0133)",
+            "It panics",
+            "It shows the address"
+          ],
+          "correct": 1,
+          "reveal": "Creating a raw pointer is safe, but reading through it is not: the compiler cannot check that the pointer is valid, aligned and still alive. So the dereference needs an `unsafe` block, and without one rustc says E0133, \"dereference of raw pointer is unsafe and requires unsafe block\"."
+        },
+        {
+          "kind": "explain",
+          "title": "The five superpowers, and what unsafe does not do",
+          "text": "`unsafe` does not turn the checks off; it unlocks five extra operations that the compiler cannot verify: dereference a raw pointer, call an `unsafe fn`, access or modify a mutable `static`, implement an `unsafe trait` (such as Send), and read the fields of a union. The borrow checker still runs inside an unsafe block. An `unsafe fn` states a contract in its docs (\"# Safety\"); each use sits in an `unsafe { }` with a `// SAFETY:` comment saying why the contract holds.",
+          "code": "fn main() {\n    let mut n = 10;\n    let p = &mut n as *mut i32;\n    // SAFETY: p points to the live local n, and n is not used while p is.\n    unsafe {\n        *p += 1;\n        println!(\"{}\", *p);\n    }\n    println!(\"{n}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "11\n11\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Undefined behaviour: the contract the compiler relies on",
+          "text": "Undefined behaviour (UB) means the program has broken a rule the compiler assumed, so the compiler may do anything: crash, \"work\", or silently corrupt data, and a different compiler version or optimisation level may change which. The Reference lists it: two live `&mut` to one place (or `&mut` and `&`) aliasing; an invalid value (a bool that is not 0 or 1, a null reference, a char outside the Unicode range, uninitialised memory read as an integer); reading or writing out of bounds or after free; a data race; calling a function with the wrong ABI. Safe Rust cannot cause UB. Because there is no defined output, this course never shows the \"result\" of UB."
+        },
+        {
+          "kind": "explain",
+          "title": "Wrapping unsafe in a safe abstraction",
+          "text": "The craft of unsafe Rust is a small `unsafe` core with a safe interface, whose checks make the contract hold for every possible caller. The standard library does this everywhere. Splitting one `&mut [T]` into two disjoint halves cannot be written in safe Rust (the borrow checker sees two `&mut` of the same slice), but it is sound: the halves do not overlap. `assert!` checks the one thing callers could get wrong. Miri, an interpreter that detects UB at run time, is how such code is tested in practice (reading: it is not available on this course's build machine).",
+          "code": "use std::slice;\n\nfn split_mut(v: &mut [i32], mid: usize) -> (&mut [i32], &mut [i32]) {\n    let len = v.len();\n    let p = v.as_mut_ptr();\n    assert!(mid <= len);\n    // SAFETY: the ranges are disjoint and inside `v`, which we hold exclusively.\n    unsafe { (slice::from_raw_parts_mut(p, mid), slice::from_raw_parts_mut(p.add(mid), len - mid)) }\n}\n\nfn main() {\n    let mut a = [1, 2, 3, 4];\n    let (l, r) = split_mut(&mut a, 1);\n    l[0] = 10;\n    r[0] = 20;\n    println!(\"{:?}\", a);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[10, 20, 3, 4]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Edition 2024: static mut references are denied",
+          "text": "A `static mut` is global state that anyone can change, so every access is unsafe. In edition 2024, making a reference to one is an error by default (the lint `static_mut_refs`, \"creating a shared reference to mutable static\"), because the reference might alias a write. `println!(\"{}\", N)` takes a reference. Copy the value out first (`let v = N;`), use `&raw const N`, or better: use an `AtomicU32`, or `Mutex` in a `static`, which need no unsafe at all. Edition 2024 also requires `unsafe extern \"C\" { }` blocks and `#[unsafe(no_mangle)]` for attributes that can cause UB.",
+          "code": "static mut N: u32 = 0;\n\nfn main() {\n    unsafe { N += 1; }\n    unsafe { println!(\"{}\", N); }\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 29,
+                "severity": "error",
+                "message": "creating a shared reference to mutable static"
+              }
+            ],
+            "compiler": "error: creating a shared reference to mutable static\n --> main.rs:5:29\n  |\n5 |     unsafe { println!(\"{}\", N); }\n  |                             ^ shared reference to mutable static\n  |\n  = note: shared references to mutable statics are dangerous; it's undefined behavior if the static is mutated or if a mutable reference is created for it while the shared reference lives\n  = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2024/static-mut-references.html>\n  = note: `#[deny(static_mut_refs)]` (part of `#[deny(rust_2024_compatibility)]`) on by default\n\nerror: aborting due to 1 previous error\n\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `split_mut` takes one exclusive borrow of the slice and returns two. It checks `mid <= len` (the one thing a caller could get wrong), then builds two slices from the raw pointer: the first starts at p and has `mid` items, the second starts at `p.add(mid)` and has the rest. They cannot overlap, so handing out both `&mut` is sound. main writes through each half: `l[0]` is item 0 of the array, and `r[0]` is item 1 (the second half starts at index 1), so the array becomes [10, 20, 3, 4].",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[10, 20, 3, 4]\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "An `unsafe fn` can be called only from an unsafe context. `danger` is declared unsafe because it has a contract the compiler cannot check, so calling it from safe code is E0133, \"call to unsafe function `danger` is unsafe and requires unsafe block\". Writing `unsafe { danger(1) }` silences the error and takes the responsibility: you have promised the contract holds.",
+          "code": "unsafe fn danger(n: i32) -> i32 { n + 1 }\n\nfn main() {\n    let v = danger(1);\n    println!(\"{v}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 13,
+                "severity": "error",
+                "message": "call to unsafe function `danger` is unsafe and requires unsafe block",
+                "code": "E0133"
+              }
+            ],
+            "compiler": "error[E0133]: call to unsafe function `danger` is unsafe and requires unsafe block\n --> main.rs:4:13\n  |\n4 |     let v = danger(1);\n  |             ^^^^^^^^^ call to unsafe function\n  |\n  = note: consult the function's documentation for information on how to avoid undefined behavior\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0133`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "unsafe unlocks five operations (raw pointer dereference, unsafe fn call, mutable static, unsafe trait impl, union fields); it does not disable the borrow checker.",
+            "UB breaks a rule the compiler relies on (aliasing &mut, invalid values, out-of-bounds, use-after-free, data races): the result is unpredictable, so it is never tested by its output.",
+            "Keep unsafe small, put the checks in a safe function, and write a // SAFETY: comment at every use; Miri finds UB at run time.",
+            "Edition 2024 denies references to a static mut, and wants unsafe extern and #[unsafe(no_mangle)]."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Unsafe Rust",
+          "url": "https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html"
+        },
+        {
+          "title": "The Rustonomicon",
+          "url": "https://doc.rust-lang.org/nomicon/"
+        },
+        {
+          "title": "The Rust Reference: Behavior considered undefined",
+          "url": "https://doc.rust-lang.org/reference/behavior-considered-undefined.html"
+        },
+        {
+          "title": "Error index: E0133 (unsafe operation outside an unsafe block)",
+          "url": "https://doc.rust-lang.org/error_codes/E0133.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-macros",
+      "conceptId": "rust-macros",
+      "mentalModel": "A macro_rules! macro is a list of rules matched like a match: fragments such as $x:expr, $n:ident, $t:ty and $t:tt capture syntax, and $( ... ),* repeats a pattern. It runs at compile time and can write items a function cannot. Macros are hygienic (their names and the caller's never clash), may recurse, are expanded in file order (used before defined: \"cannot find macro\"), and report \"no rules expected the token\" when no rule matches; macro errors have no E-code. An expr fragment keeps its precedence but is pasted wherever $x appears. Procedural macros (derive, attribute, function-like) run Rust at compile time in their own crate.",
+      "snippet": "macro_rules! maxm {\n    ($x:expr) => ($x);\n    ($x:expr, $($rest:expr),+) => {{ let a = $x; let b = maxm!($($rest),+); if a > b { a } else { b } }};\n}\nmacro_rules! make_struct {\n    ($name:ident { $($f:ident : $t:ty),* }) => {\n        struct $name { $($f: $t),* }\n    };\n}\nmake_struct!(P { x: i32, y: i32 });\nfn main() {\n    let p = P { x: 1, y: 2 };\n    println!(\"{} {}\", maxm!(3, 9, 4), p.x + p.y);\n}",
+      "gotcha": "An expr fragment is pasted wherever $x appears: sq!(next()) would call next() twice.",
+      "questionIds": [
+        "rust-s1-macros-a",
+        "rust-s1-macros-b",
+        "rust-s1-macros-c",
+        "rust-s1-macros-d",
+        "rust-s1-macros-e",
+        "rust-s1-macros-f",
+        "rust-s1-macros-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "9 3\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A macro with one rule is called with two arguments. What happens when this is built?",
+          "code": "macro_rules! twice {\n    ($x:expr) => { $x * 2 };\n}\nfn main() {\n    println!(\"{}\", twice!(1, 2));\n}",
+          "choices": [
+            "It shows 2",
+            "It shows 4",
+            "rustc rejects it: no rule of the macro matches the arguments",
+            "It shows 1 2"
+          ],
+          "correct": 2,
+          "reveal": "A `macro_rules!` macro matches its input against its rules like a `match`. `($x:expr)` accepts exactly one expression; the second argument is a token the rule did not expect. Macro errors have no E-code: the message is \"no rules expected `,`\", with a note showing which rule was tried."
+        },
+        {
+          "kind": "explain",
+          "title": "Matchers, fragments and repetition",
+          "text": "A `macro_rules!` macro is a list of rules, `(pattern) => { expansion }`. In the pattern, `$name:fragment` captures a piece of syntax of a kind: `expr` (an expression), `ident` (a name), `ty` (a type), `tt` (any one token tree) and others. `$( ... ),*` repeats a pattern separated by commas (`+` for at least one); the expansion repeats `$( ... )*` the same way. The macro runs at compile time and is replaced by the code it writes: it can create items (structs, functions), which a function cannot.",
+          "code": "macro_rules! sum {\n    () => (0);\n    ($x:expr $(, $rest:expr)*) => ($x + sum!($($rest),*));\n}\nmacro_rules! make_fn {\n    ($name:ident, $val:expr) => { fn $name() -> i32 { $val } };\n}\nmake_fn!(seven, 3 + 4);\nfn main() {\n    println!(\"{} {}\", sum!(1, 2, 3), seven());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "6 7\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Hygiene, recursion and exporting",
+          "text": "Macros are hygienic: a name the macro creates (`x` inside it) is invisible to the code around it, and the caller's `x` is invisible to the macro, so the two never clash. A macro can call itself, which is how repetition is often written, up to a recursion limit. `#[macro_export]` makes a macro available at the crate root for other crates. A macro must be defined above its first use in the file (or imported with `use`).",
+          "code": "macro_rules! shadow {\n    () => {\n        let x = 100;\n        println!(\"macro {}\", x);\n    };\n}\n\nfn main() {\n    let x = 1;\n    shadow!();\n    println!(\"{x}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "macro 100\n1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "A macro must be defined before it is used",
+          "text": "Unlike functions, `macro_rules!` macros are expanded in file order: a use above the definition is an error, \"cannot find macro `hello` in this scope\", with no E-code. Move the definition up (or put it in a module marked `#[macro_use]`). The message also notes that the macro \"is defined later\", which points at the fix.",
+          "code": "fn main() {\n    hello!();\n}\nmacro_rules! hello {\n    () => { println!(\"hi\") };\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 2,
+                "col": 5,
+                "severity": "error",
+                "message": "cannot find macro `hello` in this scope"
+              },
+              {
+                "line": 4,
+                "col": 14,
+                "severity": "warning",
+                "message": "unused macro definition: `hello`"
+              }
+            ],
+            "compiler": "error: cannot find macro `hello` in this scope\n --> main.rs:2:5\n  |\n2 |     hello!();\n  |     ^^^^^ consider moving the definition of `hello` before this call\n  |\nnote: a macro with the same name exists, but it appears later\n --> main.rs:4:14\n  |\n4 | macro_rules! hello {\n  |              ^^^^^\n\nwarning: unused macro definition: `hello`\n --> main.rs:4:14\n  |\n4 | macro_rules! hello {\n  |              ^^^^^\n  |\n  = note: `#[warn(unused_macros)]` (part of `#[warn(unused)]`) on by default\n\nerror: aborting due to 1 previous error; 1 warning emitted\n\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Derive, attribute and function-like proc macros (reading)",
+          "text": "Reading material: a procedural macro is Rust code that runs at compile time, receives the token stream of the item and returns a new one. It lives in its own crate (`proc-macro = true`), which is why the course does not build one. There are three kinds: a derive macro (`#[derive(Serialize)]` writes an impl for your struct), an attribute macro (`#[tokio::main]`, `#[route(GET, \"/\")]` rewrites the item it decorates) and a function-like macro (`sql!(...)`). `println!` and `vec!` are ordinary `macro_rules!` macros in std: println! expands into code that builds format arguments and writes them; derive macros write ordinary impls."
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `make_struct!(P { x: i32, y: i32 })` is expanded at compile time into `struct P { x: i32, y: i32 }`: the `$(...),*` repetition produced one field per pair. `maxm!(3, 9, 4)` matches the second rule with `$x` = 3 and the rest 9, 4; it recursively asks for the larger of those and compares: 9. The braces in the second rule make the expansion one block expression, so the lets stay inside. The program shows 9 and 1 + 2 = 3.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "9 3\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Unlike C preprocessor macros, an `expr` fragment is parsed as a whole expression before it is substituted, so `sq!(1 + 2)` is `(1 + 2) * (1 + 2)` = 9, not `1 + 2 * 1 + 2` = 5. That removes the classic C bug. But a macro still pastes its argument twice: `sq!(next())` would call `next()` twice. Bind the argument to a variable first (`let v = $x;`) when the expression has effects.",
+          "code": "macro_rules! sq {\n    ($x:expr) => { $x * $x };\n}\n\nfn main() {\n    println!(\"{}\", sq!(1 + 2));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "9\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "macro_rules! matches its input like a match: fragments ($x:expr, $n:ident, $t:ty, $t:tt) capture syntax, $( ... ),* repeats; it runs at compile time and can write items.",
+            "Macro errors have no code: \"no rules expected the token\" means no rule matched; \"cannot find macro\" means it is used before it is defined.",
+            "Hygiene keeps a macro's names and the caller's names apart; expr fragments keep their precedence but are pasted wherever $x appears.",
+            "Derive, attribute and function-like proc macros run Rust at compile time in their own crate (reading only here)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Macros",
+          "url": "https://doc.rust-lang.org/book/ch20-05-macros.html"
+        },
+        {
+          "title": "The Rust Reference: Macros by example",
+          "url": "https://doc.rust-lang.org/reference/macros-by-example.html"
+        },
+        {
+          "title": "The Little Book of Rust Macros",
+          "url": "https://veykril.github.io/tlborm/"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-performance",
+      "conceptId": "rust-performance",
+      "mentalModel": "Measure in a release build with a benchmark or profiler before optimising: algorithms and data layout beat micro-tweaks. Avoid needless allocation (with_capacity, &str and &[T] parameters, clone only when needed, Cow to borrow when nothing changes). Iterator chains compile to the same code as a loop (zero-cost) and avoid per-item bounds checks. size_of shows layout: padding means (u8, u32) is 8 bytes, and niches make Option<Box<T>> and Option<&T> the size of their payload. Clippy's perf lints (useless_vec, manual_memcpy, needless_collect, redundant_clone) point at waste.",
+      "snippet": "use std::borrow::Cow;\nuse std::mem::size_of;\n\nfn clean(s: &str) -> Cow<'_, str> {\n    if s.contains(' ') { Cow::Owned(s.replace(' ', \"_\")) } else { Cow::Borrowed(s) }\n}\n\nfn main() {\n    let a = clean(\"plain\");\n    let b = clean(\"two words\");\n    println!(\"{} {} {}\", matches!(a, Cow::Borrowed(_)), matches!(b, Cow::Owned(_)), b);\n    println!(\"{} {} {}\", size_of::<u64>(), size_of::<Option<Box<i32>>>(), size_of::<Box<i32>>());\n    let mut v = Vec::with_capacity(100);\n    v.push(1);\n    println!(\"{} {}\", v.len(), v.capacity() >= 100);\n}",
+      "gotcha": "vec![..] for data that is only read allocates for nothing: Clippy says useless_vec.",
+      "questionIds": [
+        "rust-s1-performance-a",
+        "rust-s1-performance-b",
+        "rust-s1-performance-c",
+        "rust-s1-performance-d",
+        "rust-s1-performance-e",
+        "rust-s1-performance-f",
+        "rust-s1-performance-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "true true two_words\n8 8 8\n1 true\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. An `Option` around a `Box` is as big as the Box itself. What do these two sizes, in bytes, show on a 64-bit machine?",
+          "code": "use std::mem::size_of;\n\nfn main() {\n    println!(\"{} {}\", size_of::<Box<i32>>(), size_of::<Option<Box<i32>>>());\n}",
+          "choices": [
+            "8 and 16",
+            "8 and 8",
+            "4 and 8",
+            "8 and 9"
+          ],
+          "correct": 1,
+          "reveal": "A Box is never null, so the all-zero pointer is free to mean `None`: the compiler stores the tag in that \"niche\" and Option<Box<T>> costs nothing extra. The same trick makes `Option<&T>` and `Option<NonZeroU32>` the size of their payloads. An `Option<u32>` has no spare bit pattern, so it needs a separate tag and doubles to 8 bytes."
+        },
+        {
+          "kind": "explain",
+          "title": "Measure first, and debug versus release",
+          "text": "Reading material plus a rule: do not optimise by guesswork. `cargo run` builds a debug profile (no optimisation, overflow checks, fast to compile) and `cargo run --release` builds an optimised one, often 10 to 100 times faster for numeric code; always measure in release. Find where time goes with a profiler or a benchmark tool (`cargo bench`, the criterion crate, `perf`, flamegraphs) before changing anything, and re-measure after. Algorithms and data layout matter far more than micro-tweaks."
+        },
+        {
+          "kind": "explain",
+          "title": "Allocation: with_capacity, &str and Cow",
+          "text": "Heap allocation is the common hidden cost: every `String`, `Vec` growth and `clone()` may allocate. Reserve room when you know the size (`Vec::with_capacity(n)`), take `&str` and `&[T]` instead of `String` and `Vec` in parameters, and clone only when you need ownership. `Cow<str>` (clone on write) borrows when it can and allocates only when the text must change, which suits functions that usually return their input unchanged.",
+          "code": "use std::borrow::Cow;\nuse std::mem::size_of;\n\nfn clean(s: &str) -> Cow<'_, str> {\n    if s.contains(' ') { Cow::Owned(s.replace(' ', \"_\")) } else { Cow::Borrowed(s) }\n}\n\nfn main() {\n    let a = clean(\"plain\");\n    let b = clean(\"two words\");\n    println!(\"{} {} {}\", matches!(a, Cow::Borrowed(_)), matches!(b, Cow::Owned(_)), b);\n    println!(\"{} {} {}\", size_of::<u64>(), size_of::<Option<Box<i32>>>(), size_of::<Box<i32>>());\n    let mut v = Vec::with_capacity(100);\n    v.push(1);\n    println!(\"{} {}\", v.len(), v.capacity() >= 100);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "true true two_words\n8 8 8\n1 true\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Zero-cost iterators and bounds checks",
+          "text": "Iterator chains compile to the same machine code as a hand-written loop (\"zero-cost abstractions\"), usually faster: `iter().sum()` has no index, so no bounds check per item, and the compiler can vectorise it. Indexing `v[i]` checks `i < len` each time (cheap, but it can block optimisations). Small functions are inlined automatically; `#[inline]` is a hint for cross-crate calls. Prefer the iterator form, check with a benchmark before replacing it.",
+          "code": "fn main() {\n    let v: Vec<u64> = (1..=1000).collect();\n    let mut by_index = 0;\n    for i in 0..v.len() {\n        by_index += v[i];\n    }\n    let by_iter: u64 = v.iter().sum();\n    println!(\"{} {}\", by_index, by_iter == by_index);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "500500 true\n",
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 14,
+                "severity": "warning",
+                "message": "the loop variable `i` is only used to index `v`"
+              }
+            ],
+            "compiler": "warning: the loop variable `i` is only used to index `v`\n --> main.rs:4:14\n  |\n4 |     for i in 0..v.len() {\n  |              ^^^^^^^^^^\n  |\n  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_range_loop\n  = note: `#[warn(clippy::needless_range_loop)]` on by default\nhelp: consider using an iterator\n  |\n4 -     for i in 0..v.len() {\n4 +     for <item> in &v {\n  |\n\nwarning: 1 warning emitted\n\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Sizes and layout: size_of and niches",
+          "text": "`std::mem::size_of::<T>()` tells the size of a type in bytes. The compiler adds padding so fields are aligned, and may reorder fields of a normal struct to save space: `(u8, u32)` is 8 bytes, not 5. A smaller type means more fit in a cache line, which is often what really makes code fast. A niche is a bit pattern that a type can never hold (null for `&T` and `Box<T>`, 0 for `NonZeroU32`, invalid values of a `bool` or an enum): the compiler uses it to store an `Option` tag for free.",
+          "code": "use std::mem::size_of;\n\nfn main() {\n    println!(\"{} {}\", size_of::<char>(), size_of::<[u8; 3]>());\n    println!(\"{} {}\", size_of::<(u8, u32)>(), size_of::<Option<u32>>());\n    println!(\"{} {}\", size_of::<&u8>(), size_of::<Option<&u8>>());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "4 3\n8 8\n8 8\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `clean(\"plain\")` has no space, so it returns the borrowed input: no allocation, and `matches!(a, Cow::Borrowed(_))` is true. `clean(\"two words\")` must change the text, so it allocates a new String (Owned) with the underscore, and the third value shows it. Then the sizes: u64 is 8 bytes, and because of the niche an `Option<Box<i32>>` is 8 as well. Last, a vector made with capacity 100 holds one item but has room for 100 without reallocating.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "true true two_words\n8 8 8\n1 true\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Clippy's perf group catches common waste. Here `vec![3, 1, 2]` allocates on the heap although the data is only read, and Clippy says `useless_vec`: use an array, `[3, 1, 2]`, which lives on the stack. The program compiles and shows the same answer either way; the lint is about cost, not correctness. Other perf lints: `manual_memcpy`, `needless_collect`, `redundant_clone`.",
+          "code": "fn main() {\n    let v = vec![3, 1, 2];\n    let total: i32 = v.iter().sum();\n    println!(\"{total}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "6\n",
+            "diagnostics": [
+              {
+                "line": 2,
+                "col": 13,
+                "severity": "warning",
+                "message": "useless use of `vec!`"
+              }
+            ],
+            "compiler": "warning: useless use of `vec!`\n --> main.rs:2:13\n  |\n2 |     let v = vec![3, 1, 2];\n  |             ^^^^^^^^^^^^^ help: you can use an array directly: `[3, 1, 2]`\n  |\n  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#useless_vec\n  = note: `#[warn(clippy::useless_vec)]` on by default\n\nwarning: 1 warning emitted\n\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Measure in a release build with a benchmark or profiler before optimising; algorithms and data layout beat micro-tweaks.",
+            "Avoid needless allocation: with_capacity, &str and &[T] parameters, clone only when needed, Cow to borrow when unchanged.",
+            "Iterator chains compile to loops (zero-cost) and avoid per-item bounds checks; size_of shows layout, and niches make Option<Box<T>> and Option<&T> free.",
+            "Clippy's perf lints (useless_vec, manual_memcpy, needless_collect) point at waste."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Performance Book",
+          "url": "https://nnethercote.github.io/perf-book/"
+        },
+        {
+          "title": "std: mem::size_of",
+          "url": "https://doc.rust-lang.org/std/mem/fn.size_of.html"
+        },
+        {
+          "title": "std: Cow",
+          "url": "https://doc.rust-lang.org/std/borrow/enum.Cow.html"
+        },
+        {
+          "title": "Clippy lints: perf group",
+          "url": "https://rust-lang.github.io/rust-clippy/master/index.html#?groups=perf"
         }
       ]
     }
@@ -11763,6 +12200,439 @@
         "Only polling runs the body."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "rust-s1-unsafe-ub-a",
+      "conceptIds": [
+        "rust-unsafe-ub"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Creating a raw pointer is safe; reading through it is the unsafe part. What does this program show?\n```rust\nfn main() {\n    let mut n = 5;\n    let p = &mut n as *mut i32;\n    // SAFETY: p points to the live local n.\n    unsafe { *p *= 3; }\n    println!(\"{n}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The write goes through the pointer to n itself.",
+        "Multiply the original 5."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "15\n"
+    },
+    {
+      "id": "rust-s1-unsafe-ub-b",
+      "conceptIds": [
+        "rust-unsafe-ub"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0133). On which line does it report the unsafe operation?\n```rust\nfn main() {\n    let n = 7;\n    let p = &n as *const i32;\n    let v = *p;\n    println!(\"{v}\");\n}\n```",
+      "choices": [
+        "Line 2, where n is made",
+        "Line 3, where the pointer is made",
+        "Line 5, the println!",
+        "Line 4, the dereference"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Making a raw pointer is safe.",
+        "Which line reads through the pointer?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-unsafe-ub-c",
+      "conceptIds": [
+        "rust-unsafe-ub"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because an unsafe function is called from safe code. Which error code does it report? (Answer like E0000.)\n```rust\nunsafe fn twice(n: i32) -> i32 { n * 2 }\n\nfn main() {\n    println!(\"{}\", twice(4));\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0133"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says the call requires an unsafe block.",
+        "The same code as for dereferencing a raw pointer."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-unsafe-ub-d",
+      "conceptIds": [
+        "rust-unsafe-ub"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Pointer arithmetic stays inside the array here. What does this program show?\n```rust\nfn main() {\n    let arr = [10, 20, 30];\n    let p = arr.as_ptr();\n    // SAFETY: 1 and 2 are inside the array, which is alive.\n    unsafe { println!(\"{} {}\", *p.add(1), *p.add(2)); }\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "p points at the first item; add moves by whole items.",
+        "Index 1 and index 2 are 20 and 30."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "20 30\n"
+    },
+    {
+      "id": "rust-s1-unsafe-ub-e",
+      "conceptIds": [
+        "rust-unsafe-ub"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0133). Which one line should change so that it shows 7? (The pointer is valid and alive.)\n```rust\nfn main() {\n    let n = 7;\n    let p = &n as *const i32;\n    let v = *p;\n    println!(\"{v}\");\n}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "The dereference must be in an unsafe context.",
+        "An unsafe block can be an expression."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-unsafe-ub-f",
+      "conceptIds": [
+        "rust-unsafe-ub"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the pointer method that moves forward by whole items.\n```rust\nfn main() {\n    let arr = [1, 2, 3];\n    let p = arr.as_ptr();\n    // SAFETY: 2 is inside the array.\n    println!(\"{}\", unsafe { *p.___(2) });\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "add"
+          ]
+        ]
+      },
+      "hints": [
+        "It does arithmetic on the pointer.",
+        "The method is named after addition."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-unsafe-ub-g",
+      "conceptIds": [
+        "rust-unsafe-ub"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these are among the five unsafe superpowers? (The Rust Book, \"Unsafe Rust\".)",
+      "choices": [
+        "Dereference a raw pointer",
+        "Call an unsafe function or method",
+        "Turn off the borrow checker inside the block",
+        "Access or modify a mutable static variable",
+        "Implement an unsafe trait",
+        "Skip bounds checks on slice indexing"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "The borrow checker still runs inside unsafe blocks.",
+        "The list has five entries; one of the choices is not on it."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-macros-a",
+      "conceptIds": [
+        "rust-macros"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A repetition expands once per matched item. What does this program show?\n```rust\nmacro_rules! total {\n    ($($x:expr),*) => { 0 $(+ $x)* };\n}\nfn main() {\n    println!(\"{} {}\", total!(1, 2, 3), total!());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The expansion adds each item to 0.",
+        "With no items only the 0 remains."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "6 0\n"
+    },
+    {
+      "id": "rust-s1-macros-b",
+      "conceptIds": [
+        "rust-macros"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program. On which line does it report that no rule matches?\n```rust\nmacro_rules! add {\n    ($x:expr) => { $x };\n}\nfn main() {\n    println!(\"{}\", add!(1, 2));\n}\n```",
+      "choices": [
+        "Line 1, the macro",
+        "Line 2, the rule",
+        "Line 5, the call",
+        "Line 4, main"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The macro definition is fine; the use does not match it.",
+        "Which line passes two arguments?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-macros-c",
+      "conceptIds": [
+        "rust-macros"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which fragment specifier does the macro use to match a name such as `answer`?\n```rust\nmacro_rules! make_fn {\n    ($name:ident) => { fn $name() -> i32 { 42 } };\n}\nmake_fn!(answer);\nfn main() {\n    println!(\"{}\", answer());\n}\n```",
+      "choices": [
+        "expr",
+        "ty",
+        "tt",
+        "ident"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "A name is not an expression or a type here.",
+        "Its name is short for identifier."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-macros-d",
+      "conceptIds": [
+        "rust-macros"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Hygiene keeps a macro's x apart from the caller's x. What does this program show?\n```rust\nmacro_rules! set_x {\n    () => {\n        let x = 100;\n        println!(\"inner {}\", x);\n    };\n}\nfn main() {\n    let x = 7;\n    set_x!();\n    println!(\"outer {x}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The macro creates its own x.",
+        "The outer x is not changed by it."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "inner 100\nouter 7\n"
+    },
+    {
+      "id": "rust-s1-macros-e",
+      "conceptIds": [
+        "rust-macros"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program. Which one line should change so that the macro accepts two expressions and shows 3?\n```rust\nmacro_rules! add {\n    ($x:expr) => { $x };\n}\nfn main() {\n    println!(\"{}\", add!(1, 2));\n}\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "The rule must list both arguments.",
+        "The expansion adds them."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-macros-f",
+      "conceptIds": [
+        "rust-macros"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the repetition operator that allows zero or more items.\n```rust\nmacro_rules! count {\n    ($($x:expr),___) => { 0 $(+ { let _ = $x; 1 })* };\n}\nfn main() {\n    println!(\"{} {}\", count!(5, 6, 7), count!());\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "*"
+          ]
+        ]
+      },
+      "hints": [
+        "The operator after the separator decides how many are allowed.",
+        "It is a star, not a plus."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-macros-g",
+      "conceptIds": [
+        "rust-macros"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "The macro is `macro_rules! m { ($a:expr, $($b:expr),+) => { 1 }; }`. Which calls match it?",
+      "choices": [
+        "m!(1, 2)",
+        "m!(1)",
+        "m!(1, 2, 3)",
+        "m!()",
+        "m!(1, 2,)"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [
+        "The rule needs one expression, a comma and at least one more.",
+        "A trailing comma is not part of the pattern."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-performance-a",
+      "conceptIds": [
+        "rust-performance"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "size_of reports bytes. What does this program show on a 64-bit machine?\n```rust\nuse std::mem::size_of;\n\nfn main() {\n    println!(\"{} {}\", size_of::<u16>(), size_of::<f64>());\n    println!(\"{}\", size_of::<Option<&u8>>() == size_of::<&u8>());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A u16 is 16 bits.",
+        "Option<&T> uses the null pointer as None."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "2 8\ntrue\n"
+    },
+    {
+      "id": "rust-s1-performance-b",
+      "conceptIds": [
+        "rust-performance"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Cow borrows or owns depending on the input. What does this program show?\n```rust\nuse std::borrow::Cow;\n\nfn shout(s: &str) -> Cow<'_, str> {\n    if s.chars().any(|c| c.is_lowercase()) { Cow::Owned(s.to_uppercase()) } else { Cow::Borrowed(s) }\n}\n\nfn main() {\n    let a = shout(\"HEY\");\n    let b = shout(\"hey\");\n    println!(\"{} {}\", matches!(a, Cow::Borrowed(_)), matches!(b, Cow::Owned(_)));\n}\n```",
+      "choices": [
+        "false false",
+        "true true",
+        "true false",
+        "false true"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Already-upper text is returned as it came.",
+        "Lowercase text needs a new String."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-performance-c",
+      "conceptIds": [
+        "rust-performance"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "On a 64-bit machine, how many bytes is an Option<Box<i32>>? Answer with the number.\n```rust\nfn main() {\n    println!(\"{}\", std::mem::size_of::<Option<Box<i32>>>());\n}\n```",
+      "answerKey": {
+        "accept": [
+          "8"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "A Box is a pointer, and None can be the null pointer.",
+        "It is the same as the Box itself."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-performance-d",
+      "conceptIds": [
+        "rust-performance"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "with_capacity reserves room without adding items. What does this program show?\n```rust\nfn main() {\n    let mut v: Vec<u8> = Vec::with_capacity(50);\n    println!(\"{} {}\", v.len(), v.capacity() >= 50);\n    v.push(1);\n    println!(\"{} {}\", v.len(), v.capacity() >= 50);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The vector starts empty.",
+        "Pushing one item does not need a bigger buffer."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "0 true\n1 true\n"
+    },
+    {
+      "id": "rust-s1-performance-e",
+      "conceptIds": [
+        "rust-performance"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Clippy flags this program (clippy::useless_vec) although it compiles. Which one line should change so that it is warning-free and still shows 18?\n```rust\nfn main() {\n    let v = vec![5, 6, 7];\n    let total: i32 = v.iter().sum();\n    println!(\"{total}\");\n}\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "The data is only read.",
+        "An array lives on the stack."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-performance-f",
+      "conceptIds": [
+        "rust-performance"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the constructor that reserves room for 100 items up front.\n```rust\nfn main() {\n    let v: Vec<i32> = Vec::___(100);\n    println!(\"{}\", v.capacity() >= 100);\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "with_capacity"
+          ]
+        ]
+      },
+      "hints": [
+        "The name says what the constructor does with the capacity.",
+        "It is two words joined by an underscore."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-performance-g",
+      "conceptIds": [
+        "rust-performance"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these statements about type sizes on a 64-bit machine are true?",
+      "choices": [
+        "size_of::<Option<&u8>>() == size_of::<&u8>()",
+        "size_of::<Option<u32>>() == size_of::<u32>()",
+        "size_of::<char>() == 4",
+        "size_of::<[u8; 3]>() == 3",
+        "size_of::<(u8, u32)>() == 5"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "An Option needs a spare bit pattern to avoid a separate tag.",
+        "Padding aligns the u32."
+      ],
+      "difficulty": 3
     }
   ],
   "issues": [],
@@ -11815,6 +12685,12 @@
       "n": 7,
       "title": "Concurrency and async",
       "blurb": "Threads, channels, Mutex and Arc, Send and Sync, atomics, and async/await from first principles."
+    },
+    {
+      "stage": 1,
+      "n": 8,
+      "title": "Expert Rust",
+      "blurb": "Unsafe Rust and undefined behaviour, macros, and performance. Senior depth; read after Chapter 7."
     }
   ],
   "primer": {

@@ -201,6 +201,14 @@
       "code": "c0d960e48f0c",
       "output": "2 2\n"
     },
+    "rust-s1-macros-a": {
+      "code": "5843a51299af",
+      "output": "6 0\n"
+    },
+    "rust-s1-macros-d": {
+      "code": "a1d51824ae46",
+      "output": "inner 100\nouter 7\n"
+    },
     "rust-s1-modules-cargo-a": {
       "code": "751851a49e53",
       "output": "11\n"
@@ -236,6 +244,14 @@
     "rust-s1-patterns-d": {
       "code": "5428181144e5",
       "output": "none pair 3 4..6 one 9\n"
+    },
+    "rust-s1-performance-a": {
+      "code": "034095b7d04f",
+      "output": "2 8\ntrue\n"
+    },
+    "rust-s1-performance-d": {
+      "code": "547931c7836b",
+      "output": "0 true\n1 true\n"
     },
     "rust-s1-result-a": {
       "code": "2369f016b2d2",
@@ -328,6 +344,14 @@
     "rust-s1-traits-d": {
       "code": "d63304d95505",
       "output": "Woof Woof / Meow Meow\n"
+    },
+    "rust-s1-unsafe-ub-a": {
+      "code": "62a6122c77ac",
+      "output": "15\n"
+    },
+    "rust-s1-unsafe-ub-d": {
+      "code": "35cfcb0643b8",
+      "output": "20 30\n"
     },
     "rust-s1-variables-a": {
       "code": "a65e369392f9",
