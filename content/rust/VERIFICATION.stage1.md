@@ -6,7 +6,7 @@ checked when the pack was built; the build fails on any mismatch.
 Execution engine: rustc 1.97.1 (edition 2024), native (aarch64-apple-darwin), sandboxed; the app shows these recorded runs. Predict-output keys are filled by
 compiling once and running the program three times (src/keys.json); docs-verified checks are listed in UNVERIFIED.json (0).
 
-260 questions over 37 concepts. mcq correct positions: {"0":10,"1":11,"2":13,"3":9}.
+288 questions over 41 concepts. mcq correct positions: {"0":10,"1":12,"2":15,"3":10}.
 
 | Question | Type | Verified by | Result |
 |---|---|---|---|
@@ -249,27 +249,55 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 | `rust-s1-drop-raii-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 7 fixed = intended |
 | `rust-s1-drop-raii-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-drop-raii-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
-| `rust-s1-modules-cargo-a` | predict_output | execution (rustc, native) | key filled: "11\n" |
+| `rust-s1-modules-cargo-a` | predict_output | execution (rustc, native) | key matches the stored key: "11\n" |
 | `rust-s1-modules-cargo-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-modules-cargo-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
-| `rust-s1-modules-cargo-d` | predict_output | execution (rustc, native) | key filled: "12\n" |
+| `rust-s1-modules-cargo-d` | predict_output | execution (rustc, native) | key matches the stored key: "12\n" |
 | `rust-s1-modules-cargo-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 2 fixed = intended |
 | `rust-s1-modules-cargo-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-modules-cargo-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
-| `rust-s1-testing-a` | predict_output | execution (rustc, native) | key filled: "all good 3\n" |
+| `rust-s1-testing-a` | predict_output | execution (rustc, native) | key matches the stored key: "all good 3\n" |
 | `rust-s1-testing-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-testing-c` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-testing-d` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-testing-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 9 fixed = intended |
 | `rust-s1-testing-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-testing-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
-| `rust-s1-compiler-errors-a` | predict_output | execution (rustc, native) | key filled: "10\n" |
+| `rust-s1-compiler-errors-a` | predict_output | execution (rustc, native) | key matches the stored key: "10\n" |
 | `rust-s1-compiler-errors-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-compiler-errors-c` | mcq | execution (rustc, native) | 1 check(s) pass |
-| `rust-s1-compiler-errors-d` | predict_output | execution (rustc, native) | key filled: "7\n" |
+| `rust-s1-compiler-errors-d` | predict_output | execution (rustc, native) | key matches the stored key: "7\n" |
 | `rust-s1-compiler-errors-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 3 fixed = intended |
 | `rust-s1-compiler-errors-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-compiler-errors-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-threads-a` | predict_output | execution (rustc, native) | key filled: "5 20\n" |
+| `rust-s1-threads-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-threads-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-threads-d` | predict_output | execution (rustc, native) | key filled: "6 3\n" |
+| `rust-s1-threads-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 5 fixed = intended |
+| `rust-s1-threads-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-threads-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-sync-a` | predict_output | execution (rustc, native) | key filled: "6 1\n" |
+| `rust-s1-sync-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-sync-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-sync-d` | predict_output | execution (rustc, native) | key filled: "24\n" |
+| `rust-s1-sync-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 8 fixed = intended |
+| `rust-s1-sync-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-sync-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-send-sync-a` | predict_output | execution (rustc, native) | key filled: "8\n8\n1\n" |
+| `rust-s1-send-sync-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-send-sync-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-send-sync-d` | predict_output | execution (rustc, native) | key filled: "Ok(1) Err(5) 5\n" |
+| `rust-s1-send-sync-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 4 fixed = intended |
+| `rust-s1-send-sync-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-send-sync-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-async-a` | predict_output | execution (rustc, native) | key filled: "25\n" |
+| `rust-s1-async-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-async-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-async-d` | predict_output | execution (rustc, native) | key filled: "9 after 5 polls\n" |
+| `rust-s1-async-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 8 fixed = intended |
+| `rust-s1-async-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-async-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
 
 ## Lesson steps
 
@@ -310,6 +338,10 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 - rust-modules-cargo guess: execution (rustc, native)
 - rust-testing guess: execution (rustc, native)
 - rust-compiler-errors guess: execution (rustc, native)
+- rust-threads guess: execution (rustc, native)
+- rust-sync guess: execution (rustc, native)
+- rust-send-sync guess: execution (rustc, native)
+- rust-async guess: execution (rustc, native)
 - primer selfcheck 8: execution (rustc, native)
 - primer selfcheck 9: execution (rustc, native)
 - primer selfcheck 10: execution (rustc, native)
@@ -324,4 +356,7 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 
 ## Warnings
 
-None.
+- rust-s1-threads-a (ch7): predict_output starts threads: the printed order must not depend on scheduling (join before printing, or send results through a channel in a fixed order)
+- rust-s1-threads-d (ch7): predict_output starts threads: the printed order must not depend on scheduling (join before printing, or send results through a channel in a fixed order)
+- rust-s1-sync-a (ch7): predict_output starts threads: the printed order must not depend on scheduling (join before printing, or send results through a channel in a fixed order)
+- rust-s1-sync-d (ch7): predict_output starts threads: the printed order must not depend on scheduling (join before printing, or send results through a channel in a fixed order)

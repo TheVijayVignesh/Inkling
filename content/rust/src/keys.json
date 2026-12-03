@@ -9,6 +9,14 @@
       "code": "5a6f6e1be01f",
       "output": "tom TOM\n"
     },
+    "rust-s1-async-a": {
+      "code": "914a041aabb6",
+      "output": "25\n"
+    },
+    "rust-s1-async-d": {
+      "code": "657ccbd9dc95",
+      "output": "9 after 5 polls\n"
+    },
     "rust-s1-borrowing-a": {
       "code": "7e1f3f169c38",
       "output": "15\n"
@@ -237,6 +245,14 @@
       "code": "aac41cff20f9",
       "output": "Ok(10) Err(\"bad\")\n"
     },
+    "rust-s1-send-sync-a": {
+      "code": "ab070a2ad892",
+      "output": "8\n8\n1\n"
+    },
+    "rust-s1-send-sync-d": {
+      "code": "9f7c8fe15eae",
+      "output": "Ok(1) Err(5) 5\n"
+    },
     "rust-s1-slices-a": {
       "code": "1e5a990687d7",
       "output": "[2, 3, 4, 5] [1, 2]\n"
@@ -269,6 +285,14 @@
       "code": "18767bcef1be",
       "output": "20 false 12\n"
     },
+    "rust-s1-sync-a": {
+      "code": "f606526e2efa",
+      "output": "6 1\n"
+    },
+    "rust-s1-sync-d": {
+      "code": "ad5c33689760",
+      "output": "24\n"
+    },
     "rust-s1-testing-a": {
       "code": "feaaf1eefefe",
       "output": "all good 3\n"
@@ -280,6 +304,14 @@
     "rust-s1-text-intro-d": {
       "code": "a34345089de1",
       "output": "ab-ab 5\n"
+    },
+    "rust-s1-threads-a": {
+      "code": "80e11470429c",
+      "output": "5 20\n"
+    },
+    "rust-s1-threads-d": {
+      "code": "5661bab58219",
+      "output": "6 3\n"
     },
     "rust-s1-trait-objects-a": {
       "code": "81d2345ea3af",

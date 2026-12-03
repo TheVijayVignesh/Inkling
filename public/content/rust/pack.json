@@ -398,6 +398,52 @@
         "rust-lifetimes",
         "rust-traits"
       ]
+    },
+    {
+      "id": "rust-threads",
+      "language": "rust",
+      "title": "Threads",
+      "prerequisites": [
+        "rust-closures"
+      ],
+      "stage": 1,
+      "chapter": 7,
+      "buildsOn": [
+        "rust-box-rc"
+      ]
+    },
+    {
+      "id": "rust-sync",
+      "language": "rust",
+      "title": "Shared state and channels",
+      "prerequisites": [
+        "rust-threads"
+      ],
+      "stage": 1,
+      "chapter": 7
+    },
+    {
+      "id": "rust-send-sync",
+      "language": "rust",
+      "title": "Send, Sync and atomics",
+      "prerequisites": [
+        "rust-sync"
+      ],
+      "stage": 1,
+      "chapter": 7
+    },
+    {
+      "id": "rust-async",
+      "language": "rust",
+      "title": "Async and await",
+      "prerequisites": [
+        "rust-send-sync"
+      ],
+      "stage": 1,
+      "chapter": 7,
+      "buildsOn": [
+        "rust-assoc-types"
+      ]
     }
   ],
   "lessons": [
@@ -5316,6 +5362,518 @@
         {
           "title": "The Rust Reference: Diagnostic attributes (allow, expect)",
           "url": "https://doc.rust-lang.org/reference/attributes/diagnostics.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-threads",
+      "conceptId": "rust-threads",
+      "mentalModel": "thread::spawn runs a closure on a new thread and returns a JoinHandle<T>; join() waits and gives Result<T, _>, an Err if the thread panicked (the panic ends only that thread). The closure must own what it uses, so move it in: borrowing into spawn is E0373. thread::scope starts threads that are joined before it returns, so they may borrow locals. The printing order of running threads is not fixed: collect results by joining and print in one place; when main returns the process ends.",
+      "snippet": "use std::thread;\n\nfn main() {\n    let name = String::from(\"worker\");\n    let h = thread::spawn(move || {\n        let n: u32 = (1..=4).sum();\n        format!(\"{name} sum {n}\")\n    });\n    let mut v = vec![1, 2, 3];\n    thread::scope(|s| {\n        s.spawn(|| println!(\"len {}\", v.len()));\n    });\n    v.push(4);\n    println!(\"{} {:?}\", h.join().unwrap(), v);\n}",
+      "gotcha": "Keep the JoinHandle and join it: when main returns, any running thread is stopped.",
+      "questionIds": [
+        "rust-s1-threads-a",
+        "rust-s1-threads-b",
+        "rust-s1-threads-c",
+        "rust-s1-threads-d",
+        "rust-s1-threads-e",
+        "rust-s1-threads-f",
+        "rust-s1-threads-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "len 3\nworker sum 10 [1, 2, 3, 4]\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A thread panics, and the main thread joins it. What does this program show on its standard output?",
+          "code": "use std::thread;\n\nfn main() {\n    let h = thread::spawn(|| {\n        panic!(\"oops\");\n    });\n    println!(\"{}\", h.join().is_err());\n}",
+          "choices": [
+            "The program crashes with no output",
+            "true",
+            "false",
+            "rustc rejects it"
+          ],
+          "correct": 1,
+          "reveal": "A panic only ends the thread it happens in. The panic message goes to standard error, and `join()` returns an `Err` carrying the panic, so `is_err()` is true and the main thread carries on. You choose what to do with a failed thread; unwrapping the join result would panic the main thread too."
+        },
+        {
+          "kind": "explain",
+          "title": "spawn and join",
+          "text": "`thread::spawn(closure)` starts a new operating-system thread running the closure, and returns a `JoinHandle<T>` straight away: the two threads now run at the same time. `handle.join()` waits for the thread to finish and returns its result as `Result<T, _>`. The order in which two running threads print is up to the operating system and can differ every run, so a program whose output must be fixed collects the results and prints them in one place.",
+          "code": "use std::thread;\n\nfn main() {\n    let hs: Vec<_> = (1..=3).map(|n| thread::spawn(move || n * n)).collect();\n    let mut out = vec![];\n    for h in hs { out.push(h.join().unwrap()); }\n    println!(\"{:?}\", out);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[1, 4, 9]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "move: the thread may outlive the function",
+          "text": "A spawned thread can run for as long as the program, so its closure must own everything it uses. Without `move`, the closure borrows `v` from main, and rustc cannot know that main outlives the thread: E0373, \"closure may outlive the current function, but it borrows `v`\". Add `move` to give the closure its own value; if the main thread still needs `v`, clone it first, or share it with Arc (next lesson).",
+          "code": "use std::thread;\n\nfn main() {\n    let v = vec![1, 2, 3];\n    let h = thread::spawn(|| println!(\"{:?}\", v));\n    h.join().unwrap();\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 27,
+                "severity": "error",
+                "message": "closure may outlive the current function, but it borrows `v`, which is owned by the current function",
+                "code": "E0373"
+              }
+            ],
+            "compiler": "error[E0373]: closure may outlive the current function, but it borrows `v`, which is owned by the current function\n --> main.rs:5:27\n  |\n5 |     let h = thread::spawn(|| println!(\"{:?}\", v));\n  |                           ^^                  - `v` is borrowed here\n  |                           |\n  |                           may outlive borrowed value `v`\n  |\nnote: function requires argument type to outlive `'static`\n --> main.rs:5:13\n  |\n5 |     let h = thread::spawn(|| println!(\"{:?}\", v));\n  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nhelp: to force the closure to take ownership of `v` (and any other referenced variables), use the `move` keyword\n  |\n5 |     let h = thread::spawn(move || println!(\"{:?}\", v));\n  |                           ++++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0373`.\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Scoped threads borrow locals",
+          "text": "`thread::scope(|s| { ... })` starts threads that are guaranteed to end before the scope does, so they may borrow the local variables around it, with no `move` and no Arc. Everything spawned with `s.spawn` is joined automatically when the scope closes. It is the simplest way to split work over borrowed data, as long as you do not need the thread to outlive the function.",
+          "code": "use std::thread;\n\nfn main() {\n    let data = [1, 2, 3, 4];\n    let (left, right) = data.split_at(2);\n    let mut sums = (0, 0);\n    thread::scope(|s| {\n        s.spawn(|| sums.0 = left.iter().sum::<i32>());\n        s.spawn(|| sums.1 = right.iter().sum::<i32>());\n    });\n    println!(\"{:?}\", sums);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "(3, 7)\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `h` starts a thread that owns `name` (moved in), computes 1+2+3+4 and returns a String; main keeps going. `thread::scope` starts a second thread that borrows `v` without moving it, and the scope waits for it, so \"len 3\" is printed before the scope returns. Then main pushes 4 (the borrow is over) and joins `h`, which hands back \"worker sum 10\".",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "len 3\nworker sum 10 [1, 2, 3, 4]\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "The main thread and a spawned thread run at the same time, so `join()` is how you wait for one. Forgetting it is a classic bug: when main returns, the process ends and any thread still running is stopped mid-way. Keep the JoinHandle and call `join().unwrap()` (or use a scope, which joins for you).",
+          "code": "use std::thread;\n\nfn main() {\n    let h = thread::spawn(|| (1..=100).sum::<u32>());\n    let total = h.join().unwrap();\n    println!(\"{total}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "5050\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "thread::spawn runs a closure on a new thread and returns a JoinHandle; join() waits and gives Result<T, _>.",
+            "The closure must own what it uses (move); borrowing into spawn is E0373. thread::scope allows borrows because it joins before returning.",
+            "A panic ends only its thread; join() returns Err. Output order between running threads is not fixed: collect results and print in one place.",
+            "When main returns, the process ends: join what you need."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Using threads to run code simultaneously",
+          "url": "https://doc.rust-lang.org/book/ch16-01-threads.html"
+        },
+        {
+          "title": "std: thread::scope",
+          "url": "https://doc.rust-lang.org/std/thread/fn.scope.html"
+        },
+        {
+          "title": "Error index: E0373 (closure may outlive the current function)",
+          "url": "https://doc.rust-lang.org/error_codes/E0373.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-sync",
+      "conceptId": "rust-sync",
+      "mentalModel": "Arc<T> shares ownership across threads (Rc cannot cross: E0277); Mutex<T> lets one thread at a time reach the value, lock() returns a guard that releases the lock when dropped, and a panic while locked poisons it. mpsc channels move values between threads: send, recv, and iterating the receiver ends when every sender is dropped. RwLock is many readers or one writer; deadlock comes from taking locks in different orders. Clone the Arc for each thread: a moved Arc cannot be used by the next one (E0382).",
+      "snippet": "use std::sync::{mpsc, Arc, Mutex};\nuse std::thread;\n\nfn main() {\n    let counter = Arc::new(Mutex::new(0));\n    let mut hs = vec![];\n    for _ in 0..4 {\n        let c = Arc::clone(&counter);\n        hs.push(thread::spawn(move || { *c.lock().unwrap() += 1; }));\n    }\n    for h in hs { h.join().unwrap(); }\n    let (tx, rx) = mpsc::channel();\n    thread::spawn(move || { for i in 1..=3 { tx.send(i * i).unwrap(); } });\n    let got: Vec<i32> = rx.iter().collect();\n    println!(\"{} {:?}\", *counter.lock().unwrap(), got);\n}",
+      "gotcha": "A move in a loop takes the Arc once: clone it inside the loop (E0382 otherwise).",
+      "questionIds": [
+        "rust-s1-sync-a",
+        "rust-s1-sync-b",
+        "rust-s1-sync-c",
+        "rust-s1-sync-d",
+        "rust-s1-sync-e",
+        "rust-s1-sync-f",
+        "rust-s1-sync-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "4 [1, 4, 9]\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A reference-counted pointer is sent to another thread. What happens when this is built?",
+          "code": "use std::rc::Rc;\nuse std::thread;\n\nfn main() {\n    let r = Rc::new(1);\n    thread::spawn(move || println!(\"{r}\")).join().unwrap();\n}",
+          "choices": [
+            "It shows 1",
+            "rustc rejects line 6: Rc cannot be sent between threads (E0277)",
+            "It panics",
+            "It shows nothing"
+          ],
+          "correct": 1,
+          "reveal": "`Rc` counts its owners with a plain number that is not safe to change from two threads at once, so the compiler refuses to let an Rc cross a thread boundary: it does not implement `Send`. E0277, \"`Rc<i32>` cannot be sent between threads safely\". The thread-safe version is `Arc`."
+        },
+        {
+          "kind": "explain",
+          "title": "Arc<Mutex<T>>: shared and locked",
+          "text": "`Arc<T>` is `Rc` with an atomic counter, safe to share between threads. A `Mutex<T>` allows one thread at a time to reach the value inside: `lock()` waits for its turn and returns a guard (in a Result: it is an Err if another thread panicked while holding the lock, \"poisoning\"). The lock is released when the guard is dropped, so keep guards short-lived. Several threads share a Mutex by each holding an `Arc` clone.",
+          "code": "use std::sync::{Arc, Mutex};\nuse std::thread;\n\nfn main() {\n    let total = Arc::new(Mutex::new(0));\n    let hs: Vec<_> = (1..=3).map(|n| {\n        let t = Arc::clone(&total);\n        thread::spawn(move || { *t.lock().unwrap() += n; })\n    }).collect();\n    for h in hs { h.join().unwrap(); }\n    println!(\"{}\", *total.lock().unwrap());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "6\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Channels: send values instead of sharing",
+          "text": "`mpsc::channel()` (multiple producers, single consumer) gives a sender `tx` and a receiver `rx`. `tx.send(v)` hands a value over (and moves it), `rx.recv()` waits for the next one, and iterating `rx` ends when every sender has been dropped. Clone `tx` to have several producers. Message passing avoids locks: \"do not communicate by sharing memory; share memory by communicating\".",
+          "code": "use std::sync::mpsc;\nuse std::thread;\n\nfn main() {\n    let (tx, rx) = mpsc::channel();\n    let tx2 = tx.clone();\n    thread::spawn(move || tx.send(\"a\").unwrap());\n    thread::spawn(move || tx2.send(\"b\").unwrap());\n    let mut got: Vec<&str> = rx.iter().collect();\n    got.sort();\n    println!(\"{:?}\", got);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[\"a\", \"b\"]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "RwLock, poisoning, deadlock, Condvar",
+          "text": "`RwLock<T>` allows many readers (`read()`) or one writer (`write()`), like `&` and `&mut` checked at run time. If a thread panics while holding a lock, the lock is poisoned and later `lock()` calls return Err (you may still take the data from the error). The danger of locks is deadlock: thread A holds lock 1 and waits for 2 while B holds 2 and waits for 1: both wait forever. Avoid it by taking locks in one fixed order, and by holding them briefly. A `Condvar` lets a thread sleep until another says a condition changed (reading only here).",
+          "code": "use std::sync::{Arc, Mutex, RwLock};\nuse std::thread;\n\nfn main() {\n    let cfg = RwLock::new(String::from(\"v1\"));\n    println!(\"{} {}\", cfg.read().unwrap(), cfg.read().unwrap());\n    *cfg.write().unwrap() = String::from(\"v2\");\n    let m = Arc::new(Mutex::new(0));\n    let m2 = Arc::clone(&m);\n    let _ = thread::spawn(move || { let _g = m2.lock().unwrap(); panic!(\"boom\"); }).join();\n    println!(\"{} {}\", cfg.read().unwrap(), m.lock().is_err());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "v1 v1\nv2 true\n",
+            "stderr": "\nthread '<unnamed>' panicked at main.rs:10:66:\nboom\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. Four threads each add 1 to the shared counter: every one holds an Arc clone, and the lock guard `c.lock().unwrap()` is dropped at the end of its statement. After the joins the counter is 4. The second half sends the squares 1, 4 and 9 through a channel from a new thread; when that thread ends its sender is dropped, so `rx.iter()` finishes and `collect` gathers [1, 4, 9].",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "4 [1, 4, 9]\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A value moved into one thread is gone for the next. In the loop, `move` takes `counter` into the first thread; in the second round it is already moved: E0382, \"value moved into closure here, in previous iteration of loop\". Make a clone of the Arc inside the loop (`let c = Arc::clone(&counter);`) and move the clone.",
+          "code": "use std::sync::{Arc, Mutex};\nuse std::thread;\n\nfn main() {\n    let counter = Arc::new(Mutex::new(0));\n    let mut hs = vec![];\n    for _ in 0..2 {\n        hs.push(thread::spawn(move || { *counter.lock().unwrap() += 1; }));\n    }\n    for h in hs { h.join().unwrap(); }\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 8,
+                "col": 31,
+                "severity": "error",
+                "message": "the type `Arc` does not implement `Copy`",
+                "code": "E0382"
+              }
+            ],
+            "compiler": "error[E0382]: the type `Arc` does not implement `Copy`\n --> main.rs:8:31\n  |\n5 |     let counter = Arc::new(Mutex::new(0));\n  |         ------- this move could be avoided by cloning the original `Arc`, which is inexpensive\n6 |     let mut hs = vec![];\n7 |     for _ in 0..2 {\n  |     ------------- inside of this loop\n8 |         hs.push(thread::spawn(move || { *counter.lock().unwrap() += 1; }));\n  |                               ^^^^^^^    ------- use occurs due to use in closure\n  |                               |\n  |                               value moved into closure here, in previous iteration of loop\n  |\n  = note: consider using `Arc::clone`\nhelp: consider cloning the value before moving it into the closure\n  |\n8 ~         let value = counter.clone();\n9 ~         hs.push(thread::spawn(move || { *value.lock().unwrap() += 1; }));\n  |\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0382`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Arc<T> shares ownership across threads (Rc cannot cross: E0277); Mutex<T> lets one thread at a time in; the guard releases the lock when dropped.",
+            "mpsc channels move values between threads: send, recv, and iterating rx ends when all senders are dropped.",
+            "RwLock is many readers or one writer; a panic while locked poisons the lock; deadlock comes from waiting on locks in different orders.",
+            "Clone the Arc for each thread; a moved Arc cannot be used by the next one (E0382)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Shared-state concurrency",
+          "url": "https://doc.rust-lang.org/book/ch16-03-shared-state.html"
+        },
+        {
+          "title": "The Rust Book: Using message passing",
+          "url": "https://doc.rust-lang.org/book/ch16-02-message-passing.html"
+        },
+        {
+          "title": "std: Mutex",
+          "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html"
+        },
+        {
+          "title": "Error index: E0277 (Rc cannot be sent between threads)",
+          "url": "https://doc.rust-lang.org/error_codes/E0277.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-send-sync",
+      "conceptId": "rust-send-sync",
+      "mentalModel": "Send means a value may move to another thread; Sync means &T may be shared between threads. Both are automatic: plain data has both, Rc has neither, Cell and RefCell are Send but not Sync, Mutex<T> is Sync, Arc<T> is Send and Sync when T is both, so Arc<Mutex<T>> and Arc<RwLock<T>> are the shapes for shared mutable state. The compiler checks the traits at spawn and scope, so data races are impossible in safe Rust (E0277 names the missing trait). Atomics change through &self with an Ordering: Relaxed for an isolated counter, Release/Acquire to publish data (a happens-before link), SeqCst when unsure.",
+      "snippet": "use std::sync::atomic::{AtomicUsize, Ordering};\nuse std::sync::{Arc, RwLock};\nuse std::thread;\nfn is_send<T: Send>() {}\nfn is_sync<T: Sync>() {}\nfn main() {\n    is_send::<String>();\n    is_sync::<Arc<RwLock<i32>>>();\n    let hits = Arc::new(AtomicUsize::new(0));\n    let mut hs = vec![];\n    for _ in 0..4 {\n        let h = Arc::clone(&hits);\n        hs.push(thread::spawn(move || { h.fetch_add(1, Ordering::Relaxed); }));\n    }\n    for h in hs { h.join().unwrap(); }\n    println!(\"{}\", hits.load(Ordering::SeqCst));\n}",
+      "gotcha": "Arc<RefCell<T>> is not thread-safe: RefCell is not Sync, so the closure is rejected (E0277); use Arc<Mutex<T>>.",
+      "questionIds": [
+        "rust-s1-send-sync-a",
+        "rust-s1-send-sync-b",
+        "rust-s1-send-sync-c",
+        "rust-s1-send-sync-d",
+        "rust-s1-send-sync-e",
+        "rust-s1-send-sync-f",
+        "rust-s1-send-sync-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "4\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A Cell is shared by two scoped threads. What happens when this is built?",
+          "code": "use std::cell::Cell;\nuse std::thread;\n\nfn main() {\n    let c = Cell::new(0);\n    thread::scope(|s| {\n        s.spawn(|| c.set(1));\n        s.spawn(|| c.set(2));\n    });\n}",
+          "choices": [
+            "It builds and c ends as 2",
+            "It builds and c ends as 1 or 2",
+            "rustc rejects it: Cell cannot be shared between threads (E0277)",
+            "It panics"
+          ],
+          "correct": 2,
+          "reveal": "A `Cell` changes through `&self` with no locking, so two threads setting it at once would be a data race. The compiler stops it: `Cell<i32>` is not `Sync` (not safe to share by reference between threads), so the spawn is rejected with E0277. Safe Rust cannot data-race: it is enforced by the traits Send and Sync."
+        },
+        {
+          "kind": "explain",
+          "title": "Send and Sync: two marker traits",
+          "text": "`Send` means a value may be moved to another thread; `Sync` means a shared reference to it may be used from several threads (`T: Sync` is the same as `&T: Send`). They are auto traits: a type has them when all its fields do, and unsafe code can opt in or out. `thread::spawn` requires its closure to be `Send`, so a captured `Rc` (not Send) is rejected. You never write these traits; you read the error when a type lacks one.",
+          "code": "fn is_send<T: Send>() {}\nfn is_sync<T: Sync>() {}\n\nfn main() {\n    is_send::<String>();\n    is_sync::<String>();\n    is_send::<std::cell::RefCell<i32>>();\n    is_sync::<std::sync::Mutex<i32>>();\n    is_send::<std::sync::Arc<std::sync::Mutex<i32>>>();\n    println!(\"all four hold\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "all four hold\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Which types are which",
+          "text": "Plain data (numbers, String, Vec of such) is both. `Rc<T>` is neither: its counter is not atomic. `Cell<T>` and `RefCell<T>` are Send but not Sync: you may move one to another thread, but not share it. `Mutex<T>` is Sync (when T is Send): the lock makes sharing safe. `Arc<T>` is Send and Sync when T is both, so `Arc<Mutex<T>>` and `Arc<RwLock<T>>` are the shapes for shared mutable state. Raw pointers are neither, which is why unsafe code must vouch for itself.",
+          "code": "use std::rc::Rc;\n\nfn is_send<T: Send>() {}\n\nfn main() {\n    is_send::<Rc<i32>>();\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 6,
+                "col": 15,
+                "severity": "error",
+                "message": "`Rc<i32>` cannot be sent between threads safely",
+                "code": "E0277"
+              }
+            ],
+            "compiler": "error[E0277]: `Rc<i32>` cannot be sent between threads safely\n --> main.rs:6:15\n  |\n6 |     is_send::<Rc<i32>>();\n  |               ^^^^^^^ `Rc<i32>` cannot be sent between threads safely\n  |\n  = help: the trait `Send` is not implemented for `Rc<i32>`\nnote: required by a bound in `is_send`\n --> main.rs:3:15\n  |\n3 | fn is_send<T: Send>() {}\n  |               ^^^^ required by this bound in `is_send`\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0277`.\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Atomics and memory ordering",
+          "text": "An atomic integer (`AtomicUsize`, `AtomicBool`...) can be changed through `&self` from many threads without a lock: `fetch_add`, `load`, `store`, `swap`, `compare_exchange`. Each takes an `Ordering`. `Relaxed` guarantees only that this one operation is indivisible. `Release` on a store and `Acquire` on a load that sees it make a \"happens-before\" link: everything the writer did before the store is visible to the reader after the load. `SeqCst` is the strongest and simplest, and the safe default.",
+          "code": "use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};\nuse std::sync::Arc;\nuse std::thread;\n\nfn main() {\n    let data = Arc::new(AtomicUsize::new(0));\n    let ready = Arc::new(AtomicBool::new(false));\n    let (d, r) = (Arc::clone(&data), Arc::clone(&ready));\n    let h = thread::spawn(move || {\n        d.store(42, Ordering::Relaxed);\n        r.store(true, Ordering::Release);\n    });\n    while !ready.load(Ordering::Acquire) { std::hint::spin_loop(); }\n    println!(\"{}\", data.load(Ordering::Relaxed));\n    h.join().unwrap();\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "42\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `is_send::<String>()` and `is_sync::<Arc<RwLock<i32>>>()` are compile-time assertions: they build only because the types qualify. Four threads each add 1 to the shared AtomicUsize with `fetch_add`, with no lock. The joins make sure they have all finished, and the final `load` reads 4. Relaxed is enough for a counter because no other data depends on the order.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "4\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "The traits follow the types, so an `Arc` does not rescue a type that is not Sync. `Arc<RefCell<i32>>` can be cloned but the inside is not thread-safe: the closure that captures it is not Send, because `Arc<T>` is only Send when T is Sync. rustc rejects it with E0277, \"`RefCell<i32>` cannot be shared between threads safely\". Use `Arc<Mutex<i32>>`.",
+          "code": "use std::cell::RefCell;\nuse std::sync::Arc;\nuse std::thread;\n\nfn main() {\n    let shared = Arc::new(RefCell::new(0));\n    let s2 = Arc::clone(&shared);\n    thread::spawn(move || { *s2.borrow_mut() += 1; }).join().unwrap();\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 8,
+                "col": 19,
+                "severity": "error",
+                "message": "`RefCell<i32>` cannot be shared between threads safely",
+                "code": "E0277"
+              }
+            ],
+            "compiler": "error[E0277]: `RefCell<i32>` cannot be shared between threads safely\n   --> main.rs:8:19\n    |\n  8 |     thread::spawn(move || { *s2.borrow_mut() += 1; }).join().unwrap();\n    |     ------------- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `RefCell<i32>` cannot be shared between threads safely\n    |     |\n    |     required by a bound introduced by this call\n    |\n    = help: the trait `Sync` is not implemented for `RefCell<i32>`\n    = note: if you want to do aliasing and mutation between multiple threads, use `std::sync::RwLock` instead\n    = note: required for `Arc<RefCell<i32>>` to implement `Send`\nnote: required because it's used within this closure\n   --> main.rs:8:19\n    |\n  8 |     thread::spawn(move || { *s2.borrow_mut() += 1; }).join().unwrap();\n    |                   ^^^^^^^\nnote: required by a bound in `spawn`\n   --> /rustc/library/std/src/thread/functions.rs:128:8\n    |\n125 | pub fn spawn<F, T>(f: F) -> JoinHandle<T>\n    |        ----- required by a bound in this function\n...\n128 |     F: Send + 'static,\n    |        ^^^^ required by this bound in `spawn`\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0277`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Send: may move to another thread. Sync: &T may be shared between threads. Both are automatic; Rc has neither, RefCell and Cell are Send only, Mutex<T> is Sync.",
+            "Data races are impossible in safe Rust because the compiler checks these traits at spawn and scope (E0277 names the type that lacks one).",
+            "Atomics change through &self with an Ordering: Relaxed for an isolated counter, Release/Acquire to publish data, SeqCst when unsure.",
+            "Arc<Mutex<T>> or Arc<RwLock<T>> is the shape for shared mutable state."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Extensible concurrency with Send and Sync",
+          "url": "https://doc.rust-lang.org/book/ch16-04-extensible-concurrency-sync-and-send.html"
+        },
+        {
+          "title": "std: std::sync::atomic",
+          "url": "https://doc.rust-lang.org/std/sync/atomic/index.html"
+        },
+        {
+          "title": "std: Send and Sync",
+          "url": "https://doc.rust-lang.org/std/marker/trait.Send.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-async",
+      "conceptId": "rust-async",
+      "mentalModel": "A Future is a lazy state machine: poll returns Ready(value) or Pending, and an async fn returns a future without running its body. .await polls the inner future and yields to the caller when it is pending; it is allowed only inside async code (E0728), and a future you forget to await never runs (unused_must_use). The standard library defines Future, Context and Waker but no executor: a tiny block_on works from std (Waker::noop, 1.85), real programs use tokio or async-std. Do not block inside async code; futures moved across threads must be Send.",
+      "snippet": "use std::future::Future;\nuse std::pin::pin;\nuse std::task::{Context, Poll, Waker};\nasync fn add(a: u32, b: u32) -> u32 { a + b }\nasync fn run() -> u32 {\n    let x = add(1, 2).await;\n    add(x, 10).await\n}\nfn block_on<F: Future>(f: F) -> F::Output {\n    let mut f = pin!(f);\n    let mut cx = Context::from_waker(Waker::noop());\n    loop { if let Poll::Ready(v) = f.as_mut().poll(&mut cx) { return v; } }\n}\nfn main() {\n    println!(\"{}\", block_on(run()));\n}",
+      "gotcha": "await is only allowed in async functions and blocks (E0728).",
+      "questionIds": [
+        "rust-s1-async-a",
+        "rust-s1-async-b",
+        "rust-s1-async-c",
+        "rust-s1-async-d",
+        "rust-s1-async-e",
+        "rust-s1-async-f",
+        "rust-s1-async-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "13\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. An `async` block is created and never waited for. What does this program show?",
+          "code": "fn main() {\n    let _later = async {\n        println!(\"hello\");\n    };\n    println!(\"created\");\n}",
+          "choices": [
+            "hello, then created",
+            "created only",
+            "created, then hello",
+            "rustc rejects it"
+          ],
+          "correct": 1,
+          "reveal": "A future is lazy: creating one runs none of its code. It is a value describing work, and the work happens only when something polls it (which `.await` or an executor does). Nothing polls `_later`, so \"hello\" is never printed."
+        },
+        {
+          "kind": "explain",
+          "title": "A Future is a state machine that does nothing until polled",
+          "text": "A `Future` is a value with one method, `poll`, that either returns `Poll::Ready(value)` or `Poll::Pending`: \"not yet, ask again\". An `async fn` returns a future without running its body; the compiler turns the body into a state machine that remembers where it stopped. `.await` inside another async block polls the inner future and, if it is pending, gives control back up. So async code is cooperative: it hands over at each `.await`.",
+          "code": "use std::future::Future;\nuse std::pin::pin;\nuse std::task::{Context, Poll, Waker};\nasync fn add(a: u32, b: u32) -> u32 { a + b }\nasync fn run() -> u32 {\n    let x = add(1, 2).await;\n    add(x, 10).await\n}\nfn block_on<F: Future>(f: F) -> F::Output {\n    let mut f = pin!(f);\n    let mut cx = Context::from_waker(Waker::noop());\n    loop { if let Poll::Ready(v) = f.as_mut().poll(&mut cx) { return v; } }\n}\nfn main() {\n    println!(\"{}\", block_on(run()));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "13\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Polling, Wakers and block_on",
+          "text": "Something must call `poll` in a loop: an executor. The standard library has none; it only defines `Future`, `Context` and `Waker`. When a future cannot finish it returns Pending after arranging for the waker in its `Context` to be called when it can progress, so the executor knows when to poll again. This hand-written future needs three polls (it asks to be woken twice); the loop is a minimal `block_on`. (`Waker::noop` is Rust 1.85; `pin!` fixes the future in place.)",
+          "code": "use std::{future::Future, pin::{pin, Pin}, task::{Context, Poll, Waker}};\nstruct Twice(u8);\nimpl Future for Twice {\n    type Output = u8;\n    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<u8> {\n        if self.0 == 0 { return Poll::Ready(7); }\n        self.0 -= 1;\n        cx.waker().wake_by_ref();\n        Poll::Pending\n    }\n}\nfn main() {\n    let mut f = pin!(Twice(2));\n    let mut cx = Context::from_waker(Waker::noop());\n    let mut polls = 0;\n    let out = loop { polls += 1; if let Poll::Ready(v) = f.as_mut().poll(&mut cx) { break v; } };\n    println!(\"{out} after {polls} polls\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "7 after 3 polls\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "An un-awaited future is a bug",
+          "text": "Because futures are lazy, calling an async function and forgetting `.await` does nothing, and rustc warns with `unused_must_use`, \"unused implementer of `Future` that must be used\". The program compiles and runs, and the work never happens. The same warning protects you from forgetting to poll any future.",
+          "code": "async fn work() -> u32 { 1 }\n\nfn main() {\n    work();\n    println!(\"done\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "done\n",
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 5,
+                "severity": "warning",
+                "message": "unused implementer of `Future` that must be used"
+              }
+            ],
+            "compiler": "warning: unused implementer of `Future` that must be used\n --> main.rs:4:5\n  |\n4 |     work();\n  |     ^^^^^^\n  |\n  = note: futures do nothing unless you `.await` or poll them\n  = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default\n\nwarning: 1 warning emitted\n\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Runtimes, blocking, Send (reading)",
+          "text": "Reading material, as the course builds offline. Real programs use a runtime crate such as tokio or async-std: it provides an executor, timers, and async versions of files and sockets (std deliberately has none, so you can choose). Never call something that blocks the thread (a long computation, `std::thread::sleep`, a blocking read) inside async code: it freezes every other task on that thread. A future that is moved between threads by a multi-threaded runtime must be `Send`, so it cannot hold an `Rc` or a `MutexGuard` across an `.await`. Async closures (`async |x| ...`) are stable since Rust 1.85; `Pin` is the type that promises a future will not move in memory while polled."
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `run()` returns a future without running; `block_on` pins it and polls it. Inside, `add(1, 2).await` polls the inner future, which finishes at once with 3, so x is 3; the second await gives 3 + 10 = 13. Nothing here ever returns Pending, so one poll finishes everything and `block_on` returns 13.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "13\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "The word `await` is only allowed inside an `async` function or block, because only those can hand control back at the await point. `one` is a plain function, so `two().await` is rejected with E0728, \"`await` is only allowed inside `async` functions and blocks\". Make `one` async (and await it in turn), or block on the future from sync code with an executor.",
+          "code": "async fn two() -> u32 { 2 }\n\nfn one() -> u32 {\n    two().await + 1\n}\n\nfn main() {\n    println!(\"{}\", one());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 11,
+                "severity": "error",
+                "message": "`await` is only allowed inside `async` functions and blocks",
+                "code": "E0728"
+              }
+            ],
+            "compiler": "error[E0728]: `await` is only allowed inside `async` functions and blocks\n --> main.rs:4:11\n  |\n3 | fn one() -> u32 {\n  | --------------- this is not `async`\n4 |     two().await + 1\n  |           ^^^^^ only allowed inside `async` functions and blocks\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0728`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A Future is a lazy state machine: poll gives Ready(value) or Pending; an async fn returns one without running its body.",
+            ".await polls the inner future and yields when it is pending; it is allowed only inside async code (E0728), and a future you forget to await never runs (unused_must_use).",
+            "Std defines Future, Context and Waker but no executor: a tiny block_on works from std, real programs use tokio or async-std.",
+            "Do not block inside async code; futures moved across threads must be Send."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Fundamentals of async programming",
+          "url": "https://doc.rust-lang.org/book/ch17-00-async-await.html"
+        },
+        {
+          "title": "The Async Book",
+          "url": "https://rust-lang.github.io/async-book/"
+        },
+        {
+          "title": "std: Future",
+          "url": "https://doc.rust-lang.org/std/future/trait.Future.html"
+        },
+        {
+          "title": "Error index: E0728 (await outside async)",
+          "url": "https://doc.rust-lang.org/error_codes/E0728.html"
         }
       ]
     }
@@ -10634,6 +11192,577 @@
         "An expectation that does not fire is a warning of its own."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "rust-s1-threads-a",
+      "conceptIds": [
+        "rust-threads"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Each thread returns a value, and join hands it back. What does this program show?\n```rust\nuse std::thread;\nfn main() {\n    let a = thread::spawn(|| 2 + 3);\n    let b = thread::spawn(|| 10 * 2);\n    println!(\"{} {}\", a.join().unwrap(), b.join().unwrap());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "join returns what the closure returned.",
+        "The values are printed in the order of the joins."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "5 20\n"
+    },
+    {
+      "id": "rust-s1-threads-b",
+      "conceptIds": [
+        "rust-threads"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0373). On which line does it report the closure that may outlive main?\n```rust\nuse std::thread;\n\nfn main() {\n    let name = String::from(\"Ada\");\n    let h = thread::spawn(|| println!(\"hello {name}\"));\n    h.join().unwrap();\n}\n```",
+      "choices": [
+        "Line 4, where name is made",
+        "Line 6, the join",
+        "Line 5, the spawn",
+        "Line 1, the use"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Which line contains the closure given to spawn?",
+        "The closure borrows name from main."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-threads-c",
+      "conceptIds": [
+        "rust-threads"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The thread panics. What does join() give back: Ok or Err? (Answer with the variant name.)\n```rust\nuse std::thread;\n\nfn main() {\n    let r = thread::spawn(|| { panic!(\"x\"); }).join();\n    println!(\"{}\", if r.is_err() { \"Err\" } else { \"Ok\" });\n}\n```",
+      "answerKey": {
+        "accept": [
+          "Err"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "A panic ends the thread without a value.",
+        "The variant that means failure."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-threads-d",
+      "conceptIds": [
+        "rust-threads"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A scoped thread may borrow a local. What does this program show?\n```rust\nuse std::thread;\nfn main() {\n    let v = vec![1, 2, 3];\n    let total = thread::scope(|s| {\n        let h = s.spawn(|| v.iter().sum::<i32>());\n        h.join().unwrap()\n    });\n    println!(\"{total} {}\", v.len());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The scoped thread reads v without taking it.",
+        "v is still usable afterwards."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "6 3\n"
+    },
+    {
+      "id": "rust-s1-threads-e",
+      "conceptIds": [
+        "rust-threads"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0373). Which one line should change so that it shows hello Ada?\n```rust\nuse std::thread;\n\nfn main() {\n    let name = String::from(\"Ada\");\n    let h = thread::spawn(|| println!(\"hello {name}\"));\n    h.join().unwrap();\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "The thread may run for longer than main.",
+        "The closure has to own name."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-threads-f",
+      "conceptIds": [
+        "rust-threads"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the function that starts a thread.\n```rust\nuse std::thread;\nfn main() {\n    let h = thread::___(move || 6 * 7);\n    println!(\"{}\", h.join().unwrap());\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "spawn"
+          ]
+        ]
+      },
+      "hints": [
+        "It is also the name of an egg-laying act.",
+        "The word means to start something running."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-threads-g",
+      "conceptIds": [
+        "rust-threads"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Each snippet is in fn main with `use std::thread;` and `let s = String::from(\"a\");`. Which compile?",
+      "choices": [
+        "thread::spawn(move || println!(\"{s}\")).join().unwrap();",
+        "thread::spawn(|| println!(\"{s}\")).join().unwrap();",
+        "thread::spawn(move || println!(\"{s}\")).join().unwrap(); println!(\"{s}\");",
+        "thread::scope(|sc| { sc.spawn(|| println!(\"{s}\")); }); println!(\"{s}\");",
+        "let n = 5; thread::spawn(|| println!(\"{n}\")).join().unwrap();"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [
+        "A closure given to spawn must own what it uses.",
+        "A scope joins before it returns, so borrowing is allowed."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-sync-a",
+      "conceptIds": [
+        "rust-sync"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "An Arc clone is moved into the thread. What does this program show?\n```rust\nuse std::sync::Arc;\nuse std::thread;\n\nfn main() {\n    let a = Arc::new(5);\n    let b = Arc::clone(&a);\n    let h = thread::spawn(move || *b + 1);\n    println!(\"{} {}\", h.join().unwrap(), Arc::strong_count(&a));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The thread adds one to the shared 5.",
+        "When the thread has finished, its clone is gone."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "6 1\n"
+    },
+    {
+      "id": "rust-s1-sync-b",
+      "conceptIds": [
+        "rust-sync"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0277). On which line does it report the Rc that cannot be sent?\n```rust\nuse std::rc::Rc;\nuse std::thread;\n\nfn main() {\n    let shared = Rc::new(String::from(\"data\"));\n    let s2 = Rc::clone(&shared);\n    thread::spawn(move || println!(\"{s2}\")).join().unwrap();\n    println!(\"{shared}\");\n}\n```",
+      "choices": [
+        "Line 5, where the Rc is made",
+        "Line 6, where it is cloned",
+        "Line 8, the last println!",
+        "Line 7, the spawn"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Where does the Rc cross into another thread?",
+        "The closure captures s2 by move."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-sync-c",
+      "conceptIds": [
+        "rust-sync"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because an Rc is moved into a thread. Which error code does it report? (Answer like E0000.)\n```rust\nuse std::rc::Rc;\nuse std::thread;\n\nfn main() {\n    let shared = Rc::new(String::from(\"data\"));\n    let s2 = Rc::clone(&shared);\n    thread::spawn(move || println!(\"{s2}\")).join().unwrap();\n    println!(\"{shared}\");\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0277"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says Rc cannot be sent between threads safely.",
+        "It is the code for a trait bound that is not satisfied."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-sync-d",
+      "conceptIds": [
+        "rust-sync"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The receiver ends when every sender is gone. What does this program show?\n```rust\nuse std::sync::mpsc;\nuse std::thread;\n\nfn main() {\n    let (tx, rx) = mpsc::channel();\n    thread::spawn(move || {\n        for n in [3, 4, 5] { tx.send(n * 2).unwrap(); }\n    });\n    let total: i32 = rx.iter().sum();\n    println!(\"{total}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The thread sends 6, 8 and 10.",
+        "iter stops when the sender is dropped at the end of the thread."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "24\n"
+    },
+    {
+      "id": "rust-s1-sync-e",
+      "conceptIds": [
+        "rust-sync"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0382). Which one line should change so that it shows 3? (The replacement may hold two statements.)\n```rust\nuse std::sync::{Arc, Mutex};\nuse std::thread;\n\nfn main() {\n    let counter = Arc::new(Mutex::new(0));\n    let mut hs = vec![];\n    for _ in 0..3 {\n        hs.push(thread::spawn(move || { *counter.lock().unwrap() += 1; }));\n    }\n    for h in hs { h.join().unwrap(); }\n    println!(\"{}\", *counter.lock().unwrap());\n}\n```",
+      "answerKey": {
+        "lines": [
+          8
+        ]
+      },
+      "hints": [
+        "Each thread needs its own handle to the counter.",
+        "Make a clone before the move, inside the loop."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-sync-f",
+      "conceptIds": [
+        "rust-sync"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the method that waits for the lock and gives access to the value.\n```rust\n#![allow(unused_imports)]\nuse std::sync::{mpsc, Mutex};\nfn main() {\n    let m = Mutex::new(1);\n    *m.___().unwrap() += 1;\n    println!(\"{}\", m.lock().unwrap());\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "lock"
+          ]
+        ]
+      },
+      "hints": [
+        "The method name is also what you do to a door.",
+        "It is shorter than unlock."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-sync-g",
+      "conceptIds": [
+        "rust-sync"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Each snippet is in fn main with `use std::sync::{mpsc, Mutex};`. Which print 3?",
+      "choices": [
+        "let (tx, rx) = mpsc::channel(); tx.send(1).unwrap(); tx.send(2).unwrap(); println!(\"{}\", rx.recv().unwrap() + rx.recv().unwrap());",
+        "let (tx, rx) = mpsc::channel(); tx.send(3).unwrap(); println!(\"{}\", rx.recv().unwrap());",
+        "let m = Mutex::new(1); *m.lock().unwrap() += 1; println!(\"{}\", m.lock().unwrap());",
+        "let (tx, rx) = mpsc::channel(); tx.send(1).unwrap(); drop(tx); println!(\"{}\", rx.iter().count());",
+        "let m = Mutex::new(0); for _ in 0..3 { *m.lock().unwrap() += 1; } println!(\"{}\", m.lock().unwrap());"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          4
+        ]
+      },
+      "hints": [
+        "A channel hands values over in the order they were sent.",
+        "iter().count() counts the messages, not their sum."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-send-sync-a",
+      "conceptIds": [
+        "rust-send-sync"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "An atomic changes through a shared reference. What does this program show?\n```rust\nuse std::sync::atomic::{AtomicUsize, Ordering::SeqCst};\nfn main() {\n    let a = AtomicUsize::new(5);\n    a.fetch_add(3, SeqCst);\n    println!(\"{}\", a.load(SeqCst));\n    println!(\"{}\", a.swap(1, SeqCst));\n    println!(\"{}\", a.load(SeqCst));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "fetch_add changes the value in place.",
+        "swap returns the value it replaced."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "8\n8\n1\n"
+    },
+    {
+      "id": "rust-s1-send-sync-b",
+      "conceptIds": [
+        "rust-send-sync"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0277). On which line does it report that Rc is not Send?\n```rust\nuse std::rc::Rc;\n\nfn is_send<T: Send>(_t: &T) {}\n\nfn main() {\n    let r = Rc::new(1);\n    is_send(&r);\n}\n```",
+      "choices": [
+        "Line 3, the function",
+        "Line 6, where the Rc is made",
+        "Line 7, the call",
+        "Line 1, the use"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Where is the Rc given to something that needs Send?",
+        "The call is where the bound is checked."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-send-sync-c",
+      "conceptIds": [
+        "rust-send-sync"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because a Cell is shared between threads. Which error code does it report? (Answer like E0000.)\n```rust\nuse std::cell::Cell;\nuse std::sync::Arc;\nuse std::thread;\n\nfn main() {\n    let c = Arc::new(Cell::new(1));\n    let c2 = Arc::clone(&c);\n    thread::spawn(move || c2.set(2)).join().unwrap();\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0277"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says Cell cannot be shared between threads safely.",
+        "The same code as for Rc."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-send-sync-d",
+      "conceptIds": [
+        "rust-send-sync"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "compare_exchange changes the value only if it is what you expect. What does this program show?\n```rust\nuse std::sync::atomic::{AtomicUsize, Ordering::SeqCst};\nfn main() {\n    let a = AtomicUsize::new(1);\n    let first = a.compare_exchange(1, 5, SeqCst, SeqCst);\n    let second = a.compare_exchange(1, 9, SeqCst, SeqCst);\n    println!(\"{:?} {:?} {}\", first, second, a.load(SeqCst));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The first call finds 1 and stores 5.",
+        "The second call expects 1 but finds something else."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "Ok(1) Err(5) 5\n"
+    },
+    {
+      "id": "rust-s1-send-sync-e",
+      "conceptIds": [
+        "rust-send-sync"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0277). Which one line should change so that it shows 5?\n```rust\nuse std::thread;\n\nfn main() {\n    let r = std::rc::Rc::new(5);\n    let h = thread::spawn(move || println!(\"{}\", r));\n    h.join().unwrap();\n}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "The thread needs a pointer that is safe to send.",
+        "The thread-safe counted pointer is Arc."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-send-sync-f",
+      "conceptIds": [
+        "rust-send-sync"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the atomic method that adds to the value and returns the old one.\n```rust\nuse std::sync::atomic::{AtomicUsize, Ordering::SeqCst};\nfn main() {\n    let a = AtomicUsize::new(10);\n    let old = a.___(5, SeqCst);\n    println!(\"{} {}\", old, a.load(SeqCst));\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "fetch_add"
+          ]
+        ]
+      },
+      "hints": [
+        "It starts with the word fetch.",
+        "The operation is addition."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-send-sync-g",
+      "conceptIds": [
+        "rust-send-sync"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these types are Send, so that a value can be moved to another thread?",
+      "choices": [
+        "i32",
+        "Rc<i32>",
+        "Arc<Mutex<i32>>",
+        "RefCell<i32>",
+        "*const i32"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Rc counts its owners without atomics.",
+        "RefCell can be moved, but not shared."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-async-a",
+      "conceptIds": [
+        "rust-async"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "block_on polls a future until it is ready. What does this program show?\n```rust\nuse std::{future::Future, pin::pin, task::{Context, Poll, Waker}};\nfn block_on<F: Future>(f: F) -> F::Output {\n    let mut f = pin!(f);\n    let mut cx = Context::from_waker(Waker::noop());\n    loop { if let Poll::Ready(v) = f.as_mut().poll(&mut cx) { return v; } }\n}\nasync fn square(n: u32) -> u32 { n * n }\nasync fn both() -> u32 { square(3).await + square(4).await }\nfn main() { println!(\"{}\", block_on(both())); }\n```",
+      "answerKey": null,
+      "hints": [
+        "Each await gives the value of the inner future.",
+        "Add the two squares."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "25\n"
+    },
+    {
+      "id": "rust-s1-async-b",
+      "conceptIds": [
+        "rust-async"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0728). On which line does it report the await?\n```rust\nuse std::{future::Future, pin::pin, task::{Context, Poll, Waker}};\nfn block_on<F: Future>(f: F) -> F::Output {\n    let mut f = pin!(f);\n    let mut cx = Context::from_waker(Waker::noop());\n    loop { if let Poll::Ready(v) = f.as_mut().poll(&mut cx) { return v; } }\n}\nasync fn one() -> u32 { 1 }\nfn two() -> u32 { one().await + 1 }\nfn main() { println!(\"{}\", block_on(two())); }\n```",
+      "choices": [
+        "Line 7, the async fn",
+        "Line 8, the plain fn",
+        "Line 9, main",
+        "Line 1, the use"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Which function is not async?",
+        "await is used inside it."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-async-c",
+      "conceptIds": [
+        "rust-async"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because await is used in a plain function. Which error code does it report? (Answer like E0000.)\n```rust\nuse std::{future::Future, pin::pin, task::{Context, Poll, Waker}};\nfn block_on<F: Future>(f: F) -> F::Output {\n    let mut f = pin!(f);\n    let mut cx = Context::from_waker(Waker::noop());\n    loop { if let Poll::Ready(v) = f.as_mut().poll(&mut cx) { return v; } }\n}\nasync fn one() -> u32 { 1 }\nfn two() -> u32 { one().await + 2 }\nfn main() { println!(\"{}\", block_on(two())); }\n```",
+      "answerKey": {
+        "accept": [
+          "E0728"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says await is only allowed inside async functions and blocks.",
+        "It is not E0277."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-async-d",
+      "conceptIds": [
+        "rust-async"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A future that asks to be polled again costs polls. What does this program show?\n```rust\nuse std::{future::Future, pin::{pin, Pin}, task::{Context, Poll, Waker}};\nstruct Wait(u8);\nimpl Future for Wait {\n    type Output = u8;\n    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<u8> {\n        if self.0 == 0 { return Poll::Ready(9); }\n        self.0 -= 1;\n        cx.waker().wake_by_ref();\n        Poll::Pending\n    }\n}\nfn main() {\n    let mut f = pin!(Wait(4));\n    let mut cx = Context::from_waker(Waker::noop());\n    let mut polls = 0;\n    let out = loop { polls += 1; if let Poll::Ready(v) = f.as_mut().poll(&mut cx) { break v; } };\n    println!(\"{out} after {polls} polls\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Each Pending counts down once.",
+        "The poll that finds zero is the last one."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "9 after 5 polls\n"
+    },
+    {
+      "id": "rust-s1-async-e",
+      "conceptIds": [
+        "rust-async"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0728). Which one line should change so that it shows 2?\n```rust\nuse std::{future::Future, pin::pin, task::{Context, Poll, Waker}};\nfn block_on<F: Future>(f: F) -> F::Output {\n    let mut f = pin!(f);\n    let mut cx = Context::from_waker(Waker::noop());\n    loop { if let Poll::Ready(v) = f.as_mut().poll(&mut cx) { return v; } }\n}\nasync fn one() -> u32 { 1 }\nfn two() -> u32 { one().await + 1 }\nfn main() { println!(\"{}\", block_on(two())); }\n```",
+      "answerKey": {
+        "lines": [
+          8
+        ]
+      },
+      "hints": [
+        "await needs an async context.",
+        "Add one keyword before fn."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-async-f",
+      "conceptIds": [
+        "rust-async"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that the program waits for the inner future and shows 5.\n```rust\nuse std::{future::Future, pin::pin, task::{Context, Poll, Waker}};\nfn block_on<F: Future>(f: F) -> F::Output {\n    let mut f = pin!(f);\n    let mut cx = Context::from_waker(Waker::noop());\n    loop { if let Poll::Ready(v) = f.as_mut().poll(&mut cx) { return v; } }\n}\nasync fn five() -> u32 { 5 }\nasync fn run() -> u32 { five().___ }\nfn main() { println!(\"{}\", block_on(run())); }\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "await"
+          ]
+        ]
+      },
+      "hints": [
+        "It is the keyword the lesson wrote after each inner call.",
+        "It follows a dot."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-async-g",
+      "conceptIds": [
+        "rust-async"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Each snippet is in fn main, with the lesson's block_on and `async fn say() { println!(\"hello\"); }` defined. Which print hello?",
+      "choices": [
+        "let f = async { println!(\"hello\"); }; block_on(f);",
+        "let _f = async { println!(\"hello\"); };",
+        "block_on(async { println!(\"hello\"); });",
+        "let _x = say();",
+        "block_on(say());"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "Creating a future does not run it.",
+        "Only polling runs the body."
+      ],
+      "difficulty": 3
     }
   ],
   "issues": [],
@@ -10680,6 +11809,12 @@
       "n": 6,
       "title": "Real programs",
       "blurb": "Modules, crates and Cargo; testing; and reading compiler errors and Clippy as a skill."
+    },
+    {
+      "stage": 1,
+      "n": 7,
+      "title": "Concurrency and async",
+      "blurb": "Threads, channels, Mutex and Arc, Send and Sync, atomics, and async/await from first principles."
     }
   ],
   "primer": {

@@ -13,6 +13,7 @@ export const chapters = [
   { n: 4, title: 'Closures and iterators', blurb: 'Functions as values: closures and their capture, the Iterator trait, adapters, and idiomatic pipelines.' },
   { n: 5, title: 'Memory and smart pointers', blurb: 'Box, Rc and Weak, interior mutability (Cell, RefCell, OnceCell), Drop and RAII.' },
   { n: 6, title: 'Real programs', blurb: 'Modules, crates and Cargo; testing; and reading compiler errors and Clippy as a skill.' },
+  { n: 7, title: 'Concurrency and async', blurb: 'Threads, channels, Mutex and Arc, Send and Sync, atomics, and async/await from first principles.' },
 ];
 export const concepts = [
   { id: 'rust-hello', chapter: 0, new: true, title: 'Programs, compiling and println!', prerequisites: [] },
@@ -52,4 +53,8 @@ export const concepts = [
   { id: 'rust-modules-cargo', chapter: 6, new: true, title: 'Modules, crates and Cargo', prerequisites: ['rust-traits'], buildsOn: ['rust-structs'] },
   { id: 'rust-testing', chapter: 6, new: true, title: 'Testing', prerequisites: ['rust-modules-cargo', 'rust-result'] },
   { id: 'rust-compiler-errors', chapter: 6, new: true, title: 'Reading compiler errors and Clippy', prerequisites: ['rust-testing'], buildsOn: ['rust-lifetimes', 'rust-traits'] },
+  { id: 'rust-threads', chapter: 7, new: true, title: 'Threads', prerequisites: ['rust-closures'], buildsOn: ['rust-box-rc'] },
+  { id: 'rust-sync', chapter: 7, new: true, title: 'Shared state and channels', prerequisites: ['rust-threads'] },
+  { id: 'rust-send-sync', chapter: 7, new: true, title: 'Send, Sync and atomics', prerequisites: ['rust-sync'] },
+  { id: 'rust-async', chapter: 7, new: true, title: 'Async and await', prerequisites: ['rust-send-sync'], buildsOn: ['rust-assoc-types'] },
 ];
