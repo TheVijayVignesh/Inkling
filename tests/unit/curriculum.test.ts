@@ -9,7 +9,7 @@ import { computeProgress, stageOverview, type AttemptInput } from '../../src/lib
 import { gradeAnswer } from '../../src/lib/grading/graders';
 import { BOSS_ART } from '../../src/lib/boss/art';
 import { enclosingSymbols } from '../../src/lib/ide/symbols';
-import { LANGUAGES, hasRuntime, isNative, type ContentPack, type Language, type Question, type Repo } from '../../src/lib/types';
+import { LANGUAGES, hasRuntime, isListed, isNative, type ContentPack, type Language, type Question, type Repo } from '../../src/lib/types';
 
 const read = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
 const T0 = Date.UTC(2026, 9, 1, 9);
@@ -28,9 +28,12 @@ const SHAPE: Partial<Record<Language, { counts: number[]; stages: number[]; s3: 
 };
 
 const PUBLISHED = LANGUAGES.filter((l) => existsSync(`public/content/${l}/pack.json`));
+/** A published track that is not listed yet is still being written (Rust, 2026-11): it has no primer, stages or bosses yet. */
+const inProgress = (l: Language) => !isListed(l);
 
-it('all six tracks are published, each from its staging pack', () => {
-  expect(PUBLISHED).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py']);
+it('all six listed tracks are published, each from its staging pack; Rust is published while it is written', () => {
+  expect(PUBLISHED.filter(isListed)).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py']);
+  expect(PUBLISHED.filter(inProgress)).toEqual(['rust']);
   expect(PUBLISHED.every((l) => existsSync(`content/${l}/pack.json`))).toBe(true);
 });
 
@@ -64,7 +67,7 @@ describe.each(PUBLISHED)('published %s curriculum', (track) => {
     expect(pack.repoIds.every((r) => r.startsWith(`${track}-`))).toBe(true);
   });
 
-  it('has a primer (reading pages, then unscored self-checks, then a recap) and, for Svelte, JavaScript chapters to do first', () => {
+  it.skipIf(inProgress(track))('has a primer (reading pages, then unscored self-checks, then a recap) and, for Svelte, JavaScript chapters to do first', () => {
     // C and C++ may lack a primer (Chapter 0 carries the beginner); Python has one like js, svelte and sql.
     if (!pack.primer) return void expect(isNative(track), 'only a native pack may lack a primer').toBe(true);
     if (track === 'py') expect(pack.primer.id).toBe('py-primer');
@@ -167,7 +170,7 @@ describe.each(PUBLISHED)('published %s curriculum', (track) => {
     }
   });
 
-  it('opens the stages in order as each one is mastered, and the bosses after Stage 3', () => {
+  it.skipIf(inProgress(track))('opens the stages in order as each one is mastered, and the bosses after Stage 3', () => {
     const atts: AttemptInput[] = [];
     const upTo = (stage: number) => pack.questions.filter((q) => q.stage <= stage && q.type !== 'free_text').forEach((q) => atts.push(att(q, atts.length)));
     const unlocked = () => computeProgress(pack, atts, [], T0 + 86_400_000).stages.map((s) => s.unlocked);

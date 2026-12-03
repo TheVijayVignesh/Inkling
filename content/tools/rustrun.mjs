@@ -14,9 +14,12 @@
 //   files        a single-file program with modules (`main.rs` + `shapes.rs` for `mod shapes;`): compiled by rustc directly; or a
 //                Cargo project (any file named `Cargo.toml` at the top): built by cargo, offline, no registry (path dependencies
 //                inside the files work; anything from crates.io does not exist here and fails the build)
-//   mode 'test'  rustc --test / cargo test: the test harness runs with --test-threads=1 (deterministic order)
+//   mode 'test'  rustc --test / cargo test: the test harness runs with --test-threads=1 (deterministic order); for cargo, stdout is
+//                the terminal transcript (cargo's `Running …` lines and the harness output, in order)
 //   profile      'debug' (default: overflow checks and debug assertions on, as `cargo run`) or 'release' (-C opt-level=3, as `cargo run --release`)
 //   lints        'clippy': compiled by clippy-driver (rustc plus Clippy's default lints), for lessons about Clippy
+//   bin / example   cargo only: which binary runs (`--bin name`, needed when a crate has several), or run `examples/<name>.rs`
+//                (`--example name`: how a boss's own Inkling driver runs against an upstream library crate)
 // Result: { engine: 'rustc', toolchain, edition, stdout, stderr, exitCode (null: did not compile or did not end), compileErrors,
 //           warnings, diagnosticsText, timedOut, compileTimedOut, truncated?, panic?: { thread, message, file, line, col },
 //           ms: { compile, run }, cached }
@@ -45,7 +48,7 @@ export const LIMITS = {
 };
 export const DEFAULT_ENTRY = 'main.rs';
 /** Bump when the runner's behaviour or normalisation changes: it is part of the cache key. */
-const RUNNER_REV = 1;
+const RUNNER_REV = 2;
 
 function probeToolchain() {
   const rustc = process.env.INKLING_RUSTC || 'rustc';
@@ -68,7 +71,7 @@ const profileFor = (dir) =>
 const wrap = (dir, cmd, args) => (SANDBOX ? ['/usr/bin/sandbox-exec', ['-p', profileFor(dir), cmd, ...args]] : [cmd, args]);
 
 /** Runs a process with a deadline and an output cap. Never rejects. */
-function exec(cmd, args, { cwd, env, stdin = '', timeoutMs, capBytes = Infinity }) {
+function exec(cmd, args, { cwd, env, stdin = '', timeoutMs, capBytes = Infinity, merge = false }) {
   return new Promise((resolve) => {
     const t0 = performance.now();
     const [c, a] = wrap(cwd, cmd, args);
@@ -94,7 +97,7 @@ function exec(cmd, args, { cwd, env, stdin = '', timeoutMs, capBytes = Infinity 
         kill();
         return;
       }
-      if (which === 'out') stdout += chunk.toString('utf8');
+      if (which === 'out' || merge) stdout += chunk.toString('utf8');
       else stderr += chunk.toString('utf8');
     };
     child.stdout.on('data', take('out'));
@@ -135,7 +138,7 @@ export const formatDiagnostic = (d) => `${d.file ? `${d.file}:${d.line}${d.col ?
 export function normalizeText(text, dir) {
   let s = String(text ?? '').replace(/\r\n?/g, '\n');
   if (dir) {
-    for (const d of new Set([dir, dir.replace(/^\/private/, '')])) s = s.split(d + '/').join('').split(d).join('.');
+    for (const d of new Set([dir, dir.replace(/^\/private/, '')])) s = s.split(d + '/').join('').replace(new RegExp(d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w./-])', 'g'), '.');
   }
   return s
     .replace(/(thread '[^']*') \(\d+\) panicked/g, '$1 panicked')
@@ -166,13 +169,14 @@ export function jobOf(spec) {
   const profile = spec.profile ?? 'debug';
   if (!['debug', 'release'].includes(profile)) throw new Error(`rust check: profile ${profile} (debug | release)`);
   if (spec.lints !== undefined && spec.lints !== 'clippy') throw new Error(`rust check: lints ${spec.lints} (only 'clippy')`);
-  return { files, entry, cargo, mode, profile, lints: spec.lints ?? null, bin: spec.bin ?? null, stdin: spec.stdin ?? '', args: spec.args ?? [], runFiles: spec.runFiles ?? {} };
+  if ((spec.bin || spec.example) && !cargo) throw new Error('rust check: bin and example need a Cargo project (a Cargo.toml)');
+  return { files, entry, cargo, mode, profile, lints: spec.lints ?? null, bin: spec.bin ?? null, example: spec.example ?? null, timeoutMs: spec.timeoutMs ?? LIMITS.timeoutMs, stdin: spec.stdin ?? '', args: spec.args ?? [], runFiles: spec.runFiles ?? {} };
 }
 
 const cacheDir = join(tmpdir(), `inkling-rustrun-${userInfo().username}`);
 const keyOf = (job) =>
   createHash('sha256')
-    .update(JSON.stringify([toolchain.version, RUNNER_REV, job.cargo, job.entry, job.mode, job.profile, job.lints, job.bin, job.args, job.stdin, Object.entries(job.files).sort(), Object.entries(job.runFiles).sort()]))
+    .update(JSON.stringify([toolchain.version, RUNNER_REV, job.cargo, job.entry, job.mode, job.profile, job.lints, job.bin, job.example, job.args, job.stdin, Object.entries(job.files).sort(), Object.entries(job.runFiles).sort()]))
     .digest('hex');
 const cacheOn = (opts) => !opts.fresh && process.env.INKLING_RUST_CACHE !== '0';
 function cacheGet(key) {
@@ -259,6 +263,7 @@ async function compile(job, dir) {
   const args = [...sub, '--offline', '--message-format=json', '--quiet'];
   if (job.profile === 'release') args.push('--release');
   if (job.bin) args.push('--bin', job.bin);
+  if (job.example && job.mode !== 'test') args.push('--example', job.example);
   const cenv = { ...env, CARGO_TARGET_DIR: join(dir, 'target'), RUSTC: toolchain.rustc, ...(job.lints === 'clippy' ? { RUSTC_WORKSPACE_WRAPPER: toolchain.clippy } : {}) };
   const r = await exec(toolchain.cargo, args, { cwd: dir, env: cenv, timeoutMs: LIMITS.compileTimeoutMs });
   const c = collect(r.stdout, dir);
@@ -276,16 +281,17 @@ async function runBuilt(job, dir, built) {
   for (const [name, text] of Object.entries(job.runFiles)) writeTree(dir, { [name]: text });
   if (job.cargo && job.mode === 'test') {
     // `cargo test` itself (already built): unit tests, integration tests and doc-tests in cargo's own order, one thread each;
-    // its `Running …` / `Doc-tests …` lines stay on stderr, the build lines (`Compiling`, `Finished … in 0.03s`) are dropped.
+    // like a terminal, cargo's `Running …` / `Doc-tests …` lines (stderr) are merged into stdout in the order they came, and the
+    // build lines (`Compiling`, `Finished … in 0.03s`) are dropped.
     const cenv = { ...env, CARGO_TARGET_DIR: join(dir, 'target'), RUSTC: toolchain.rustc, RUSTDOC: join(toolchain.sysroot, 'bin', 'rustdoc') };
     const args = ['test', '--offline', ...(job.profile === 'release' ? ['--release'] : []), '--', '--test-threads=1', ...job.args];
-    const r = await exec(toolchain.cargo, args, { cwd: dir, env: cenv, timeoutMs: LIMITS.compileTimeoutMs, capBytes: LIMITS.maxOutputBytes });
-    return { ...r, stderr: r.stderr.split('\n').filter((l) => !/^\s*(Compiling|Finished|Blocking)\b/.test(l)).join('\n') };
+    const r = await exec(toolchain.cargo, args, { cwd: dir, env: cenv, timeoutMs: LIMITS.compileTimeoutMs, capBytes: LIMITS.maxOutputBytes, merge: true });
+    return { ...r, stdout: r.stdout.split('\n').filter((l) => !/^\s*(Compiling|Finished|Blocking)\b/.test(l)).join('\n'), stderr: '' };
   }
   let exes = built.executables;
   if (job.mode === 'test') exes = exes.filter((e) => e.test);
   else if (job.cargo) {
-    exes = exes.filter((e) => !e.test && e.kind.includes('bin'));
+    exes = exes.filter((e) => !e.test && e.kind.includes(job.example ? 'example' : 'bin') && (!job.example || e.name === job.example));
     if (exes.length > 1) return { stdout: '', stderr: `the crate has ${exes.length} binaries (${exes.map((e) => e.name).join(', ')}): say bin: '…'`, code: null, timedOut: false, truncated: false, ms: 0 };
   }
   if (!exes.length) return { stdout: '', stderr: job.cargo ? 'nothing to run: the crate has no binary target' : '', code: null, timedOut: false, truncated: false, ms: 0 };
@@ -296,7 +302,7 @@ async function runBuilt(job, dir, built) {
   const order = [...exes].sort((a, b) => Number(b.kind.includes('lib')) - Number(a.kind.includes('lib')) || String(a.name).localeCompare(String(b.name)));
   for (const e of order) {
     const args = job.mode === 'test' ? ['--test-threads=1', ...job.args] : job.args;
-    const r = await exec(e.path, args, { cwd: dir, env, stdin: job.stdin, timeoutMs: LIMITS.timeoutMs, capBytes: LIMITS.maxOutputBytes });
+    const r = await exec(e.path, args, { cwd: dir, env, stdin: job.stdin, timeoutMs: job.timeoutMs, capBytes: LIMITS.maxOutputBytes });
     stdout += r.stdout;
     stderr += r.stderr;
     ms += r.ms;

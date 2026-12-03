@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Build and verify boss sources. Usage: node content/tools/build-bosses.mjs <js|svelte|sql|c|cpp|py>
+// Build and verify boss sources. Usage: node content/tools/build-bosses.mjs <js|svelte|sql|c|cpp|py|rust>
 // INKLING_CONTENT_ROOT=<dir> builds from <dir>/<track>/ instead of content/<track>/ (the content vitest uses fixtures).
 //
 // c / cpp (E9): per boss, content/<track>/bosses/<issue id>/boss.json (replaces verification/verify.mjs):
@@ -20,6 +20,16 @@
 // The snapshot and the snapshot + referenceDiff run on Pyodide (pyrun.mjs, the learner's runtime): before must match `before`,
 // after must match `after`, the two must differ. The snapshot is trimmed to 32 files / 256 KB (the console's request caps).
 //
+// rust: per boss, content/rust/bosses/<issue id>/boss.json, the same with `runs` instead of `run`:
+//   { license, upstream,
+//     runs: [{ mode?: 'run' | 'test', example?, bin?, args?, stdin?, profile? }, …],   (content/tools/rustbuild.mjs) the first run
+//                                                                    shows the bug: an Inkling driver `examples/driver.rs` (mode run,
+//                                                                    example 'driver') or a regression test (mode test, args: [name])
+//     before: { stdout?, exit?, panic? }, after: { stdout?, exit? },   exit defaults to 0 (101 with panic); stdout exact when given
+//     allowWarnings?: true }                                         upstream code may warn (default true)
+// The snapshot (a Cargo project, path dependencies only: builds are offline) and the snapshot + referenceDiff are built and run with
+// the pinned native toolchain (rustrun.mjs): before must match `before`, after must match `after`, the two must differ. Every run
+// in `runs` made on the snapshot is written to repo.json as `recorded` (the console shows them: Rust does not run in the browser).
 // sql: a boss's console starts with the database its code runs against. content/sql/bosses/<issue id>/setup.mjs (optional)
 // exports { setup: [repo file paths run in order to build it], generate?({ files }) → { path: sql } }: `generate` writes
 // extra files into the repo's files/ (under inkling-setup/, headed as generated; never an upstream file), e.g. the schema
@@ -32,13 +42,15 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { jsSymbols } from './jsindex.mjs';
-import { TRACKS, isNative, isPython, usageTracks } from './tracks.mjs';
+import { TRACKS, isNative, isPython, isRust, usageTracks } from './tracks.mjs';
 import { buildContentIndex } from '../../scripts/content-index.mjs';
 import { stopC, toolchain } from './crun.mjs';
 import { stopPy, toolchain as pyToolchain } from './pyrun.mjs';
 import { check } from './verify.mjs';
 import { buildProblems, specWithBuild } from './nativebuild.mjs';
 import { runProblems, specWithRun } from './pybuild.mjs';
+import { runRust, stopRust, toolchain as rustToolchain } from './rustrun.mjs';
+import { recordedOf, runsOf, runsProblems, specWithRuns } from './rustbuild.mjs';
 import { isRestoreScript } from '../../src/lib/runner/sqlSplit.js';
 import { runSql, stopCluster } from './sqlrun.mjs';
 
@@ -55,6 +67,8 @@ const packPath = join(dir, 'pack.json');
 const pack = JSON.parse(readFileSync(packPath, 'utf8'));
 const native = isNative(track);
 const py = isPython(track);
+const rs = isRust(track);
+if (rs && !rustToolchain.ok) (console.error(`rust: ${rustToolchain.problem}`), process.exit(2));
 const problems = [];
 const fail = (at, message) => problems.push(`${at}: ${message}`);
 const safePath = (s) => typeof s === 'string' && s.length > 0 && !s.startsWith('/') && !s.split(/[\\/]/).includes('..');
@@ -84,7 +98,7 @@ const symbolsByRepo = new Map();
 const repoMetadata = new Map();
 const bossConfig = new Map(); // issue id -> boss.json (c / cpp)
 const KINDS = ['function', 'class', 'method', 'variable', 'component', 'table', 'view', 'cte', 'trigger', 'column', 'struct', 'enum', 'typedef', 'macro', 'namespace', 'template', 'trait'];
-if (native || py)
+if (native || py || rs)
   for (const issue of issues) {
     const p = join(dir, 'bosses', issue.id ?? '', 'boss.json');
     if (existsSync(p)) bossConfig.set(issue.id, readJson(p, issue.id));
@@ -139,13 +153,13 @@ for (const id of repoIds) {
       else (symbols.push(s), hand.push(s));
     }
   }
-  if (native || py) {
-    // The generated index (scripts/c-index.mjs, scripts/py-index.mjs: the app's rules) plus the hand-listed extras (which win on overlap).
+  if (native || py || rs) {
+    // The generated index (scripts/c-index.mjs, py-index.mjs, rs-index.mjs: the app's rules) plus the hand-listed extras (which win on overlap).
     symbols.length = 0;
     for (const [file, f] of Object.entries(buildContentIndex(files, hand).files)) for (const sym of f.symbols) symbols.push({ file, ...sym });
   }
   symbolsByRepo.set(id, symbols);
-  const repo = { id, language: track, sizeTier: 'medium', symbols: native || py ? hand : symbols };
+  const repo = { id, language: track, sizeTier: 'medium', symbols: native || py || rs ? hand : symbols };
   if (setupByRepo.has(id)) {
     const setup = setupByRepo.get(id);
     for (const f of setup) if (typeof files[f] !== 'string') fail(id, `setup file ${f} is not in the snapshot`);
@@ -179,6 +193,20 @@ for (const id of repoIds) {
       if (typeof cfg.license?.spdx !== 'string' || typeof cfg.license?.holder !== 'string') fail(id, 'license: { spdx, holder, file } required');
       if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(cfg.upstream?.url ?? '') || !/^[0-9a-f]{40}$/.test(cfg.upstream?.parent ?? '') || !/^[0-9a-f]{40}$/.test(cfg.upstream?.fix ?? '')) fail(id, 'upstream: { url (github), parent (40-hex sha), fix (40-hex sha) } required');
       repo.run = cfg.run;
+      repo.license = cfg.license;
+      repo.origin = cfg.upstream;
+    }
+  }
+  if (rs) {
+    const cfg = issues.filter((i) => i.repoId === id).map((i) => bossConfig.get(i.id)).find(Boolean);
+    if (cfg) {
+      for (const e of runsProblems(track, cfg.runs, files)) fail(id, e);
+      if (!Array.isArray(cfg.runs) || !cfg.runs.length) fail(id, 'boss.json: runs [{ mode, example?, args? }] required (the first run shows the bug)');
+      for (const k of ['build', 'std', 'defines', 'run']) if (k in cfg) fail(id, `boss.json: ${k} is not a Rust field; a Rust boss has runs: [{ mode, example?, args? }]`);
+      for (const f of [cfg.license?.file, ...(cfg.license?.also ?? []).map((x) => x.file)]) if (typeof f !== 'string' || typeof files[f] !== 'string') fail(id, `licence file ${f} is not in the snapshot`);
+      if (typeof cfg.license?.spdx !== 'string' || typeof cfg.license?.holder !== 'string') fail(id, 'license: { spdx, holder, file } required');
+      if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(cfg.upstream?.url ?? '') || !/^[0-9a-f]{40}$/.test(cfg.upstream?.parent ?? '') || !/^[0-9a-f]{40}$/.test(cfg.upstream?.fix ?? '')) fail(id, 'upstream: { url (github), parent (40-hex sha), fix (40-hex sha) } required');
+      repo.runs = runsOf(cfg.runs);
       repo.license = cfg.license;
       repo.origin = cfg.upstream;
     }
@@ -252,7 +280,7 @@ for (const issue of issues) {
   for (const g of issue.goldFunctions ?? []) if (new RegExp(`\\b${regexEscape(g.name.toLowerCase())}\\b`).test(told)) fail(at, `learner text reveals gold function ${g.name}`);
   for (const f of issue.goldFiles ?? []) if (told.includes(f.split('/').at(-1).toLowerCase())) fail(at, `learner text reveals gold file ${f}`);
   const bossDir = join(dir, 'bosses', at);
-  for (const field of native || py ? ['SOURCE.md', 'upstream.diff', 'art-brief.md'] : ['SOURCE.md', 'upstream.diff', 'art-brief.md', 'verification/verify.mjs']) if (!existsSync(join(bossDir, field))) fail(at, `missing ${field}`);
+  for (const field of native || py || rs ? ['SOURCE.md', 'upstream.diff', 'art-brief.md'] : ['SOURCE.md', 'upstream.diff', 'art-brief.md', 'verification/verify.mjs']) if (!existsSync(join(bossDir, field))) fail(at, `missing ${field}`);
   if (existsSync(join(bossDir, 'art-brief.md')) && readFileSync(join(bossDir, 'art-brief.md'), 'utf8').trim().split(/\s+/).length > 150) fail(at, 'art brief exceeds 150 words');
   if (existsSync(join(bossDir, 'upstream.diff')) && !readFileSync(join(bossDir, 'upstream.diff'), 'utf8').includes('diff --git ')) fail(at, 'upstream.diff must be a full git diff');
   if (typeof issue.referenceDiff !== 'string' || !issue.referenceDiff.trim()) fail(at, 'referenceDiff is required');
@@ -285,7 +313,7 @@ for (const issue of issues) {
       if (apply.status !== 0) fail(at, `referenceDiff does not apply cleanly: ${(apply.stderr || apply.error?.message || 'nonzero exit').trim()}`);
     } finally { rmSync(temp, { recursive: true, force: true }); }
   }
-  if ((native || py) && bossConfig.get(at) && Array.isArray(issue.goldFiles) && typeof issue.referenceDiff === 'string' && !problems.some((p) => p.startsWith(`${at}:`))) {
+  if ((native || py || rs) && bossConfig.get(at) && Array.isArray(issue.goldFiles) && typeof issue.referenceDiff === 'string' && !problems.some((p) => p.startsWith(`${at}:`))) {
     // Compile and run the buggy snapshot, then the snapshot with the reference diff applied, on the learner's engine.
     const cfg = bossConfig.get(at);
     const temp = mkdtempSync(join(tmpdir(), 'inkling-boss-fix-'));
@@ -297,19 +325,30 @@ for (const issue of issues) {
       if (apply.status !== 0) fail(at, `referenceDiff does not apply: ${(apply.stderr || 'nonzero exit').trim()}`);
       else {
         const fixed = Object.fromEntries(walk(temp).sort().map((p) => [relative(temp, p).split('\\').join('/'), readFileSync(p, 'utf8')]));
-        const log = [`${at}  (${cfg.license.spdx}, ${cfg.license.holder}; ${cfg.upstream.url} ${cfg.upstream.parent.slice(0, 7)} -> ${cfg.upstream.fix.slice(0, 7)})`, `engine: ${py ? pyToolchain.label : toolchain.label}`, py ? `run: ${JSON.stringify(cfg.run)}` : `build: ${JSON.stringify(cfg.build)}`];
+        const log = [`${at}  (${cfg.license.spdx}, ${cfg.license.holder}; ${cfg.upstream.url} ${cfg.upstream.parent.slice(0, 7)} -> ${cfg.upstream.fix.slice(0, 7)})`, `engine: ${py ? pyToolchain.label : rs ? rustToolchain.label : toolchain.label}`, py ? `run: ${JSON.stringify(cfg.run)}` : rs ? `runs: ${JSON.stringify(cfg.runs)}` : `build: ${JSON.stringify(cfg.build)}`];
         const warn = cfg.allowWarnings !== false;
         const runs = {};
         for (const [label, code, want] of [['before', files, cfg.before], ['after', fixed, cfg.after]]) {
           const expect = { output: want?.stdout ?? '', exit: want?.exit ?? (py && want?.error ? 1 : 0), ...(cfg.before?.stdin !== undefined && { stdin: cfg.before.stdin }), allowWarnings: warn };
-          const r = await check(track, py ? specWithRun(cfg.run, code, { ...expect, ...(want?.error && { error: want.error }), ...(want?.stderr && { stderr: want.stderr }) }) : specWithBuild(track, cfg.build, code, expect));
+          const rsExpect = { ...(want?.stdout !== undefined && { output: want.stdout }), exit: want?.exit ?? (want?.panic !== undefined ? 101 : 0), ...(want?.panic !== undefined && { panic: want.panic }), allowWarnings: warn };
+          const r = await check(track, rs ? specWithRuns(runsOf(cfg.runs)[0], code, rsExpect) : py ? specWithRun(cfg.run, code, { ...expect, ...(want?.error && { error: want.error }), ...(want?.stderr && { stderr: want.stderr }) }) : specWithBuild(track, cfg.build, code, expect));
           if (!r.ok) fail(at, `${label}: ${r.why}`);
           runs[label] = r.got.native;
           log.push('', `--- ${label} (exit ${r.got.native?.exitCode}, ${py ? (r.got.native?.errorType ?? 'no uncaught exception') : `${r.got.native?.warnings?.length ?? 0} warning(s)`}) ---`, (r.got.native?.stdout ?? '').trimEnd());
-          if (py && r.got.native?.stderr) log.push(`--- ${label} stderr ---`, r.got.native.stderr.trimEnd());
+          if ((py || rs) && r.got.native?.stderr) log.push(`--- ${label} stderr ---`, r.got.native.stderr.trimEnd());
         }
         const norm = (x) => (x?.stdout ?? '').trim().replace(/[ \t]+/g, ' ');
         if (runs.before && runs.after && norm(runs.before) === norm(runs.after) && runs.before.exitCode === runs.after.exitCode) fail(at, 'the driver prints the same before and after the fix: it does not show the bug');
+        if (rs && runs.before && repoMetadata.has(issue.repoId)) {
+          // The console's recorded runs: every declared run on the buggy snapshot (the first is the `before` run just made).
+          const declared = runsOf(cfg.runs);
+          const recorded = [recordedOf(declared[0], runs.before)];
+          for (const run of declared.slice(1)) {
+            const { mode, args, stdin, bin, example, profile } = run;
+            recorded.push(recordedOf(run, await runRust({ files, mode, args, stdin, bin, example, profile })));
+          }
+          repoMetadata.get(issue.repoId).recorded = recorded;
+        }
         if (!problems.some((p) => p.startsWith(`${at}:`))) {
           mkdirSync(join(bossDir, 'verification'), { recursive: true });
           writeFileSync(join(bossDir, 'verification', 'log.txt'), log.join('\n') + '\n');
@@ -317,7 +356,7 @@ for (const issue of issues) {
       }
     } finally { rmSync(temp, { recursive: true, force: true }); }
   }
-  if (!native && !py && existsSync(join(bossDir, 'verification', 'verify.mjs'))) {
+  if (!native && !py && !rs && existsSync(join(bossDir, 'verification', 'verify.mjs'))) {
     const verify = spawnSync(process.execPath, [join(bossDir, 'verification', 'verify.mjs')], { cwd: root, encoding: 'utf8', timeout: 120_000, maxBuffer: 16 << 20 });
     if (verify.status !== 0) fail(at, `verification failed: ${(verify.stderr || verify.stdout || verify.error?.message || 'nonzero exit').trim()}`);
     else {
@@ -328,6 +367,7 @@ for (const issue of issues) {
 }
 if (native) await stopC();
 if (py) await stopPy();
+if (rs) await stopRust();
 if (track === 'sql') stopCluster();
 if (problems.length) {
   console.error(`${track}: ${problems.length} boss build problem(s)`);

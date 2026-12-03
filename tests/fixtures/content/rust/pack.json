@@ -1,0 +1,362 @@
+{
+  "language": "rust",
+  "concepts": [
+    {
+      "id": "rust-fx-values",
+      "language": "rust",
+      "title": "Fixture values",
+      "prerequisites": [],
+      "stage": 1
+    },
+    {
+      "id": "rust-fx-moves",
+      "language": "rust",
+      "title": "Fixture moves",
+      "prerequisites": [
+        "rust-fx-values"
+      ],
+      "stage": 1
+    }
+  ],
+  "lessons": [
+    {
+      "id": "rust-lesson-fx-values",
+      "conceptId": "rust-fx-values",
+      "mentalModel": "let binds a name to a value: `let x = 3;`. This lesson adds two names and prints `7`.",
+      "snippet": "fn main() {\n    let x = 3;\n    let y = 4;\n    println!(\"{}\", x + y);\n}\n",
+      "gotcha": "A let binding is immutable unless it says mut.",
+      "questionIds": [
+        "rust-s1-fx-values-a",
+        "rust-s1-fx-values-b",
+        "rust-s1-fx-values-c",
+        "rust-s1-fx-values-d"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "7\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "What does this print?",
+          "code": "fn main() {\n    println!(\"{}\", 3 + 4);\n}\n",
+          "choices": [
+            "7",
+            "34",
+            "nothing"
+          ],
+          "correct": 0,
+          "reveal": "The numbers are added first, so it prints 7."
+        },
+        {
+          "kind": "explain",
+          "title": "println!",
+          "text": "println! shows a value. This prints `42`.",
+          "code": "fn main() {\n    println!(\"{}\", 42);\n}\n",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "42\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "stdin",
+          "text": "read_line reads one line. With 21 typed in, this prints `42`.",
+          "code": "fn main() {\n    let mut s = String::new();\n    std::io::stdin().read_line(&mut s).unwrap();\n    let n: i32 = s.trim().parse().unwrap();\n    println!(\"{}\", n * 2);\n}\n",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "42\n"
+          },
+          "stdin": "21\n"
+        },
+        {
+          "kind": "watch",
+          "text": "Watch the snippet run once.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "7\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Assigning twice to a binding without mut is error E0384.",
+          "code": "fn main() {\n    let x = 1;\n    x = 2;\n    println!(\"{x}\");\n}\n",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 5,
+                "severity": "error",
+                "message": "cannot assign twice to immutable variable `x`",
+                "code": "E0384"
+              },
+              {
+                "line": 2,
+                "col": 13,
+                "severity": "warning",
+                "message": "value assigned to `x` is never read"
+              }
+            ],
+            "compiler": "error[E0384]: cannot assign twice to immutable variable `x`\n --> main.rs:3:5\n  |\n2 |     let x = 1;\n  |         - first assignment to `x`\n3 |     x = 2;\n  |     ^^^^^ cannot assign twice to immutable variable\n  |\nhelp: consider making this binding mutable\n  |\n2 |     let mut x = 1;\n  |         +++\n\nwarning: value assigned to `x` is never read\n --> main.rs:2:13\n  |\n2 |     let x = 1;\n  |             ^ this value is reassigned later and never used\n3 |     x = 2;\n  |     ----- `x` is overwritten here before the previous value is read\n  |\n  = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default\n\nerror: aborting due to 1 previous error; 1 warning emitted\n\nFor more information about this error, try `rustc --explain E0384`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "let binds a name.",
+            "println! shows a value."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-fx-moves",
+      "conceptId": "rust-fx-moves",
+      "mentalModel": "placeholder",
+      "snippet": "fn main() {\n    let s = String::from(\"a\");\n    let t = s;\n    println!(\"{t}\");\n}\n",
+      "gotcha": "placeholder",
+      "questionIds": [
+        "rust-s1-fx-moves-a",
+        "rust-s1-fx-moves-b",
+        "rust-s1-fx-moves-c",
+        "rust-s1-fx-moves-d"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "a\n"
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "rust-s1-fx-values-a",
+      "conceptIds": [
+        "rust-fx-values"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "What does this program print?\n```rust\nfn main() {\n    let n = 2;\n    println!(\"{} {}\", n, n * 5);\n}\n```",
+      "answerKey": null,
+      "hints": [],
+      "difficulty": 1,
+      "expectedOutput": "2 10\n"
+    },
+    {
+      "id": "rust-s1-fx-values-b",
+      "conceptIds": [
+        "rust-fx-values"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Which keyword starts a function definition?",
+      "choices": [
+        "func",
+        "def",
+        "fn"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-fx-values-c",
+      "conceptIds": [
+        "rust-fx-values"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program. Which error code does it report?\n```rust\nfn main() {\n    let x = 1;\n    x = 2;\n    println!(\"{x}\");\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0384"
+        ],
+        "match": "text"
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-fx-values-d",
+      "conceptIds": [
+        "rust-fx-values"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Which line keeps this from compiling?\n```rust\nfn main() {\n    let x = 1;\n    x += 1;\n    println!(\"{x}\");\n}\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-fx-moves-a",
+      "conceptIds": [
+        "rust-fx-moves"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "On which line does rustc report the error?\n```rust\nfn main() {\n    let s = String::from(\"a\");\n    let t = s;\n    println!(\"{s} {t}\");\n}\n```",
+      "choices": [
+        "2",
+        "3",
+        "4"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-fx-moves-b",
+      "conceptIds": [
+        "rust-fx-moves"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so it prints `a a`.\n```rust\nfn main() {\n    let s = String::from(\"a\");\n    let t = s.___();\n    println!(\"{s} {t}\");\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "clone"
+          ]
+        ]
+      },
+      "hints": [],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-fx-moves-c",
+      "conceptIds": [
+        "rust-fx-moves"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What happens when this program runs?\n```rust\nfn main() {\n    let v = vec![1, 2, 3];\n    let i = v.len();\n    println!(\"{}\", v[i]);\n}\n```",
+      "choices": [
+        "It prints 3",
+        "It panics: index out of bounds",
+        "It prints 0"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-fx-moves-d",
+      "conceptIds": [
+        "rust-fx-moves"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "In a debug build, what does `255u8 + 1` (computed at run time) do?",
+      "choices": [
+        "Wraps to 0",
+        "Panics with an overflow",
+        "Saturates at 255"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s2-tally-q1",
+      "conceptIds": [
+        "rust-fx-values"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "Events counted in the last bucket never show up in the printed sum. Click the line that causes it.",
+      "codeRef": {
+        "repoId": "rust-s2-tally",
+        "file": "src/main.rs"
+      },
+      "answerKey": {
+        "file": "src/lib.rs",
+        "range": [
+          16,
+          16
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s2-tally-q2",
+      "conceptIds": [
+        "rust-fx-values"
+      ],
+      "stage": 2,
+      "type": "ordered_trace",
+      "prompt": "List the functions that run, in the order they start, from the moment the program starts until the result is printed.",
+      "codeRef": {
+        "repoId": "rust-s2-tally",
+        "file": "src/main.rs"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/main.rs",
+            "name": "main"
+          },
+          {
+            "file": "src/lib.rs",
+            "name": "new"
+          },
+          {
+            "file": "src/lib.rs",
+            "name": "add"
+          },
+          {
+            "file": "src/lib.rs",
+            "name": "total"
+          }
+        ]
+      },
+      "hints": [],
+      "difficulty": 2
+    }
+  ],
+  "issues": [],
+  "repoIds": [
+    "rust-s2-tally"
+  ],
+  "briefings": {
+    "rust-s2-tally": {
+      "about": "Counts events in three buckets. `src/main.rs` adds a few events and prints the sum; `src/lib.rs` holds the Tally type.",
+      "files": [
+        {
+          "path": "src/main.rs",
+          "role": "Adds sample events and prints the sum."
+        },
+        {
+          "path": "src/lib.rs",
+          "role": "The Tally type: new, add and total."
+        }
+      ],
+      "lessons": [
+        "rust-fx-values"
+      ],
+      "lookFor": [
+        "Which buckets the sum reads.",
+        "What happens to a bucket number outside 0 to 2."
+      ]
+    }
+  }
+}
