@@ -22,7 +22,7 @@
 //   rust    { code | files (+ entry?), mode?: 'run' | 'test', profile?: 'debug' | 'release', lints?: 'clippy', stdin?, args?, runFiles?,
 //             output?, error?, panic?, exit?, stderr?, warnings?, allowWarnings? }   compiled and run natively at build time with the
 //           pinned rustc (content/tools/rustrun.mjs); a `files` map with a Cargo.toml is a cargo project (offline, no registry);
-//           output = stdout, exact apart from trailing newlines; error = true | 'E0382' | 'substring' | { code?, line?, file?, contains? }:
+//           output = stdout, exact apart from trailing newlines; contains = a substring of stdout (a cargo test transcript); error = true | 'E0382' | 'substring' | { code?, line?, file?, contains? }:
 //           it must NOT compile and some error must match every field given; panic = true | 'substring' | { contains?, line? }: the
 //           program must panic (exit 101 unless `exit` says otherwise); exit defaults to 0; stderr = a substring of stderr;
 //           warnings = ['unused_variables', 'clippy::needless_range_loop', 'E…']: each must be among the warnings (implies
@@ -41,7 +41,7 @@ import { isNative, isPython, isRust } from './tracks.mjs';
 export const codeOf = (prompt) => /```[a-z]*\n([\s\S]*?)```/.exec(prompt)?.[1];
 export const codeLines = (code) => code.replace(/\n$/, '').split('\n');
 
-const EXPECT = { js: ['output'], svelte: ['texts', 'text', 'html', 'logs', 'output', 'error'], sql: ['output', 'error'], c: ['output', 'error', 'exit', 'stderr', 'trap'], cpp: ['output', 'error', 'exit', 'stderr', 'trap'], py: ['output', 'error', 'exit', 'stderr'], rust: ['output', 'error', 'panic', 'exit', 'stderr', 'warnings'] };
+const EXPECT = { js: ['output'], svelte: ['texts', 'text', 'html', 'logs', 'output', 'error'], sql: ['output', 'error'], c: ['output', 'error', 'exit', 'stderr', 'trap'], cpp: ['output', 'error', 'exit', 'stderr', 'trap'], py: ['output', 'error', 'exit', 'stderr'], rust: ['output', 'contains', 'error', 'panic', 'exit', 'stderr', 'warnings'] };
 
 /** Puts question code into a check spec: the snippet (js), the entry component or module (svelte), the query (sql). */
 export function withCode(track, spec, code) {
@@ -235,6 +235,7 @@ function rustMismatch(spec, got) {
   if (!('stderr' in spec) && !('panic' in spec) && spec.mode !== 'test' && !spec.allowWarnings && r.stderr.trim() !== '') return `writes to stderr: ${brief(r.stderr)} (state it with stderr: '…' or allowWarnings: true)`;
   const trim = (t) => String(t).replace(/\n+$/, '');
   if ('output' in spec && trim(r.stdout) !== trim(spec.output)) return `output ${JSON.stringify(trim(r.stdout))} ≠ ${JSON.stringify(trim(spec.output))}`;
+  if ('contains' in spec && !r.stdout.includes(spec.contains)) return `output ${brief(r.stdout)} lacks ${brief(spec.contains)}`;
   if ('stderr' in spec && !r.stderr.includes(spec.stderr)) return `stderr ${brief(r.stderr)} lacks ${brief(spec.stderr)}`;
   return null;
 }
