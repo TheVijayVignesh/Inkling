@@ -12,6 +12,7 @@ export const chapters = [
   { n: 3, title: 'Traits and generics', blurb: 'Shared behaviour: traits, generics and bounds, the standard traits, trait objects and dynamic dispatch, associated types.' },
   { n: 4, title: 'Closures and iterators', blurb: 'Functions as values: closures and their capture, the Iterator trait, adapters, and idiomatic pipelines.' },
   { n: 5, title: 'Memory and smart pointers', blurb: 'Box, Rc and Weak, interior mutability (Cell, RefCell, OnceCell), Drop and RAII.' },
+  { n: 6, title: 'Real programs', blurb: 'Modules, crates and Cargo; testing; and reading compiler errors and Clippy as a skill.' },
 ];
 export const concepts = [
   { id: 'rust-hello', chapter: 0, new: true, title: 'Programs, compiling and println!', prerequisites: [] },
@@ -48,4 +49,7 @@ export const concepts = [
   { id: 'rust-box-rc', chapter: 5, new: true, title: 'Box, Rc and Weak', prerequisites: ['rust-trait-objects'], buildsOn: ['rust-ownership'] },
   { id: 'rust-interior-mutability', chapter: 5, new: true, title: 'Interior mutability', prerequisites: ['rust-box-rc'] },
   { id: 'rust-drop-raii', chapter: 5, new: true, title: 'Drop and RAII', prerequisites: ['rust-interior-mutability'] },
+  { id: 'rust-modules-cargo', chapter: 6, new: true, title: 'Modules, crates and Cargo', prerequisites: ['rust-traits'], buildsOn: ['rust-structs'] },
+  { id: 'rust-testing', chapter: 6, new: true, title: 'Testing', prerequisites: ['rust-modules-cargo', 'rust-result'] },
+  { id: 'rust-compiler-errors', chapter: 6, new: true, title: 'Reading compiler errors and Clippy', prerequisites: ['rust-testing'], buildsOn: ['rust-lifetimes', 'rust-traits'] },
 ];

@@ -405,7 +405,8 @@ async function verify(q, lesson, at) {
     if (intended === undefined) return problem(at, 'verify.intended required');
     if (!q.answerKey.lines.includes(fix.line)) problem(at, `answerKey.lines must include the fixed line ${fix.line}`);
     const expect = typeof intended === 'string' ? { output: intended } : intended;
-    await run('original code', withCode(track, { ...ctx, ...expect, ...(native ? { allowWarnings: true } : {}) }, code), false);
+    // Rust: a warning (a Clippy lint) is a legitimate fault, so the faulty original keeps the strict warning check.
+    await run('original code', withCode(track, { ...ctx, ...expect, ...(native && !rs ? { allowWarnings: true } : {}) }, code), false);
     await run(`fixed line ${fix.line}`, withCode(track, { ...ctx, ...expect }, replaceLine(code, fix.line, fix.text)));
     return { method: EXEC, detail: `faulty ≠ intended; line ${fix.line} fixed = intended` };
   }

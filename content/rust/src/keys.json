@@ -61,6 +61,14 @@
       "code": "e3ac320a3fd2",
       "output": "Some(9)\nNone\n3\n"
     },
+    "rust-s1-compiler-errors-a": {
+      "code": "5389dd3c241f",
+      "output": "10\n"
+    },
+    "rust-s1-compiler-errors-d": {
+      "code": "37a633e8b021",
+      "output": "7\n"
+    },
     "rust-s1-conditionals-a": {
       "code": "1afedbdcba22",
       "output": "false\ntrue\n"
@@ -185,6 +193,14 @@
       "code": "c0d960e48f0c",
       "output": "2 2\n"
     },
+    "rust-s1-modules-cargo-a": {
+      "code": "751851a49e53",
+      "output": "11\n"
+    },
+    "rust-s1-modules-cargo-d": {
+      "code": "4e4c3927c601",
+      "output": "12\n"
+    },
     "rust-s1-numbers-a": {
       "code": "e8c5c468b388",
       "output": "3\n2\n2.5\n"
@@ -252,6 +268,10 @@
     "rust-s1-structs-d": {
       "code": "18767bcef1be",
       "output": "20 false 12\n"
+    },
+    "rust-s1-testing-a": {
+      "code": "feaaf1eefefe",
+      "output": "all good 3\n"
     },
     "rust-s1-text-intro-a": {
       "code": "038929ba0a0f",

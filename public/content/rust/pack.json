@@ -360,6 +360,44 @@
       ],
       "stage": 1,
       "chapter": 5
+    },
+    {
+      "id": "rust-modules-cargo",
+      "language": "rust",
+      "title": "Modules, crates and Cargo",
+      "prerequisites": [
+        "rust-traits"
+      ],
+      "stage": 1,
+      "chapter": 6,
+      "buildsOn": [
+        "rust-structs"
+      ]
+    },
+    {
+      "id": "rust-testing",
+      "language": "rust",
+      "title": "Testing",
+      "prerequisites": [
+        "rust-modules-cargo",
+        "rust-result"
+      ],
+      "stage": 1,
+      "chapter": 6
+    },
+    {
+      "id": "rust-compiler-errors",
+      "language": "rust",
+      "title": "Reading compiler errors and Clippy",
+      "prerequisites": [
+        "rust-testing"
+      ],
+      "stage": 1,
+      "chapter": 6,
+      "buildsOn": [
+        "rust-lifetimes",
+        "rust-traits"
+      ]
     }
   ],
   "lessons": [
@@ -4866,6 +4904,418 @@
         {
           "title": "Error index: E0509 (moving out of a Drop type)",
           "url": "https://doc.rust-lang.org/error_codes/E0509.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-modules-cargo",
+      "conceptId": "rust-modules-cargo",
+      "mentalModel": "mod groups items and sets visibility: everything is private to its module unless marked pub (E0603 from outside), while child modules may use their ancestors' private items. Paths start at crate:: (the root), self:: or super:: (the parent); use brings a name into scope and pub use re-exports it. A crate is a binary (src/main.rs) or a library (src/lib.rs); Cargo.toml lists dependencies (semver), features and workspaces, and cargo build, run, test and check drive it. A bad import is E0432, a bad path in code is E0433.",
+      "snippet": "mod shapes {\n    pub struct Circle { pub r: f64, id: u32 }\n    impl Circle {\n        pub fn new(r: f64) -> Circle { Circle { r, id: next_id() } }\n        pub fn id(&self) -> u32 { self.id }\n    }\n    fn next_id() -> u32 { 7 }\n    pub mod util {\n        pub fn double(x: f64) -> f64 { super::helper(x) * 2.0 }\n    }\n    fn helper(x: f64) -> f64 { x }\n}\nuse shapes::{util::double, Circle};\nfn main() {\n    let c = Circle::new(1.5);\n    println!(\"{} {} {}\", c.r, c.id(), double(c.r));\n}",
+      "gotcha": "shape::area() with a module that does not exist is E0433; a bad use line is E0432.",
+      "questionIds": [
+        "rust-s1-modules-cargo-a",
+        "rust-s1-modules-cargo-b",
+        "rust-s1-modules-cargo-c",
+        "rust-s1-modules-cargo-d",
+        "rust-s1-modules-cargo-e",
+        "rust-s1-modules-cargo-f",
+        "rust-s1-modules-cargo-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "1.5 7 3\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A module has a private function and a public one. What happens when this is built?",
+          "code": "mod a {\n    fn secret() -> i32 { 1 }\n    pub fn open() -> i32 { 2 }\n}\nfn main() {\n    println!(\"{}\", a::open() + a::secret());\n}",
+          "choices": [
+            "It shows 3",
+            "rustc rejects line 6: `secret` is private (E0603)",
+            "It shows 2",
+            "It panics"
+          ],
+          "correct": 1,
+          "reveal": "Items in a module are private by default: only the module itself and its children can use them. `pub` opens an item to the parent. Calling `a::secret()` from outside is rejected at compile time with E0603, \"function `secret` is private\"."
+        },
+        {
+          "kind": "explain",
+          "title": "mod, pub and use",
+          "text": "A module groups items and sets who can see them. `mod shapes { ... }` declares one (in a file layout, `mod shapes;` loads `src/shapes.rs` or `src/shapes/mod.rs`). Everything is private to its module unless marked `pub`; `pub(crate)` means visible anywhere in the crate. Paths name an item: `shapes::util::double`, starting from `crate::` (the crate root), `self::` (this module) or `super::` (the parent). `use` brings a path into scope so you can write the short name.",
+          "code": "mod shapes {\n    pub struct Circle { pub r: f64, id: u32 }\n    impl Circle {\n        pub fn new(r: f64) -> Circle { Circle { r, id: next_id() } }\n        pub fn id(&self) -> u32 { self.id }\n    }\n    fn next_id() -> u32 { 7 }\n    pub mod util {\n        pub fn double(x: f64) -> f64 { super::helper(x) * 2.0 }\n    }\n    fn helper(x: f64) -> f64 { x }\n}\nuse shapes::{util::double, Circle};\nfn main() {\n    let c = Circle::new(1.5);\n    println!(\"{} {} {}\", c.r, c.id(), double(c.r));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "1.5 7 3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Crates, Cargo.toml and re-exports",
+          "text": "A crate is one compilation unit: a binary (`src/main.rs`) or a library (`src/lib.rs`); a package can have both. `Cargo.toml` names the package and lists `[dependencies]`; `cargo build`, `cargo run`, `cargo test` and `cargo check` (type-check only, fast) drive it. A library should present a tidy surface: `pub use` re-exports an item at a shorter path, so users write `shapes::Circle` while the item lives deeper. Reading only here: the lessons build offline, so there are no outside crates to download.",
+          "code": "mod shapes {\n    mod circle {\n        pub struct Circle { pub r: f64 }\n    }\n    pub use self::circle::Circle;\n}\n\nfn main() {\n    let c = shapes::Circle { r: 2.0 };\n    println!(\"{}\", c.r);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Dependencies, features, workspaces, semver",
+          "text": "Reading material, as the course builds offline. In `Cargo.toml`, `serde = \"1.0\"` requests any compatible 1.x version: Cargo follows semantic versioning, where 1.0 to 1.9 may add features but not break the API, and a new major number may break it. `Cargo.lock` records the exact versions (commit it for binaries). Optional pieces of a crate are switched on by features (`serde = { version = \"1\", features = [\"derive\"] }`). A workspace holds several crates that share one lock file and build directory: a root manifest lists `members = [\"core\", \"cli\"]`, and crates refer to each other by `path`."
+        },
+        {
+          "kind": "explain",
+          "title": "Unresolved imports and paths",
+          "text": "A `use` that names something that does not exist stops the build: E0432, \"unresolved import `shapes::Cirle`\" (here a typo for Circle; rustc even suggests the right name). A path inside code that starts from a module that does not exist is E0433, \"failed to resolve: use of undeclared crate or module\". Read the message for the name that failed, then check spelling, `pub`, and where the module was declared.",
+          "code": "mod shapes {\n    pub struct Circle { pub r: f64 }\n}\nuse shapes::Cirle;\nfn main() {\n    let _c = shapes::Circle { r: 1.0 };\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 5,
+                "severity": "error",
+                "message": "unresolved import `shapes::Cirle`",
+                "code": "E0432"
+              }
+            ],
+            "compiler": "error[E0432]: unresolved import `shapes::Cirle`\n --> main.rs:4:5\n  |\n4 | use shapes::Cirle;\n  |     ^^^^^^^^^^^^^ no `Cirle` in `shapes`\n  |\nhelp: a similar name exists in the module\n  |\n4 | use shapes::Circle;\n  |                +\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0432`.\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `Circle::new` is public, and it can call the private `next_id` because both are inside the module `shapes`. The field `r` is `pub`, so main reads `c.r`, but `id` is private, so main goes through the public method `id()`. `double` lives in the child module `util`, and reaches the parent's private `helper` with `super::`, which is allowed because a child may use its ancestors' private items.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "1.5 7 3\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A path must start somewhere that exists. `shape::area()` names a module `shape` that was never declared (the module is `shapes`): E0433, \"failed to resolve: use of undeclared crate or module `shape`\". It looks like E0432 but is for a path used in code, not in a `use` line.",
+          "code": "mod shapes {\n    pub fn area() -> i32 { 4 }\n}\nfn main() {\n    println!(\"{}\", shape::area());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 20,
+                "severity": "error",
+                "message": "cannot find module or crate `shape` in this scope",
+                "code": "E0433"
+              }
+            ],
+            "compiler": "error[E0433]: cannot find module or crate `shape` in this scope\n --> main.rs:5:20\n  |\n5 |     println!(\"{}\", shape::area());\n  |                    ^^^^^ use of unresolved module or unlinked crate `shape`\n  |\n  = help: you might be missing a crate named `shape`\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0433`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "mod groups items; everything is private to its module unless pub (E0603); child modules may use their ancestors' private items.",
+            "Paths start at crate::, self:: or super::; use brings a name into scope; pub use re-exports.",
+            "A crate is a binary (main.rs) or a library (lib.rs); Cargo.toml lists dependencies, features and workspaces, with semver rules.",
+            "A bad import is E0432; a bad path in code is E0433."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Packages, crates and modules",
+          "url": "https://doc.rust-lang.org/book/ch07-00-managing-growing-projects-with-packages-crates-and-modules.html"
+        },
+        {
+          "title": "The Cargo Book",
+          "url": "https://doc.rust-lang.org/cargo/"
+        },
+        {
+          "title": "Error index: E0603 (private item)",
+          "url": "https://doc.rust-lang.org/error_codes/E0603.html"
+        },
+        {
+          "title": "Error index: E0432 (unresolved import)",
+          "url": "https://doc.rust-lang.org/error_codes/E0432.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-testing",
+      "conceptId": "rust-testing",
+      "mentalModel": "A test is a function marked #[test] that passes unless it panics: assert!, assert_eq! (it shows left and right) and assert_ne! check things. Tests live in a #[cfg(test)] mod tests with use super::*, so they can see private items of the parent. #[should_panic(expected = \"..\")] passes only if the panic message contains the text, a test may return Result<(), E> (so it can use ?), and #[ignore] skips it. Integration tests (tests/) and doc tests use only the public API. A failure is read from the transcript: the test name, then left and right.",
+      "snippet": "pub fn clamp(n: i32, lo: i32, hi: i32) -> i32 { n.max(lo).min(hi) }\npub fn parse(s: &str) -> Result<i32, String> { s.trim().parse().map_err(|_| format!(\"bad: {s}\")) }\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn clamps() { assert_eq!(clamp(15, 0, 10), 10); assert_ne!(clamp(5, 0, 10), 0); }\n\n    #[test]\n    fn parses() -> Result<(), String> { assert_eq!(parse(\" 4 \")?, 4); Ok(()) }\n\n    #[test]\n    #[should_panic(expected = \"bad\")]\n    fn rejects() { parse(\"x\").unwrap(); }\n}\nfn main() {}",
+      "gotcha": "A test module must name what it tests: without use super::* the function is not in scope (E0425).",
+      "questionIds": [
+        "rust-s1-testing-a",
+        "rust-s1-testing-b",
+        "rust-s1-testing-c",
+        "rust-s1-testing-d",
+        "rust-s1-testing-e",
+        "rust-s1-testing-f",
+        "rust-s1-testing-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "\nrunning 3 tests\ntest tests::clamps ... ok\ntest tests::parses ... ok\ntest tests::rejects - should panic ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A test asserts that doubling 2 gives 5. What does `cargo test` report?",
+          "code": "pub fn double(n: i32) -> i32 { n * 2 }\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn doubles() {\n        assert_eq!(double(2), 5, \"doubling\");\n    }\n}\nfn main() {}",
+          "choices": [
+            "It passes",
+            "It reports one failed test, with the left and right values",
+            "rustc rejects the file",
+            "It reports no tests"
+          ],
+          "correct": 1,
+          "reveal": "The test runs, the assertion is false, and the test fails: the harness shows `left: 4` and `right: 5` (and your message) and the summary says 1 failed. A failed test is a panic inside the test: the other tests still run."
+        },
+        {
+          "kind": "explain",
+          "title": "#[test], assert macros and cfg(test)",
+          "text": "A test is a function marked `#[test]` that passes unless it panics. `assert!(cond)`, `assert_eq!(a, b)` and `assert_ne!(a, b)` panic when they fail (and `assert_eq!` shows left and right); an optional last argument is a message. Tests live in a child module `#[cfg(test)] mod tests`, which is only compiled for `cargo test`; `use super::*;` brings the parent's items (even private ones) into scope. Tests run in parallel by default; this course runs them one at a time so the output is in order.",
+          "code": "pub fn clamp(n: i32, lo: i32, hi: i32) -> i32 { n.max(lo).min(hi) }\npub fn parse(s: &str) -> Result<i32, String> { s.trim().parse().map_err(|_| format!(\"bad: {s}\")) }\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn clamps() { assert_eq!(clamp(15, 0, 10), 10); assert_ne!(clamp(5, 0, 10), 0); }\n\n    #[test]\n    fn parses() -> Result<(), String> { assert_eq!(parse(\" 4 \")?, 4); Ok(()) }\n\n    #[test]\n    #[should_panic(expected = \"bad\")]\n    fn rejects() { parse(\"x\").unwrap(); }\n}\nfn main() {}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "\nrunning 3 tests\ntest tests::clamps ... ok\ntest tests::parses ... ok\ntest tests::rejects - should panic ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Panics and Results as test outcomes",
+          "text": "`#[should_panic(expected = \"text\")]` passes only if the test panics and the panic message contains the text. A test may also return `Result<(), E>`: Ok passes, an Err fails (and lets you use `?`). `#[ignore]` skips a test unless asked for. `cargo test name` runs the tests whose name contains the text.",
+          "code": "pub fn divide(a: i32, b: i32) -> Result<i32, String> {\n    if b == 0 { Err(\"zero\".to_string()) } else { Ok(a / b) }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn ok() -> Result<(), String> { assert_eq!(divide(8, 2)?, 4); Ok(()) }\n    #[test]\n    fn err_path() { assert!(divide(1, 0).is_err()); }\n    #[test]\n    #[ignore]\n    fn slow() { panic!(\"never runs by default\"); }\n}\nfn main() {}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "\nrunning 3 tests\ntest tests::err_path ... ok\ntest tests::ok ... ok\ntest tests::slow ... ignored\n\ntest result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out\n\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Integration tests and doc tests (reading)",
+          "text": "Reading material; these need files. A directory `tests/` next to `src/` holds integration tests: each file is compiled as its own crate and can use only the library's public API, exactly as a user would, so it also checks that the public surface is complete. Code blocks in `///` doc comments are compiled and run as doc tests by `cargo test`, which keeps the documentation honest. Unit tests (`mod tests` in the same file) can see private items; integration tests cannot."
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. The functions above `mod tests` are the code under test. `clamps` asserts that 15 clamped into 0..10 gives 10 and that 5 is not 0. `parses` returns a Result, so it can use `?`: the string \" 4 \" is trimmed and parsed. `rejects` expects a panic whose message contains \"bad\": unwrapping the Err from `parse(\"x\")` panics with it, so the test passes. All three pass.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "\nrunning 3 tests\ntest tests::clamps ... ok\ntest tests::parses ... ok\ntest tests::rejects - should panic ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A test module is a separate module, so it cannot see the parent's items by name. Without `use super::*;`, `double` is not in scope: E0425, \"cannot find function `double` in this scope\", and the help line suggests the import. This is the same privacy rule as any module: a child sees its ancestors' private items only when it names them.",
+          "code": "fn double(n: i32) -> i32 { n * 2 }\n\nmod tests {\n    fn doubles() {\n        assert_eq!(double(2), 4);\n    }\n}\nfn main() {}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 20,
+                "severity": "error",
+                "message": "cannot find function `double` in this scope",
+                "code": "E0425"
+              }
+            ],
+            "compiler": "error[E0425]: cannot find function `double` in this scope\n --> main.rs:5:20\n  |\n5 |         assert_eq!(double(2), 4);\n  |                    ^^^^^^ not found in this scope\n  |\nhelp: perhaps you intended to use this type\n  |\n5 -         assert_eq!(double(2), 4);\n5 +         assert_eq!(f64(2), 4);\n  |\nhelp: consider importing this function\n  |\n4 +     use crate::double;\n  |\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0425`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "#[test] marks a test; it passes unless it panics; assert!, assert_eq! (shows left and right) and assert_ne! check things.",
+            "#[cfg(test)] mod tests with use super::*; #[should_panic(expected = ..)], Result-returning tests and #[ignore] shape the outcome.",
+            "Unit tests can see private items; integration tests (tests/) and doc tests use the public API only.",
+            "Read a failure from the transcript: test name, then left and right."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Writing automated tests",
+          "url": "https://doc.rust-lang.org/book/ch11-00-testing.html"
+        },
+        {
+          "title": "The Rust Book: Test organization",
+          "url": "https://doc.rust-lang.org/book/ch11-03-test-organization.html"
+        },
+        {
+          "title": "std: assert_eq!",
+          "url": "https://doc.rust-lang.org/std/macro.assert_eq.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-compiler-errors",
+      "conceptId": "rust-compiler-errors",
+      "mentalModel": "Read a diagnostic in order: the headline with the code, the --> position, the labelled source lines, the notes and then the help. One mistake can cascade into several errors, so fix the first one first and rebuild. A help suggestion fits the error, not always your intent; rustc --explain EXXXX and the error index explain every code. Warnings are lints, and a lint can be silenced with #[allow] or with #[expect] (Rust 1.81), which warns if it no longer fires (unfulfilled_lint_expectations). Clippy (cargo clippy) adds lints such as clippy::needless_range_loop.",
+      "snippet": "fn total(v: &[i32]) -> i32 {\n    let mut sum = 0;\n    for i in 0..v.len() {\n        sum += v[i];\n    }\n    sum\n}\n\nfn main() {\n    println!(\"{}\", total(&[1, 2, 3]));\n}",
+      "gotcha": "An #[expect] that no longer matches a warning is reported as unfulfilled_lint_expectations.",
+      "questionIds": [
+        "rust-s1-compiler-errors-a",
+        "rust-s1-compiler-errors-b",
+        "rust-s1-compiler-errors-c",
+        "rust-s1-compiler-errors-d",
+        "rust-s1-compiler-errors-e",
+        "rust-s1-compiler-errors-f",
+        "rust-s1-compiler-errors-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "6\n",
+        "diagnostics": [
+          {
+            "line": 3,
+            "col": 14,
+            "severity": "warning",
+            "message": "the loop variable `i` is only used to index `v`"
+          }
+        ],
+        "compiler": "warning: the loop variable `i` is only used to index `v`\n --> main.rs:3:14\n  |\n3 |     for i in 0..v.len() {\n  |              ^^^^^^^^^^\n  |\n  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_range_loop\n  = note: `#[warn(clippy::needless_range_loop)]` on by default\nhelp: consider using an iterator\n  |\n3 -     for i in 0..v.len() {\n3 +     for <item> in &v {\n  |\n\nwarning: 1 warning emitted\n\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. One typo, used twice. How many errors does rustc report for this program?",
+          "code": "fn main() {\n    let total = 5;\n    let a = totl + 1;\n    let b = totl * 2;\n    println!(\"{a} {b}\");\n}",
+          "choices": [
+            "One: it stops at the first",
+            "Two: one for each use of the unknown name",
+            "None: only a warning",
+            "Three: it also reports the final println"
+          ],
+          "correct": 1,
+          "reveal": "rustc keeps going after an error to show as many problems as it can, and the same unknown name, `totl`, fails at each place it appears (lines 3 and 4). That is a cascade: one mistake, several messages. Fix the first, rebuild, and the rest usually vanish."
+        },
+        {
+          "kind": "explain",
+          "title": "Clippy: lints beyond the compiler",
+          "text": "The compiler warns about code that is probably wrong; Clippy (`cargo clippy`) adds hundreds of checks for code that works but is clumsy, slow or error-prone. Each lint has a name, like `clippy::needless_range_loop`, a message and a suggested rewrite. Lints are advice, not errors, and you can accept or silence them with care. Here Clippy sees that `i` is only used to index `v`.",
+          "code": "fn total(v: &[i32]) -> i32 {\n    let mut sum = 0;\n    for i in 0..v.len() {\n        sum += v[i];\n    }\n    sum\n}\n\nfn main() {\n    println!(\"{}\", total(&[1, 2, 3]));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "6\n",
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 14,
+                "severity": "warning",
+                "message": "the loop variable `i` is only used to index `v`"
+              }
+            ],
+            "compiler": "warning: the loop variable `i` is only used to index `v`\n --> main.rs:3:14\n  |\n3 |     for i in 0..v.len() {\n  |              ^^^^^^^^^^\n  |\n  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_range_loop\n  = note: `#[warn(clippy::needless_range_loop)]` on by default\nhelp: consider using an iterator\n  |\n3 -     for i in 0..v.len() {\n3 +     for <item> in &v {\n  |\n\nwarning: 1 warning emitted\n\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Read the whole message: help can be wrong",
+          "text": "A diagnostic has a headline (`error[E0382]`), a location (`-->`), labelled source lines, `note` lines that tell the story, and `help` lines with a suggested fix. The suggestion fits the error, not always your intent. Here rustc suggests `.clone()` for a value moved in a loop, which would compile, but if the function only needed to read the text, borrowing (`&word`) is the better fix. `rustc --explain E0382` (or the error index page) gives a long explanation of any code.",
+          "code": "fn show(text: String) {\n    println!(\"{text}\");\n}\n\nfn main() {\n    let word = String::from(\"hi\");\n    for _ in 0..2 {\n        show(word);\n    }\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 8,
+                "col": 14,
+                "severity": "error",
+                "message": "use of moved value: `word`",
+                "code": "E0382"
+              }
+            ],
+            "compiler": "error[E0382]: use of moved value: `word`\n --> main.rs:8:14\n  |\n6 |     let word = String::from(\"hi\");\n  |         ---- move occurs because `word` has type `String`, which does not implement the `Copy` trait\n7 |     for _ in 0..2 {\n  |     ------------- inside of this loop\n8 |         show(word);\n  |              ^^^^ value moved here, in previous iteration of loop\n  |\nnote: consider changing this parameter type in function `show` to borrow instead if owning the value isn't necessary\n --> main.rs:1:15\n  |\n1 | fn show(text: String) {\n  |    ----       ^^^^^^ this parameter takes ownership of the value\n  |    |\n  |    in this function\nhelp: consider cloning the value if the performance cost is acceptable\n  |\n8 |         show(word.clone());\n  |                  ++++++++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0382`.\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Lints: allow, warn and expect",
+          "text": "Every lint can be raised or lowered where it fires: `#[allow(unused_variables)]` silences it, `#[warn(..)]` and `#[deny(..)]` raise it. `#[expect(lint)]` (Rust 1.81) is stricter: it silences the lint, and warns if the lint does not fire any more (`unfulfilled_lint_expectations`), so stale exceptions do not hide. Put the attribute on the smallest item that needs it, with a comment saying why.",
+          "code": "fn main() {\n    #[allow(unused_variables)]\n    let a = 1;\n    #[expect(unused_variables)]\n    let b = 2;\n    println!(\"ok\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "ok\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. total adds up the items by counting indexes with `for i in 0..v.len()`, then reading `v[i]`. The program is correct and shows 6, but Clippy points out the loop variable is only used for indexing and suggests iterating directly (`for x in v`): shorter, and the bounds check goes away. Warnings that you disagree with can be silenced with `#[allow]`, for example when the index is also needed.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "6\n",
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 14,
+                "severity": "warning",
+                "message": "the loop variable `i` is only used to index `v`"
+              }
+            ],
+            "compiler": "warning: the loop variable `i` is only used to index `v`\n --> main.rs:3:14\n  |\n3 |     for i in 0..v.len() {\n  |              ^^^^^^^^^^\n  |\n  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_range_loop\n  = note: `#[warn(clippy::needless_range_loop)]` on by default\nhelp: consider using an iterator\n  |\n3 -     for i in 0..v.len() {\n3 +     for <item> in &v {\n  |\n\nwarning: 1 warning emitted\n\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "An `#[expect]` that is not needed is itself reported. Here `x` is used, so `unused_variables` never fires, and the expectation is \"unfulfilled\": rustc warns with `unfulfilled_lint_expectations`. That is the point of expect over allow: you find out when an exception goes stale. The program still runs and shows 1.",
+          "code": "#[expect(unused_variables)]\nfn main() {\n    let x = 1;\n    println!(\"{x}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "1\n",
+            "diagnostics": [
+              {
+                "line": 1,
+                "col": 10,
+                "severity": "warning",
+                "message": "this lint expectation is unfulfilled"
+              }
+            ],
+            "compiler": "warning: this lint expectation is unfulfilled\n --> main.rs:1:10\n  |\n1 | #[expect(unused_variables)]\n  |          ^^^^^^^^^^^^^^^^\n  |\n  = note: `#[warn(unfulfilled_lint_expectations)]` on by default\n\nwarning: 1 warning emitted\n\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Read a diagnostic in order: the code, the -->, the labelled lines, notes, then help; one typo can cascade into several errors, so fix the first one first.",
+            "help suggests a fix for the error, not necessarily the best one; rustc --explain EXXXX and the error index explain every code.",
+            "Clippy (cargo clippy) adds lints such as needless_range_loop; allow silences a lint, expect silences and checks it still fires.",
+            "A warning is a hint about code that compiles; treat it as a reason to look, not as noise."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The rustc book: lints",
+          "url": "https://doc.rust-lang.org/rustc/lints/index.html"
+        },
+        {
+          "title": "Clippy lint list",
+          "url": "https://rust-lang.github.io/rust-clippy/master/index.html"
+        },
+        {
+          "title": "Error index: E0425 (unresolved name)",
+          "url": "https://doc.rust-lang.org/error_codes/E0425.html"
+        },
+        {
+          "title": "The Rust Reference: Diagnostic attributes (allow, expect)",
+          "url": "https://doc.rust-lang.org/reference/attributes/diagnostics.html"
         }
       ]
     }
@@ -9742,6 +10192,448 @@
         "let _ = value drops the value at once."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "rust-s1-modules-cargo-a",
+      "conceptIds": [
+        "rust-modules-cargo"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A child module reaches its parent with super. What does this program show?\n```rust\nmod outer {\n    fn base() -> i32 { 10 }\n    pub mod inner {\n        pub fn value() -> i32 { super::base() + 1 }\n    }\n}\nfn main() {\n    println!(\"{}\", outer::inner::value());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "base is private but a child may use it.",
+        "Add one to what base gives."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "11\n"
+    },
+    {
+      "id": "rust-s1-modules-cargo-b",
+      "conceptIds": [
+        "rust-modules-cargo"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0603). On which line does it report the private function?\n```rust\nmod bank {\n    fn fee() -> u32 { 5 }\n    pub fn charge(n: u32) -> u32 { n + fee() }\n}\nfn main() {\n    println!(\"{}\", bank::charge(10) + bank::fee());\n}\n```",
+      "choices": [
+        "Line 2, the definition of fee",
+        "Line 3, the call inside the module",
+        "Line 6, the call from main",
+        "Line 5, main"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Code inside the module may use fee; code outside may not.",
+        "Which line is outside the module?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-modules-cargo-c",
+      "conceptIds": [
+        "rust-modules-cargo"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because a use line names something that does not exist. Which error code does it report? (Answer like E0000.)\n```rust\nmod tools {\n    pub fn hammer() -> u32 { 1 }\n}\nuse tools::hamer;\nfn main() {\n    println!(\"{}\", tools::hammer());\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0432"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says unresolved import.",
+        "It is for use lines; the code for paths in code is E0433."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-modules-cargo-d",
+      "conceptIds": [
+        "rust-modules-cargo"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "pub use makes a deeper item available at a shorter path. What does this program show?\n```rust\nmod shapes {\n    mod inner {\n        pub fn area(w: u32, h: u32) -> u32 { w * h }\n    }\n    pub use self::inner::area;\n}\nfn main() {\n    println!(\"{}\", shapes::area(3, 4));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The function lives in a private child, but is re-exported.",
+        "Multiply 3 by 4."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "12\n"
+    },
+    {
+      "id": "rust-s1-modules-cargo-e",
+      "conceptIds": [
+        "rust-modules-cargo"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0603). Which one line should change so that it shows 20?\n```rust\nmod bank {\n    fn fee() -> u32 { 5 }\n    pub fn charge(n: u32) -> u32 { n + fee() }\n}\nfn main() {\n    println!(\"{}\", bank::charge(10) + bank::fee());\n}\n```",
+      "answerKey": {
+        "lines": [
+          2
+        ]
+      },
+      "hints": [
+        "main calls fee directly.",
+        "The function must be visible outside its module."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-modules-cargo-f",
+      "conceptIds": [
+        "rust-modules-cargo"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the path start that means \"the parent module\".\n```rust\nmod a {\n    pub fn base() -> i32 { 5 }\n    pub mod b {\n        pub fn up() -> i32 { ___::base() * 2 }\n    }\n}\nfn main() {\n    println!(\"{}\", a::b::up());\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "super"
+          ]
+        ]
+      },
+      "hints": [
+        "It is the word used to climb one level.",
+        "Five letters."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-modules-cargo-g",
+      "conceptIds": [
+        "rust-modules-cargo"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these lines in main compile? (The module `shapes` is the one in the lesson.)",
+      "choices": [
+        "shapes::util::double(1.0)",
+        "shapes::helper(1.0)",
+        "shapes::Circle::new(1.0).id",
+        "shapes::Circle::new(1.0).r",
+        "crate::shapes::util::double(2.0)"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "pub makes an item visible outside its module.",
+        "Private fields and functions stay inside."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-testing-a",
+      "conceptIds": [
+        "rust-testing"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "assert_eq! stops the program only when the two sides differ. What does this program show?\n```rust\nfn main() {\n    let a = 6 / 2;\n    assert_eq!(a, 3);\n    assert_ne!(a, 4, \"should differ\");\n    assert!(a > 1);\n    println!(\"all good {a}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Each assertion is true here, so none panics.",
+        "Division of whole numbers."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "all good 3\n"
+    },
+    {
+      "id": "rust-s1-testing-b",
+      "conceptIds": [
+        "rust-testing"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Three tests run with cargo test. What does the summary line report?\n```rust\npub fn sq(n: i32) -> i32 { n * n }\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn a() { assert_eq!(sq(3), 9); }\n    #[test]\n    fn b() { assert_eq!(sq(-2), 4); }\n    #[test]\n    fn c() { assert_eq!(sq(4), 8); }\n}\nfn main() {}\n```",
+      "choices": [
+        "3 passed",
+        "2 passed; 1 failed",
+        "1 passed; 2 failed",
+        "No tests were found"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Work out sq for each of the three assertions.",
+        "A failing assertion fails only its own test."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-testing-c",
+      "conceptIds": [
+        "rust-testing"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The tests module holds two functions, and only one carries the attribute #[test]. How many tests does cargo test report running?\n```rust\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn marked() { assert!(true); }\n    fn helper() -> i32 { 3 }\n}\nfn main() {}\n```",
+      "choices": [
+        "2",
+        "0",
+        "It depends on the function names",
+        "1"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Only the attribute decides what runs as a test.",
+        "A plain function in the module is just a function."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-testing-d",
+      "conceptIds": [
+        "rust-testing"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "This test uses #[should_panic(expected = \"empty\")]. What is the result of cargo test?\n```rust\npub fn head(v: &[i32]) -> i32 { v[0] }\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    #[should_panic(expected = \"empty\")]\n    fn empty_slice() { head(&[]); }\n}\nfn main() {}\n```",
+      "choices": [
+        "It passes: the function panics",
+        "It fails: the panic message does not contain \"empty\"",
+        "rustc rejects the file",
+        "It is skipped"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "expected checks the text of the panic message.",
+        "What message does an out-of-range index give?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-testing-e",
+      "conceptIds": [
+        "rust-testing"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This test fails: it asserts the wrong number. Which one line should change so that cargo test passes?\n```rust\npub fn triple(n: i32) -> i32 { n * 3 }\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn triples() {\n        assert_eq!(triple(4), 7);\n    }\n}\nfn main() {}\n```",
+      "answerKey": {
+        "lines": [
+          9
+        ]
+      },
+      "hints": [
+        "Work out what triple gives for 4.",
+        "The fix is in the assertion."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-testing-f",
+      "conceptIds": [
+        "rust-testing"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the attribute name so that the function runs as a test.\n```rust\npub fn add(a: i32, b: i32) -> i32 { a + b }\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[___]\n    fn adds() { assert_eq!(add(2, 2), 4); }\n}\nfn main() {}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "test"
+          ]
+        ]
+      },
+      "hints": [
+        "The same word as the module name without the s.",
+        "It is also what you do before an exam."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-testing-g",
+      "conceptIds": [
+        "rust-testing"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Each snippet is the body of a single #[test] function. Which tests pass?",
+      "choices": [
+        "assert_eq!(2 + 2, 4);",
+        "assert_ne!(1, 1);",
+        "assert!(\"rust\".len() == 4);",
+        "assert_eq!(0.1 + 0.2, 0.3);",
+        "let v: Vec<i32> = Vec::new(); assert!(v.is_empty());"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "Floating-point sums are not always exact.",
+        "assert_ne! needs different values."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-compiler-errors-a",
+      "conceptIds": [
+        "rust-compiler-errors"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "An allow attribute silences a warning but changes nothing else. What does this program show?\n```rust\nfn main() {\n    #[allow(unused_variables)]\n    let spare = 99;\n    let used = 5;\n    println!(\"{}\", used * 2);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The attribute only affects the warning.",
+        "Only used is read."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "10\n"
+    },
+    {
+      "id": "rust-s1-compiler-errors-b",
+      "conceptIds": [
+        "rust-compiler-errors"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "One misspelled name is used three times. On which line does rustc report the first error?\n```rust\nfn main() {\n    let count = 2;\n    let a = cout + 1;\n    let b = cout * 2;\n    let c = cout - 1;\n    println!(\"{a} {b} {c}\");\n}\n```",
+      "choices": [
+        "Line 2",
+        "Line 3",
+        "Line 4",
+        "Line 6"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Errors are reported in the order they appear in the file.",
+        "The name is first used after it is defined."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-compiler-errors-c",
+      "conceptIds": [
+        "rust-compiler-errors"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Clippy flags this loop. Which lint does it report?\n```rust\nfn main() {\n    let v = [4, 5, 6];\n    for i in 0..v.len() {\n        println!(\"{}\", v[i]);\n    }\n}\n```",
+      "choices": [
+        "clippy::needless_range_loop",
+        "clippy::len_zero",
+        "clippy::manual_map",
+        "unused_variables"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "The loop variable is only used to index the array.",
+        "The name mentions a range that is not needed."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-compiler-errors-d",
+      "conceptIds": [
+        "rust-compiler-errors"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "expect silences a lint that fires. What does this program show?\n```rust\nfn main() {\n    #[expect(unused_variables)]\n    let unused = 1;\n    let shown = 3;\n    println!(\"{}\", shown + 4);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The lint fires for unused, so the expectation is met.",
+        "Only shown is printed."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "7\n"
+    },
+    {
+      "id": "rust-s1-compiler-errors-e",
+      "conceptIds": [
+        "rust-compiler-errors"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Clippy warns about the length check (clippy::len_zero). Which one line should change so that the program is warning-free and still shows empty?\n```rust\nfn main() {\n    let v: Vec<i32> = Vec::new();\n    if v.len() == 0 {\n        println!(\"empty\");\n    }\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Clippy suggests a method for this check.",
+        "The method name says what it asks."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-compiler-errors-f",
+      "conceptIds": [
+        "rust-compiler-errors"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the lint attribute that silences a warning without checking that it still fires.\n```rust\nfn main() {\n    #[___(unused_variables)]\n    let spare = 1;\n    println!(\"ok\");\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "allow"
+          ]
+        ]
+      },
+      "hints": [
+        "The attribute that permits the code.",
+        "Its name is a synonym for permit."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-compiler-errors-g",
+      "conceptIds": [
+        "rust-compiler-errors"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Each snippet is in fn main, followed by println!(\"ok\"). Which compile with no warning at all?",
+      "choices": [
+        "let x = 1;",
+        "let _x = 1;",
+        "#[allow(unused_variables)] let x = 1;",
+        "#[expect(unused_variables)] let x = 1;",
+        "#[expect(unused_variables)] let x = 1; println!(\"{x}\");"
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "An unused variable warns unless it is silenced.",
+        "An expectation that does not fire is a warning of its own."
+      ],
+      "difficulty": 3
     }
   ],
   "issues": [],
@@ -9782,6 +10674,12 @@
       "n": 5,
       "title": "Memory and smart pointers",
       "blurb": "Box, Rc and Weak, interior mutability (Cell, RefCell, OnceCell), Drop and RAII."
+    },
+    {
+      "stage": 1,
+      "n": 6,
+      "title": "Real programs",
+      "blurb": "Modules, crates and Cargo; testing; and reading compiler errors and Clippy as a skill."
     }
   ],
   "primer": {
