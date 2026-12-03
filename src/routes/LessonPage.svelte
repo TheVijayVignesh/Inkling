@@ -118,7 +118,11 @@
 
 {#snippet experimentPanel()}
     <PaperPanel title="Experiment" level={2} data-testid="lesson-console">
-      <p class="prose">Change the snippet or try your own idea here before answering the checks. Runs are separate from your answers and never count.</p>
+      {#if lang === 'rust'}
+        <p class="prose">Rust does not run in your browser, so experiments happen on your machine or in the Rust Playground. Every run shown in this lesson is the real compiler's output for exactly that code.</p>
+      {:else}
+        <p class="prose">Change the snippet or try your own idea here before answering the checks. Runs are separate from your answers and never count.</p>
+      {/if}
       {#if lang === 'js'}
         <ConsolePanel example={'// try a variation of the snippet\nconsole.log(typeof [])'} />
       {:else}

@@ -1,10 +1,13 @@
 // Content and progress schema. Source: Spec v1 §4, plus SymbolIndex (agreed 2026-10-12).
 
-export type Language = 'js' | 'svelte' | 'sql' | 'c' | 'cpp' | 'py';
-export const LANGUAGES: readonly Language[] = ['js', 'svelte', 'sql', 'c', 'cpp', 'py'];
+export type Language = 'js' | 'svelte' | 'sql' | 'c' | 'cpp' | 'py' | 'rust';
+export const LANGUAGES: readonly Language[] = ['js', 'svelte', 'sql', 'c', 'cpp', 'py', 'rust'];
 
-/** Which runner family a track uses: the browser JS sandbox, the Svelte compiler, PGlite, the C/C++ toolchain, or Pyodide (Python). */
-export type TrackKind = 'js' | 'svelte' | 'sql' | 'native' | 'py';
+/**
+ * Which runner family a track uses: the browser JS sandbox, the Svelte compiler, PGlite, the C/C++ toolchain, Pyodide (Python), or
+ * none in the browser (Rust: every run is recorded at build time with the native toolchain, docs/DECISIONS.md 2026-11-09).
+ */
+export type TrackKind = 'js' | 'svelte' | 'sql' | 'native' | 'py' | 'rust';
 export interface TrackMeta {
   /** Display name (matches TRACK_LABELS in track.svelte.ts). */
   name: string;
@@ -33,18 +36,27 @@ export const TRACK_META: Record<Language, TrackMeta> = {
   },
   // Python (Pyodide, CPython 3.14 on WebAssembly): interpreted, no compile step and no standard, but a downloadable runtime like the native tracks.
   py: { name: 'Python', kind: 'py', fence: 'python', ext: '.py', exts: ['.py'], entry: 'main.py', codeCap: 14, listed: true },
+  // Rust (rustc 1.97.1, edition 2024): compiled natively when the content is built; the app shows the recorded run of the exact code shown.
+  rust: { name: 'Rust', kind: 'rust', fence: 'rust', ext: '.rs', exts: ['.rs'], entry: 'main.rs', codeCap: 18, std: 'edition 2024', listed: false },
 };
 export const isLanguage = (v: unknown): v is Language => typeof v === 'string' && (LANGUAGES as readonly string[]).includes(v);
 /** An id named like the curriculum's (`js-…`, `svelte-…`, `sql-…`, `c-…`, `cpp-…`, `py-…`): every curriculum id starts with its track. */
 export const isCurriculumId = (id: string) => isLanguage(id.split('-')[0]);
 export const isNative = (l: Language) => TRACK_META[l].kind === 'native';
 export const isPython = (l: Language) => TRACK_META[l].kind === 'py';
-/** The track runs on a downloadable runtime that may be absent (clang for C/C++, Pyodide for Python): predict_output keys are graded by a real run, with the recorded output as the fallback. */
-export const hasRuntime = (l: Language) => isNative(l) || isPython(l);
+export const isRust = (l: Language) => TRACK_META[l].kind === 'rust';
+/**
+ * Every example of the track is compiled and run by the content build, which records the result: predict_output keys are filled
+ * from that run (`Question.expectedOutput`) and lesson code carries its `BuildRun`. C, C++ and Python also run in the browser
+ * (a downloadable runtime that may be absent; the recording is the fallback); Rust never does, so the recording is what it shows.
+ */
+export const hasRuntime = (l: Language) => isNative(l) || isPython(l) || isRust(l);
+/** The track can run code in the browser, given its runtime: C and C++ (clang) and Python (Pyodide). Rust cannot. */
+export const runsInBrowser = (l: Language) => isNative(l) || isPython(l);
 export const isListed = (l: Language) => TRACK_META[l].listed;
 /** Tracks the app shows, in display order. */
 export const LISTED_LANGUAGES: readonly Language[] = LANGUAGES.filter(isListed);
-/** Code-line cap per lesson part for a track (14 for JavaScript, Svelte, SQL and Python; 20 for C and C++). */
+/** Code-line cap per lesson part for a track (14 for JavaScript, Svelte, SQL and Python; 18 for Rust; 20 for C and C++). */
 export const codeLineLimit = (l: Language) => TRACK_META[l].codeCap;
 export type Stage = 1 | 2 | 3 | 4;
 export type LineRange = [start: number, end: number]; // 1-based, inclusive
@@ -92,13 +104,16 @@ export interface JsTrace {
  * example does not compile on purpose). Lets the lesson show the expected result while the runner is unavailable.
  */
 export interface BuildRun {
-  /** The language standard (`c17`, `c++23`); for Python the runtime (`python3.14`). */
+  /** The language standard (`c17`, `c++23`); for Python the runtime (`python3.14`); for Rust the toolchain (`rustc 1.97.1 (edition 2024)`). */
   std: string;
   exit: number | null;
   stdout?: string;
-  /** Python: the traceback (or other stderr) of the recorded run. */
+  /** Python: the traceback (or other stderr) of the recorded run. Rust: the panic message (or other stderr). */
   stderr?: string;
-  diagnostics?: { line: number; col: number; severity: 'error' | 'warning' | 'note'; message: string }[];
+  /** `code`: Rust's error code (`E0382`), when the diagnostic has one. */
+  diagnostics?: { line: number; col: number; severity: 'error' | 'warning' | 'note'; message: string; code?: string }[];
+  /** (+) Rust: what the compiler printed, exactly as rustc rendered it (source excerpts, carets, help), when it printed anything. */
+  compiler?: string;
 }
 
 /** (+) Lesson steps (M10): guess first, explain, watch it run, watch out, recap. */
@@ -303,6 +318,27 @@ export interface Repo {
   build?: RepoBuild;
   /** (+) Python: how the console runs the repo (the analogue of `build`): the entry script, run as `__main__`, and its `sys.argv[1:]`. */
   run?: RepoRun;
+  /** (+) Rust: the runs the content build made of the repo (cargo, natively), which the Study's console shows. At least one. */
+  recorded?: RecordedRun[];
+}
+
+/**
+ * (+) Rust repos: one run the content build made with cargo (offline, the pinned toolchain) and what it saw. Rust does not run in
+ * the browser, so the console shows these for the repo exactly as published.
+ */
+export interface RecordedRun {
+  /** The command as a learner would type it in the crate's directory: `cargo run`, `cargo test`, `cargo run -- --limit 3`. */
+  command: string;
+  /** The toolchain, `rustc 1.97.1 (edition 2024)`. */
+  toolchain: string;
+  /** The exit code (101: a panic or a failing test; null: did not compile). */
+  exit: number | null;
+  stdin?: string;
+  stdout?: string;
+  stderr?: string;
+  /** What the compiler printed (rendered by rustc), when it printed anything. */
+  compiler?: string;
+  diagnostics?: { file: string; line: number; col: number; severity: 'error' | 'warning'; message: string; code?: string }[];
 }
 
 /** (+) Python repos: what "Run" executes. */

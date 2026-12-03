@@ -15,6 +15,7 @@
   import { nativeLanguage, pythonLanguage } from '../runner/registry';
   import CConsole from './CConsole.svelte';
   import PyConsole from './PyConsole.svelte';
+  import RustConsole from './RustConsole.svelte';
 
   let {
     files,
@@ -87,6 +88,8 @@
   <CConsole language={native} {files} {repo} {snippet} {onopen} />
 {:else if pythonLanguage(language)}
   <PyConsole {files} {repo} {snippet} {onopen} />
+{:else if language === 'rust'}
+  <RustConsole {repo} {snippet} {onopen} />
 {:else}
   <div class="console">
     <div class="top">
