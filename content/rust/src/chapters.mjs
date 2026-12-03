@@ -11,6 +11,7 @@ export const chapters = [
   { n: 2, title: 'Types, data and errors', blurb: 'Structs and enums, pattern matching, Option and Result, error design, collections and text.' },
   { n: 3, title: 'Traits and generics', blurb: 'Shared behaviour: traits, generics and bounds, the standard traits, trait objects and dynamic dispatch, associated types.' },
   { n: 4, title: 'Closures and iterators', blurb: 'Functions as values: closures and their capture, the Iterator trait, adapters, and idiomatic pipelines.' },
+  { n: 5, title: 'Memory and smart pointers', blurb: 'Box, Rc and Weak, interior mutability (Cell, RefCell, OnceCell), Drop and RAII.' },
 ];
 export const concepts = [
   { id: 'rust-hello', chapter: 0, new: true, title: 'Programs, compiling and println!', prerequisites: [] },
@@ -44,4 +45,7 @@ export const concepts = [
   { id: 'rust-closures', chapter: 4, new: true, title: 'Closures', prerequisites: ['rust-generics', 'rust-borrowing'] },
   { id: 'rust-iterators', chapter: 4, new: true, title: 'The Iterator trait', prerequisites: ['rust-closures', 'rust-assoc-types'] },
   { id: 'rust-iterator-patterns', chapter: 4, new: true, title: 'Iterator pipelines', prerequisites: ['rust-iterators'] },
+  { id: 'rust-box-rc', chapter: 5, new: true, title: 'Box, Rc and Weak', prerequisites: ['rust-trait-objects'], buildsOn: ['rust-ownership'] },
+  { id: 'rust-interior-mutability', chapter: 5, new: true, title: 'Interior mutability', prerequisites: ['rust-box-rc'] },
+  { id: 'rust-drop-raii', chapter: 5, new: true, title: 'Drop and RAII', prerequisites: ['rust-interior-mutability'] },
 ];

@@ -327,6 +327,39 @@
       ],
       "stage": 1,
       "chapter": 4
+    },
+    {
+      "id": "rust-box-rc",
+      "language": "rust",
+      "title": "Box, Rc and Weak",
+      "prerequisites": [
+        "rust-trait-objects"
+      ],
+      "stage": 1,
+      "chapter": 5,
+      "buildsOn": [
+        "rust-ownership"
+      ]
+    },
+    {
+      "id": "rust-interior-mutability",
+      "language": "rust",
+      "title": "Interior mutability",
+      "prerequisites": [
+        "rust-box-rc"
+      ],
+      "stage": 1,
+      "chapter": 5
+    },
+    {
+      "id": "rust-drop-raii",
+      "language": "rust",
+      "title": "Drop and RAII",
+      "prerequisites": [
+        "rust-interior-mutability"
+      ],
+      "stage": 1,
+      "chapter": 5
     }
   ],
   "lessons": [
@@ -4460,6 +4493,379 @@
         {
           "title": "Error index: E0502 (a mutable borrow while borrowed)",
           "url": "https://doc.rust-lang.org/error_codes/E0502.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-box-rc",
+      "conceptId": "rust-box-rc",
+      "mentalModel": "Box<T> puts a value on the heap with one owner and frees it when it goes out of scope; it makes recursive types possible (otherwise E0072, infinite size) and holds Box<dyn Trait>. Rc<T> shares ownership by counting: Rc::clone only adds one to the count, strong_count reads it, the value is freed when it reaches zero, and access is read-only (E0594 on assignment). Weak<T> does not keep the value alive: upgrade() gives Option<Rc<T>>, and two Rcs that point at each other leak. Rc is single-threaded; Arc is the threaded version.",
+      "snippet": "use std::rc::{Rc, Weak};\nenum List { Cons(i32, Box<List>), Nil }\nuse List::{Cons, Nil};\nfn sum(l: &List) -> i32 {\n    match l { Cons(v, rest) => v + sum(rest), Nil => 0 }\n}\nfn main() {\n    let list = Cons(1, Box::new(Cons(2, Box::new(Nil))));\n    let a = Rc::new(String::from(\"shared\"));\n    let b = Rc::clone(&a);\n    let weak: Weak<String> = Rc::downgrade(&a);\n    println!(\"{} {} {}\", sum(&list), Rc::strong_count(&a), weak.upgrade().is_some());\n    drop(a);\n    drop(b);\n    println!(\"{}\", weak.upgrade().is_none());\n}",
+      "gotcha": "An Rc is shared and read-only: assigning through it is E0594; use Rc<RefCell<T>> to change a shared value.",
+      "questionIds": [
+        "rust-s1-box-rc-a",
+        "rust-s1-box-rc-b",
+        "rust-s1-box-rc-c",
+        "rust-s1-box-rc-d",
+        "rust-s1-box-rc-e",
+        "rust-s1-box-rc-f",
+        "rust-s1-box-rc-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "3 2 true\ntrue\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A list type contains another list directly. What happens when this is built?",
+          "code": "enum List {\n    Cons(i32, List),\n    Nil,\n}\n\nfn main() {\n    let _l = List::Nil;\n}",
+          "choices": [
+            "It builds",
+            "rustc rejects it: the type has infinite size (E0072)",
+            "It panics when run",
+            "It builds, with a warning"
+          ],
+          "correct": 1,
+          "reveal": "A `List` that holds a `List` that holds a `List`... has no size: the compiler cannot decide how much room one value needs, and says E0072, \"recursive type has infinite size\". Putting the inner list behind a pointer (`Box<List>`) gives it a fixed size, one pointer."
+        },
+        {
+          "kind": "explain",
+          "title": "Box: one value on the heap",
+          "text": "`Box::new(x)` moves x onto the heap and gives back a pointer to it, an owner like any other: when the Box goes out of scope, the heap memory is freed. It costs one pointer on the stack. Use it for a recursive type (`Cons(i32, Box<List>)`), for a value too big to copy around, or for `Box<dyn Trait>`. `*b` reads through it, and method calls dereference automatically.",
+          "code": "fn main() {\n    let b = Box::new(41);\n    println!(\"{}\", *b + 1);\n    let s = Box::new(String::from(\"heap\"));\n    println!(\"{} {}\", s.len(), s);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "42\n4 heap\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Rc: shared ownership, counted",
+          "text": "`Rc<T>` (reference counted) lets several owners share one value: `Rc::clone(&a)` does not copy the data, it only adds one to a counter and gives another pointer. `Rc::strong_count(&a)` reads the count; each owner that goes out of scope subtracts one, and the value is freed when it reaches zero. An Rc gives read-only access (shared ownership and `&mut` do not mix; the next lesson shows the way around). It is for one thread only; Chapter 7 has `Arc`.",
+          "code": "use std::rc::Rc;\n\nfn main() {\n    let a = Rc::new(vec![1, 2, 3]);\n    println!(\"{}\", Rc::strong_count(&a));\n    let b = Rc::clone(&a);\n    {\n        let _c = a.clone();\n        println!(\"{}\", Rc::strong_count(&a));\n    }\n    println!(\"{} {}\", Rc::strong_count(&b), b.len());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "1\n3\n2 3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Weak, and why cycles leak",
+          "text": "Counted ownership has a hole: if A holds an Rc to B and B holds an Rc to A, neither count reaches zero and both leak (safe, but a leak). `Weak<T>` is a non-owning pointer: `Rc::downgrade(&rc)` makes one, it does not keep the value alive, and `weak.upgrade()` gives `Some(Rc)` while the value still exists and `None` after it is gone. Parent-to-child links are usually Rc, child-to-parent links Weak.",
+          "code": "use std::rc::{Rc, Weak};\n\nstruct Node {\n    name: String,\n    parent: Option<Weak<Node>>,\n}\n\nfn main() {\n    let root = Rc::new(Node { name: \"root\".to_string(), parent: None });\n    let leaf = Node { name: \"leaf\".to_string(), parent: Some(Rc::downgrade(&root)) };\n    let p = leaf.parent.as_ref().unwrap().upgrade().unwrap();\n    println!(\"{} {} {}\", leaf.name, p.name, Rc::weak_count(&root));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "leaf root 1\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. The list is a chain of Boxes, and `sum` recurses down it: 1 + 2 + 0 = 3. `a` is an Rc to a String; `Rc::clone(&a)` makes a second owner, so the strong count is 2 when it is read. The Weak pointer does not count, and `upgrade()` succeeds (true) while an owner is alive. After both owners are dropped the String is freed, so the second upgrade gives None.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "3 2 true\ntrue\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "An Rc gives shared, read-only access, because several owners might otherwise change the value at once. `*a += 1` is rejected with E0594, \"cannot assign to data in an `Rc`\". To change a shared value you need interior mutability (`Rc<RefCell<T>>`, next lesson) or exclusive ownership.",
+          "code": "use std::rc::Rc;\n\nfn main() {\n    let a = Rc::new(5);\n    *a += 1;\n    println!(\"{a}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 5,
+                "severity": "error",
+                "message": "cannot assign to data in an `Rc`",
+                "code": "E0594"
+              }
+            ],
+            "compiler": "error[E0594]: cannot assign to data in an `Rc`\n --> main.rs:5:5\n  |\n5 |     *a += 1;\n  |     ^^^^^^^ cannot assign\n  |\n  = help: trait `DerefMut` is required to modify through a dereference, but it is not implemented for `Rc<i32>`\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0594`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Box<T> puts a value on the heap with a single owner; it makes recursive types possible (E0072 otherwise) and holds Box<dyn Trait>.",
+            "Rc<T> shares ownership by counting: Rc::clone is cheap, strong_count reads it, the value is freed at zero; it is read-only (E0594).",
+            "Weak<T> does not keep the value alive: upgrade() gives Option<Rc<T>>; two Rcs pointing at each other leak.",
+            "Rc is single-threaded; the threaded version is Arc (Chapter 7)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Using Box<T> to point to data on the heap",
+          "url": "https://doc.rust-lang.org/book/ch15-01-box.html"
+        },
+        {
+          "title": "The Rust Book: Rc<T>, the reference counted smart pointer",
+          "url": "https://doc.rust-lang.org/book/ch15-04-rc.html"
+        },
+        {
+          "title": "std: Weak",
+          "url": "https://doc.rust-lang.org/std/rc/struct.Weak.html"
+        },
+        {
+          "title": "Error index: E0072 (recursive type has infinite size)",
+          "url": "https://doc.rust-lang.org/error_codes/E0072.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-interior-mutability",
+      "conceptId": "rust-interior-mutability",
+      "mentalModel": "Interior mutability changes a value through &self. Cell<T> moves Copy values in and out (get, set) and never hands out a reference; RefCell<T> hands out guards: borrow() (shared) and borrow_mut() (exclusive), with the borrowing rules checked at run time, so breaking them is a panic (BorrowMutError), not a compile error. Rc<RefCell<T>> is shared, mutable data for one thread (Arc<Mutex<T>> for threads). OnceCell is set once and LazyLock (1.80) computes on first use. Without a Cell, assigning through &self is E0594 (or E0368 for a Cell and +=).",
+      "snippet": "use std::cell::{Cell, RefCell};\nuse std::rc::Rc;\nstruct Counter { hits: Cell<u32>, log: RefCell<Vec<String>> }\nimpl Counter {\n    fn hit(&self, who: &str) {\n        self.hits.set(self.hits.get() + 1);\n        self.log.borrow_mut().push(who.to_string());\n    }\n}\nfn main() {\n    let c = Counter { hits: Cell::new(0), log: RefCell::new(vec![]) };\n    c.hit(\"a\");\n    c.hit(\"b\");\n    let shared = Rc::new(RefCell::new(vec![1]));\n    shared.borrow_mut().push(2);\n    println!(\"{} {:?} {:?}\", c.hits.get(), c.log.borrow(), shared.borrow());\n}",
+      "gotcha": "A live borrow() plus a borrow_mut() panics at run time (\"already borrowed\"): keep guards short.",
+      "questionIds": [
+        "rust-s1-interior-mutability-a",
+        "rust-s1-interior-mutability-b",
+        "rust-s1-interior-mutability-c",
+        "rust-s1-interior-mutability-d",
+        "rust-s1-interior-mutability-e",
+        "rust-s1-interior-mutability-f",
+        "rust-s1-interior-mutability-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "2 [\"a\", \"b\"] [1, 2]\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. `Cell` allows changing a value through a shared reference. What does this program show?",
+          "code": "use std::cell::Cell;\n\nfn main() {\n    let c = Cell::new(5);\n    let d = &c;\n    d.set(d.get() + 1);\n    println!(\"{}\", c.get());\n}",
+          "choices": [
+            "5",
+            "6",
+            "rustc rejects line 6: set needs &mut",
+            "It panics"
+          ],
+          "correct": 1,
+          "reveal": "`Cell<T>` moves values in and out (`get` copies, `set` replaces), so it never hands out a reference into itself, and that makes mutation through `&Cell` safe. The rule \"no mutation through a shared reference\" is relaxed on purpose, and the answer is 6."
+        },
+        {
+          "kind": "explain",
+          "title": "Cell and RefCell: changing through &self",
+          "text": "Normally `&T` means read-only. Interior mutability is the escape hatch for the cases where the rules are too strict: a type that changes through `&self`. `Cell<T>` is for small Copy values (`get`, `set`). `RefCell<T>` is for anything: `borrow()` gives a shared reference and `borrow_mut()` an exclusive one, and the borrowing rules are checked at run time. Breaking them is a panic, not a compile error, so you trade a compile-time guarantee for flexibility.",
+          "code": "use std::cell::{Cell, RefCell};\n\nfn main() {\n    let hits = Cell::new(0);\n    let log = RefCell::new(Vec::new());\n    for w in [\"a\", \"b\"] {\n        hits.set(hits.get() + 1);\n        log.borrow_mut().push(w);\n    }\n    println!(\"{} {:?}\", hits.get(), log.borrow());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "2 [\"a\", \"b\"]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Rc<RefCell<T>>: shared and changeable",
+          "text": "Combine the two: `Rc` shares the value between owners, `RefCell` lets any of them change it. `Rc<RefCell<Vec<i32>>>` is the standard shape for a shared, mutable list in single-threaded code (the threaded version is `Arc<Mutex<T>>`). A mutable borrow lasts until its guard (the value `borrow_mut` returned) is dropped, which for a temporary is the end of the statement.",
+          "code": "use std::cell::RefCell;\nuse std::rc::Rc;\n\nfn main() {\n    let list = Rc::new(RefCell::new(vec![1]));\n    let other = Rc::clone(&list);\n    other.borrow_mut().push(2);\n    list.borrow_mut().push(3);\n    println!(\"{:?} {}\", list.borrow(), Rc::strong_count(&list));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[1, 2, 3] 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Set once: OnceCell and LazyLock",
+          "text": "`OnceCell<T>` is a cell that can be filled exactly once: `set` returns Err with the new value if it was already full, and `get` gives an Option. `LazyLock<T>` (stable since Rust 1.80) computes a value the first time it is used and keeps it, which is how you write a lazily initialised global: `static CONFIG: LazyLock<String> = LazyLock::new(|| ...);`. Both are safe to use from `&self`.",
+          "code": "use std::cell::OnceCell;\nuse std::sync::LazyLock;\n\nstatic GREETING: LazyLock<String> = LazyLock::new(|| {\n    println!(\"computing\");\n    \"hello\".to_string()\n});\n\nfn main() {\n    let once = OnceCell::new();\n    println!(\"{:?} {:?}\", once.set(1), once.set(2));\n    println!(\"{} {}\", *GREETING, GREETING.len());\n    println!(\"{:?}\", once.get());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Ok(()) Err(2)\ncomputing\nhello 5\nSome(1)\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. Counter's method takes `&self`, yet changes its fields: `Cell` counts the hits (get and set), `RefCell` appends to the log through `borrow_mut()`. `shared` is an `Rc<RefCell<Vec>>`, changed through `borrow_mut` and read with `borrow`. In the println! the guards from `borrow()` are all shared, so they may coexist: 2 hits, a log of a and b, and the list [1, 2].",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "2 [\"a\", \"b\"] [1, 2]\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "RefCell moves the borrow rules to run time: with a `borrow()` still alive, `borrow_mut()` panics with \"already borrowed: BorrowMutError\". `first` is a live shared borrow (it is used on line 6, and a guard lives until its scope ends), so the push on line 7 stops the program. The output printed before the panic stays. End the first borrow before the second begins (a block, `drop(first)`), or keep it short.",
+          "code": "use std::cell::RefCell;\n\nfn main() {\n    let cell = RefCell::new(vec![1]);\n    let first = cell.borrow();\n    println!(\"start {}\", first.len());\n    cell.borrow_mut().push(2);\n    println!(\"end\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 101,
+            "stdout": "start 1\n",
+            "stderr": "\nthread 'main' panicked at main.rs:7:10:\nRefCell already borrowed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Interior mutability changes a value through &self: Cell<T> (get/set, Copy values) and RefCell<T> (borrow/borrow_mut, any value).",
+            "RefCell checks the borrowing rules at run time: breaking them is a panic (BorrowMutError), not a compile error.",
+            "Rc<RefCell<T>> is shared, mutable data for one thread; OnceCell is set once, LazyLock (1.80) computes on first use.",
+            "Without a Cell, assigning through &self is a compile error (E0594, E0368)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: RefCell<T> and the interior mutability pattern",
+          "url": "https://doc.rust-lang.org/book/ch15-05-interior-mutability.html"
+        },
+        {
+          "title": "std: std::cell",
+          "url": "https://doc.rust-lang.org/std/cell/index.html"
+        },
+        {
+          "title": "std: LazyLock (Rust 1.80)",
+          "url": "https://doc.rust-lang.org/std/sync/struct.LazyLock.html"
+        },
+        {
+          "title": "Error index: E0594 (assignment to a non-mutable place)",
+          "url": "https://doc.rust-lang.org/error_codes/E0594.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-drop-raii",
+      "conceptId": "rust-drop-raii",
+      "mentalModel": "When a value goes out of scope Rust runs its Drop::drop and then drops its fields: locals in reverse order of declaration, struct fields top to bottom. RAII ties cleanup (files, locks, memory) to the owner. drop(x) releases a value early, mem::forget skips the destructor (a safe leak, so never rely on Drop for safety), and mem::take, replace and swap move a value out of a place that cannot be moved from. Calling x.drop() is E0040 and moving a field out of a type with Drop is E0509.",
+      "snippet": "struct Guard(&'static str);\n\nimpl Drop for Guard {\n    fn drop(&mut self) {\n        println!(\"drop {}\", self.0);\n    }\n}\n\nfn main() {\n    let _a = Guard(\"a\");\n    let b = Guard(\"b\");\n    {\n        let _c = Guard(\"c\");\n        println!(\"inner\");\n    }\n    drop(b);\n    println!(\"end\");\n}",
+      "gotcha": "x.drop() is E0040: release early with the function drop(x), which takes ownership.",
+      "questionIds": [
+        "rust-s1-drop-raii-a",
+        "rust-s1-drop-raii-b",
+        "rust-s1-drop-raii-c",
+        "rust-s1-drop-raii-d",
+        "rust-s1-drop-raii-e",
+        "rust-s1-drop-raii-f",
+        "rust-s1-drop-raii-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "inner\ndrop c\ndrop b\nend\ndrop a\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. Two variables own a value that prints when it is dropped. What does this program show?",
+          "code": "struct G(&'static str);\nimpl Drop for G {\n    fn drop(&mut self) { println!(\"drop {}\", self.0); }\n}\n\nfn main() {\n    let _x = G(\"x\");\n    let _y = G(\"y\");\n}",
+          "choices": [
+            "drop x, then drop y",
+            "drop y, then drop x",
+            "Nothing: drop is never called automatically",
+            "rustc rejects it"
+          ],
+          "correct": 1,
+          "reveal": "Variables are dropped in the reverse order of their declaration when the scope ends: the last one made is the first one dropped, so a value can still use what was made before it. The `drop` method runs automatically at that point."
+        },
+        {
+          "kind": "explain",
+          "title": "Drop and RAII: cleanup tied to scope",
+          "text": "When a value goes out of scope Rust runs its `Drop::drop` and then drops its fields. This pattern, Resource Acquisition Is Initialisation, ties cleanup to the owner: files close, locks release and memory frees without a `finally`. Locals drop in reverse order of declaration; the fields of a struct drop in the order they are written (top to bottom). `drop(x)` (the function in the prelude) moves x in and lets it go early.",
+          "code": "struct G(&'static str);\nimpl Drop for G {\n    fn drop(&mut self) { println!(\"drop {}\", self.0); }\n}\nstruct Pair { _first: G, _second: G }\n\nfn main() {\n    let _p = Pair { _first: G(\"1\"), _second: G(\"2\") };\n    let early = G(\"early\");\n    drop(early);\n    println!(\"end\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "drop early\nend\ndrop 1\ndrop 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Taking a value out: mem::take, replace, swap, forget",
+          "text": "You cannot move a field out of a borrowed struct, but you can swap something in. `std::mem::take(&mut x)` returns the old value and leaves the type's default; `mem::replace(&mut x, new)` returns the old value and puts new; `mem::swap(&mut a, &mut b)` exchanges two. `mem::forget(x)` skips the destructor: a leak, which is safe in Rust (so a Drop impl may never run). Never rely on drop for memory safety.",
+          "code": "use std::mem;\n\nfn main() {\n    let mut name = String::from(\"old\");\n    let taken = mem::take(&mut name);\n    let mut a = 1;\n    let mut b = 2;\n    mem::swap(&mut a, &mut b);\n    let prev = mem::replace(&mut a, 10);\n    println!(\"{taken:?} {name:?} {a} {b} {prev}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "\"old\" \"\" 10 1 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "A Drop type cannot be taken apart",
+          "text": "A struct with a Drop impl must be dropped whole, because `drop` might use any of its fields. So moving a field out, `let s = h.0;`, is rejected with E0509, \"cannot move out of type `Holder`, which implements the `Drop` trait\". Take it with `mem::take`, clone it, or borrow it.",
+          "code": "struct Holder(String);\nimpl Drop for Holder {\n    fn drop(&mut self) {}\n}\n\nfn main() {\n    let h = Holder(String::from(\"x\"));\n    let s = h.0;\n    println!(\"{s}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 8,
+                "col": 13,
+                "severity": "error",
+                "message": "cannot move out of type `Holder`, which implements the `Drop` trait",
+                "code": "E0509"
+              }
+            ],
+            "compiler": "error[E0509]: cannot move out of type `Holder`, which implements the `Drop` trait\n --> main.rs:8:13\n  |\n8 |     let s = h.0;\n  |             ^^^\n  |             |\n  |             cannot move out of here\n  |             move occurs because `h.0` has type `String`, which does not implement the `Copy` trait\n  |\nhelp: consider borrowing here\n  |\n8 |     let s = &h.0;\n  |             +\nhelp: consider cloning the value if the performance cost is acceptable\n  |\n8 |     let s = h.0.clone();\n  |                ++++++++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0509`.\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `_a` and `b` are made, then an inner block makes `_c` and shows inner. At the closing brace of the block `_c` goes out of scope and shows drop c. `drop(b)` moves b into drop, which lets it go at once: drop b, before end is shown. At the end of main the only thing left is `_a`: drop a. Each Guard was dropped exactly once.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "inner\ndrop c\ndrop b\nend\ndrop a\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "You may not call `drop` as a method: `g.drop()` is E0040, \"explicit use of destructor method\", because the value would then be dropped a second time at the end of its scope. To release a value early use the function `drop(g)`, which takes ownership; or end its scope with a block.",
+          "code": "struct Guard;\nimpl Drop for Guard {\n    fn drop(&mut self) { println!(\"drop\"); }\n}\n\nfn main() {\n    let g = Guard;\n    g.drop();\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 8,
+                "col": 7,
+                "severity": "error",
+                "message": "explicit use of destructor method",
+                "code": "E0040"
+              }
+            ],
+            "compiler": "error[E0040]: explicit use of destructor method\n --> main.rs:8:7\n  |\n8 |     g.drop();\n  |       ^^^^ explicit destructor calls not allowed\n  |\nhelp: consider using `drop` function\n  |\n8 -     g.drop();\n8 +     drop(g);\n  |\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0040`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A value's Drop::drop runs when its owner goes out of scope; locals drop in reverse order, struct fields top to bottom.",
+            "RAII: files, locks and memory are released by the owner going away; drop(x) releases early, mem::forget skips the destructor (a safe leak).",
+            "mem::take, replace and swap move a value out of a place that cannot be moved from.",
+            "x.drop() is E0040; moving a field out of a Drop type is E0509."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Running code on cleanup with the Drop trait",
+          "url": "https://doc.rust-lang.org/book/ch15-03-drop.html"
+        },
+        {
+          "title": "std: std::mem (take, replace, swap, forget)",
+          "url": "https://doc.rust-lang.org/std/mem/index.html"
+        },
+        {
+          "title": "Error index: E0040 (explicit use of destructor method)",
+          "url": "https://doc.rust-lang.org/error_codes/E0040.html"
+        },
+        {
+          "title": "Error index: E0509 (moving out of a Drop type)",
+          "url": "https://doc.rust-lang.org/error_codes/E0509.html"
         }
       ]
     }
@@ -8910,6 +9316,432 @@
       ],
       "difficulty": 3,
       "expectedOutput": "[2, 6]\n"
+    },
+    {
+      "id": "rust-s1-box-rc-a",
+      "conceptIds": [
+        "rust-box-rc"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Rc::clone adds an owner, and dropping one removes it. What does this program show?\n```rust\nuse std::rc::Rc;\nfn main() {\n    let a = Rc::new(String::from(\"x\"));\n    let b = Rc::clone(&a);\n    println!(\"{}\", Rc::strong_count(&a));\n    drop(b);\n    println!(\"{}\", Rc::strong_count(&a));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The count starts at 1 for the first owner.",
+        "drop gives one owner up."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "2\n1\n"
+    },
+    {
+      "id": "rust-s1-box-rc-b",
+      "conceptIds": [
+        "rust-box-rc"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this type (E0072). On which line does it report the recursive type?\n```rust\nenum Tree {\n    Leaf(i32),\n    Node(Tree, Tree),\n}\n\nfn main() {\n    let _t = Tree::Leaf(1);\n}\n```",
+      "choices": [
+        "Line 1, the enum",
+        "Line 3, the Node variant",
+        "Line 7, the Leaf",
+        "Line 6, main"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "The error names the type as a whole.",
+        "The recursion is inside, but the report is at the declaration."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-box-rc-c",
+      "conceptIds": [
+        "rust-box-rc"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because a field of an Rc cannot be assigned. Which error code does it report? (Answer like E0000.)\n```rust\nuse std::rc::Rc;\n\nstruct Point { x: i32 }\n\nfn main() {\n    let p = Rc::new(Point { x: 1 });\n    p.x = 5;\n    println!(\"{}\", p.x);\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0594"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says it cannot assign to data in an Rc.",
+        "The number is for \"assignment to a non-mutable place\"."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-box-rc-d",
+      "conceptIds": [
+        "rust-box-rc"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A Weak pointer does not keep the value alive. What does this program show?\n```rust\nuse std::rc::Rc;\n\nfn main() {\n    let a = Rc::new(5);\n    let w = Rc::downgrade(&a);\n    println!(\"{:?}\", w.upgrade());\n    drop(a);\n    println!(\"{:?}\", w.upgrade());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "While a lives, upgrade gives Some.",
+        "After the last owner is dropped, there is nothing to upgrade to."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "Some(5)\nNone\n"
+    },
+    {
+      "id": "rust-s1-box-rc-e",
+      "conceptIds": [
+        "rust-box-rc"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0072). Which one line should change so that it shows 3?\n```rust\nenum Tree { Leaf(i32), Node(Tree, Tree) }\nfn sum(t: &Tree) -> i32 {\n    match t { Tree::Leaf(n) => *n, Tree::Node(a, b) => sum(a) + sum(b) }\n}\nfn main() {\n    let t = Tree::Node(Box::new(Tree::Leaf(1)), Box::new(Tree::Leaf(2)));\n    println!(\"{}\", sum(&t));\n}\n```",
+      "answerKey": {
+        "lines": [
+          1
+        ]
+      },
+      "hints": [
+        "A value cannot contain itself, only a pointer to one.",
+        "main already builds the nodes with Box::new."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-box-rc-f",
+      "conceptIds": [
+        "rust-box-rc"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the method that adds a second owner without copying the data.\n```rust\nuse std::rc::Rc;\nfn main() {\n    let a = Rc::new(vec![1, 2]);\n    let b = Rc::___(&a);\n    println!(\"{} {}\", Rc::strong_count(&b), b.len());\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "clone"
+          ]
+        ]
+      },
+      "hints": [
+        "It is cheap: only a counter changes.",
+        "The same name as the copying method of other types."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-box-rc-g",
+      "conceptIds": [
+        "rust-box-rc"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Each snippet is inside fn main with `use std::rc::Rc;`. For which does it print 2?",
+      "choices": [
+        "let a = Rc::new(1); let _b = Rc::clone(&a); println!(\"{}\", Rc::strong_count(&a));",
+        "let a = Rc::new(1); let b = a.clone(); drop(b); println!(\"{}\", Rc::strong_count(&a));",
+        "let a = Rc::new(1); let _w = Rc::downgrade(&a); println!(\"{}\", Rc::strong_count(&a));",
+        "let a = Rc::new(1); let _w1 = Rc::downgrade(&a); let _w2 = Rc::downgrade(&a); println!(\"{}\", Rc::weak_count(&a));",
+        "let a = Rc::new(1); let (_b, _c) = (a.clone(), a.clone()); println!(\"{}\", Rc::strong_count(&a));"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [
+        "Weak pointers are counted separately from owners.",
+        "A clone that has been dropped no longer counts."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-interior-mutability-a",
+      "conceptIds": [
+        "rust-interior-mutability"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Cell changes through a shared reference. What does this program show?\n```rust\nuse std::cell::Cell;\n\nfn bump(c: &Cell<i32>) {\n    c.set(c.get() * 2);\n}\n\nfn main() {\n    let c = Cell::new(3);\n    bump(&c);\n    bump(&c);\n    println!(\"{}\", c.get());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The function only has &Cell, yet changes it.",
+        "Each call doubles the value."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "12\n"
+    },
+    {
+      "id": "rust-s1-interior-mutability-b",
+      "conceptIds": [
+        "rust-interior-mutability"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What happens when this program runs? (cell is a RefCell holding a vector.)\n```rust\nuse std::cell::RefCell;\nfn main() {\n    let c = RefCell::new(vec![1]);\n    let first = c.borrow();\n    println!(\"start {}\", first.len());\n    c.borrow_mut().push(2);\n    println!(\"end\");\n}\n```",
+      "choices": [
+        "It shows start 1 and end",
+        "rustc rejects line 5",
+        "It shows start 1 and then panics",
+        "It shows nothing"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The shared guard `first` is still alive when borrow_mut is called.",
+        "RefCell checks the rules while the program runs."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-interior-mutability-c",
+      "conceptIds": [
+        "rust-interior-mutability"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because a field is assigned through &self. Which error code does it report? (Answer like E0000.)\n```rust\nstruct Tally { total: u32 }\nimpl Tally {\n    fn add(&self, k: u32) {\n        self.total = self.total + k;\n    }\n}\nfn main() {\n    let t = Tally { total: 0 };\n    t.add(2);\n    println!(\"{}\", t.total);\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0594"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says it cannot assign to a field behind a & reference.",
+        "The code is the one for assigning to something not mutable."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-interior-mutability-d",
+      "conceptIds": [
+        "rust-interior-mutability"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two handles share one RefCell. What does this program show?\n```rust\nuse std::cell::RefCell;\nuse std::rc::Rc;\n\nfn main() {\n    let a = Rc::new(RefCell::new(0));\n    let b = Rc::clone(&a);\n    *a.borrow_mut() += 5;\n    *b.borrow_mut() += 10;\n    println!(\"{} {}\", a.borrow(), Rc::strong_count(&b));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Both handles reach the same number.",
+        "Two owners hold the Rc."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "15 2\n"
+    },
+    {
+      "id": "rust-s1-interior-mutability-e",
+      "conceptIds": [
+        "rust-interior-mutability"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0368: += cannot be applied to a Cell). Which one line should change so that it shows 1?\n```rust\nuse std::cell::Cell;\nstruct Counter { n: Cell<u32> }\nimpl Counter {\n    fn bump(&self) {\n        self.n += 1;\n    }\n}\nfn main() {\n    let c = Counter { n: Cell::new(0) };\n    c.bump();\n    println!(\"{}\", c.n.get());\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "A Cell is changed with its own methods.",
+        "Read the old value, then store the new one."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-interior-mutability-f",
+      "conceptIds": [
+        "rust-interior-mutability"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the method that gives exclusive access to the vector inside the RefCell.\n```rust\nuse std::cell::RefCell;\nfn main() {\n    let c = RefCell::new(vec![1]);\n    c.___().push(2);\n    println!(\"{:?}\", c.borrow());\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "borrow_mut"
+          ]
+        ]
+      },
+      "hints": [
+        "The method for changing the contents.",
+        "It is the counterpart of borrow."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-interior-mutability-g",
+      "conceptIds": [
+        "rust-interior-mutability"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "With `let c = RefCell::new(vec![1]);` which of these snippets panic at run time?",
+      "choices": [
+        "let a = c.borrow_mut(); let b = c.borrow_mut(); println!(\"{} {}\", a.len(), b.len());",
+        "let a = c.borrow(); let b = c.borrow(); println!(\"{} {}\", a.len(), b.len());",
+        "c.borrow_mut().push(2); c.borrow_mut().push(3); println!(\"{}\", c.borrow().len());",
+        "let a = c.borrow(); let r = c.try_borrow_mut(); println!(\"{} {}\", a.len(), r.is_err());",
+        "let a = c.borrow(); let b = c.borrow_mut(); println!(\"{} {}\", a.len(), b.len());"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          4
+        ]
+      },
+      "hints": [
+        "Several shared guards may coexist; an exclusive one needs to be alone.",
+        "try_borrow_mut returns a Result instead of panicking."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-drop-raii-a",
+      "conceptIds": [
+        "rust-drop-raii"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Locals are dropped in reverse order. What does this program show?\n```rust\nstruct G(&'static str);\nimpl Drop for G {\n    fn drop(&mut self) { println!(\"drop {}\", self.0); }\n}\nfn main() {\n    let _a = G(\"a\");\n    let _b = G(\"b\");\n    let _c = G(\"c\");\n    println!(\"end\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The last value made is dropped first.",
+        "\"end\" is shown before any scope ends."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "end\ndrop c\ndrop b\ndrop a\n"
+    },
+    {
+      "id": "rust-s1-drop-raii-b",
+      "conceptIds": [
+        "rust-drop-raii"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0040). On which line does it report the explicit call of the destructor?\n```rust\nstruct Guard(u32);\nimpl Drop for Guard {\n    fn drop(&mut self) { println!(\"released {}\", self.0); }\n}\nfn main() {\n    let g = Guard(7);\n    g.drop();\n    println!(\"end\");\n}\n```",
+      "choices": [
+        "Line 2, the impl",
+        "Line 6, the let",
+        "Line 7, the call g.drop()",
+        "Line 8, the println!"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Which line writes .drop()?",
+        "The value would be dropped twice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-drop-raii-c",
+      "conceptIds": [
+        "rust-drop-raii"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because a field is moved out of a type that implements Drop. Which error code does it report? (Answer like E0000.)\n```rust\nstruct Wrapper(String);\nimpl Drop for Wrapper {\n    fn drop(&mut self) { println!(\"bye\"); }\n}\nfn main() {\n    let w = Wrapper(String::from(\"data\"));\n    let inner = w.0;\n    println!(\"{inner}\");\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0509"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says it cannot move out of a type that implements the Drop trait.",
+        "It is not E0382: nothing was moved before."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-drop-raii-d",
+      "conceptIds": [
+        "rust-drop-raii"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "mem::replace returns the old value. What does this program show?\n```rust\nuse std::mem;\n\nfn main() {\n    let mut slot = String::from(\"first\");\n    let old = mem::replace(&mut slot, String::from(\"second\"));\n    let taken = mem::take(&mut slot);\n    println!(\"{old} {taken} [{slot}]\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "replace puts the new value in and returns the old.",
+        "take leaves an empty String behind."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "first second []\n"
+    },
+    {
+      "id": "rust-s1-drop-raii-e",
+      "conceptIds": [
+        "rust-drop-raii"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0040). Which one line should change so that it shows released 7 and then end?\n```rust\nstruct Guard(u32);\nimpl Drop for Guard {\n    fn drop(&mut self) { println!(\"released {}\", self.0); }\n}\nfn main() {\n    let g = Guard(7);\n    g.drop();\n    println!(\"end\");\n}\n```",
+      "answerKey": {
+        "lines": [
+          7
+        ]
+      },
+      "hints": [
+        "The function drop takes the value.",
+        "The method form is not allowed."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-drop-raii-f",
+      "conceptIds": [
+        "rust-drop-raii"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the function that replaces the String with an empty one and gives back the old text.\n```rust\nuse std::mem;\n\nfn main() {\n    let mut s = String::from(\"abc\");\n    let old = mem::___(&mut s);\n    println!(\"{old} [{s}]\");\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "take"
+          ]
+        ]
+      },
+      "hints": [
+        "It leaves the default value behind.",
+        "Four letters."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-drop-raii-g",
+      "conceptIds": [
+        "rust-drop-raii"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Each snippet is inside fn main (G prints \"drop x\" when it is dropped). Which snippets never print drop?",
+      "choices": [
+        "let g = G(\"x\"); std::mem::forget(g);",
+        "let g = G(\"x\"); drop(g);",
+        "let _ = G(\"x\");",
+        "let g = std::mem::ManuallyDrop::new(G(\"x\")); let _ = &g;",
+        "let _g = G(\"x\");"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [
+        "forget and ManuallyDrop both skip the destructor.",
+        "let _ = value drops the value at once."
+      ],
+      "difficulty": 3
     }
   ],
   "issues": [],
@@ -8944,6 +9776,12 @@
       "n": 4,
       "title": "Closures and iterators",
       "blurb": "Functions as values: closures and their capture, the Iterator trait, adapters, and idiomatic pipelines."
+    },
+    {
+      "stage": 1,
+      "n": 5,
+      "title": "Memory and smart pointers",
+      "blurb": "Box, Rc and Weak, interior mutability (Cell, RefCell, OnceCell), Drop and RAII."
     }
   ],
   "primer": {
