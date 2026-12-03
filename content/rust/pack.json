@@ -2,15 +2,1371 @@
   "language": "rust",
   "concepts": [
     {
+      "id": "rust-hello",
+      "language": "rust",
+      "title": "Programs, compiling and println!",
+      "prerequisites": [],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "rust-variables",
+      "language": "rust",
+      "title": "Variables, mutability and shadowing",
+      "prerequisites": [
+        "rust-hello"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "rust-numbers",
+      "language": "rust",
+      "title": "Numbers and arithmetic",
+      "prerequisites": [
+        "rust-variables"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "rust-text-intro",
+      "language": "rust",
+      "title": "Text, formatting and chars",
+      "prerequisites": [
+        "rust-variables"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "rust-conditionals",
+      "language": "rust",
+      "title": "Booleans and if",
+      "prerequisites": [
+        "rust-numbers"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "rust-loops",
+      "language": "rust",
+      "title": "Loops",
+      "prerequisites": [
+        "rust-conditionals"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "rust-functions",
+      "language": "rust",
+      "title": "Functions",
+      "prerequisites": [
+        "rust-loops"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "rust-collections-intro",
+      "language": "rust",
+      "title": "Arrays, vectors and tuples",
+      "prerequisites": [
+        "rust-functions"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
+      "id": "rust-input",
+      "language": "rust",
+      "title": "Reading input and parsing",
+      "prerequisites": [
+        "rust-collections-intro",
+        "rust-text-intro"
+      ],
+      "stage": 1,
+      "chapter": 0
+    },
+    {
       "id": "rust-ownership",
       "language": "rust",
       "title": "Ownership and moves",
-      "prerequisites": [],
+      "prerequisites": [
+        "rust-functions"
+      ],
       "stage": 1,
-      "chapter": 1
+      "chapter": 1,
+      "buildsOn": [
+        "rust-collections-intro"
+      ]
     }
   ],
   "lessons": [
+    {
+      "id": "rust-lesson-hello",
+      "conceptId": "rust-hello",
+      "mentalModel": "A program is a list of instructions in a text file (source code). The compiler, rustc, translates it into an executable before anything runs; cargo run does both steps. A Rust program starts at fn main, each statement ends in a semicolon, println! shows a line of text and each {} in the text is filled by the next value. rustc checks every name and every statement first, and its error message gives a code, the position (-->) and often a help line.",
+      "snippet": "// My first program\nfn main() {\n    println!(\"Hello, Rust!\");\n    println!(\"2 + 3 = {}\", 2 + 3);\n}",
+      "gotcha": "println without the ! is a different thing and fails to build (E0423); a missing semicolon is reported at the end of the line before the next statement.",
+      "questionIds": [
+        "rust-s1-hello-a",
+        "rust-s1-hello-b",
+        "rust-s1-hello-c",
+        "rust-s1-hello-d",
+        "rust-s1-hello-e",
+        "rust-s1-hello-f"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "Hello, Rust!\n2 + 3 = 5\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Before anything else, a guess. This is a complete Rust program. What does it show when it runs?",
+          "code": "fn main() {\n    println!(\"one\");\n    println!(\"two\");\n}",
+          "choices": [
+            "one, then two, each on its own line",
+            "two, then one",
+            "Only one",
+            "Nothing: it only describes itself"
+          ],
+          "correct": 0,
+          "reveal": "A program is a list of instructions, carried out from the top to the bottom. Each `println!` shows its text and then moves to a new line, so you see one and then two."
+        },
+        {
+          "kind": "explain",
+          "title": "A program is a list of instructions",
+          "text": "A program is a list of instructions for a computer. You write them as plain text called source code, in a file. A computer cannot follow that text directly, so a tool called a compiler translates it into an executable, a file the computer can run. Rust's compiler is named `rustc`; `cargo` is the tool that drives it. In a terminal, `cargo new hello` makes a project and `cargo run` builds it and runs it. There are two moments: compile time (the translation) and run time (the program doing its job)."
+        },
+        {
+          "kind": "explain",
+          "title": "fn main, statements and println!",
+          "text": "Every Rust program starts at `fn main() { ... }`: a function (a named group of instructions) called main. The curly braces hold its instructions, one per line, each ending in a semicolon: those are statements. `println!` shows a line of text (the `!` marks a macro, a built-in helper). Text goes in double quotes. A `{}` inside the quotes is a hole filled by the next value after the comma, and `2 + 3` is worked out first. Everything after `//` is a comment for people; the compiler skips it.",
+          "code": "// My first program\nfn main() {\n    println!(\"Hello, Rust!\");\n    println!(\"2 + 3 = {}\", 2 + 3);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Hello, Rust!\n2 + 3 = 5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The compiler reads your typo",
+          "text": "Before the program exists, rustc checks every name you use. Here line 3 asks to show `nme`, but the only name is `name`, so the build stops and nothing runs. Read the message from the top: `error[E0425]` is the kind of error (look it up by that code), the arrow `-->` gives file:line:column, and the labelled lines show the exact spot. A `help` line often suggests the fix. Read the first error first.",
+          "code": "fn main() {\n    let name = \"Ferris\";\n    println!(\"Hello, {nme}!\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 23,
+                "severity": "error",
+                "message": "cannot find value `nme` in this scope",
+                "code": "E0425"
+              }
+            ],
+            "compiler": "error[E0425]: cannot find value `nme` in this scope\n --> main.rs:3:23\n  |\n3 |     println!(\"Hello, {nme}!\");\n  |                       ^^^\n  |\nhelp: a local variable with a similar name exists\n  |\n3 |     println!(\"Hello, {name}!\");\n  |                        +\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0425`.\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Every statement ends in a semicolon",
+          "text": "The semicolon is the full stop of a statement. Leave it off line 2 and rustc cannot tell where one instruction ends and the next begins. This kind of error has no E-code; the message itself says what was expected. Notice rustc points at the end of the line where the `;` belongs, not at line 3.",
+          "code": "fn main() {\n    println!(\"one\")\n    println!(\"two\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 2,
+                "col": 20,
+                "severity": "error",
+                "message": "expected `;`, found `println`"
+              }
+            ],
+            "compiler": "error: expected `;`, found `println`\n --> main.rs:2:20\n  |\n2 |     println!(\"one\")\n  |                    ^ help: add `;` here\n3 |     println!(\"two\");\n  |     ------- unexpected token\n\nerror: aborting due to 1 previous error\n\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the program top to bottom. The comment on line 1 is skipped. Line 3 shows its text exactly as written between the quotes (the quotes themselves are not shown). On line 4 the `{}` is filled with 2 + 3, which is worked out first, so the second line of output ends in 5.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Hello, Rust!\n2 + 3 = 5\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Writing `println(\"Hello\")` without the `!` is a mistake beginners make all the time. Without the `!` rustc looks for a function named println and finds only the macro, so the build stops with error E0423. The `!` is part of the name.",
+          "code": "fn main() {\n    println(\"Hello\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 2,
+                "col": 5,
+                "severity": "error",
+                "message": "expected function, found macro `println`",
+                "code": "E0423"
+              }
+            ],
+            "compiler": "error[E0423]: expected function, found macro `println`\n --> main.rs:2:5\n  |\n2 |     println(\"Hello\");\n  |     ^^^^^^^ not a function\n  |\nhelp: use `!` to invoke the macro\n  |\n2 |     println!(\"Hello\");\n  |            +\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0423`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Source code is translated by the compiler (rustc) into an executable; cargo run does both steps.",
+            "A program starts at fn main; each statement ends in a semicolon; // starts a comment.",
+            "println! shows a line of text; a {} hole is filled by the next value after the comma.",
+            "Read a compiler error from the top: the E-code, the --> position, then the help line."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Hello, World!",
+          "url": "https://doc.rust-lang.org/book/ch01-02-hello-world.html"
+        },
+        {
+          "title": "The Rust Book: Hello, Cargo!",
+          "url": "https://doc.rust-lang.org/book/ch01-03-hello-cargo.html"
+        },
+        {
+          "title": "Error index: E0425 (unresolved name)",
+          "url": "https://doc.rust-lang.org/error_codes/E0425.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-variables",
+      "conceptId": "rust-variables",
+      "mentalModel": "A variable is a name attached to a value with let. Variables are fixed by default: assign to one a second time and rustc refuses (E0384) unless it was declared with let mut. Writing let again with the same name shadows: it creates a new variable (it can even have another type) and hides the old one. A variable must have a value before it is read (E0381), and one that is never used earns the unused_variables warning, which does not stop the build.",
+      "snippet": "fn main() {\n    let apples = 3;\n    let mut basket = 10;\n    basket = basket + apples;\n    let basket = basket * 2; // a new variable that reuses the name\n    println!(\"{apples} {basket}\");\n}",
+      "gotcha": "Reading a variable that was declared but never given a value is a compile error (E0381), not a leftover value.",
+      "questionIds": [
+        "rust-s1-variables-a",
+        "rust-s1-variables-b",
+        "rust-s1-variables-c",
+        "rust-s1-variables-d",
+        "rust-s1-variables-e",
+        "rust-s1-variables-f"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "3 26\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. What happens when this program is built and run?",
+          "code": "fn main() {\n    let x = 5;\n    x = 6;\n    println!(\"{x}\");\n}",
+          "choices": [
+            "It shows 6",
+            "It shows 5",
+            "rustc refuses to compile it",
+            "It shows 5 and then 6"
+          ],
+          "correct": 2,
+          "reveal": "In Rust a variable cannot be changed unless you say so. `let x = 5;` makes x fixed, so line 3 is rejected with error E0384 and nothing runs."
+        },
+        {
+          "kind": "explain",
+          "title": "A variable is a name for a value",
+          "text": "A variable gives a value a name so you can use it again. `let apples = 3;` reads \"let apples be 3\": the right side is worked out and the name on the left is attached to it. You can then write `{apples}` inside a println! string to show it. Choose names that say what the value is, in lowercase words joined by underscores, such as `total_price`.",
+          "code": "fn main() {\n    let apples = 3;\n    let total_price = apples * 2;\n    println!(\"{apples} apples cost {total_price}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "3 apples cost 6\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Fixed by default, changeable with mut",
+          "text": "Rust makes every variable fixed unless you add `mut` (short for mutable). That is a safety feature: when you read code you know a fixed name never changes. Assigning to one twice is rejected with E0384; read the `help` line, which proposes adding `mut`. Only use `mut` for values that really change.",
+          "code": "fn main() {\n    let x = 5;\n    x = 6;\n    println!(\"{x}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 5,
+                "severity": "error",
+                "message": "cannot assign twice to immutable variable `x`",
+                "code": "E0384"
+              },
+              {
+                "line": 2,
+                "col": 13,
+                "severity": "warning",
+                "message": "value assigned to `x` is never read"
+              }
+            ],
+            "compiler": "error[E0384]: cannot assign twice to immutable variable `x`\n --> main.rs:3:5\n  |\n2 |     let x = 5;\n  |         - first assignment to `x`\n3 |     x = 6;\n  |     ^^^^^ cannot assign twice to immutable variable\n  |\nhelp: consider making this binding mutable\n  |\n2 |     let mut x = 5;\n  |         +++\n\nwarning: value assigned to `x` is never read\n --> main.rs:2:13\n  |\n2 |     let x = 5;\n  |             ^ this value is reassigned later and never used\n3 |     x = 6;\n  |     ----- `x` is overwritten here before the previous value is read\n  |\n  = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default\n\nerror: aborting due to 1 previous error; 1 warning emitted\n\nFor more information about this error, try `rustc --explain E0384`.\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Changing a mut variable",
+          "text": "With `let mut x = 5;` the name can be given a new value later with a plain `x = 6;` (no `let` this time). The old value is replaced, and everything after the assignment sees the new one. The new value must be the same kind of thing: a number stays a number.",
+          "code": "fn main() {\n    let mut x = 5;\n    println!(\"{x}\");\n    x = 6;\n    println!(\"{x}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "5\n6\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Shadowing: reusing a name with let",
+          "text": "Writing `let` again with the same name creates a brand-new variable that hides the old one; this is called shadowing. Unlike `mut`, the new variable may hold a different kind of value, which is useful for converting: here the text of spaces becomes the number of spaces. The old one is not changed, only hidden; inside a pair of braces `{ }` the new name lasts only until the closing brace.",
+          "code": "fn main() {\n    let spaces = \"   \";\n    let spaces = spaces.len();\n    println!(\"{spaces}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Warnings are advice, errors are stops",
+          "text": "Rustc reports two kinds of message. An error stops the build. A warning does not: the program still compiles and runs, but the compiler is telling you something looks wrong. A variable you create and never use gets the warning `unused_variables` (the fix is to use it, or start its name with an underscore). Treat warnings as errors you have not met yet.",
+          "code": "fn main() {\n    let used = 1;\n    let forgotten = 2;\n    println!(\"{used}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "1\n",
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 9,
+                "severity": "warning",
+                "message": "unused variable: `forgotten`"
+              }
+            ],
+            "compiler": "warning: unused variable: `forgotten`\n --> main.rs:3:9\n  |\n3 |     let forgotten = 2;\n  |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_forgotten`\n  |\n  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: 1 warning emitted\n\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. apples is fixed at 3. basket starts at 10 and is mut, so line 4 may replace it with 10 + 3 = 13. Line 5 uses `let` again: a new variable also named basket is made from 13 * 2, which hides the old one. Line 6 therefore shows apples (3) and the new basket (26).",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "3 26\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A variable can be declared without a value, but it cannot be read until it has one. Here `total` is only declared, so line 3 is rejected with E0381 instead of showing some leftover value, which is what other languages might show. Rust never lets you read a value that was never given.",
+          "code": "fn main() {\n    let total: i32;\n    println!(\"{total}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 16,
+                "severity": "error",
+                "message": "used binding `total` isn't initialized",
+                "code": "E0381"
+              }
+            ],
+            "compiler": "error[E0381]: used binding `total` isn't initialized\n --> main.rs:3:16\n  |\n2 |     let total: i32;\n  |         ----- binding declared here but left uninitialized\n3 |     println!(\"{total}\");\n  |                ^^^^^ `total` used here but it isn't initialized\n  |\nhelp: consider assigning a value\n  |\n2 |     let total: i32 = 42;\n  |                    ++++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0381`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "let creates a variable; variables are fixed unless you write let mut.",
+            "Assigning to a fixed variable twice is error E0384; reading one with no value is E0381.",
+            "Shadowing (let again with the same name) makes a new variable, even of a different kind.",
+            "A warning such as unused_variables does not stop the build, but it is worth fixing."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Variables and mutability",
+          "url": "https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html"
+        },
+        {
+          "title": "Error index: E0384 (assigning twice to an immutable variable)",
+          "url": "https://doc.rust-lang.org/error_codes/E0384.html"
+        },
+        {
+          "title": "Error index: E0381 (use of a possibly uninitialized variable)",
+          "url": "https://doc.rust-lang.org/error_codes/E0381.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-numbers",
+      "conceptId": "rust-numbers",
+      "mentalModel": "Numbers have kinds: whole numbers (i32 by default, u8, i64, usize...) and decimals (f64). / on whole numbers drops the fraction and % gives the remainder. Kinds never mix by themselves (E0277 in arithmetic, E0308 in assignments): convert on purpose with as, remembering that a cast to a smaller type keeps only the bits that fit. Overflow panics in a debug build and wraps in a release build; checked_add, wrapping_add and saturating_add choose the behaviour.",
+      "snippet": "fn main() {\n    let apples: i32 = 17;\n    let people = 5;\n    println!(\"{} each\", apples / people);\n    println!(\"{} left over\", apples % people);\n    let price = 2.5;\n    println!(\"{}\", price * 4.0);\n    println!(\"{}\", 300_i32 as u8);\n}",
+      "gotcha": "Adding 10 to a u8 holding 250 panics in a debug build (\"attempt to add with overflow\") but quietly gives 4 in a release build.",
+      "questionIds": [
+        "rust-s1-numbers-a",
+        "rust-s1-numbers-b",
+        "rust-s1-numbers-c",
+        "rust-s1-numbers-d",
+        "rust-s1-numbers-e",
+        "rust-s1-numbers-f",
+        "rust-s1-numbers-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "3 each\n2 left over\n10\n44\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. What does this program show?",
+          "code": "fn main() {\n    println!(\"{}\", 7 / 2);\n    println!(\"{}\", 7 % 2);\n}",
+          "choices": [
+            "3.5 and 1",
+            "3 and 1",
+            "3 and 0",
+            "4 and 1"
+          ],
+          "correct": 1,
+          "reveal": "With whole numbers, `/` divides and throws the fraction away (7 / 2 is 3), and `%` gives what is left over, the remainder (7 % 2 is 1)."
+        },
+        {
+          "kind": "explain",
+          "title": "Whole numbers come in sizes",
+          "text": "Rust has several whole-number types. The name says the size in bits: `i32` is a 32-bit signed integer (it can be negative, about plus or minus two billion), `u8` is unsigned (0 to 255), `i64` is bigger, and `usize` is the unsigned type used to count items in memory. If you do not choose, a plain whole number is an `i32`. To choose, write the type after the name: `let age: u8 = 30;`, or glue it to the number: `30_u8` (underscores just help reading).",
+          "code": "fn main() {\n    let age: u8 = 30;\n    let big = 3_000_000_000_i64;\n    let items: usize = 4;\n    println!(\"{age} {big} {items}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "30 3000000000 4\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Division and remainder; decimals are f64",
+          "text": "Numbers with a decimal point are floating-point numbers, `f64` by default. Whole-number division drops the fraction, so 17 / 5 is 3 and 17 % 5 is 2; with decimals, 2.5 * 4.0 is exactly 10 and shows as 10. The two families never mix without help: you cannot add a whole number to a decimal, and writing `4.0` rather than `4` is how you make a decimal.",
+          "code": "fn main() {\n    let apples: i32 = 17;\n    let people = 5;\n    println!(\"{} each\", apples / people);\n    println!(\"{} left over\", apples % people);\n    let price = 2.5;\n    println!(\"{}\", price * 4.0);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "3 each\n2 left over\n10\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Mixing integers and decimals",
+          "text": "Rust will not guess what you meant when kinds differ. Adding a whole number to a decimal is error E0277: the label says there is no way to add `{float}` to `{integer}`. (Handing the wrong kind to a place that expects another, such as `let x: f64 = whole;`, is E0308, \"mismatched types\".) The fix is to convert one side on purpose. The next part shows how.",
+          "code": "fn main() {\n    let whole = 4;\n    let part = 0.5;\n    println!(\"{}\", whole + part);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 26,
+                "severity": "error",
+                "message": "cannot add a float to an integer",
+                "code": "E0277"
+              }
+            ],
+            "compiler": "error[E0277]: cannot add a float to an integer\n --> main.rs:4:26\n  |\n4 |     println!(\"{}\", whole + part);\n  |                          ^ no implementation for `{integer} + {float}`\n  |\n  = help: the trait `Add<{float}>` is not implemented for `{integer}`\n  = help: the following other types implement trait `Add<Rhs>`:\n            `&f128` implements `Add<f128>`\n            `&f128` implements `Add`\n            `&f16` implements `Add<f16>`\n            `&f16` implements `Add`\n            `&f32` implements `Add<f32>`\n            `&f32` implements `Add`\n            `&f64` implements `Add<f64>`\n            `&f64` implements `Add`\n          and 56 others\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0277`.\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "as converts; overflow is checked",
+          "text": "`value as f64` converts a number to another type on purpose. Converting down loses information: `300_i32 as u8` is 44, because a u8 only holds 0 to 255, and `3.99 as i32` is 3, the fraction dropped. Arithmetic itself can overflow: 250 + 10 does not fit in a u8. In a debug build (what cargo run does) overflow stops the program with a panic; in a release build it wraps silently. To choose the behaviour, use `checked_add` (returns None if it does not fit), `wrapping_add` or `saturating_add`.",
+          "code": "fn main() {\n    let big: u8 = 250;\n    println!(\"{:?}\", big.checked_add(10));\n    println!(\"{}\", big.wrapping_add(10));\n    println!(\"{}\", big.saturating_add(10));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "None\n4\n255\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. 17 / 5 is whole-number division, so each gets 3, and 17 % 5 leaves 2. The decimal sum is 2.5 times 4.0, which is 10, and a decimal that is a whole value prints without the point. The last line casts 300 to a u8, which keeps only the bits that fit: 300 - 256 = 44.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "3 each\n2 left over\n10\n44\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "In a debug build, overflow is not silent. `add(250, 10)` does not fit in a u8, so the program stops inside add (line 2) with a panic, \"attempt to add with overflow\". Output printed before the panic stays (\"start\"), and nothing after it runs (\"end\" never shows). A panic is an error found while the program runs, unlike the compile errors before.",
+          "code": "fn add(a: u8, b: u8) -> u8 {\n    a + b\n}\n\nfn main() {\n    println!(\"start\");\n    println!(\"{}\", add(250, 10));\n    println!(\"end\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 101,
+            "stdout": "start\n",
+            "stderr": "\nthread 'main' panicked at main.rs:2:5:\nattempt to add with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Integers (i32, u8, i64, usize) and decimals (f64) are different kinds; a plain whole number is an i32.",
+            "/ on whole numbers drops the fraction, % gives the remainder.",
+            "Mixing kinds in arithmetic is error E0277 (E0308 when assigning); convert on purpose with as.",
+            "Overflow panics in debug builds; checked_add, wrapping_add and saturating_add choose what happens instead."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Data types",
+          "url": "https://doc.rust-lang.org/book/ch03-02-data-types.html"
+        },
+        {
+          "title": "std: the integer types (checked_add, wrapping_add)",
+          "url": "https://doc.rust-lang.org/std/primitive.i32.html"
+        },
+        {
+          "title": "Error index: E0277 (a trait bound is not satisfied)",
+          "url": "https://doc.rust-lang.org/error_codes/E0277.html"
+        },
+        {
+          "title": "Error index: E0308 (mismatched types)",
+          "url": "https://doc.rust-lang.org/error_codes/E0308.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-text-intro",
+      "conceptId": "rust-text-intro",
+      "mentalModel": "Text in double quotes is a &str, fixed text; a String is text that can grow (String::from, push_str, format!). {} shows a value for people and needs Display; {:?} shows it for programmers; {name}, {:>6} and {:.2} control the look. A char is one character in single quotes; a string is stored in UTF-8, so len() counts bytes and chars().count() counts characters.",
+      "snippet": "fn main() {\n    let name = \"Ada\";\n    let mut greeting = String::from(\"Hello, \");\n    greeting.push_str(name);\n    println!(\"{greeting}!\");\n    println!(\"{:>6}|{:.2}\", 42, 3.14159);\n    println!(\"{:?} {}\", \"hi\", 'x');\n}",
+      "gotcha": "A &str cannot grow: push_str on it is E0599, and a literal where a String is expected is E0308. Build text in a String.",
+      "questionIds": [
+        "rust-s1-text-intro-a",
+        "rust-s1-text-intro-b",
+        "rust-s1-text-intro-c",
+        "rust-s1-text-intro-d",
+        "rust-s1-text-intro-e",
+        "rust-s1-text-intro-f",
+        "rust-s1-text-intro-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "Hello, Ada!\n    42|3.14\n\"hi\" x\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. What do these two lines show?",
+          "code": "fn main() {\n    println!(\"{}\", \"hi\");\n    println!(\"{:?}\", \"hi\");\n}",
+          "choices": [
+            "hi and hi",
+            "hi and \"hi\" (with the quotes)",
+            "\"hi\" and hi",
+            "An error: a word cannot be shown twice"
+          ],
+          "correct": 1,
+          "reveal": "`{}` shows a value the way a person would read it, and `{:?}` (called Debug) shows it the way a programmer would write it, so text keeps its quotes."
+        },
+        {
+          "kind": "explain",
+          "title": "Text in quotes: &str, and String",
+          "text": "Text in double quotes, like `\"Ada\"`, is a string literal. Its type is `&str` (read \"string slice\"): a fixed piece of text stored inside the program, which cannot grow. When you need text you can build or change, use a `String`: `String::from(\"Hello, \")` makes one, and `push_str` adds more text to its end. A String must be declared `mut` to change. `&str` and `String` are different types, which is a common first surprise.",
+          "code": "fn main() {\n    let fixed = \"Ada\";\n    let mut grow = String::from(\"Hello, \");\n    grow.push_str(fixed);\n    println!(\"{grow}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Hello, Ada\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Formatting holes",
+          "text": "A `{}` hole can take a name from your variables: `{name}` shows the variable `name`. After a colon you can add instructions: `{:>6}` pads to 6 characters, right-aligned; `{:.2}` shows 2 decimal places; `{:?}` shows the programmer's view (quotes around text). `format!` works like println! but gives back a String instead of showing it, so you can store the text.",
+          "code": "fn main() {\n    let item = \"tea\";\n    let cost = 2.5;\n    let line = format!(\"{item:>5}|{cost:.2}\");\n    println!(\"{line}\");\n    println!(\"{:?}\", item);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "  tea|2.50\n\"tea\"\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "char, and length in bytes",
+          "text": "A single character in single quotes, like `'x'`, is a `char`. A char can be any letter, digit or symbol from any alphabet, so it is 4 bytes wide. Text in a string is stored in a compact form called UTF-8, where common letters take one byte and others take more: `é` takes two. So `len()` counts bytes, not letters; to count letters use `chars().count()`. Bytes versus characters is the most common surprise with text.",
+          "code": "fn main() {\n    let word = \"héllo\";\n    println!(\"{} {}\", word.len(), word.chars().count());\n    println!(\"{}\", 'é'.len_utf8());\n    println!(\"{}\", std::mem::size_of::<char>());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "6 5\n2\n4\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Not everything can be shown with {}",
+          "text": "The plain `{}` hole needs the value to know how to show itself to a person (the trait `Display`). Numbers, text, chars and bools do; a list in square brackets does not, because there is no single obvious way to show it. rustc says so with E0277 (\"doesn't implement `Display`\"). The help line points to `{:?}`, which works for most built-in types.",
+          "code": "fn main() {\n    let list = [1, 2, 3];\n    println!(\"{}\", list);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 20,
+                "severity": "error",
+                "message": "`[{integer}; 3]` doesn't implement `std::fmt::Display`",
+                "code": "E0277"
+              }
+            ],
+            "compiler": "error[E0277]: `[{integer}; 3]` doesn't implement `std::fmt::Display`\n --> main.rs:3:20\n  |\n3 |     println!(\"{}\", list);\n  |               --   ^^^^ `[{integer}; 3]` cannot be formatted with the default formatter\n  |               |\n  |               required by this formatting parameter\n  |\n  = help: the trait `std::fmt::Display` is not implemented for `[{integer}; 3]`\n  = note: in format strings you may be able to use `{:?}` (or {:#?} for pretty-print) instead\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0277`.\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `greeting` starts as \"Hello, \" and `push_str(name)` adds Ada to its end, so line 5 shows Hello, Ada followed by the ! in the text. `{:>6}` right-aligns 42 in six places (four spaces first); `{:.2}` rounds 3.14159 to 3.14. Last, `{:?}` shows \"hi\" with its quotes and `{}` shows the char x without any.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Hello, Ada!\n    42|3.14\n\"hi\" x\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A `&str` is fixed text: it has no `push_str`. Declaring the variable `mut` does not help, because mut lets you point the name at a different &str, not grow the text. rustc says no method named push_str exists for `&str` (E0599). Build text in a String.",
+          "code": "fn main() {\n    let mut s = \"hi\";\n    s.push_str(\"!\");\n    println!(\"{s}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 7,
+                "severity": "error",
+                "message": "no method named `push_str` found for reference `&str` in the current scope",
+                "code": "E0599"
+              }
+            ],
+            "compiler": "error[E0599]: no method named `push_str` found for reference `&str` in the current scope\n --> main.rs:3:7\n  |\n3 |     s.push_str(\"!\");\n  |       ^^^^^^^^ method not found in `&str`\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0599`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "\"text\" is a &str, fixed; String::from builds a String that can grow with push_str.",
+            "{} shows a value for people, {:?} for programmers; {name}, {:>6} and {:.2} control the look; format! makes a String.",
+            "A char is one character in single quotes; len() counts bytes, chars().count() counts characters.",
+            "Using {} on a value without Display is error E0277; use {:?}."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Storing UTF-8 encoded text with strings",
+          "url": "https://doc.rust-lang.org/book/ch08-02-strings.html"
+        },
+        {
+          "title": "std: the fmt module (formatting)",
+          "url": "https://doc.rust-lang.org/std/fmt/index.html"
+        },
+        {
+          "title": "Error index: E0277 (a trait bound is not satisfied)",
+          "url": "https://doc.rust-lang.org/error_codes/E0277.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-conditionals",
+      "conceptId": "rust-conditionals",
+      "mentalModel": "A bool is true or false. Comparisons (< > <= >= == !=) make one; && || ! combine them. if / else if / else runs one branch, and the condition must be a bool: there is no truthiness (E0308). if is an expression: its value is the last line of the chosen branch, both branches need the same kind of value, and a value-producing if needs an else (E0317).",
+      "snippet": "fn main() {\n    let temp = 31;\n    let hot = temp > 30;\n    let label = if hot { \"hot\" } else if temp > 15 { \"mild\" } else { \"cold\" };\n    println!(\"{temp} is {label}\");\n    println!(\"{}\", temp > 20 && !hot);\n}",
+      "gotcha": "An if used as a value needs an else, or rustc rejects it (E0317); and = stores while == compares.",
+      "questionIds": [
+        "rust-s1-conditionals-a",
+        "rust-s1-conditionals-b",
+        "rust-s1-conditionals-c",
+        "rust-s1-conditionals-d",
+        "rust-s1-conditionals-e",
+        "rust-s1-conditionals-f",
+        "rust-s1-conditionals-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "31 is hot\nfalse\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. What does this program show?",
+          "code": "fn main() {\n    let n = 7;\n    if n % 2 == 0 {\n        println!(\"even\");\n    } else {\n        println!(\"odd\");\n    }\n}",
+          "choices": [
+            "even",
+            "odd",
+            "even and odd",
+            "Nothing"
+          ],
+          "correct": 1,
+          "reveal": "7 divided by 2 leaves a remainder of 1, so `n % 2 == 0` is false and the else branch runs. An `if` runs one branch, chosen by a condition that is true or false."
+        },
+        {
+          "kind": "explain",
+          "title": "bool and comparisons",
+          "text": "A `bool` is a value that is either `true` or `false`. Comparing two values makes one: `<`, `>`, `<=`, `>=`, `==` (equal) and `!=` (not equal). Note `==` has two equals signs: a single `=` stores a value, as in `let`. A comparison needs both sides to be the same kind of value, so you cannot compare a number to text.",
+          "code": "fn main() {\n    println!(\"{} {}\", 3 < 5, 3 == 4);\n    println!(\"{}\", 3 != 4);\n    let adult = 20 >= 18;\n    println!(\"{adult}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "true false\ntrue\ntrue\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "and, or, not",
+          "text": "Combine bools with `&&` (and: both must be true), `||` (or: at least one) and `!` (not: flips it). `&&` and `||` stop early: if the left side already decides the answer, the right side is not looked at. Use parentheses when unsure about order: `!` binds tightest, then `&&`, then `||`.",
+          "code": "fn main() {\n    let age = 20;\n    let student = false;\n    println!(\"{}\", age >= 18 && student);\n    println!(\"{}\", age >= 18 || student);\n    println!(\"{}\", !student);\n    println!(\"{}\", (age < 10 || age > 60) && !student);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "false\ntrue\ntrue\nfalse\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "if is an expression",
+          "text": "The condition after `if` must be a bool, written without parentheses, followed by a block in curly braces. Branches are tried top to bottom: `else if` adds more, `else` catches the rest. In Rust `if` is an expression, which means it produces a value: the value of the last line of the chosen block. Put the whole `if` on the right of a `let` to pick a value. Both branches must produce the same kind of value, and when the block's last line has no semicolon it is that value.",
+          "code": "fn main() {\n    let score = 85;\n    let grade = if score >= 90 {\n        \"A\"\n    } else if score >= 80 {\n        \"B\"\n    } else {\n        \"C\"\n    };\n    println!(\"{grade}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "B\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "No truthiness: the condition must be a bool",
+          "text": "Some languages treat 1 or non-empty text as \"true\". Rust does not: the condition after `if` must be a `bool`, so `if count` with a number is rejected with E0308, \"expected `bool`, found integer\". Say what you mean: `if count > 0`. This removes a whole class of mistakes where a number sneaks into a condition.",
+          "code": "fn main() {\n    let count = 1;\n    if count {\n        println!(\"some\");\n    }\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 8,
+                "severity": "error",
+                "message": "mismatched types",
+                "code": "E0308"
+              }
+            ],
+            "compiler": "error[E0308]: mismatched types\n --> main.rs:3:8\n  |\n3 |     if count {\n  |        ^^^^^ expected `bool`, found integer\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. temp is 31, so `temp > 30` is true and hot is true. The if/else-if chain checks hot first, so label becomes \"hot\" (the other branches are never looked at). The last line asks for `temp > 20 && !hot`: the left side is true, but `!hot` is false, so the answer is false.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "31 is hot\nfalse\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "An `if` used as a value needs an `else`: without one, what would the value be when the condition is false? rustc rejects `let word = if n > 3 { \"big\" };` with E0317, \"`if` may be missing an `else` clause\". Add an else with the same kind of value.",
+          "code": "fn main() {\n    let n = 4;\n    let word = if n > 3 { \"big\" };\n    println!(\"{word}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 16,
+                "severity": "error",
+                "message": "`if` may be missing an `else` clause",
+                "code": "E0317"
+              }
+            ],
+            "compiler": "error[E0317]: `if` may be missing an `else` clause\n --> main.rs:3:16\n  |\n3 |     let word = if n > 3 { \"big\" };\n  |                ^^^^^^^^^^^-----^^\n  |                |          |\n  |                |          found here\n  |                expected `&str`, found `()`\n  |\n  = note: `if` expressions without `else` evaluate to `()`\n  = help: consider adding an `else` block that evaluates to the expected type\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0317`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A bool is true or false; compare with < > <= >= == !=, and remember == is not =.",
+            "&& (and), || (or) and ! (not) combine bools.",
+            "if / else if / else picks a branch; the condition must be a bool (E0308 otherwise).",
+            "if is an expression: its value is the last line of the branch chosen, and both branches need the same kind of value."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Control flow",
+          "url": "https://doc.rust-lang.org/book/ch03-05-control-flow.html"
+        },
+        {
+          "title": "Error index: E0308 (mismatched types)",
+          "url": "https://doc.rust-lang.org/error_codes/E0308.html"
+        },
+        {
+          "title": "Error index: E0317 (if without else used as a value)",
+          "url": "https://doc.rust-lang.org/error_codes/E0317.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-loops",
+      "conceptId": "rust-loops",
+      "mentalModel": "for i in a..b repeats for a up to but not including b, and a..=b includes b. while repeats while its condition holds, loop repeats until break, and break value hands a result out of a loop (only loop, E0571 otherwise). continue skips to the next round; break leaves the innermost loop, or a labelled one with break 'label. A wrong end (.. versus ..=) is a valid program that gives a wrong answer.",
+      "snippet": "fn main() {\n    let mut total = 0;\n    for i in 1..=4 {\n        total += i;\n    }\n    let mut n = 3;\n    while n > 0 {\n        n -= 1;\n    }\n    let found = loop {\n        n += 5;\n        if n > 12 {\n            break n;\n        }\n    };\n    println!(\"{total} {n} {found}\");\n}",
+      "gotcha": "`1..5` stops before 5: an off-by-one gives no warning because the program is valid.",
+      "questionIds": [
+        "rust-s1-loops-a",
+        "rust-s1-loops-b",
+        "rust-s1-loops-c",
+        "rust-s1-loops-d",
+        "rust-s1-loops-e",
+        "rust-s1-loops-f",
+        "rust-s1-loops-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "10 15 15\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. What does this program show?",
+          "code": "fn main() {\n    for i in 0..3 {\n        println!(\"{i}\");\n    }\n}",
+          "choices": [
+            "1, 2, 3",
+            "0, 1, 2",
+            "0, 1, 2, 3",
+            "3"
+          ],
+          "correct": 1,
+          "reveal": "A range `0..3` starts at 0 and stops before 3, so the loop runs three times with i being 0, 1 and 2. The end of a `..` range is not included."
+        },
+        {
+          "kind": "explain",
+          "title": "for and ranges",
+          "text": "`for i in 1..4` repeats a block once for each value in the range, giving i that value each time. `1..4` stops before 4 (1, 2, 3). Write `1..=4` to include the end (1, 2, 3, 4). Getting the end wrong by one is the most common loop bug, so always ask: does the last value count?",
+          "code": "fn main() {\n    let mut a = 0;\n    for i in 1..4 {\n        a += i;\n    }\n    let mut b = 0;\n    for i in 1..=4 {\n        b += i;\n    }\n    println!(\"{a} {b}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "6 10\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "while and loop",
+          "text": "`while condition { ... }` repeats while the condition is true, checking before every round. `loop { ... }` repeats forever until the code inside says `break`. A `loop` can hand a value out: `break n;` ends the loop and gives n as the value of the whole loop, so `let found = loop { ... break n; };` works. A loop whose stop condition can never become true never ends; the program just hangs.",
+          "code": "fn main() {\n    let mut count = 3;\n    while count > 0 {\n        count -= 1;\n    }\n    let r = loop {\n        count += 4;\n        if count > 10 {\n            break count;\n        }\n    };\n    println!(\"{count} {r}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "12 12\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "continue, break and labels",
+          "text": "`continue` skips the rest of this round and starts the next; `break` leaves the loop. When loops are nested, both only affect the innermost loop, unless you give the outer loop a label such as `'outer: for ...` and write `break 'outer;`. In the example the outer loop skips i = 2, and the inner loop leaves when j reaches 3.",
+          "code": "fn main() {\n    for i in 1..4 {\n        if i == 2 {\n            continue;\n        }\n        for j in 1..4 {\n            if j == 3 {\n                break;\n            }\n            println!(\"{i}{j}\");\n        }\n    }\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "11\n12\n31\n32\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Only loop can break with a value",
+          "text": "The value form `break n;` only exists for `loop`, because `for` and `while` may finish without ever reaching a break, so there would be no value. rustc rejects it with E0571. If you need a result, use `loop`, or store it in a `mut` variable declared before the loop.",
+          "code": "fn main() {\n    let mut n = 0;\n    let x = while n < 3 {\n        n += 1;\n        break n;\n    };\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 9,
+                "severity": "error",
+                "message": "`break` with value from a `while` loop",
+                "code": "E0571"
+              }
+            ],
+            "compiler": "error[E0571]: `break` with value from a `while` loop\n --> main.rs:5:9\n  |\n3 |     let x = while n < 3 {\n  |             ----------- you can't `break` with a value in a `while` loop\n4 |         n += 1;\n5 |         break n;\n  |         ^^^^^^^ can only break with a value inside `loop` or breakable block\n  |\nhelp: use `break` on its own without a value inside this `while` loop\n  |\n5 -         break n;\n5 +         break;\n  |\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0571`.\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. The for loop adds 1+2+3+4 to total, giving 10, because `1..=4` includes 4. The while loop takes n from 3 down to 0. Then `loop` adds 5 each round: n becomes 5, 10, then 15, which is over 12, so `break n` ends the loop with the value 15. Line 16 shows all three.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "10 15 15\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "This program should add up the days 1 to 5, but the loop is `1..5`, which stops before 5. It shows 10 instead of 15, and nothing warns you, because the program is valid; it just does not mean what you meant. When a count is off by one, check `..` against `..=` first.",
+          "code": "fn main() {\n    let mut sum = 0;\n    for day in 1..5 {\n        sum += day;\n    }\n    println!(\"days 1 to 5 add up to {sum}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "days 1 to 5 add up to 10\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "for i in a..b runs for a up to but not including b; a..=b includes b.",
+            "while repeats while a condition holds; loop repeats until break, and break value hands a result out of a loop.",
+            "continue skips to the next round; break leaves the innermost loop, or a labelled one with break 'label.",
+            "A wrong end of a range (.. versus ..=) is a valid program that gives a wrong answer."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Control flow (loops)",
+          "url": "https://doc.rust-lang.org/book/ch03-05-control-flow.html"
+        },
+        {
+          "title": "The Rust Reference: Loops and other breakable expressions",
+          "url": "https://doc.rust-lang.org/reference/expressions/loop-expr.html"
+        },
+        {
+          "title": "Error index: E0571 (break with a value from a for or while loop)",
+          "url": "https://doc.rust-lang.org/error_codes/E0571.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-functions",
+      "conceptId": "rust-functions",
+      "mentalModel": "A function is fn name(param: Type) -> ReturnType { body }: parameters always have written types. The last expression of the body, without a semicolon, is the return value; return leaves early. A call is replaced by the value it returns. A semicolon turns an expression into a statement, so a stray one makes the body end with the unit value () and fails with E0308. The number of arguments must match the parameters (E0061).",
+      "snippet": "fn area(width: i32, height: i32) -> i32 {\n    width * height\n}\n\nfn greet(name: &str) {\n    println!(\"Hello, {name}!\");\n}\n\nfn main() {\n    greet(\"Ada\");\n    let a = area(3, 4);\n    println!(\"{a}\");\n}",
+      "gotcha": "Calling a function with the wrong number of arguments is E0061; a semicolon on the last line makes it return () (E0308).",
+      "questionIds": [
+        "rust-s1-functions-a",
+        "rust-s1-functions-b",
+        "rust-s1-functions-c",
+        "rust-s1-functions-d",
+        "rust-s1-functions-e",
+        "rust-s1-functions-f",
+        "rust-s1-functions-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "Hello, Ada!\n12\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. What does this program show?",
+          "code": "fn double(n: i32) -> i32 {\n    n * 2\n}\n\nfn main() {\n    println!(\"{}\", double(double(3)));\n}",
+          "choices": [
+            "6",
+            "12",
+            "9",
+            "33"
+          ],
+          "correct": 1,
+          "reveal": "The inner call is worked out first: double(3) is 6, and that 6 is handed to the outer double, which gives 12. A function call is replaced by the value it returns."
+        },
+        {
+          "kind": "explain",
+          "title": "Defining and calling a function",
+          "text": "A function is a named, reusable piece of code. `fn area(width: i32, height: i32) -> i32 { ... }` has a name, parameters in parentheses (each with its name, a colon and its type: Rust always wants the types written here) and, after the arrow `->`, the type of the value it gives back. You call it by name with arguments: `area(3, 4)`. The call is replaced by the value the function returns. A function with no `->` returns nothing useful.",
+          "code": "fn area(width: i32, height: i32) -> i32 {\n    width * height\n}\n\nfn greet(name: &str) {\n    println!(\"Hello, {name}!\");\n}\n\nfn main() {\n    greet(\"Ada\");\n    let a = area(3, 4);\n    println!(\"{a}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Hello, Ada!\n12\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The last expression is the return value",
+          "text": "In Rust the last expression of a function body, written without a semicolon, is its return value: `width * height` above. To leave early, write `return value;` anywhere inside. A `&str` parameter, like `name`, accepts a piece of quoted text. Functions can call other functions, and the order in which you write them does not matter, as long as they are in the same file.",
+          "code": "fn clamp(n: i32) -> i32 {\n    if n > 10 {\n        return 10;\n    }\n    n\n}\n\nfn main() {\n    println!(\"{} {}\", clamp(4), clamp(40));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "4 10\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "One semicolon changes the meaning",
+          "text": "Adding a semicolon to a line turns an expression (which has a value) into a statement (which does not). So `n * 2;` computes a value and throws it away, and the function body ends with no value, which Rust calls the unit value `()`. But the signature promises an i32: E0308, \"mismatched types\", expected `i32`, found `()`. The message even points at the semicolon with a `help` line.",
+          "code": "fn double(n: i32) -> i32 {\n    n * 2;\n}\n\nfn main() {\n    println!(\"{}\", double(4));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 1,
+                "col": 22,
+                "severity": "error",
+                "message": "mismatched types",
+                "code": "E0308"
+              }
+            ],
+            "compiler": "error[E0308]: mismatched types\n --> main.rs:1:22\n  |\n1 | fn double(n: i32) -> i32 {\n  |    ------            ^^^ expected `i32`, found `()`\n  |    |\n  |    implicitly returns `()` as its body has no tail or `return` expression\n2 |     n * 2;\n  |          - help: remove this semicolon to return this value\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Blocks are expressions; unit is \"nothing\"",
+          "text": "A block in curly braces is itself an expression whose value is its last line. The value of a block that ends with a statement is `()`, the unit value: Rust's way of saying \"nothing\". Every function without `->` returns `()`, and `{:?}` shows it as `()`.",
+          "code": "fn main() {\n    let x = {\n        let a = 2;\n        a * 3\n    };\n    let y = {\n        println!(\"inside\");\n    };\n    println!(\"{x} {:?}\", y);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "inside\n6 ()\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. main starts first and calls greet(\"Ada\"): the text Ada is bound to the parameter name, and greet shows its line. It has no return value. Then area(3, 4) runs with width 3 and height 4; its last line, with no semicolon, is the result 12, which main stores in a and shows.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Hello, Ada!\n12\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A function must be called with exactly as many arguments as it has parameters, of the right types. Calling area with one argument is rejected with E0061 (\"this function takes 2 arguments but 1 argument was supplied\"). The message shows the signature so you can see what is missing.",
+          "code": "fn area(width: i32, height: i32) -> i32 {\n    width * height\n}\n\nfn main() {\n    println!(\"{}\", area(3));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 6,
+                "col": 20,
+                "severity": "error",
+                "message": "this function takes 2 arguments but 1 argument was supplied",
+                "code": "E0061"
+              }
+            ],
+            "compiler": "error[E0061]: this function takes 2 arguments but 1 argument was supplied\n --> main.rs:6:20\n  |\n6 |     println!(\"{}\", area(3));\n  |                    ^^^^--- argument #2 of type `i32` is missing\n  |\nnote: function defined here\n --> main.rs:1:4\n  |\n1 | fn area(width: i32, height: i32) -> i32 {\n  |    ^^^^             -----------\nhelp: provide the argument\n  |\n6 |     println!(\"{}\", area(3, /* i32 */));\n  |                          +++++++++++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0061`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "fn name(param: Type) -> ReturnType { body }; call it with name(arguments).",
+            "The last expression, with no semicolon, is the return value; return gives it early.",
+            "A semicolon turns an expression into a statement: a stray one makes the function return () and fails with E0308.",
+            "Arguments must match the parameters in number (E0061) and in type."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Functions",
+          "url": "https://doc.rust-lang.org/book/ch03-03-how-functions-work.html"
+        },
+        {
+          "title": "Error index: E0061 (wrong number of arguments)",
+          "url": "https://doc.rust-lang.org/error_codes/E0061.html"
+        },
+        {
+          "title": "Error index: E0308 (mismatched types)",
+          "url": "https://doc.rust-lang.org/error_codes/E0308.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-collections-intro",
+      "conceptId": "rust-collections-intro",
+      "mentalModel": "An array is a fixed number of values of one type ([T; N]); a Vec grows (Vec::new, vec!, push, len); both are numbered from 0. v[i] with i out of range panics at run time; v.get(i) returns Some(value) or None. for x in &v visits every item, and a tuple (a, b) groups values of different types, read with .0 and .1. A collection you change must be declared mut (E0596).",
+      "snippet": "fn main() {\n    let days = [31, 28, 31];\n    let mut scores = Vec::new();\n    scores.push(90);\n    scores.push(75);\n    let pair = (\"Ada\", 36);\n    for s in &scores {\n        println!(\"{s}\");\n    }\n    println!(\"{} {} {}\", days[1], scores.len(), pair.0);\n    println!(\"{:?} {:?}\", scores.get(1), scores.get(5));\n}",
+      "gotcha": "v[v.len()] is one past the end: the last item is v[v.len() - 1]. A vector you push to must be mut.",
+      "questionIds": [
+        "rust-s1-collections-intro-a",
+        "rust-s1-collections-intro-b",
+        "rust-s1-collections-intro-c",
+        "rust-s1-collections-intro-d",
+        "rust-s1-collections-intro-e",
+        "rust-s1-collections-intro-f",
+        "rust-s1-collections-intro-g",
+        "rust-s1-collections-intro-h"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "90\n75\n28 2 Ada\nSome(75) None\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. This vector has three items. What happens when the program runs?",
+          "code": "fn main() {\n    let v = vec![10, 20, 30];\n    println!(\"start\");\n    println!(\"{}\", v[3]);\n}",
+          "choices": [
+            "It shows start and then 30",
+            "It shows start and then 0",
+            "It shows start and then stops with a panic",
+            "rustc refuses to compile it"
+          ],
+          "correct": 2,
+          "reveal": "Items are numbered from 0, so a vector of three has items 0, 1 and 2, and v[3] is past the end. Rust never reads memory outside a list: the program panics (stops) at run time, after \"start\" was already shown."
+        },
+        {
+          "kind": "explain",
+          "title": "Arrays and vectors",
+          "text": "An array holds several values of one type in a fixed size: `[31, 28, 31]` has type `[i32; 3]` and can never grow. A vector, `Vec`, is a list that can grow: `Vec::new()` makes an empty one, `push` adds to the end, `len()` counts, and `vec![1, 2, 3]` makes one with values. Items are numbered from 0, so `days[1]` is the second. Changing a vector needs `mut`.",
+          "code": "fn main() {\n    let days = [31, 28, 31];\n    let mut scores = vec![90];\n    scores.push(75);\n    println!(\"{} {}\", days[1], days.len());\n    println!(\"{} {}\", scores[1], scores.len());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "28 3\n75 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Going through every item",
+          "text": "To visit each item use `for item in &list`: the `&` means \"look at the items without taking the list away\" (the next chapter explains why that matters). Each round, `item` is one value. `get(i)` is a safe way to read item i: it returns `Some(value)` when item i exists and `None` when it does not, so you can handle the missing case instead of panicking.",
+          "code": "fn main() {\n    let names = vec![\"Ann\", \"Bo\"];\n    for n in &names {\n        println!(\"hi {n}\");\n    }\n    println!(\"{:?}\", names.get(1));\n    println!(\"{:?}\", names.get(2));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "hi Ann\nhi Bo\nSome(\"Bo\")\nNone\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Tuples group different types",
+          "text": "A tuple groups a fixed number of values that may have different types: `(\"Ada\", 36)`. Read the parts by position with a dot: `pair.0` is \"Ada\" and `pair.1` is 36. A tuple does not grow, and `{:?}` can show it. Use a tuple for a small, short-lived group; for anything bigger you will learn to name the parts (structs, Chapter 2).",
+          "code": "fn main() {\n    let pair = (\"Ada\", 36);\n    println!(\"{} is {}\", pair.0, pair.1);\n    println!(\"{:?}\", pair);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Ada is 36\n(\"Ada\", 36)\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. days is an array and days[1] is its second item, 28. scores starts empty, gets 90 and 75, so it has two items. The for loop shows each. The last two lines show 28, the length 2 and the first part of the pair, Ada; then get(1) finds item 1 and gives Some(75), while get(5) finds nothing and gives None.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "90\n75\n28 2 Ada\nSome(75) None\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A vector you change must be declared `mut`. Calling push on a non-mut vector is rejected with E0596, \"cannot borrow `v` as mutable, as it is not declared as mutable\". The help line suggests `let mut v`. It is the same rule as for any variable.",
+          "code": "fn main() {\n    let v = Vec::new();\n    v.push(1);\n    println!(\"{}\", v.len());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 5,
+                "severity": "error",
+                "message": "cannot borrow `v` as mutable, as it is not declared as mutable",
+                "code": "E0596"
+              }
+            ],
+            "compiler": "error[E0596]: cannot borrow `v` as mutable, as it is not declared as mutable\n --> main.rs:3:5\n  |\n3 |     v.push(1);\n  |     ^ cannot borrow as mutable\n  |\nhelp: consider changing this to be mutable\n  |\n2 |     let mut v = Vec::new();\n  |         +++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0596`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Arrays have a fixed size ([T; N]); Vec grows with push; items are numbered from 0.",
+            "v[i] panics when i is out of range; v.get(i) returns Some(value) or None instead.",
+            "for x in &v visits every item; a tuple (a, b) groups different types, read with .0 and .1.",
+            "A vector that changes must be declared mut (E0596 otherwise)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Data types (arrays and tuples)",
+          "url": "https://doc.rust-lang.org/book/ch03-02-data-types.html"
+        },
+        {
+          "title": "The Rust Book: Storing lists of values with vectors",
+          "url": "https://doc.rust-lang.org/book/ch08-01-vectors.html"
+        },
+        {
+          "title": "Error index: E0596 (borrowing as mutable from an immutable binding)",
+          "url": "https://doc.rust-lang.org/error_codes/E0596.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-input",
+      "conceptId": "rust-input",
+      "mentalModel": "io::stdin().read_line(&mut line) appends the next typed line, newline included, to a String; trim() removes the newline and parse::<i32>() turns text into a number. parse returns a Result (Ok or Err), and unwrap() stops the program with a panic on an Err. lines() reads many lines and split_whitespace() cuts a line into words. The type to parse into must be written (E0284), and read_line wants &mut.",
+      "snippet": "use std::io;\n\nfn main() {\n    let mut line = String::new();\n    io::stdin().read_line(&mut line).unwrap();\n    let n: i32 = line.trim().parse().unwrap();\n    println!(\"double: {}\", n * 2);\n}",
+      "gotcha": "Forgetting trim() leaves the newline in the text, and parse then fails on it with an Err.",
+      "questionIds": [
+        "rust-s1-input-a",
+        "rust-s1-input-b",
+        "rust-s1-input-c",
+        "rust-s1-input-d",
+        "rust-s1-input-e",
+        "rust-s1-input-f",
+        "rust-s1-input-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "double: 42\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. This program reads one line and doubles it as a number. What happens when the person types abc?",
+          "code": "use std::io;\n\nfn main() {\n    let mut line = String::new();\n    io::stdin().read_line(&mut line).unwrap();\n    let n: i32 = line.trim().parse().unwrap();\n    println!(\"double: {}\", n * 2);\n}",
+          "choices": [
+            "It shows double: abcabc",
+            "It shows double: 0",
+            "It stops with a panic",
+            "It asks again"
+          ],
+          "correct": 2,
+          "reveal": "abc is not a number, so parse gives an error value, and unwrap turns \"an error value\" into a panic. The program stops at line 6. Input from a person can always be wrong, which is why later chapters handle that error instead of crashing."
+        },
+        {
+          "kind": "explain",
+          "title": "Reading one line",
+          "text": "`use std::io;` lets you write `io::stdin()` for the standard input, where typed text arrives. `read_line(&mut line)` appends the next typed line to the String `line`; the `&mut` lends it so it can be changed (details in Chapter 1). The typed Enter key comes along, so the text ends with a newline. `unwrap()` means \"give me the result, or stop the program if it failed\". Here the input is 21.",
+          "code": "use std::io;\n\nfn main() {\n    let mut line = String::new();\n    io::stdin().read_line(&mut line).unwrap();\n    println!(\"[{}]\", line.trim());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[21]\n"
+          },
+          "stdin": "21\n"
+        },
+        {
+          "kind": "explain",
+          "title": "Parsing text into a number",
+          "text": "Everything typed is text. `trim()` removes spaces and the newline from both ends, and `parse()` turns the text into a number. `parse` can fail (the text may not be a number), so it returns a `Result`: either `Ok(number)` or `Err(error)`. For now `unwrap()` takes the number out of an Ok and stops the program on an Err. Tell parse which type you want with `let n: i32 = ...` or `parse::<i32>()`.",
+          "code": "use std::io;\n\nfn main() {\n    let mut line = String::new();\n    io::stdin().read_line(&mut line).unwrap();\n    let n: i32 = line.trim().parse().unwrap();\n    println!(\"double: {}\", n * 2);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "double: 42\n"
+          },
+          "stdin": "21\n"
+        },
+        {
+          "kind": "explain",
+          "title": "Many lines and words",
+          "text": "`io::stdin().lines()` gives the lines one by one, each wrapped in a Result that `unwrap()` opens. `split_whitespace()` cuts a line into words at any run of spaces, so `\"3  4\"` gives \"3\" and \"4\". The program below adds up every number typed, however many lines there are. Input ends when the person presses Ctrl-D (or the file ends).",
+          "code": "use std::io;\n\nfn main() {\n    let mut sum = 0;\n    for line in io::stdin().lines() {\n        let line = line.unwrap();\n        for word in line.split_whitespace() {\n            sum += word.parse::<i32>().unwrap();\n        }\n    }\n    println!(\"sum: {sum}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "sum: 15\n"
+          },
+          "stdin": "1 2\n3\n4 5\n"
+        },
+        {
+          "kind": "explain",
+          "title": "The type must be known",
+          "text": "parse can produce many types of number, and rustc will not guess. `\"5\".parse().unwrap()` with nothing saying which type is rejected with E0284 (\"type annotations needed\"). Say it: `let n: i32 = ...` or `parse::<i32>()`. This is the first of many times the compiler asks you to be specific.",
+          "code": "fn main() {\n    let n = \"5\".parse().unwrap();\n    println!(\"{n}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 2,
+                "col": 9,
+                "severity": "error",
+                "message": "type annotations needed",
+                "code": "E0284"
+              }
+            ],
+            "compiler": "error[E0284]: type annotations needed\n --> main.rs:2:9\n  |\n2 |     let n = \"5\".parse().unwrap();\n  |         ^       ----- type must be known at this point\n  |\n  = note: cannot satisfy `<_ as FromStr>::Err == _`\nhelp: consider giving `n` an explicit type\n  |\n2 |     let n: /* Type */ = \"5\".parse().unwrap();\n  |          ++++++++++++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0284`.\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet with the input 21. read_line stores \"21\" plus the newline in line. trim removes the newline, parse::<i32> turns the text \"21\" into the number 21 (the type comes from `let n: i32`), unwrap takes it out of the Ok, and 21 * 2 is shown. With any input that is not a whole number, unwrap would stop the program.",
+          "stdin": "21\n",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "double: 42\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "read_line must be given `&mut line`, a loan that lets it change the String. Passing `&line` (a read-only loan) is rejected with E0308, \"mismatched types\": expected `&mut String`. The fix is the single word `mut`.",
+          "code": "use std::io;\n\nfn main() {\n    let mut line = String::new();\n    io::stdin().read_line(&line).unwrap();\n    println!(\"{line}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 27,
+                "severity": "error",
+                "message": "mismatched types",
+                "code": "E0308"
+              }
+            ],
+            "compiler": "error[E0308]: mismatched types\n   --> main.rs:5:27\n    |\n  5 |     io::stdin().read_line(&line).unwrap();\n    |                 --------- ^^^^^ types differ in mutability\n    |                 |\n    |                 arguments to this method are incorrect\n    |\n    = note: expected mutable reference `&mut String`\n                       found reference `&String`\nnote: method defined here\n   --> /rustc/library/std/src/io/stdio.rs:412:12\n    |\n412 |     pub fn read_line(&self, buf: &mut String) -> io::Result<usize> {\n    |            ^^^^^^^^^\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "read_line(&mut line) appends the next typed line, including its newline; trim() removes it.",
+            "Input is text: parse::<i32>() turns it into a number and returns a Result; unwrap() panics on an error.",
+            "lines() and split_whitespace() read many lines and words.",
+            "Say which type parse should produce (E0284), and give read_line &mut (E0308)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Programming a guessing game (reading input)",
+          "url": "https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html"
+        },
+        {
+          "title": "std: io::Stdin",
+          "url": "https://doc.rust-lang.org/std/io/struct.Stdin.html"
+        },
+        {
+          "title": "std: str::parse",
+          "url": "https://doc.rust-lang.org/std/primitive.str.html#method.parse"
+        },
+        {
+          "title": "Error index: E0284 (type annotations needed)",
+          "url": "https://doc.rust-lang.org/error_codes/E0284.html"
+        }
+      ]
+    },
     {
       "id": "rust-lesson-ownership",
       "conceptId": "rust-ownership",
@@ -111,7 +1467,7 @@
                 "code": "E0382"
               }
             ],
-            "compiler": "error[E0382]: borrow of moved value: `names`\n   --> main.rs:6:26\n    |\n  2 |     let names = vec![String::from(\"Ann\"), String::from(\"Bo\")];\n    |         ----- move occurs because `names` has type `Vec<String>`, which does not implement the `Copy` trait\n  3 |     for n in names {\n    |              ----- `names` moved due to this implicit call to `.into_iter()`\n...\n  6 |     println!(\"{} names\", names.len());\n    |                          ^^^^^ value borrowed here after move\n    |\nnote: `into_iter` takes ownership of the receiver `self`, which moves `names`\n   --> /Users/vijay/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/collect.rs:312:18\n    |\n312 |     fn into_iter(self) -> Self::IntoIter;\n    |                  ^^^^\nhelp: consider iterating over a slice of the `Vec<String>`'s content to avoid moving into the `for` loop\n    |\n  3 |     for n in &names {\n    |              +\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0382`.\n"
+            "compiler": "error[E0382]: borrow of moved value: `names`\n   --> main.rs:6:26\n    |\n  2 |     let names = vec![String::from(\"Ann\"), String::from(\"Bo\")];\n    |         ----- move occurs because `names` has type `Vec<String>`, which does not implement the `Copy` trait\n  3 |     for n in names {\n    |              ----- `names` moved due to this implicit call to `.into_iter()`\n...\n  6 |     println!(\"{} names\", names.len());\n    |                          ^^^^^ value borrowed here after move\n    |\nnote: `into_iter` takes ownership of the receiver `self`, which moves `names`\n   --> /rustc/library/core/src/iter/traits/collect.rs:312:18\n    |\n312 |     fn into_iter(self) -> Self::IntoIter;\n    |                  ^^^^\nhelp: consider iterating over a slice of the `Vec<String>`'s content to avoid moving into the `for` loop\n    |\n  3 |     for n in &names {\n    |              +\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0382`.\n"
           }
         },
         {
@@ -145,6 +1501,1237 @@
     }
   ],
   "questions": [
+    {
+      "id": "rust-s1-hello-a",
+      "conceptIds": [
+        "rust-hello"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Each println! shows one line, in order. What does this program show?\n```rust\nfn main() {\n    println!(\"a\");\n    println!(\"{}\", 10 - 4);\n    println!(\"b {}\", 2 * 3);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Each {} is replaced by the value after the comma.",
+        "The sum or product is worked out before it is shown."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-hello-b",
+      "conceptIds": [
+        "rust-hello"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does the compiler (rustc) do?",
+      "choices": [
+        "It runs the program line by line while you watch",
+        "It only checks the spelling of comments",
+        "It saves the output of the program to a file",
+        "It translates the source code into an executable and checks it, before the program runs"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "The compiler works before the program runs, not during.",
+        "Its result is a file the computer can run."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-hello-c",
+      "conceptIds": [
+        "rust-hello"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The compiler cannot tell where one statement ends and the next begins. On which line does it report the error?\n```rust\nfn main() {\n    let a = 4;\n    let b = 6\n    println!(\"{}\", a + b);\n}\n```",
+      "choices": [
+        "Line 3, where b is created",
+        "Line 2, where a is created",
+        "Line 4, where the sum is shown",
+        "None: it compiles and shows 10"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Look for the statement that does not end in a semicolon.",
+        "rustc points at the end of the unfinished line."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-hello-d",
+      "conceptIds": [
+        "rust-hello"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because it uses a name that does not exist. Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let price = 4;\n    println!(\"{}\", prise);\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0425"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The name in the message is the one that was never created.",
+        "The code is in square brackets right after the word error."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-hello-e",
+      "conceptIds": [
+        "rust-hello"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program. Which one line should change so that it shows Start, Middle and End on separate lines?\n```rust\nfn main() {\n    println!(\"Start\");\n    println!(\"Middle\")\n    println!(\"End\");\n}\n```",
+      "answerKey": {
+        "lines": [
+          2,
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "The message says what rustc expected to see.",
+        "The statement that ends too early is the one before the line rustc complains about."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-hello-f",
+      "conceptIds": [
+        "rust-hello"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blanks so the program compiles and shows the line Total: 9.\n```rust\n___ main() {\n    println!(\"Total: ___\", 4 + 5);\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "fn"
+          ],
+          [
+            "{}"
+          ]
+        ]
+      },
+      "hints": [
+        "The first blank is the keyword that starts a function.",
+        "A hole in the text is written with curly braces."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-variables-a",
+      "conceptIds": [
+        "rust-variables"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "What does this program show?\n```rust\nfn main() {\n    let mut n = 1;\n    n = n + 1;\n    n = n * 3;\n    println!(\"{n}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Follow n line by line; mut allows the changes.",
+        "Each assignment replaces the previous value."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-variables-b",
+      "conceptIds": [
+        "rust-variables"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Will this program compile? If not, on which line does rustc report the error?\n```rust\nfn main() {\n    let total = 10;\n    let bonus = 5;\n    total = total + bonus;\n    println!(\"{total}\");\n}\n```",
+      "choices": [
+        "It compiles and shows 15",
+        "Rejected on line 2",
+        "Rejected on line 4",
+        "It compiles but panics when run"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Which variables were declared without mut?",
+        "rustc reports the second assignment, not the declaration."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-variables-c",
+      "conceptIds": [
+        "rust-variables"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program. Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let width: i32;\n    let height = 3;\n    println!(\"{}\", width * height);\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0381"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "A variable is read on line 4. Did it ever get a value?",
+        "It is not E0384: nothing was assigned twice."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-variables-d",
+      "conceptIds": [
+        "rust-variables"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Shadowing inside a block lasts only until the closing brace. What does this program show?\n```rust\nfn main() {\n    let x = 1;\n    {\n        let x = x + 10;\n        println!(\"{x}\");\n    }\n    println!(\"{x}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The inner x is a different variable that hides the outer one only inside the braces.",
+        "After the closing brace the outer x is visible again."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-variables-e",
+      "conceptIds": [
+        "rust-variables"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0384). Which one line should change so that it shows how many lives are left?\n```rust\nfn main() {\n    let lives = 3;\n    lives = lives - 1;\n    println!(\"{lives} lives left\");\n}\n```",
+      "answerKey": {
+        "lines": [
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "A variable that changes later must say so where it is created.",
+        "The fix is in the declaration, not in the assignment."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-variables-f",
+      "conceptIds": [
+        "rust-variables"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "rustc is given each snippet below inside fn main(). Which snippets does it refuse to compile?",
+      "choices": [
+        "let a = 1; a = 2; println!(\"{a}\");",
+        "let mut a = 1; a += 1; println!(\"{a}\");",
+        "let a = 1; let a = a + 1; println!(\"{a}\");",
+        "let a; a = 5; println!(\"{a}\");",
+        "let a: i32; println!(\"{a}\");"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          4
+        ]
+      },
+      "hints": [
+        "Giving a variable its first value later is allowed.",
+        "Two failures: changing a fixed value, and reading with no value at all."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-numbers-a",
+      "conceptIds": [
+        "rust-numbers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Whole numbers and decimals divide differently. What does this program show?\n```rust\nfn main() {\n    println!(\"{}\", 20 / 6);\n    println!(\"{}\", 20 % 6);\n    println!(\"{}\", 20.0 / 8.0);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Whole numbers drop the fraction; the decimal division keeps it.",
+        "% is the remainder of the division."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-numbers-b",
+      "conceptIds": [
+        "rust-numbers"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc refuses to compile this program. Which line does it report?\n```rust\nfn main() {\n    let tickets: i32 = 3;\n    let price = 4.5;\n    println!(\"{}\", tickets * price);\n}\n```",
+      "choices": [
+        "Line 2",
+        "Line 3",
+        "Line 4",
+        "None: it compiles and shows 13.5"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The error is where the two kinds meet.",
+        "Declaring each variable is fine on its own."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-numbers-c",
+      "conceptIds": [
+        "rust-numbers"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "A u8 holds whole numbers from 0 up to its maximum, 255. How many different values can a u8 hold? Answer with the number.",
+      "answerKey": {
+        "accept": [
+          "256"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Count 0 as a value too.",
+        "The maximum is 255, so there are 255 values above zero."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-numbers-d",
+      "conceptIds": [
+        "rust-numbers"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the program converts the whole number to a decimal and shows 3.5.\n```rust\nfn main() {\n    let n = 7;\n    println!(\"{}\", n as ___ / 2.0);\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "f64"
+          ]
+        ]
+      },
+      "hints": [
+        "The other operand, 2.0, is a decimal.",
+        "The default decimal type is f64."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-numbers-e",
+      "conceptIds": [
+        "rust-numbers"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "This program is built with cargo run --release, which turns the overflow check off. What does it show?\n```rust\nfn add(a: u8, b: u8) -> u8 {\n    a + b\n}\n\nfn main() {\n    println!(\"{}\", add(250, 10));\n}\n```",
+      "choices": [
+        "260",
+        "255",
+        "It panics",
+        "4"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Release builds wrap around instead of panicking.",
+        "A u8 holds 256 different values."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-numbers-f",
+      "conceptIds": [
+        "rust-numbers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Casts convert on purpose and may lose information. What does this program show?\n```rust\nfn main() {\n    println!(\"{}\", 3.99_f64 as i32);\n    println!(\"{}\", (300_i32 as u8) + 1);\n    println!(\"{}\", 7_i32 as f64 / 2.0);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A decimal cast to a whole number drops the fraction.",
+        "A u8 only keeps the bits that fit in it."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-numbers-g",
+      "conceptIds": [
+        "rust-numbers"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Each choice is an expression shown with println!(\"{}\", ...). For which does the program show exactly 2?",
+      "choices": [
+        "7 / 3",
+        "8 % 3",
+        "5.0 / 2.0",
+        "2.0 * 1.0",
+        "4.0 / 8.0"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Whole-number division drops the fraction.",
+        "A decimal whose fraction is zero is shown without a point."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-text-intro-a",
+      "conceptIds": [
+        "rust-text-intro"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Formatting instructions follow a colon inside the braces. What does this program show?\n```rust\nfn main() {\n    println!(\"[{:>4}]\", 7);\n    println!(\"[{:.1}]\", 9.87);\n    println!(\"{:?}\", \"a\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "{:>4} pads on the left to four places.",
+        "{:.1} rounds to one decimal place."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-text-intro-b",
+      "conceptIds": [
+        "rust-text-intro"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Every letter here is a single character, but one of them is stored in two bytes. What does this program show?\n```rust\nfn main() {\n    let word = \"naïve\";\n    println!(\"{}\", word.len());\n}\n```",
+      "choices": [
+        "4",
+        "5",
+        "6",
+        "It does not compile"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "len() counts bytes, not letters.",
+        "ï takes two bytes in UTF-8."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-text-intro-c",
+      "conceptIds": [
+        "rust-text-intro"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because the value cannot be shown with the plain {} hole. Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let pair = (\"a\", 1);\n    println!(\"{}\", pair);\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0277"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says the type does not implement Display.",
+        "It is the same code as for \"trait bound not satisfied\"."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-text-intro-d",
+      "conceptIds": [
+        "rust-text-intro"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "format! builds new text. What does this program show?\n```rust\nfn main() {\n    let s = String::from(\"ab\");\n    let t = format!(\"{s}-{s}\");\n    println!(\"{} {}\", t, t.len());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "format! builds a new String from the pieces.",
+        "len() counts the bytes of the whole String."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-text-intro-e",
+      "conceptIds": [
+        "rust-text-intro"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0308). Which one line should change so it shows how many letters the city has?\n```rust\nfn main() {\n    let city: String = \"Oslo\";\n    println!(\"{city} has {} letters\", city.len());\n}\n```",
+      "answerKey": {
+        "lines": [
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "A string literal is a &str; the variable was declared as a String.",
+        "The conversion goes on the right of the equals sign."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-text-intro-f",
+      "conceptIds": [
+        "rust-text-intro"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the program shows pi to exactly two decimal places: 3.14.\n```rust\nfn main() {\n    println!(\"{:___}\", 3.14159);\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            ".2"
+          ]
+        ]
+      },
+      "hints": [
+        "After the colon you can give the number of decimal places.",
+        "It starts with a point."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-text-intro-g",
+      "conceptIds": [
+        "rust-text-intro"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "For which of these strings does len() show 4? (Each is used as `println!(\"{}\", text.len())`.)",
+      "choices": [
+        "\"rust\"",
+        "\"añb\"",
+        "\"日本\"",
+        "\"cafe\"",
+        "\"é!é\""
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "len() counts bytes. How many bytes does each non-ASCII character take?",
+        "\"日本\" has two characters, each three bytes."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-conditionals-a",
+      "conceptIds": [
+        "rust-conditionals"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Comparisons make bools and && and || combine them. What does this program show?\n```rust\nfn main() {\n    println!(\"{}\", 10 > 3 && 2 > 5);\n    println!(\"{}\", !(4 == 4) || 1 < 2);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "&& needs both sides true.",
+        "!(true) is false; then || needs one true side."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-conditionals-b",
+      "conceptIds": [
+        "rust-conditionals"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "A condition must be a bool. Will this program compile? If not, which line is reported?\n```rust\nfn main() {\n    let items = 3;\n    if items {\n        println!(\"some\");\n    }\n}\n```",
+      "choices": [
+        "It compiles and shows some",
+        "Rejected on line 2",
+        "Rejected on line 3",
+        "Rejected on line 4"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "What kind of value does an if condition need?",
+        "The variable is fine; its use as a condition is not."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-conditionals-c",
+      "conceptIds": [
+        "rust-conditionals"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "if is an expression. What does this program show?\n```rust\nfn main() {\n    let score = 72;\n    let grade = if score >= 90 { 'A' } else if score >= 70 { 'B' } else { 'C' };\n    println!(\"{grade}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The first condition that is true picks the value.",
+        "Later conditions are not looked at."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-conditionals-d",
+      "conceptIds": [
+        "rust-conditionals"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because the two branches of the if give different kinds of value. Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let big = true;\n    let size = if big { 10 } else { \"small\" };\n    println!(\"{size}\");\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0308"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "One branch is a number and the other is text.",
+        "It is the \"mismatched types\" error."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-conditionals-e",
+      "conceptIds": [
+        "rust-conditionals"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0308). Which one line should change so that it shows five?\n```rust\nfn main() {\n    let n = 5;\n    if n = 5 {\n        println!(\"five\");\n    }\n}\n```",
+      "answerKey": {
+        "lines": [
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "One equals sign stores a value; a condition has to compare.",
+        "The message says it expected a bool."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-conditionals-f",
+      "conceptIds": [
+        "rust-conditionals"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that the program shows true for someone aged exactly 18.\n```rust\nfn main() {\n    let age = 18;\n    let can_vote = age ___ 18;\n    println!(\"{can_vote}\");\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            ">="
+          ]
+        ]
+      },
+      "hints": [
+        "18 is allowed, so the comparison must include equal.",
+        "Two characters."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-conditionals-g",
+      "conceptIds": [
+        "rust-conditionals"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "With `let x = 7;` which of these conditions are true? (Each is used as `println!(\"{}\", condition)`.)",
+      "choices": [
+        "x % 2 == 1",
+        "x > 5 && x < 7",
+        "x != 7 || x == 7",
+        "!(x < 10)",
+        "x >= 7"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "Evaluate each side separately, then combine.",
+        "One of them is true whatever x is."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-loops-a",
+      "conceptIds": [
+        "rust-loops"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Each round multiplies the loop value. What does this program show?\n```rust\nfn main() {\n    for i in 0..3 {\n        println!(\"{}\", i * 2);\n    }\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The range 0..3 gives 0, 1 and 2.",
+        "Three rounds, three lines."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-loops-b",
+      "conceptIds": [
+        "rust-loops"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "How many times does the body of this loop run?\n```rust\nfn main() {\n    let mut count = 0;\n    for _ in 2..=5 {\n        count += 1;\n    }\n    println!(\"{count}\");\n}\n```",
+      "choices": [
+        "4",
+        "3",
+        "5",
+        "6"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "List the values the range gives: does it include the end?",
+        "The variable `_` just ignores the value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-loops-c",
+      "conceptIds": [
+        "rust-loops"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "continue skips the rest of a round. What does this program show?\n```rust\nfn main() {\n    for n in 1..=5 {\n        if n % 2 == 0 {\n            continue;\n        }\n        println!(\"{n}\");\n    }\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Even numbers jump to the next round before printing.",
+        "The range includes 5."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-loops-d",
+      "conceptIds": [
+        "rust-loops"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because only one kind of loop may break with a value. Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let mut n = 0;\n    let done = while n < 3 {\n        n += 1;\n        break n * 2;\n    };\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0571"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The loop is a while loop.",
+        "The break statement is the one with a value."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-loops-e",
+      "conceptIds": [
+        "rust-loops"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should add up the numbers from 1 to 5 (15) but shows another total. Which one line should change?\n```rust\nfn main() {\n    let mut sum = 0;\n    for n in 1..5 {\n        sum += n;\n    }\n    println!(\"1 to 5 add up to {sum}\");\n}\n```",
+      "answerKey": {
+        "lines": [
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "Which values does the range give?",
+        "The fix is in the range, not the addition."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-loops-f",
+      "conceptIds": [
+        "rust-loops"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the loop ends when count reaches 3 and hands out double the count.\n```rust\nfn main() {\n    let mut count = 0;\n    let r = loop {\n        count += 1;\n        if count == 3 {\n            ___ count * 2;\n        }\n    };\n    println!(\"{r}\");\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "break"
+          ]
+        ]
+      },
+      "hints": [
+        "The loop must end here, carrying a value.",
+        "One word."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-loops-g",
+      "conceptIds": [
+        "rust-loops"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A label lets break leave the outer loop. What does this program show?\n```rust\nfn main() {\n    'outer: for i in 1..4 {\n        for j in 1..4 {\n            if i * j == 4 {\n                println!(\"{i} {j}\");\n                break 'outer;\n            }\n        }\n    }\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Find the first pair, in loop order, whose product is 4.",
+        "After the break nothing else runs."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-functions-a",
+      "conceptIds": [
+        "rust-functions"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Calls are worked out from the inside out. What does this program show?\n```rust\nfn double(n: i32) -> i32 {\n    n * 2\n}\n\nfn main() {\n    println!(\"{}\", double(double(3)) + double(1));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "double(3) is 6, and double(6) is 12.",
+        "Then add double(1)."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-functions-b",
+      "conceptIds": [
+        "rust-functions"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "This function never gives back the number it promises. On which line does rustc report the problem?\n```rust\nfn cube(n: i32) -> i32 {\n    let c = n * n * n;\n    c;\n}\n\nfn main() {\n    println!(\"{}\", cube(3));\n}\n```",
+      "choices": [
+        "Line 2, where c is created",
+        "Line 3, where c is mentioned alone",
+        "Line 7, where cube is called",
+        "Line 1, the signature"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "rustc points at the place that promised a value.",
+        "What does the body give back after line 3?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-functions-c",
+      "conceptIds": [
+        "rust-functions"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "return leaves a function early. What does this program show?\n```rust\nfn describe(n: i32) -> i32 {\n    if n < 0 {\n        return -1;\n    }\n    n * 10\n}\n\nfn main() {\n    println!(\"{} {}\", describe(-5), describe(5));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A negative number takes the early return.",
+        "Otherwise the last expression is the result."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-functions-d",
+      "conceptIds": [
+        "rust-functions"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because of the number of arguments. Which error code does it report? (Answer like E0000.)\n```rust\nfn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n\nfn main() {\n    println!(\"{}\", add(1, 2, 3));\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0061"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The call gives more values than the function has parameters.",
+        "It is not E0308: the types are fine."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-functions-e",
+      "conceptIds": [
+        "rust-functions"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0308). Which one line should change so that it shows 6?\n```rust\nfn step(n: i32) -> i32 {\n    n + 5;\n}\n\nfn main() {\n    println!(\"{}\", step(1));\n}\n```",
+      "answerKey": {
+        "lines": [
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "The signature promises an i32.",
+        "The last line must be an expression, not a statement."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-functions-f",
+      "conceptIds": [
+        "rust-functions"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the function returns a whole number and the program shows 14.\n```rust\nfn area(w: i32, h: i32) ___ i32 {\n    w * h\n}\n\nfn main() {\n    println!(\"{}\", area(2, 7));\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "->"
+          ]
+        ]
+      },
+      "hints": [
+        "The type of the result goes after an arrow.",
+        "It is a dash and an angle bracket."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-functions-g",
+      "conceptIds": [
+        "rust-functions"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A block is an expression, and the unit value () is shown as ().\nWhat does this program show?\n```rust\nfn main() {\n    let a = { println!(\"one\"); 5 };\n    let b = { println!(\"two\"); };\n    println!(\"{a} {:?}\", b);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Blocks run their statements, then give the last expression.",
+        "A block ending in a statement gives ()."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-collections-intro-a",
+      "conceptIds": [
+        "rust-collections-intro"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Items are numbered from 0. What does this program show?\n```rust\nfn main() {\n    let v = vec![10, 20, 30];\n    println!(\"{} {}\", v[0], v[2]);\n    println!(\"{}\", v.len());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The first item is number 0.",
+        "len() counts the items."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-collections-intro-b",
+      "conceptIds": [
+        "rust-collections-intro"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What happens when this program runs?\n```rust\nfn main() {\n    let v = vec![4, 8, 15];\n    println!(\"{}\", v[v.len()]);\n}\n```",
+      "choices": [
+        "It shows 15",
+        "It shows 0",
+        "rustc refuses to compile it",
+        "It panics while running"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "len() is 3, and the items are numbered 0, 1 and 2.",
+        "The compiler does not know the length of a vector, only the running program does."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-collections-intro-c",
+      "conceptIds": [
+        "rust-collections-intro"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "push changes a vector, and this one was not declared to change. Which error code does rustc report? (Answer like E0000.)\n```rust\nfn main() {\n    let names = vec![\"Ann\"];\n    names.push(\"Bo\");\n    println!(\"{}\", names.len());\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0596"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "push changes the vector.",
+        "The message says the variable is not declared as mutable."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-collections-intro-d",
+      "conceptIds": [
+        "rust-collections-intro"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "get never panics. What does this program show?\n```rust\nfn main() {\n    let v = vec![3, 6, 9];\n    println!(\"{:?}\", v.get(2));\n    println!(\"{:?}\", v.get(3));\n    println!(\"{}\", v.len());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "get returns Some(value) when the item exists.",
+        "It returns None when it does not."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-collections-intro-e",
+      "conceptIds": [
+        "rust-collections-intro"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should show the last item of the vector, but it panics. Which one line should change?\n```rust\nfn main() {\n    let v = vec![4, 8, 15];\n    println!(\"{}\", v[v.len()]);\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Count the items, then count from zero.",
+        "The last item is one before len."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-collections-intro-f",
+      "conceptIds": [
+        "rust-collections-intro"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the program shows how many items the vector has.\n```rust\nfn main() {\n    let mut v = Vec::new();\n    v.push(5);\n    v.push(6);\n    v.push(7);\n    println!(\"{}\", v.___());\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "len"
+          ]
+        ]
+      },
+      "hints": [
+        "The method that counts items has a short name.",
+        "Three letters."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-collections-intro-g",
+      "conceptIds": [
+        "rust-collections-intro"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "With `let v = vec![10, 20, 30];` which expressions show 20 when printed with {:?}?",
+      "choices": [
+        "v[1]",
+        "v[v.len() - 2]",
+        "v[2]",
+        "v.get(1)",
+        "v[0] * 2"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          4
+        ]
+      },
+      "hints": [
+        "Item numbers start at 0.",
+        "get does not return the bare item."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-collections-intro-h",
+      "conceptIds": [
+        "rust-collections-intro"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The loop below visits the items of the array. What happens when it runs?\n```rust\nfn main() {\n    let items = [5, 6, 7];\n    let mut i = 0;\n    while i <= items.len() {\n        println!(\"{}\", items[i]);\n        i += 1;\n    }\n}\n```",
+      "choices": [
+        "It shows 5, 6 and 7 and then panics",
+        "It shows 5, 6 and 7 and ends",
+        "It shows 5, 6, 7 and 0",
+        "rustc refuses to compile it"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "What is i the last time the condition is true?",
+        "<= includes the length itself."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-input-a",
+      "conceptIds": [
+        "rust-input"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Text from a person is trimmed and parsed. What does this program show?\n```rust\nfn main() {\n    let text = \"  12 \";\n    let n: i32 = text.trim().parse().unwrap();\n    println!(\"{}\", n + 1);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "trim removes the spaces at both ends.",
+        "The number is 12 before 1 is added."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-input-b",
+      "conceptIds": [
+        "rust-input"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The person types 4, presses Enter, types 6 and presses Enter. What does this program show?\n```rust\nuse std::io;\n\nfn main() {\n    let mut total = 0;\n    for line in io::stdin().lines() {\n        total += line.unwrap().trim().parse::<i32>().unwrap();\n    }\n    println!(\"{total}\");\n}\n```",
+      "choices": [
+        "10",
+        "46",
+        "4",
+        "It panics"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Each line is parsed into a number before it is added.",
+        "lines() gives one line at a time."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-input-c",
+      "conceptIds": [
+        "rust-input"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "The person types 42 and presses Enter. read_line stores the typed characters and the newline that Enter adds. After this, what does line.len() give? Answer with the number.",
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "The newline is a character too.",
+        "Two digits plus one more."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-input-d",
+      "conceptIds": [
+        "rust-input"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because it cannot tell which type of number to produce. Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let text = \"42\";\n    let age = text.parse().unwrap();\n    println!(\"{age}\");\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0284"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message asks for type annotations.",
+        "The variable has no type and parse can produce many."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-input-e",
+      "conceptIds": [
+        "rust-input"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "When the person types 5 this program panics when it parses. Which one line should change so that it shows 6?\n```rust\nuse std::io;\n\nfn main() {\n    let mut line = String::new();\n    io::stdin().read_line(&mut line).unwrap();\n    let n: i32 = line.parse().unwrap();\n    println!(\"{}\", n + 1);\n}\n```",
+      "answerKey": {
+        "lines": [
+          5,
+          6
+        ]
+      },
+      "hints": [
+        "What does read_line add at the end of the text?",
+        "Clean the text before parsing it."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-input-f",
+      "conceptIds": [
+        "rust-input"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the program turns the typed text into a number and shows its double.\n```rust\nuse std::io;\n\nfn main() {\n    let mut line = String::new();\n    io::stdin().read_line(&mut line).unwrap();\n    let n: i32 = line.trim().___().unwrap();\n    println!(\"{}\", n * 2);\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "parse"
+          ]
+        ]
+      },
+      "hints": [
+        "The method converts text into another type.",
+        "The type comes from the annotation on n."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-input-g",
+      "conceptIds": [
+        "rust-input"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "split_whitespace cuts text into words. What does this program show?\n```rust\nfn main() {\n    let nums = \"3  4 5\";\n    let mut sum = 0;\n    for w in nums.split_whitespace() {\n        sum += w.parse::<i32>().unwrap();\n    }\n    println!(\"{sum}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Runs of spaces count as one separator.",
+        "Each word is parsed before it is added."
+      ],
+      "difficulty": 3
+    },
     {
       "id": "rust-s1-ownership-a",
       "conceptIds": [
@@ -280,9 +2867,179 @@
   "chapters": [
     {
       "stage": 1,
+      "n": 0,
+      "title": "First steps",
+      "blurb": "For someone who has never programmed: what a program and a compiler are, printing, values and types, deciding, repeating, functions, lists and reading input."
+    },
+    {
+      "stage": 1,
       "n": 1,
       "title": "Ownership and borrowing",
       "blurb": "The idea Rust is built on: who owns a value, when it is freed, and how to lend it out safely. Learn to read the borrow checker."
     }
-  ]
+  ],
+  "primer": {
+    "id": "rust-primer",
+    "title": "Reading Rust and its compiler",
+    "blurb": "Before the first lesson: what a program is, what the Rust compiler and Cargo do, how to read code and an error message, the difference between a compile error and a panic, and how the lessons here work. No experience needed.",
+    "minutes": 15,
+    "steps": [
+      {
+        "kind": "explain",
+        "title": "A program is a list of instructions",
+        "text": "A program is a list of instructions for a computer, written in a language it can follow exactly. The computer does nothing clever on its own: it does each instruction precisely, one after another, even when that is not what you meant. Programming is mostly the skill of predicting what a list of instructions will do, then writing instructions that do what you want. This course trains that skill: you read real code, say what it will do, find where it goes wrong and fix it."
+      },
+      {
+        "kind": "explain",
+        "title": "rustc, cargo and a crate",
+        "text": "You write Rust as plain text. A computer cannot run text, so a program called the compiler, `rustc`, translates it into an executable file, and refuses to if it finds mistakes. A project is called a crate. `cargo` is the tool that manages crates: `cargo new hello` creates one, `cargo run` compiles it and runs the result, and `cargo test` runs its tests. The file `Cargo.toml` describes the crate. Compiling happens first (compile time); the program doing its work comes after (run time)."
+      },
+      {
+        "kind": "explain",
+        "title": "Statements run top to bottom",
+        "text": "Every Rust program starts at `fn main() { ... }`. The instructions inside the braces are statements; each usually sits on its own line and ends with a semicolon `;`. They run in order from the first to the last, each finishing before the next starts. `println!` shows a line of text. So the example shows first, then second. Later lessons show how code can skip statements or repeat them, but the starting point is always top to bottom.",
+        "code": "fn main() {\n    println!(\"first\");\n    println!(\"second\");\n}",
+        "run": {
+          "std": "rustc 1.97.1 (edition 2024)",
+          "exit": 0,
+          "stdout": "first\nsecond\n"
+        }
+      },
+      {
+        "kind": "explain",
+        "title": "Reading code aloud",
+        "text": "The best way to understand a line is to say it in words. `let total = price * 3;` reads \"let total be price times three\": the right side is worked out first, then the name on the left is attached to the result. A single `=` is not \"equals\", it means \"store\". `println!(\"{}\", total)` reads \"show total, on a line\". Anything after `//` is a comment: a note for people that the compiler skips. Say each line aloud as you go; the lessons do it for you at first.",
+        "code": "fn main() {\n    // price of one apple\n    let price = 4;\n    let total = price * 3;\n    println!(\"{}\", total);\n}",
+        "run": {
+          "std": "rustc 1.97.1 (edition 2024)",
+          "exit": 0,
+          "stdout": "12\n"
+        }
+      },
+      {
+        "kind": "explain",
+        "title": "Your first compiler error",
+        "text": "rustc checks the whole program before it runs anything. When it finds a mistake it prints an error and builds nothing. Read it from the top: `error[E0308]` is the kind of error (the code can be looked up in the error index), `-->` gives file:line:column, and the lines below show your code with the exact spot underlined and a label saying what is wrong. Here a number is expected, and text was supplied. A `help` line, when present, suggests a fix. Always fix the first error first.",
+        "code": "fn main() {\n    let count: i32 = \"five\";\n    println!(\"{count}\");\n}",
+        "run": {
+          "std": "rustc 1.97.1 (edition 2024)",
+          "exit": null,
+          "diagnostics": [
+            {
+              "line": 2,
+              "col": 22,
+              "severity": "error",
+              "message": "mismatched types",
+              "code": "E0308"
+            }
+          ],
+          "compiler": "error[E0308]: mismatched types\n --> main.rs:2:22\n  |\n2 |     let count: i32 = \"five\";\n  |                ---   ^^^^^^ expected `i32`, found `&str`\n  |                |\n  |                expected due to this\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n"
+        }
+      },
+      {
+        "kind": "explain",
+        "title": "Compile time versus run time: a panic",
+        "text": "Some mistakes cannot be seen before the program runs. This list has three items, so item 5 does not exist. Rust never reads past the end; it stops the program with a panic. A panic prints a message saying where, and every statement before it has already run, so you see `start`; the statements after it never run. A compile error means nothing ran; a panic means the program ran until that point.",
+        "code": "fn main() {\n    let list = vec![1, 2, 3];\n    println!(\"start\");\n    println!(\"{}\", list[5]);\n    println!(\"end\");\n}",
+        "run": {
+          "std": "rustc 1.97.1 (edition 2024)",
+          "exit": 101,
+          "stdout": "start\n",
+          "stderr": "\nthread 'main' panicked at main.rs:4:24:\nindex out of bounds: the len is 3 but the index is 5\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+        }
+      },
+      {
+        "kind": "explain",
+        "title": "How a lesson works",
+        "text": "Rust does not run inside this app. Every example was compiled and run with a real Rust compiler when the course was built, and what you see next to the code is that recorded result, including full compiler messages. To try your own code, install Rust from rust-lang.org and use `cargo run`. Each lesson starts with a guess that is never scored. Then come the \"How it works\" parts, one idea each, then \"Watch it run\", \"Watch out\" and a recap. After those come the checks: they count towards mastery."
+      },
+      {
+        "kind": "explain",
+        "title": "Mastery, and how to study",
+        "text": "A topic counts as mastered when your recent answers on it average at least 80%, over at least 3 different questions of at least 2 kinds. Hints are allowed but lower the score of that answer. The best way to learn is to predict first: before reading the result, say what you expect it to show, then check. When you are wrong, find out which step you predicted differently. For code that does not compile, predict the error code and the line before you read the message."
+      },
+      {
+        "kind": "selfcheck",
+        "prompt": "What does this program show?",
+        "code": "fn main() {\n    println!(\"first\");\n    println!(\"second\");\n}",
+        "choices": [
+          "second, then first",
+          "first, then second",
+          "first only",
+          "Nothing: it only describes itself"
+        ],
+        "correct": 1,
+        "reveal": "The two statements run top to bottom, so first is shown, then second, each on its own line. (Page: Statements run top to bottom.)"
+      },
+      {
+        "kind": "selfcheck",
+        "prompt": "What happens when this program is built?",
+        "code": "fn main() {\n    let total = 5;\n    println!(\"{}\", totl);\n}",
+        "choices": [
+          "It shows 5",
+          "It shows 0",
+          "rustc reports an error on line 3 and nothing runs",
+          "It runs and panics on line 3"
+        ],
+        "correct": 2,
+        "reveal": "The name totl was never created (the variable is total), so rustc stops with an error at line 3 before the program exists. (Pages: Your first compiler error; Compile time versus run time.)"
+      },
+      {
+        "kind": "selfcheck",
+        "prompt": "The fourth line cannot run. What is shown?",
+        "code": "fn main() {\n    let list = vec![1, 2, 3];\n    println!(\"start\");\n    println!(\"{}\", list[5]);\n    println!(\"end\");\n}",
+        "choices": [
+          "start",
+          "start, then end",
+          "Nothing at all",
+          "start, then 5"
+        ],
+        "correct": 0,
+        "reveal": "Line 3 runs and shows start. Line 4 panics because there is no item 5, so line 5 never runs. A panic keeps the output that came before it. (Page: Compile time versus run time: a panic.)"
+      },
+      {
+        "kind": "selfcheck",
+        "prompt": "What does `cargo run` do?",
+        "choices": [
+          "Only checks spelling",
+          "Compiles the crate with rustc and then runs the result",
+          "Downloads the lessons",
+          "Opens a code editor"
+        ],
+        "correct": 1,
+        "reveal": "cargo drives rustc: it compiles the crate, and if that succeeds it runs the executable. (Page: rustc, cargo and a crate.)"
+      },
+      {
+        "kind": "selfcheck",
+        "prompt": "Which parts of a lesson count towards mastering its topic?",
+        "choices": [
+          "The warm-up guess",
+          "The checks at the end",
+          "The recorded runs in the explain parts",
+          "All of them"
+        ],
+        "correct": 1,
+        "reveal": "Only the checks count. The warm-up guess and the examples are there to explore, and never change your score. (Page: How a lesson works.)"
+      },
+      {
+        "kind": "recap",
+        "points": [
+          "A program is a list of instructions run top to bottom; rustc translates the text into an executable and cargo drives it.",
+          "fn main is where it starts, a statement ends in a semicolon, println! shows a line, // starts a comment.",
+          "A compile error (error[E....], --> file:line) means nothing ran; a panic means the program ran until that point and kept its earlier output.",
+          "Predict first, then check; fix the first error first."
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "title": "The Rust Book: Getting started",
+        "url": "https://doc.rust-lang.org/book/ch01-00-getting-started.html"
+      },
+      {
+        "title": "Error index: E0308 (mismatched types)",
+        "url": "https://doc.rust-lang.org/error_codes/E0308.html"
+      }
+    ]
+  }
 }

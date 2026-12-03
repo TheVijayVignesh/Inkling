@@ -48,7 +48,7 @@ export const LIMITS = {
 };
 export const DEFAULT_ENTRY = 'main.rs';
 /** Bump when the runner's behaviour or normalisation changes: it is part of the cache key. */
-const RUNNER_REV = 2;
+const RUNNER_REV = 3;
 
 function probeToolchain() {
   const rustc = process.env.INKLING_RUSTC || 'rustc';
@@ -140,6 +140,9 @@ export function normalizeText(text, dir) {
   if (dir) {
     for (const d of new Set([dir, dir.replace(/^\/private/, '')])) s = s.split(d + '/').join('').replace(new RegExp(d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w./-])', 'g'), '.');
   }
+  // The standard library source path in `help:` notes (/Users/x/.rustup/toolchains/<t>/lib/rustlib/src/rust/library/...) is the build
+  // machine's: show it as rustc's own `$RUSTUP_HOME`-free form so a recorded message does not leak a home directory.
+  s = s.replace(/\/\S*?\/lib\/rustlib\/src\/rust\/library\//g, '/rustc/library/');
   return s
     .replace(/(thread '[^']*') \(\d+\) panicked/g, '$1 panicked')
     .replace(/; finished in \d+(?:\.\d+)?s/g, '')

@@ -6,8 +6,18 @@
 // rust-ownership (the worked example, written with the engine) has no prerequisites yet because Chapter 0 does not exist yet: the
 // Chapter 0 writer sets it to the brief's prerequisites (['rust-functions']) and inserts Chapter 0 rows BEFORE it.
 export const chapters = [
+  { n: 0, title: 'First steps', blurb: 'For someone who has never programmed: what a program and a compiler are, printing, values and types, deciding, repeating, functions, lists and reading input.' },
   { n: 1, title: 'Ownership and borrowing', blurb: 'The idea Rust is built on: who owns a value, when it is freed, and how to lend it out safely. Learn to read the borrow checker.' },
 ];
 export const concepts = [
-  { id: 'rust-ownership', chapter: 1, new: true, title: 'Ownership and moves', prerequisites: [] },
+  { id: 'rust-hello', chapter: 0, new: true, title: 'Programs, compiling and println!', prerequisites: [] },
+  { id: 'rust-variables', chapter: 0, new: true, title: 'Variables, mutability and shadowing', prerequisites: ['rust-hello'] },
+  { id: 'rust-numbers', chapter: 0, new: true, title: 'Numbers and arithmetic', prerequisites: ['rust-variables'] },
+  { id: 'rust-text-intro', chapter: 0, new: true, title: 'Text, formatting and chars', prerequisites: ['rust-variables'] },
+  { id: 'rust-conditionals', chapter: 0, new: true, title: 'Booleans and if', prerequisites: ['rust-numbers'] },
+  { id: 'rust-loops', chapter: 0, new: true, title: 'Loops', prerequisites: ['rust-conditionals'] },
+  { id: 'rust-functions', chapter: 0, new: true, title: 'Functions', prerequisites: ['rust-loops'] },
+  { id: 'rust-collections-intro', chapter: 0, new: true, title: 'Arrays, vectors and tuples', prerequisites: ['rust-functions'] },
+  { id: 'rust-input', chapter: 0, new: true, title: 'Reading input and parsing', prerequisites: ['rust-collections-intro', 'rust-text-intro'] },
+  { id: 'rust-ownership', chapter: 1, new: true, title: 'Ownership and moves', prerequisites: ['rust-functions'], buildsOn: ['rust-collections-intro'] },
 ];

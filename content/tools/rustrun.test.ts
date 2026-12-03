@@ -111,6 +111,7 @@ describe('rustrun', () => {
 
   it('helpers: normalisation, panics, diagnostics, runs blocks', () => {
     expect(normalizeText("thread 'main' (1234) panicked at x\ntest result: ok. 1 passed; finished in 0.01s\ntarget/debug/deps/it-0123456789abcdef\nat /tmp/inkling-rust-x/src/a.rs and /tmp/inkling-rust-x", '/tmp/inkling-rust-x')).toBe("thread 'main' panicked at x\ntest result: ok. 1 passed\ntarget/debug/deps/it\nat src/a.rs and .");
+    expect(normalizeText('--> /Users/x/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/ops/arith.rs:98:9')).toBe('--> /rustc/library/core/src/ops/arith.rs:98:9');
     expect(parsePanic('nothing')).toBeNull();
     expect(diagnosticOf({ message: 'aborting due to 1 previous error', level: 'error', spans: [] })).toBeNull();
     expect(registryDeps('[dependencies]\nserde = "1"\nlocal = { path = "x" }\n')).toEqual(['serde']);

@@ -6,11 +6,73 @@ checked when the pack was built; the build fails on any mismatch.
 Execution engine: rustc 1.97.1 (edition 2024), native (aarch64-apple-darwin), sandboxed; the app shows these recorded runs. Predict-output keys are filled by
 compiling once and running the program three times (src/keys.json); docs-verified checks are listed in UNVERIFIED.json (0).
 
-6 questions over 1 concepts. mcq correct positions: {"2":1}.
+68 questions over 10 concepts. mcq correct positions: {"0":4,"2":5,"3":4}.
 
 | Question | Type | Verified by | Result |
 |---|---|---|---|
-| `rust-s1-ownership-a` | predict_output | execution (rustc, native) | key filled: "7 7 x x\n" |
+| `rust-s1-hello-a` | predict_output | execution (rustc, native) | key matches the stored key: "a\n6\nb 6\n" |
+| `rust-s1-hello-b` | mcq | reasoning | see reasoning |
+| `rust-s1-hello-c` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-hello-d` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-hello-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 3 fixed = intended |
+| `rust-s1-hello-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-variables-a` | predict_output | execution (rustc, native) | key matches the stored key: "6\n" |
+| `rust-s1-variables-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-variables-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-variables-d` | predict_output | execution (rustc, native) | key matches the stored key: "11\n1\n" |
+| `rust-s1-variables-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 2 fixed = intended |
+| `rust-s1-variables-f` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-numbers-a` | predict_output | execution (rustc, native) | key matches the stored key: "3\n2\n2.5\n" |
+| `rust-s1-numbers-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-numbers-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-numbers-d` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-numbers-e` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-numbers-f` | predict_output | execution (rustc, native) | key matches the stored key: "3\n45\n3.5\n" |
+| `rust-s1-numbers-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-text-intro-a` | predict_output | execution (rustc, native) | key matches the stored key: "[   7]\n[9.9]\n\"a\"\n" |
+| `rust-s1-text-intro-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-text-intro-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-text-intro-d` | predict_output | execution (rustc, native) | key matches the stored key: "ab-ab 5\n" |
+| `rust-s1-text-intro-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 2 fixed = intended |
+| `rust-s1-text-intro-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-text-intro-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-conditionals-a` | predict_output | execution (rustc, native) | key matches the stored key: "false\ntrue\n" |
+| `rust-s1-conditionals-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-conditionals-c` | predict_output | execution (rustc, native) | key matches the stored key: "B\n" |
+| `rust-s1-conditionals-d` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-conditionals-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 3 fixed = intended |
+| `rust-s1-conditionals-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-conditionals-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-loops-a` | predict_output | execution (rustc, native) | key matches the stored key: "0\n2\n4\n" |
+| `rust-s1-loops-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-loops-c` | predict_output | execution (rustc, native) | key matches the stored key: "1\n3\n5\n" |
+| `rust-s1-loops-d` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-loops-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 3 fixed = intended |
+| `rust-s1-loops-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-loops-g` | predict_output | execution (rustc, native) | key matches the stored key: "2 2\n" |
+| `rust-s1-functions-a` | predict_output | execution (rustc, native) | key matches the stored key: "14\n" |
+| `rust-s1-functions-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-functions-c` | predict_output | execution (rustc, native) | key matches the stored key: "-1 50\n" |
+| `rust-s1-functions-d` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-functions-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 2 fixed = intended |
+| `rust-s1-functions-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-functions-g` | predict_output | execution (rustc, native) | key matches the stored key: "one\ntwo\n5 ()\n" |
+| `rust-s1-collections-intro-a` | predict_output | execution (rustc, native) | key matches the stored key: "10 30\n3\n" |
+| `rust-s1-collections-intro-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-collections-intro-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-collections-intro-d` | predict_output | execution (rustc, native) | key matches the stored key: "Some(9)\nNone\n3\n" |
+| `rust-s1-collections-intro-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 3 fixed = intended |
+| `rust-s1-collections-intro-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-collections-intro-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-collections-intro-h` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-input-a` | predict_output | execution (rustc, native) | key matches the stored key: "13\n" |
+| `rust-s1-input-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-input-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-input-d` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-input-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 6 fixed = intended |
+| `rust-s1-input-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-input-g` | predict_output | execution (rustc, native) | key matches the stored key: "12\n" |
+| `rust-s1-ownership-a` | predict_output | execution (rustc, native) | key matches the stored key: "7 7 x x\n" |
 | `rust-s1-ownership-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-ownership-c` | spot_error | execution (rustc, native) | faulty ≠ intended; line 3 fixed = intended |
 | `rust-s1-ownership-d` | short_answer | execution (rustc, native) | 1 check(s) pass |
@@ -19,11 +81,27 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 
 ## Lesson steps
 
+- rust-hello guess: execution (rustc, native)
+- rust-variables guess: execution (rustc, native)
+- rust-numbers guess: execution (rustc, native)
+- rust-text-intro guess: execution (rustc, native)
+- rust-conditionals guess: execution (rustc, native)
+- rust-loops guess: execution (rustc, native)
+- rust-functions guess: execution (rustc, native)
+- rust-collections-intro guess: execution (rustc, native)
+- rust-input guess: execution (rustc, native)
 - rust-ownership guess: execution (rustc, native)
+- primer selfcheck 8: execution (rustc, native)
+- primer selfcheck 9: execution (rustc, native)
+- primer selfcheck 10: execution (rustc, native)
+- primer selfcheck 11: reasoning
+- primer selfcheck 12: reasoning
 
 ## Verified by reasoning (not executable)
 
-None.
+- `rust-s1-hello-b`: The Rust Book (ch. 1.2): rustc compiles a source file into an executable (ahead-of-time compilation); it is a separate step from running the result.
+- `rust-primer-11`: The Rust Book ch. 1.3: cargo run compiles the project and then runs the resulting executable.
+- `rust-primer-12`: The app grades only checks (questions); guesses and recorded runs are never stored as attempts.
 
 ## Warnings
 
