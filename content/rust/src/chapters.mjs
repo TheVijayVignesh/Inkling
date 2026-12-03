@@ -9,6 +9,7 @@ export const chapters = [
   { n: 0, title: 'First steps', blurb: 'For someone who has never programmed: what a program and a compiler are, printing, values and types, deciding, repeating, functions, lists and reading input.' },
   { n: 1, title: 'Ownership and borrowing', blurb: 'The idea Rust is built on: who owns a value, when it is freed, and how to lend it out safely. Learn to read the borrow checker.' },
   { n: 2, title: 'Types, data and errors', blurb: 'Structs and enums, pattern matching, Option and Result, error design, collections and text.' },
+  { n: 3, title: 'Traits and generics', blurb: 'Shared behaviour: traits, generics and bounds, the standard traits, trait objects and dynamic dispatch, associated types.' },
 ];
 export const concepts = [
   { id: 'rust-hello', chapter: 0, new: true, title: 'Programs, compiling and println!', prerequisites: [] },
@@ -34,4 +35,9 @@ export const concepts = [
   { id: 'rust-patterns', chapter: 2, new: true, title: 'Patterns in depth', prerequisites: ['rust-enums-match'] },
   { id: 'rust-collections', chapter: 2, new: true, title: 'Collections: Vec, HashMap, BTreeMap, sets', prerequisites: ['rust-option'], buildsOn: ['rust-borrowing'] },
   { id: 'rust-strings', chapter: 2, new: true, title: 'Working with strings', prerequisites: ['rust-slices', 'rust-collections'] },
+  { id: 'rust-traits', chapter: 3, new: true, title: 'Traits', prerequisites: ['rust-structs'] },
+  { id: 'rust-generics', chapter: 3, new: true, title: 'Generics and trait bounds', prerequisites: ['rust-traits'] },
+  { id: 'rust-std-traits', chapter: 3, new: true, title: 'The standard traits', prerequisites: ['rust-generics'] },
+  { id: 'rust-trait-objects', chapter: 3, new: true, title: 'Trait objects and dynamic dispatch', prerequisites: ['rust-std-traits'] },
+  { id: 'rust-assoc-types', chapter: 3, new: true, title: 'Associated types, impl Trait and blanket impls', prerequisites: ['rust-trait-objects'] },
 ];

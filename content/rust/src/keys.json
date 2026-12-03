@@ -1,6 +1,14 @@
 {
   "toolchain": "rustc 1.97.1 (edition 2024)",
   "keys": {
+    "rust-s1-assoc-types-a": {
+      "code": "ca09cc723de6",
+      "output": "3 8\n"
+    },
+    "rust-s1-assoc-types-d": {
+      "code": "5a6f6e1be01f",
+      "output": "tom TOM\n"
+    },
     "rust-s1-borrowing-a": {
       "code": "7e1f3f169c38",
       "output": "15\n"
@@ -72,6 +80,14 @@
     "rust-s1-functions-g": {
       "code": "7a38b0b65900",
       "output": "one\ntwo\n5 ()\n"
+    },
+    "rust-s1-generics-a": {
+      "code": "0e4cb3ca30c3",
+      "output": "2 1 y x\n"
+    },
+    "rust-s1-generics-d": {
+      "code": "486e96325d8c",
+      "output": "8 pear 2.5\n"
     },
     "rust-s1-hello-a": {
       "code": "7c1fa521d8bb",
@@ -161,6 +177,14 @@
       "code": "93a40e34fcd2",
       "output": "[4] [5, 6, 7] Some(5)\n"
     },
+    "rust-s1-std-traits-a": {
+      "code": "5e7d4f47c50b",
+      "output": "false true Score { points: 0, bonus: 0 }\n"
+    },
+    "rust-s1-std-traits-d": {
+      "code": "1960c610952e",
+      "output": "2000 3000 true\n"
+    },
     "rust-s1-strings-a": {
       "code": "4b28fcb092e8",
       "output": "abcde-5\n"
@@ -184,6 +208,22 @@
     "rust-s1-text-intro-d": {
       "code": "a34345089de1",
       "output": "ab-ab 5\n"
+    },
+    "rust-s1-trait-objects-a": {
+      "code": "81d2345ea3af",
+      "output": "3 10\n"
+    },
+    "rust-s1-trait-objects-d": {
+      "code": "2953f9f54a1c",
+      "output": "hi a\nyo\n"
+    },
+    "rust-s1-traits-a": {
+      "code": "3b495882b210",
+      "output": "3 sides / a square\n"
+    },
+    "rust-s1-traits-d": {
+      "code": "d63304d95505",
+      "output": "Woof Woof / Meow Meow\n"
     },
     "rust-s1-variables-a": {
       "code": "a65e369392f9",

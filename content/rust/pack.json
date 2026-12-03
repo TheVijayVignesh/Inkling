@@ -245,6 +245,56 @@
       ],
       "stage": 1,
       "chapter": 2
+    },
+    {
+      "id": "rust-traits",
+      "language": "rust",
+      "title": "Traits",
+      "prerequisites": [
+        "rust-structs"
+      ],
+      "stage": 1,
+      "chapter": 3
+    },
+    {
+      "id": "rust-generics",
+      "language": "rust",
+      "title": "Generics and trait bounds",
+      "prerequisites": [
+        "rust-traits"
+      ],
+      "stage": 1,
+      "chapter": 3
+    },
+    {
+      "id": "rust-std-traits",
+      "language": "rust",
+      "title": "The standard traits",
+      "prerequisites": [
+        "rust-generics"
+      ],
+      "stage": 1,
+      "chapter": 3
+    },
+    {
+      "id": "rust-trait-objects",
+      "language": "rust",
+      "title": "Trait objects and dynamic dispatch",
+      "prerequisites": [
+        "rust-std-traits"
+      ],
+      "stage": 1,
+      "chapter": 3
+    },
+    {
+      "id": "rust-assoc-types",
+      "language": "rust",
+      "title": "Associated types, impl Trait and blanket impls",
+      "prerequisites": [
+        "rust-trait-objects"
+      ],
+      "stage": 1,
+      "chapter": 3
     }
   ],
   "lessons": [
@@ -3366,6 +3416,633 @@
         {
           "title": "Error index: E0369 (binary operation on unsupported types)",
           "url": "https://doc.rust-lang.org/error_codes/E0369.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-traits",
+      "conceptId": "rust-traits",
+      "mentalModel": "A trait declares methods that a type can promise to have; `impl Trait for Type` provides them, and a default method body may be kept or overridden. `&impl Trait` (or a bound) accepts any implementing type, and a type without the impl is rejected with E0277; an impl that leaves out a method without a default is E0046. The orphan rule allows an impl only when the trait or the type belongs to your crate (E0117). #[derive] writes impls of common traits for you.",
+      "snippet": "trait Speak {\n    fn name(&self) -> String;\n    fn speak(&self) -> String {\n        format!(\"{} makes a sound\", self.name())\n    }\n}\nstruct Dog;\nstruct Cat;\nimpl Speak for Dog {\n    fn name(&self) -> String { \"Dog\".to_string() }\n    fn speak(&self) -> String { \"Woof\".to_string() }\n}\nimpl Speak for Cat {\n    fn name(&self) -> String { \"Cat\".to_string() }\n}\nfn intro(x: &impl Speak) -> String { x.speak() }\nfn main() { println!(\"{} / {}\", intro(&Dog), intro(&Cat)); }",
+      "gotcha": "An impl must provide every method that has no default body (E0046).",
+      "questionIds": [
+        "rust-s1-traits-a",
+        "rust-s1-traits-b",
+        "rust-s1-traits-c",
+        "rust-s1-traits-d",
+        "rust-s1-traits-e",
+        "rust-s1-traits-f",
+        "rust-s1-traits-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "Woof / Cat makes a sound\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A function asks for anything that can speak. What happens when this is built?",
+          "code": "trait Speak {\n    fn speak(&self) -> String;\n}\nstruct Rock;\nfn talk(x: &impl Speak) {\n    println!(\"{}\", x.speak());\n}\nfn main() {\n    talk(&Rock);\n}",
+          "choices": [
+            "It shows nothing",
+            "rustc rejects line 9: Rock does not implement Speak (E0277)",
+            "It panics",
+            "It shows Rock"
+          ],
+          "correct": 1,
+          "reveal": "`&impl Speak` means \"a reference to any type that implements the trait Speak\". Rock has no `impl Speak for Rock`, so the call is rejected at compile time with E0277: the trait bound `Rock: Speak` is not satisfied."
+        },
+        {
+          "kind": "explain",
+          "title": "A trait is a set of methods a type can promise",
+          "text": "A trait declares methods (a contract); `impl Trait for Type` gives a type its own versions. A trait method may have a default body, which implementors may keep or override. Calling `x.speak()` works for any type that has the impl. `fn intro(x: &impl Speak)` accepts any such type; the same thing written with a bound is `fn intro<T: Speak>(x: &T)` (the next lesson). Common traits can be derived: `#[derive(Debug, Clone)]` writes the impl for you.",
+          "code": "trait Speak {\n    fn name(&self) -> String;\n    fn speak(&self) -> String {\n        format!(\"{} makes a sound\", self.name())\n    }\n}\nstruct Dog;\nstruct Cat;\nimpl Speak for Dog {\n    fn name(&self) -> String { \"Dog\".to_string() }\n    fn speak(&self) -> String { \"Woof\".to_string() }\n}\nimpl Speak for Cat {\n    fn name(&self) -> String { \"Cat\".to_string() }\n}\nfn intro(x: &impl Speak) -> String { x.speak() }\nfn main() { println!(\"{} / {}\", intro(&Dog), intro(&Cat)); }",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Woof / Cat makes a sound\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The orphan rule",
+          "text": "You may implement a trait for a type only if the trait or the type is yours (defined in your crate). `Display` and `Vec<i32>` both belong to the standard library, so `impl Display for Vec<i32>` is rejected with E0117, \"only traits defined in the current crate can be implemented for types defined outside of the crate\". Without the rule, two crates could give the same type conflicting impls. The usual workaround is a new type of your own that wraps the foreign one.",
+          "code": "use std::fmt;\n\nimpl fmt::Display for Vec<i32> {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { write!(f, \"list\") }\n}\n\nfn main() {\n    println!(\"{}\", vec![1]);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 1,
+                "severity": "error",
+                "message": "only traits defined in the current crate can be implemented for types defined outside of the crate",
+                "code": "E0117"
+              }
+            ],
+            "compiler": "error[E0117]: only traits defined in the current crate can be implemented for types defined outside of the crate\n --> main.rs:3:1\n  |\n3 | impl fmt::Display for Vec<i32> {\n  | ^^^^^^^^^^^^^^^^^^^^^^--------\n  |                       |\n  |                       `Vec` is not defined in the current crate\n  |\n  = note: impl doesn't have any local type before any uncovered type parameters\n  = note: for more information see https://doc.rust-lang.org/reference/items/implementations.html#orphan-rules\n  = note: define and implement a trait or new type instead\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0117`.\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. Dog and Cat are empty structs that implement Speak. Dog gives its own `speak`, so it shows Woof. Cat only gives `name`, so it uses the default `speak`, which builds a sentence from `self.name()`. `intro` takes `&impl Speak` and calls speak, and which version runs depends on the type passed in; the compiler picks it when it builds.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Woof / Cat makes a sound\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "An impl must provide every method that has no default. `impl Speak for Dog {}` leaves out `speak`, so rustc rejects it with E0046, \"not all trait items implemented, missing: `speak`\". The message lists what is missing. Methods with a default body may be left out.",
+          "code": "trait Speak {\n    fn speak(&self) -> String;\n}\nstruct Dog;\nimpl Speak for Dog {}\nfn main() {\n    println!(\"{}\", Dog.speak());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 1,
+                "severity": "error",
+                "message": "not all trait items implemented, missing: `speak`",
+                "code": "E0046"
+              }
+            ],
+            "compiler": "error[E0046]: not all trait items implemented, missing: `speak`\n --> main.rs:5:1\n  |\n2 |     fn speak(&self) -> String;\n  |     -------------------------- `speak` from trait\n...\n5 | impl Speak for Dog {}\n  | ^^^^^^^^^^^^^^^^^^ missing `speak` in implementation\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0046`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A trait declares methods; `impl Trait for Type` provides them; a default body can be overridden.",
+            "`impl Trait` in a parameter accepts any implementing type; a missing impl is E0277, a missing method in an impl is E0046.",
+            "The orphan rule: implement a trait for a type only if the trait or the type is yours (E0117).",
+            "#[derive(...)] writes the impl of common traits for you."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Traits: defining shared behavior",
+          "url": "https://doc.rust-lang.org/book/ch10-02-traits.html"
+        },
+        {
+          "title": "The Rust Reference: Implementations (the orphan rule)",
+          "url": "https://doc.rust-lang.org/reference/items/implementations.html"
+        },
+        {
+          "title": "Error index: E0046 (missing trait item)",
+          "url": "https://doc.rust-lang.org/error_codes/E0046.html"
+        },
+        {
+          "title": "Error index: E0117 (orphan rule)",
+          "url": "https://doc.rust-lang.org/error_codes/E0117.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-generics",
+      "conceptId": "rust-generics",
+      "mentalModel": "A type parameter <T: Bound> makes a function or struct work for many types, and the bounds say what T can do: without PartialOrd, `a > b` on a T is E0369. Several bounds join with +, and a where clause carries long ones; impl<T: Bound> Struct<T> gives methods only to types that qualify. The compiler makes one copy of the code per type used (monomorphization), so generics are free at run time. Name the type with the turbofish ::<T> or an annotation when it cannot be inferred (E0282).",
+      "snippet": "fn largest<T: PartialOrd + Copy>(items: &[T]) -> T {\n    let mut best = items[0];\n    for &x in items {\n        if x > best { best = x; }\n    }\n    best\n}\nstruct Pair<T> { a: T, b: T }\nimpl<T: PartialOrd + std::fmt::Display> Pair<T> {\n    fn show_max(&self) {\n        if self.a > self.b { println!(\"{}\", self.a); } else { println!(\"{}\", self.b); }\n    }\n}\nfn main() {\n    println!(\"{} {:.1}\", largest(&[3, 9, 4]), largest(&[1.5, 0.5]));\n    Pair { a: \"x\", b: \"y\" }.show_max();\n}",
+      "gotcha": "Vec::new() alone does not say what the vector holds: E0282; annotate the type or use the vector so it is fixed.",
+      "questionIds": [
+        "rust-s1-generics-a",
+        "rust-s1-generics-b",
+        "rust-s1-generics-c",
+        "rust-s1-generics-d",
+        "rust-s1-generics-e",
+        "rust-s1-generics-f",
+        "rust-s1-generics-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "9 1.5\ny\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A generic function compares two values of any type T. What happens when this is built?",
+          "code": "fn bigger<T>(a: T, b: T) -> T {\n    if a > b { a } else { b }\n}\n\nfn main() {\n    println!(\"{}\", bigger(3, 8));\n}",
+          "choices": [
+            "It shows 8",
+            "It shows 3",
+            "rustc rejects line 2: `>` is not known to work on T (E0369)",
+            "It panics"
+          ],
+          "correct": 2,
+          "reveal": "A generic function must work for every T, and the compiler knows nothing about T unless you say so. Not every type can be compared with `>`, so line 2 is rejected: E0369, binary operation `>` cannot be applied to type `T`. The fix is a bound: `T: PartialOrd`."
+        },
+        {
+          "kind": "explain",
+          "title": "Generic functions and bounds",
+          "text": "A function can take a type parameter: `fn largest<T: PartialOrd + Copy>(items: &[T]) -> T` works for any T that satisfies its bounds, here comparable and copyable. The bound after the colon lists the traits T must implement, joined with `+`; a long list reads better in a `where` clause: `fn f<T>(x: T) where T: Debug + Clone`. Inside the function you may only do what the bounds allow.",
+          "code": "fn largest<T: PartialOrd + Copy>(items: &[T]) -> T {\n    let mut best = items[0];\n    for &x in items {\n        if x > best {\n            best = x;\n        }\n    }\n    best\n}\n\nfn main() {\n    println!(\"{} {}\", largest(&[3, 9, 4]), largest(&[1.5, 0.5]));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "9 1.5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Generic structs, monomorphization, turbofish",
+          "text": "`struct Pair<T> { a: T, b: T }` holds two values of one type, and `impl<T: PartialOrd + Display> Pair<T>` adds methods for the types that satisfy the bounds. Generics cost nothing at run time: the compiler makes a separate copy of the code for every type actually used (monomorphization), so `largest::<i32>` and `largest::<f64>` are two ordinary functions. When inference cannot choose, name the type with the turbofish: `\"5\".parse::<i32>()`, `Vec::<u8>::new()`. `PhantomData<T>` marks a type parameter that no field uses (reading only for now).",
+          "code": "use std::marker::PhantomData;\n\nstruct Pair<T> { a: T, b: T }\nstruct Id<T> { raw: u32, _kind: PhantomData<T> }\nstruct User;\n\nfn main() {\n    let p = Pair { a: \"x\", b: \"y\" };\n    let id: Id<User> = Id { raw: 7, _kind: PhantomData };\n    let n = \"42\".parse::<u8>().unwrap();\n    let v = Vec::<u8>::new();\n    println!(\"{} {} {} {}\", p.a, p.b, id.raw, n as usize + v.len());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "x y 7 42\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `largest(&[3, 9, 4])` is instantiated with T = i32 and returns 9; with decimals T = f64 and it returns 1.5 (`{:.1}` shows one place). The Pair of text values compares \"x\" and \"y\" with `>`, which works because &str is PartialOrd, and shows the larger, y. Each call used a different copy of the generic code, made at compile time.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "9 1.5\ny\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "When nothing says which type a generic should be, rustc asks. `Vec::new()` could be a vector of anything, and `v.len()` does not decide it: E0282, \"type annotations needed for `Vec<_>`\". Write `let v: Vec<i32> = Vec::new();`, or use the vector so its item type is fixed.",
+          "code": "fn main() {\n    let v = Vec::new();\n    println!(\"{}\", v.len());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 2,
+                "col": 9,
+                "severity": "error",
+                "message": "type annotations needed for `Vec<_>`",
+                "code": "E0282"
+              }
+            ],
+            "compiler": "error[E0282]: type annotations needed for `Vec<_>`\n --> main.rs:2:9\n  |\n2 |     let v = Vec::new();\n  |         ^   ---------- type must be known at this point\n  |\nhelp: consider giving `v` an explicit type, where the type for type parameter `T` is specified\n  |\n2 |     let v: Vec<T> = Vec::new();\n  |          ++++++++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0282`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A type parameter `<T: Bound>` makes a function or struct work for many types; bounds say what T can do (E0369 without them).",
+            "`where` clauses carry long bounds; `impl<T: Bound> Struct<T>` gives methods only to types that qualify.",
+            "The compiler makes one copy per type used (monomorphization): generics are free at run time.",
+            "Name the type with the turbofish `::<T>` or an annotation when it cannot be inferred (E0282)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Generic data types",
+          "url": "https://doc.rust-lang.org/book/ch10-01-syntax.html"
+        },
+        {
+          "title": "The Rust Book: Traits as parameters and trait bounds",
+          "url": "https://doc.rust-lang.org/book/ch10-02-traits.html"
+        },
+        {
+          "title": "Error index: E0369 (binary operation on a generic type)",
+          "url": "https://doc.rust-lang.org/error_codes/E0369.html"
+        },
+        {
+          "title": "Error index: E0282 (type annotations needed)",
+          "url": "https://doc.rust-lang.org/error_codes/E0282.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-std-traits",
+      "conceptId": "rust-std-traits",
+      "mentalModel": "Derive Debug, Clone, Copy, PartialEq and Default; write Display by hand. PartialEq/Eq give ==, PartialOrd/Ord give < and sort, Hash makes a map key; floats are PartialEq and PartialOrd only (NaN), so sorting or hashing them directly is E0277 (use sort_by with partial_cmp). From/Into, TryFrom and AsRef convert, and operators are traits (Add for +). When a trait bound is not met, rustc says E0277 and names the type and the trait.",
+      "snippet": "use std::ops::Add;\n\n#[derive(Debug, Clone, Copy, PartialEq, Default)]\nstruct V2 { x: i32, y: i32 }\n\nimpl Add for V2 {\n    type Output = V2;\n    fn add(self, o: V2) -> V2 { V2 { x: self.x + o.x, y: self.y + o.y } }\n}\nimpl From<(i32, i32)> for V2 {\n    fn from(t: (i32, i32)) -> V2 { V2 { x: t.0, y: t.1 } }\n}\nfn main() {\n    let a = V2::from((1, 2)) + V2::default() + (3, 4).into();\n    println!(\"{:?} {}\", a, a == V2 { x: 4, y: 6 });\n}",
+      "gotcha": "sort() needs Ord: a struct with no derive, or a Vec<f64>, is E0277.",
+      "questionIds": [
+        "rust-s1-std-traits-a",
+        "rust-s1-std-traits-b",
+        "rust-s1-std-traits-c",
+        "rust-s1-std-traits-d",
+        "rust-s1-std-traits-e",
+        "rust-s1-std-traits-f",
+        "rust-s1-std-traits-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "V2 { x: 4, y: 6 } true\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. What happens when this program is built?",
+          "code": "fn main() {\n    let mut v = vec![2.5, 1.0];\n    v.sort();\n    println!(\"{:?}\", v);\n}",
+          "choices": [
+            "It shows [1.0, 2.5]",
+            "It shows [2.5, 1.0]",
+            "rustc rejects line 3: f64 is not Ord (E0277)",
+            "It panics"
+          ],
+          "correct": 2,
+          "reveal": "Sorting needs a total order: every pair must be comparable. Floating-point has NaN, which is not less than, equal to or greater than anything, so f64 only implements PartialOrd, not Ord, and `sort()` needs Ord: E0277. Use `sort_by` with `partial_cmp` instead."
+        },
+        {
+          "kind": "explain",
+          "title": "Debug, Display, Clone, Copy, Default",
+          "text": "`Debug` is for programmers ({:?}) and is almost always derived. Display is for people ({}), and you write it by hand. `Clone` makes an explicit copy and `Copy` makes it implicit (types with owned memory cannot be Copy). `Default` gives `Type::default()`: zeros, empty strings, empty vectors. The derive list on a struct is usually `Debug, Clone, PartialEq`, and more as needed.",
+          "code": "use std::fmt;\n\n#[derive(Debug, Clone, Default)]\nstruct User { name: String, age: u32 }\n\nimpl fmt::Display for User {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        write!(f, \"{} ({})\", self.name, self.age)\n    }\n}\n\nfn main() {\n    let u = User { name: \"Ann\".to_string(), ..Default::default() };\n    println!(\"{u} {:?} {}\", u.clone(), User::default().age);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Ann (0) User { name: \"Ann\", age: 0 } 0\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Equality, order, hash: and the float caveat",
+          "text": "`PartialEq` gives `==`; `Eq` adds the promise that equality is total (a value equals itself). `PartialOrd` gives `<` and `>`, `Ord` the total order that `sort`, `max` and BTreeMap need; `Hash` lets a value be a HashMap key. Floats are `PartialEq` and `PartialOrd` only, because NaN != NaN, so you cannot sort or hash them directly: use `sort_by(|a, b| a.partial_cmp(b).unwrap())`. Derived Ord compares fields in order, top to bottom.",
+          "code": "#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]\nstruct Ver { major: u32, minor: u32 }\n\nfn main() {\n    let mut v = vec![Ver { major: 1, minor: 9 }, Ver { major: 1, minor: 2 }];\n    v.sort();\n    println!(\"{:?}\", v[0]);\n    let mut f = vec![2.5, 1.0];\n    f.sort_by(|a, b| a.partial_cmp(b).unwrap());\n    println!(\"{:?}\", f);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Ver { major: 1, minor: 2 }\n[1.0, 2.5]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Conversions and operators",
+          "text": "`From<T>` converts a value, and gives you `Into` for free; `TryFrom` is the fallible version (it returns a Result). `AsRef<str>` accepts anything that can be viewed as a &str, so a function can take both String and &str. Operators are traits too: `a + b` calls `Add::add`, `a == b` calls `PartialEq::eq`, and you can implement them for your own types. `Deref` makes a wrapper behave like the thing inside; `Iterator` is previewed in Chapter 4.",
+          "code": "use std::ops::Add;\n\n#[derive(Debug, Clone, Copy, PartialEq, Default)]\nstruct V2 { x: i32, y: i32 }\n\nimpl Add for V2 {\n    type Output = V2;\n    fn add(self, o: V2) -> V2 { V2 { x: self.x + o.x, y: self.y + o.y } }\n}\nimpl From<(i32, i32)> for V2 {\n    fn from(t: (i32, i32)) -> V2 { V2 { x: t.0, y: t.1 } }\n}\nfn main() {\n    let a = V2::from((1, 2)) + V2::default() + (3, 4).into();\n    println!(\"{:?} {}\", a, a == V2 { x: 4, y: 6 });\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "V2 { x: 4, y: 6 } true\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. V2 derives Debug, Clone, Copy, PartialEq and Default. `V2::from((1, 2))` builds (1, 2) through the From impl; `V2::default()` is (0, 0); `(3, 4).into()` is the same From in the other direction, with the type inferred from the `+`. Each `+` calls the Add impl, summing the fields to (4, 6), and `a == V2 { x: 4, y: 6 }` uses the derived PartialEq: true.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "V2 { x: 4, y: 6 } true\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A type is sortable only if it implements Ord. `Card` derives nothing, so `hand.sort()` is rejected with E0277, \"the trait bound `Card: Ord` is not satisfied\". Derive `PartialEq, Eq, PartialOrd, Ord` on it, or sort with `sort_by_key(|c| c.rank)`.",
+          "code": "struct Card { rank: u8 }\n\nfn main() {\n    let mut hand = vec![Card { rank: 3 }, Card { rank: 1 }];\n    hand.sort();\n    println!(\"{}\", hand[0].rank);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 10,
+                "severity": "error",
+                "message": "the trait bound `Card: Ord` is not satisfied",
+                "code": "E0277"
+              }
+            ],
+            "compiler": "error[E0277]: the trait bound `Card: Ord` is not satisfied\n   --> main.rs:5:10\n    |\n  5 |     hand.sort();\n    |          ^^^^ the trait `Ord` is not implemented for `Card`\n    |\nnote: required by a bound in `slice::<impl [T]>::sort`\n   --> /rustc/library/alloc/src/slice.rs:133:12\n    |\n131 |     pub fn sort(&mut self)\n    |            ---- required by a bound in this associated function\n132 |     where\n133 |         T: Ord,\n    |            ^^^ required by this bound in `slice::<impl [T]>::sort`\nhelp: consider annotating `Card` with `#[derive(Ord)]`\n    |\n  1 + #[derive(Ord)]\n  2 | struct Card { rank: u8 }\n    |\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0277`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Derive Debug, Clone, PartialEq and friends; implement Display by hand; Default gives zero values.",
+            "PartialEq/Eq (==), PartialOrd/Ord (< and sort), Hash (map keys): floats are not Eq, Ord or Hash because of NaN (E0277 when sorting them).",
+            "From/Into, TryFrom, AsRef convert; operators are traits such as Add.",
+            "A trait bound that is not met is E0277: read which type lacks which trait."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "std: std: the standard traits",
+          "url": "https://doc.rust-lang.org/std/index.html#traits"
+        },
+        {
+          "title": "std: Ord",
+          "url": "https://doc.rust-lang.org/std/cmp/trait.Ord.html"
+        },
+        {
+          "title": "std: From",
+          "url": "https://doc.rust-lang.org/std/convert/trait.From.html"
+        },
+        {
+          "title": "Error index: E0277 (trait bound not satisfied)",
+          "url": "https://doc.rust-lang.org/error_codes/E0277.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-trait-objects",
+      "conceptId": "rust-trait-objects",
+      "mentalModel": "A trait object, `dyn Trait` behind a pointer (Box<dyn T>, &dyn T), stands for any type that implements the trait, chosen at run time: the pointer carries the data address and a vtable of the type's methods. A generic call is resolved when building (static dispatch, one copy per type, can be inlined); a dyn call looks the method up at run time (one copy, a mixed collection possible). `dyn` must be written (E0782). Only dyn-compatible traits can be used: no method returning Self, taking Self or generic over a type without where Self: Sized (E0038). Since 1.86 &dyn Sub coerces to &dyn Super.",
+      "snippet": "trait Shape { fn area(&self) -> f64; fn name(&self) -> String { \"shape\".to_string() } }\nstruct Sq(f64);\nstruct Circle(f64);\nimpl Shape for Sq {\n    fn area(&self) -> f64 { self.0 * self.0 }\n    fn name(&self) -> String { \"square\".to_string() }\n}\nimpl Shape for Circle { fn area(&self) -> f64 { 3.0 * self.0 * self.0 } }\nfn total(shapes: &[Box<dyn Shape>]) -> f64 {\n    let mut t = 0.0;\n    for s in shapes { t += s.area(); }\n    t\n}\nfn main() {\n    let shapes: Vec<Box<dyn Shape>> = vec![Box::new(Sq(2.0)), Box::new(Circle(1.0))];\n    println!(\"{} {}\", total(&shapes), shapes[0].name());\n}",
+      "gotcha": "A trait whose method returns Self or has a type parameter is not dyn compatible: E0038 at the first dyn use.",
+      "questionIds": [
+        "rust-s1-trait-objects-a",
+        "rust-s1-trait-objects-b",
+        "rust-s1-trait-objects-c",
+        "rust-s1-trait-objects-d",
+        "rust-s1-trait-objects-e",
+        "rust-s1-trait-objects-f",
+        "rust-s1-trait-objects-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "7 square\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A trait method returns Self. Can the trait be used as a `dyn` type? What happens when this is built?",
+          "code": "trait Cloner {\n    fn dup(&self) -> Self;\n}\nfn use_it(_x: &dyn Cloner) {}\nfn main() {}",
+          "choices": [
+            "It builds and shows nothing",
+            "rustc rejects line 4: the trait is not dyn compatible (E0038)",
+            "It panics",
+            "rustc asks for a lifetime"
+          ],
+          "correct": 1,
+          "reveal": "A `dyn Cloner` hides the concrete type, but `dup` returns `Self`, a size that depends on the hidden type. The compiler cannot build a call through a vtable for that, so the trait is not \"dyn compatible\" (formerly \"object safe\"): E0038 at the first use as `dyn Cloner`."
+        },
+        {
+          "kind": "explain",
+          "title": "dyn Trait: one type for many types",
+          "text": "Generics need one concrete type per use. A trait object, `dyn Shape`, stands for \"some type that implements Shape, decided at run time\", so a Vec can mix squares and circles: `Vec<Box<dyn Shape>>`. It must sit behind a pointer (`Box<dyn Shape>`, `&dyn Shape`), because its size is unknown. (`Box<T>` puts a value on the heap; Chapter 5.) The pointer is two words wide: the data, and a pointer to a vtable, a table of the type's method addresses.",
+          "code": "trait Shape { fn area(&self) -> f64; fn name(&self) -> String { \"shape\".to_string() } }\nstruct Sq(f64);\nstruct Circle(f64);\nimpl Shape for Sq {\n    fn area(&self) -> f64 { self.0 * self.0 }\n    fn name(&self) -> String { \"square\".to_string() }\n}\nimpl Shape for Circle { fn area(&self) -> f64 { 3.0 * self.0 * self.0 } }\nfn total(shapes: &[Box<dyn Shape>]) -> f64 {\n    let mut t = 0.0;\n    for s in shapes { t += s.area(); }\n    t\n}\nfn main() {\n    let shapes: Vec<Box<dyn Shape>> = vec![Box::new(Sq(2.0)), Box::new(Circle(1.0))];\n    println!(\"{} {}\", total(&shapes), shapes[0].name());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "7 square\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Static or dynamic dispatch",
+          "text": "A generic call `f<T: Shape>(x: &T)` is resolved when the program is built: the compiler makes a copy for each T and can inline the call (static dispatch, fastest, bigger binary). A `&dyn Shape` call looks the method up in the vtable at run time (dynamic dispatch: one copy of the code, one indirect call, no inlining, and the types can differ at run time). Choose generics for speed and `dyn` for a mixed collection or less code.",
+          "code": "trait Shape { fn area(&self) -> f64; }\nstruct Sq(f64);\nstruct Tri(f64, f64);\nimpl Shape for Sq { fn area(&self) -> f64 { self.0 * self.0 } }\nimpl Shape for Tri { fn area(&self) -> f64 { self.0 * self.1 / 2.0 } }\nfn fast<T: Shape>(x: &T) -> f64 { x.area() }\nfn flexible(x: &dyn Shape) -> f64 { x.area() }\nfn main() {\n    let items: [&dyn Shape; 2] = [&Sq(3.0), &Tri(4.0, 5.0)];\n    println!(\"{} {}\", fast(&Sq(2.0)), flexible(items[1]));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "4 10\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "dyn must be written",
+          "text": "Since edition 2021, a trait object must be spelled with the word `dyn`: `Box<dyn Shape>`. Writing `Box<Shape>` is rejected with E0782, \"expected a type, found a trait\", and a help line adds `dyn`. The keyword is there so that a trait object is visibly different from a type.",
+          "code": "trait Shape { fn area(&self) -> f64; }\nstruct Sq(f64);\nimpl Shape for Sq { fn area(&self) -> f64 { self.0 } }\nfn main() {\n    let s: Box<Shape> = Box::new(Sq(2.0));\n    println!(\"{}\", s.area());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 16,
+                "severity": "error",
+                "message": "expected a type, found a trait",
+                "code": "E0782"
+              }
+            ],
+            "compiler": "error[E0782]: expected a type, found a trait\n --> main.rs:5:16\n  |\n5 |     let s: Box<Shape> = Box::new(Sq(2.0));\n  |                ^^^^^\n  |\nhelp: you can add the `dyn` keyword if you want a trait object\n  |\n5 |     let s: Box<dyn Shape> = Box::new(Sq(2.0));\n  |                +++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0782`.\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Dyn compatibility and upcasting",
+          "text": "A trait can be `dyn` only if the vtable can serve every method: no method may return `Self`, take `Self` as an argument, or be generic over a type, unless it opts out with `where Self: Sized`. Since Rust 1.86 you may also coerce a `&dyn Sub` into a `&dyn Super` when `trait Sub: Super` (trait upcasting).",
+          "code": "trait Animal { fn name(&self) -> String; }\ntrait Dog: Animal { fn bark(&self) -> String; }\nstruct Rex;\nimpl Animal for Rex { fn name(&self) -> String { \"Rex\".to_string() } }\nimpl Dog for Rex { fn bark(&self) -> String { \"woof\".to_string() } }\nfn main() {\n    let d: &dyn Dog = &Rex;\n    let a: &dyn Animal = d;\n    println!(\"{} {}\", d.bark(), a.name());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "woof Rex\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. The vector holds two Boxes, each a pair of pointers: the data and the vtable of its own type. total goes through the vector and calls `area` on each; the vtable picks Sq's version for the first (2 * 2 = 4) and Circle's for the second (3 * 1 * 1 = 3), so the sum is 7. `shapes[0].name()` finds Sq's override: square. Circle has no `name`, so it would use the default.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "7 square\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "The trait must be usable as an object everywhere you name `dyn Trait`. A method that returns `Self` or has its own type parameter breaks the vtable, and rustc rejects the use with E0038, \"the trait `Cloner` is not dyn compatible\", and lists the reasons. Fix the trait (return a Box, or add `where Self: Sized` to the method), or use generics instead of `dyn`.",
+          "code": "trait Cloner {\n    fn dup(&self) -> Self;\n}\nfn use_it(_x: &dyn Cloner) {}\nfn main() {}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 16,
+                "severity": "error",
+                "message": "the trait `Cloner` is not dyn compatible",
+                "code": "E0038"
+              }
+            ],
+            "compiler": "error[E0038]: the trait `Cloner` is not dyn compatible\n --> main.rs:4:16\n  |\n4 | fn use_it(_x: &dyn Cloner) {}\n  |                ^^^^^^^^^^ `Cloner` is not dyn compatible\n  |\nnote: for a trait to be dyn compatible it needs to allow building a vtable\n      for more information, visit <https://doc.rust-lang.org/reference/items/traits.html#dyn-compatibility>\n --> main.rs:2:22\n  |\n1 | trait Cloner {\n  |       ------ this trait is not dyn compatible...\n2 |     fn dup(&self) -> Self;\n  |                      ^^^^ ...because method `dup` references the `Self` type in its return type\n  = help: consider moving `dup` to another trait\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0038`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "`dyn Trait` behind a pointer (Box<dyn T>, &dyn T) holds any implementor, chosen at run time through a vtable.",
+            "Generics: static dispatch, one copy per type, inlined. dyn: dynamic dispatch, one copy, a mixed collection.",
+            "You must write `dyn` (E0782); a method returning Self or generic over a type makes the trait not dyn compatible (E0038).",
+            "Since 1.86, &dyn Sub coerces to &dyn Super (upcasting)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Using trait objects that allow for values of different types",
+          "url": "https://doc.rust-lang.org/book/ch18-02-trait-objects.html"
+        },
+        {
+          "title": "The Rust Reference: Dyn compatibility",
+          "url": "https://doc.rust-lang.org/reference/items/traits.html#dyn-compatibility"
+        },
+        {
+          "title": "Error index: E0038 (trait is not dyn compatible)",
+          "url": "https://doc.rust-lang.org/error_codes/E0038.html"
+        },
+        {
+          "title": "Error index: E0782 (trait objects must include dyn)",
+          "url": "https://doc.rust-lang.org/error_codes/E0782.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-assoc-types",
+      "conceptId": "rust-assoc-types",
+      "mentalModel": "An associated type (type Item;) is a placeholder that each implementor fixes once, as in Iterator::Item; a generic parameter would let one type implement the trait many times. Traits may also hold constants. impl Trait in return position hides one concrete type chosen by the function body (two different types are E0308; edition 2024 captures input lifetimes). A blanket impl covers every type that meets a bound, a supertrait requires another trait, and coherence forbids two impls that could apply to the same type (E0119).",
+      "snippet": "use std::fmt::Display;\n\ntrait Container {\n    type Item;\n    fn first(&self) -> Option<&Self::Item>;\n}\nstruct Words(Vec<String>);\nimpl Container for Words {\n    type Item = String;\n    fn first(&self) -> Option<&String> { self.0.first() }\n}\ntrait Named { const KIND: &'static str; }\nimpl Named for Words { const KIND: &'static str = \"words\"; }\nfn label(n: i32) -> impl Display { format!(\"#{n}\") }\nfn main() {\n    let w = Words(vec![\"a\".to_string()]);\n    println!(\"{:?} {} {}\", w.first(), Words::KIND, label(7));\n}",
+      "gotcha": "A blanket impl overlaps a specific impl for a type it already covers: E0119.",
+      "questionIds": [
+        "rust-s1-assoc-types-a",
+        "rust-s1-assoc-types-b",
+        "rust-s1-assoc-types-c",
+        "rust-s1-assoc-types-d",
+        "rust-s1-assoc-types-e",
+        "rust-s1-assoc-types-f",
+        "rust-s1-assoc-types-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "Some(\"a\") words #7\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A function returns `impl Display`, and the two branches return different types. What happens when this is built?",
+          "code": "use std::fmt::Display;\n\nfn pick(big: bool) -> impl Display {\n    if big { 1 } else { \"one\" }\n}\n\nfn main() {\n    println!(\"{}\", pick(true));\n}",
+          "choices": [
+            "It shows 1",
+            "It shows one",
+            "rustc rejects line 4: the branches have different types (E0308)",
+            "It panics"
+          ],
+          "correct": 2,
+          "reveal": "`impl Display` hides the type but there is still exactly one concrete type behind it, fixed at compile time. A number in one branch and text in the other are two types, so the `if` is rejected: E0308, \"`if` and `else` have incompatible types\". If you need either, return a `Box<dyn Display>`."
+        },
+        {
+          "kind": "explain",
+          "title": "Associated types and constants",
+          "text": "A trait can declare a type placeholder, an associated type: `trait Container { type Item; fn first(&self) -> Option<&Self::Item>; }`. Each implementor picks one: `type Item = String;`. The standard `Iterator` is the model: `type Item;` and `fn next(&mut self) -> Option<Self::Item>`. Compared with a generic parameter (`Container<T>`), an associated type means each type has exactly one answer, so callers need not name it. A trait can also hold constants: `const KIND: &'static str;`.",
+          "code": "use std::fmt::Display;\n\ntrait Container {\n    type Item;\n    fn first(&self) -> Option<&Self::Item>;\n}\nstruct Words(Vec<String>);\nimpl Container for Words {\n    type Item = String;\n    fn first(&self) -> Option<&String> { self.0.first() }\n}\ntrait Named { const KIND: &'static str; }\nimpl Named for Words { const KIND: &'static str = \"words\"; }\nfn label(n: i32) -> impl Display { format!(\"#{n}\") }\nfn main() {\n    let w = Words(vec![\"a\".to_string()]);\n    println!(\"{:?} {} {}\", w.first(), Words::KIND, label(7));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Some(\"a\") words #7\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "impl Trait in return position",
+          "text": "`fn label(n: i32) -> impl Display` means \"I return some type that implements Display; the caller only sees that\". There is still one real type, chosen by the function body; this hides it (and allows types that cannot be named). In edition 2024, such a return type automatically captures the lifetimes of all inputs; you can narrow that with the precise-capturing syntax `use<..>` (Rust 1.82).",
+          "code": "use std::fmt::Display;\n\nfn label(n: i32) -> impl Display { format!(\"#{n}\") }\nfn first_word(s: &str) -> impl Display + '_ { s.split(' ').next().unwrap_or(\"\") }\n\nfn main() {\n    println!(\"{} {}\", label(7), first_word(\"good day\"));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "#7 good\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Blanket impls and supertraits",
+          "text": "An impl can cover many types at once: `impl<T: Debug> Describe for T` gives every Debug type the method, a blanket impl (the standard library does this for `ToString`, which every Display type gets). A trait can require another: `trait Pet: Named` means every Pet is also Named, so a Pet's methods may call Named's. The coherence rules keep it sound: two impls of one trait must never apply to the same type.",
+          "code": "trait Describe { fn describe(&self) -> String; }\nimpl<T: std::fmt::Debug> Describe for T {\n    fn describe(&self) -> String { format!(\"<{:?}>\", self) }\n}\ntrait Named { fn name(&self) -> String; }\ntrait Pet: Named { fn tag(&self) -> String { format!(\"pet {}\", self.name()) } }\nstruct Dog;\nimpl Named for Dog { fn name(&self) -> String { \"Rex\".to_string() } }\nimpl Pet for Dog {}\nfn main() {\n    println!(\"{} {} {}\", 5.describe(), \"x\".describe(), Dog.tag());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "<5> <\"x\"> pet Rex\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. Words implements Container with `type Item = String`, so `first` returns an `Option<&String>`; the vector holds one item, so it is Some(\"a\"). `Words::KIND` reads the constant from the Named impl: words. `label(7)` returns a String that main only knows as \"something Display\", and `{}` shows it: #7.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Some(\"a\") words #7\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Two impls must never overlap. The blanket `impl<T: Debug> Describe for T` already covers `i32`, so a second, specific `impl Describe for i32` conflicts: E0119, \"conflicting implementations of trait `Describe` for type `i32`\". Rust has no way to say \"this one wins\", because it would break the guarantee that adding an impl is not a breaking change. Drop one of them.",
+          "code": "trait Describe {\n    fn describe(&self) -> String;\n}\nimpl<T: std::fmt::Debug> Describe for T {\n    fn describe(&self) -> String { format!(\"<{:?}>\", self) }\n}\nimpl Describe for i32 {\n    fn describe(&self) -> String { \"int\".to_string() }\n}\nfn main() {\n    println!(\"{}\", 5.describe());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 7,
+                "col": 1,
+                "severity": "error",
+                "message": "conflicting implementations of trait `Describe` for type `i32`",
+                "code": "E0119"
+              }
+            ],
+            "compiler": "error[E0119]: conflicting implementations of trait `Describe` for type `i32`\n --> main.rs:7:1\n  |\n4 | impl<T: std::fmt::Debug> Describe for T {\n  | --------------------------------------- first implementation here\n...\n7 | impl Describe for i32 {\n  | ^^^^^^^^^^^^^^^^^^^^^ conflicting implementation for `i32`\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0119`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "An associated type (type Item;) is chosen by each implementor; a generic parameter lets one type implement the trait many times.",
+            "`impl Trait` as a return type hides one concrete type (E0308 if two different types are returned); edition 2024 captures input lifetimes.",
+            "A blanket impl covers every type that meets a bound; a supertrait requires another trait.",
+            "Impls must not overlap (E0119)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Advanced traits: associated types, supertraits",
+          "url": "https://doc.rust-lang.org/book/ch20-02-advanced-traits.html"
+        },
+        {
+          "title": "The Rust Reference: impl trait",
+          "url": "https://doc.rust-lang.org/reference/types/impl-trait.html"
+        },
+        {
+          "title": "Error index: E0308 (mismatched types)",
+          "url": "https://doc.rust-lang.org/error_codes/E0308.html"
+        },
+        {
+          "title": "Error index: E0119 (conflicting implementations)",
+          "url": "https://doc.rust-lang.org/error_codes/E0119.html"
         }
       ]
     }
@@ -6637,6 +7314,710 @@
         "One of them goes the wrong way."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "rust-s1-traits-a",
+      "conceptIds": [
+        "rust-traits"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A default method uses the required one. What does this program show?\n```rust\ntrait Shape {\n    fn sides(&self) -> u32;\n    fn describe(&self) -> String { format!(\"{} sides\", self.sides()) }\n}\nstruct Tri;\nstruct Square;\nimpl Shape for Tri { fn sides(&self) -> u32 { 3 } }\nimpl Shape for Square {\n    fn sides(&self) -> u32 { 4 }\n    fn describe(&self) -> String { \"a square\".to_string() }\n}\nfn main() {\n    println!(\"{} / {}\", Tri.describe(), Square.describe());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Tri keeps the default describe.",
+        "Square overrides it."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-traits-b",
+      "conceptIds": [
+        "rust-traits"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0277). On which line does it report that the trait is not implemented?\n```rust\ntrait Greet {\n    fn hello(&self) -> String;\n}\nstruct Robot;\nfn run(x: &impl Greet) {\n    println!(\"{}\", x.hello());\n}\nfn main() {\n    run(&Robot);\n}\n```",
+      "choices": [
+        "Line 4, the struct",
+        "Line 5, the function run",
+        "Line 9, the call",
+        "Line 1, the trait"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Where is a Robot first used as a Greet?",
+        "The error is at the call, not at the definition."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-traits-c",
+      "conceptIds": [
+        "rust-traits"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this impl because it leaves out a method that has no default body. Which error code does it report? (Answer like E0000.)\n```rust\ntrait Area {\n    fn area(&self) -> u32;\n    fn double(&self) -> u32 { self.area() * 2 }\n}\nstruct Sq(u32);\nimpl Area for Sq {}\nfn main() {\n    println!(\"{}\", Sq(3).double());\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0046"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message lists the missing trait item.",
+        "The default method double is not the one that is missing."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-traits-d",
+      "conceptIds": [
+        "rust-traits"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "One generic call, two types. What does this program show?\n```rust\ntrait Speak {\n    fn speak(&self) -> String;\n}\nstruct Dog;\nimpl Speak for Dog {\n    fn speak(&self) -> String { \"Woof\".to_string() }\n}\nstruct Cat;\nimpl Speak for Cat {\n    fn speak(&self) -> String { \"Meow\".to_string() }\n}\nfn twice(x: &impl Speak) -> String { format!(\"{0} {0}\", x.speak()) }\nfn main() {\n    println!(\"{} / {}\", twice(&Dog), twice(&Cat));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Each type supplies its own speak.",
+        "twice repeats the result."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-traits-e",
+      "conceptIds": [
+        "rust-traits"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0046). Which one line should change so that it shows 6?\n```rust\ntrait Area {\n    fn area(&self) -> u32;\n    fn double(&self) -> u32 { self.area() * 2 }\n}\nstruct Sq(u32);\nimpl Area for Sq {}\nfn main() {\n    println!(\"{}\", Sq(3).double());\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "The impl must provide the required method.",
+        "double doubles the area: what area gives 6?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-traits-f",
+      "conceptIds": [
+        "rust-traits"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that Cat implements Speak.\n```rust\ntrait Speak {\n    fn speak(&self) -> String;\n}\nstruct Dog;\nimpl Speak for Dog {\n    fn speak(&self) -> String { \"Woof\".to_string() }\n}\nstruct Cat;\nimpl Speak ___ Cat {\n    fn speak(&self) -> String { \"Meow\".to_string() }\n}\nfn main() {\n    println!(\"{} {}\", Dog.speak(), Cat.speak());\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "for"
+          ]
+        ]
+      },
+      "hints": [
+        "The keyword that connects a trait to a type.",
+        "It is also used in loops."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-traits-g",
+      "conceptIds": [
+        "rust-traits"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these impls does the orphan rule allow in your crate? (Speak is your trait; Dog is your type.)",
+      "choices": [
+        "impl Speak for Vec<i32>",
+        "impl std::ops::Add for Vec<i32>",
+        "impl std::fmt::Display for Dog",
+        "impl Speak for i32",
+        "impl Iterator for String"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Either the trait or the type must be defined in your crate.",
+        "Add and Iterator are both std traits; Vec and String are std types."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-generics-a",
+      "conceptIds": [
+        "rust-generics"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A generic struct holds one type at a time. What does this program show?\n```rust\nstruct Pair<T> { first: T, second: T }\nfn main() {\n    let a = Pair { first: 1, second: 2 };\n    let b = Pair { first: \"x\", second: \"y\" };\n    println!(\"{} {} {} {}\", a.second, a.first, b.second, b.first);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "T is i32 for a and &str for b.",
+        "Read the fields in the order written in the println!."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-generics-b",
+      "conceptIds": [
+        "rust-generics"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0369). On which line does it report the problem?\n```rust\nfn add_all<T>(a: T, b: T) -> T {\n    a + b\n}\n\nfn main() {\n    println!(\"{}\", add_all(2, 3));\n}\n```",
+      "choices": [
+        "Line 1, the signature",
+        "Line 2, the addition",
+        "Line 6, the call",
+        "Line 5, main"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The compiler knows nothing about T except its bounds.",
+        "The error is where + is used."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-generics-c",
+      "conceptIds": [
+        "rust-generics"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because the type of the vector cannot be worked out. Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let items = Vec::new();\n    println!(\"{}\", items.is_empty());\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0282"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message asks for a type annotation.",
+        "Nothing says what the vector holds."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-generics-d",
+      "conceptIds": [
+        "rust-generics"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The bounds decide which calls work. What does this program show?\n```rust\nfn bigger<T: PartialOrd>(a: T, b: T) -> T {\n    if a > b { a } else { b }\n}\n\nfn main() {\n    println!(\"{} {} {}\", bigger(3, 8), bigger(\"pear\", \"apple\"), bigger(2.5, 1.5));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Strings compare in dictionary order.",
+        "Each call picks the larger of its two values."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-generics-e",
+      "conceptIds": [
+        "rust-generics"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0369). Which one line should change so that it shows 8?\n```rust\nfn pick_max<T>(x: T, y: T) -> T {\n    if x > y { x } else { y }\n}\n\nfn main() {\n    println!(\"{}\", pick_max(4, 8));\n}\n```",
+      "answerKey": {
+        "lines": [
+          1
+        ]
+      },
+      "hints": [
+        "The function needs to know that T can be compared.",
+        "Add a bound in the angle brackets."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-generics-f",
+      "conceptIds": [
+        "rust-generics"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that the number is parsed as a u8.\n```rust\nfn main() {\n    let n = \"42\".parse::<___>().unwrap();\n    println!(\"{}\", n + 1);\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "u8"
+          ]
+        ]
+      },
+      "hints": [
+        "The turbofish names the type to produce.",
+        "An unsigned 8-bit type."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-generics-g",
+      "conceptIds": [
+        "rust-generics"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "With `fn largest<T: PartialOrd + Copy>(items: &[T]) -> T`, which calls compile?",
+      "choices": [
+        "largest(&[1, 2])",
+        "largest(&[1.5, 2.5])",
+        "largest(&[String::from(\"a\")])",
+        "largest(&[vec![1]])",
+        "largest(&[(1, 2), (3, 0)])"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          4
+        ]
+      },
+      "hints": [
+        "T must be both comparable and Copy.",
+        "Strings and vectors own memory."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-std-traits-a",
+      "conceptIds": [
+        "rust-std-traits"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Derived traits compare fields from the top. What does this program show?\n```rust\n#[derive(Debug, PartialEq, PartialOrd, Default)]\nstruct Score { points: u32, bonus: u32 }\n\nfn main() {\n    let a = Score { points: 5, bonus: 1 };\n    let b = Score { points: 5, bonus: 2 };\n    println!(\"{} {} {:?}\", a == b, a < b, Score::default());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The first field is equal, so the second decides the order.",
+        "Default gives zeros."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-std-traits-b",
+      "conceptIds": [
+        "rust-std-traits"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0277). On which line does it report the missing trait?\n```rust\nfn main() {\n    let mut prices = vec![9.5, 3.25, 7.0];\n    prices.sort();\n    println!(\"{:?}\", prices);\n}\n```",
+      "choices": [
+        "Line 2, the vector",
+        "Line 3, the sort",
+        "Line 4, the println!",
+        "Line 1, main"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Which method needs a total order?",
+        "The vector is fine; the call is not."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-std-traits-c",
+      "conceptIds": [
+        "rust-std-traits"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because Ticket has no ordering. Which error code does it report? (Answer like E0000.)\n```rust\nstruct Ticket { seat: u8 }\n\nfn main() {\n    let mut row = vec![Ticket { seat: 9 }, Ticket { seat: 4 }];\n    row.sort();\n    println!(\"{}\", row[0].seat);\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0277"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says the trait bound Card: Ord is not satisfied.",
+        "It is the same code as for f64."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-std-traits-d",
+      "conceptIds": [
+        "rust-std-traits"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "From and Into convert, TryFrom may fail. What does this program show?\n```rust\nstruct Meters(u32);\nimpl From<u32> for Meters {\n    fn from(n: u32) -> Meters { Meters(n * 1000) }\n}\nfn main() {\n    let a = Meters::from(2);\n    let b: Meters = 3.into();\n    let small = u8::try_from(300_i32);\n    println!(\"{} {} {}\", a.0, b.0, small.is_err());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "into is the same conversion read the other way.",
+        "300 does not fit in a u8."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-std-traits-e",
+      "conceptIds": [
+        "rust-std-traits"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0277). Which one line should change so that it shows [3.25, 7.0, 9.5]?\n```rust\nfn main() {\n    let mut prices = vec![9.5, 3.25, 7.0];\n    prices.sort();\n    println!(\"{:?}\", prices);\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Floats are only partially ordered.",
+        "sort_by takes your own comparison."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-std-traits-f",
+      "conceptIds": [
+        "rust-std-traits"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that two Points can be compared with ==.\n```rust\n#[derive(Debug, ___)]\nstruct Point { x: i32, y: i32 }\n\nfn main() {\n    let a = Point { x: 1, y: 2 };\n    let b = Point { x: 1, y: 2 };\n    println!(\"{}\", a == b);\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "PartialEq"
+          ]
+        ]
+      },
+      "hints": [
+        "== comes from a trait.",
+        "The \"partial\" version is enough."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-std-traits-g",
+      "conceptIds": [
+        "rust-std-traits"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these vectors can be sorted with `v.sort()`?",
+      "choices": [
+        "vec![3, 1, 2]",
+        "vec![String::from(\"b\"), String::from(\"a\")]",
+        "vec![2.5, 1.5]",
+        "vec![(2, \"b\"), (1, \"a\")]",
+        "vec![Some(2.5), None]"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "sort needs the item type to be Ord.",
+        "Floats, and anything made of floats, are not."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-trait-objects-a",
+      "conceptIds": [
+        "rust-trait-objects"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Each Box holds a different type behind the same trait. What does this program show?\n```rust\ntrait Animal { fn legs(&self) -> u32; }\nstruct Bird;\nstruct Dog;\nimpl Animal for Bird { fn legs(&self) -> u32 { 2 } }\nimpl Animal for Dog { fn legs(&self) -> u32 { 4 } }\nfn main() {\n    let zoo: Vec<Box<dyn Animal>> = vec![Box::new(Dog), Box::new(Bird), Box::new(Dog)];\n    let mut total = 0;\n    for a in &zoo { total += a.legs(); }\n    println!(\"{} {}\", zoo.len(), total);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Each call goes to the type of that item.",
+        "Add 4 + 2 + 4."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-trait-objects-b",
+      "conceptIds": [
+        "rust-trait-objects"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0782). On which line does it report the trait object?\n```rust\ntrait Animal {\n    fn legs(&self) -> u32;\n}\nstruct Bird;\nimpl Animal for Bird {\n    fn legs(&self) -> u32 { 2 }\n}\nfn main() {\n    let zoo: Vec<Box<Animal>> = vec![Box::new(Bird)];\n    println!(\"{}\", zoo[0].legs());\n}\n```",
+      "choices": [
+        "Line 1, the trait",
+        "Line 5, the impl",
+        "Line 9, the vector type",
+        "Line 10, the call"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Where is Animal used as a type?",
+        "The keyword that is missing goes in front of the trait name."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-trait-objects-c",
+      "conceptIds": [
+        "rust-trait-objects"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because the trait cannot be used as `dyn Tool`. Which error code does it report? (Answer like E0000.)\n```rust\ntrait Tool {\n    fn run<U: std::fmt::Debug>(&self, u: U);\n}\nfn pick(_t: &dyn Tool) {}\nfn main() {}\n```",
+      "answerKey": {
+        "accept": [
+          "E0038"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says the trait is not dyn compatible.",
+        "The method has its own type parameter."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-trait-objects-d",
+      "conceptIds": [
+        "rust-trait-objects"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A default method is part of the vtable too. What does this program show?\n```rust\ntrait Greeter {\n    fn name(&self) -> String;\n    fn greet(&self) -> String { format!(\"hi {}\", self.name()) }\n}\nstruct A;\nstruct B;\nimpl Greeter for A { fn name(&self) -> String { \"a\".to_string() } }\nimpl Greeter for B {\n    fn name(&self) -> String { \"b\".to_string() }\n    fn greet(&self) -> String { \"yo\".to_string() }\n}\nfn main() {\n    let all: [&dyn Greeter; 2] = [&A, &B];\n    for g in all { println!(\"{}\", g.greet()); }\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A keeps the default greet; B overrides it.",
+        "The array lists A first."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-trait-objects-e",
+      "conceptIds": [
+        "rust-trait-objects"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0782). Which one line should change so that it shows 2?\n```rust\ntrait Animal {\n    fn legs(&self) -> u32;\n}\nstruct Bird;\nimpl Animal for Bird {\n    fn legs(&self) -> u32 { 2 }\n}\nfn main() {\n    let zoo: Vec<Box<Animal>> = vec![Box::new(Bird)];\n    println!(\"{}\", zoo[0].legs());\n}\n```",
+      "answerKey": {
+        "lines": [
+          9
+        ]
+      },
+      "hints": [
+        "A trait object has to be marked as one.",
+        "Put a keyword in front of the trait name."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-trait-objects-f",
+      "conceptIds": [
+        "rust-trait-objects"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that the vector can hold any Animal.\n```rust\ntrait Animal { fn legs(&self) -> u32; }\nstruct Bird;\nimpl Animal for Bird { fn legs(&self) -> u32 { 2 } }\nfn main() {\n    let zoo: Vec<Box<___ Animal>> = vec![Box::new(Bird)];\n    println!(\"{}\", zoo[0].legs());\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "dyn"
+          ]
+        ]
+      },
+      "hints": [
+        "The keyword marks a trait object.",
+        "It is short for dynamic."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-trait-objects-g",
+      "conceptIds": [
+        "rust-trait-objects"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these traits can be used as `&dyn T`? (Each is declared as `trait T { ... }` and used in `fn f(_x: &dyn T) {}`.)",
+      "choices": [
+        "fn a(&self) -> i32;",
+        "fn a(&self) -> Self;",
+        "fn a<U>(&self, u: U);",
+        "fn a(&self); fn b() where Self: Sized;",
+        "fn a(&self, other: &Self);"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [
+        "Self in a return type or an argument hides a size from the vtable.",
+        "where Self: Sized opts a method out of the vtable."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-assoc-types-a",
+      "conceptIds": [
+        "rust-assoc-types"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "An associated constant belongs to the implementing type. What does this program show?\n```rust\ntrait Shape { const SIDES: u32; }\nstruct Tri;\nstruct Sq;\nimpl Shape for Tri { const SIDES: u32 = 3; }\nimpl Shape for Sq { const SIDES: u32 = 4; }\nfn main() {\n    println!(\"{} {}\", Tri::SIDES, Sq::SIDES * 2);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Each type picks its own value.",
+        "Double the square's count."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-assoc-types-b",
+      "conceptIds": [
+        "rust-assoc-types"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0308). On which line does it report the incompatible branches?\n```rust\nuse std::fmt::Display;\n\nfn show(flag: bool) -> impl Display {\n    if flag { 10 } else { 2.5 }\n}\n\nfn main() {\n    println!(\"{}\", show(true));\n}\n```",
+      "choices": [
+        "Line 3, the signature",
+        "Line 4, the if expression",
+        "Line 8, the call",
+        "Line 1, the use"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Where are the two different values produced?",
+        "impl Display still means one concrete type."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-assoc-types-c",
+      "conceptIds": [
+        "rust-assoc-types"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because two impls apply to the same type. Which error code does it report? (Answer like E0000.)\n```rust\ntrait Hello { fn hi(&self) -> String; }\nimpl<T: Clone> Hello for T {\n    fn hi(&self) -> String { \"clone\".to_string() }\n}\nimpl Hello for String {\n    fn hi(&self) -> String { \"string\".to_string() }\n}\nfn main() {\n    println!(\"{}\", String::new().hi());\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0119"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says conflicting implementations.",
+        "String is Clone, so the blanket impl covers it."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-assoc-types-d",
+      "conceptIds": [
+        "rust-assoc-types"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A supertrait is available inside the sub-trait. What does this program show?\n```rust\ntrait Named { fn name(&self) -> String; }\ntrait Loud: Named {\n    fn shout(&self) -> String { self.name().to_uppercase() }\n}\nstruct Cat;\nimpl Named for Cat { fn name(&self) -> String { \"tom\".to_string() } }\nimpl Loud for Cat {}\nfn main() {\n    println!(\"{} {}\", Cat.name(), Cat.shout());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "shout calls name from the supertrait.",
+        "to_uppercase makes a new String."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-assoc-types-e",
+      "conceptIds": [
+        "rust-assoc-types"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0308). Which one line should change so that it shows 10?\n```rust\nuse std::fmt::Display;\n\nfn show(flag: bool) -> impl Display {\n    if flag { 10 } else { 2.5 }\n}\n\nfn main() {\n    println!(\"{}\", show(true));\n}\n```",
+      "answerKey": {
+        "lines": [
+          4
+        ]
+      },
+      "hints": [
+        "Both branches must have the same type.",
+        "Make the second branch a whole number too."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-assoc-types-f",
+      "conceptIds": [
+        "rust-assoc-types"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the name of the associated type that the impl chooses.\n```rust\ntrait Source {\n    type Output;\n    fn get(&self) -> Self::Output;\n}\nstruct Five;\nimpl Source for Five {\n    type ___ = i32;\n    fn get(&self) -> i32 { 5 }\n}\nfn main() {\n    println!(\"{}\", Five.get());\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "Output"
+          ]
+        ]
+      },
+      "hints": [
+        "It is the name declared in the trait.",
+        "It says what the source gives out."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-assoc-types-g",
+      "conceptIds": [
+        "rust-assoc-types"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these functions compile? (Each is defined at the top of a program that imports Debug and Display.)",
+      "choices": [
+        "fn f() -> impl Display { 5 }",
+        "fn f(b: bool) -> impl Display { if b { 1 } else { 2 } }",
+        "fn f(b: bool) -> impl Display { if b { 1 } else { \"x\" } }",
+        "fn f() -> impl Display { vec![1] }",
+        "fn f() -> impl Debug { vec![1] }"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          4
+        ]
+      },
+      "hints": [
+        "There must be exactly one concrete type behind impl Trait.",
+        "The type must really implement the named trait."
+      ],
+      "difficulty": 3
     }
   ],
   "issues": [],
@@ -6659,6 +8040,12 @@
       "n": 2,
       "title": "Types, data and errors",
       "blurb": "Structs and enums, pattern matching, Option and Result, error design, collections and text."
+    },
+    {
+      "stage": 1,
+      "n": 3,
+      "title": "Traits and generics",
+      "blurb": "Shared behaviour: traits, generics and bounds, the standard traits, trait objects and dynamic dispatch, associated types."
     }
   ],
   "primer": {
