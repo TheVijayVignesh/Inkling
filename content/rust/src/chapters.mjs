@@ -20,4 +20,9 @@ export const concepts = [
   { id: 'rust-collections-intro', chapter: 0, new: true, title: 'Arrays, vectors and tuples', prerequisites: ['rust-functions'] },
   { id: 'rust-input', chapter: 0, new: true, title: 'Reading input and parsing', prerequisites: ['rust-collections-intro', 'rust-text-intro'] },
   { id: 'rust-ownership', chapter: 1, new: true, title: 'Ownership and moves', prerequisites: ['rust-functions'], buildsOn: ['rust-collections-intro'] },
+  { id: 'rust-clone-copy', chapter: 1, new: true, title: 'Copy, Clone and the cost of copies', prerequisites: ['rust-ownership'] },
+  { id: 'rust-borrowing', chapter: 1, new: true, title: 'References and the borrowing rules', prerequisites: ['rust-clone-copy'] },
+  { id: 'rust-slices', chapter: 1, new: true, title: 'Slices: &str and &[T]', prerequisites: ['rust-borrowing'], buildsOn: ['rust-text-intro'] },
+  { id: 'rust-lifetimes', chapter: 1, new: true, title: 'Lifetimes: why references can\'t dangle', prerequisites: ['rust-slices'] },
+  { id: 'rust-lifetimes-deep', chapter: 1, new: true, title: 'Lifetimes in structs, \'static and reborrowing', prerequisites: ['rust-lifetimes'] },
 ];

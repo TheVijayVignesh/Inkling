@@ -102,6 +102,59 @@
       "buildsOn": [
         "rust-collections-intro"
       ]
+    },
+    {
+      "id": "rust-clone-copy",
+      "language": "rust",
+      "title": "Copy, Clone and the cost of copies",
+      "prerequisites": [
+        "rust-ownership"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "rust-borrowing",
+      "language": "rust",
+      "title": "References and the borrowing rules",
+      "prerequisites": [
+        "rust-clone-copy"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "rust-slices",
+      "language": "rust",
+      "title": "Slices: &str and &[T]",
+      "prerequisites": [
+        "rust-borrowing"
+      ],
+      "stage": 1,
+      "chapter": 1,
+      "buildsOn": [
+        "rust-text-intro"
+      ]
+    },
+    {
+      "id": "rust-lifetimes",
+      "language": "rust",
+      "title": "Lifetimes: why references can't dangle",
+      "prerequisites": [
+        "rust-slices"
+      ],
+      "stage": 1,
+      "chapter": 1
+    },
+    {
+      "id": "rust-lifetimes-deep",
+      "language": "rust",
+      "title": "Lifetimes in structs, 'static and reborrowing",
+      "prerequisites": [
+        "rust-lifetimes"
+      ],
+      "stage": 1,
+      "chapter": 1
     }
   ],
   "lessons": [
@@ -1498,6 +1551,723 @@
           "url": "https://doc.rust-lang.org/error_codes/E0507.html"
         }
       ]
+    },
+    {
+      "id": "rust-lesson-clone-copy",
+      "conceptId": "rust-clone-copy",
+      "mentalModel": "A type is Copy when duplicating its bytes makes an independent value: integers, floats, bool, char, shared references, and tuples, arrays and structs made only of Copy parts. Assigning or passing such a value copies it and the original stays usable. A type with a String or Vec inside cannot be Copy (E0204) and moves instead; clone() makes an explicit deep copy, which costs time and memory, so prefer a reference. Add Copy to your own struct with #[derive(Clone, Copy)].",
+      "snippet": "#[derive(Debug, Clone, Copy)]\nstruct Point {\n    x: i32,\n    y: i32,\n}\n\nfn main() {\n    let a = Point { x: 1, y: 2 };\n    let b = a;\n    let names = vec![String::from(\"Ann\")];\n    let more = names.clone();\n    println!(\"{} {} {} {}\", a.x, b.y, names.len(), more.len());\n}",
+      "gotcha": "A move inside a loop fails on the second round (E0382, \"moved in previous iteration\"); borrow with & or clone on purpose.",
+      "questionIds": [
+        "rust-s1-clone-copy-a",
+        "rust-s1-clone-copy-b",
+        "rust-s1-clone-copy-c",
+        "rust-s1-clone-copy-d",
+        "rust-s1-clone-copy-e",
+        "rust-s1-clone-copy-f",
+        "rust-s1-clone-copy-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "1 2 1 1\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. Arrays hold several values. What happens when this program is built and run?",
+          "code": "fn main() {\n    let a = [1, 2, 3];\n    let b = a;\n    println!(\"{:?} {:?}\", a, b);\n}",
+          "choices": [
+            "rustc rejects line 4: a was moved",
+            "It shows [1, 2, 3] twice",
+            "It shows [1, 2, 3] and then []",
+            "It compiles but panics"
+          ],
+          "correct": 1,
+          "reveal": "An array of integers is Copy: `let b = a;` makes a bit-for-bit copy and a stays usable. A type is Copy when everything inside it is Copy; an array of Strings would be moved instead."
+        },
+        {
+          "kind": "explain",
+          "title": "Copy: a cheap duplicate on assignment",
+          "text": "A type is `Copy` when duplicating its bytes is all it takes to make an independent value: integers, floats, bool, char, shared references, and tuples, arrays and structs made only of Copy parts. Assigning or passing a Copy value copies it and leaves the original usable. Add it to your own struct with `#[derive(Clone, Copy)]`. (A struct groups named fields; Chapter 2 covers them.) Because `Copy` requires `Clone`, you derive both.",
+          "code": "#[derive(Debug, Clone, Copy)]\nstruct Point {\n    x: i32,\n    y: i32,\n}\n\nfn main() {\n    let mut a = Point { x: 1, y: 2 };\n    let b = a;\n    a.x = 9;\n    println!(\"{} {} {} {}\", a.x, a.y, b.x, b.y);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "9 2 1 2\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "A String inside forbids Copy",
+          "text": "A String owns memory somewhere else: duplicating its bytes would make two owners of one piece of memory, and both would free it. So a struct with a String field cannot be Copy, and a type that is Copy cannot have a destructor (`Drop`). rustc rejects the derive with E0204 and labels the field that does not implement Copy. Use `Clone` instead, and call it on purpose.",
+          "code": "#[derive(Clone, Copy)]\nstruct User {\n    name: String,\n}\n\nfn main() {}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 2,
+                "col": 8,
+                "severity": "error",
+                "message": "the trait `Copy` cannot be implemented for this type",
+                "code": "E0204"
+              }
+            ],
+            "compiler": "error[E0204]: the trait `Copy` cannot be implemented for this type\n --> main.rs:2:8\n  |\n1 | #[derive(Clone, Copy)]\n  |                 ---- in this derive macro expansion\n2 | struct User {\n  |        ^^^^\n3 |     name: String,\n  |     ------------ this field does not implement `Copy`\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0204`.\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Clone: an explicit copy that may cost",
+          "text": "`clone()` makes a new, independent value. For a String or a Vec it allocates new memory and copies every item, so it can be slow for big data; Rust makes you write it so the cost is visible. The clone is separate: changing it does not change the original. Cloning just to make a borrow-checker error go away is a smell: first ask whether a reference (`&`) would do. `to_owned()`, `to_string()` and `String::from` all turn a `&str` into an owned String.",
+          "code": "fn main() {\n    let original = vec![String::from(\"a\")];\n    let mut copy = original.clone();\n    copy.push(String::from(\"b\"));\n    println!(\"{} {}\", original.len(), copy.len());\n    let s: &str = \"text\";\n    let owned = s.to_owned();\n    println!(\"{owned}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "1 2\ntext\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. Point is Copy, so `let b = a;` copies the two numbers and a stays usable: line 12 reads a.x (1) and b.y (2). names is a Vec holding a String and is not Copy, so `names.clone()` makes a whole second Vec with its own copy of the text. Both have one item. Without the clone, using names after a move would be an error.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "1 2 1 1\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A move inside a loop is a use-after-move waiting for the second round. `show(word)` moves word into the function on the first round, so in the second round the value is gone; rustc says \"value moved here, in previous iteration of loop\" (E0382). Pass a reference (`&word`) or clone inside the loop, if you really need a copy each time.",
+          "code": "fn show(text: String) {\n    println!(\"{text}\");\n}\n\nfn main() {\n    let word = String::from(\"hi\");\n    for _ in 0..2 {\n        show(word);\n    }\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 8,
+                "col": 14,
+                "severity": "error",
+                "message": "use of moved value: `word`",
+                "code": "E0382"
+              }
+            ],
+            "compiler": "error[E0382]: use of moved value: `word`\n --> main.rs:8:14\n  |\n6 |     let word = String::from(\"hi\");\n  |         ---- move occurs because `word` has type `String`, which does not implement the `Copy` trait\n7 |     for _ in 0..2 {\n  |     ------------- inside of this loop\n8 |         show(word);\n  |              ^^^^ value moved here, in previous iteration of loop\n  |\nnote: consider changing this parameter type in function `show` to borrow instead if owning the value isn't necessary\n --> main.rs:1:15\n  |\n1 | fn show(text: String) {\n  |    ----       ^^^^^^ this parameter takes ownership of the value\n  |    |\n  |    in this function\nhelp: consider cloning the value if the performance cost is acceptable\n  |\n8 |         show(word.clone());\n  |                  ++++++++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0382`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Copy types (integers, floats, bool, char, &T, and tuples, arrays and structs of Copy parts) are duplicated on assignment.",
+            "A type with a String or Vec field cannot be Copy (E0204); derive Clone and call clone() when you need a second value.",
+            "clone() of a String or Vec copies all its data: cheap to write, not always cheap to run.",
+            "Reach for & before clone(); a move inside a loop fails on the second round (E0382)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "std: the Copy trait",
+          "url": "https://doc.rust-lang.org/std/marker/trait.Copy.html"
+        },
+        {
+          "title": "std: the Clone trait",
+          "url": "https://doc.rust-lang.org/std/clone/trait.Clone.html"
+        },
+        {
+          "title": "The Rust Book: What is ownership? (stack-only data: Copy)",
+          "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html"
+        },
+        {
+          "title": "Error index: E0204 (Copy cannot be implemented)",
+          "url": "https://doc.rust-lang.org/error_codes/E0204.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-borrowing",
+      "conceptId": "rust-borrowing",
+      "mentalModel": "&x lends read-only access to a value without moving it; any number of & references may exist at once. &mut x lends write access, and then there can be no other reference at all: many readers or one writer. A borrow lasts until its last use. Breaking the rule is E0499 (two &mut), E0502 (mutable while borrowed) or E0506 (assigning to a borrowed value), and trying to change through & is E0596. A function that changes its argument takes &mut T.",
+      "snippet": "fn count(list: &Vec<i32>) -> usize {\n    list.len()\n}\n\nfn add_one(list: &mut Vec<i32>) {\n    list.push(1);\n}\n\nfn main() {\n    let mut nums = vec![5, 6];\n    println!(\"{}\", count(&nums));\n    add_one(&mut nums);\n    let first = &nums[0];\n    println!(\"{first} {}\", nums.len());\n}",
+      "gotcha": "A parameter of type &T is read-only: pushing through it is E0596; the signature must say &mut T and the call must pass &mut.",
+      "questionIds": [
+        "rust-s1-borrowing-a",
+        "rust-s1-borrowing-b",
+        "rust-s1-borrowing-c",
+        "rust-s1-borrowing-d",
+        "rust-s1-borrowing-e",
+        "rust-s1-borrowing-f",
+        "rust-s1-borrowing-g",
+        "rust-s1-borrowing-h"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "2\n5 3\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. What happens when this program is built?",
+          "code": "fn main() {\n    let mut v = vec![1, 2, 3];\n    let first = &v[0];\n    v.push(4);\n    println!(\"{first}\");\n}",
+          "choices": [
+            "It shows 1",
+            "It shows 1 and then panics",
+            "rustc rejects line 4 (E0502)",
+            "It shows 4"
+          ],
+          "correct": 2,
+          "reveal": "`first` is a reference into the vector's memory. `push` may move that memory to a bigger place, which would leave `first` pointing at nothing. Rust refuses it at compile time: E0502, cannot borrow `v` as mutable because it is also borrowed as immutable."
+        },
+        {
+          "kind": "explain",
+          "title": "References borrow without owning",
+          "text": "A reference lends a value without giving up ownership. `&x` is a shared reference: you can read through it, and there can be many at once. `&mut x` is a mutable reference: you can change the value through it, and `*r` means \"the value r points to\". Method calls dereference for you, so `r.len()` works on a `&String`. The owner can use the value again once the loans are over.",
+          "code": "fn main() {\n    let text = String::from(\"hi\");\n    let r1 = &text;\n    let r2 = &text;\n    println!(\"{r1} {r2} {}\", r1.len());\n    let mut n = 5;\n    let m = &mut n;\n    *m += 1;\n    println!(\"{n}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "hi hi 2\n6\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Many readers or one writer",
+          "text": "The rule: at any moment you may have either any number of `&` references or exactly one `&mut`, never both. That makes a data race impossible, and it also prevents bugs like changing a list while you read from it. Here two `&mut` borrows of s overlap, because r1 is still used on line 5: E0499, \"cannot borrow `s` as mutable more than once at a time\".",
+          "code": "fn main() {\n    let mut s = String::from(\"a\");\n    let r1 = &mut s;\n    let r2 = &mut s;\n    r1.push('b');\n    r2.push('c');\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 14,
+                "severity": "error",
+                "message": "cannot borrow `s` as mutable more than once at a time",
+                "code": "E0499"
+              }
+            ],
+            "compiler": "error[E0499]: cannot borrow `s` as mutable more than once at a time\n --> main.rs:4:14\n  |\n3 |     let r1 = &mut s;\n  |              ------ first mutable borrow occurs here\n4 |     let r2 = &mut s;\n  |              ^^^^^^ second mutable borrow occurs here\n5 |     r1.push('b');\n  |     -- first borrow later used here\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0499`.\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "A borrow ends at its last use",
+          "text": "A borrow does not last until the closing brace; it lasts until its last use (rustc calls this non-lexical lifetimes). So this program is fine: `first` is last used on line 4, so line 5 may change the vector. If line 4 came after the push, it would be the guess's error.",
+          "code": "fn main() {\n    let mut v = vec![1];\n    let first = &v[0];\n    println!(\"{first}\");\n    v.push(2);\n    println!(\"{}\", v.len());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "1\n2\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. count borrows nums with `&` and only reads: it shows 2, and nums is still ours. add_one takes `&mut`, so main must write `&mut nums` and nums must be declared mut; the vector now has three items. `first` borrows the first item, and while it is alive only reading is allowed: len() reads, so the last line shows 5 and 3.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "2\n5 3\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A `&` reference is read-only. Inside `add_item`, `list` is a shared reference, so `push` is rejected with E0596 (\"cannot borrow `*list` as mutable, as it is behind a `&` reference\"). The fix is in the signature, `&mut Vec<String>`, and a matching `&mut items` at the call.",
+          "code": "fn add_item(list: &Vec<String>) {\n    list.push(String::from(\"x\"));\n}\n\nfn main() {\n    let mut items = Vec::new();\n    add_item(&items);\n    println!(\"{}\", items.len());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 2,
+                "col": 5,
+                "severity": "error",
+                "message": "cannot borrow `*list` as mutable, as it is behind a `&` reference",
+                "code": "E0596"
+              },
+              {
+                "line": 6,
+                "col": 9,
+                "severity": "warning",
+                "message": "variable does not need to be mutable"
+              }
+            ],
+            "compiler": "error[E0596]: cannot borrow `*list` as mutable, as it is behind a `&` reference\n --> main.rs:2:5\n  |\n2 |     list.push(String::from(\"x\"));\n  |     ^^^^ `list` is a `&` reference, so it cannot be borrowed as mutable\n  |\nhelp: consider changing this to be a mutable reference\n  |\n1 | fn add_item(list: &mut Vec<String>) {\n  |                    +++\n\nwarning: variable does not need to be mutable\n --> main.rs:6:9\n  |\n6 |     let mut items = Vec::new();\n  |         ----^^^^^\n  |         |\n  |         help: remove this `mut`\n  |\n  = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default\n\nerror: aborting due to 1 previous error; 1 warning emitted\n\nFor more information about this error, try `rustc --explain E0596`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "&x lends read-only access (many at once); &mut x lends write access (only one, and no readers at the same time).",
+            "Break the rule and rustc says E0499 (two &mut), E0502 (mutable while borrowed) or E0506 (assigning to a borrowed value).",
+            "A borrow lasts until its last use, not until the end of the block.",
+            "A function that changes its argument takes &mut T; a & parameter cannot be changed (E0596)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: References and borrowing",
+          "url": "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html"
+        },
+        {
+          "title": "Error index: E0499 (two mutable borrows)",
+          "url": "https://doc.rust-lang.org/error_codes/E0499.html"
+        },
+        {
+          "title": "Error index: E0502 (a mutable borrow while borrowed)",
+          "url": "https://doc.rust-lang.org/error_codes/E0502.html"
+        },
+        {
+          "title": "Error index: E0596 (borrowing as mutable from an immutable binding)",
+          "url": "https://doc.rust-lang.org/error_codes/E0596.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-slices",
+      "conceptId": "rust-slices",
+      "mentalModel": "A slice (&str, &[T]) is a borrowed view of part of a sequence: a pointer plus a length, with no copying. &s[a..b] counts bytes (for strings it must land on character boundaries or the program panics) and s[0] on a String is E0277. While a slice is alive its owner cannot be changed (E0502). Functions that only read text or items should take &str or &[T], so callers can pass literals, Strings and slices alike.",
+      "snippet": "fn head(s: &str) -> &str {\n    &s[..3]\n}\n\nfn main() {\n    let word = String::from(\"crabby\");\n    let part = head(&word);\n    let nums = [10, 20, 30, 40];\n    let mid = &nums[1..3];\n    println!(\"{part} {mid:?} {}\", mid.len());\n}",
+      "gotcha": "A slice borrows its owner: clearing the String while a slice of it is still used is E0502.",
+      "questionIds": [
+        "rust-s1-slices-a",
+        "rust-s1-slices-b",
+        "rust-s1-slices-c",
+        "rust-s1-slices-d",
+        "rust-s1-slices-e",
+        "rust-s1-slices-f",
+        "rust-s1-slices-g",
+        "rust-s1-slices-h"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "cra [20, 30] 2\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. What does this program show?",
+          "code": "fn main() {\n    let v = [1, 2, 3, 4, 5];\n    let s = &v[1..4];\n    println!(\"{}\", s.len());\n}",
+          "choices": [
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct": 1,
+          "reveal": "`&v[1..4]` is a slice: a view of items 1, 2 and 3 of the array. The end of `..` is not included, so the view has 3 items and nothing is copied."
+        },
+        {
+          "kind": "explain",
+          "title": "A slice is a view into memory",
+          "text": "A slice is a borrowed window onto part of a sequence: a pointer to where it starts, plus a length. `&s[a..b]` makes one from a String or &str (a and b are byte positions), `&v[a..b]` from an array or vector; `..` leaves out an end (`&v[..2]`, `&v[2..]`, `&v[..]`). The types are `&str` and `&[T]`. Nothing is copied, and the slice cannot outlive the thing it views, so the borrowing rules apply.",
+          "code": "fn main() {\n    let s = String::from(\"hello world\");\n    let hello = &s[0..5];\n    let world = &s[6..];\n    let v = [10, 20, 30, 40];\n    println!(\"{hello} {world} {:?} {:?}\", &v[..2], &v[2..]);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "hello world [10, 20] [30, 40]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Take &str, not &String",
+          "text": "A function that only reads text should take `&str`. It accepts a literal like `\"hi\"`, a whole `&String` (Rust converts it) and any slice of a String, so callers need not convert anything. Taking `&String` would refuse literals and slices. The same goes for `&[T]` instead of `&Vec<T>`. Slices also come with helpers: `first()` and `last()` give Option, `split_at(i)` cuts in two.",
+          "code": "fn len_of(s: &str) -> usize {\n    s.len()\n}\n\nfn main() {\n    let owned = String::from(\"crab\");\n    println!(\"{} {} {}\", len_of(\"hi\"), len_of(&owned), len_of(&owned[1..]));\n    let nums = [1, 2, 3];\n    let (a, b) = nums.split_at(1);\n    println!(\"{a:?} {b:?} {:?}\", nums.last());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "2 4 3\n[1] [2, 3] Some(3)\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "A String cannot be indexed by a number",
+          "text": "In other languages `s[0]` is the first character. In Rust it is an error, E0277: \"the type `str` cannot be indexed by `{integer}`\". Strings are UTF-8, so the byte at position 0 is not always a whole character, and finding the nth character takes work. Use a range slice (`&s[0..1]`), or `s.chars().nth(0)`, which says what it costs.",
+          "code": "fn main() {\n    let s = String::from(\"hi\");\n    let c = s[0];\n    println!(\"{c}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 15,
+                "severity": "error",
+                "message": "the type `str` cannot be indexed by `{integer}`",
+                "code": "E0277"
+              }
+            ],
+            "compiler": "error[E0277]: the type `str` cannot be indexed by `{integer}`\n   --> main.rs:3:15\n    |\n  3 |     let c = s[0];\n    |               ^ string indices are ranges of `usize`\n    |\n    = help: the trait `SliceIndex<str>` is not implemented for `{integer}`\n    = note: you can use `.chars().nth()` or `.bytes().nth()`\n            for more information, see chapter 8 in The Book: <https://doc.rust-lang.org/book/ch08-02-strings.html#indexing-into-strings>\nhelp: `usize` implements trait `SliceIndex<T>`\n   --> /rustc/library/core/src/slice/index.rs:214:1\n    |\n214 | unsafe impl<T> const SliceIndex<[T]> for usize {\n    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `SliceIndex<[T]>`\n    |\n   ::: /rustc/library/core/src/bstr/traits.rs:197:1\n    |\n197 | unsafe impl SliceIndex<ByteStr> for usize {\n    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `SliceIndex<ByteStr>`\n    = note: required for `String` to implement `Index<{integer}>`\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0277`.\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Slice ranges are bytes: boundaries matter",
+          "text": "The numbers in `&s[a..b]` count bytes, and a slice of a string must start and end between characters. In \"héllo\" the é takes two bytes, so byte 2 is in the middle of it. The compiler cannot know, so the program stops at run time with a panic: \"byte index 2 is not a char boundary\". Slicing ASCII text is always safe; for other text, use `chars()` or `char_indices()`.",
+          "code": "fn main() {\n    let s = String::from(\"héllo\");\n    println!(\"start\");\n    let part = &s[0..2];\n    println!(\"{part}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 101,
+            "stdout": "start\n",
+            "stderr": "\nthread 'main' panicked at main.rs:4:18:\nend byte index 2 is not a char boundary; it is inside 'é' (bytes 1..3 of string)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `head(&word)` hands the whole String as a &str; the function returns the first three bytes as a new view of the same memory, \"cra\". `&nums[1..3]` views items 1 and 2 of the array, 20 and 30. No data was copied: part and mid are windows into word and nums, so both owners must stay alive while the windows are used.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "cra [20, 30] 2\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A slice keeps the owner borrowed. `w` views the String s, so `s.clear()` (which needs `&mut s`) while `w` is still used on line 5 is E0502. The old way of storing an index never noticed that the text had changed; the slice makes the mistake a compile error.",
+          "code": "fn main() {\n    let mut s = String::from(\"hello world\");\n    let w = &s[0..5];\n    s.clear();\n    println!(\"{w}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 5,
+                "severity": "error",
+                "message": "cannot borrow `s` as mutable because it is also borrowed as immutable",
+                "code": "E0502"
+              }
+            ],
+            "compiler": "error[E0502]: cannot borrow `s` as mutable because it is also borrowed as immutable\n --> main.rs:4:5\n  |\n3 |     let w = &s[0..5];\n  |              - immutable borrow occurs here\n4 |     s.clear();\n  |     ^^^^^^^^^ mutable borrow occurs here\n5 |     println!(\"{w}\");\n  |                - immutable borrow later used here\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0502`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A slice (&str, &[T]) is a borrowed view: a pointer and a length, and no copying.",
+            "&s[a..b] counts bytes and must land on character boundaries or it panics; s[0] on a String is E0277.",
+            "Functions that only read should take &str or &[T], so callers can pass literals, Strings and slices.",
+            "While a slice is alive, its owner cannot be changed (E0502)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: The slice type",
+          "url": "https://doc.rust-lang.org/book/ch04-03-slices.html"
+        },
+        {
+          "title": "std: the str type",
+          "url": "https://doc.rust-lang.org/std/primitive.str.html"
+        },
+        {
+          "title": "std: slices (split_at, first, last)",
+          "url": "https://doc.rust-lang.org/std/primitive.slice.html"
+        },
+        {
+          "title": "Error index: E0277 (a trait bound is not satisfied (indexing a String))",
+          "url": "https://doc.rust-lang.org/error_codes/E0277.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-lifetimes",
+      "conceptId": "rust-lifetimes",
+      "mentalModel": "A lifetime is the stretch of the program during which a reference is valid, and the borrow checker rejects any reference that could outlive its owner (E0597 \"does not live long enough\"). A function that returns a reference must say which input it borrows from: `fn longer<'a>(a: &'a str, b: &'a str) -> &'a str` means the result is valid while both inputs are. Annotations describe relationships and never extend a lifetime. Elision fills them in for one input or for &self. Returning a reference to a local is E0515.",
+      "snippet": "fn longer<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if a.len() >= b.len() { a } else { b }\n}\n\nfn main() {\n    let one = String::from(\"rust\");\n    let result;\n    {\n        let two = String::from(\"cargo\");\n        result = longer(&one, &two);\n        println!(\"{result}\");\n    }\n}",
+      "gotcha": "Returning a reference to a value created inside the function is E0515; `'a` cannot make a local live longer.",
+      "questionIds": [
+        "rust-s1-lifetimes-a",
+        "rust-s1-lifetimes-b",
+        "rust-s1-lifetimes-c",
+        "rust-s1-lifetimes-d",
+        "rust-s1-lifetimes-e",
+        "rust-s1-lifetimes-f",
+        "rust-s1-lifetimes-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "cargo\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A reference r is made inside an inner block and used after it. What happens when this is built?",
+          "code": "fn main() {\n    let r;\n    {\n        let x = 5;\n        r = &x;\n    }\n    println!(\"{r}\");\n}",
+          "choices": [
+            "It shows 5",
+            "It shows 0",
+            "rustc rejects it: x does not live long enough (E0597)",
+            "It compiles and panics"
+          ],
+          "correct": 2,
+          "reveal": "x is dropped at the closing brace of the inner block, but r still points at it and is used afterwards. That would be a dangling reference: Rust does not allow one to exist. rustc reports E0597 on line 5, where the borrow is made."
+        },
+        {
+          "kind": "explain",
+          "title": "Why a function needs lifetime help",
+          "text": "Every reference has a lifetime: the stretch of the program during which it is valid. Usually rustc works it out. But for a function that returns a reference, rustc must know which input the result borrows from, so the caller can check it. With two reference inputs and one reference output, it cannot guess, and says E0106, \"missing lifetime specifier\", and shows the signature with the fix.",
+          "code": "fn longest(a: &str, b: &str) -> &str {\n    if a.len() >= b.len() { a } else { b }\n}\n\nfn main() {\n    println!(\"{}\", longest(\"a\", \"bb\"));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 1,
+                "col": 33,
+                "severity": "error",
+                "message": "missing lifetime specifier",
+                "code": "E0106"
+              }
+            ],
+            "compiler": "error[E0106]: missing lifetime specifier\n --> main.rs:1:33\n  |\n1 | fn longest(a: &str, b: &str) -> &str {\n  |               ----     ----     ^ expected named lifetime parameter\n  |\n  = help: this function's return type contains a borrowed value, but the signature does not say whether it is borrowed from `a` or `b`\nhelp: consider introducing a named lifetime parameter\n  |\n1 | fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {\n  |           ++++     ++          ++          ++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0106`.\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Lifetime parameters connect inputs to the output",
+          "text": "`fn longer<'a>(a: &'a str, b: &'a str) -> &'a str` declares a lifetime name `'a` (an apostrophe and a lowercase name) and uses it to say: the result is valid for as long as both inputs are. A lifetime annotation never makes anything live longer; it only describes a relationship that the borrow checker then enforces at every call. In the usual case, `'a` ends up being the shorter of the two inputs' lifetimes.",
+          "code": "fn longer<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if a.len() >= b.len() { a } else { b }\n}\n\nfn main() {\n    println!(\"{}\", longer(\"rust\", \"cargo\"));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "cargo\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The shorter lifetime wins",
+          "text": "The result of `longer(&one, &two)` may be either input, so it is only valid while both are. `two` lives only inside the inner block, so using `result` after the block is E0597: `two` does not live long enough. The message labels where the borrow starts, where the owner is dropped, and where the borrow is used later. Read those three labels and the fix is usually clear: use the result earlier, or move the owner outward.",
+          "code": "fn longer<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if a.len() >= b.len() { a } else { b }\n}\n\nfn main() {\n    let one = String::from(\"rust\");\n    let result;\n    {\n        let two = String::from(\"cargo\");\n        result = longer(&one, &two);\n    }\n    println!(\"{result}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 10,
+                "col": 31,
+                "severity": "error",
+                "message": "`two` does not live long enough",
+                "code": "E0597"
+              }
+            ],
+            "compiler": "error[E0597]: `two` does not live long enough\n  --> main.rs:10:31\n   |\n 9 |         let two = String::from(\"cargo\");\n   |             --- binding `two` declared here\n10 |         result = longer(&one, &two);\n   |                               ^^^^ borrowed value does not live long enough\n11 |     }\n   |     - `two` dropped here while still borrowed\n12 |     println!(\"{result}\");\n   |                ------ borrow later used here\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0597`.\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Elision: the cases rustc fills in",
+          "text": "You do not write lifetimes in most functions, because of three elision rules. Each reference parameter gets its own lifetime; if there is exactly one input lifetime it is given to every reference in the output; and if one input is `&self` or `&mut self`, its lifetime is given to the outputs. `fn tail(s: &str) -> &str` has one input, so the output borrows from it. Only when none of the rules decides, as with two inputs, do you write it yourself.",
+          "code": "fn tail(s: &str) -> &str {\n    &s[1..]\n}\n\nfn main() {\n    println!(\"{}\", tail(\"rust\"));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "ust\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `longer<'a>` returns whichever input is longer; both live in main, one in the outer scope and one in the inner block. The call and the use of `result` are both inside the inner block, where both Strings are alive, so the borrow checker agrees. \"cargo\" (5 bytes) beats \"rust\" (4). If result were used after the closing brace, `two` would be gone: the previous page's error.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "cargo\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A function cannot return a reference to something it created: the local String is dropped when the function ends, so the reference would dangle. Writing `'a` does not help, because the annotation cannot lengthen the life of `s`. rustc says E0515, \"cannot return reference to local variable `s`\". Return the owned `String` instead.",
+          "code": "fn make<'a>(a: &'a str) -> &'a str {\n    let s = String::from(a);\n    &s\n}\n\nfn main() {\n    println!(\"{}\", make(\"hi\"));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 3,
+                "col": 5,
+                "severity": "error",
+                "message": "cannot return reference to local variable `s`",
+                "code": "E0515"
+              }
+            ],
+            "compiler": "error[E0515]: cannot return reference to local variable `s`\n --> main.rs:3:5\n  |\n3 |     &s\n  |     ^^ returns a reference to data owned by the current function\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0515`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A lifetime is how long a reference is valid; the borrow checker rejects a reference that could outlive its owner (E0597).",
+            "A function returning a reference needs `<'a>` when the output could borrow from more than one input (E0106 otherwise).",
+            "Annotations describe relationships; they never extend how long anything lives. The shorter input wins.",
+            "Elision covers the common cases (one input, or &self); never return a reference to a local (E0515)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Validating references with lifetimes",
+          "url": "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html"
+        },
+        {
+          "title": "The Rust Reference: Lifetime elision",
+          "url": "https://doc.rust-lang.org/reference/lifetime-elision.html"
+        },
+        {
+          "title": "Error index: E0106 (missing lifetime specifier)",
+          "url": "https://doc.rust-lang.org/error_codes/E0106.html"
+        },
+        {
+          "title": "Error index: E0597 (borrowed value does not live long enough)",
+          "url": "https://doc.rust-lang.org/error_codes/E0597.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-lifetimes-deep",
+      "conceptId": "rust-lifetimes-deep",
+      "mentalModel": "A struct that holds a reference declares a lifetime, `struct Excerpt<'a> { part: &'a str }`, repeats it in `impl<'a> Excerpt<'a>`, and cannot outlive what it borrows. 'static means valid for the whole program: string literals are &'static str, and a bound T: 'static means T holds no short-lived borrows (an owned String qualifies). Passing a &mut to a function reborrows it, so the original can be used again, and two-phase borrows let v.push(v.len()) compile. A temporary lives to the end of its statement (E0716); a &mut kept across loop rounds is a second borrow (E0499).",
+      "snippet": "struct Excerpt<'a> {\n    part: &'a str,\n}\n\nimpl<'a> Excerpt<'a> {\n    fn show(&self) -> &str {\n        self.part\n    }\n}\n\nfn main() {\n    let novel = String::from(\"Call me Ishmael.\");\n    let e = Excerpt { part: &novel[..4] };\n    println!(\"{}\", e.show());\n}",
+      "gotcha": "Calling as_str() on a temporary String and keeping the result is E0716: bind the String to a variable first.",
+      "questionIds": [
+        "rust-s1-lifetimes-deep-a",
+        "rust-s1-lifetimes-deep-b",
+        "rust-s1-lifetimes-deep-c",
+        "rust-s1-lifetimes-deep-d",
+        "rust-s1-lifetimes-deep-e",
+        "rust-s1-lifetimes-deep-f",
+        "rust-s1-lifetimes-deep-g",
+        "rust-s1-lifetimes-deep-h"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "Call\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. `v.push(v.len())` uses v twice in one statement. What happens when this is built and run?",
+          "code": "fn main() {\n    let mut v = vec![1];\n    v.push(v.len());\n    println!(\"{:?}\", v);\n}",
+          "choices": [
+            "rustc rejects line 3 (E0502)",
+            "It shows [1, 1]",
+            "It shows [1, 2]",
+            "It panics"
+          ],
+          "correct": 1,
+          "reveal": "This compiles. The push takes `&mut v` in two phases: first it reserves the borrow, so `v.len()` (a shared read) may still run, and only then does it activate the mutable borrow. The length is 1 when it is read, so the vector is [1, 1]. This is called a two-phase borrow."
+        },
+        {
+          "kind": "explain",
+          "title": "A struct that holds a reference",
+          "text": "A struct may hold a reference, but it must say how long the reference is valid: `struct Config<'a> { name: &'a str }` declares the lifetime on the struct, and the struct value cannot outlive what it borrows. Methods then repeat it: `impl<'a> Config<'a> { ... }`. Owned fields (String) need none, which is why many structs own their data and avoid lifetimes altogether.",
+          "code": "struct Config<'a> {\n    name: &'a str,\n    retries: u32,\n}\n\nfn main() {\n    let owned = String::from(\"db\");\n    let c = Config { name: &owned, retries: 3 };\n    println!(\"{} {}\", c.name, c.retries);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "db 3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "'static: the whole program",
+          "text": "The lifetime `'static` means valid for the entire run. String literals have type `&'static str`: their text is stored in the program itself. Watch for the bound `T: 'static`, used by threads and boxed trait objects: it does not mean the value lives forever, only that it contains no borrowed references that could end sooner. An owned String satisfies it; a `&local` does not. (Generic functions are explained in Chapter 3.)",
+          "code": "fn needs_static<T: 'static>(t: T) -> T {\n    t\n}\n\nfn main() {\n    let lit: &'static str = \"literal\";\n    let owned = needs_static(String::from(\"owned\"));\n    println!(\"{lit} {owned}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "literal owned\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Reborrowing: lending what you were lent",
+          "text": "When you pass a `&mut` reference to a function, Rust does not move it: it makes a short, temporary `&mut *r` (a reborrow) for the call, so r is usable again afterwards. This is why calling `bump(r)` twice works, even though `&mut` is not Copy. You can write the reborrow yourself, `&mut *r`, to make it explicit or to hand out a shorter loan.",
+          "code": "fn bump(n: &mut i32) {\n    *n += 1;\n}\n\nfn main() {\n    let mut x = 1;\n    let r = &mut x;\n    bump(r);\n    bump(&mut *r);\n    println!(\"{x}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Temporaries die at the end of the statement",
+          "text": "A value that is never given a name, like the String made by `String::from(\"hi\")` here, is a temporary, and it is dropped at the end of the statement that created it. `as_str()` borrows from it, so `s` would point at freed memory: E0716, \"temporary value dropped while borrowed\", with a `help` line saying to bind the String to a variable first. (Edition 2024 shortened the lifetime of temporaries at the end of a block's last expression; this case was always an error.)",
+          "code": "fn main() {\n    let s: &str = String::from(\"hi\").as_str();\n    println!(\"{s}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 2,
+                "col": 19,
+                "severity": "error",
+                "message": "temporary value dropped while borrowed",
+                "code": "E0716"
+              }
+            ],
+            "compiler": "error[E0716]: temporary value dropped while borrowed\n --> main.rs:2:19\n  |\n2 |     let s: &str = String::from(\"hi\").as_str();\n  |                   ^^^^^^^^^^^^^^^^^^         - temporary value is freed at the end of this statement\n  |                   |\n  |                   creates a temporary value which is freed while still in use\n3 |     println!(\"{s}\");\n  |                - borrow later used here\n  |\nhelp: consider using a `let` binding to create a longer lived value\n  |\n2 ~     let binding = String::from(\"hi\");\n3 ~     let s: &str = binding.as_str();\n  |\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0716`.\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `novel` owns the text. `&novel[..4]` is a view of its first four bytes, \"Call\", and the Excerpt holds that view: the lifetime `'a` in the struct is that of the borrow of `novel`. `show(&self)` returns `&str` with the lifetime of `&self` (the elision rule for methods). e must not outlive novel, and here both end at the closing brace.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Call\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A `&mut` kept in a collection is still a live mutable borrow. Pushing `&mut v` on every round of the loop gives a second mutable borrow of v while the first is still stored in `refs`, which is used on line 7. rustc points at \"mutable borrow starts here in previous iteration of loop\": E0499. Keep one `&mut` at a time, or index into the vector instead.",
+          "code": "fn main() {\n    let mut v = vec![1];\n    let mut refs = Vec::new();\n    for _ in 0..2 {\n        refs.push(&mut v);\n    }\n    println!(\"{}\", refs.len());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 19,
+                "severity": "error",
+                "message": "cannot borrow `v` as mutable more than once at a time",
+                "code": "E0499"
+              }
+            ],
+            "compiler": "error[E0499]: cannot borrow `v` as mutable more than once at a time\n --> main.rs:5:19\n  |\n5 |         refs.push(&mut v);\n  |         ----      ^^^^^^ `v` was mutably borrowed here in the previous iteration of the loop\n  |         |\n  |         first borrow used here, in later iteration of loop\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0499`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A struct holding a reference needs a lifetime parameter, `struct S<'a>`, repeated in `impl<'a> S<'a>`, and cannot outlive what it borrows.",
+            "'static means the whole program: literals are &'static str; T: 'static means no short borrows inside T.",
+            "Passing &mut to a function reborrows it, so you can use it again; two-phase borrows allow v.push(v.len()).",
+            "A temporary dies at the end of its statement (E0716); a &mut stored in a loop is a second borrow (E0499)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Lifetime annotations in struct definitions",
+          "url": "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html"
+        },
+        {
+          "title": "The Rust Reference: Lifetime elision and the static lifetime",
+          "url": "https://doc.rust-lang.org/reference/lifetime-elision.html"
+        },
+        {
+          "title": "Error index: E0716 (temporary value dropped while borrowed)",
+          "url": "https://doc.rust-lang.org/error_codes/E0716.html"
+        },
+        {
+          "title": "Error index: E0499 (two mutable borrows)",
+          "url": "https://doc.rust-lang.org/error_codes/E0499.html"
+        }
+      ]
     }
   ],
   "questions": [
@@ -2880,6 +3650,791 @@
         "Loop over a borrow of the vector."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "rust-s1-clone-copy-a",
+      "conceptIds": [
+        "rust-clone-copy"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A Copy struct is duplicated on assignment. What does this program show?\n```rust\n#[derive(Clone, Copy)]\nstruct Pt {\n    x: i32,\n}\n\nfn main() {\n    let mut a = Pt { x: 1 };\n    let b = a;\n    a.x = 5;\n    println!(\"{} {}\", a.x, b.x);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`let b = a;` copies the struct.",
+        "Changing a afterwards cannot change b."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "5 1\n"
+    },
+    {
+      "id": "rust-s1-clone-copy-b",
+      "conceptIds": [
+        "rust-clone-copy"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does rustc do with this program? Pick the best description.\n```rust\n#[derive(Clone, Copy)]\nstruct Tag {\n    label: String,\n}\n\nfn main() {\n    let t = Tag { label: String::from(\"x\") };\n    let u = t;\n}\n```",
+      "choices": [
+        "It compiles: Tag is Copy",
+        "It rejects the derive with E0204",
+        "It compiles, but `let u = t;` copies the String",
+        "It rejects line 8 with E0382"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "What does a String own that a plain number does not?",
+        "The derive is checked where it is written, before any use of the type."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-clone-copy-c",
+      "conceptIds": [
+        "rust-clone-copy"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "This loop moves `data` into total on every round, and rustc rejects it. Which error code does it report? (Answer like E0000.)\n```rust\nfn total(items: Vec<i32>) -> usize {\n    items.len()\n}\n\nfn main() {\n    let data = vec![1, 2, 3];\n    for _ in 0..2 {\n        println!(\"{}\", total(data));\n    }\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0382"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The value is used again after it was moved, in the next round.",
+        "It is the code for \"use of moved value\"."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-clone-copy-d",
+      "conceptIds": [
+        "rust-clone-copy"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "clone makes an independent value. What does this program show?\n```rust\nfn main() {\n    let original = vec![1, 2];\n    let mut copy = original.clone();\n    copy.push(3);\n    copy.push(4);\n    println!(\"{} {}\", original.len(), copy.len());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Pushing to the clone does not touch the original.",
+        "Count the items of each vector."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "2 4\n"
+    },
+    {
+      "id": "rust-s1-clone-copy-e",
+      "conceptIds": [
+        "rust-clone-copy"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0382). Which one line should change so that both values print?\n```rust\n#[derive(Debug)]\nstruct Point {\n    x: i32,\n    y: i32,\n}\n\nfn main() {\n    let a = Point { x: 1, y: 2 };\n    let b = a;\n    println!(\"{} {}\", a.x + a.y, b.x + b.y);\n}\n```",
+      "answerKey": {
+        "lines": [
+          1,
+          9,
+          10
+        ]
+      },
+      "hints": [
+        "The assignment on line 9 moves a because Point is not Copy.",
+        "Make the type Copy where it is declared."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-clone-copy-f",
+      "conceptIds": [
+        "rust-clone-copy"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the program compiles and shows the same list twice.\n```rust\nfn main() {\n    let a = vec![String::from(\"x\")];\n    let b = a.___();\n    println!(\"{:?} {:?}\", a, b);\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "clone"
+          ]
+        ]
+      },
+      "hints": [
+        "A Vec of Strings is not Copy.",
+        "The method that makes a deep copy."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-clone-copy-g",
+      "conceptIds": [
+        "rust-clone-copy"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these values are Copy, so that `let b = a;` leaves a usable? (a is the value shown.)",
+      "choices": [
+        "(1_i32, true)",
+        "[1_u8, 2, 3, 4]",
+        "\"hi\"",
+        "Some(5_i32)",
+        "String::from(\"hi\")",
+        "vec![1]"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "A value is Copy when everything inside it is Copy.",
+        "A shared reference such as a string literal is Copy."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-borrowing-a",
+      "conceptIds": [
+        "rust-borrowing"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A mutable reference changes the original. What does this program show?\n```rust\nfn main() {\n    let mut x = 10;\n    let r = &mut x;\n    *r += 5;\n    println!(\"{x}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "*r means the value r points to.",
+        "r is last used before x is read."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "15\n"
+    },
+    {
+      "id": "rust-s1-borrowing-b",
+      "conceptIds": [
+        "rust-borrowing"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc refuses this program (E0499). On which line does it report the second mutable borrow?\n```rust\nfn main() {\n    let mut name = String::from(\"ab\");\n    let first = &mut name;\n    let second = &mut name;\n    first.push('c');\n    second.push('d');\n    println!(\"{name}\");\n}\n```",
+      "choices": [
+        "Line 2",
+        "Line 3",
+        "Line 4",
+        "Line 6"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Which line is the second `&mut name`?",
+        "The first borrow must still be alive for the error to appear."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-borrowing-c",
+      "conceptIds": [
+        "rust-borrowing"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because the vector is changed while a reference into it is still used. Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let mut names = vec![String::from(\"Ann\"), String::from(\"Bo\")];\n    let first = &names[0];\n    names.clear();\n    println!(\"{first}\");\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0502"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "clear needs a mutable borrow while first is a shared one.",
+        "It is not E0499: there is only one &mut."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-borrowing-d",
+      "conceptIds": [
+        "rust-borrowing"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Shared borrows leave the owner in charge. What does this program show?\n```rust\nfn size(s: &String) -> usize {\n    s.len()\n}\n\nfn main() {\n    let word = String::from(\"crab\");\n    let a = size(&word);\n    let b = size(&word);\n    println!(\"{a} {b} {word}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "size only borrows word.",
+        "word is still the owner afterwards."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "4 4 crab\n"
+    },
+    {
+      "id": "rust-s1-borrowing-e",
+      "conceptIds": [
+        "rust-borrowing"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0596). Which one line should change so that it shows 2?\n```rust\nfn add_item(list: &Vec<String>) {\n    list.push(String::from(\"x\"));\n}\n\nfn main() {\n    let mut items = Vec::new();\n    add_item(&mut items);\n    add_item(&mut items);\n    println!(\"{}\", items.len());\n}\n```",
+      "answerKey": {
+        "lines": [
+          1,
+          2,
+          7,
+          8
+        ]
+      },
+      "hints": [
+        "The function changes its argument.",
+        "main would then have to lend a mutable reference too."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-borrowing-f",
+      "conceptIds": [
+        "rust-borrowing"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that the function changes the caller's number.\n```rust\nfn bump(n: ___ i32) {\n    *n += 1;\n}\n\nfn main() {\n    let mut x = 1;\n    bump(&mut x);\n    println!(\"{x}\");\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "&mut"
+          ]
+        ]
+      },
+      "hints": [
+        "The function writes through the reference.",
+        "The call already passes `&mut x`."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-borrowing-g",
+      "conceptIds": [
+        "rust-borrowing"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these snippets (each inside fn main) does rustc reject?",
+      "choices": [
+        "let mut a = 1; let r = &a; a = 2; println!(\"{r}\");",
+        "let mut a = 1; let r = &a; println!(\"{r}\"); a = 2; println!(\"{a}\");",
+        "let mut s = String::new(); let r = &mut s; r.push('x'); s.push('y'); println!(\"{s}\");",
+        "let mut s = String::new(); let r = &mut s; s.push('y'); r.push('x');",
+        "let a = 1; let r1 = &a; let r2 = &a; println!(\"{r1}{r2}\");"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [
+        "A borrow ends at its last use.",
+        "Look for a use of the old reference after the owner was used."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-borrowing-h",
+      "conceptIds": [
+        "rust-borrowing"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Method calls dereference automatically, however many references there are. What does this program show?\n```rust\nfn main() {\n    let v = vec![1, 2, 3];\n    let r = &v;\n    let rr = &r;\n    println!(\"{} {}\", rr.len(), r[0]);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "A reference to a reference still reaches the Vec for method calls.",
+        "Indexing works through one reference too."
+      ],
+      "difficulty": 3,
+      "expectedOutput": "3 1\n"
+    },
+    {
+      "id": "rust-s1-slices-a",
+      "conceptIds": [
+        "rust-slices"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A range without a start or an end reaches to the edge. What does this program show?\n```rust\nfn main() {\n    let nums = [1, 2, 3, 4, 5];\n    println!(\"{:?} {:?}\", &nums[1..], &nums[..2]);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "`&nums[1..]` goes to the end.",
+        "`&nums[..2]` stops before item 2."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "[2, 3, 4, 5] [1, 2]\n"
+    },
+    {
+      "id": "rust-s1-slices-b",
+      "conceptIds": [
+        "rust-slices"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What happens when this program runs? (ï takes two bytes in UTF-8.)\n```rust\nfn main() {\n    let s = String::from(\"naïve\");\n    println!(\"{}\", &s[0..3]);\n}\n```",
+      "choices": [
+        "It shows nai",
+        "It shows na",
+        "rustc refuses to compile it",
+        "It stops with a panic"
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Where do the bytes of each letter start and end?",
+        "Byte 3 is inside the second byte of ï."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-slices-c",
+      "conceptIds": [
+        "rust-slices"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because a string cannot be indexed by a single number. Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let name = \"Ferris\";\n    let first = name[0];\n    println!(\"{first}\");\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0277"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says the type cannot be indexed by an integer.",
+        "It is the same code as \"trait not implemented\"."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-slices-d",
+      "conceptIds": [
+        "rust-slices"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "split_at cuts a slice in two. What does this program show?\n```rust\nfn main() {\n    let v = [4, 5, 6, 7];\n    let (left, right) = v.split_at(1);\n    println!(\"{left:?} {right:?} {:?}\", right.first());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The split point is the first item of the right half.",
+        "first() returns an Option."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "[4] [5, 6, 7] Some(5)\n"
+    },
+    {
+      "id": "rust-s1-slices-e",
+      "conceptIds": [
+        "rust-slices"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0502). Which one line should change so that it shows hello? (Hint: take a copy of the text instead of a view.)\n```rust\nfn main() {\n    let mut s = String::from(\"hello world\");\n    let w = &s[0..5];\n    s.clear();\n    println!(\"{w}\");\n}\n```",
+      "answerKey": {
+        "lines": [
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "A String owns its text: it survives clear().",
+        "The fix is where w is made."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-slices-f",
+      "conceptIds": [
+        "rust-slices"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with a range so the slice is [20, 30].\n```rust\nfn main() {\n    let nums = [10, 20, 30, 40];\n    let mid = &nums[___];\n    println!(\"{mid:?}\");\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "1..3",
+            "1..=2"
+          ]
+        ]
+      },
+      "hints": [
+        "Items are numbered from 0.",
+        "The end of `..` is not included."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-slices-g",
+      "conceptIds": [
+        "rust-slices"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "With `let s = \"hello world\";` which slices show world?",
+      "choices": [
+        "&s[6..]",
+        "&s[6..11]",
+        "&s[6..=10]",
+        "&s[5..]",
+        "&s[7..]"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Count bytes from 0: where does w sit?",
+        "A leading space would also be shown."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-slices-h",
+      "conceptIds": [
+        "rust-slices"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "len_of takes a &str. Which calls compile? (`owned` is a String.)",
+      "choices": [
+        "len_of(\"hi\")",
+        "len_of(&owned)",
+        "len_of(owned)",
+        "len_of(&owned[1..])",
+        "len_of(owned.clone())"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "The parameter is a borrowed view, not an owned String.",
+        "Two of the calls hand over a String itself."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-lifetimes-a",
+      "conceptIds": [
+        "rust-lifetimes"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "longer returns the longer input, and the first one when they are equal. What does this program show?\n```rust\nfn longer<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if a.len() >= b.len() { a } else { b }\n}\n\nfn main() {\n    println!(\"{} {}\", longer(\"hi\", \"hello\"), longer(\"abc\", \"xyz\"));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Compare the lengths of each pair.",
+        "On a tie the first argument is returned."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "hello abc\n"
+    },
+    {
+      "id": "rust-s1-lifetimes-b",
+      "conceptIds": [
+        "rust-lifetimes"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0597). On which line does it report the borrow that does not live long enough?\n```rust\nfn main() {\n    let outer: &String;\n    {\n        let inner = String::from(\"temp\");\n        outer = &inner;\n    }\n    println!(\"{outer}\");\n}\n```",
+      "choices": [
+        "Line 2, where outer is declared",
+        "Line 4, where inner is created",
+        "Line 5, where the reference is made",
+        "Line 7, where outer is used"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The error is reported where the reference to the short-lived value is created.",
+        "The later use is a note, not the main message."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-lifetimes-c",
+      "conceptIds": [
+        "rust-lifetimes"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this function because it cannot tell which input the result borrows from. Which error code does it report? (Answer like E0000.)\n```rust\nfn pick(a: &str, b: &str) -> &str {\n    if a.len() > b.len() { a } else { b }\n}\n\nfn main() {\n    println!(\"{}\", pick(\"ab\", \"c\"));\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0106"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message asks for a lifetime specifier.",
+        "There are two reference inputs and one reference output."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-lifetimes-d",
+      "conceptIds": [
+        "rust-lifetimes"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "With one reference input, elision ties the output to it. What does this program show?\n```rust\nfn skip_two(s: &str) -> &str {\n    &s[2..]\n}\n\nfn main() {\n    let word = String::from(\"rustacean\");\n    println!(\"{}\", skip_two(&word));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "No lifetime is written, yet the output borrows from s.",
+        "The slice starts at byte 2."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "stacean\n"
+    },
+    {
+      "id": "rust-s1-lifetimes-e",
+      "conceptIds": [
+        "rust-lifetimes"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this function (E0106). Which one line should change so that the program shows ab?\n```rust\nfn pick(a: &str, b: &str) -> &str {\n    if a.len() > b.len() { a } else { b }\n}\n\nfn main() {\n    println!(\"{}\", pick(\"ab\", \"c\"));\n}\n```",
+      "answerKey": {
+        "lines": [
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Name a lifetime and use it on both inputs and the output.",
+        "The fix is in the signature only."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-lifetimes-f",
+      "conceptIds": [
+        "rust-lifetimes"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so that the result is tied to the first argument only.\n```rust\nfn first<'a>(x: &'a str, _y: &str) -> &___ str {\n    x\n}\n\nfn main() {\n    println!(\"{}\", first(\"one\", \"two\"));\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "'a"
+          ]
+        ]
+      },
+      "hints": [
+        "The output borrows from x, which has the lifetime named in the angle brackets.",
+        "An apostrophe and a letter."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-lifetimes-g",
+      "conceptIds": [
+        "rust-lifetimes"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these functions compile as written? (Each is called from main with string literals.)",
+      "choices": [
+        "fn f(s: &str) -> &str { s }",
+        "fn f(a: &str, b: &str) -> &str { a }",
+        "fn f<'a>(a: &'a str, _b: &str) -> &'a str { a }",
+        "fn f() -> &str { \"hi\" }",
+        "fn f(s: &str, n: usize) -> &str { &s[..n] }"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "Count the reference inputs: elision needs exactly one, or &self.",
+        "A function with no reference input has nothing to borrow from."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-lifetimes-deep-a",
+      "conceptIds": [
+        "rust-lifetimes-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A struct can hold a view of text it does not own. What does this program show?\n```rust\nstruct Tag<'a> {\n    text: &'a str,\n}\n\nfn main() {\n    let line = String::from(\"id: 42\");\n    let t = Tag { text: &line[4..] };\n    println!(\"[{}]\", t.text);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The view starts at byte 4 of the String.",
+        "Count the characters before the 42, including the space."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "[42]\n"
+    },
+    {
+      "id": "rust-s1-lifetimes-deep-b",
+      "conceptIds": [
+        "rust-lifetimes-deep"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0716). On which line does it report the temporary value dropped while borrowed?\n```rust\nfn main() {\n    let word: &str = String::from(\" ab \").trim();\n    println!(\"{word}\");\n}\n```",
+      "choices": [
+        "Line 1",
+        "Line 2",
+        "Line 3",
+        "Line 4"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The String made by String::from has no name.",
+        "The error is where the temporary is created and borrowed."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-lifetimes-deep-c",
+      "conceptIds": [
+        "rust-lifetimes-deep"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because a String that was never named is borrowed past its statement. Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let owner = String::from(\"Ada\").as_str();\n    println!(\"hello {owner}\");\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0716"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says a temporary value was dropped while borrowed.",
+        "It is not E0597: the String is not a named variable."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-lifetimes-deep-d",
+      "conceptIds": [
+        "rust-lifetimes-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Each push reads the length first. What does this program show?\n```rust\nfn main() {\n    let mut v = vec![0];\n    v.push(v.len());\n    v.push(v.len());\n    println!(\"{:?}\", v);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The argument v.len() is worked out before the push happens.",
+        "The length grows after each push."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "[0, 1, 2]\n"
+    },
+    {
+      "id": "rust-s1-lifetimes-deep-e",
+      "conceptIds": [
+        "rust-lifetimes-deep"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0716). Which one line should change so that it shows hello Ada?\n```rust\nfn main() {\n    let owner = String::from(\"Ada\").as_str();\n    println!(\"hello {owner}\");\n}\n```",
+      "answerKey": {
+        "lines": [
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "The value that is borrowed must have a longer life than the statement.",
+        "A string literal lives for the whole program."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-lifetimes-deep-f",
+      "conceptIds": [
+        "rust-lifetimes-deep"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the lifetime that makes the impl block match the struct.\n```rust\nstruct Holder<'a> {\n    item: &'a str,\n}\n\nimpl<___> Holder<'a> {\n    fn get(&self) -> &str {\n        self.item\n    }\n}\n\nfn main() {\n    let h = Holder { item: \"x\" };\n    println!(\"{}\", h.get());\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "'a"
+          ]
+        ]
+      },
+      "hints": [
+        "The impl block declares the lifetime name that the struct then uses.",
+        "The same name as in the struct."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-lifetimes-deep-g",
+      "conceptIds": [
+        "rust-lifetimes-deep"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "With `fn need<T: 'static>(_t: T) {}` which of these snippets compile (each inside fn main)?",
+      "choices": [
+        "need(String::from(\"a\"));",
+        "let n = String::from(\"x\"); need(&n);",
+        "let s: &'static str = \"hi\"; need(s);",
+        "let x = 5; need(&x);",
+        "need(5);"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "'static asks that the value contains no short-lived borrow.",
+        "A reference to a local variable is short-lived."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-lifetimes-deep-h",
+      "conceptIds": [
+        "rust-lifetimes-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Passing r to bump reborrows it, so r survives. What does this program show?\n```rust\nfn bump(n: &mut i32) {\n    *n += 1;\n}\n\nfn main() {\n    let mut x = 0;\n    let r = &mut x;\n    bump(r);\n    bump(r);\n    *r += 10;\n    println!(\"{x}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Each call adds 1.",
+        "r is still usable after the calls."
+      ],
+      "difficulty": 3,
+      "expectedOutput": "12\n"
     }
   ],
   "issues": [],

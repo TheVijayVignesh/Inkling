@@ -1,6 +1,26 @@
 {
   "toolchain": "rustc 1.97.1 (edition 2024)",
   "keys": {
+    "rust-s1-borrowing-a": {
+      "code": "7e1f3f169c38",
+      "output": "15\n"
+    },
+    "rust-s1-borrowing-d": {
+      "code": "32f5802dfef3",
+      "output": "4 4 crab\n"
+    },
+    "rust-s1-borrowing-h": {
+      "code": "80e08ddba950",
+      "output": "3 1\n"
+    },
+    "rust-s1-clone-copy-a": {
+      "code": "ec628f00be16",
+      "output": "5 1\n"
+    },
+    "rust-s1-clone-copy-d": {
+      "code": "df6358fef9cf",
+      "output": "2 4\n"
+    },
     "rust-s1-collections-intro-a": {
       "code": "2a2421c658d9",
       "output": "10 30\n3\n"
@@ -41,6 +61,26 @@
       "code": "807f6f7a5355",
       "output": "12\n"
     },
+    "rust-s1-lifetimes-a": {
+      "code": "09bf24082ffa",
+      "output": "hello abc\n"
+    },
+    "rust-s1-lifetimes-d": {
+      "code": "221a38cde1b3",
+      "output": "stacean\n"
+    },
+    "rust-s1-lifetimes-deep-a": {
+      "code": "98f1e2a8bb87",
+      "output": "[42]\n"
+    },
+    "rust-s1-lifetimes-deep-d": {
+      "code": "d9bafa3d12bd",
+      "output": "[0, 1, 2]\n"
+    },
+    "rust-s1-lifetimes-deep-h": {
+      "code": "69f8ef802cbb",
+      "output": "12\n"
+    },
     "rust-s1-loops-a": {
       "code": "09f4cf56f308",
       "output": "0\n2\n4\n"
@@ -64,6 +104,14 @@
     "rust-s1-ownership-a": {
       "code": "76b2faa43f6b",
       "output": "7 7 x x\n"
+    },
+    "rust-s1-slices-a": {
+      "code": "1e5a990687d7",
+      "output": "[2, 3, 4, 5] [1, 2]\n"
+    },
+    "rust-s1-slices-d": {
+      "code": "93a40e34fcd2",
+      "output": "[4] [5, 6, 7] Some(5)\n"
     },
     "rust-s1-text-intro-a": {
       "code": "038929ba0a0f",
