@@ -298,24 +298,24 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 | `rust-s1-async-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 8 fixed = intended |
 | `rust-s1-async-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-async-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
-| `rust-s1-unsafe-ub-a` | predict_output | execution (rustc, native) | key filled: "15\n" |
+| `rust-s1-unsafe-ub-a` | predict_output | execution (rustc, native) | key matches the stored key: "15\n" |
 | `rust-s1-unsafe-ub-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-unsafe-ub-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
-| `rust-s1-unsafe-ub-d` | predict_output | execution (rustc, native) | key filled: "20 30\n" |
+| `rust-s1-unsafe-ub-d` | predict_output | execution (rustc, native) | key matches the stored key: "20 30\n" |
 | `rust-s1-unsafe-ub-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 4 fixed = intended |
 | `rust-s1-unsafe-ub-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-unsafe-ub-g` | multi_select | docs-verified (not run) | https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html |
-| `rust-s1-macros-a` | predict_output | execution (rustc, native) | key filled: "6 0\n" |
+| `rust-s1-macros-a` | predict_output | execution (rustc, native) | key matches the stored key: "6 0\n" |
 | `rust-s1-macros-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-macros-c` | mcq | execution (rustc, native) | 1 check(s) pass |
-| `rust-s1-macros-d` | predict_output | execution (rustc, native) | key filled: "inner 100\nouter 7\n" |
+| `rust-s1-macros-d` | predict_output | execution (rustc, native) | key matches the stored key: "inner 100\nouter 7\n" |
 | `rust-s1-macros-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 2 fixed = intended |
 | `rust-s1-macros-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-macros-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
-| `rust-s1-performance-a` | predict_output | execution (rustc, native) | key filled: "2 8\ntrue\n" |
+| `rust-s1-performance-a` | predict_output | execution (rustc, native) | key matches the stored key: "2 8\ntrue\n" |
 | `rust-s1-performance-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-performance-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
-| `rust-s1-performance-d` | predict_output | execution (rustc, native) | key filled: "0 true\n1 true\n" |
+| `rust-s1-performance-d` | predict_output | execution (rustc, native) | key matches the stored key: "0 true\n1 true\n" |
 | `rust-s1-performance-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 2 fixed = intended |
 | `rust-s1-performance-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-performance-g` | multi_select | execution (rustc, native) | 5 check(s) pass |

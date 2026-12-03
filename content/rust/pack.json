@@ -3126,7 +3126,7 @@
         {
           "kind": "explain",
           "title": "A custom error is usually an enum",
-          "text": "A library names its failures with an enum, one variant for each kind: `AppError::Empty`, `AppError::Bad(ParseIntError)`. Two traits make it a good citizen: Display (how to show it to a person: one `fmt` method that writes into a formatter) and `std::error::Error` (a marker trait; an empty `impl` is enough, and `source()` can name the error underneath). `#[derive(Debug)]` is required too. Callers can then `match` on the variants.",
+          "text": "A library names its failures with an enum, one variant for each kind: `AppError::Empty`, `AppError::Bad(ParseIntError)`. Two traits make it a good citizen: Display (how to show it to a person: one `fmt` method that writes into a formatter) and `std::error::Error` (all its methods have defaults, so an empty `impl` is enough; `source()` can name the error underneath). `#[derive(Debug)]` is required too. Callers can then `match` on the variants.",
           "code": "use std::fmt;\n\n#[derive(Debug)]\nenum AppError { Empty, TooLong(usize) }\n\nimpl fmt::Display for AppError {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        match self {\n            AppError::Empty => write!(f, \"empty\"),\n            AppError::TooLong(n) => write!(f, \"too long: {n}\"),\n        }\n    }\n}\nimpl std::error::Error for AppError {}\nfn main() {\n    let e: Box<dyn std::error::Error> = Box::new(AppError::TooLong(9));\n    println!(\"{e} / {:?}\", AppError::Empty);\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",

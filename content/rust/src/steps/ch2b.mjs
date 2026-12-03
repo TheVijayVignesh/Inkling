@@ -130,7 +130,7 @@ export default {
     ),
     explain(
       'A custom error is usually an enum',
-      'A library names its failures with an enum, one variant for each kind: `AppError::Empty`, `AppError::Bad(ParseIntError)`. Two traits make it a good citizen: Display (how to show it to a person: one `fmt` method that writes into a formatter) and `std::error::Error` (a marker trait; an empty `impl` is enough, and `source()` can name the error underneath). `#[derive(Debug)]` is required too. Callers can then `match` on the variants.',
+      'A library names its failures with an enum, one variant for each kind: `AppError::Empty`, `AppError::Bad(ParseIntError)`. Two traits make it a good citizen: Display (how to show it to a person: one `fmt` method that writes into a formatter) and `std::error::Error` (all its methods have defaults, so an empty `impl` is enough; `source()` can name the error underneath). `#[derive(Debug)]` is required too. Callers can then `match` on the variants.',
       errorDisplay,
       'too long: 9 / Empty',
     ),
