@@ -1,8 +1,288 @@
 {
   "language": "rust",
-  "concepts": [],
-  "lessons": [],
-  "questions": [],
+  "concepts": [
+    {
+      "id": "rust-ownership",
+      "language": "rust",
+      "title": "Ownership and moves",
+      "prerequisites": [],
+      "stage": 1,
+      "chapter": 1
+    }
+  ],
+  "lessons": [
+    {
+      "id": "rust-lesson-ownership",
+      "conceptId": "rust-ownership",
+      "mentalModel": "Every value has exactly one owner, a variable. When the owner goes out of scope, the value is dropped and its memory freed. Assigning a String or a Vec to another variable, or passing it to a function, moves it: the new name owns it and the old name cannot be used again (rustc rejects that with E0382 before anything runs). Small Copy types such as integers, bool and char are copied instead. To use a value without taking it, borrow it with &; to have two independent values, clone().",
+      "snippet": "fn shout(text: String) -> String {\n    text.to_uppercase()\n}\n\nfn main() {\n    let greeting = String::from(\"hello\");\n    let loud = shout(greeting.clone());\n    println!(\"{greeting} -> {loud}\");\n    let kept = greeting; // moved: greeting is unusable from here\n    println!(\"{kept}\");\n}",
+      "gotcha": "`for n in names` moves the whole vector into the loop, so names cannot be used after it; loop over `&names` to keep it.",
+      "questionIds": [
+        "rust-s1-ownership-a",
+        "rust-s1-ownership-b",
+        "rust-s1-ownership-c",
+        "rust-s1-ownership-d",
+        "rust-s1-ownership-e",
+        "rust-s1-ownership-f"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "hello -> HELLO\nhello\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "Before anything else, a guess. What happens when this program is built and run?",
+          "code": "fn main() {\n    let a = String::from(\"hi\");\n    let b = a;\n    println!(\"{a}\");\n}",
+          "choices": [
+            "It prints hi",
+            "It prints an empty line",
+            "rustc refuses to compile it",
+            "It compiles, then crashes while running"
+          ],
+          "correct": 2,
+          "reveal": "`let b = a;` moves the String from a to b. After a move the old name is unusable, and rustc checks that before the program exists: it stops at line 4 with error E0382, \"borrow of moved value: `a`\". Nothing runs."
+        },
+        {
+          "kind": "explain",
+          "title": "Every value has one owner",
+          "text": "A String keeps its text in memory it asked for while running. Rust needs to know when to give that memory back, without a garbage collector. The rule: every value has exactly one owner, a variable. When the owner goes out of scope (its `{ }` block ends), the value is dropped and its memory is freed. Plain numbers are different: an i32 lives entirely in the variable, so `let m = n;` just copies it. Types like that are `Copy`.",
+          "code": "fn main() {\n    {\n        let name = String::from(\"Ada\");\n        println!(\"inside: {name}\");\n    } // the String that name owns is dropped here\n    let n = 5;\n    let m = n; // i32 is Copy: n is still usable\n    println!(\"{n} {m}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "inside: Ada\n5 5\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "A move hands ownership over",
+          "text": "Passing a String to a function moves it: the parameter s becomes the owner, and s is dropped when print_len returns. So the second call uses a value that no longer exists. Read the message from the top: `error[E0382]` names the rule, `-->` gives file:line:column, and the notes walk the story: where the value moved, where it was used after. The `help` line suggests a fix. Always fix the first error first.",
+          "code": "fn print_len(s: String) {\n    println!(\"{} bytes\", s.len());\n}\n\nfn main() {\n    let word = String::from(\"crab\");\n    print_len(word);\n    print_len(word);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 8,
+                "col": 15,
+                "severity": "error",
+                "message": "use of moved value: `word`",
+                "code": "E0382"
+              }
+            ],
+            "compiler": "error[E0382]: use of moved value: `word`\n --> main.rs:8:15\n  |\n6 |     let word = String::from(\"crab\");\n  |         ---- move occurs because `word` has type `String`, which does not implement the `Copy` trait\n7 |     print_len(word);\n  |               ---- value moved here\n8 |     print_len(word);\n  |               ^^^^ value used here after move\n  |\nnote: consider changing this parameter type in function `print_len` to borrow instead if owning the value isn't necessary\n --> main.rs:1:17\n  |\n1 | fn print_len(s: String) {\n  |    ---------    ^^^^^^ this parameter takes ownership of the value\n  |    |\n  |    in this function\nhelp: consider cloning the value if the performance cost is acceptable\n  |\n7 |     print_len(word.clone());\n  |                   ++++++++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0382`.\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Three ways out: borrow, clone, or give it back",
+          "text": "To use a value without taking it, lend it: `&word` is a reference, a borrow that leaves word as the owner (the next chapter is all about references). To get a second, independent value, `clone()` copies the text into new memory, which costs time and memory, so clone on purpose. A function can also take ownership and hand a value back as its return value, as `shout` does in the snippet.",
+          "code": "fn print_len(s: &String) {\n    println!(\"{} bytes\", s.len());\n}\n\nfn main() {\n    let word = String::from(\"crab\");\n    print_len(&word);\n    print_len(&word);\n    let copy = word.clone();\n    println!(\"{word} {copy}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "4 bytes\n4 bytes\ncrab crab\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow ownership through the snippet. `greeting.clone()` makes a second String, and shout takes ownership of that copy, uppercases it into a new String and returns it to loud. greeting is still the owner of the original, so line 8 can print both. Then `let kept = greeting;` moves the original into kept, and only kept may be used after that line.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "hello -> HELLO\nhello\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A for loop over a vector takes the vector: `for n in names` moves names into the loop (rustc calls it an implicit `.into_iter()`), and each String moves into n in turn. After the loop, names is gone, so line 6 is rejected with E0382. To keep the vector, loop over a borrow: `for n in &names`.",
+          "code": "fn main() {\n    let names = vec![String::from(\"Ann\"), String::from(\"Bo\")];\n    for n in names {\n        println!(\"hi {n}\");\n    }\n    println!(\"{} names\", names.len());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 6,
+                "col": 26,
+                "severity": "error",
+                "message": "borrow of moved value: `names`",
+                "code": "E0382"
+              }
+            ],
+            "compiler": "error[E0382]: borrow of moved value: `names`\n   --> main.rs:6:26\n    |\n  2 |     let names = vec![String::from(\"Ann\"), String::from(\"Bo\")];\n    |         ----- move occurs because `names` has type `Vec<String>`, which does not implement the `Copy` trait\n  3 |     for n in names {\n    |              ----- `names` moved due to this implicit call to `.into_iter()`\n...\n  6 |     println!(\"{} names\", names.len());\n    |                          ^^^^^ value borrowed here after move\n    |\nnote: `into_iter` takes ownership of the receiver `self`, which moves `names`\n   --> /Users/vijay/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/collect.rs:312:18\n    |\n312 |     fn into_iter(self) -> Self::IntoIter;\n    |                  ^^^^\nhelp: consider iterating over a slice of the `Vec<String>`'s content to avoid moving into the `for` loop\n    |\n  3 |     for n in &names {\n    |              +\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0382`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Every value has one owner; when the owner goes out of scope the value is dropped.",
+            "Assigning or passing a non-Copy value (String, Vec) moves it, and the old name cannot be used again: error E0382.",
+            "Copy types (integers, floats, bool, char, and tuples of them) are copied instead of moved.",
+            "Borrow with & to use a value without taking it; clone() only when you need a second owner."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: What is ownership?",
+          "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html"
+        },
+        {
+          "title": "std: the Copy trait",
+          "url": "https://doc.rust-lang.org/std/marker/trait.Copy.html"
+        },
+        {
+          "title": "Error index: E0382 (use of a moved value)",
+          "url": "https://doc.rust-lang.org/error_codes/E0382.html"
+        },
+        {
+          "title": "Error index: E0507 (moving out of borrowed content)",
+          "url": "https://doc.rust-lang.org/error_codes/E0507.html"
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "rust-s1-ownership-a",
+      "conceptIds": [
+        "rust-ownership"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Which values are copied and which are cloned? What does this program print?\n```rust\nfn main() {\n    let a = 7;\n    let b = a;\n    let s = String::from(\"x\");\n    let t = s.clone();\n    println!(\"{a} {b} {s} {t}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "An i32 is Copy: `let b = a;` leaves a usable.",
+        "clone() makes a second String, so s still owns the first one."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-ownership-b",
+      "conceptIds": [
+        "rust-ownership"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc refuses to compile this program. On which line does it report the error?\n```rust\nfn take(v: Vec<i32>) -> usize {\n    v.len()\n}\n\nfn main() {\n    let v = vec![1, 2, 3];\n    let n = take(v);\n    println!(\"{n} {}\", v.len());\n}\n```",
+      "choices": [
+        "Line 6, where v is created",
+        "Line 7, where v is passed to take",
+        "Line 8, where v.len() is called",
+        "None: it compiles and prints 3 3"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Passing v to take moves it into the parameter.",
+        "rustc reports the use after the move, not the move itself (the move is a note)."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-ownership-c",
+      "conceptIds": [
+        "rust-ownership"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0382). Which one line should change so that both lines print the full text?\n```rust\nfn main() {\n    let summary = String::from(\"3 tests passed\");\n    let report = summary;\n    println!(\"Report: {report}\");\n    println!(\"Summary: {summary}\");\n}\n```",
+      "answerKey": {
+        "lines": [
+          3
+        ]
+      },
+      "hints": [
+        "Find the line where summary stops being the owner.",
+        "Two names that both print the text need two Strings."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-ownership-d",
+      "conceptIds": [
+        "rust-ownership"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "Indexing a vector gives you a place inside it, not a new value. rustc rejects this program. Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let names = vec![String::from(\"Ann\"), String::from(\"Bo\")];\n    let first = names[0];\n    println!(\"{first}\");\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0507"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "It is not E0382: nothing was moved yet. The program tries to move out of the vector.",
+        "A Vec cannot let one element walk away, which would leave a hole: borrow it (&names[0]) or clone it."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-ownership-e",
+      "conceptIds": [
+        "rust-ownership"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "For which of these types does `let y = x;` leave x still usable (the type is Copy)?",
+      "choices": [
+        "i32",
+        "String",
+        "bool",
+        "Vec<u8>",
+        "char",
+        "(i32, f64)"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4,
+          5
+        ]
+      },
+      "hints": [
+        "Copy types live entirely in the variable: no memory elsewhere to own.",
+        "A tuple is Copy when every element is."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-ownership-f",
+      "conceptIds": [
+        "rust-ownership"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank so the program compiles and prints both greetings and then the count.\n```rust\nfn main() {\n    let names = vec![String::from(\"Ann\"), String::from(\"Bo\")];\n    for n in ___ {\n        println!(\"hi {n}\");\n    }\n    println!(\"{} names\", names.len());\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "&names",
+            "names.iter()"
+          ]
+        ]
+      },
+      "hints": [
+        "`for n in names` would move the vector into the loop.",
+        "Loop over a borrow of the vector."
+      ],
+      "difficulty": 3
+    }
+  ],
   "issues": [],
-  "repoIds": []
+  "repoIds": [],
+  "chapters": [
+    {
+      "stage": 1,
+      "n": 1,
+      "title": "Ownership and borrowing",
+      "blurb": "The idea Rust is built on: who owns a value, when it is freed, and how to lend it out safely. Learn to read the borrow checker."
+    }
+  ]
 }

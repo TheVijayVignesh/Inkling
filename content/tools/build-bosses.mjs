@@ -83,7 +83,7 @@ const filesByRepo = new Map();
 const symbolsByRepo = new Map();
 const repoMetadata = new Map();
 const bossConfig = new Map(); // issue id -> boss.json (c / cpp)
-const KINDS = ['function', 'class', 'method', 'variable', 'component', 'table', 'view', 'cte', 'trigger', 'column', 'struct', 'enum', 'typedef', 'macro', 'namespace', 'template'];
+const KINDS = ['function', 'class', 'method', 'variable', 'component', 'table', 'view', 'cte', 'trigger', 'column', 'struct', 'enum', 'typedef', 'macro', 'namespace', 'template', 'trait'];
 if (native || py)
   for (const issue of issues) {
     const p = join(dir, 'bosses', issue.id ?? '', 'boss.json');

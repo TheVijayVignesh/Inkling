@@ -4,7 +4,7 @@ import type { FileSymbols } from '../types';
 type Sym = FileSymbols['symbols'][number];
 
 /** Kinds that can hold members; a same-named symbol of one of these is the parent in preference to anything else. */
-const CONTAINER_KINDS = new Set<Sym['kind']>(['class', 'struct', 'enum', 'namespace', 'typedef', 'template']);
+const CONTAINER_KINDS = new Set<Sym['kind']>(['class', 'struct', 'enum', 'namespace', 'typedef', 'template', 'trait']);
 
 /**
  * The symbol that `s.parent` names, or undefined if this file does not define it.

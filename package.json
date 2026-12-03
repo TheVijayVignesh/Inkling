@@ -18,7 +18,7 @@
     "fixtures": "node scripts/build-fixture-repo.mjs sample-shop small && node scripts/build-fixture-repo.mjs lending-library small",
     "dev:web": "vite",
     "proxy": "node proxy/server.ts",
-    "content:publish": "node scripts/publish-content.mjs js && node scripts/publish-content.mjs svelte && node scripts/publish-content.mjs sql && node scripts/publish-content.mjs c && node scripts/publish-content.mjs cpp && node scripts/publish-content.mjs py"
+    "content:publish": "node scripts/publish-content.mjs js && node scripts/publish-content.mjs svelte && node scripts/publish-content.mjs sql && node scripts/publish-content.mjs c && node scripts/publish-content.mjs cpp && node scripts/publish-content.mjs py && node scripts/publish-content.mjs rust"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.0",

@@ -279,10 +279,11 @@ export interface CodeSpan {
  * (+) table, view, cte, trigger, column: SQL objects, also inside SQL strings in JS/TS (M9).
  * (+) struct, enum, typedef, macro (C and C++), namespace, template (C++): struct/union/enum tags, `typedef` names,
  * `#define` names. Classes and methods reuse `class` and `method`; members stay `variable` with a `parent`.
+ * (+) trait (Rust): a `trait` item; Rust reuses struct, enum, typedef, macro (`macro_rules!`), namespace (inline `mod`) and method.
  */
 export type SymbolKind =
   | 'function' | 'class' | 'method' | 'variable' | 'component' | 'table' | 'view' | 'cte' | 'trigger' | 'column'
-  | 'struct' | 'enum' | 'typedef' | 'macro' | 'namespace' | 'template';
+  | 'struct' | 'enum' | 'typedef' | 'macro' | 'namespace' | 'template' | 'trait';
 
 export interface FileSymbols {
   symbols: {

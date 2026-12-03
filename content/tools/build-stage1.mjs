@@ -440,7 +440,7 @@ async function verify(q, lesson, at) {
     const spec = { ...Object.fromEntries(Object.entries(defaults).filter(([, x]) => x !== undefined)), ...c };
     if (track === 'svelte' && c.files && v.files) spec.files = { ...v.files, ...c.files };
     const r = await run(`check ${i + 1}`, spec);
-    outs.push(...['output', 'text', 'html', 'error', 'logs'].filter((k) => k in c).map((k) => String(c[k]?.type ?? c[k]?.contains ?? c[k])), ...(c.texts ?? []));
+    outs.push(...['output', 'text', 'html', 'error', 'logs'].filter((k) => k in c).map((k) => String(c[k]?.type ?? c[k]?.code ?? c[k]?.contains ?? c[k])), ...(c.texts ?? []));
   }
   if (q.type === 'short_answer' && checks.length) {
     // Loose on purpose (a review signal, not a proof): an accepted answer appears as a token in some check's result.

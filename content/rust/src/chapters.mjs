@@ -1,5 +1,13 @@
 // Chapters and the Stage 1 concept order of the rust track (see content/js/src/chapters.mjs for the shape).
 // A new concept: { id: 'rust-name', chapter: 0, title: 'Title', new: true, lesson: { mentalModel, snippet, gotcha } }.
 // Rust: examples are compiled and run at build time with the pinned rustc (edition 2024); fence ```rust; code <= 18 lines per part.
-export const chapters = [];
-export const concepts = [];
+// The full plan (chapters 0-8, 44 concepts, prerequisites) is docs/audit/rust/BRIEF_RUST_COMMON.md. Writers append their chapter
+// rows and concept rows IN THE BRIEF'S ORDER; a row's prerequisites must already be in this list (the build checks it).
+// rust-ownership (the worked example, written with the engine) has no prerequisites yet because Chapter 0 does not exist yet: the
+// Chapter 0 writer sets it to the brief's prerequisites (['rust-functions']) and inserts Chapter 0 rows BEFORE it.
+export const chapters = [
+  { n: 1, title: 'Ownership and borrowing', blurb: 'The idea Rust is built on: who owns a value, when it is freed, and how to lend it out safely. Learn to read the borrow checker.' },
+];
+export const concepts = [
+  { id: 'rust-ownership', chapter: 1, new: true, title: 'Ownership and moves', prerequisites: [] },
+];
