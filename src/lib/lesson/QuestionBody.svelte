@@ -235,7 +235,7 @@
   {#if !locked}
     <div class="submit-row">
       <InkButton type="submit" disabled={!canSubmit}>
-        {q.type === 'predict_output' ? (running ? 'Running…' : 'Lock in and run') : q.type === 'free_text' ? (a.busy === 'grading' ? 'Grading…' : 'Submit for grading') : 'Check'}
+        {q.type === 'predict_output' ? (running ? 'Running…' : isRust(lang) ? 'Lock in and check' : 'Lock in and run') : q.type === 'free_text' ? (a.busy === 'grading' ? 'Grading…' : 'Submit for grading') : 'Check'}
       </InkButton>
     </div>
   {/if}
