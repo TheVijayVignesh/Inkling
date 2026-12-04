@@ -126,12 +126,12 @@ export default {
       file: 'src/pool.rs',
       prompt: 'A `ThreadPool` is dropped while some of its jobs are still waiting in the queue. What happens, and why?',
       choices: [
-        'One `Stop` message per worker is queued behind the waiting jobs, and every worker is joined, so all the queued jobs have run when the drop returns.',
         'The waiting jobs are thrown away, and the workers that are busy are joined.',
         'The threads are detached and keep running until the process exits, so the jobs may or may not finish.',
         'A single `Stop` message is sent, and the first worker to see it stops the others.',
+        'One `Stop` message per worker is queued behind the waiting jobs, and every worker is joined, so all the queued jobs have run when the drop returns.',
       ],
-      answerKey: { correct: 0 },
+      answerKey: { correct: 3 },
       hints: ['Messages in a channel are received in the order they were sent. Where do the `Stop` messages go?'],
       difficulty: 4,
       verify: {

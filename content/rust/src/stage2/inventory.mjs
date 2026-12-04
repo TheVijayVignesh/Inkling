@@ -101,12 +101,12 @@ export default {
       file: 'src/main.rs',
       prompt: 'In the recorded run on stock.csv, Anvil and Drill press both have a stock value of 480.00, and the report names Drill press as the most valuable item. Why Drill press and not Anvil?',
       choices: [
-        'When several elements are equally large, `max_by_key` returns the last of them, and Drill press comes after Anvil in the sorted list.',
         'When several elements are equally large, `max_by_key` returns the first of them, and the list is sorted so that Drill press is first.',
         'The report breaks ties alphabetically, and "Drill press" is alphabetically after "Anvil".',
         'The report breaks ties by quantity, and Drill press has the smaller quantity.',
+        'When several elements are equally large, `max_by_key` returns the last of them, and Drill press comes after Anvil in the sorted list.',
       ],
-      answerKey: { correct: 0 },
+      answerKey: { correct: 3 },
       hints: ['Put the two lines in the other order in the file and sort by value, which keeps equal items in file order.'],
       difficulty: 4,
       verify: {

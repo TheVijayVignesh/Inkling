@@ -121,12 +121,12 @@ export default {
       file: 'src/block.rs',
       prompt: 'A caller parses a document into blocks inside an inner scope where the text lives, and uses the blocks after that scope has ended. What does the compiler say, and why?',
       choices: [
-        'It reports E0597: the blocks hold references into the text, and the text is dropped at the end of the inner scope while the blocks are still used.',
         'It compiles, because `Block` copies the lines it needs out of the text.',
         'It reports E0382: the text was moved into `parse_blocks`, so it cannot be used again.',
+        'It reports E0597: the blocks hold references into the text, and the text is dropped at the end of the inner scope while the blocks are still used.',
         'It reports E0106: the function `parse_blocks` has a lifetime parameter that is missing from its signature.',
       ],
-      answerKey: { correct: 0 },
+      answerKey: { correct: 2 },
       hints: ['Look at the lifetime on `Block<\'a>` and at what the fields of its variants hold.'],
       difficulty: 4,
       verify: {
