@@ -2,8 +2,6 @@ import { lineOf, probe, probeTest, repoFile, spanOf } from '../stagelib.mjs';
 
 const ID = 'rust-s2-rpn';
 const MAIN = repoFile(ID, 'src/main.rs');
-const SAMPLE = repoFile(ID, 'sample.rpn');
-const ERRORS = repoFile(ID, 'errors.rpn');
 const sig = (s) => MAIN.split('\n')[lineOf(MAIN, s) - 1];
 
 const rem = lineOf(MAIN, 'Op::Rem => a.checked_rem(b)');
@@ -17,13 +15,13 @@ export default {
   stage: 2,
   sizeTier: 'small',
   runs: [
-    { mode: 'run', stdin: SAMPLE, output: '3 4 + = 7\n5 1 2 + 4 * + 3 - = 14\n-7 3 % = -1\n2 10 ^ = 1024\n1 2 = 2' },
-    { mode: 'run', stdin: ERRORS, exit: 1, stderr: "line 4: '+' needs two values on the stack" },
+    { mode: 'run', args: ['sample.rpn'], output: '3 4 + = 7\n5 1 2 + 4 * + 3 - = 14\n-7 3 % = -1\n2 10 ^ = 1024\n1 2 = 2' },
+    { mode: 'run', args: ['errors.rpn'], exit: 1, stderr: "line 4: '+' needs two values on the stack" },
     { mode: 'test' },
   ],
   briefing: {
     about:
-      'A reverse Polish notation calculator on 64-bit integers. Every line of standard input is an expression such as `5 1 2 + 4 * + 3 -`; numbers are pushed on a stack and each operator takes its two operands from the top. Results go to standard output, errors to standard error with the line number. The README lists the rules of the arithmetic. The Study console shows a run on `sample.rpn`, a run on `errors.rpn` and the unit tests.',
+      'A reverse Polish notation calculator on 64-bit integers. Every line of the input file (or of standard input) is an expression such as `5 1 2 + 4 * + 3 -`; numbers are pushed on a stack and each operator takes its two operands from the top. Results go to standard output, errors to standard error with the line number. The README lists the rules of the arithmetic. The Study console shows a run on `sample.rpn`, a run on `errors.rpn` and the unit tests.',
     files: [
       { path: 'src/main.rs', role: 'The whole program: tokens, errors, checked arithmetic, the stack evaluator, the line loop and unit tests.' },
     ],
@@ -75,6 +73,7 @@ export default {
       difficulty: 3,
       verify: {
         trace: {
+          args: [],
           stdin: '3 4 +\n',
           probes: [
             probe('src/main.rs', sig('fn main() -> ExitCode {'), 'main'),
@@ -103,8 +102,8 @@ export default {
       difficulty: 4,
       verify: {
         checks: [
-          { stdin: '0 -1 ^\n', output: '0 -1 ^ = 0' },
-          { stdin: '2 -1 ^\n', exit: 1, stderr: 'line 1: arithmetic overflow' },
+          { args: [], stdin: '0 -1 ^\n', output: '0 -1 ^ = 0' },
+          { args: [], stdin: '2 -1 ^\n', exit: 1, stderr: 'line 1: arithmetic overflow' },
         ],
       },
     },

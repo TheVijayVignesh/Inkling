@@ -1,10 +1,10 @@
 # rpn
 
-A reverse Polish notation calculator. Each line of standard input is one expression: numbers and operators separated by spaces,
+A reverse Polish notation calculator. Each line of the file (or of standard input when no file is given) is one expression: numbers and operators separated by spaces,
 operands first. `3 4 +` is 7 and `5 1 2 + 4 * + 3 -` is 14.
 
 ```
-cargo run < sample.rpn
+cargo run -- sample.rpn      # or: cargo run < sample.rpn
 cargo test
 ```
 

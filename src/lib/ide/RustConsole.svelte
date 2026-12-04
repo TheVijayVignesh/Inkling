@@ -51,7 +51,7 @@
   {#if repo}
     {#if runs.length > 1}
       <div class="tabs" role="tablist" aria-label="Recorded commands">
-        {#each runs as r, i (r.command)}
+        {#each runs as r, i (i)}
           <button type="button" role="tab" aria-selected={i === pick} class:on={i === pick} onclick={() => (pick = i)} data-testid="rustc-tab"><code>{r.command}</code></button>
         {/each}
       </div>

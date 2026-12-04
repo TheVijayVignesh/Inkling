@@ -1,8 +1,10 @@
 //! rpn: a reverse Polish notation calculator on 64-bit integers.
 //!
-//! usage: rpn < expressions.txt   (one expression per line)
+//! usage: rpn [FILE]   (one expression per line; reads standard input when FILE is missing)
 
+use std::env;
 use std::fmt;
+use std::fs;
 use std::io::{self, Read};
 use std::process::ExitCode;
 
@@ -117,12 +119,25 @@ fn eval(tokens: &[Token]) -> Result<i64, EvalError> {
     stack.pop().ok_or(EvalError::Empty)
 }
 
-fn main() -> ExitCode {
-    let mut input = String::new();
-    if let Err(err) = io::stdin().read_to_string(&mut input) {
-        eprintln!("rpn: cannot read input: {err}");
-        return ExitCode::FAILURE;
+fn read_input() -> io::Result<String> {
+    match env::args().nth(1) {
+        Some(path) => fs::read_to_string(path),
+        None => {
+            let mut input = String::new();
+            io::stdin().read_to_string(&mut input)?;
+            Ok(input)
+        }
     }
+}
+
+fn main() -> ExitCode {
+    let input = match read_input() {
+        Ok(input) => input,
+        Err(err) => {
+            eprintln!("rpn: cannot read input: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
     let mut failures = 0;
     for (index, line) in input.lines().enumerate() {
         let line = line.trim();
