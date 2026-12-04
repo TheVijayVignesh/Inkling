@@ -1,0 +1,45 @@
+{
+  "id": "rust-s3-lru",
+  "language": "rust",
+  "sizeTier": "medium",
+  "runs": [
+    {
+      "mode": "run",
+      "args": [
+        "update.script"
+      ],
+      "output": "put a=1\nput b=2\nput b=3 (evicted a=1)\nshow [b] 1/2\nget a -> miss\nstats hits 0, misses 1, evictions 1"
+    },
+    {
+      "mode": "run",
+      "args": [
+        "churn.script"
+      ],
+      "output": "put a=1\nput b=2\nput c=3 (evicted a=1)\nput d=4\nput e=5\nshow [e, d, c, b] 4/2\nstats hits 0, misses 0, evictions 1"
+    },
+    {
+      "mode": "test"
+    }
+  ],
+  "recorded": [
+    {
+      "command": "cargo run -- update.script",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "put a=1\nput b=2\nput b=3 (evicted a=1)\nshow [b] 1/2\nget a -> miss\nstats hits 0, misses 1, evictions 1\n"
+    },
+    {
+      "command": "cargo run -- churn.script",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "put a=1\nput b=2\nput c=3 (evicted a=1)\nput d=4\nput e=5\nshow [e, d, c, b] 4/2\nstats hits 0, misses 0, evictions 1\n"
+    },
+    {
+      "command": "cargo test",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "     Running unittests src/lib.rs (target/debug/deps/lru)\n\nrunning 3 tests\ntest list::tests::move_to_front_reorders_and_keeps_indexes ... ok\ntest list::tests::pop_back_takes_the_oldest_and_slots_are_reused ... ok\ntest list::tests::push_front_orders_newest_first ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n     Running unittests src/main.rs (target/debug/deps/lru)\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n     Running tests/cache.rs (target/debug/deps/cache)\n\nrunning 6 tests\ntest a_full_cache_evicts_the_least_recently_used_entry ... ok\ntest counts_hits_misses_and_evictions ... ok\ntest peek_leaves_the_order_and_the_statistics_alone ... ok\ntest reading_an_entry_protects_it_from_eviction ... ok\ntest stores_and_finds_values ... ok\ntest zero_capacity_is_refused - should panic ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n     Running tests/script.rs (target/debug/deps/script)\n\nrunning 3 tests\ntest rejects_bad_scripts ... ok\ntest reports_the_evicted_entry ... ok\ntest runs_commands_and_reports_statistics ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n   Doc-tests lru\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n"
+    }
+  ],
+  "symbols": []
+}
