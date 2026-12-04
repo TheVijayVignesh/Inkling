@@ -8,12 +8,12 @@ export const repoFile = (repoId, path) => readFileSync(new URL(`../repos/${repoI
 
 /**
  * Stage 3 (a crate with a library): a probe binary `src/bin/probe.rs` that uses the library and prints what the check states.
- * `uses` are the `use` lines, `body` the statements of `fn main`. probeBin('use tally::Tally;', 'let t = Tally::new();\nprintln!("{}", t.total());', '0')
+ * `uses` are the `use` lines, `body` the statements of `fn main`; `extra.dir` puts the probe in a workspace member (`calc-core/src/bin/probe.rs`). probeBin('use tally::Tally;', 'let t = Tally::new();\nprintln!("{}", t.total());', '0')
  */
 export const probeBin = (uses, body, output, extra = {}) => {
-  const { files = {}, ...rest } = extra;
+  const { files = {}, dir, ...rest } = extra;
   const main = `${uses.trim()}\n\nfn main() {\n${body.trim().split('\n').map((l) => `    ${l}`).join('\n')}\n}\n`;
-  return { ...rest, bin: 'probe', files: { 'src/bin/probe.rs': main, ...files }, ...(output !== undefined && { output }) };
+  return { ...rest, bin: 'probe', files: { [`${dir ? `${dir}/` : ''}src/bin/probe.rs`]: main, ...files }, ...(output !== undefined && { output }) };
 };
 
 /**
