@@ -1,0 +1,32 @@
+{
+  "id": "rust-s3-ledger",
+  "language": "rust",
+  "sizeTier": "medium",
+  "runs": [
+    {
+      "mode": "run",
+      "args": [
+        "sample.txt"
+      ],
+      "output": "+ opened alice\n+ opened bob\n+ deposited 100.00 to alice\n+ deposited 12.05 to bob\n+ withdrew 40.00 from alice\nline 7: error: insufficient funds in alice: has 60.00, needs 60.00\n+ withdrew 50.00 from bob\n+ deposited 50.00 to alice\nline 9: error: no account named carol\nline 10: error: the amount must be more than zero\nbalances:\n  alice 110.00\n  bob -37.95"
+    },
+    {
+      "mode": "test"
+    }
+  ],
+  "recorded": [
+    {
+      "command": "cargo run -- sample.txt",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "+ opened alice\n+ opened bob\n+ deposited 100.00 to alice\n+ deposited 12.05 to bob\n+ withdrew 40.00 from alice\nline 7: error: insufficient funds in alice: has 60.00, needs 60.00\n+ withdrew 50.00 from bob\n+ deposited 50.00 to alice\nline 9: error: no account named carol\nline 10: error: the amount must be more than zero\nbalances:\n  alice 110.00\n  bob -37.95\n"
+    },
+    {
+      "command": "cargo test",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "     Running unittests src/lib.rs (target/debug/deps/ledger)\n\nrunning 3 tests\ntest money::tests::displays_with_two_decimals_and_a_sign ... ok\ntest money::tests::parses_dollars_and_cents ... ok\ntest money::tests::rejects_bad_amounts ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n     Running unittests src/main.rs (target/debug/deps/ledger)\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n     Running tests/ledger.rs (target/debug/deps/ledger)\n\nrunning 5 tests\ntest a_transfer_records_two_events_and_moves_the_money ... ok\ntest bad_lines_are_parse_errors ... ok\ntest deposits_and_withdrawals_change_balances ... ok\ntest refused_commands_change_nothing ... ok\ntest replaying_the_events_gives_the_same_state ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n   Doc-tests ledger\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n"
+    }
+  ],
+  "symbols": []
+}
