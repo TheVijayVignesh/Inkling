@@ -1,0 +1,44 @@
+{
+  "id": "rust-s2-rpn",
+  "language": "rust",
+  "sizeTier": "small",
+  "runs": [
+    {
+      "mode": "run",
+      "stdin": "# warm-up\n3 4 +\n5 1 2 + 4 * + 3 -\n-7 3 %\n2 10 ^\n1 2\n",
+      "output": "3 4 + = 7\n5 1 2 + 4 * + 3 - = 14\n-7 3 % = -1\n2 10 ^ = 1024\n1 2 = 2"
+    },
+    {
+      "mode": "run",
+      "stdin": "1 0 /\n9223372036854775807 1 +\n2 x +\n+\n",
+      "exit": 1,
+      "stderr": "line 4: '+' needs two values on the stack"
+    },
+    {
+      "mode": "test"
+    }
+  ],
+  "recorded": [
+    {
+      "command": "cargo run",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdin": "# warm-up\n3 4 +\n5 1 2 + 4 * + 3 -\n-7 3 %\n2 10 ^\n1 2\n",
+      "stdout": "3 4 + = 7\n5 1 2 + 4 * + 3 - = 14\n-7 3 % = -1\n2 10 ^ = 1024\n1 2 = 2\n"
+    },
+    {
+      "command": "cargo run",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 1,
+      "stdin": "1 0 /\n9223372036854775807 1 +\n2 x +\n+\n",
+      "stderr": "line 1: division by zero\nline 2: arithmetic overflow\nline 3: unknown token 'x'\nline 4: '+' needs two values on the stack\n"
+    },
+    {
+      "command": "cargo test",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "     Running unittests src/main.rs (target/debug/deps/rpn)\n\nrunning 3 tests\ntest tests::evaluates_with_the_stack ... ok\ntest tests::reports_stack_and_arithmetic_errors ... ok\ntest tests::tokenizes_numbers_and_operators ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n"
+    }
+  ],
+  "symbols": []
+}
