@@ -1238,7 +1238,7 @@
         {
           "kind": "explain",
           "title": "for and ranges",
-          "text": "`for i in 1..4` repeats a block once for each value in the range, giving i that value each time. `1..4` stops before 4 (1, 2, 3). Write `1..=4` to include the end (1, 2, 3, 4). Getting the end wrong by one is the most common loop bug, so always ask: does the last value count?",
+          "text": "`for i in 1..4` repeats a block once for each value in the range, giving i that value each time. `1..4` stops before 4 (1, 2, 3). Write `1..=4` to include the end (1, 2, 3, 4). Getting the end wrong by one is the most common loop bug, so always ask: does the last value count? Inside the loop, `a += i;` is short for `a = a + i;` (and `-=` subtracts).",
           "code": "fn main() {\n    let mut a = 0;\n    for i in 1..4 {\n        a += i;\n    }\n    let mut b = 0;\n    for i in 1..=4 {\n        b += i;\n    }\n    println!(\"{a} {b}\");\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -1827,7 +1827,7 @@
         },
         {
           "kind": "gotcha",
-          "text": "A for loop over a vector takes the vector: `for n in names` moves names into the loop (rustc calls it an implicit `.into_iter()`), and each String moves into n in turn. After the loop, names is gone, so line 6 is rejected with E0382. To keep the vector, loop over a borrow: `for n in &names`.",
+          "text": "A for loop over a vector takes the vector: `for n in names` moves names into the loop (rustc calls it an implicit `.into_iter()`), and each String moves into n in turn. After the loop, names is gone, so line 6 is rejected with E0382. To keep the vector, loop over a borrow: `for n in &names`. Taking an item out by index is the same kind of mistake: `let first = names[0];` tries to move a String out of the vector and is rejected with E0507 (\"cannot move out of index\"); borrow it (`&names[0]`) or clone it.",
           "code": "fn main() {\n    let names = vec![String::from(\"Ann\"), String::from(\"Bo\")];\n    for n in names {\n        println!(\"hi {n}\");\n    }\n    println!(\"{} names\", names.len());\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -2627,7 +2627,7 @@
         {
           "kind": "explain",
           "title": "Named, tuple and unit structs",
-          "text": "A struct groups values under one name, with a named field for each. `struct User { name: String, age: u32 }` is made with `User { name: ..., age: ... }`, and read with a dot: `u.age`. A tuple struct has fields without names, `struct Meters(f64);`, read as `m.0`, and is good for giving a number its own type. A unit struct, `struct Marker;`, has no fields at all. Add `#[derive(Debug)]` above a struct to let `{:?}` show it (see the next part).",
+          "text": "A struct groups values under one name, with a named field for each. `struct User { name: String, age: u32 }` is made with `User { name: ..., age: ... }`, and read with a dot: `u.age`. A tuple struct has fields without names, `struct Meters(f64);`, read as `m.0`, and is good for giving a number its own type. A unit struct, `struct Marker;`, has no fields at all. A struct literal must give every field exactly once. Add `#[derive(Debug)]` above a struct to let `{:?}` show it.",
           "code": "struct User {\n    name: String,\n    age: u32,\n}\nstruct Meters(f64);\nstruct Marker;\n\nfn main() {\n    let u = User { name: String::from(\"Ann\"), age: 30 };\n    let m = Meters(2.5);\n    let _k = Marker;\n    println!(\"{} {} {}\", u.name, u.age, m.0);\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -2767,7 +2767,7 @@
         {
           "kind": "explain",
           "title": "_, if let, let else and matches!",
-          "text": "The pattern `_` matches anything and binds nothing, a catch-all for the arms you do not care about. For one pattern only, `if let Pat = value { ... }` is shorter than a match. `let Pat = value else { return };` binds on success and must leave (return, break, panic) if the pattern does not fit. `matches!(value, Pat)` is a bool: does the value fit the pattern?",
+          "text": "The pattern `_` matches anything and binds nothing, a catch-all for the arms you do not care about. For one pattern only, `if let Pat = value { ... }` is shorter than a match. `let Pat = value else { return };` binds on success and must leave (return, break, panic) if the pattern does not fit. `matches!(value, Pat)` is a bool: does the value fit the pattern? A guard works too: `matches!(n, Some(x) if x > 3)`.",
           "code": "enum Msg {\n    Say(String),\n    Move { x: i32 },\n}\n\nfn main() {\n    let m = Msg::Say(String::from(\"hi\"));\n    if let Msg::Say(t) = &m {\n        println!(\"{t}\");\n    }\n    let m2 = Msg::Move { x: 3 };\n    let Msg::Move { x } = m2 else { return };\n    println!(\"{x} {}\", matches!(m, Msg::Move { .. }));\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -3102,7 +3102,8 @@
         "rust-s1-error-design-d",
         "rust-s1-error-design-e",
         "rust-s1-error-design-f",
-        "rust-s1-error-design-g"
+        "rust-s1-error-design-g",
+        "rust-s1-error-design-h"
       ],
       "run": {
         "std": "rustc 1.97.1 (edition 2024)",
@@ -3143,6 +3144,17 @@
             "std": "rustc 1.97.1 (edition 2024)",
             "exit": 0,
             "stdout": "invalid digit found in string\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "source(): the chain of causes",
+          "text": "An error can say what caused it. `Error::source()` returns the underlying error (`None` by default), so a failure becomes a chain: \"cannot save\" because \"disk full\" because \"write failed\". A top-level handler walks the chain to show every cause, as the loop below does. By convention an error's own Display describes only its own layer and does not repeat the text of its source; `thiserror` (`#[source]`, `#[from]`) and `anyhow` fill `source()` in for you, and `Box<dyn Error>` keeps the chain intact.",
+          "code": "use std::{error::Error, fmt};\n\n#[derive(Debug)]\nstruct Layer(u32, Option<Box<Layer>>);\nimpl fmt::Display for Layer {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { write!(f, \"layer {}\", self.0) }\n}\nimpl Error for Layer {\n    fn source(&self) -> Option<&(dyn Error + 'static)> { self.1.as_deref().map(|l| l as _) }\n}\nfn main() {\n    let e = Layer(1, Some(Box::new(Layer(2, None))));\n    let mut cur: Option<&dyn Error> = Some(&e);\n    while let Some(err) = cur { println!(\"{err}\"); cur = err.source(); }\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "layer 1\nlayer 2\n"
           }
         },
         {
@@ -3848,7 +3860,8 @@
         "rust-s1-std-traits-d",
         "rust-s1-std-traits-e",
         "rust-s1-std-traits-f",
-        "rust-s1-std-traits-g"
+        "rust-s1-std-traits-g",
+        "rust-s1-std-traits-h"
       ],
       "run": {
         "std": "rustc 1.97.1 (edition 2024)",
@@ -3883,7 +3896,7 @@
         {
           "kind": "explain",
           "title": "Equality, order, hash: and the float caveat",
-          "text": "`PartialEq` gives `==`; `Eq` adds the promise that equality is total (a value equals itself). `PartialOrd` gives `<` and `>`, `Ord` the total order that `sort`, `max` and BTreeMap need; `Hash` lets a value be a HashMap key. Floats are `PartialEq` and `PartialOrd` only, because NaN != NaN, so you cannot sort or hash them directly: use `sort_by(|a, b| a.partial_cmp(b).unwrap())`. Derived Ord compares fields in order, top to bottom.",
+          "text": "`PartialEq` gives `==`; `Eq` adds the promise that equality is total (a value equals itself). `PartialOrd` gives `<` and `>`, `Ord` the total order that `sort`, `max` and BTreeMap need; `Hash` lets a value be a HashMap key, and equal values must hash equally (derive `Hash` and `Eq` together). Floats are `PartialEq` and `PartialOrd` only, because NaN != NaN, so you cannot sort or hash them directly: use `sort_by(|a, b| a.partial_cmp(b).unwrap())` (it panics on NaN) or `sort_by(f64::total_cmp)`. Derived Ord compares fields in order, top to bottom.",
           "code": "#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]\nstruct Ver { major: u32, minor: u32 }\n\nfn main() {\n    let mut v = vec![Ver { major: 1, minor: 9 }, Ver { major: 1, minor: 2 }];\n    v.sort();\n    println!(\"{:?}\", v[0]);\n    let mut f = vec![2.5, 1.0];\n    f.sort_by(|a, b| a.partial_cmp(b).unwrap());\n    println!(\"{:?}\", f);\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -3972,7 +3985,8 @@
         "rust-s1-trait-objects-d",
         "rust-s1-trait-objects-e",
         "rust-s1-trait-objects-f",
-        "rust-s1-trait-objects-g"
+        "rust-s1-trait-objects-g",
+        "rust-s1-trait-objects-h"
       ],
       "run": {
         "std": "rustc 1.97.1 (edition 2024)",
@@ -4033,6 +4047,26 @@
               }
             ],
             "compiler": "error[E0782]: expected a type, found a trait\n --> main.rs:5:16\n  |\n5 |     let s: Box<Shape> = Box::new(Sq(2.0));\n  |                ^^^^^\n  |\nhelp: you can add the `dyn` keyword if you want a trait object\n  |\n5 |     let s: Box<dyn Shape> = Box::new(Sq(2.0));\n  |                +++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0782`.\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "What a trait object promises: Send and 'static",
+          "text": "`Box<dyn Trait>` really means `Box<dyn Trait + 'static>`: the hidden type may not hold short-lived borrows (write `dyn Trait + 'a` to allow them). The auto traits are part of the type too: `Box<dyn Fn()>` is not `Send`, even if the closure inside is, because the type does not say so. A job queue that crosses threads therefore stores `Box<dyn FnOnce() + Send + 'static>`. Here the second spawn is rejected with E0277, \"`dyn Fn()` cannot be sent between threads safely\".",
+          "code": "use std::thread;\nfn main() {\n    let job: Box<dyn Fn() + Send> = Box::new(|| println!(\"hi\"));\n    let bad: Box<dyn Fn()> = Box::new(|| println!(\"no\"));\n    thread::spawn(move || job()).join().unwrap();\n    thread::spawn(move || bad()).join().unwrap();\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 6,
+                "col": 19,
+                "severity": "error",
+                "message": "`dyn Fn()` cannot be sent between threads safely",
+                "code": "E0277"
+              }
+            ],
+            "compiler": "error[E0277]: `dyn Fn()` cannot be sent between threads safely\n   --> main.rs:6:19\n    |\n  6 |     thread::spawn(move || bad()).join().unwrap();\n    |     ------------- ^^^^^^^^^^^^^ `dyn Fn()` cannot be sent between threads safely\n    |     |\n    |     required by a bound introduced by this call\n    |\n    = help: the trait `Send` is not implemented for `dyn Fn()`\n    = note: required for `std::ptr::Unique<dyn Fn()>` to implement `Send`\nnote: required because it appears within the type `Box<dyn Fn()>`\n   --> /rustc/library/alloc/src/boxed.rs:234:12\n    |\n234 | pub struct Box<\n    |            ^^^\nnote: required because it's used within this closure\n   --> main.rs:6:19\n    |\n  6 |     thread::spawn(move || bad()).join().unwrap();\n    |                   ^^^^^^^\nnote: required by a bound in `spawn`\n   --> /rustc/library/std/src/thread/functions.rs:128:8\n    |\n125 | pub fn spawn<F, T>(f: F) -> JoinHandle<T>\n    |        ----- required by a bound in this function\n...\n128 |     F: Send + 'static,\n    |        ^^^^ required by this bound in `spawn`\nhelp: use parentheses to call this trait object\n    |\n  6 |     thread::spawn((move || bad())()).join().unwrap();\n    |                   +             +++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0277`.\n"
           }
         },
         {
@@ -4275,7 +4309,7 @@
         {
           "kind": "explain",
           "title": "Fn, FnMut, FnOnce",
-          "text": "Every closure implements one or more of three traits, by what its body does with the captured values. `Fn` only reads them (callable any number of times, even through `&`), `FnMut` changes them (needs `&mut`), `FnOnce` moves something out (callable once). Every Fn is also an FnMut and FnOnce. A function that takes a closure asks for the weakest trait it needs: `F: FnOnce()` accepts the most closures, `F: Fn()` the fewest.",
+          "text": "Every closure implements one or more of three traits, by what its body does with the captured values. `Fn` only reads them (callable any number of times, even through `&`), `FnMut` changes them (needs `&mut`), `FnOnce` moves something out (callable once). Every Fn is also an FnMut and FnOnce. A function that takes a closure asks for the weakest trait it needs: `F: FnOnce()` accepts the most closures, `F: Fn()` the fewest. Every closure has its own unnamed type, so a generic `F: Fn()` is compiled once per closure; `Box<dyn Fn()>` stores different closures together.",
           "code": "fn twice<F: FnMut()>(mut f: F) {\n    f();\n    f();\n}\nfn once<F: FnOnce() -> String>(f: F) -> String { f() }\n\nfn main() {\n    let mut n = 0;\n    twice(|| n += 5);\n    let s = String::from(\"moved\");\n    println!(\"{n} {}\", once(move || s));\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -4419,7 +4453,7 @@
         {
           "kind": "explain",
           "title": "Adapters are lazy; consumers run them",
-          "text": "Adapters (`map`, `filter`, `take`, `skip`, `zip`...) take an iterator and return a new one. Consumers (`collect`, `sum`, `count`, `last`, `fold`, a for loop) pull items through the whole chain, one at a time. `collect()` builds a collection, and it must be told which (it can build a Vec, String, HashMap and more): write `let v: Vec<_> = ...collect();` or `collect::<Vec<_>>()`.",
+          "text": "Adapters (`map`, `filter`, `take`, `skip`, `zip`...) take an iterator and return a new one. Consumers (`collect`, `sum`, `count`, `last`, `fold`, a for loop) pull items through the whole chain, one at a time. `collect()` builds a collection, and it must be told which (it can build a Vec, String, HashMap and more; with no target rustc reports E0283, \"type annotations needed\"): write `let v: Vec<_> = ...collect();` or `collect::<Vec<_>>()`.",
           "code": "fn main() {\n    let nums = vec![1, 2, 3, 4];\n    let mut it = nums.iter();\n    println!(\"{:?} {:?}\", it.next(), it.next());\n    let doubled: Vec<i32> = nums.iter().map(|n| n * 2).collect();\n    let total: i32 = nums.iter().sum();\n    let evens = nums.iter().filter(|n| **n % 2 == 0).count();\n    println!(\"{doubled:?} {total} {evens}\");\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -4493,7 +4527,8 @@
         "rust-s1-iterator-patterns-d",
         "rust-s1-iterator-patterns-e",
         "rust-s1-iterator-patterns-f",
-        "rust-s1-iterator-patterns-g"
+        "rust-s1-iterator-patterns-g",
+        "rust-s1-iterator-patterns-h"
       ],
       "run": {
         "std": "rustc 1.97.1 (edition 2024)",
@@ -4625,7 +4660,8 @@
         "rust-s1-box-rc-d",
         "rust-s1-box-rc-e",
         "rust-s1-box-rc-f",
-        "rust-s1-box-rc-g"
+        "rust-s1-box-rc-g",
+        "rust-s1-box-rc-h"
       ],
       "run": {
         "std": "rustc 1.97.1 (edition 2024)",
@@ -4910,6 +4946,17 @@
         },
         {
           "kind": "explain",
+          "title": "let _x versus let _: when a guard is dropped",
+          "text": "A name that starts with an underscore is still a variable: `let _kept = G(\"kept\");` holds the value until the end of the scope. The bare pattern `_` is not a name at all: `let _ = G(\"now\");` binds nothing, so the value is dropped at once, on that line. Use `_name` when a guard (a lock, a timer, a file) must stay alive, and `_` only to throw a value away. `mem::ManuallyDrop<T>` wraps a value whose destructor then never runs unless you ask for it (like `forget`, but the value stays usable).",
+          "code": "struct G(&'static str);\nimpl Drop for G {\n    fn drop(&mut self) { println!(\"drop {}\", self.0); }\n}\n\nfn main() {\n    let _kept = G(\"kept\");\n    let _ = G(\"now\");\n    println!(\"end\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "drop now\nend\ndrop kept\n"
+          }
+        },
+        {
+          "kind": "explain",
           "title": "A Drop type cannot be taken apart",
           "text": "A struct with a Drop impl must be dropped whole, because `drop` might use any of its fields. So moving a field out, `let s = h.0;`, is rejected with E0509, \"cannot move out of type `Holder`, which implements the `Drop` trait\". Take it with `mem::take`, clone it, or borrow it.",
           "code": "struct Holder(String);\nimpl Drop for Holder {\n    fn drop(&mut self) {}\n}\n\nfn main() {\n    let h = Holder(String::from(\"x\"));\n    let s = h.0;\n    println!(\"{s}\");\n}",
@@ -5136,7 +5183,8 @@
         "rust-s1-testing-d",
         "rust-s1-testing-e",
         "rust-s1-testing-f",
-        "rust-s1-testing-g"
+        "rust-s1-testing-g",
+        "rust-s1-testing-h"
       ],
       "run": {
         "std": "rustc 1.97.1 (edition 2024)",
@@ -5250,7 +5298,8 @@
         "rust-s1-compiler-errors-d",
         "rust-s1-compiler-errors-e",
         "rust-s1-compiler-errors-f",
-        "rust-s1-compiler-errors-g"
+        "rust-s1-compiler-errors-g",
+        "rust-s1-compiler-errors-h"
       ],
       "run": {
         "std": "rustc 1.97.1 (edition 2024)",
@@ -5530,7 +5579,8 @@
         "rust-s1-sync-d",
         "rust-s1-sync-e",
         "rust-s1-sync-f",
-        "rust-s1-sync-g"
+        "rust-s1-sync-g",
+        "rust-s1-sync-h"
       ],
       "run": {
         "std": "rustc 1.97.1 (edition 2024)",
@@ -5571,6 +5621,17 @@
             "std": "rustc 1.97.1 (edition 2024)",
             "exit": 0,
             "stdout": "[\"a\", \"b\"]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "How long a lock guard lives",
+          "text": "A lock is held for as long as its guard exists, and a guard that is never named is a temporary: it lives to the end of the statement it is in. In `match m.lock().unwrap().pop() { ... }` that statement is the whole match, so every arm runs with the lock held, while `let last = m.lock().unwrap().pop();` lets go at the semicolon. The same rule applies to the head of `while let` and `if let`: the guard lives through the body. This is how a worker loop `while let Ok(job) = rx.lock().unwrap().recv() { job() }` runs its jobs one at a time. Take the value into a `let` first, or `drop(guard)`, before slow work.",
+          "code": "use std::sync::Mutex;\n\nfn main() {\n    let m = Mutex::new(vec![1, 2]);\n    match m.lock().unwrap().pop() {\n        Some(n) => println!(\"{n}: held {}\", m.try_lock().is_err()),\n        None => {}\n    }\n    let last = m.lock().unwrap().pop();\n    println!(\"{last:?}: held {}\", m.try_lock().is_err());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "2: held true\nSome(1): held false\n"
           }
         },
         {
@@ -5679,7 +5740,7 @@
         {
           "kind": "explain",
           "title": "Send and Sync: two marker traits",
-          "text": "`Send` means a value may be moved to another thread; `Sync` means a shared reference to it may be used from several threads (`T: Sync` is the same as `&T: Send`). They are auto traits: a type has them when all its fields do, and unsafe code can opt in or out. `thread::spawn` requires its closure to be `Send`, so a captured `Rc` (not Send) is rejected. You never write these traits; you read the error when a type lacks one.",
+          "text": "`Send` means a value may be moved to another thread; `Sync` means a shared reference to it may be used from several threads (`T: Sync` is the same as `&T: Send`). They are auto traits: a type has them when all its fields do, and unsafe code can opt in or out. `thread::spawn` requires its closure to be `Send`, so a captured `Rc` (not Send) is rejected. You rarely write these traits; you read the error when a type lacks one. They rule out data races, not logic races or deadlocks: two threads can still take locks in the wrong order.",
           "code": "fn is_send<T: Send>() {}\nfn is_sync<T: Sync>() {}\n\nfn main() {\n    is_send::<String>();\n    is_sync::<String>();\n    is_send::<std::cell::RefCell<i32>>();\n    is_sync::<std::sync::Mutex<i32>>();\n    is_send::<std::sync::Arc<std::sync::Mutex<i32>>>();\n    println!(\"all four hold\");\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -5850,7 +5911,7 @@
         {
           "kind": "explain",
           "title": "Runtimes, blocking, Send (reading)",
-          "text": "Reading material, as the course builds offline. Real programs use a runtime crate such as tokio or async-std: it provides an executor, timers, and async versions of files and sockets (std deliberately has none, so you can choose). Never call something that blocks the thread (a long computation, `std::thread::sleep`, a blocking read) inside async code: it freezes every other task on that thread. A future that is moved between threads by a multi-threaded runtime must be `Send`, so it cannot hold an `Rc` or a `MutexGuard` across an `.await`. Async closures (`async |x| ...`) are stable since Rust 1.85; `Pin` is the type that promises a future will not move in memory while polled."
+          "text": "Reading material, as the course builds offline. Real programs use a runtime crate such as tokio or async-std for the executor, timers and async files and sockets (std has none, so you can choose). Never block the thread inside async code (a long computation, `std::thread::sleep`, a blocking read): it freezes every other task on that thread. A future moved between threads must be `Send`, so it cannot hold an `Rc` or a `MutexGuard` across an `.await`. Dropping a future cancels it at its last `.await`. Async closures (`async |x| ...`) are stable since 1.85; `Pin` promises a future will not move while polled."
         },
         {
           "kind": "watch",
@@ -5922,7 +5983,8 @@
         "rust-s1-unsafe-ub-d",
         "rust-s1-unsafe-ub-e",
         "rust-s1-unsafe-ub-f",
-        "rust-s1-unsafe-ub-g"
+        "rust-s1-unsafe-ub-g",
+        "rust-s1-unsafe-ub-h"
       ],
       "run": {
         "std": "rustc 1.97.1 (edition 2024)",
@@ -5973,7 +6035,7 @@
         {
           "kind": "explain",
           "title": "Edition 2024: static mut references are denied",
-          "text": "A `static mut` is global state that anyone can change, so every access is unsafe. In edition 2024, making a reference to one is an error by default (the lint `static_mut_refs`, \"creating a shared reference to mutable static\"), because the reference might alias a write. `println!(\"{}\", N)` takes a reference. Copy the value out first (`let v = N;`), use `&raw const N`, or better: use an `AtomicU32`, or `Mutex` in a `static`, which need no unsafe at all. Edition 2024 also requires `unsafe extern \"C\" { }` blocks and `#[unsafe(no_mangle)]` for attributes that can cause UB.",
+          "text": "A `static mut` is global state that anyone can change, so every access is unsafe. In edition 2024, making a reference to one is an error by default (the lint `static_mut_refs`, \"creating a shared reference to mutable static\"), because the reference might alias a write. `println!(\"{}\", N)` takes a reference. Copy the value out first (`let v = N;`), use `&raw const N`, or better: use an `AtomicU32`, or `Mutex` in a `static`, which need no unsafe at all. Edition 2024 also wants `unsafe extern \"C\" { }`, `#[unsafe(no_mangle)]`, and an `unsafe { }` block even inside an `unsafe fn` (lint `unsafe_op_in_unsafe_fn`, a warning).",
           "code": "static mut N: u32 = 0;\n\nfn main() {\n    unsafe { N += 1; }\n    unsafe { println!(\"{}\", N); }\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -6229,7 +6291,7 @@
         {
           "kind": "explain",
           "title": "Zero-cost iterators and bounds checks",
-          "text": "Iterator chains compile to the same machine code as a hand-written loop (\"zero-cost abstractions\"), usually faster: `iter().sum()` has no index, so no bounds check per item, and the compiler can vectorise it. Indexing `v[i]` checks `i < len` each time (cheap, but it can block optimisations). Small functions are inlined automatically; `#[inline]` is a hint for cross-crate calls. Prefer the iterator form, check with a benchmark before replacing it.",
+          "text": "Iterator chains compile to the same machine code as a hand-written loop (\"zero-cost abstractions\"): `iter().sum()` has no index, so there is never a bounds check per item, and the compiler can vectorise it. Indexing `v[i]` checks `i < len` each time; the optimiser often removes the check, but a check it keeps can block other optimisations. Small functions are inlined automatically; `#[inline]` is a hint for cross-crate calls. Prefer the iterator form, check with a benchmark before replacing it.",
           "code": "fn main() {\n    let v: Vec<u64> = (1..=1000).collect();\n    let mut by_index = 0;\n    for i in 0..v.len() {\n        by_index += v[i];\n    }\n    let by_iter: u64 = v.iter().sum();\n    println!(\"{} {}\", by_index, by_iter == by_index);\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -6408,7 +6470,6 @@
       "prompt": "rustc rejects this program. Which one line should change so that it shows Start, Middle and End on separate lines?\n```rust\nfn main() {\n    println!(\"Start\");\n    println!(\"Middle\")\n    println!(\"End\");\n}\n```",
       "answerKey": {
         "lines": [
-          2,
           3,
           4
         ]
@@ -6797,8 +6858,7 @@
       "prompt": "rustc rejects this program (E0308). Which one line should change so it shows how many letters the city has?\n```rust\nfn main() {\n    let city: String = \"Oslo\";\n    println!(\"{city} has {} letters\", city.len());\n}\n```",
       "answerKey": {
         "lines": [
-          2,
-          3
+          2
         ]
       },
       "hints": [
@@ -6941,7 +7001,6 @@
       "prompt": "rustc rejects this program (E0308). Which one line should change so that it shows five?\n```rust\nfn main() {\n    let n = 5;\n    if n = 5 {\n        println!(\"five\");\n    }\n}\n```",
       "answerKey": {
         "lines": [
-          2,
           3
         ]
       },
@@ -7085,8 +7144,7 @@
       "prompt": "This program should add up the numbers from 1 to 5 (15) but shows another total. Which one line should change?\n```rust\nfn main() {\n    let mut sum = 0;\n    for n in 1..5 {\n        sum += n;\n    }\n    println!(\"1 to 5 add up to {sum}\");\n}\n```",
       "answerKey": {
         "lines": [
-          3,
-          4
+          3
         ]
       },
       "hints": [
@@ -7217,8 +7275,7 @@
       "prompt": "rustc rejects this program (E0308). Which one line should change so that it shows 6?\n```rust\nfn step(n: i32) -> i32 {\n    n + 5;\n}\n\nfn main() {\n    println!(\"{}\", step(1));\n}\n```",
       "answerKey": {
         "lines": [
-          2,
-          3
+          2
         ]
       },
       "hints": [
@@ -7519,7 +7576,6 @@
       "prompt": "When the person types 5 this program panics when it parses. Which one line should change so that it shows 6?\n```rust\nuse std::io;\n\nfn main() {\n    let mut line = String::new();\n    io::stdin().read_line(&mut line).unwrap();\n    let n: i32 = line.parse().unwrap();\n    println!(\"{}\", n + 1);\n}\n```",
       "answerKey": {
         "lines": [
-          5,
           6
         ]
       },
@@ -7782,8 +7838,7 @@
       "answerKey": {
         "lines": [
           1,
-          9,
-          10
+          9
         ]
       },
       "hints": [
@@ -7928,10 +7983,7 @@
       "prompt": "rustc rejects this program (E0596). Which one line should change so that it shows 2?\n```rust\nfn add_item(list: &Vec<String>) {\n    list.push(String::from(\"x\"));\n}\n\nfn main() {\n    let mut items = Vec::new();\n    add_item(&mut items);\n    add_item(&mut items);\n    println!(\"{}\", items.len());\n}\n```",
       "answerKey": {
         "lines": [
-          1,
-          2,
-          7,
-          8
+          1
         ]
       },
       "hints": [
@@ -8086,7 +8138,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "rustc rejects this program (E0502). Which one line should change so that it shows hello? (Hint: take a copy of the text instead of a view.)\n```rust\nfn main() {\n    let mut s = String::from(\"hello world\");\n    let w = &s[0..5];\n    s.clear();\n    println!(\"{w}\");\n}\n```",
+      "prompt": "rustc rejects this program (E0502). Which one line should change so that it shows hello?\n```rust\nfn main() {\n    let mut s = String::from(\"hello world\");\n    let w = &s[0..5];\n    s.clear();\n    println!(\"{w}\");\n}\n```",
       "answerKey": {
         "lines": [
           3,
@@ -8262,8 +8314,7 @@
       "prompt": "rustc rejects this function (E0106). Which one line should change so that the program shows ab?\n```rust\nfn pick(a: &str, b: &str) -> &str {\n    if a.len() > b.len() { a } else { b }\n}\n\nfn main() {\n    println!(\"{}\", pick(\"ab\", \"c\"));\n}\n```",
       "answerKey": {
         "lines": [
-          1,
-          2
+          1
         ]
       },
       "hints": [
@@ -8406,8 +8457,7 @@
       "prompt": "rustc rejects this program (E0716). Which one line should change so that it shows hello Ada?\n```rust\nfn main() {\n    let owner = String::from(\"Ada\").as_str();\n    println!(\"hello {owner}\");\n}\n```",
       "answerKey": {
         "lines": [
-          2,
-          3
+          2
         ]
       },
       "hints": [
@@ -8566,8 +8616,7 @@
       "prompt": "rustc rejects this program (E0596). Which one line should change so that it shows 15?\n```rust\nstruct Account {\n    balance: i32,\n}\n\nimpl Account {\n    fn deposit(&mut self, n: i32) {\n        self.balance += n;\n    }\n}\n\nfn main() {\n    let acct = Account { balance: 10 };\n    acct.deposit(5);\n    println!(\"{}\", acct.balance);\n}\n```",
       "answerKey": {
         "lines": [
-          12,
-          13
+          12
         ]
       },
       "hints": [
@@ -8748,7 +8797,7 @@
       ],
       "stage": 1,
       "type": "multi_select",
-      "prompt": "With `let c = Cmd::Go(5);` which of these conditions are true? (Each is printed with {}.)",
+      "prompt": "With `enum Cmd { Go(u32), Stop }` and `let c = Cmd::Go(5);` which of these conditions are true? (Each is printed with {}.)",
       "choices": [
         "matches!(c, Cmd::Go(_))",
         "matches!(c, Cmd::Go(n) if n > 9)",
@@ -9199,6 +9248,22 @@
       "difficulty": 3
     },
     {
+      "id": "rust-s1-error-design-h",
+      "conceptIds": [
+        "rust-error-design"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "source() points one layer down; the loop follows it until there is none. What does this program show?\n```rust\nuse std::{error::Error, fmt};\n\n#[derive(Debug)]\nstruct Layer(u32, Option<Box<Layer>>);\nimpl fmt::Display for Layer {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { write!(f, \"layer {}\", self.0) }\n}\nimpl Error for Layer {\n    fn source(&self) -> Option<&(dyn Error + 'static)> { self.1.as_deref().map(|l| l as _) }\n}\nfn main() {\n    let e = Layer(1, Some(Box::new(Layer(2, Some(Box::new(Layer(3, None)))))));\n    let mut names = vec![];\n    let mut cur: Option<&dyn Error> = Some(&e);\n    while let Some(err) = cur { names.push(err.to_string()); cur = err.source(); }\n    println!(\"{}\", names.join(\" <- \"));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The loop starts at the outermost layer and moves inwards.",
+        "join puts the separator between the three texts only."
+      ],
+      "difficulty": 4,
+      "expectedOutput": "layer 1 <- layer 2 <- layer 3\n"
+    },
+    {
       "id": "rust-s1-patterns-a",
       "conceptIds": [
         "rust-patterns"
@@ -9426,8 +9491,7 @@
       "prompt": "rustc rejects this program (E0502). Which one line should change so that it shows 1 and then the length 4?\n```rust\nfn main() {\n    let mut v = vec![1, 2, 3];\n    let first = &v[0];\n    v.push(4);\n    println!(\"{first} {}\", v.len());\n}\n```",
       "answerKey": {
         "lines": [
-          3,
-          4
+          3
         ]
       },
       "hints": [
@@ -9616,7 +9680,7 @@
         "\"Hello\".to_uppercase()",
         "\"hello\".to_lowercase()",
         "\"hello\".trim()",
-        "\"hello\".to_ascii_uppercase()"
+        "\"hello\".to_uppercase().trim()"
       ],
       "answerKey": {
         "correct": [
@@ -9971,7 +10035,7 @@
         "match": "text"
       },
       "hints": [
-        "The message says the trait bound Card: Ord is not satisfied.",
+        "The message says the trait bound Ticket: Ord is not satisfied.",
         "It is the same code as for f64."
       ],
       "difficulty": 2
@@ -10059,6 +10123,27 @@
         "Floats, and anything made of floats, are not."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "rust-s1-std-traits-h",
+      "conceptIds": [
+        "rust-std-traits"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank in the derive list so that Id can be a key of the HashMap.\n```rust\nuse std::collections::HashMap;\n\n#[derive(PartialEq, Eq, ___)]\nstruct Id(u32);\n\nfn main() {\n    let mut m = HashMap::new();\n    m.insert(Id(1), \"a\");\n    println!(\"{}\", m.len());\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "Hash"
+          ]
+        ]
+      },
+      "hints": [
+        "A key must be hashed and compared; two of the three are already derived.",
+        "Without it, the error says the trait bound `Id: ...` is not satisfied."
+      ],
+      "difficulty": 4
     },
     {
       "id": "rust-s1-trait-objects-a",
@@ -10201,6 +10286,34 @@
         "where Self: Sized opts a method out of the vtable."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "rust-s1-trait-objects-h",
+      "conceptIds": [
+        "rust-trait-objects"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Each program boxes a closure as `f` and then runs `thread::spawn(move || f()).join().unwrap();`. Which of these boxes can cross into the thread?",
+      "choices": [
+        "Box<dyn Fn() + Send>",
+        "Box<dyn Fn()>",
+        "Box<dyn FnOnce() + Send + 'static>",
+        "Box<dyn Fn() + Send> built from a closure that captures an Rc",
+        "Box<dyn Fn() + Send + Sync>"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "The type of the box must itself say Send; the closure inside is not looked at.",
+        "A closure that captures an Rc is not Send, whatever the box says."
+      ],
+      "difficulty": 4
     },
     {
       "id": "rust-s1-assoc-types-a",
@@ -10763,6 +10876,22 @@
       "expectedOutput": "[2, 6]\n"
     },
     {
+      "id": "rust-s1-iterator-patterns-h",
+      "conceptIds": [
+        "rust-iterator-patterns"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Adapters stop where their rule says. What does this program show?\n```rust\nfn main() {\n    let v = vec![3, 8, 1, 9, 4, 7];\n    let a: Vec<i32> = v.iter().skip(1).step_by(2).copied().collect();\n    let b = v.iter().rev().take_while(|&&x| x > 3).count();\n    let c = v.iter().fold(0, |acc, &x| if x > acc { x } else { acc });\n    let d = v.chunks(4).map(|c| c.len()).collect::<Vec<_>>();\n    println!(\"{a:?} {b} {c} {d:?}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "skip(1) drops the 3, then step_by(2) keeps every second item of the rest.",
+        "take_while stops at the first item that fails, here 1, and chunks(4) leaves a short last chunk."
+      ],
+      "difficulty": 4,
+      "expectedOutput": "[8, 9, 7] 3 9 [4, 2]\n"
+    },
+    {
       "id": "rust-s1-box-rc-a",
       "conceptIds": [
         "rust-box-rc"
@@ -10905,6 +11034,22 @@
       "difficulty": 3
     },
     {
+      "id": "rust-s1-box-rc-h",
+      "conceptIds": [
+        "rust-box-rc"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two nodes hold an Rc to each other. What does this program show? (Node prints dropped when it is dropped.)\n```rust\nuse std::cell::RefCell;\nuse std::rc::Rc;\n\nstruct Node {\n    next: RefCell<Option<Rc<Node>>>,\n}\nimpl Drop for Node {\n    fn drop(&mut self) { println!(\"dropped\"); }\n}\n\nfn main() {\n    let a = Rc::new(Node { next: RefCell::new(None) });\n    let b = Rc::new(Node { next: RefCell::new(Some(Rc::clone(&a))) });\n    *a.next.borrow_mut() = Some(Rc::clone(&b));\n    println!(\"{} {}\", Rc::strong_count(&a), Rc::strong_count(&b));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Each node is owned by its own variable and by the other node.",
+        "When main ends each count falls by one, and a value is dropped only when its count reaches zero."
+      ],
+      "difficulty": 4,
+      "expectedOutput": "2 2\n"
+    },
+    {
       "id": "rust-s1-interior-mutability-a",
       "conceptIds": [
         "rust-interior-mutability"
@@ -10927,7 +11072,7 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "What happens when this program runs? (cell is a RefCell holding a vector.)\n```rust\nuse std::cell::RefCell;\nfn main() {\n    let c = RefCell::new(vec![1]);\n    let first = c.borrow();\n    println!(\"start {}\", first.len());\n    c.borrow_mut().push(2);\n    println!(\"end\");\n}\n```",
+      "prompt": "What happens when this program runs? (c is a RefCell holding a vector.)\n```rust\nuse std::cell::RefCell;\nfn main() {\n    let c = RefCell::new(vec![1]);\n    let first = c.borrow();\n    println!(\"start {}\", first.len());\n    c.borrow_mut().push(2);\n    println!(\"end\");\n}\n```",
       "choices": [
         "It shows start 1 and end",
         "rustc rejects line 5",
@@ -11485,6 +11630,26 @@
       "difficulty": 3
     },
     {
+      "id": "rust-s1-testing-h",
+      "conceptIds": [
+        "rust-testing"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "assert_eq! shows both sides when they differ. rustc rejects this program because Point has no way to be shown. Which error code does it report? (Answer like E0000.)\n```rust\n#[derive(PartialEq)]\nstruct Point {\n    x: i32,\n}\n\nfn main() {\n    assert_eq!(Point { x: 1 }, Point { x: 1 });\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0277"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "assert_eq! needs PartialEq to compare and Debug to print the two values.",
+        "The message says `Point` doesn't implement `Debug`."
+      ],
+      "difficulty": 3
+    },
+    {
       "id": "rust-s1-compiler-errors-a",
       "conceptIds": [
         "rust-compiler-errors"
@@ -11627,6 +11792,29 @@
       "hints": [
         "An unused variable warns unless it is silenced.",
         "An expectation that does not fire is a warning of its own."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-compiler-errors-h",
+      "conceptIds": [
+        "rust-compiler-errors"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc reports E0502 for this program. Its labels say: line 4 `immutable borrow occurs here`, line 5 `mutable borrow occurs here`, line 6 `immutable borrow later used here`. Which change fixes it without cloning?\n```rust\nfn main() {\n    let mut v = vec![1, 2, 3];\n    let total = v.len();\n    let first = &v[0];\n    v.push(4);\n    println!(\"{first} {total}\");\n}\n```",
+      "choices": [
+        "Move line 6 above line 5, so the borrow ends before the push",
+        "Write `let mut first = &v[0];` on line 4",
+        "Write `let first = &mut v[0];` on line 4",
+        "Replace the push on line 5 with `v.clear();`"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "The last label shows where the borrow is still needed.",
+        "A borrow ends at its last use: make that use come earlier."
       ],
       "difficulty": 3
     },
@@ -11914,6 +12102,22 @@
         "iter().count() counts the messages, not their sum."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "rust-s1-sync-h",
+      "conceptIds": [
+        "rust-sync"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A lock guard lives as long as its statement, or the body of an if let. What does this program show?\n```rust\nuse std::sync::Mutex;\n\nfn main() {\n    let m = Mutex::new(vec![1, 2, 3]);\n    let a = m.lock().unwrap().len();\n    println!(\"{a} {}\", m.try_lock().is_err());\n    if let Some(n) = m.lock().unwrap().pop() {\n        println!(\"{n} {}\", m.try_lock().is_err());\n    }\n    println!(\"{}\", m.try_lock().is_err());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "try_lock().is_err() is true while some guard is still alive.",
+        "The guard in the head of the if let lives through the body, not beyond it."
+      ],
+      "difficulty": 4,
+      "expectedOutput": "3 false\n3 true\nfalse\n"
     },
     {
       "id": "rust-s1-send-sync-a",
@@ -12342,9 +12546,38 @@
       },
       "hints": [
         "The borrow checker still runs inside unsafe blocks.",
-        "The list has five entries; one of the choices is not on it."
+        "The list has five entries; one of them, union fields, is not offered here, and two of the choices are not on it."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "rust-s1-unsafe-ub-h",
+      "conceptIds": [
+        "rust-unsafe-ub"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these are undefined behaviour if the code is executed? (The Rust Reference, \"Behavior considered undefined\".)",
+      "choices": [
+        "Turning the byte 2 into a bool with transmute",
+        "Reading element 10 of a three-item Vec with v[10]",
+        "Adding 1 to u8::MAX in a debug build",
+        "Reading through a raw pointer to a local whose scope has ended",
+        "Two threads writing the same non-atomic static mut with no synchronisation",
+        "Calling i32::MAX.wrapping_add(1)"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "A panic is defined behaviour: the program stops in a way the language describes.",
+        "Invalid values, dangling pointers and data races are on the Reference list."
+      ],
+      "difficulty": 4
     },
     {
       "id": "rust-s1-macros-a",
@@ -13934,7 +14167,7 @@
       ],
       "stage": 3,
       "type": "click_line",
-      "prompt": "On churn.script the cache has room for two entries, yet the recorded run ends with four. Only the first insertion of a new key evicts anything, and every later one finds nothing to evict. Click the line that leaves the chain without a back end after an entry has been unlinked from it.",
+      "prompt": "On churn.script the cache has room for two entries, yet the recorded run ends with four. Only the first insertion of a new key evicts anything, and every later one finds nothing to evict. Click the line whose mistake lets the cache grow past its capacity.",
       "codeRef": {
         "repoId": "rust-s3-lru",
         "file": "churn.script"
@@ -14863,7 +15096,7 @@
         "Read each recorded run next to the format rules in the README and check every value and every message against them.",
         "Follow one line of the file through the functions that cut it up, and write what each function hands to the next.",
         "Find every place a `?` can return early, and name the error type that comes out of it.",
-        "Ask what each check in the code compares: one key against one section, or one key against the whole file."
+        "For every check that rejects something, write down the exact condition and the set of inputs it applies to, and compare it with the README."
       ]
     },
     "rust-s2-rpn": {
@@ -14905,7 +15138,7 @@
         "rust-collections"
       ],
       "lookFor": [
-        "Compare what the README promises for ids with the ids in todo.txt and with the id a new item gets.",
+        "Compare what the README promises about each field of an item with todo.txt and with what each command writes back.",
         "Run each command by hand against the recorded input and compare the printed text with what you typed.",
         "Read the slice patterns of the argument parser as a table: which argument lists reach which command.",
         "Notice what the tests cover and what none of them touch."
@@ -14930,8 +15163,8 @@
       "lookFor": [
         "Follow one token of the input, such as `\"Don't,\"`, through every function it passes and write the key it is counted under.",
         "Compare each recorded run with what the README promises for that flag, row by row.",
-        "Ask what each string method does to letters outside A to Z, and what a unit test would have to contain to notice.",
-        "Read the comparison operators in the row selection against the sentence that describes them."
+        "For each standard-library method that is applied to the input text, read what its documentation promises and think of an input the unit tests never use.",
+        "Check every boundary in the program (a count, a limit, a threshold) against the sentence in the README that states it."
       ]
     },
     "rust-s3-calc": {
@@ -15057,7 +15290,7 @@
       ],
       "lookFor": [
         "Compare each balance and each message in the recorded run with the rules of the README, one script line at a time.",
-        "For every command, name the account whose balance its check reads and the account whose balance its events change.",
+        "For every command, list what its check reads and what its events change, and compare both with the README rule for that command.",
         "Find the single place where balances change, and check that every other function only reads them.",
         "Track how a failure in a small function reaches the printed line: which `?` converts it, and into which type."
       ]
@@ -15110,7 +15343,7 @@
       "lookFor": [
         "Draw the chain and the map after each command of one script, and compare your drawing with the recorded output line by line.",
         "Check every rule of the README against the one function that is responsible for it, and note what the tests do not exercise.",
-        "List the places where a link, an index or a pointer to an end of the chain is updated, and ask whether each of them also updates the other end.",
+        "For each function that changes the chain, list every field it writes and check the result against the picture you drew.",
         "Notice which methods take `&self` and which `&mut self`, and what the returned references say about how long the cache is borrowed."
       ]
     },
@@ -15164,7 +15397,7 @@
         "Compare the recorded HTML of `sample.md` with the README, rule by rule, and with what a browser would need to show the text correctly.",
         "For each check on a line of the input, ask which lines pass it that the README says should not.",
         "Follow one slice of the input from the parser to the output and say which functions borrow it and which copy it.",
-        "Look at the characters the escaper replaces and at the condition that decides whether to replace anything at all."
+        "For each function that decides whether a line or a piece of text is special, write down the exact condition and compare it with the README rule."
       ]
     },
     "rust-s3-workers": {
@@ -15224,7 +15457,7 @@
         "Compare each recorded run with the rules of the README, and note which output could differ from one run to the next and what makes it stable.",
         "For every `lock()`, find out how long the guard lives: where it is created, what is done while it is held, and where it is dropped.",
         "For every channel, list who holds a sender, who holds the receiver, and what ends the loop that reads from it.",
-        "Check each statistic against its definition in the README for an even and for an odd number of values."
+        "Check each statistic against its definition in the README with a small example that you work out by hand."
       ]
     }
   }

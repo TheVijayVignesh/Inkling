@@ -4,6 +4,7 @@ import { traitsSnippet, genericsSnippet, stdSnippet } from '../steps/ch3a.mjs';
 
 const main = (...lines) => L('fn main() {', ...lines.map((l) => '    ' + l), '}');
 const q = (text, code) => `${text}\n${F(code)}`;
+const hashKey = L('use std::collections::HashMap;', '', '#[derive(PartialEq, Eq)]', 'struct Id(u32);', '', 'fn main() {', '    let mut m = HashMap::new();', '    m.insert(Id(1), "a");', '    println!("{}", m.len());', '}');
 
 // traits
 const SP = ['trait Speak {', '    fn speak(&self) -> String;', '}', 'struct Dog;', 'impl Speak for Dog {', '    fn speak(&self) -> String { "Woof".to_string() }', '}'];
@@ -170,7 +171,7 @@ export default [
         q('rustc rejects this program because Ticket has no ordering. Which error code does it report? (Answer like E0000.)', stNoOrd),
         ['E0277'],
         'text',
-        ['The message says the trait bound Card: Ord is not satisfied.', 'It is the same code as for f64.'],
+        ['The message says the trait bound Ticket: Ord is not satisfied.', 'It is the same code as for f64.'],
         { checks: [rejects(stNoOrd, 'E0277', 5)] },
       ),
       po('d', 2, 'From and Into convert, TryFrom may fail. What does this program show?', L('struct Meters(u32);', 'impl From<u32> for Meters {', '    fn from(n: u32) -> Meters { Meters(n * 1000) }', '}', 'fn main() {', '    let a = Meters::from(2);', '    let b: Meters = 3.into();', '    let small = u8::try_from(300_i32);', '    println!("{} {} {}", a.0, b.0, small.is_err());', '}'), ['into is the same conversion read the other way.', '300 does not fit in a u8.']),
@@ -200,6 +201,15 @@ export default [
             rejects(sortProg('Some(2.5), None'), 'E0277', 3),
           ],
         },
+      ),
+      fb(
+        'h',
+        4,
+        'Fill the blank in the derive list so that Id can be a key of the HashMap.',
+        hashKey.replace('#[derive(PartialEq, Eq)]', '#[derive(PartialEq, Eq, ___)]'),
+        [['Hash']],
+        '1',
+        ['A key must be hashed and compared; two of the three are already derived.', 'Without it, the error says the trait bound `Id: ...` is not satisfied.'],
       ),
     ],
   },

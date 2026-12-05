@@ -32,8 +32,8 @@ export default {
     lookFor: [
       'Follow one token of the input, such as `"Don\'t,"`, through every function it passes and write the key it is counted under.',
       'Compare each recorded run with what the README promises for that flag, row by row.',
-      'Ask what each string method does to letters outside A to Z, and what a unit test would have to contain to notice.',
-      'Read the comparison operators in the row selection against the sentence that describes them.',
+      'For each standard-library method that is applied to the input text, read what its documentation promises and think of an input the unit tests never use.',
+      'Check every boundary in the program (a count, a limit, a threshold) against the sentence in the README that states it.',
     ],
   },
   questions: [

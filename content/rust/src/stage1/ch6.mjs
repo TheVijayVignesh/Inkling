@@ -5,6 +5,9 @@ import { modulesSnippet, testingSnippet, errorsSnippet } from '../steps/ch6.mjs'
 
 const main = (...lines) => L('fn main() {', ...lines.map((l) => '    ' + l), '}');
 const q = (text, code) => `${text}\n${F(code)}`;
+const assertNoDebug = L('#[derive(PartialEq)]', 'struct Point {', '    x: i32,', '}', '', 'fn main() {', '    assert_eq!(Point { x: 1 }, Point { x: 1 });', '}');
+const labelsProg = L('fn main() {', '    let mut v = vec![1, 2, 3];', '    let total = v.len();', '    let first = &v[0];', '    v.push(4);', '    println!("{first} {total}");', '}');
+const labelsFix = L('fn main() {', '    let mut v = vec![1, 2, 3];', '    let total = v.len();', '    let first = &v[0];', '    println!("{first} {total}");', '    v.push(4);', '}');
 
 // modules
 const SH = ['mod shapes {', '    pub struct Circle { pub r: f64, id: u32 }', '    impl Circle {', '        pub fn new(r: f64) -> Circle { Circle { r, id: 7 } }', '    }', '    pub mod util {', '        pub fn double(x: f64) -> f64 { super::helper(x) * 2.0 }', '    }', '    fn helper(x: f64) -> f64 { x }', '}'];
@@ -152,6 +155,15 @@ export default [
           ],
         },
       ),
+      sa(
+        'h',
+        3,
+        q('assert_eq! shows both sides when they differ. rustc rejects this program because Point has no way to be shown. Which error code does it report? (Answer like E0000.)', assertNoDebug),
+        ['E0277'],
+        'text',
+        ['assert_eq! needs PartialEq to compare and Debug to print the two values.', 'The message says `Point` doesn\'t implement `Debug`.'],
+        { checks: [rejects(assertNoDebug, 'E0277')] },
+      ),
     ],
   },
 
@@ -212,6 +224,22 @@ export default [
             { code: lintProg(['#[allow(unused_variables)]', 'let x = 1;']), output: 'ok' },
             { code: lintProg(['#[expect(unused_variables)]', 'let x = 1;']), output: 'ok' },
             { code: lintProg(['#[expect(unused_variables)]', 'let x = 1;', 'println!("{x}");']), output: '1\nok', warnings: ['unfulfilled_lint_expectations'] },
+          ],
+        },
+      ),
+      mcq(
+        'h',
+        3,
+        q('rustc reports E0502 for this program. Its labels say: line 4 `immutable borrow occurs here`, line 5 `mutable borrow occurs here`, line 6 `immutable borrow later used here`. Which change fixes it without cloning?', labelsProg),
+        ['Move line 6 above line 5, so the borrow ends before the push', 'Write `let mut first = &v[0];` on line 4', 'Write `let first = &mut v[0];` on line 4', 'Replace the push on line 5 with `v.clear();`'],
+        0,
+        ['The last label shows where the borrow is still needed.', 'A borrow ends at its last use: make that use come earlier.'],
+        {
+          checks: [
+            { code: labelsFix, output: '1 3' },
+            rejects(labelsProg.replace('    let first = &v[0];', '    let mut first = &v[0];'), 'E0502'),
+            rejects(labelsProg.replace('    let first = &v[0];', '    let first = &mut v[0];'), 'E0499'),
+            rejects(labelsProg.replace('v.push(4);', 'v.clear();'), 'E0502'),
           ],
         },
       ),

@@ -48,7 +48,7 @@ export default {
       'Compare each recorded run with the rules of the README, and note which output could differ from one run to the next and what makes it stable.',
       'For every `lock()`, find out how long the guard lives: where it is created, what is done while it is held, and where it is dropped.',
       'For every channel, list who holds a sender, who holds the receiver, and what ends the loop that reads from it.',
-      'Check each statistic against its definition in the README for an even and for an odd number of values.',
+      'Check each statistic against its definition in the README with a small example that you work out by hand.',
     ],
   },
   questions: [

@@ -3,6 +3,7 @@ import { L, F, po, mcq, multi, sa, fb, fix, rejects } from '../lib.mjs';
 import { objectsSnippet, assocSnippet } from '../steps/ch3b.mjs';
 
 const q = (text, code) => `${text}\n${F(code)}`;
+const spawnBox = (ty, expr, pre) => L('use std::thread;', 'fn main() {', ...(pre ? ['    ' + pre] : []), `    let f: ${ty} = ${expr};`, '    thread::spawn(move || f()).join().unwrap();', '}');
 
 // trait objects
 const dynProg = (traitDef) => L('#![allow(dead_code)]', traitDef, 'fn f(_x: &dyn T) {}', 'fn main() {', '    println!("ok");', '}');
@@ -69,6 +70,23 @@ export default [
             rejects(dynProg('trait T { fn a<U>(&self, u: U); }'), 'E0038', 3),
             { code: dynProg('trait T { fn a(&self); fn b() where Self: Sized; }'), output: 'ok' },
             rejects(dynProg('trait T { fn a(&self, other: &Self); }'), 'E0038', 3),
+          ],
+        },
+      ),
+      multi(
+        'h',
+        4,
+        'Each program boxes a closure as `f` and then runs `thread::spawn(move || f()).join().unwrap();`. Which of these boxes can cross into the thread?',
+        ['Box<dyn Fn() + Send>', 'Box<dyn Fn()>', "Box<dyn FnOnce() + Send + 'static>", 'Box<dyn Fn() + Send> built from a closure that captures an Rc', 'Box<dyn Fn() + Send + Sync>'],
+        [0, 2, 4],
+        ['The type of the box must itself say Send; the closure inside is not looked at.', 'A closure that captures an Rc is not Send, whatever the box says.'],
+        {
+          checks: [
+            { code: spawnBox('Box<dyn Fn() + Send>', 'Box::new(|| println!("a"))'), output: 'a' },
+            rejects(spawnBox('Box<dyn Fn()>', 'Box::new(|| println!("a"))'), 'E0277'),
+            { code: spawnBox("Box<dyn FnOnce() + Send + 'static>", 'Box::new(|| println!("a"))'), output: 'a' },
+            rejects(spawnBox('Box<dyn Fn() + Send>', 'Box::new(move || println!("{r}"))', 'let r = std::rc::Rc::new(1);'), 'E0277'),
+            { code: spawnBox('Box<dyn Fn() + Send + Sync>', 'Box::new(|| println!("a"))'), output: 'a' },
           ],
         },
       ),

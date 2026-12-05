@@ -141,6 +141,12 @@ export default {
       'invalid digit found in string',
     ),
     explain(
+      'source(): the chain of causes',
+      'An error can say what caused it. `Error::source()` returns the underlying error (`None` by default), so a failure becomes a chain: "cannot save" because "disk full" because "write failed". A top-level handler walks the chain to show every cause, as the loop below does. By convention an error\'s own Display describes only its own layer and does not repeat the text of its source; `thiserror` (`#[source]`, `#[from]`) and `anyhow` fill `source()` in for you, and `Box<dyn Error>` keeps the chain intact.',
+      L('use std::{error::Error, fmt};', '', '#[derive(Debug)]', 'struct Layer(u32, Option<Box<Layer>>);', 'impl fmt::Display for Layer {', '    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { write!(f, "layer {}", self.0) }', '}', 'impl Error for Layer {', "    fn source(&self) -> Option<&(dyn Error + 'static)> { self.1.as_deref().map(|l| l as _) }", '}', 'fn main() {', '    let e = Layer(1, Some(Box::new(Layer(2, None))));', '    let mut cur: Option<&dyn Error> = Some(&e);', '    while let Some(err) = cur { println!("{err}"); cur = err.source(); }', '}'),
+      'layer 1\nlayer 2',
+    ),
+    explain(
       'Return an error, or panic?',
       'Return an `Err` for anything that can fail in normal use: bad input, a missing file, a network problem. The caller decides what to do. Panic (or `unwrap`/`expect`) only when a failure means a bug in your own code, such as a broken invariant, or in tests and quick examples. Library code should almost never panic on input it was given. In real projects the crates `thiserror` (derive the Display, Error and From impls from attributes) and `anyhow` (one catch-all error type with context messages) save the boilerplate: they are reading material here, as the course builds with the standard library only.',
     ),

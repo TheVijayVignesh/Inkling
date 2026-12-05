@@ -82,7 +82,7 @@ export default {
     ),
     explain(
       'Fn, FnMut, FnOnce',
-      'Every closure implements one or more of three traits, by what its body does with the captured values. `Fn` only reads them (callable any number of times, even through `&`), `FnMut` changes them (needs `&mut`), `FnOnce` moves something out (callable once). Every Fn is also an FnMut and FnOnce. A function that takes a closure asks for the weakest trait it needs: `F: FnOnce()` accepts the most closures, `F: Fn()` the fewest.',
+      'Every closure implements one or more of three traits, by what its body does with the captured values. `Fn` only reads them (callable any number of times, even through `&`), `FnMut` changes them (needs `&mut`), `FnOnce` moves something out (callable once). Every Fn is also an FnMut and FnOnce. A function that takes a closure asks for the weakest trait it needs: `F: FnOnce()` accepts the most closures, `F: Fn()` the fewest. Every closure has its own unnamed type, so a generic `F: Fn()` is compiled once per closure; `Box<dyn Fn()>` stores different closures together.',
       L('fn twice<F: FnMut()>(mut f: F) {', '    f();', '    f();', '}', 'fn once<F: FnOnce() -> String>(f: F) -> String { f() }', '', 'fn main() {', '    let mut n = 0;', '    twice(|| n += 5);', '    let s = String::from("moved");', '    println!("{n} {}", once(move || s));', '}'),
       '10 moved',
     ),
@@ -134,7 +134,7 @@ export default {
     ),
     explain(
       'Adapters are lazy; consumers run them',
-      'Adapters (`map`, `filter`, `take`, `skip`, `zip`...) take an iterator and return a new one. Consumers (`collect`, `sum`, `count`, `last`, `fold`, a for loop) pull items through the whole chain, one at a time. `collect()` builds a collection, and it must be told which (it can build a Vec, String, HashMap and more): write `let v: Vec<_> = ...collect();` or `collect::<Vec<_>>()`.',
+      'Adapters (`map`, `filter`, `take`, `skip`, `zip`...) take an iterator and return a new one. Consumers (`collect`, `sum`, `count`, `last`, `fold`, a for loop) pull items through the whole chain, one at a time. `collect()` builds a collection, and it must be told which (it can build a Vec, String, HashMap and more; with no target rustc reports E0283, "type annotations needed"): write `let v: Vec<_> = ...collect();` or `collect::<Vec<_>>()`.',
       iteratorsSnippet,
       'Some(1) Some(2)\n[2, 4, 6, 8] 10 2',
     ),

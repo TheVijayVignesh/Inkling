@@ -64,7 +64,7 @@ export default [
         3,
         'rustc rejects this program. Which one line should change so that it shows Start, Middle and End on separate lines?',
         startMiddle,
-        [2, 3, 4],
+        [3, 4],
         { line: 3, text: '    println!("Middle");' },
         'Start\nMiddle\nEnd',
         ['The message says what rustc expected to see.', 'The statement that ends too early is the one before the line rustc complains about.'],

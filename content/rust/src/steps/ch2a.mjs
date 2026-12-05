@@ -107,7 +107,7 @@ export default {
     ),
     explain(
       'Named, tuple and unit structs',
-      'A struct groups values under one name, with a named field for each. `struct User { name: String, age: u32 }` is made with `User { name: ..., age: ... }`, and read with a dot: `u.age`. A tuple struct has fields without names, `struct Meters(f64);`, read as `m.0`, and is good for giving a number its own type. A unit struct, `struct Marker;`, has no fields at all. Add `#[derive(Debug)]` above a struct to let `{:?}` show it (see the next part).',
+      'A struct groups values under one name, with a named field for each. `struct User { name: String, age: u32 }` is made with `User { name: ..., age: ... }`, and read with a dot: `u.age`. A tuple struct has fields without names, `struct Meters(f64);`, read as `m.0`, and is good for giving a number its own type. A unit struct, `struct Marker;`, has no fields at all. A struct literal must give every field exactly once. Add `#[derive(Debug)]` above a struct to let `{:?}` show it.',
       L('struct User {', '    name: String,', '    age: u32,', '}', 'struct Meters(f64);', 'struct Marker;', '', 'fn main() {', '    let u = User { name: String::from("Ann"), age: 30 };', '    let m = Meters(2.5);', '    let _k = Marker;', '    println!("{} {} {}", u.name, u.age, m.0);', '}'),
       'Ann 30 2.5',
     ),
@@ -159,7 +159,7 @@ export default {
     ),
     explain(
       '_, if let, let else and matches!',
-      'The pattern `_` matches anything and binds nothing, a catch-all for the arms you do not care about. For one pattern only, `if let Pat = value { ... }` is shorter than a match. `let Pat = value else { return };` binds on success and must leave (return, break, panic) if the pattern does not fit. `matches!(value, Pat)` is a bool: does the value fit the pattern?',
+      'The pattern `_` matches anything and binds nothing, a catch-all for the arms you do not care about. For one pattern only, `if let Pat = value { ... }` is shorter than a match. `let Pat = value else { return };` binds on success and must leave (return, break, panic) if the pattern does not fit. `matches!(value, Pat)` is a bool: does the value fit the pattern? A guard works too: `matches!(n, Some(x) if x > 3)`.',
       L('enum Msg {', '    Say(String),', '    Move { x: i32 },', '}', '', 'fn main() {', '    let m = Msg::Say(String::from("hi"));', '    if let Msg::Say(t) = &m {', '        println!("{t}");', '    }', '    let m2 = Msg::Move { x: 3 };', '    let Msg::Move { x } = m2 else { return };', '    println!("{x} {}", matches!(m, Msg::Move { .. }));', '}'),
       'hi\n3 false',
     ),

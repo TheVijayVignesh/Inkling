@@ -178,7 +178,7 @@ export default {
     ),
     explain(
       'Equality, order, hash: and the float caveat',
-      '`PartialEq` gives `==`; `Eq` adds the promise that equality is total (a value equals itself). `PartialOrd` gives `<` and `>`, `Ord` the total order that `sort`, `max` and BTreeMap need; `Hash` lets a value be a HashMap key. Floats are `PartialEq` and `PartialOrd` only, because NaN != NaN, so you cannot sort or hash them directly: use `sort_by(|a, b| a.partial_cmp(b).unwrap())`. Derived Ord compares fields in order, top to bottom.',
+      '`PartialEq` gives `==`; `Eq` adds the promise that equality is total (a value equals itself). `PartialOrd` gives `<` and `>`, `Ord` the total order that `sort`, `max` and BTreeMap need; `Hash` lets a value be a HashMap key, and equal values must hash equally (derive `Hash` and `Eq` together). Floats are `PartialEq` and `PartialOrd` only, because NaN != NaN, so you cannot sort or hash them directly: use `sort_by(|a, b| a.partial_cmp(b).unwrap())` (it panics on NaN) or `sort_by(f64::total_cmp)`. Derived Ord compares fields in order, top to bottom.',
       L('#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]', 'struct Ver { major: u32, minor: u32 }', '', 'fn main() {', '    let mut v = vec![Ver { major: 1, minor: 9 }, Ver { major: 1, minor: 2 }];', '    v.sort();', '    println!("{:?}", v[0]);', '    let mut f = vec![2.5, 1.0];', '    f.sort_by(|a, b| a.partial_cmp(b).unwrap());', '    println!("{:?}", f);', '}'),
       'Ver { major: 1, minor: 2 }\n[1.0, 2.5]',
     ),

@@ -219,7 +219,7 @@ export default {
     ),
     explain(
       'for and ranges',
-      '`for i in 1..4` repeats a block once for each value in the range, giving i that value each time. `1..4` stops before 4 (1, 2, 3). Write `1..=4` to include the end (1, 2, 3, 4). Getting the end wrong by one is the most common loop bug, so always ask: does the last value count?',
+      '`for i in 1..4` repeats a block once for each value in the range, giving i that value each time. `1..4` stops before 4 (1, 2, 3). Write `1..=4` to include the end (1, 2, 3, 4). Getting the end wrong by one is the most common loop bug, so always ask: does the last value count? Inside the loop, `a += i;` is short for `a = a + i;` (and `-=` subtracts).',
       loopRanges,
       '6 10',
     ),

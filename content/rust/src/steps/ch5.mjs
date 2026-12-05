@@ -192,6 +192,12 @@ export default {
       L('use std::mem;', '', 'fn main() {', '    let mut name = String::from("old");', '    let taken = mem::take(&mut name);', '    let mut a = 1;', '    let mut b = 2;', '    mem::swap(&mut a, &mut b);', '    let prev = mem::replace(&mut a, 10);', '    println!("{taken:?} {name:?} {a} {b} {prev}");', '}'),
       '"old" "" 10 1 2',
     ),
+    explain(
+      'let _x versus let _: when a guard is dropped',
+      'A name that starts with an underscore is still a variable: `let _kept = G("kept");` holds the value until the end of the scope. The bare pattern `_` is not a name at all: `let _ = G("now");` binds nothing, so the value is dropped at once, on that line. Use `_name` when a guard (a lock, a timer, a file) must stay alive, and `_` only to throw a value away. `mem::ManuallyDrop<T>` wraps a value whose destructor then never runs unless you ask for it (like `forget`, but the value stays usable).',
+      L('struct G(&\'static str);', 'impl Drop for G {', '    fn drop(&mut self) { println!("drop {}", self.0); }', '}', '', 'fn main() {', '    let _kept = G("kept");', '    let _ = G("now");', '    println!("end");', '}'),
+      'drop now\nend\ndrop kept',
+    ),
     explainCE(
       'A Drop type cannot be taken apart',
       'A struct with a Drop impl must be dropped whole, because `drop` might use any of its fields. So moving a field out, `let s = h.0;`, is rejected with E0509, "cannot move out of type `Holder`, which implements the `Drop` trait". Take it with `mem::take`, clone it, or borrow it.',

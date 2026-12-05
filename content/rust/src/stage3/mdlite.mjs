@@ -43,7 +43,7 @@ export default {
       'Compare the recorded HTML of `sample.md` with the README, rule by rule, and with what a browser would need to show the text correctly.',
       'For each check on a line of the input, ask which lines pass it that the README says should not.',
       'Follow one slice of the input from the parser to the output and say which functions borrow it and which copy it.',
-      'Look at the characters the escaper replaces and at the condition that decides whether to replace anything at all.',
+      'For each function that decides whether a line or a piece of text is special, write down the exact condition and compare it with the README rule.',
     ],
   },
   questions: [

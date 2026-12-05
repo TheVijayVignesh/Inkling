@@ -28,6 +28,7 @@ export const objectsSnippet = L(
   '    println!("{} {}", total(&shapes), shapes[0].name());',
   '}',
 );
+const obSend = L('use std::thread;', 'fn main() {', '    let job: Box<dyn Fn() + Send> = Box::new(|| println!("hi"));', '    let bad: Box<dyn Fn()> = Box::new(|| println!("no"));', '    thread::spawn(move || job()).join().unwrap();', '    thread::spawn(move || bad()).join().unwrap();', '}');
 const obNoDyn = L('trait Shape { fn area(&self) -> f64; }', 'struct Sq(f64);', 'impl Shape for Sq { fn area(&self) -> f64 { self.0 } }', 'fn main() {', '    let s: Box<Shape> = Box::new(Sq(2.0));', '    println!("{}", s.area());', '}');
 const obNotCompat = L('trait Cloner {', '    fn dup(&self) -> Self;', '}', 'fn use_it(_x: &dyn Cloner) {}', 'fn main() {}');
 
@@ -84,6 +85,12 @@ export default {
       'Since edition 2021, a trait object must be spelled with the word `dyn`: `Box<dyn Shape>`. Writing `Box<Shape>` is rejected with E0782, "expected a type, found a trait", and a help line adds `dyn`. The keyword is there so that a trait object is visibly different from a type.',
       obNoDyn,
       { code: 'E0782', line: 5 },
+    ),
+    explainCE(
+      'What a trait object promises: Send and \'static',
+      '`Box<dyn Trait>` really means `Box<dyn Trait + \'static>`: the hidden type may not hold short-lived borrows (write `dyn Trait + \'a` to allow them). The auto traits are part of the type too: `Box<dyn Fn()>` is not `Send`, even if the closure inside is, because the type does not say so. A job queue that crosses threads therefore stores `Box<dyn FnOnce() + Send + \'static>`. Here the second spawn is rejected with E0277, "`dyn Fn()` cannot be sent between threads safely".',
+      obSend,
+      { code: 'E0277', line: 6 },
     ),
     explain(
       'Dyn compatibility and upcasting',

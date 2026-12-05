@@ -149,6 +149,13 @@ export default [
           ],
         },
       ),
+      po(
+        'h',
+        4,
+        'A lock guard lives as long as its statement, or the body of an if let. What does this program show?',
+        L('use std::sync::Mutex;', '', 'fn main() {', '    let m = Mutex::new(vec![1, 2, 3]);', '    let a = m.lock().unwrap().len();', '    println!("{a} {}", m.try_lock().is_err());', '    if let Some(n) = m.lock().unwrap().pop() {', '        println!("{n} {}", m.try_lock().is_err());', '    }', '    println!("{}", m.try_lock().is_err());', '}'),
+        ['try_lock().is_err() is true while some guard is still alive.', 'The guard in the head of the if let lives through the body, not beyond it.'],
+      ),
     ],
   },
 

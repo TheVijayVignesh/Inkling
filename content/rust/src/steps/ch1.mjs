@@ -107,7 +107,7 @@ export default {
       'hello -> HELLO\nhello',
     ),
     gotcha(
-      'A for loop over a vector takes the vector: `for n in names` moves names into the loop (rustc calls it an implicit `.into_iter()`), and each String moves into n in turn. After the loop, names is gone, so line 6 is rejected with E0382. To keep the vector, loop over a borrow: `for n in &names`.',
+      'A for loop over a vector takes the vector: `for n in names` moves names into the loop (rustc calls it an implicit `.into_iter()`), and each String moves into n in turn. After the loop, names is gone, so line 6 is rejected with E0382. To keep the vector, loop over a borrow: `for n in &names`. Taking an item out by index is the same kind of mistake: `let first = names[0];` tries to move a String out of the vector and is rejected with E0507 ("cannot move out of index"); borrow it (`&names[0]`) or clone it.',
       owLoop,
       undefined,
       { code: 'E0382', line: 6 },

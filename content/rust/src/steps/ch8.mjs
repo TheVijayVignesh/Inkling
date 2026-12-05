@@ -105,7 +105,7 @@ export default {
     ),
     explainCE(
       'Edition 2024: static mut references are denied',
-      'A `static mut` is global state that anyone can change, so every access is unsafe. In edition 2024, making a reference to one is an error by default (the lint `static_mut_refs`, "creating a shared reference to mutable static"), because the reference might alias a write. `println!("{}", N)` takes a reference. Copy the value out first (`let v = N;`), use `&raw const N`, or better: use an `AtomicU32`, or `Mutex` in a `static`, which need no unsafe at all. Edition 2024 also requires `unsafe extern "C" { }` blocks and `#[unsafe(no_mangle)]` for attributes that can cause UB.',
+      'A `static mut` is global state that anyone can change, so every access is unsafe. In edition 2024, making a reference to one is an error by default (the lint `static_mut_refs`, "creating a shared reference to mutable static"), because the reference might alias a write. `println!("{}", N)` takes a reference. Copy the value out first (`let v = N;`), use `&raw const N`, or better: use an `AtomicU32`, or `Mutex` in a `static`, which need no unsafe at all. Edition 2024 also wants `unsafe extern "C" { }`, `#[unsafe(no_mangle)]`, and an `unsafe { }` block even inside an `unsafe fn` (lint `unsafe_op_in_unsafe_fn`, a warning).',
       ubStatic,
       { contains: 'mutable static', line: 5 },
     ),
@@ -199,7 +199,7 @@ export default {
     ),
     explain(
       'Zero-cost iterators and bounds checks',
-      'Iterator chains compile to the same machine code as a hand-written loop ("zero-cost abstractions"), usually faster: `iter().sum()` has no index, so no bounds check per item, and the compiler can vectorise it. Indexing `v[i]` checks `i < len` each time (cheap, but it can block optimisations). Small functions are inlined automatically; `#[inline]` is a hint for cross-crate calls. Prefer the iterator form, check with a benchmark before replacing it.',
+      'Iterator chains compile to the same machine code as a hand-written loop ("zero-cost abstractions"): `iter().sum()` has no index, so there is never a bounds check per item, and the compiler can vectorise it. Indexing `v[i]` checks `i < len` each time; the optimiser often removes the check, but a check it keeps can block other optimisations. Small functions are inlined automatically; `#[inline]` is a hint for cross-crate calls. Prefer the iterator form, check with a benchmark before replacing it.',
       L('fn main() {', '    let v: Vec<u64> = (1..=1000).collect();', '    let mut by_index = 0;', '    for i in 0..v.len() {', '        by_index += v[i];', '    }', '    let by_iter: u64 = v.iter().sum();', '    println!("{} {}", by_index, by_iter == by_index);', '}'),
       { lints: 'clippy', output: '500500 true', warnings: ['clippy::needless_range_loop'] },
     ),

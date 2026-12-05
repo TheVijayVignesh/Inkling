@@ -26,7 +26,7 @@ export default {
     ],
     lessons: ['rust-enums-match', 'rust-patterns', 'rust-structs', 'rust-option', 'rust-result', 'rust-collections'],
     lookFor: [
-      'Compare what the README promises for ids with the ids in todo.txt and with the id a new item gets.',
+      'Compare what the README promises about each field of an item with todo.txt and with what each command writes back.',
       'Run each command by hand against the recorded input and compare the printed text with what you typed.',
       'Read the slice patterns of the argument parser as a table: which argument lists reach which command.',
       'Notice what the tests cover and what none of them touch.',

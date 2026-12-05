@@ -42,7 +42,7 @@ export default {
     lookFor: [
       'Draw the chain and the map after each command of one script, and compare your drawing with the recorded output line by line.',
       'Check every rule of the README against the one function that is responsible for it, and note what the tests do not exercise.',
-      'List the places where a link, an index or a pointer to an end of the chain is updated, and ask whether each of them also updates the other end.',
+      'For each function that changes the chain, list every field it writes and check the result against the picture you drew.',
       'Notice which methods take `&self` and which `&mut self`, and what the returned references say about how long the cache is borrowed.',
     ],
   },
@@ -52,7 +52,7 @@ export default {
       type: 'click_line',
       concepts: ['rust-option', 'rust-generics', 'rust-collections'],
       file: 'churn.script',
-      prompt: 'On churn.script the cache has room for two entries, yet the recorded run ends with four. Only the first insertion of a new key evicts anything, and every later one finds nothing to evict. Click the line that leaves the chain without a back end after an entry has been unlinked from it.',
+      prompt: 'On churn.script the cache has room for two entries, yet the recorded run ends with four. Only the first insertion of a new key evicts anything, and every later one finds nothing to evict. Click the line whose mistake lets the cache grow past its capacity.',
       answerKey: { file: 'src/list.rs', range: [tail, tail] },
       hints: ['Compare the two `match` blocks that unlink a node: one repairs the front, the other repairs the back.'],
       difficulty: 4,

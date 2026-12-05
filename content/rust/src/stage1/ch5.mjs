@@ -79,6 +79,13 @@ export default [
           ],
         },
       ),
+      po(
+        'h',
+        4,
+        'Two nodes hold an Rc to each other. What does this program show? (Node prints dropped when it is dropped.)',
+        L('use std::cell::RefCell;', 'use std::rc::Rc;', '', 'struct Node {', '    next: RefCell<Option<Rc<Node>>>,', '}', 'impl Drop for Node {', '    fn drop(&mut self) { println!("dropped"); }', '}', '', 'fn main() {', '    let a = Rc::new(Node { next: RefCell::new(None) });', '    let b = Rc::new(Node { next: RefCell::new(Some(Rc::clone(&a))) });', '    *a.next.borrow_mut() = Some(Rc::clone(&b));', '    println!("{} {}", Rc::strong_count(&a), Rc::strong_count(&b));', '}'),
+        ['Each node is owned by its own variable and by the other node.', 'When main ends each count falls by one, and a value is dropped only when its count reaches zero.'],
+      ),
     ],
   },
 
@@ -96,7 +103,7 @@ export default [
       mcq(
         'b',
         2,
-        q('What happens when this program runs? (cell is a RefCell holding a vector.)', refcellProg(['let first = c.borrow();', 'println!("start {}", first.len());', 'c.borrow_mut().push(2);', 'println!("end");'])),
+        q('What happens when this program runs? (c is a RefCell holding a vector.)', refcellProg(['let first = c.borrow();', 'println!("start {}", first.len());', 'c.borrow_mut().push(2);', 'println!("end");'])),
         ['It shows start 1 and end', 'rustc rejects line 5', 'It shows start 1 and then panics', 'It shows nothing'],
         2,
         ['The shared guard `first` is still alive when borrow_mut is called.', 'RefCell checks the rules while the program runs.'],

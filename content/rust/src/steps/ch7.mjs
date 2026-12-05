@@ -167,6 +167,12 @@ export default {
       '["a", "b"]',
     ),
     explain(
+      'How long a lock guard lives',
+      'A lock is held for as long as its guard exists, and a guard that is never named is a temporary: it lives to the end of the statement it is in. In `match m.lock().unwrap().pop() { ... }` that statement is the whole match, so every arm runs with the lock held, while `let last = m.lock().unwrap().pop();` lets go at the semicolon. The same rule applies to the head of `while let` and `if let`: the guard lives through the body. This is how a worker loop `while let Ok(job) = rx.lock().unwrap().recv() { job() }` runs its jobs one at a time. Take the value into a `let` first, or `drop(guard)`, before slow work.',
+      L('use std::sync::Mutex;', '', 'fn main() {', '    let m = Mutex::new(vec![1, 2]);', '    match m.lock().unwrap().pop() {', '        Some(n) => println!("{n}: held {}", m.try_lock().is_err()),', '        None => {}', '    }', '    let last = m.lock().unwrap().pop();', '    println!("{last:?}: held {}", m.try_lock().is_err());', '}'),
+      '2: held true\nSome(1): held false',
+    ),
+    explain(
       'RwLock, poisoning, deadlock, Condvar',
       '`RwLock<T>` allows many readers (`read()`) or one writer (`write()`), like `&` and `&mut` checked at run time. If a thread panics while holding a lock, the lock is poisoned and later `lock()` calls return Err (you may still take the data from the error). The danger of locks is deadlock: thread A holds lock 1 and waits for 2 while B holds 2 and waits for 1: both wait forever. Avoid it by taking locks in one fixed order, and by holding them briefly. A `Condvar` lets a thread sleep until another says a condition changed (reading only here).',
       L('use std::sync::{Arc, Mutex, RwLock};', 'use std::thread;', '', 'fn main() {', '    let cfg = RwLock::new(String::from("v1"));', '    println!("{} {}", cfg.read().unwrap(), cfg.read().unwrap());', '    *cfg.write().unwrap() = String::from("v2");', '    let m = Arc::new(Mutex::new(0));', '    let m2 = Arc::clone(&m);', '    let _ = thread::spawn(move || { let _g = m2.lock().unwrap(); panic!("boom"); }).join();', '    println!("{} {}", cfg.read().unwrap(), m.lock().is_err());', '}'),
@@ -203,7 +209,7 @@ export default {
     ),
     explain(
       'Send and Sync: two marker traits',
-      '`Send` means a value may be moved to another thread; `Sync` means a shared reference to it may be used from several threads (`T: Sync` is the same as `&T: Send`). They are auto traits: a type has them when all its fields do, and unsafe code can opt in or out. `thread::spawn` requires its closure to be `Send`, so a captured `Rc` (not Send) is rejected. You never write these traits; you read the error when a type lacks one.',
+      '`Send` means a value may be moved to another thread; `Sync` means a shared reference to it may be used from several threads (`T: Sync` is the same as `&T: Send`). They are auto traits: a type has them when all its fields do, and unsafe code can opt in or out. `thread::spawn` requires its closure to be `Send`, so a captured `Rc` (not Send) is rejected. You rarely write these traits; you read the error when a type lacks one. They rule out data races, not logic races or deadlocks: two threads can still take locks in the wrong order.',
       L('fn is_send<T: Send>() {}', 'fn is_sync<T: Sync>() {}', '', 'fn main() {', '    is_send::<String>();', '    is_sync::<String>();', '    is_send::<std::cell::RefCell<i32>>();', '    is_sync::<std::sync::Mutex<i32>>();', '    is_send::<std::sync::Arc<std::sync::Mutex<i32>>>();', '    println!("all four hold");', '}'),
       'all four hold',
     ),
@@ -267,7 +273,7 @@ export default {
     ),
     explain(
       'Runtimes, blocking, Send (reading)',
-      'Reading material, as the course builds offline. Real programs use a runtime crate such as tokio or async-std: it provides an executor, timers, and async versions of files and sockets (std deliberately has none, so you can choose). Never call something that blocks the thread (a long computation, `std::thread::sleep`, a blocking read) inside async code: it freezes every other task on that thread. A future that is moved between threads by a multi-threaded runtime must be `Send`, so it cannot hold an `Rc` or a `MutexGuard` across an `.await`. Async closures (`async |x| ...`) are stable since Rust 1.85; `Pin` is the type that promises a future will not move in memory while polled.',
+      'Reading material, as the course builds offline. Real programs use a runtime crate such as tokio or async-std for the executor, timers and async files and sockets (std has none, so you can choose). Never block the thread inside async code (a long computation, `std::thread::sleep`, a blocking read): it freezes every other task on that thread. A future moved between threads must be `Send`, so it cannot hold an `Rc` or a `MutexGuard` across an `.await`. Dropping a future cancels it at its last `.await`. Async closures (`async |x| ...`) are stable since 1.85; `Pin` promises a future will not move while polled.',
     ),
     watch(
       'Follow the snippet. `run()` returns a future without running; `block_on` pins it and polls it. Inside, `add(1, 2).await` polls the inner future, which finishes at once with 3, so x is 3; the second await gives 3 + 10 = 13. Nothing here ever returns Pending, so one poll finishes everything and `block_on` returns 13.',

@@ -61,7 +61,7 @@ export default [
         3,
         'rustc rejects this program (E0596). Which one line should change so that it shows 15?',
         acctBad,
-        [12, 13],
+        [12],
         { line: 12, text: '    let mut acct = Account { balance: 10 };' },
         '15',
         ['deposit takes &mut self.', 'The variable must allow changes.'],
@@ -137,7 +137,7 @@ export default [
       multi(
         'g',
         3,
-        'With `let c = Cmd::Go(5);` which of these conditions are true? (Each is printed with {}.)',
+        'With `enum Cmd { Go(u32), Stop }` and `let c = Cmd::Go(5);` which of these conditions are true? (Each is printed with {}.)',
         ['matches!(c, Cmd::Go(_))', 'matches!(c, Cmd::Go(n) if n > 9)', 'matches!(c, Cmd::Stop)', 'matches!(c, Cmd::Go(5) | Cmd::Stop)', 'matches!(c, Cmd::Go(0))'],
         [0, 3],
         ['`if n > 9` adds a condition to the pattern.', 'A pattern with a number matches only that number.'],

@@ -52,7 +52,7 @@ export default {
     lessons: ['rust-trait-objects', 'rust-error-design', 'rust-modules-cargo', 'rust-std-traits', 'rust-patterns', 'rust-result', 'rust-testing'],
     lookFor: [
       'Compare each balance and each message in the recorded run with the rules of the README, one script line at a time.',
-      'For every command, name the account whose balance its check reads and the account whose balance its events change.',
+      'For every command, list what its check reads and what its events change, and compare both with the README rule for that command.',
       'Find the single place where balances change, and check that every other function only reads them.',
       'Track how a failure in a small function reaches the printed line: which `?` converts it, and into which type.',
     ],

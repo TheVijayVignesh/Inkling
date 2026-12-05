@@ -3,5 +3,10 @@
     "id": "rust-s1-unsafe-ub-g",
     "docs": "https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html",
     "claim": "Unsafe Rust lets you dereference a raw pointer, call an unsafe function or method, access or modify a mutable static variable, implement an unsafe trait, and access fields of a union; it does not turn off the borrow checker."
+  },
+  {
+    "id": "rust-s1-unsafe-ub-h",
+    "docs": "https://doc.rust-lang.org/reference/behavior-considered-undefined.html",
+    "claim": "Behavior considered undefined includes data races, accessing a dangling or misaligned place through a pointer, and producing an invalid value such as a bool that is not 0 or 1 (also through transmute). Out-of-bounds safe indexing panics, and integer overflow panics in a debug build or wraps (wrapping_add wraps): none of those is undefined behaviour."
   }
 ]

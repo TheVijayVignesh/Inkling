@@ -187,6 +187,13 @@ export default [
         L('struct Count { n: u32 }', 'impl Iterator for Count {', '    type Item = u32;', '    fn next(&mut self) -> Option<u32> {', '        if self.n < 3 { self.n += 1; Some(self.n) } else { None }', '    }', '}', 'fn main() {', '    let a = Count { n: 0 };', '    let b = Count { n: 1 };', '    let v: Vec<u32> = a.zip(b).map(|(x, y)| x * y).collect();', '    println!("{v:?}");', '}'),
         ['a gives 1, 2, 3 and b gives 2, 3.', 'zip stops at the shorter one.'],
       ),
+      po(
+        'h',
+        4,
+        'Adapters stop where their rule says. What does this program show?',
+        main('let v = vec![3, 8, 1, 9, 4, 7];', 'let a: Vec<i32> = v.iter().skip(1).step_by(2).copied().collect();', 'let b = v.iter().rev().take_while(|&&x| x > 3).count();', 'let c = v.iter().fold(0, |acc, &x| if x > acc { x } else { acc });', 'let d = v.chunks(4).map(|c| c.len()).collect::<Vec<_>>();', 'println!("{a:?} {b} {c} {d:?}");'),
+        ['skip(1) drops the 3, then step_by(2) keeps every second item of the rest.', 'take_while stops at the first item that fails, here 1, and chunks(4) leaves a short last chunk.'],
+      ),
     ],
   },
 ];

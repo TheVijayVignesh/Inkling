@@ -33,7 +33,7 @@ export default {
       'Read each recorded run next to the format rules in the README and check every value and every message against them.',
       'Follow one line of the file through the functions that cut it up, and write what each function hands to the next.',
       'Find every place a `?` can return early, and name the error type that comes out of it.',
-      'Ask what each check in the code compares: one key against one section, or one key against the whole file.',
+      'For every check that rejects something, write down the exact condition and the set of inputs it applies to, and compare it with the README.',
     ],
   },
   questions: [
