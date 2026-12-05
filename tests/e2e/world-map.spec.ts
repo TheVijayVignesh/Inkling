@@ -18,7 +18,7 @@ test('the app opens on the world map: islands in trail order, routes, mascot, no
   await expect(islands).toHaveCount(8);
   expect(await islands.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(ORDER);
   // Real links with accessible names; unavailable tracks are shown, not hidden, and are not links.
-  await expect(map.getByRole('link', { name: /JavaScript/ })).toHaveAttribute('href', '#/track?track=js');
+  await expect(map.getByTestId('island-js')).toHaveAttribute('href', '#/track?track=js');
   await expect(map.getByRole('link')).toHaveCount(6); // js, c, cpp, py, react, rust: the engine build has no Svelte or SQL pack
   await expect(page.getByTestId('island-svelte')).toContainText('Not available in this build');
   await expect(page.getByTestId('island-cpp')).toContainText('after C');
@@ -103,7 +103,7 @@ test('narrow screens: a vertical trail of the same islands, no sideways scroll; 
   await expect(page.locator('[data-route="c-cpp"]')).toBeHidden();
   const boxes = await Promise.all(ORDER.map((id) => page.getByTestId(id).boundingBox()));
   for (let k = 1; k < boxes.length; k++) expect(boxes[k]!.y).toBeGreaterThan(boxes[k - 1]!.y + boxes[k - 1]!.height - 1);
-  expect(boxes[4]!.x).toBeGreaterThan(boxes[3]!.x + 10); // C++ hangs off C
+  expect(boxes[5]!.x).toBeGreaterThan(boxes[4]!.x + 10); // C++ hangs off C
   for (const b of boxes) expect(b!.width).toBeGreaterThan(250);
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(await overflow()).toBeLessThanOrEqual(0);

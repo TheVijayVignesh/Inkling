@@ -65,7 +65,7 @@ export async function seedOwned(page: Page, ids: string[], shadow: Record<string
  * id with a negative price, which the derived balance adds back. Unknown ids are never shown or worn. Test data only.
  */
 export async function seedDrops(page: Page, drops: number) {
-  await page.goto('/#/');
+  await page.goto('/#/track'); // the map shows only the streak: LV is on a track page
   await expect(page.getByTestId('header-stats')).toContainText('LV');
   await page.evaluate(async (drops) => {
     const db = await new Promise<IDBDatabase>((res, rej) => {
@@ -84,7 +84,7 @@ export async function seedDrops(page: Page, drops: number) {
 
 /** A wardrobe state as written before the Market (v1): no saved outfits; may name ids the catalogue no longer has. */
 export async function seedLegacyWardrobe(page: Page, purchases: { itemId: string; character: string; price: number }[], equipped: Record<string, string>) {
-  await page.goto('/#/');
+  await page.goto('/#/track'); // the map shows only the streak: LV is on a track page
   await expect(page.getByTestId('header-stats')).toContainText('LV');
   await page.evaluate(
     async ([purchases, equipped]) => {
