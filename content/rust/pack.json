@@ -12543,10 +12543,1971 @@
         "Padding aligns the u32."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "rust-s2-inventory-q1",
+      "conceptIds": [
+        "rust-strings",
+        "rust-iterator-patterns"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "The README says the default order ignores capital letters, but in the recorded run on stock.csv `hammer` is listed after `Wrench set` and `bolt M8` after `Cable ties`. Click the line that compares the names.",
+      "codeRef": {
+        "repoId": "rust-s2-inventory",
+        "file": "README.md"
+      },
+      "answerKey": {
+        "file": "src/main.rs",
+        "range": [
+          127,
+          127
+        ]
+      },
+      "hints": [
+        "Compare the two strings \"Z\" and \"a\" with `cmp`: which is smaller?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s2-inventory-q2",
+      "conceptIds": [
+        "rust-numbers",
+        "rust-traits"
+      ],
+      "stage": 2,
+      "type": "click_function",
+      "prompt": "The README says stock values never wrap or panic, but running the program on big.csv stops with \"attempt to multiply with overflow\". Click the function that contains the multiplication that overflows.",
+      "codeRef": {
+        "repoId": "rust-s2-inventory",
+        "file": "big.csv"
+      },
+      "answerKey": {
+        "file": "src/main.rs",
+        "name": "value"
+      },
+      "hints": [
+        "In which type is the multiplication done, and when is the result widened?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s2-inventory-q3",
+      "conceptIds": [
+        "rust-traits",
+        "rust-iterator-patterns",
+        "rust-result"
+      ],
+      "stage": 2,
+      "type": "ordered_trace",
+      "prompt": "The program is started on stock.csv with the default options. Put these functions in the order in which each one is first entered.",
+      "codeRef": {
+        "repoId": "rust-s2-inventory",
+        "file": "src/main.rs"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/main.rs",
+            "name": "main"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "run"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "parse_options"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "parse_stock"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "parse_line"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "sort_items"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "report"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "money"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "value"
+          }
+        ]
+      },
+      "hints": [
+        "In the first row of the report, the arguments of `format!` are evaluated from left to right."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s2-inventory-q4",
+      "conceptIds": [
+        "rust-iterator-patterns",
+        "rust-option"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "In the recorded run on stock.csv, Anvil and Drill press both have a stock value of 480.00, and the report names Drill press as the most valuable item. Why Drill press and not Anvil?",
+      "codeRef": {
+        "repoId": "rust-s2-inventory",
+        "file": "src/main.rs"
+      },
+      "choices": [
+        "When several elements are equally large, `max_by_key` returns the first of them, and the list is sorted so that Drill press is first.",
+        "The report breaks ties alphabetically, and \"Drill press\" is alphabetically after \"Anvil\".",
+        "The report breaks ties by quantity, and Drill press has the smaller quantity.",
+        "When several elements are equally large, `max_by_key` returns the last of them, and Drill press comes after Anvil in the sorted list."
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Put the two lines in the other order in the file and sort by value, which keeps equal items in file order."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s2-inventory-q5",
+      "conceptIds": [
+        "rust-structs",
+        "rust-traits",
+        "rust-collections",
+        "rust-numbers"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain how main.rs turns a CSV file into the printed report: how the lines become items and where a bad line is reported, how the `Priced` trait values an item, how `report` groups and totals the items and picks the low-stock and most valuable lines, and where two of its results can come out wrong.",
+      "codeRef": {
+        "repoId": "rust-s2-inventory",
+        "file": "src/main.rs"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "parse",
+          "point": "Says parse_stock skips the header, ignores blank lines and maps every remaining line through parse_line, which splits on commas into five fields (an error naming the line number for a wrong field count or a non-number), and collect() into Result<Vec<Item>, _> stops at the first error.",
+          "weight": 1
+        },
+        {
+          "id": "trait",
+          "point": "Says Priced gives anything with qty() and price() a default value() method, and Item implements it by returning its fields.",
+          "weight": 1
+        },
+        {
+          "id": "report",
+          "point": "Says report groups references to the items in a BTreeMap<&str, Vec<&Item>> keyed by category (so categories come out in order and nothing is copied), prints each item with its value, a subtotal per category and the total, lists the items under the threshold and takes the most valuable with max_by_key, an Option turned into text with unwrap_or_else.",
+          "weight": 2
+        },
+        {
+          "id": "sort",
+          "point": "Says the name sort compares the strings directly, so every capital letter sorts before every lower-case letter (Wrench set before hammer); the README promises case-insensitive order, which needs to_lowercase on both sides.",
+          "weight": 2
+        },
+        {
+          "id": "overflow",
+          "point": "Says value() multiplies two u32 numbers and only then widens the product to u64, so a large quantity times a large price overflows u32 (a panic in a debug build, a wrong number in release); each factor must be converted to u64 before the multiplication.",
+          "weight": 3
+        }
+      ],
+      "hints": [],
+      "difficulty": 4,
+      "task": "explain-file"
+    },
+    {
+      "id": "rust-s2-kvconfig-q1",
+      "conceptIds": [
+        "rust-strings",
+        "rust-option"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "In the recorded run on sample.conf, the key `color` prints with an empty value, but the file gives it `#ff8800`. Click the line in the program that cuts the value off.",
+      "codeRef": {
+        "repoId": "rust-s2-kvconfig",
+        "file": "sample.conf"
+      },
+      "answerKey": {
+        "file": "src/main.rs",
+        "range": [
+          70,
+          70
+        ]
+      },
+      "hints": [
+        "The README says what starts an inline comment. Compare it with the text the code searches for."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s2-kvconfig-q2",
+      "conceptIds": [
+        "rust-collections",
+        "rust-result"
+      ],
+      "stage": 2,
+      "type": "click_function",
+      "prompt": "The README says the same key may appear in different sections, yet running the program on shared.conf ends with a duplicate-key error. Click the function whose check rejects the second `host`.",
+      "codeRef": {
+        "repoId": "rust-s2-kvconfig",
+        "file": "shared.conf"
+      },
+      "answerKey": {
+        "file": "src/main.rs",
+        "name": "insert"
+      },
+      "hints": [
+        "Which collection does the check search: the current section or all of them?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s2-kvconfig-q3",
+      "conceptIds": [
+        "rust-result",
+        "rust-strings",
+        "rust-option"
+      ],
+      "stage": 2,
+      "type": "ordered_trace",
+      "prompt": "The program is asked for the single value `server.port` of sample.conf. Put the functions that are called into the order in which each one is first entered.",
+      "codeRef": {
+        "repoId": "rust-s2-kvconfig",
+        "file": "src/main.rs"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/main.rs",
+            "name": "main"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "run"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "parse"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "classify"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "strip_comment"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "insert"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "get"
+          }
+        ]
+      },
+      "hints": [
+        "Parsing finishes before the lookup starts, and the whole file is not printed when a single value is asked for."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s2-kvconfig-q4",
+      "conceptIds": [
+        "rust-error-design",
+        "rust-strings"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "The line `retries 3` (no equals sign) is added directly above the `[logging]` header of sample.conf. Which line number does the error message of the program give?",
+      "codeRef": {
+        "repoId": "rust-s2-kvconfig",
+        "file": "sample.conf"
+      },
+      "answerKey": {
+        "accept": [
+          "10"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Count the blank line in front of the header too."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s2-kvconfig-q5",
+      "conceptIds": [
+        "rust-result",
+        "rust-error-design",
+        "rust-strings",
+        "rust-collections"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain how main.rs turns the text of a configuration file into sections and keys, how an error travels from the line that causes it to the message the user sees, and where a correct file can still be read wrongly or rejected wrongly.",
+      "codeRef": {
+        "repoId": "rust-s2-kvconfig",
+        "file": "src/main.rs"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "lines",
+          "point": "Says parse walks the text line by line with enumerate, numbers lines from 1 (index + 1), keeps the current section (starting as \"global\") and hands each line to classify.",
+          "weight": 1
+        },
+        {
+          "id": "classify",
+          "point": "Says classify removes comments and surrounding whitespace, treats an empty result as blank, a [name] as a section header, and anything else as key = value split at the first equals sign (so the value may contain more equals signs), and returns an error value naming the line when a header is unclosed, a name is empty or there is no equals sign.",
+          "weight": 2
+        },
+        {
+          "id": "errors",
+          "point": "Says errors are ConfigError values with a Display message, that ? returns them early from parse and run, that run returns Box<dyn Error> so io errors, config errors and plain strings all convert, and that main prints the message to stderr and exits with failure.",
+          "weight": 2
+        },
+        {
+          "id": "hash",
+          "point": "Says strip_comment cuts the line at the first \"#\" anywhere (not only at \" # \" as the README says), so a value such as #ff8800 is lost and the key gets an empty value instead of an error.",
+          "weight": 3
+        },
+        {
+          "id": "dup",
+          "point": "Says insert detects duplicates by searching every section for the key, so the same key in two different sections is rejected although the README allows it; the check should look only at the current section.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 4,
+      "task": "explain-file"
+    },
+    {
+      "id": "rust-s2-rpn-q1",
+      "conceptIds": [
+        "rust-numbers",
+        "rust-option"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "The README says `-7 3 %` is 2, but the recorded run on sample.rpn prints -1 for it. Click the line that computes the remainder.",
+      "codeRef": {
+        "repoId": "rust-s2-rpn",
+        "file": "README.md"
+      },
+      "answerKey": {
+        "file": "src/main.rs",
+        "range": [
+          92,
+          92
+        ]
+      },
+      "hints": [
+        "Integer types have more than one remainder method. Which one never returns a negative number for a positive divisor?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s2-rpn-q2",
+      "conceptIds": [
+        "rust-collections",
+        "rust-result"
+      ],
+      "stage": 2,
+      "type": "click_function",
+      "prompt": "The README says an expression must leave exactly one value, yet the recorded run accepts the last line of sample.rpn and prints a result for it. Click the function that looks at what is left on the stack at the end.",
+      "codeRef": {
+        "repoId": "rust-s2-rpn",
+        "file": "sample.rpn"
+      },
+      "answerKey": {
+        "file": "src/main.rs",
+        "name": "eval"
+      },
+      "hints": [
+        "What does the program do with two leftover values, and with three?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s2-rpn-q3",
+      "conceptIds": [
+        "rust-result",
+        "rust-enums-match",
+        "rust-iterators"
+      ],
+      "stage": 2,
+      "type": "ordered_trace",
+      "prompt": "The input is the single line `3 4 +`. Put these functions in the order in which each one is first entered.",
+      "codeRef": {
+        "repoId": "rust-s2-rpn",
+        "file": "src/main.rs"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/main.rs",
+            "name": "main"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "tokenize"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "parse_token"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "eval"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "apply"
+          }
+        ]
+      },
+      "hints": [
+        "The whole line is turned into tokens before the first operator is applied."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s2-rpn-q4",
+      "conceptIds": [
+        "rust-numbers",
+        "rust-option"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "The README says the exponent of `^` must be zero or positive, otherwise it is an error. What does the program print for the line `0 -1 ^`?",
+      "codeRef": {
+        "repoId": "rust-s2-rpn",
+        "file": "src/main.rs"
+      },
+      "choices": [
+        "`line 1: exponent out of range` on standard error.",
+        "`0 -1 ^ = 0`, because -1 is converted to an unsigned number of about four billion and zero to that power is zero.",
+        "`line 1: arithmetic overflow` on standard error, because the converted exponent is too large for the result.",
+        "`0 -1 ^ = 1`, because any number to a negative power is treated as the power zero."
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "What does `-1 as u32` give? Then look at which comparison guards the cast."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s2-rpn-q5",
+      "conceptIds": [
+        "rust-numbers",
+        "rust-option",
+        "rust-result"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain what `apply` does for each operator: how it avoids silent wrapping, what happens for a zero divisor and for an exponent, how its `Option` becomes a `Result` the caller can use with `?`, and where its results differ from what the README promises.",
+      "codeRef": {
+        "repoId": "rust-s2-rpn",
+        "file": "src/main.rs"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "checked",
+          "point": "Says each arm uses a checked_* method that returns None instead of wrapping or panicking when the result does not fit in an i64 (including i64::MIN / -1 for division).",
+          "weight": 2
+        },
+        {
+          "id": "zero",
+          "point": "Says division and remainder test for a zero divisor first, through match guards (Op::Div if b == 0), and return DivideByZero before the checked method is reached.",
+          "weight": 1
+        },
+        {
+          "id": "option",
+          "point": "Says the match produces an Option<i64>, and result.ok_or(EvalError::Overflow) turns None into the Overflow error so eval can propagate it with ?.",
+          "weight": 2
+        },
+        {
+          "id": "rem",
+          "point": "Says checked_rem is the truncating remainder, so `-7 3 %` gives -1 while the README promises 2; checked_rem_euclid is the one that matches.",
+          "weight": 2
+        },
+        {
+          "id": "pow",
+          "point": "Says the exponent guard only rejects values above u32::MAX; a negative exponent passes it and `b as u32` wraps it to a huge unsigned number, so `0 -1 ^` prints 0 and `2 -1 ^` overflows instead of reporting an exponent error.",
+          "weight": 3
+        }
+      ],
+      "hints": [],
+      "difficulty": 4,
+      "task": "explain-function"
+    },
+    {
+      "id": "rust-s2-todo-q1",
+      "conceptIds": [
+        "rust-patterns",
+        "rust-strings"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "In the recorded run that adds `Buy oat milk`, the program reports the new item as `Buyoatmilk`, while the README says the words are joined with single spaces. Click the line that builds the text of the new item.",
+      "codeRef": {
+        "repoId": "rust-s2-todo",
+        "file": "README.md"
+      },
+      "answerKey": {
+        "file": "src/main.rs",
+        "range": [
+          62,
+          62
+        ]
+      },
+      "hints": [
+        "The words arrive as a slice of strings. Which slice method joins them, and what does it put between them?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s2-todo-q2",
+      "conceptIds": [
+        "rust-collections",
+        "rust-structs"
+      ],
+      "stage": 2,
+      "type": "click_function",
+      "prompt": "todo.txt holds the ids 1, 3 and 4, yet the recorded run that creates an item reports the id 4, which \"Call the bank\" already has. Click the function that chooses the id of a new item.",
+      "codeRef": {
+        "repoId": "rust-s2-todo",
+        "file": "todo.txt"
+      },
+      "answerKey": {
+        "file": "src/main.rs",
+        "name": "add"
+      },
+      "hints": [
+        "What does the number of items have to do with the highest id once an item has been removed?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s2-todo-q3",
+      "conceptIds": [
+        "rust-result",
+        "rust-enums-match",
+        "rust-structs"
+      ],
+      "stage": 2,
+      "type": "ordered_trace",
+      "prompt": "The program is started with the arguments `done 3`. Put these functions in the order in which each one is first entered.",
+      "codeRef": {
+        "repoId": "rust-s2-todo",
+        "file": "src/main.rs"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/main.rs",
+            "name": "main"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "run"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "parse_command"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "parse"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "execute"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "find_mut"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "to_text"
+          }
+        ]
+      },
+      "hints": [
+        "The command is parsed before the file is read, and the file is written after the command has run."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s2-todo-q4",
+      "conceptIds": [
+        "rust-option",
+        "rust-error-design"
+      ],
+      "stage": 2,
+      "type": "mcq",
+      "prompt": "What happens when the program is started with `done 0`?",
+      "codeRef": {
+        "repoId": "rust-s2-todo",
+        "file": "src/main.rs"
+      },
+      "choices": [
+        "It stops with an arithmetic overflow, because the id is turned into a position by subtracting one.",
+        "It prints a usage message, because 0 is not accepted as a number.",
+        "It prints `no item with id 0` and exits with failure.",
+        "It marks the first item done, because 0 is the position of the first item."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Follow the id from the argument parser to the place that looks for the item."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s2-todo-q5",
+      "conceptIds": [
+        "rust-patterns",
+        "rust-enums-match",
+        "rust-result"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain what `parse_command` does: which argument lists reach which command, how the patterns and their conditions decide, what happens to an argument list that fits none of them and to an id that is not a number, and what is wrong with the text of a new item.",
+      "codeRef": {
+        "repoId": "rust-s2-todo",
+        "file": "src/main.rs"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "slice",
+          "point": "Says the match is on the slice of arguments and each arm is a slice pattern ([cmd], [cmd, flag], [cmd, words @ ..], [cmd, id]) that fixes how many arguments there are, with `words @ ..` capturing the rest.",
+          "weight": 2
+        },
+        {
+          "id": "guards",
+          "point": "Says the guards (if cmd == \"list\", flag == \"--all\", !words.is_empty()) choose the command by name, so the same shape [cmd, id] reaches done or rm by the guard, and add needs at least one word.",
+          "weight": 2
+        },
+        {
+          "id": "variants",
+          "point": "Says each arm builds a Command enum variant: List { all }, Add(String), Done(u32), Remove(u32), and the result is a Result so errors are values.",
+          "weight": 1
+        },
+        {
+          "id": "errors",
+          "point": "Says an argument list that fits no arm (empty, unknown command, wrong count) reaches `_` and gives TodoError::Usage, and parse_id turns a parse failure into the same error with map_err and ? so `done zero` is a usage error.",
+          "weight": 2
+        },
+        {
+          "id": "concat",
+          "point": "Says words.concat() glues the words together with nothing between them, so `add Buy oat milk` becomes \"Buyoatmilk\"; join(\" \") would give the single spaces the README promises.",
+          "weight": 3
+        }
+      ],
+      "hints": [],
+      "difficulty": 4,
+      "task": "explain-function"
+    },
+    {
+      "id": "rust-s2-wordfreq-q1",
+      "conceptIds": [
+        "rust-strings",
+        "rust-iterators"
+      ],
+      "stage": 2,
+      "type": "click_line",
+      "prompt": "In main.rs, the recorded run lists `Éclair` and `éclair` as two separate rows with 3 occurrences each, although they are the same word. Click the line that leaves the two spellings different.",
+      "codeRef": {
+        "repoId": "rust-s2-wordfreq",
+        "file": "src/main.rs"
+      },
+      "answerKey": {
+        "file": "src/main.rs",
+        "range": [
+          68,
+          68
+        ]
+      },
+      "hints": [
+        "The two words differ only in their first letter, which is not in A to Z.",
+        "Look for the method that makes letters lower case."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s2-wordfreq-q2",
+      "conceptIds": [
+        "rust-closures",
+        "rust-iterators",
+        "rust-collections"
+      ],
+      "stage": 2,
+      "type": "click_function",
+      "prompt": "The README says `--min N` hides words that occur fewer than N times. In the second recorded run of main.rs, `--min 3` also hides words that occur exactly 3 times. Click the function that decides which rows are shown.",
+      "codeRef": {
+        "repoId": "rust-s2-wordfreq",
+        "file": "src/main.rs"
+      },
+      "answerKey": {
+        "file": "src/main.rs",
+        "name": "select"
+      },
+      "hints": [
+        "Compare the operator in the closure with the word \"fewer\"."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s2-wordfreq-q3",
+      "conceptIds": [
+        "rust-result",
+        "rust-strings",
+        "rust-iterators"
+      ],
+      "stage": 2,
+      "type": "ordered_trace",
+      "prompt": "Put these functions in the order in which each one first starts running when the program is run on the sample text.",
+      "codeRef": {
+        "repoId": "rust-s2-wordfreq",
+        "file": "src/main.rs"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/main.rs",
+            "name": "main"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "parse_args"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "count_words"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "normalize"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "select"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "render"
+          }
+        ]
+      },
+      "hints": [
+        "Only `main` is called by the runtime; every other function is called from a function that is already running."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s2-wordfreq-q4",
+      "conceptIds": [
+        "rust-strings",
+        "rust-collections"
+      ],
+      "stage": 2,
+      "type": "short_answer",
+      "prompt": "The input is the single line `\"Don't,\" she said — don't!` (the dash is an em dash with spaces around it). How many distinct words does the last line of the report say?",
+      "codeRef": {
+        "repoId": "rust-s2-wordfreq",
+        "file": "src/main.rs"
+      },
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Write the key each of the five pieces is counted under; one of them has no letters."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s2-wordfreq-q5",
+      "conceptIds": [
+        "rust-strings",
+        "rust-collections",
+        "rust-iterators"
+      ],
+      "stage": 2,
+      "type": "free_text",
+      "prompt": "Explain what `count_words` and the function it calls for every token do with a line of text: how the text is cut into words, what a word is counted under, what is skipped, what the map and the total hold at the end, and where two spellings that look like one word can still become different entries.",
+      "codeRef": {
+        "repoId": "rust-s2-wordfreq",
+        "file": "src/main.rs"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "split",
+          "point": "Says the text is cut at whitespace (split_whitespace) into tokens and each token is passed to normalize.",
+          "weight": 1
+        },
+        {
+          "id": "trim",
+          "point": "Says normalize trims characters that are not letters or digits from both ends (so quotes, commas and \"!\" go) but keeps punctuation inside a word, such as the apostrophe of \"don't\" or the hyphen of \"best-before\".",
+          "weight": 2
+        },
+        {
+          "id": "skip",
+          "point": "Says a token that is empty after trimming (a lone dash or quote) is skipped and counted neither as a word nor in the total.",
+          "weight": 1
+        },
+        {
+          "id": "count",
+          "point": "Says the BTreeMap counts per normalized word with entry(...).or_insert(0) += 1, keeps keys in sorted order, and total counts every counted word including repeats while counts.len() is the number of distinct words.",
+          "weight": 2
+        },
+        {
+          "id": "ascii",
+          "point": "Says that to_ascii_lowercase only changes A to Z, so a capital letter outside ASCII such as É stays upper case and \"Éclair\" and \"éclair\" become two different keys (to_lowercase would fold both).",
+          "weight": 3
+        }
+      ],
+      "hints": [],
+      "difficulty": 4,
+      "task": "explain-function"
+    },
+    {
+      "id": "rust-s3-calc-q1",
+      "conceptIds": [
+        "rust-enums-match",
+        "rust-box-rc",
+        "rust-result"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "The README says `^` is right associative, so `2 ^ 3 ^ 2` is 512. The recorded run on sample.txt shows the parser grouping it as `(2 ^ 3) ^ 2`, which is 64. Click the line that decides where the right operand of an operator starts.",
+      "codeRef": {
+        "repoId": "rust-s3-calc",
+        "file": "sample.txt"
+      },
+      "answerKey": {
+        "file": "calc-core/src/parser.rs",
+        "range": [
+          64,
+          64
+        ]
+      },
+      "hints": [
+        "An operator that groups to the right must let its own operator appear again in its right operand."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s3-calc-q2",
+      "conceptIds": [
+        "rust-std-traits",
+        "rust-enums-match"
+      ],
+      "stage": 3,
+      "type": "click_function",
+      "prompt": "In the recorded run, `10 - (4 - 2)` is shown as `10 - 4 - 2 = 8`, but the text shown would be 4 if it were typed in. Click the function that decides whether an operand is written in parentheses.",
+      "codeRef": {
+        "repoId": "rust-s3-calc",
+        "file": "sample.txt"
+      },
+      "answerKey": {
+        "file": "calc-core/src/ast.rs",
+        "name": "needs_parens"
+      },
+      "hints": [
+        "Compare the cases of an operand on the left and on the right of an operator with the same precedence."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s3-calc-q3",
+      "conceptIds": [
+        "rust-result",
+        "rust-modules-cargo",
+        "rust-iterators"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "The program is started with `--show` and given the single line `1 + 2`. Put these functions in the order in which each one is first entered.",
+      "codeRef": {
+        "repoId": "rust-s3-calc",
+        "file": "calc-cli/src/main.rs"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "calc-cli/src/main.rs",
+            "name": "main"
+          },
+          {
+            "file": "calc-cli/src/main.rs",
+            "name": "answer"
+          },
+          {
+            "file": "calc-core/src/lib.rs",
+            "name": "parse"
+          },
+          {
+            "file": "calc-core/src/lexer.rs",
+            "name": "tokenize"
+          },
+          {
+            "file": "calc-core/src/parser.rs",
+            "name": "expr"
+          },
+          {
+            "file": "calc-core/src/parser.rs",
+            "name": "prefix"
+          },
+          {
+            "file": "calc-core/src/eval.rs",
+            "name": "eval"
+          },
+          {
+            "file": "calc-core/src/ast.rs",
+            "name": "fmt"
+          }
+        ]
+      },
+      "hints": [
+        "The result is computed before the text of the line is built, and building the text starts with the tree."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-calc-q4",
+      "conceptIds": [
+        "rust-error-design",
+        "rust-result",
+        "rust-enums-match"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "Which of these input lines make the program report an error? Select all that apply.",
+      "codeRef": {
+        "repoId": "rust-s3-calc",
+        "file": "calc-core/src/eval.rs"
+      },
+      "choices": [
+        "`2 ^ -1`",
+        "`-9223372036854775808`",
+        "`9223372036854775807 + 1`",
+        "`0 ^ 0`",
+        "`-(-5)`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          2
+        ]
+      },
+      "hints": [
+        "Follow each line through the lexer, the parser and the evaluator in turn; an error can come from any of the three."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-calc-q5",
+      "conceptIds": [
+        "rust-strings",
+        "rust-error-design"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "The line `2 * (3 + 4` is missing its closing parenthesis. The error message prints the line and a caret under it. Counting the characters of the expression from 1, which character does the caret sit under?",
+      "codeRef": {
+        "repoId": "rust-s3-calc",
+        "file": "calc-cli/src/render.rs"
+      },
+      "answerKey": {
+        "accept": [
+          "5"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "The error stores a position for the opening parenthesis, not for the end of the line. Positions count from 0."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s3-calc-q6",
+      "conceptIds": [
+        "rust-error-design",
+        "rust-modules-cargo",
+        "rust-enums-match",
+        "rust-box-rc"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Summarise this workspace for a new maintainer: what each crate does and how the files of the library fit together, how an expression travels from text to a printed result, how errors from the three stages reach the caller, and which two rules of the README the current code breaks.",
+      "codeRef": {
+        "repoId": "rust-s3-calc",
+        "file": "calc-core/src/lib.rs"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "layout",
+          "point": "Says the workspace has a library crate calc-core (lexer, ast, parser, eval, error) and a binary crate calc-cli that depends on it by path, and that lib.rs exposes parse and evaluate.",
+          "weight": 1
+        },
+        {
+          "id": "pipeline",
+          "point": "Says text goes through tokenize (tokens with byte positions), the Parser (precedence climbing, building a tree of Expr with Box), and eval (checked arithmetic) in order, and the CLI prints the value or, with --show, the tree via Display.",
+          "weight": 2
+        },
+        {
+          "id": "errors",
+          "point": "Says each stage has its own error enum, CalcError wraps them with From impls so ? converts them automatically, and the CLI turns the position into a caret under the source line.",
+          "weight": 2
+        },
+        {
+          "id": "assoc",
+          "point": "Says the parser uses prec + 1 for every operator, so ^ groups to the left and 2 ^ 3 ^ 2 is 64, while the README requires right associativity (512).",
+          "weight": 2
+        },
+        {
+          "id": "parens",
+          "point": "Says needs_parens parenthesizes an operand at equal precedence on the left instead of the right (it ignores right associativity), so 10 - (4 - 2) is written 10 - 4 - 2, text that means something else.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "codebase-summary"
+    },
+    {
+      "id": "rust-s3-ledger-q1",
+      "conceptIds": [
+        "rust-std-traits",
+        "rust-strings",
+        "rust-result"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "In the recorded run, the script line `deposit bob 12.5` leaves bob with 12.05, although the README says 12.5 means twelve dollars fifty. Click the line that turns the part after the decimal point into cents.",
+      "codeRef": {
+        "repoId": "rust-s3-ledger",
+        "file": "sample.txt"
+      },
+      "answerKey": {
+        "file": "src/money.rs",
+        "range": [
+          43,
+          43
+        ]
+      },
+      "hints": [
+        "What number does the text \"5\" parse to, and what should \"5\" mean after a decimal point?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s3-ledger-q2",
+      "conceptIds": [
+        "rust-trait-objects",
+        "rust-result"
+      ],
+      "stage": 3,
+      "type": "click_function",
+      "prompt": "In the recorded run the transfer from bob to alice of 50 goes through, although bob holds far less, and bob ends with a negative balance. Click the function that checks whether the transfer is allowed.",
+      "codeRef": {
+        "repoId": "rust-s3-ledger",
+        "file": "sample.txt"
+      },
+      "answerKey": {
+        "file": "src/commands/transfer.rs",
+        "name": "decide"
+      },
+      "hints": [
+        "The refusal message of this check names the sender. Whose balance does the comparison actually read?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s3-ledger-q3",
+      "conceptIds": [
+        "rust-trait-objects",
+        "rust-modules-cargo",
+        "rust-result"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "The program is started on a script file that contains the single line `open a`. Arrange these functions in the order in which each one is first entered.",
+      "codeRef": {
+        "repoId": "rust-s3-ledger",
+        "file": "src/main.rs"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/main.rs",
+            "name": "main"
+          },
+          {
+            "file": "src/report.rs",
+            "name": "run"
+          },
+          {
+            "file": "src/report.rs",
+            "name": "step"
+          },
+          {
+            "file": "src/commands/mod.rs",
+            "name": "parse_command"
+          },
+          {
+            "file": "src/ledger.rs",
+            "name": "execute"
+          },
+          {
+            "file": "src/commands/open.rs",
+            "name": "decide"
+          },
+          {
+            "file": "src/ledger.rs",
+            "name": "apply"
+          },
+          {
+            "file": "src/event.rs",
+            "name": "fmt"
+          }
+        ]
+      },
+      "hints": [
+        "The command is decided before any state changes, and the event is printed only after it has been applied."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-ledger-q4",
+      "conceptIds": [
+        "rust-error-design",
+        "rust-result",
+        "rust-trait-objects"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "An account `alice` is open and holds 10. Which of these script lines make the ledger report an error? Select all that apply.",
+      "codeRef": {
+        "repoId": "rust-s3-ledger",
+        "file": "src/ledger.rs"
+      },
+      "choices": [
+        "`open alice`",
+        "`deposit alice 0.50`",
+        "`withdraw alice 20`",
+        "`transfer alice alice 5`",
+        "`deposit alice 5.001`"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "Four different error types can come out of the three layers; try each line against the code that handles it."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s3-ledger-q5",
+      "conceptIds": [
+        "rust-enums-match",
+        "rust-collections"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "A script opens alice, opens bob, deposits 100 into alice, deposits 100 into bob, and transfers 30 from alice to bob. How many events are in the ledger log afterwards?",
+      "codeRef": {
+        "repoId": "rust-s3-ledger",
+        "file": "src/event.rs"
+      },
+      "answerKey": {
+        "accept": [
+          "6"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "Count the events each command records; one of the commands records more than one."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s3-ledger-q6",
+      "conceptIds": [
+        "rust-trait-objects",
+        "rust-error-design",
+        "rust-enums-match",
+        "rust-result"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Follow one script line from its text to the printed report: how it becomes a command, who decides what it records, where state changes, and how a failure reaches the output. Then say where the recorded run on sample.txt shows the code breaking the rules of the README.",
+      "codeRef": {
+        "repoId": "rust-s3-ledger",
+        "file": "src/ledger.rs"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "parse",
+          "point": "Says parse_command splits the line into words, matches the shape and builds the command struct as a Box<dyn Command>, and that the amount is parsed with ? so a ParseMoneyError becomes ParseError::BadAmount through From, and step turns ParseError and LedgerError into ScriptError the same way so run can print \"line N: error: ...\".",
+          "weight": 2
+        },
+        {
+          "id": "decide",
+          "point": "Says Ledger::execute calls command.decide(&self) on the trait object, which only reads the ledger and returns the events to record (one for most commands, two for a transfer) or an error, so a refused command changes nothing.",
+          "weight": 2
+        },
+        {
+          "id": "apply",
+          "point": "Says the events are applied one by one by the private apply, the only place balances change, then appended to the log, and that replay builds the same state from the log alone.",
+          "weight": 1
+        },
+        {
+          "id": "transfer",
+          "point": "Says the transfer check reads the balance of the receiving account (self.to) instead of the sender, so an underfunded sender is approved when the receiver is rich, as in the recorded run where bob ends at -37.95.",
+          "weight": 2
+        },
+        {
+          "id": "frac",
+          "point": "Says Money parsing turns the decimals text \"5\" into 5 cents without padding to two digits, so 12.5 becomes 12.05 instead of 12.50.",
+          "weight": 2
+        },
+        {
+          "id": "withdraw",
+          "point": "Says withdraw refuses when balance <= amount, so taking the exact balance is refused (\"has 60.00, needs 60.00\") although the README says a withdrawal may take the whole balance.",
+          "weight": 1
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "src/commands/mod.rs",
+          "name": "parse_command"
+        },
+        {
+          "file": "src/report.rs",
+          "name": "step"
+        },
+        {
+          "file": "src/ledger.rs",
+          "name": "execute"
+        },
+        {
+          "file": "src/ledger.rs",
+          "name": "apply"
+        },
+        {
+          "file": "src/commands/transfer.rs",
+          "name": "decide"
+        }
+      ]
+    },
+    {
+      "id": "rust-s3-lru-q1",
+      "conceptIds": [
+        "rust-option",
+        "rust-generics",
+        "rust-collections"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "On churn.script the cache has room for two entries, yet the recorded run ends with four. Only the first insertion of a new key evicts anything, and every later one finds nothing to evict. Click the line that leaves the chain without a back end after an entry has been unlinked from it.",
+      "codeRef": {
+        "repoId": "rust-s3-lru",
+        "file": "churn.script"
+      },
+      "answerKey": {
+        "file": "src/list.rs",
+        "range": [
+          113,
+          113
+        ]
+      },
+      "hints": [
+        "Compare the two `match` blocks that unlink a node: one repairs the front, the other repairs the back."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-lru-q2",
+      "conceptIds": [
+        "rust-option",
+        "rust-collections"
+      ],
+      "stage": 3,
+      "type": "click_function",
+      "prompt": "The README says that storing a key that is already in the cache evicts nothing. On update.script the second store of key b removes the entry for a. Click the function that makes the cache evict before it has looked whether the key is already there.",
+      "codeRef": {
+        "repoId": "rust-s3-lru",
+        "file": "update.script"
+      },
+      "answerKey": {
+        "file": "src/cache.rs",
+        "name": "put"
+      },
+      "hints": [
+        "The cache is full, so the first statement of the function evicts. What does it know about the key at that moment?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s3-lru-q3",
+      "conceptIds": [
+        "rust-modules-cargo",
+        "rust-collections",
+        "rust-option"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "The program is started on a script that sets the capacity to 1 and then stores two different keys. Arrange these functions in the order in which each one is first entered.",
+      "codeRef": {
+        "repoId": "rust-s3-lru",
+        "file": "src/main.rs"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/main.rs",
+            "name": "main"
+          },
+          {
+            "file": "src/script.rs",
+            "name": "run"
+          },
+          {
+            "file": "src/cache.rs",
+            "name": "put"
+          },
+          {
+            "file": "src/list.rs",
+            "name": "push_front"
+          },
+          {
+            "file": "src/list.rs",
+            "name": "attach_front"
+          },
+          {
+            "file": "src/cache.rs",
+            "name": "evict"
+          },
+          {
+            "file": "src/list.rs",
+            "name": "pop_back"
+          },
+          {
+            "file": "src/list.rs",
+            "name": "remove"
+          },
+          {
+            "file": "src/list.rs",
+            "name": "detach"
+          }
+        ]
+      },
+      "hints": [
+        "The first key goes into an empty cache. The second one finds it full, and the eviction happens before the second key is placed."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-lru-q4",
+      "conceptIds": [
+        "rust-collections",
+        "rust-option"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "On update.script the cache is full when key b is stored the second time, and the recorded run shows `put b=3 (evicted a=1)` and then `show [b] 1/2`. What exactly happens inside the cache?",
+      "codeRef": {
+        "repoId": "rust-s3-lru",
+        "file": "src/cache.rs"
+      },
+      "choices": [
+        "The eviction runs first and removes the least recently used entry, a. Then the lookup finds b, updates its value in place and moves it to the front.",
+        "The lookup of b fails, so a second entry for b is pushed to the front and the oldest entry, a, is evicted to make room.",
+        "The old entry for b is removed and inserted again, which frees a slot and pushes a out of the chain.",
+        "The cache evicts a because a was not read since it was stored, and b is left as it was, so its value stays 2."
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Read the output again: `show` lists one entry, and the value that `get` would now find for b is the new one."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-lru-q5",
+      "conceptIds": [
+        "rust-borrowing",
+        "rust-lifetimes",
+        "rust-generics"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "In a test, `c` is an `LruCache<i32, &str>` that holds two entries. Which of these snippets compile? Select all that apply.",
+      "codeRef": {
+        "repoId": "rust-s3-lru",
+        "file": "src/cache.rs"
+      },
+      "choices": [
+        "Keeping the results of two `peek` calls and printing both afterwards.",
+        "Keeping the results of two `get` calls and printing both afterwards.",
+        "Collecting `keys()` into a vector, then calling `len()` while the vector is still used.",
+        "Calling `keys()`, then `put`, then using the iterator.",
+        "Reading `len()` into a variable, then calling `put`, then printing both."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "Look at `&self` and `&mut self` in the signatures, and at what the returned reference or iterator borrows from."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-lru-q6",
+      "conceptIds": [
+        "rust-collections",
+        "rust-option",
+        "rust-generics",
+        "rust-borrowing"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Follow what happens when a new key is stored in a full cache: which structures are read and changed, in which order, and what keeps the hash map and the chain consistent with each other. Then explain where the code breaks the rules of the README for storing a key that already exists and for repeated evictions.",
+      "codeRef": {
+        "repoId": "rust-s3-lru",
+        "file": "src/cache.rs"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "evict",
+          "point": "Says put first evicts when the length has reached the capacity: evict asks the chain to pop_back, which removes the node at the tail and frees its slot, then removes the returned key from the hash map and counts the eviction.",
+          "weight": 2
+        },
+        {
+          "id": "insert",
+          "point": "Says the new entry is pushed to the front of the chain (reusing a freed slot if there is one), the slot index it returns is stored in the hash map under the key, which is why the key is cloned: the map and the chain each own one copy.",
+          "weight": 2
+        },
+        {
+          "id": "sync",
+          "point": "Says the map holds key to slot index and the chain holds the order and the values, so every removal from the chain must be matched by a removal from the map, and every slot index stays valid while its entry exists.",
+          "weight": 1
+        },
+        {
+          "id": "update",
+          "point": "Says put evicts before it checks whether the key is already in the map, so storing an existing key in a full cache evicts the least recently used entry (possibly the key itself) although the README says nothing is evicted.",
+          "weight": 2
+        },
+        {
+          "id": "tail",
+          "point": "Says detach assigns tail = next (always None at that point) instead of prev when the node is the last one, so after the first removal from the back the chain has no tail, pop_back returns None and later evictions do nothing; the cache grows past its capacity.",
+          "weight": 3
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "data-flow",
+      "graderContext": [
+        {
+          "file": "src/cache.rs",
+          "name": "put"
+        },
+        {
+          "file": "src/cache.rs",
+          "name": "evict"
+        },
+        {
+          "file": "src/list.rs",
+          "name": "push_front"
+        },
+        {
+          "file": "src/list.rs",
+          "name": "pop_back"
+        },
+        {
+          "file": "src/list.rs",
+          "name": "detach"
+        }
+      ]
+    },
+    {
+      "id": "rust-s3-mdlite-q1",
+      "conceptIds": [
+        "rust-strings",
+        "rust-performance"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "The README says every `>` in text and in code is written as `&gt;`. In the recorded run on sample.md, the list item `3 > 2` and the arrow in `->` come out with a raw `>`, although the other lines that contain `>` are escaped. Click the line that decides the text can be used as it is.",
+      "codeRef": {
+        "repoId": "rust-s3-mdlite",
+        "file": "sample.md"
+      },
+      "answerKey": {
+        "file": "src/escape.rs",
+        "range": [
+          6,
+          6
+        ]
+      },
+      "hints": [
+        "The lines that were escaped also contain `&` or `<`. What does the check look for?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s3-mdlite-q2",
+      "conceptIds": [
+        "rust-strings",
+        "rust-enums-match",
+        "rust-slices"
+      ],
+      "stage": 3,
+      "type": "click_function",
+      "prompt": "The README says a line that starts with hashes but has no space after them is an ordinary paragraph. In the recorded run, the line `#hashtag is just a word, not a title.` of sample.md comes out as a heading. Click the function that recognises headings.",
+      "codeRef": {
+        "repoId": "rust-s3-mdlite",
+        "file": "sample.md"
+      },
+      "answerKey": {
+        "file": "src/block.rs",
+        "name": "parse_heading"
+      },
+      "hints": [
+        "The function counts the hashes at the start. What does it look at after them?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s3-mdlite-q3",
+      "conceptIds": [
+        "rust-modules-cargo",
+        "rust-iterator-patterns",
+        "rust-strings"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "The program is run on a file that contains only the line `# Hi`. Arrange these functions in the order in which each one is first entered.",
+      "codeRef": {
+        "repoId": "rust-s3-mdlite",
+        "file": "src/lib.rs"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/main.rs",
+            "name": "main"
+          },
+          {
+            "file": "src/lib.rs",
+            "name": "render"
+          },
+          {
+            "file": "src/block.rs",
+            "name": "parse_blocks"
+          },
+          {
+            "file": "src/block.rs",
+            "name": "parse_heading"
+          },
+          {
+            "file": "src/html.rs",
+            "name": "render_blocks"
+          },
+          {
+            "file": "src/toc.rs",
+            "name": "id_for"
+          },
+          {
+            "file": "src/inline.rs",
+            "name": "render_inline"
+          },
+          {
+            "file": "src/inline.rs",
+            "name": "delimited"
+          },
+          {
+            "file": "src/escape.rs",
+            "name": "escape_html"
+          }
+        ]
+      },
+      "hints": [
+        "The blocks are all parsed before the first one is written, and the id of a heading is made before its text is rendered."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-mdlite-q4",
+      "conceptIds": [
+        "rust-lifetimes",
+        "rust-lifetimes-deep",
+        "rust-slices"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "A caller parses a document into blocks inside an inner scope where the text lives, and uses the blocks after that scope has ended. What does the compiler say, and why?",
+      "codeRef": {
+        "repoId": "rust-s3-mdlite",
+        "file": "src/block.rs"
+      },
+      "choices": [
+        "It compiles, because `Block` copies the lines it needs out of the text.",
+        "It reports E0382: the text was moved into `parse_blocks`, so it cannot be used again.",
+        "It reports E0597: the blocks hold references into the text, and the text is dropped at the end of the inner scope while the blocks are still used.",
+        "It reports E0106: the function `parse_blocks` has a lifetime parameter that is missing from its signature."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Look at the lifetime on `Block<'a>` and at what the fields of its variants hold."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-mdlite-q5",
+      "conceptIds": [
+        "rust-performance",
+        "rust-strings",
+        "rust-slices"
+      ],
+      "stage": 3,
+      "type": "short_answer",
+      "prompt": "The escaping function is called with three texts: `plain text`, `a & b` and `naïve`. For how many of the three does it hand back the input itself, without allocating a new string?",
+      "codeRef": {
+        "repoId": "rust-s3-mdlite",
+        "file": "src/escape.rs"
+      },
+      "answerKey": {
+        "accept": [
+          "2"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "The return type is `Cow<str>`. Which of the texts contain a character that must be replaced?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s3-mdlite-q6",
+      "conceptIds": [
+        "rust-lifetimes",
+        "rust-modules-cargo",
+        "rust-strings",
+        "rust-performance"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Summarise this crate for a new maintainer: what each module is responsible for, how the text of a document travels to the HTML that is printed and which parts borrow it and which copy it, and which two rules of the README the current code breaks.",
+      "codeRef": {
+        "repoId": "rust-s3-mdlite",
+        "file": "src/lib.rs"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "pipeline",
+          "point": "Says render parses the text into blocks (block.rs) and then writes the blocks as HTML (html.rs), with inline.rs rendering the text inside a block and escape.rs escaping it; toc.rs makes unique heading ids and the table of contents.",
+          "weight": 2
+        },
+        {
+          "id": "borrow",
+          "point": "Says Block<'a> holds &str slices of the input, so parsing copies no text and the blocks cannot outlive the input, and that new strings are only built when writing HTML; escape_html returns a Cow that borrows the text when no change is needed.",
+          "weight": 2
+        },
+        {
+          "id": "tests",
+          "point": "Says there are unit tests inside the modules and integration tests in tests/render.rs that render whole documents through the public functions.",
+          "weight": 1
+        },
+        {
+          "id": "heading",
+          "point": "Says parse_heading counts leading hashes and only rejects levels 0 and above 6, so it never requires the space after the hashes: `#hashtag` becomes a heading although the README says it is a paragraph.",
+          "weight": 2
+        },
+        {
+          "id": "escape",
+          "point": "Says the fast path of escape_html checks only for & and <, so text whose only special character is > is returned unescaped, although the README says every > becomes &gt;.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "codebase-summary"
+    },
+    {
+      "id": "rust-s3-workers-q1",
+      "conceptIds": [
+        "rust-sync",
+        "rust-interior-mutability",
+        "rust-threads"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "In the recorded run of the handshake, the second job never gets a worker while the first one is waiting, although the pool has two workers. Click the line in a worker thread that keeps the other workers from receiving while a job is being run.",
+      "codeRef": {
+        "repoId": "rust-s3-workers",
+        "file": "README.md"
+      },
+      "answerKey": {
+        "file": "src/pool.rs",
+        "range": [
+          21,
+          21
+        ]
+      },
+      "hints": [
+        "A temporary in the head of a `while let` lives until the end of the loop body. What is that temporary here?"
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "rust-s3-workers-q2",
+      "conceptIds": [
+        "rust-numbers",
+        "rust-collections",
+        "rust-option"
+      ],
+      "stage": 3,
+      "type": "click_function",
+      "prompt": "The README says the median of an even number of results is the mean of the two centre values. The recorded run on inputs.txt has eight results, yet the median it reports is one of the checksums itself. Click the function that computes the median.",
+      "codeRef": {
+        "repoId": "rust-s3-workers",
+        "file": "inputs.txt"
+      },
+      "answerKey": {
+        "file": "src/stats.rs",
+        "name": "middle"
+      },
+      "hints": [
+        "Which index does the function use for a slice of length eight, and which two values should have been used?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s3-workers-q3",
+      "conceptIds": [
+        "rust-threads",
+        "rust-drop-raii",
+        "rust-modules-cargo"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "The program is asked to checksum a two-line file on two workers. Arrange the functions below, all called by the first thread, in the order in which each one is entered for the first time.",
+      "codeRef": {
+        "repoId": "rust-s3-workers",
+        "file": "src/main.rs"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/main.rs",
+            "name": "main"
+          },
+          {
+            "file": "src/cli.rs",
+            "name": "parse"
+          },
+          {
+            "file": "src/main.rs",
+            "name": "run"
+          },
+          {
+            "file": "src/runner.rs",
+            "name": "run_jobs"
+          },
+          {
+            "file": "src/pool.rs",
+            "name": "new"
+          },
+          {
+            "file": "src/pool.rs",
+            "name": "spawn"
+          },
+          {
+            "file": "src/pool.rs",
+            "name": "execute"
+          },
+          {
+            "file": "src/pool.rs",
+            "name": "drop"
+          },
+          {
+            "file": "src/stats.rs",
+            "name": "of"
+          }
+        ]
+      },
+      "hints": [
+        "The summary is printed after the results are collected, and the results are collected after the pool has been dropped."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-workers-q4",
+      "conceptIds": [
+        "rust-drop-raii",
+        "rust-sync",
+        "rust-threads"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "A `ThreadPool` is dropped while some of its jobs are still waiting in the queue. What happens, and why?",
+      "codeRef": {
+        "repoId": "rust-s3-workers",
+        "file": "src/pool.rs"
+      },
+      "choices": [
+        "The waiting jobs are thrown away, and the workers that are busy are joined.",
+        "The threads are detached and keep running until the process exits, so the jobs may or may not finish.",
+        "A single `Stop` message is sent, and the first worker to see it stops the others.",
+        "One `Stop` message per worker is queued behind the waiting jobs, and every worker is joined, so all the queued jobs have run when the drop returns."
+      ],
+      "answerKey": {
+        "correct": 3
+      },
+      "hints": [
+        "Messages in a channel are received in the order they were sent. Where do the `Stop` messages go?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-workers-q5",
+      "conceptIds": [
+        "rust-send-sync",
+        "rust-closures",
+        "rust-threads"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "A job is a closure that must be `Send` and `'static`. Which of these can be given to `execute`? Select all that apply.",
+      "codeRef": {
+        "repoId": "rust-s3-workers",
+        "file": "src/job.rs"
+      },
+      "choices": [
+        "A closure that moves in an `Arc<Mutex<Vec<i32>>>`.",
+        "A closure that moves in an `Rc<String>`.",
+        "A closure that moves in the sending end of an `mpsc` channel.",
+        "A closure that only borrows a local variable of the caller.",
+        "A closure that moves in a `Cell<i32>`."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "`Send` is about moving a value to another thread; `'static` is about how long the closure may be borrowed from."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "rust-s3-workers-q6",
+      "conceptIds": [
+        "rust-threads",
+        "rust-sync",
+        "rust-drop-raii",
+        "rust-send-sync"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Summarise this crate for a new maintainer: how the pool shares work between its threads and shuts down, how results get from the workers back to the caller in a stable order, what the other modules do with the pool, and which two rules of the README the current code breaks.",
+      "codeRef": {
+        "repoId": "rust-s3-workers",
+        "file": "src/lib.rs"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "pool",
+          "point": "Says the workers share one mpsc Receiver wrapped in Arc<Mutex<..>>, each taking the next Message (Run job or Stop), execute sends boxed Send + 'static closures, and Drop sends one Stop per worker behind the queued jobs and joins every worker, so all queued jobs finish.",
+          "weight": 2
+        },
+        {
+          "id": "results",
+          "point": "Says results travel over a second channel: every job holds a clone of the sender, the caller drops its own sender and the pool, then collects until the channel closes and sorts by job id, so the output order does not depend on which worker finishes first.",
+          "weight": 2
+        },
+        {
+          "id": "others",
+          "point": "Says pipeline.rs splits the lines between workers, counts words per part and merges the partial maps, runner.rs also has the handshake experiment, stats.rs summarises checksums, and cli.rs parses the command line into a Cli value.",
+          "weight": 1
+        },
+        {
+          "id": "lock",
+          "point": "Says the worker loop is `while let Ok(..) = receiver.lock().unwrap().recv()`, so the MutexGuard temporary lives for the whole loop body while the job runs: other workers cannot receive, jobs run one at a time, and the handshake is unpaired; the guard must be dropped before the job is run.",
+          "weight": 3
+        },
+        {
+          "id": "median",
+          "point": "Says the helper that computes the median returns the upper centre element for an even number of values instead of the mean of the two middle values that the README requires.",
+          "weight": 2
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "codebase-summary"
     }
   ],
   "issues": [],
-  "repoIds": [],
+  "repoIds": [
+    "rust-s2-inventory",
+    "rust-s2-kvconfig",
+    "rust-s2-rpn",
+    "rust-s2-todo",
+    "rust-s2-wordfreq",
+    "rust-s3-calc",
+    "rust-s3-ledger",
+    "rust-s3-lru",
+    "rust-s3-mdlite",
+    "rust-s3-workers"
+  ],
   "chapters": [
     {
       "stage": 1,
@@ -12766,5 +14727,415 @@
         "url": "https://doc.rust-lang.org/error_codes/E0308.html"
       }
     ]
+  },
+  "briefings": {
+    "rust-s2-inventory": {
+      "about": "A stock report. It reads a CSV file of items (sku, name, category, quantity, price in cents), sorts them, groups them by category and prints each item with its value, a subtotal per category, the total, the items running low and the most valuable item. `--sort` and `--low` change the order and the threshold. The README states the rules. The Study console shows a run on `stock.csv`, a run on `big.csv` that ends in a panic, and the unit tests.",
+      "files": [
+        {
+          "path": "src/main.rs",
+          "role": "The whole program: the item type and the `Priced` trait, option and CSV parsing, sorting, the report and unit tests."
+        }
+      ],
+      "lessons": [
+        "rust-structs",
+        "rust-traits",
+        "rust-collections",
+        "rust-iterator-patterns",
+        "rust-numbers",
+        "rust-borrowing",
+        "rust-option"
+      ],
+      "lookFor": [
+        "Compare each rule of the README with the recorded run on stock.csv, line by line, including the order of the items.",
+        "Find every arithmetic operation on money and quantities, and write down the type of each operand and of the result.",
+        "Ask what each iterator method does when several elements are equal, and which of them you would see in the output.",
+        "Follow what `report` borrows from its `items` argument and how long each borrow lives."
+      ]
+    },
+    "rust-s2-kvconfig": {
+      "about": "A reader for configuration files made of `key = value` lines grouped under `[section]` headers, with `#` comments. It parses the whole file or stops at the first broken line with an error that names the line number. With no flags it prints the file back in sorted form; `--get section.key` prints one value. The Study console shows the run on `sample.conf`, the run on `shared.conf`, which ends with an error, and the unit tests.",
+      "files": [
+        {
+          "path": "src/main.rs",
+          "role": "The whole program: the error enum, line classifying, parsing into sections, rendering, the command line and unit tests."
+        }
+      ],
+      "lessons": [
+        "rust-result",
+        "rust-error-design",
+        "rust-enums-match",
+        "rust-option",
+        "rust-strings",
+        "rust-lifetimes"
+      ],
+      "lookFor": [
+        "Read each recorded run next to the format rules in the README and check every value and every message against them.",
+        "Follow one line of the file through the functions that cut it up, and write what each function hands to the next.",
+        "Find every place a `?` can return early, and name the error type that comes out of it.",
+        "Ask what each check in the code compares: one key against one section, or one key against the whole file."
+      ]
+    },
+    "rust-s2-rpn": {
+      "about": "A reverse Polish notation calculator on 64-bit integers. Every line of the input file (or of standard input) is an expression such as `5 1 2 + 4 * + 3 -`; numbers are pushed on a stack and each operator takes its two operands from the top. Results go to standard output, errors to standard error with the line number. The README lists the rules of the arithmetic. The Study console shows a run on `sample.rpn`, a run on `errors.rpn` and the unit tests.",
+      "files": [
+        {
+          "path": "src/main.rs",
+          "role": "The whole program: tokens, errors, checked arithmetic, the stack evaluator, the line loop and unit tests."
+        }
+      ],
+      "lessons": [
+        "rust-numbers",
+        "rust-enums-match",
+        "rust-result",
+        "rust-collections",
+        "rust-testing"
+      ],
+      "lookFor": [
+        "Test every rule of the README against the matching line of the program, one rule at a time.",
+        "Compare each recorded result with what the README says it must be, including the signs.",
+        "Follow an operand from the stack into the arithmetic and note every conversion and every comparison it meets.",
+        "List the inputs the unit tests use, then think of the nearest input they never try."
+      ]
+    },
+    "rust-s2-todo": {
+      "about": "A command-line task list. The items live in `todo.txt`, one per line as `id|state|text`. Each run reads the file, applies one command given as arguments (`list`, `add`, `done`, `rm`), saves the file when the command changes something and prints the result. The Study console shows two runs started from the same `todo.txt`, and the unit tests.",
+      "files": [
+        {
+          "path": "src/main.rs",
+          "role": "The whole program: command and error types, argument parsing, the item store, execution, file handling, tests."
+        }
+      ],
+      "lessons": [
+        "rust-enums-match",
+        "rust-patterns",
+        "rust-structs",
+        "rust-option",
+        "rust-result",
+        "rust-collections"
+      ],
+      "lookFor": [
+        "Compare what the README promises for ids with the ids in todo.txt and with the id a new item gets.",
+        "Run each command by hand against the recorded input and compare the printed text with what you typed.",
+        "Read the slice patterns of the argument parser as a table: which argument lists reach which command.",
+        "Notice what the tests cover and what none of them touch."
+      ]
+    },
+    "rust-s2-wordfreq": {
+      "about": "A command-line word counter. It reads text from standard input, splits it into words, counts how often each one occurs and prints the most frequent ones, one row per word, followed by a line with the totals. `--top N` limits the rows and `--min N` hides rare words. The Study console shows two recorded runs on `sample.txt`, a few lines about a baker.",
+      "files": [
+        {
+          "path": "src/main.rs",
+          "role": "The whole program: argument parsing, word normalising and counting, row selection, rendering and unit tests."
+        }
+      ],
+      "lessons": [
+        "rust-strings",
+        "rust-collections",
+        "rust-iterators",
+        "rust-closures",
+        "rust-result",
+        "rust-testing"
+      ],
+      "lookFor": [
+        "Follow one token of the input, such as `\"Don't,\"`, through every function it passes and write the key it is counted under.",
+        "Compare each recorded run with what the README promises for that flag, row by row.",
+        "Ask what each string method does to letters outside A to Z, and what a unit test would have to contain to notice.",
+        "Read the comparison operators in the row selection against the sentence that describes them."
+      ]
+    },
+    "rust-s3-calc": {
+      "about": "A calculator for integer arithmetic, built as a workspace of two crates. `calc-core` is a library that turns text into tokens, builds an expression tree by precedence climbing, evaluates it with checked 64-bit arithmetic and writes a tree back as text. `calc-cli` is a command-line front end that reads one expression per line, prints the result (or, with `--show`, the expression as the parser understood it) and draws a caret under the position of an error. The README states the rules of the language.",
+      "files": [
+        {
+          "path": "calc-core/src/lib.rs",
+          "role": "Declares the modules and the two entry points, `parse` and `evaluate`."
+        },
+        {
+          "path": "calc-core/src/error.rs",
+          "role": "One error enum per stage, the `CalcError` that wraps them, `From` conversions and messages."
+        },
+        {
+          "path": "calc-core/src/lexer.rs",
+          "role": "Turns text into tokens with their byte positions, and its unit tests."
+        },
+        {
+          "path": "calc-core/src/ast.rs",
+          "role": "The expression tree, operator precedence and associativity, and `Display` that writes a tree back as text."
+        },
+        {
+          "path": "calc-core/src/parser.rs",
+          "role": "The recursive precedence-climbing parser that builds the tree from tokens."
+        },
+        {
+          "path": "calc-core/src/eval.rs",
+          "role": "Evaluates a tree with checked arithmetic and reports overflow, zero division and bad exponents."
+        },
+        {
+          "path": "calc-core/tests/evaluate.rs",
+          "role": "Integration tests: values, error stages and positions, and simple round trips through `Display`."
+        },
+        {
+          "path": "calc-cli/src/main.rs",
+          "role": "Reads the input, runs `parse` and `eval` per line and prints results and errors."
+        },
+        {
+          "path": "calc-cli/src/render.rs",
+          "role": "Formats an error with the source line and a caret under the position."
+        }
+      ],
+      "lessons": [
+        "rust-enums-match",
+        "rust-box-rc",
+        "rust-result",
+        "rust-error-design",
+        "rust-modules-cargo",
+        "rust-testing",
+        "rust-std-traits"
+      ],
+      "lookFor": [
+        "Follow one expression through every function from `main` to the printed line and note the type that crosses each boundary.",
+        "Take each rule of the README and find the one place in the library that enforces it, then test the rule on a case with three operands.",
+        "Check that the text `Display` writes for a tree would parse back into the same tree.",
+        "Find every `?` and say which `From` conversion it uses to turn one stage error into another."
+      ]
+    },
+    "rust-s3-ledger": {
+      "about": "An event-sourced bank ledger. A script of commands (`open`, `deposit`, `withdraw`, `transfer`) is read line by line. Each command is a small struct behind a trait object that looks at the current state and decides which events to record, or refuses. The ledger applies the events, which is the only way a balance changes, and keeps them in a log from which the whole state can be rebuilt. Errors are separate types for parsing, for the ledger and for the script, joined with `From`. The README states the rules. The Study console shows a run on `sample.txt` and the tests.",
+      "files": [
+        {
+          "path": "src/lib.rs",
+          "role": "Declares the modules and shows the flow from script line to new state."
+        },
+        {
+          "path": "src/error.rs",
+          "role": "The error enums of each layer, their messages, and the `From` conversions between them."
+        },
+        {
+          "path": "src/money.rs",
+          "role": "The `Money` type in cents: parsing from text, display, checked addition, and unit tests."
+        },
+        {
+          "path": "src/event.rs",
+          "role": "The `Event` enum, the facts that are logged, and how they are printed."
+        },
+        {
+          "path": "src/ledger.rs",
+          "role": "Balances and the log; `execute` asks a command to decide, `apply` changes state, `replay` rebuilds it."
+        },
+        {
+          "path": "src/commands/mod.rs",
+          "role": "The `Command` trait, the helper that rejects zero amounts, and `parse_command` that builds trait objects."
+        },
+        {
+          "path": "src/commands/open.rs",
+          "role": "The command that opens an account, refusing a name that exists."
+        },
+        {
+          "path": "src/commands/deposit.rs",
+          "role": "The command that adds money to an account."
+        },
+        {
+          "path": "src/commands/withdraw.rs",
+          "role": "The command that takes money out of an account, refusing if the balance is too small."
+        },
+        {
+          "path": "src/commands/transfer.rs",
+          "role": "The command that moves money between two accounts as two events."
+        },
+        {
+          "path": "src/report.rs",
+          "role": "Runs a script against a new ledger and builds the report lines and the failure count."
+        },
+        {
+          "path": "src/main.rs",
+          "role": "Reads the script file and prints the report."
+        },
+        {
+          "path": "tests/ledger.rs",
+          "role": "Integration tests through the public API: balances, transfers, replay and refused commands."
+        }
+      ],
+      "lessons": [
+        "rust-trait-objects",
+        "rust-error-design",
+        "rust-modules-cargo",
+        "rust-std-traits",
+        "rust-patterns",
+        "rust-result",
+        "rust-testing"
+      ],
+      "lookFor": [
+        "Compare each balance and each message in the recorded run with the rules of the README, one script line at a time.",
+        "For every command, name the account whose balance its check reads and the account whose balance its events change.",
+        "Find the single place where balances change, and check that every other function only reads them.",
+        "Track how a failure in a small function reaches the printed line: which `?` converts it, and into which type."
+      ]
+    },
+    "rust-s3-lru": {
+      "about": "A least-recently-used cache written from parts. `LruCache<K, V>` finds an entry through a `HashMap` from key to slot number, and keeps the order of use in a `Chain`, a doubly linked list whose links are indexes into a `Vec` instead of pointers. When the cache is full, the entry used longest ago is evicted. A small script language and a command-line runner let you try it: `put`, `get` and `show` lines. The README lists the rules. The Study console shows two scripts, `update.script` and `churn.script`, and the tests.",
+      "files": [
+        {
+          "path": "src/lib.rs",
+          "role": "Declares the modules and re-exports `LruCache` and `Stats`."
+        },
+        {
+          "path": "src/list.rs",
+          "role": "`Chain`: the index-linked list, with slot reuse, reordering, removal and an iterator, and its unit tests."
+        },
+        {
+          "path": "src/cache.rs",
+          "role": "`LruCache`: the hash map plus chain, `get`, `peek`, `put`, eviction and key order."
+        },
+        {
+          "path": "src/stats.rs",
+          "role": "Hit, miss and eviction counters and the hit rate."
+        },
+        {
+          "path": "src/script.rs",
+          "role": "Parses and runs the script language against a cache of strings and builds its printed output."
+        },
+        {
+          "path": "src/main.rs",
+          "role": "Reads a script file and prints the output or the error."
+        },
+        {
+          "path": "tests/cache.rs",
+          "role": "Integration tests of the public cache API."
+        },
+        {
+          "path": "tests/script.rs",
+          "role": "Integration tests of the script runner and its errors."
+        }
+      ],
+      "lessons": [
+        "rust-generics",
+        "rust-collections",
+        "rust-option",
+        "rust-lifetimes",
+        "rust-borrowing",
+        "rust-modules-cargo",
+        "rust-testing"
+      ],
+      "lookFor": [
+        "Draw the chain and the map after each command of one script, and compare your drawing with the recorded output line by line.",
+        "Check every rule of the README against the one function that is responsible for it, and note what the tests do not exercise.",
+        "List the places where a link, an index or a pointer to an end of the chain is updated, and ask whether each of them also updates the other end.",
+        "Notice which methods take `&self` and which `&mut self`, and what the returned references say about how long the cache is borrowed."
+      ]
+    },
+    "rust-s3-mdlite": {
+      "about": "A renderer for a small subset of Markdown. The text is first cut into blocks (headings, paragraphs, lists, code fences, quotes, rules) that borrow slices of the input, then each block is written as HTML, with the text inside it rendered for emphasis, code and links. Text is escaped for HTML without copying when nothing needs escaping. A table of contents can be added in front. The README lists what the renderer promises. The Study console shows two runs on `sample.md`, with and without `--toc`, and the tests.",
+      "files": [
+        {
+          "path": "src/lib.rs",
+          "role": "Declares the modules and the entry points `render` and `render_with_toc`."
+        },
+        {
+          "path": "src/block.rs",
+          "role": "Block types that borrow the input, and the line-by-line parser that finds them, with unit tests."
+        },
+        {
+          "path": "src/inline.rs",
+          "role": "Renders the text inside a block: code spans, strong, emphasis and links; escapes the rest."
+        },
+        {
+          "path": "src/escape.rs",
+          "role": "HTML escaping that returns a `Cow`, borrowing the text when nothing needs to change."
+        },
+        {
+          "path": "src/html.rs",
+          "role": "Writes each block as HTML and gives headings their ids."
+        },
+        {
+          "path": "src/toc.rs",
+          "role": "Makes heading ids, unique within a document, and the table of contents."
+        },
+        {
+          "path": "src/main.rs",
+          "role": "Reads a file or standard input and prints the HTML, with a table of contents for `--toc`."
+        },
+        {
+          "path": "tests/render.rs",
+          "role": "Integration tests of whole documents through the public `render` functions."
+        }
+      ],
+      "lessons": [
+        "rust-slices",
+        "rust-lifetimes",
+        "rust-lifetimes-deep",
+        "rust-strings",
+        "rust-enums-match",
+        "rust-iterator-patterns",
+        "rust-modules-cargo",
+        "rust-performance"
+      ],
+      "lookFor": [
+        "Compare the recorded HTML of `sample.md` with the README, rule by rule, and with what a browser would need to show the text correctly.",
+        "For each check on a line of the input, ask which lines pass it that the README says should not.",
+        "Follow one slice of the input from the parser to the output and say which functions borrow it and which copy it.",
+        "Look at the characters the escaper replaces and at the condition that decides whether to replace anything at all."
+      ]
+    },
+    "rust-s3-workers": {
+      "about": "A thread pool built from `std` alone, and programs that use it. `ThreadPool` starts a fixed number of workers that share the receiving end of one channel behind an `Arc<Mutex<..>>`; `execute` sends a boxed closure, and dropping the pool shuts the workers down after the queued jobs. On top of it, `run_jobs` checksums a list of inputs and returns the results in input order, `count_words` splits a text between workers and merges partial counts, and `handshake` tests whether two jobs can really run at the same time. The output of every command is arranged to be the same on every run. The README states the rules. The Study console shows four recorded runs and the tests.",
+      "files": [
+        {
+          "path": "src/lib.rs",
+          "role": "Declares the modules and describes how the pool, the runner and the summary fit together."
+        },
+        {
+          "path": "src/job.rs",
+          "role": "The `Job` type (a boxed closure that is `Send`) and the checksum the jobs compute."
+        },
+        {
+          "path": "src/pool.rs",
+          "role": "`ThreadPool`, its workers, the `Message` type and the `Drop` that stops and joins the workers."
+        },
+        {
+          "path": "src/runner.rs",
+          "role": "`run_jobs`, which collects results over a channel in input order, and the `handshake` experiment."
+        },
+        {
+          "path": "src/pipeline.rs",
+          "role": "`count_words`, which counts words in parallel and merges the partial maps, and `top`."
+        },
+        {
+          "path": "src/stats.rs",
+          "role": "`Summary`: count, smallest, largest, mean and median of the checksums."
+        },
+        {
+          "path": "src/cli.rs",
+          "role": "Parses the command line into a `Cli` value and its errors, with unit tests."
+        },
+        {
+          "path": "src/main.rs",
+          "role": "Runs the parsed command and prints the results, the summary or the error."
+        },
+        {
+          "path": "tests/pool.rs",
+          "role": "Integration tests of shutdown, an empty pool, result order and the summary."
+        },
+        {
+          "path": "tests/pipeline.rs",
+          "role": "Integration tests of the word count for different numbers of workers."
+        }
+      ],
+      "lessons": [
+        "rust-threads",
+        "rust-sync",
+        "rust-send-sync",
+        "rust-closures",
+        "rust-trait-objects",
+        "rust-drop-raii",
+        "rust-interior-mutability"
+      ],
+      "lookFor": [
+        "Compare each recorded run with the rules of the README, and note which output could differ from one run to the next and what makes it stable.",
+        "For every `lock()`, find out how long the guard lives: where it is created, what is done while it is held, and where it is dropped.",
+        "For every channel, list who holds a sender, who holds the receiver, and what ends the loop that reads from it.",
+        "Check each statistic against its definition in the README for an even and for an odd number of values."
+      ]
+    }
   }
 }
