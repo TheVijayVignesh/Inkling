@@ -1,5 +1,5 @@
 // The react pack of the engine tests' fixture content (tests/fixtures/content/react, written by scripts/build-react-fixtures.mjs from
-// the real content tools): it validates like any pack, routes to its track (unlisted), grades predict_output against a run like JS,
+// the real content tools): it validates like any pack, routes to its track (listed), grades predict_output against a run like JS,
 // keeps the extra files a step example imports, and its Stage 2 repo has a JSX symbol index The Study can pick answers from.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -15,9 +15,9 @@ const react = validatePack(read('tests/fixtures/content/react/pack.json')) as Co
 const tally = validateRepo(read('tests/fixtures/content/react/repos/react-s2-tally.json'), 'react-s2-tally') as Repo;
 
 describe('react fixture pack', () => {
-  it('validates, belongs to the react track, which has no downloadable runtime and is not listed yet', () => {
+  it('validates, belongs to the react track, which has no downloadable runtime and is listed', () => {
     expect(react.language).toBe('react');
-    expect(isReact('react') && !hasRuntime('react') && !isListed('react')).toBe(true);
+    expect(isReact('react') && !hasRuntime('react') && isListed('react')).toBe(true);
     for (const id of [...react.questions.map((q) => q.id), ...react.lessons.map((l) => l.id), ...react.concepts.map((x) => x.id), ...react.repoIds]) expect(trackOf(id), id).toBe('react');
     expect(react.chapters?.[0].needs).toEqual({ language: 'js', upTo: 0 });
   });

@@ -38,9 +38,9 @@ export const TRACK_META: Record<Language, TrackMeta> = {
   py: { name: 'Python', kind: 'py', fence: 'python', ext: '.py', exts: ['.py'], entry: 'main.py', codeCap: 14, listed: true },
   // React (19.3, development build in the sandbox frame, src/lib/runner/react.ts): JSX and TSX through sucrase; ```jsx fences (```tsx
   // for TypeScript). Unlisted until the track's content is finished and audited.
-  react: { name: 'React', kind: 'react', fence: 'jsx', ext: '.jsx', exts: ['.jsx', '.tsx', '.js', '.ts'], entry: 'App.jsx', codeCap: 16, listed: false },
+  react: { name: 'React', kind: 'react', fence: 'jsx', ext: '.jsx', exts: ['.jsx', '.tsx', '.js', '.ts'], entry: 'App.jsx', codeCap: 16, listed: true },
   // Rust (rustc 1.97.1, edition 2024): compiled natively when the content is built; the app shows the recorded run of the exact code shown.
-  rust: { name: 'Rust', kind: 'rust', fence: 'rust', ext: '.rs', exts: ['.rs'], entry: 'main.rs', codeCap: 18, std: 'edition 2024', listed: false },
+  rust: { name: 'Rust', kind: 'rust', fence: 'rust', ext: '.rs', exts: ['.rs'], entry: 'main.rs', codeCap: 18, std: 'edition 2024', listed: true },
 };
 export const isLanguage = (v: unknown): v is Language => typeof v === 'string' && (LANGUAGES as readonly string[]).includes(v);
 /** An id named like the curriculum's (`js-…`, `svelte-…`, `sql-…`, `c-…`, `cpp-…`, `py-…`, `react-…`): every curriculum id starts with its track. */

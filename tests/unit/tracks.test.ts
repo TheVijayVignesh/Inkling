@@ -42,25 +42,25 @@ describe('TRACK_META', () => {
     expect(LANGUAGES.filter(hasRuntime)).toEqual(['c', 'cpp', 'py', 'rust']);
   });
 
-  it('React is its own kind: jsx fence, .jsx/.tsx/.js/.ts, App.jsx, 16-line cap, no downloadable runtime, unlisted until finished', () => {
-    expect(TRACK_META.react).toEqual({ name: 'React', kind: 'react', fence: 'jsx', ext: '.jsx', exts: ['.jsx', '.tsx', '.js', '.ts'], entry: 'App.jsx', codeCap: 16, listed: false });
+  it('React is its own kind: jsx fence, .jsx/.tsx/.js/.ts, App.jsx, 16-line cap, no downloadable runtime, listed (no bosses yet)', () => {
+    expect(TRACK_META.react).toEqual({ name: 'React', kind: 'react', fence: 'jsx', ext: '.jsx', exts: ['.jsx', '.tsx', '.js', '.ts'], entry: 'App.jsx', codeCap: 16, listed: true });
     expect(LANGUAGES.filter(isReact)).toEqual(['react']);
     expect(isNative('react') || isPython('react') || isRust('react') || hasRuntime('react')).toBe(false);
     expect(trackOf('react-s1-state-a')).toBe('react');
   });
 
-  it('Rust is its own kind: rust fence, .rs, main.rs, 18-line cap, recorded runs (keys filled by a real run) but nothing runs in the browser, unlisted', () => {
-    expect(TRACK_META.rust).toEqual({ name: 'Rust', kind: 'rust', fence: 'rust', ext: '.rs', exts: ['.rs'], entry: 'main.rs', codeCap: 18, std: 'edition 2024', listed: false });
+  it('Rust is its own kind: rust fence, .rs, main.rs, 18-line cap, recorded runs (keys filled by a real run) but nothing runs in the browser, listed', () => {
+    expect(TRACK_META.rust).toEqual({ name: 'Rust', kind: 'rust', fence: 'rust', ext: '.rs', exts: ['.rs'], entry: 'main.rs', codeCap: 18, std: 'edition 2024', listed: true });
     expect(LANGUAGES.filter(isRust)).toEqual(['rust']);
     expect(isNative('rust') || isPython('rust')).toBe(false);
     expect(hasRuntime('rust')).toBe(true);
     expect(LANGUAGES.filter(runsInBrowser)).toEqual(['c', 'cpp', 'py']);
   });
 
-  it('the six finished tracks are listed, in display order; React and Rust are not yet', () => {
-    expect(isListed('react') || isListed('rust')).toBe(false);
-    expect(LANGUAGES.filter(isListed)).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py']);
-    expect(LISTED_LANGUAGES).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py']);
+  it('all eight tracks are listed, in display order', () => {
+    expect(isListed('react') && isListed('rust')).toBe(true);
+    expect(LANGUAGES.filter(isListed)).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py', 'react', 'rust']);
+    expect(LISTED_LANGUAGES).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py', 'react', 'rust']);
     expect(isListed('c') && isListed('cpp')).toBe(true);
     expect(isListed('py')).toBe(true);
   });

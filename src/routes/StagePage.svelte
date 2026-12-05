@@ -82,14 +82,14 @@
     `${TRACK_LABELS[x.language]} ${x.upTo === 0 ? 'Chapter 0' : `Chapters 0–${x.upTo}`}`;
   const pctText = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
   /** Mastery %, shown once there is enough evidence for it to mean something (one right answer is not "100%"). */
-  const shownPct = (c: Pick<StageConcept, 'mastered' | 'questions' | 'value'>) =>
-    c.mastered || c.questions >= RULES.masteryMinQuestions ? pctText(c.value) : '—';
+  const shownPct = (c: Pick<StageConcept, 'mastered' | 'questions' | 'value' | 'minQuestions'>) =>
+    c.mastered || c.questions >= c.minQuestions ? pctText(c.value) : '—';
   const threshold = `${Math.round(RULES.masteryThreshold * 100)}%`;
   const needs = (c: StageConcept) =>
     c.mastered
       ? null
-      : c.questions < RULES.masteryMinQuestions || c.types < RULES.masteryMinTypes
-        ? `needs ${threshold} over ${RULES.masteryMinQuestions}+ questions of ${RULES.masteryMinTypes}+ kinds (now ${c.questions} question${c.questions === 1 ? '' : 's'}, ${c.types} kind${c.types === 1 ? '' : 's'})`
+      : c.questions < c.minQuestions || c.types < c.minTypes
+        ? `needs ${threshold} over ${c.minQuestions < RULES.masteryMinQuestions ? `all ${c.minQuestions}` : `${c.minQuestions}+`} question${c.minQuestions === 1 ? '' : 's'}${c.minTypes > 1 ? ` of ${c.minTypes}+ kinds` : ''} (now ${c.questions} question${c.questions === 1 ? '' : 's'}, ${c.types} kind${c.types === 1 ? '' : 's'})`
         : `needs ${threshold} (now ${pctText(c.value)})`;
   const firstLine = (q: Parameters<typeof promptText>[0]) => {
     const t = promptText(q).split('\n')[0];

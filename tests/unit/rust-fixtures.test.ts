@@ -1,5 +1,5 @@
 // The rust pack of the engine tests' fixture content (tests/fixtures/content/rust, written by scripts/build-rust-fixtures.mjs from the
-// real content tools): it validates like any pack, routes to its track, is not listed yet, and carries what the Rust paths read
+// real content tools): it validates like any pack, routes to its track, is listed, and carries what the Rust paths read
 // (recorded predict output, recorded lesson runs with rustc's text, the repo's recorded cargo runs, the symbol index from rs-index).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -15,9 +15,9 @@ const rust = validatePack(read('tests/fixtures/content/rust/pack.json')) as Cont
 const tally = validateRepo(read('tests/fixtures/content/rust/repos/rust-s2-tally.json'), 'rust-s2-tally') as Repo;
 
 describe('rust fixture pack', () => {
-  it('validates and belongs to the rust track: recorded runs, nothing in the browser, unlisted', () => {
+  it('validates and belongs to the rust track: recorded runs, nothing in the browser, listed', () => {
     expect(rust.language).toBe('rust');
-    expect(isRust('rust') && hasRuntime('rust') && !runsInBrowser('rust') && !isListed('rust')).toBe(true);
+    expect(isRust('rust') && hasRuntime('rust') && !runsInBrowser('rust') && isListed('rust')).toBe(true);
     for (const id of [...rust.questions.map((q) => q.id), ...rust.lessons.map((l) => l.id), ...rust.concepts.map((x) => x.id), ...rust.repoIds]) expect(trackOf(id), id).toBe('rust');
   });
 

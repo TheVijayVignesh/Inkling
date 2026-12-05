@@ -135,6 +135,15 @@ describe('mastery', () => {
     expect(masteryOf([e(1, 'mcq'), e(0.5, 'short_answer'), e(0.5, 'mcq')]).mastered).toBe(false);
   });
 
+  it('asks no more than the stage has: a concept a stage asks one or two questions about is mastered by getting those right', () => {
+    const e = (x: number, type: QuestionType, ts = 0) => ({ e: x, ts, type });
+    expect(masteryOf([e(1, 'mcq')], { questions: 1, types: 1 }).mastered).toBe(true);
+    expect(masteryOf([e(1, 'mcq'), e(1, 'short_answer')], { questions: 2, types: 2 }).mastered).toBe(true);
+    expect(masteryOf([e(1, 'mcq'), e(1, 'mcq')], { questions: 2, types: 2 }).mastered).toBe(false); // the second kind is still there to be asked
+    expect(masteryOf([e(0.5, 'mcq')], { questions: 1, types: 1 }).mastered).toBe(false); // still 80%
+    expect(masteryOf([e(1, 'mcq'), e(1, 'mcq')], { questions: 5, types: 2 }).mastered).toBe(false); // plenty to ask: the rule holds
+  });
+
   it('weights recent evidence more (half-life 14 days)', () => {
     const m = masteryOf([
       { e: 0, ts: 0, type: 'mcq' },

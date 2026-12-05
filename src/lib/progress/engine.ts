@@ -70,6 +70,9 @@ export interface StageConcept extends Mastery {
   masteredAt: number | null;
   answered: number;
   total: number;
+  /** What this stage asks of the concept: the rule's 3 questions of 2 kinds, or fewer when the stage has fewer to ask (see masteryOf). */
+  minQuestions: number;
+  minTypes: number;
 }
 export interface Achievement {
   id: string;
@@ -140,8 +143,25 @@ export function streakAt(activeDays: ReadonlySet<number>, today: number) {
   return { days, activeToday: activeDays.has(today), freezeUsedThisWeek: (frozen.get(weekOf(today)) ?? 0) > 0 };
 }
 
+/**
+ * What mastery asks of a concept: RULES.masteryMinQuestions questions of RULES.masteryMinTypes kinds, or fewer when the
+ * place it is judged in (one stage) has fewer to ask: a Stage 2 or 3 concept practised by one or two questions is mastered
+ * by getting all of them right, instead of being impossible to clear. No effect where the stage has enough (every track
+ * before React and Rust).
+ */
+export const needOf = (available?: { questions: number; types: number }) => ({
+  questions: Math.min(RULES.masteryMinQuestions, available?.questions ?? Infinity),
+  types: Math.min(RULES.masteryMinTypes, available?.types ?? Infinity),
+});
+/** The auto-graded questions of a stage: free-text answers are graded by a tutor that may be offline, so they never gate a stage. */
+const gradedOf = (qs: Question[]) => qs.filter((q) => q.type !== 'free_text');
+const availableOf = (qs: Question[]) => {
+  const g = gradedOf(qs);
+  return { questions: g.length, types: new Set(g.map((q) => q.type)).size };
+};
+
 /** Recency-weighted mastery over each question's latest evidence. */
-export function masteryOf(entries: { e: number; ts: number; type: QuestionType }[]): Mastery {
+export function masteryOf(entries: { e: number; ts: number; type: QuestionType }[], available?: { questions: number; types: number }): Mastery {
   if (!entries.length) return { value: null, questions: 0, types: 0, mastered: false };
   const ref = Math.max(...entries.map((x) => x.ts));
   let sum = 0;
@@ -154,7 +174,7 @@ export function masteryOf(entries: { e: number; ts: number; type: QuestionType }
   const value = sum / wsum;
   const types = new Set(entries.map((x) => x.type)).size;
   const mastered =
-    value >= RULES.masteryThreshold - 1e-9 && entries.length >= RULES.masteryMinQuestions && types >= RULES.masteryMinTypes;
+    value >= RULES.masteryThreshold - 1e-9 && entries.length >= needOf(available).questions && types >= needOf(available).types;
   return { value, questions: entries.length, types, mastered };
 }
 
@@ -288,7 +308,10 @@ export function computeProgress(pack: ContentPack, attemptsIn: AttemptInput[], e
         milestones.push({ key: `mastered:${c}`, text: `Mastered: ${title}`, ts: a.ts });
       }
       const k = `${c}|${q.stage}`;
-      if (!stageMasteredAt.has(k) && masteryOf(evidence(questionsOf(c, q.stage))).mastered) stageMasteredAt.set(k, a.ts);
+      if (!stageMasteredAt.has(k)) {
+        const inStage = questionsOf(c, q.stage);
+        if (masteryOf(evidence(inStage), availableOf(inStage)).mastered) stageMasteredAt.set(k, a.ts);
+      }
     }
   }
 
@@ -317,19 +340,23 @@ export function computeProgress(pack: ContentPack, attemptsIn: AttemptInput[], e
   // Stages
   const stages: StageProgress[] = [];
   for (const s of STAGES) {
-    const inStage = pack.concepts.filter((c) => questionsOf(c.id, s).length > 0);
+    // A concept is practised in a stage when the stage has an auto-graded question on it (free-text-only concepts do not gate).
+    const inStage = pack.concepts.filter((c) => gradedOf(questionsOf(c.id, s)).length > 0);
     const times = inStage.map((c) => stageMasteredAt.get(`${c.id}|${s}`));
     const cleared = times.every((t) => t !== undefined);
     const clearedAt = inStage.length && cleared ? Math.max(...(times as number[])) : null;
     const stageConcepts: StageConcept[] = inStage.map((c) => {
       const qs = questionsOf(c.id, s);
+      const need = needOf(availableOf(qs));
       return {
-        ...masteryOf(evidence(qs)),
+        ...masteryOf(evidence(qs), availableOf(qs)),
         id: c.id,
         title: c.title,
         masteredAt: stageMasteredAt.get(`${c.id}|${s}`) ?? null,
         answered: qs.filter((q) => seen.has(q.id)).length,
         total: qs.length,
+        minQuestions: need.questions,
+        minTypes: need.types,
       };
     });
     const values = stageConcepts.map((c) => c.value);

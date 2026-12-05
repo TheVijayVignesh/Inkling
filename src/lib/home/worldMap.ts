@@ -18,31 +18,31 @@ export interface IslandLayout {
 }
 
 export const MAP_WIDTH = 1000;
-export const MAP_HEIGHT = 620;
-/** Closest two island centres may be (an island with its plaque is about 180 wide and 150 tall in map units). */
-export const MIN_GAP = 170;
+export const MAP_HEIGHT = 700;
+/** Closest two island centres may be (an island with its plaque is about 180 wide and 200 tall in map units: the landmark above the centre, the plaque below). */
+export const MIN_GAP = 200;
 
 /**
  * One entry per language. Keys are track ids as strings, so tracks that do not exist yet (react, rust) can be declared
  * now and appear by themselves once they are in TRACK_META and listed.
  */
 export const ISLAND_LAYOUT: Readonly<Record<string, IslandLayout>> = {
-  js: { x: 120, y: 115, art: 'palms' },
-  svelte: { x: 370, y: 95, art: 'lighthouse', after: ['js'] },
-  react: { x: 380, y: 290, art: 'windmill', after: ['js'] },
+  js: { x: 120, y: 110, art: 'palms' },
+  svelte: { x: 370, y: 100, art: 'lighthouse', after: ['js'] },
+  react: { x: 380, y: 315, art: 'windmill', after: ['js'] },
   py: { x: 640, y: 110, art: 'jungle' },
-  sql: { x: 880, y: 150, art: 'library' },
-  c: { x: 120, y: 460, art: 'mountain' },
-  cpp: { x: 400, y: 465, art: 'castle', after: ['c'] },
-  rust: { x: 680, y: 455, art: 'volcano', after: ['cpp'] },
+  sql: { x: 880, y: 130, art: 'library' },
+  c: { x: 120, y: 520, art: 'mountain' },
+  cpp: { x: 400, y: 530, art: 'castle', after: ['c'] },
+  rust: { x: 680, y: 520, art: 'volcano', after: ['cpp'] },
 };
 
 /** Free spots for listed tracks without a layout entry, in the order they are used. */
 export const AUTO_SLOTS: readonly { x: number; y: number }[] = [
-  { x: 125, y: 288 },
-  { x: 640, y: 282 },
+  { x: 125, y: 315 },
+  { x: 640, y: 320 },
   { x: 880, y: 330 },
-  { x: 880, y: 500 },
+  { x: 880, y: 540 },
 ];
 
 export interface PlacedIsland {

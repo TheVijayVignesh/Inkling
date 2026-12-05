@@ -25,15 +25,18 @@ const SHAPE: Partial<Record<Language, { counts: number[]; stages: number[]; s3: 
   c: { counts: [40, 40, 3, 13], stages: [299, 25, 30], s3: ['c-s3-arenalog', 'c-s3-argparse', 'c-s3-hashmap', 'c-s3-jsonlite', 'c-s3-minivm'] },
   cpp: { counts: [39, 39, 3, 13], stages: [273, 25, 30], s3: ['cpp-s3-exprcalc', 'cpp-s3-ini', 'cpp-s3-jsonlite', 'cpp-s3-lrucache', 'cpp-s3-smallvec'] },
   py: { counts: [44, 44, 3, 13], stages: [340, 25, 30], s3: ['py-s3-jinjalite', 'py-s3-lispy', 'py-s3-mdlite', 'py-s3-miniargs', 'py-s3-validate'] },
+  // React and Rust (listed 2026-11-10 with no bosses yet: the boss step waits for the owner, docs/overnight/BOSS_RUNBOOK.md).
+  react: { counts: [43, 43, 0, 10], stages: [271, 25, 30], s3: ['react-s3-kanban', 'react-s3-router', 'react-s3-search', 'react-s3-signup', 'react-s3-ui'] },
+  rust: { counts: [44, 44, 0, 10], stages: [318, 25, 30], s3: ['rust-s3-calc', 'rust-s3-ledger', 'rust-s3-lru', 'rust-s3-mdlite', 'rust-s3-workers'] },
 };
 
 const PUBLISHED = LANGUAGES.filter((l) => existsSync(`public/content/${l}/pack.json`));
-/** A published track that is not listed yet is still being written (Rust, 2026-11): it has no primer, stages or bosses yet. */
+/** A published track that is not listed is still being written: it may have no primer, stages or bosses yet (none today). */
 const inProgress = (l: Language) => !isListed(l);
 
-it('all six listed tracks are published, each from its staging pack; React and Rust are published while they are written', () => {
-  expect(PUBLISHED.filter(isListed)).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py']);
-  expect(PUBLISHED.filter(inProgress)).toEqual(['react', 'rust']);
+it('all eight listed tracks are published, each from its staging pack', () => {
+  expect(PUBLISHED.filter(isListed)).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py', 'react', 'rust']);
+  expect(PUBLISHED.filter(inProgress)).toEqual([]);
   expect(PUBLISHED.every((l) => existsSync(`content/${l}/pack.json`))).toBe(true);
 });
 
@@ -80,6 +83,7 @@ describe.each(PUBLISHED)('published %s curriculum', (track) => {
     expect(kinds.lastIndexOf('explain')).toBeLessThan(kinds.indexOf('selfcheck'));
     const needs = (pack.chapters ?? []).map((h) => h.needs);
     if (track === 'svelte') expect(needs.every((x) => x?.language === 'js')).toBe(true);
+    else if (track === 'react') expect(needs.every((x) => x?.language === 'js')).toBe(true);
     else if (track === 'cpp') expect(needs.every((x) => x === undefined || x.language === 'c') && needs.some((x) => x?.language === 'c')).toBe(true);
     else expect(needs.every((x) => x === undefined)).toBe(true);
   });

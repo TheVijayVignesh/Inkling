@@ -23,7 +23,7 @@ describe('world map layout', () => {
     expect(map.islands.map((i) => i.id).sort()).toEqual([...LISTED_LANGUAGES].sort());
     expect(map.islands.find((i) => i.id === 'cpp')?.name).toBe('C++');
     expect(map.islands.every((i) => !i.auto)).toBe(true); // every listed track today has a layout entry
-    expect(map.islands.map((i) => i.id)).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py']);
+    expect(map.islands.map((i) => i.id)).toEqual(['js', 'svelte', 'react', 'sql', 'c', 'cpp', 'rust', 'py']);
   });
 
   it('draws the suggested-order paths only between islands that exist', () => {
