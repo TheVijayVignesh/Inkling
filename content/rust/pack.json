@@ -833,7 +833,7 @@
         {
           "kind": "explain",
           "title": "Division and remainder; decimals are f64",
-          "text": "Numbers with a decimal point are floating-point numbers, `f64` by default. Whole-number division drops the fraction, so 17 / 5 is 3 and 17 % 5 is 2; with decimals, 2.5 * 4.0 is exactly 10 and shows as 10. The two families never mix without help: you cannot add a whole number to a decimal, and writing `4.0` rather than `4` is how you make a decimal.",
+          "text": "Numbers with a decimal point are floating-point numbers, `f64` by default. Whole-number division drops the fraction, so 17 / 5 is 3 and 17 % 5 is 2 (for a negative left side `%` keeps its sign: -7 % 3 is -1, and `rem_euclid` gives 2); with decimals, 2.5 * 4.0 is exactly 10 and shows as 10. The two families never mix without help: you cannot add a whole number to a decimal, and writing `4.0` rather than `4` is how you make a decimal.",
           "code": "fn main() {\n    let apples: i32 = 17;\n    let people = 5;\n    println!(\"{} each\", apples / people);\n    println!(\"{} left over\", apples % people);\n    let price = 2.5;\n    println!(\"{}\", price * 4.0);\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -3520,7 +3520,7 @@
         {
           "kind": "explain",
           "title": "Building strings",
-          "text": "A `String` grows with `push_str(&str)` and `push(char)`. `format!` builds one from pieces, `join` glues a list of strings with a separator, and `+` adds a `&str` onto the end of a String (consuming the left String). `to_uppercase`, `to_lowercase` and `replace` return a new String. Strings are UTF-8, so `len()` is bytes and `chars().count()` counts characters.",
+          "text": "A `String` grows with `push_str(&str)` and `push(char)`. `format!` builds one from pieces, `join` glues a list of strings with a separator, and `+` adds a `&str` onto the end of a String (consuming the left String). `to_uppercase`, `to_lowercase` and `replace` return a new String (the `to_ascii_` versions change only A to Z and leave `É` alone). Strings are UTF-8, so `len()` is bytes and `chars().count()` counts characters.",
           "code": "fn main() {\n    let mut s = String::from(\"rust\");\n    s.push_str(\"acean\");\n    s.push('s');\n    let t = s.clone() + \"!\";\n    let words = [\"a\", \"b\"];\n    println!(\"{s} {t} {}\", words.join(\"+\"));\n    println!(\"{}\", s.replace(\"a\", \"A\").to_uppercase());\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -4563,7 +4563,7 @@
         {
           "kind": "explain",
           "title": "Questions about a sequence, and your own iterator",
-          "text": "`any` and `all` answer yes or no and stop early; `find` gives the first match as an Option, `position` its index, `max` and `min` the extremes; `peekable` lets you look at the next item without taking it. To make your own iterator, implement `Iterator` for a struct that holds the state: write `next`, and every adapter above becomes available.",
+          "text": "`any` and `all` answer yes or no and stop early; `find` gives the first match as an Option, `position` its index, `max` and `min` the extremes (with equal items `max` returns the last, `min` the first); `peekable` lets you look at the next item without taking it. To make your own iterator, implement `Iterator` for a struct that holds the state: write `next`, and every adapter above becomes available.",
           "code": "struct Count { n: u32 }\nimpl Iterator for Count {\n    type Item = u32;\n    fn next(&mut self) -> Option<u32> {\n        if self.n < 3 { self.n += 1; Some(self.n) } else { None }\n    }\n}\nfn main() {\n    let v = [4, 8, 15, 16];\n    println!(\"{} {:?} {:?}\", v.iter().any(|&x| x > 10), v.iter().position(|&x| x == 15), v.iter().max());\n    let s: u32 = Count { n: 0 }.map(|x| x * x).sum();\n    println!(\"{s}\");\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",

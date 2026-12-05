@@ -151,7 +151,7 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 | `rust-s1-error-design-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 1 fixed = intended |
 | `rust-s1-error-design-f` | fill_blank | execution (rustc, native) | filled code gives the expected result (+1 alternative answers) |
 | `rust-s1-error-design-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
-| `rust-s1-error-design-h` | predict_output | execution (rustc, native) | key filled: "layer 1 <- layer 2 <- layer 3\n" |
+| `rust-s1-error-design-h` | predict_output | execution (rustc, native) | key matches the stored key: "layer 1 <- layer 2 <- layer 3\n" |
 | `rust-s1-patterns-a` | predict_output | execution (rustc, native) | key matches the stored key: "6 medium\n" |
 | `rust-s1-patterns-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-patterns-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
@@ -231,7 +231,7 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 | `rust-s1-iterator-patterns-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 3 fixed = intended |
 | `rust-s1-iterator-patterns-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-iterator-patterns-g` | predict_output | execution (rustc, native) | key matches the stored key: "[2, 6]\n" |
-| `rust-s1-iterator-patterns-h` | predict_output | execution (rustc, native) | key filled: "[8, 9, 7] 3 9 [4, 2]\n" |
+| `rust-s1-iterator-patterns-h` | predict_output | execution (rustc, native) | key matches the stored key: "[8, 9, 7] 3 9 [4, 2]\n" |
 | `rust-s1-box-rc-a` | predict_output | execution (rustc, native) | key matches the stored key: "2\n1\n" |
 | `rust-s1-box-rc-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-box-rc-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
@@ -239,7 +239,7 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 | `rust-s1-box-rc-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 1 fixed = intended |
 | `rust-s1-box-rc-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-box-rc-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
-| `rust-s1-box-rc-h` | predict_output | execution (rustc, native) | key filled: "2 2\n" |
+| `rust-s1-box-rc-h` | predict_output | execution (rustc, native) | key matches the stored key: "2 2\n" |
 | `rust-s1-interior-mutability-a` | predict_output | execution (rustc, native) | key matches the stored key: "12\n" |
 | `rust-s1-interior-mutability-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-interior-mutability-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
@@ -291,7 +291,7 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 | `rust-s1-sync-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 8 fixed = intended |
 | `rust-s1-sync-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-sync-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
-| `rust-s1-sync-h` | predict_output | execution (rustc, native) | key filled: "3 false\n3 true\nfalse\n" |
+| `rust-s1-sync-h` | predict_output | execution (rustc, native) | key matches the stored key: "3 false\n3 true\nfalse\n" |
 | `rust-s1-send-sync-a` | predict_output | execution (rustc, native) | key matches the stored key: "8\n8\n1\n" |
 | `rust-s1-send-sync-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-send-sync-c` | short_answer | execution (rustc, native) | 1 check(s) pass |

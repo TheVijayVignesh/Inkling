@@ -278,7 +278,7 @@ export default {
     ),
     explain(
       'Building strings',
-      'A `String` grows with `push_str(&str)` and `push(char)`. `format!` builds one from pieces, `join` glues a list of strings with a separator, and `+` adds a `&str` onto the end of a String (consuming the left String). `to_uppercase`, `to_lowercase` and `replace` return a new String. Strings are UTF-8, so `len()` is bytes and `chars().count()` counts characters.',
+      'A `String` grows with `push_str(&str)` and `push(char)`. `format!` builds one from pieces, `join` glues a list of strings with a separator, and `+` adds a `&str` onto the end of a String (consuming the left String). `to_uppercase`, `to_lowercase` and `replace` return a new String (the `to_ascii_` versions change only A to Z and leave `É` alone). Strings are UTF-8, so `len()` is bytes and `chars().count()` counts characters.',
       L('fn main() {', '    let mut s = String::from("rust");', '    s.push_str("acean");', '    s.push(\'s\');', '    let t = s.clone() + "!";', '    let words = ["a", "b"];', '    println!("{s} {t} {}", words.join("+"));', '    println!("{}", s.replace("a", "A").to_uppercase());', '}'),
       'rustaceans rustaceans! a+b\nRUSTACEANS',
     ),

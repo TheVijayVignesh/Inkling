@@ -188,7 +188,7 @@ export default {
     ),
     explain(
       'Division and remainder; decimals are f64',
-      'Numbers with a decimal point are floating-point numbers, `f64` by default. Whole-number division drops the fraction, so 17 / 5 is 3 and 17 % 5 is 2; with decimals, 2.5 * 4.0 is exactly 10 and shows as 10. The two families never mix without help: you cannot add a whole number to a decimal, and writing `4.0` rather than `4` is how you make a decimal.',
+      'Numbers with a decimal point are floating-point numbers, `f64` by default. Whole-number division drops the fraction, so 17 / 5 is 3 and 17 % 5 is 2 (for a negative left side `%` keeps its sign: -7 % 3 is -1, and `rem_euclid` gives 2); with decimals, 2.5 * 4.0 is exactly 10 and shows as 10. The two families never mix without help: you cannot add a whole number to a decimal, and writing `4.0` rather than `4` is how you make a decimal.',
       numbersSnippet.split('\n').filter((l) => !l.includes('as u8')).join('\n'),
       '3 each\n2 left over\n10',
     ),

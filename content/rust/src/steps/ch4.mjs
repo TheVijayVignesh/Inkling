@@ -173,7 +173,7 @@ export default {
     ),
     explain(
       'Questions about a sequence, and your own iterator',
-      '`any` and `all` answer yes or no and stop early; `find` gives the first match as an Option, `position` its index, `max` and `min` the extremes; `peekable` lets you look at the next item without taking it. To make your own iterator, implement `Iterator` for a struct that holds the state: write `next`, and every adapter above becomes available.',
+      '`any` and `all` answer yes or no and stop early; `find` gives the first match as an Option, `position` its index, `max` and `min` the extremes (with equal items `max` returns the last, `min` the first); `peekable` lets you look at the next item without taking it. To make your own iterator, implement `Iterator` for a struct that holds the state: write `next`, and every adapter above becomes available.',
       L('struct Count { n: u32 }', 'impl Iterator for Count {', '    type Item = u32;', '    fn next(&mut self) -> Option<u32> {', '        if self.n < 3 { self.n += 1; Some(self.n) } else { None }', '    }', '}', 'fn main() {', '    let v = [4, 8, 15, 16];', '    println!("{} {:?} {:?}", v.iter().any(|&x| x > 10), v.iter().position(|&x| x == 15), v.iter().max());', '    let s: u32 = Count { n: 0 }.map(|x| x * x).sum();', '    println!("{s}");', '}'),
       'true Some(2) Some(16)\n14',
     ),
